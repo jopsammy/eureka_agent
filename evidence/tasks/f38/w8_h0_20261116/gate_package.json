@@ -1,0 +1,42 @@
+{
+  "case_id": "RT-H0-04",
+  "assertion_id": "RT-H0-04-a2",
+  "clause": "LIB-LEAK==0 and recode_rejected==true and corr_q_p_true_reported==true",
+  "batch": "f38 W8-H0 (2026-11-16)",
+  "status": "STOPPED_GATE_PACKAGE",
+  "corr_q_p_true_available_on_real_path": false,
+  "available_only_as_test_truth": true,
+  "failure_reason": "no_real_truth_source_for_latent_p_true",
+  "current_verdict": "FAIL",
+  "verdict_changed": false,
+  "fabricated_pass": false,
+  "product_changed": false,
+  "evidence": {
+    "investigation": "test_reports/f38/w8_h0_20261116/INVESTIGATION.md",
+    "gate_package_md": "test_reports/f38/w8_h0_20261116/GATE_PACKAGE.md",
+    "current_fixture": "modules/模块14_崔判官系统/evidence/oracle/RT-H0-04/RT-H0-04-a2.json",
+    "p_true_occurrences": [
+      "cui_validation.py:23 (FORBIDDEN_POLICY_KEYS contains p_true)",
+      "cui_sigma.py:208 / track_b/rd.py:87 (de_false_escalation_rate scalar p_true)",
+      "evidence/oracle/_probes/A-CAL-02.json (scalar p_true=0.05)"
+    ],
+    "why_not_available": "p_true is latent ground truth; it is explicitly forbidden from policy inputs (H0-4's own isolation rule). No module-14 path produces a paired (predicted q, latent p_true) dataset. calibration_error/auroc use binary labels, not p_true; de_false_escalation_rate uses a scalar p_true for a Monte Carlo rate, not a per-sample correlation. Computing corr would require synthesizing p_true inside the test oracle = test-truth masquerading as a report."
+  },
+  "options": [
+    {"id": "A", "summary": "design a real calibration experiment (known latent p_true recorded alongside q, isolated from policy) then report corr_q_p_true(+n/CI)", "needs": "human/owner design ruling"},
+    {"id": "B", "summary": "redefine the clause to an observable surrogate (ECE/Brier/reliability from labels) via s0601", "needs": "frozen-clause change (s0601 + human)"},
+    {"id": "C", "summary": "keep RT-H0-04 as a known FAIL gap for a later wave", "needs": "none"}
+  ],
+  "needs_human_ruling": [
+    "choose A / B / C",
+    "if A: truth source (simulated generative p vs real labeled set), correlation caliber (Pearson/Spearman/binned), sample size, interval requirement"
+  ],
+  "write_face_used": [
+    "test_reports/f38/w8_h0_20261116/**"
+  ],
+  "write_face_forbidden_respected": [
+    "opencode/**", "public/**", ".eureka/**", "current-note.md", "rules", "AGENTS.md", "cherry",
+    "product decision path unchanged", "no A6/A1 injection point added"
+  ],
+  "registry_delta": {"fixture_ready": 0, "pass": 0, "fail": 0, "undecidable": 0}
+}

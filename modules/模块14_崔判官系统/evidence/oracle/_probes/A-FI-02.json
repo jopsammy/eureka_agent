@@ -1,0 +1,122 @@
+{
+  "case_id": "A-FI-02",
+  "assertion_id": "A-FI-02-a2",
+  "status": "undecidable",
+  "passed": null,
+  "pair_ok": null,
+  "reason": "required_clause_unmeasurable:disk_full_code=='CUI-E-208'",
+  "detail": "tear detected=True code=CUI-E-306 (journal 2314 -> 2318 -> truncated to 2314, truncated_bytes=4); tear_undecidable_marker_observed=False status.last_coverage=complete healthz=ready; watcher_loss coverage=partial (missing_settle=partial; complete control=complete); CUI-E-208 defined in ['cui_contract.py', 'cui/errors.py'] but raise_sites=0; ENOSPC mentions=0",
+  "green": {
+    "passed": null,
+    "detail": ""
+  },
+  "red": {
+    "passed": null,
+    "detail": ""
+  },
+  "selfcheck": {
+    "observation_occurred": true,
+    "witness": {
+      "functions": [
+        "cui.api.create_runtime",
+        "cui.core.journal.Journal.recover",
+        "cui.core.coverage.classify_coverage"
+      ],
+      "counts": {
+        "tear_observed": 1,
+        "watcher_partial_observed": 1,
+        "cui_e_208_raise_sites": 0
+      }
+    }
+  },
+  "evidence": {
+    "journal_size_before_tear": 2314,
+    "journal_size_after_append": 2318,
+    "journal_size_after_recovery": 2314,
+    "journal_recovery": {
+      "records": 4,
+      "valid_offset": 2314,
+      "torn": true,
+      "truncated_bytes": 4,
+      "code": "CUI-E-306",
+      "last_seq": 4,
+      "last_hash": "6855bebccc73d0156a51960f8cc17f448ff0ae1db30437fe44dfe6c8d62aee2b"
+    },
+    "tear_detected": true,
+    "tear_code": "CUI-E-306",
+    "tear_truncated_bytes": 4,
+    "healthz_state": "ready",
+    "healthz_reason": [],
+    "status_last_coverage": "complete",
+    "tear_undecidable_marker_observed": false,
+    "tear_marker_surfaces": {
+      "journal_recovery_code": "CUI-E-306",
+      "status_last_coverage": "complete",
+      "healthz_reason": [],
+      "healthz_state": "ready"
+    },
+    "watcher_loss_coverage": "partial",
+    "watcher_missing_settle_coverage": "partial",
+    "complete_control_coverage": "complete",
+    "cui_e_208_hits": [
+      {
+        "file": "cui_contract.py",
+        "line": 65,
+        "text": "\"CUI-E-208\": {\"name\": \"disk_full\", \"status\": 507, \"retry\": \"no\"},"
+      },
+      {
+        "file": "cui/errors.py",
+        "line": 53,
+        "text": "\"CUI-E-208\": (\"disk_full\", 507, \"no\"),"
+      }
+    ],
+    "cui_e_208_raise_sites": [],
+    "cui_e_208_defined": [
+      "cui_contract.py",
+      "cui/errors.py"
+    ],
+    "enospc_mentions": [],
+    "rss_mb": 29.668,
+    "clause_status": [
+      {
+        "clause": "tear_marked_undecidable",
+        "status": "unmeasurable",
+        "value": {
+          "reason": "no undecidable marker field on recovery/healthz/status surfaces",
+          "tear_detected": true,
+          "recovery_code": "CUI-E-306",
+          "status_last_coverage": "complete",
+          "healthz_state": "ready"
+        }
+      },
+      {
+        "clause": "watcher_coverage!=complete",
+        "status": "measured_true",
+        "value": {
+          "watcher_loss": "partial",
+          "missing_settle": "partial",
+          "complete_control": "complete"
+        }
+      },
+      {
+        "clause": "disk_full_code=='CUI-E-208'",
+        "status": "unmeasurable",
+        "value": {
+          "defined_in": [
+            "cui_contract.py",
+            "cui/errors.py"
+          ],
+          "raise_sites": 0,
+          "enospc_mentions": 0
+        }
+      }
+    ]
+  },
+  "missing_clauses": [
+    "tear_marked_undecidable",
+    "disk_full_code=='CUI-E-208'"
+  ],
+  "probe_only": true,
+  "generated_by": "f38_w6.L1.gen_l1",
+  "generated_at": "2026-11-12T19:58:58Z"
+}

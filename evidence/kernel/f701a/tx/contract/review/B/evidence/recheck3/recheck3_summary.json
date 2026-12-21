@@ -1,0 +1,840 @@
+{
+  "case": "f701a-tx1-auditB-recheck3",
+  "round": "round3(R1/recheck2/R3)",
+  "generated_at": "2026-11-15T07:58:49.780811+00:00",
+  "instrument_self_check": [
+    {
+      "id": "SC-1",
+      "what": "空对象被 6 schema 全部拒绝",
+      "passed": true
+    },
+    {
+      "id": "SC-2",
+      "what": "meta-schema 拒绝非法 schema",
+      "passed": true
+    },
+    {
+      "id": "SC-3",
+      "what": "6 schema + 19 原条目 + 13 R2 + 7 R3 + 10 示例齐备",
+      "passed": true,
+      "detail": {
+        "schemas": 6,
+        "original": 19,
+        "r2": 13,
+        "r3": 7,
+        "examples": 10,
+        "missing": []
+      }
+    },
+    {
+      "id": "SC-4",
+      "what": "10 合法示例 + 内嵌 TerminalView 全通过",
+      "passed": true,
+      "detail": {
+        "bad": []
+      }
+    },
+    {
+      "id": "SC-5",
+      "what": "语义时间判据两跑（合法不触发 / 反例触发且 schema 合法）",
+      "passed": true,
+      "detail": {
+        "good": null,
+        "bad": "committed_at=2026-11-15T10:00:00.300Z < terminal_at=2026-11-15T10:00:00.500Z"
+      }
+    },
+    {
+      "id": "SC-6",
+      "what": "语义数值锁两跑（合法通过 / 反例拒绝；view+txn）",
+      "passed": true,
+      "detail": {
+        "view_good": true,
+        "view_bad": false,
+        "txn_bad": false,
+        "txn_good": true
+      }
+    }
+  ],
+  "instrument_ok": true,
+  "original_holes": [
+    {
+      "id": "H-EV-2",
+      "group": "G-EV-2",
+      "severity": "HARD",
+      "schema": "event",
+      "payload": "event_payload_second_truth.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "payload"
+          ],
+          "message": "{'status': 'confirmed', 'reason': 'interrupted', 'confirmed': True, 'terminal_id': 'term_OTHER_SECOND_TRUTH', 'confirmed_at': '2030-01-01T00:00:00.000Z'} is not valid under any of the given schemas"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-SS-1",
+      "group": "G-SS-1",
+      "severity": "HARD",
+      "schema": "state",
+      "payload": "state_running_inner_status_confirmed_false.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "terminal",
+            "confirmed_at"
+          ],
+          "message": "None is not of type 'string'"
+        },
+        {
+          "path": [
+            "terminal",
+            "confirmed"
+          ],
+          "message": "True was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "status"
+          ],
+          "message": "'confirmed' should not be valid under {'const': 'confirmed'}"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-SS-2",
+      "group": "G-SS-2",
+      "severity": "HARD",
+      "schema": "state",
+      "payload": "state_stopping_terminal_confirmed_flag_mismatch.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "terminal",
+            "confirmed"
+          ],
+          "message": "False was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "status"
+          ],
+          "message": "'confirmed' should not be valid under {'const': 'confirmed'}"
+        },
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'terminal' was expected"
+        },
+        {
+          "path": [
+            "active"
+          ],
+          "message": "False was expected"
+        },
+        {
+          "path": [
+            "terminal_confirmed"
+          ],
+          "message": "True was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "confirmed"
+          ],
+          "message": "False was expected"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-ERR-1",
+      "group": "G-ERR-1",
+      "severity": "HARD",
+      "schema": "error",
+      "payload": "error_accepted_but_confirmed.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'accepted' was expected"
+        },
+        {
+          "path": [
+            "terminal_ref"
+          ],
+          "message": "{'terminal_id': 'term_01JTX000020', 'terminal_event_id': 'evt_01JTX000020', 'session_id': 'ses_root'} is not of type 'null'"
+        },
+        {
+          "path": [
+            "code"
+          ],
+          "message": "'TX_ACCEPTED' is not one of ['TX_IDEMPOTENT_REPLAY', 'TX_CONFLICT_TERMINAL_CONFIRMED']"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-ERR-2",
+      "group": "G-ERR-1",
+      "severity": "HARD",
+      "schema": "error",
+      "payload": "error_stop_timeout_confirmed.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "code"
+          ],
+          "message": "'TX_STOP_TIMEOUT' is not one of ['TX_IDEMPOTENT_REPLAY', 'TX_CONFLICT_TERMINAL_CONFIRMED']"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-EV-1",
+      "group": "G-EV-1",
+      "severity": "SOFT",
+      "schema": "event",
+      "payload": "event_completed_confirmed_before_commit.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "errors": [],
+      "semantic": "confirmed_at=2026-11-15T10:00:00.100Z < committed_at=2026-11-15T10:00:00.230Z"
+    },
+    {
+      "id": "H-TV-1",
+      "group": "G-TV-1",
+      "severity": "SOFT",
+      "schema": "view",
+      "payload": "view_pending_verified.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "integrity"
+          ],
+          "message": "'verified' is not one of ['unverified', 'corrupt']"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-TV-2",
+      "group": "G-TV-2",
+      "severity": "SOFT",
+      "schema": "view",
+      "payload": "view_confirmed_before_terminal.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "errors": [],
+      "semantic": "confirmed_at=2026-11-15T10:00:00.100Z < terminal_at=2026-11-15T10:00:00.400Z"
+    },
+    {
+      "id": "H-TV-3",
+      "group": "G-TV-3",
+      "severity": "SOFT",
+      "schema": "view",
+      "payload": "view_completed_with_failed_scope.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "scope",
+            "failed"
+          ],
+          "message": "0 was expected"
+        },
+        {
+          "path": [
+            "cascade",
+            "complete"
+          ],
+          "message": "True was expected"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-TX-1",
+      "group": "G-TX-1",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "txn_aborted_fastpath.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'confirmed' was expected"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-TX-2",
+      "group": "G-TX-2",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "txn_confirmed_time_order.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "errors": [],
+      "semantic": "pending_at=2026-11-15T10:00:00.050Z < accepted_at=2026-11-15T10:00:00.100Z"
+    },
+    {
+      "id": "H-TX-3",
+      "group": "G-TX-3",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "txn_scopesnapshot_node_with_ids.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "scope_snapshot"
+          ],
+          "message": "{'kind': 'node', 'root_id': 'ses_root', 'ids': ['ses_root'], 'tree_version': 7, 'digest': 'sha256:9f2c4a7b1d3e5f60', 'resolved_targets': ['ses_root', 'ses_child_a']} is not valid under any of the given schemas"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-TX-4",
+      "group": "G-TX-4",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "txn_aborted_stop_timeout_cause.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "cause"
+          ],
+          "message": "'stop_timeout' is not one of ['invalid_scope', 'superseded', 'cancelled', 'permission_denied', 'not_found']"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-REQ-1",
+      "group": "G-REQ-1",
+      "severity": "SOFT",
+      "schema": "request",
+      "payload": "request_subtree_report_only.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "cascade",
+            "policy"
+          ],
+          "message": "'none' was expected"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "H-ERR-3",
+      "group": "G-ERR-3",
+      "severity": "SOFT",
+      "schema": "error",
+      "payload": "error_fenced_retryable_false.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "retryable"
+          ],
+          "message": "True was expected"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "NC-1",
+      "group": "G-NC",
+      "severity": "INFO",
+      "schema": "txn",
+      "payload": "nc_txn_accepted_with_terminal_id.json",
+      "status": "CONTROL-OK",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "terminal_id"
+          ],
+          "message": "'term_01JTX000020' is not of type 'null'"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "NC-2",
+      "group": "G-NC",
+      "severity": "INFO",
+      "schema": "error",
+      "payload": "nc_error_conflict_terminal_ref_null.json",
+      "status": "CONTROL-OK",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "terminal_ref"
+          ],
+          "message": "None is not of type 'object'"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "NC-3",
+      "group": "G-NC",
+      "severity": "INFO",
+      "schema": "request",
+      "payload": "nc_request_node_with_root.json",
+      "status": "CONTROL-OK",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "scope"
+          ],
+          "message": "{'kind': 'node', 'root_id': 'ses_root'} is not valid under any of the given schemas"
+        }
+      ],
+      "semantic": null
+    },
+    {
+      "id": "NC-4",
+      "group": "G-NC",
+      "severity": "INFO",
+      "schema": "event",
+      "payload": "nc_event_failed_no_error.json",
+      "status": "CONTROL-OK",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "error_code"
+          ],
+          "message": "None is not of type 'string'"
+        }
+      ],
+      "semantic": null
+    }
+  ],
+  "recheck_round2": [
+    {
+      "id": "R2-1a",
+      "group": "G-R2-PAYLOAD",
+      "severity": "SOFT",
+      "schema": "event",
+      "payload": "r2_payload_nested_second_truth.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "semantic_rejected": null,
+      "errors": [
+        {
+          "path": [
+            "payload"
+          ],
+          "message": "{'extra': {'status': 'confirmed', 'reason': 'interrupted', 'confirmed': True, 'terminal_id': 'term_NESTED_SECOND_TRUTH'}} is not valid under any of the given schemas"
+        }
+      ]
+    },
+    {
+      "id": "R2-1b",
+      "group": "G-R2-PAYLOAD",
+      "severity": "SOFT",
+      "schema": "event",
+      "payload": "r2_payload_alt_terminal_facts.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "semantic_rejected": null,
+      "errors": [
+        {
+          "path": [
+            "payload"
+          ],
+          "message": "{'terminal_at': '2030-01-01T00:00:00.000Z', 'seq': 999, 'forced': True, 'lease_id': 'lease_other', 'fencing_token': 1} is not valid under any of the given schemas"
+        }
+      ]
+    },
+    {
+      "id": "R2-2a",
+      "group": "G-R2-LEGAL",
+      "severity": "INFO",
+      "schema": "state",
+      "payload": "r2_state_stopping_terminal_failed.json",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "semantic_rejected": null,
+      "errors": []
+    },
+    {
+      "id": "R2-2b",
+      "group": "G-R2-LEGAL",
+      "severity": "INFO",
+      "schema": "state",
+      "payload": "r2_state_running_terminal_failed.json",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "semantic_rejected": null,
+      "errors": []
+    },
+    {
+      "id": "R2-2c",
+      "group": "G-R2-LEGAL",
+      "severity": "INFO",
+      "schema": "state",
+      "payload": "r2_state_idle_terminal_none.json",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "semantic_rejected": null,
+      "errors": []
+    },
+    {
+      "id": "R2-3a",
+      "group": "G-R2-SCOPE",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "r2_txn_node_multi_targets.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "semantic_rejected": null,
+      "errors": [
+        {
+          "path": [
+            "scope_snapshot"
+          ],
+          "message": "{'kind': 'node', 'root_id': None, 'ids': None, 'tree_version': None, 'digest': 'sha256:9f2c4a7b1d3e5f60', 'resolved_targets': ['ses_root', 'ses_child_a']} is not valid under any of the given schemas"
+        }
+      ]
+    },
+    {
+      "id": "R2-3b",
+      "group": "G-R2-SCOPE",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "r2_txn_set_with_tree_version.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "semantic_rejected": null,
+      "errors": [
+        {
+          "path": [
+            "scope_snapshot"
+          ],
+          "message": "{'kind': 'set', 'root_id': None, 'ids': ['ses_root'], 'tree_version': 7, 'digest': 'sha256:9f2c4a7b1d3e5f60', 'resolved_targets': ['ses_root']} is not valid under any of the given schemas"
+        }
+      ]
+    },
+    {
+      "id": "R2-3c",
+      "group": "G-R2-SCOPE",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "r2_txn_set_targets_not_equal_ids.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "semantic_rejected": true,
+      "errors": []
+    },
+    {
+      "id": "R2-4",
+      "group": "G-R2-EXPRESS",
+      "severity": "SOFT",
+      "schema": "error",
+      "payload": "r2_error_fastpath_confirmed_via_accepted.json",
+      "status": "GUARD-OK",
+      "schema_valid": false,
+      "semantic_rejected": null,
+      "errors": [
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'accepted' was expected"
+        },
+        {
+          "path": [
+            "terminal_ref"
+          ],
+          "message": "{'terminal_id': 'term_01JTX000020', 'terminal_event_id': 'evt_01JTX000020', 'session_id': 'ses_root'} is not of type 'null'"
+        },
+        {
+          "path": [
+            "code"
+          ],
+          "message": "'TX_ACCEPTED' is not one of ['TX_IDEMPOTENT_REPLAY', 'TX_CONFLICT_TERMINAL_CONFIRMED']"
+        }
+      ]
+    },
+    {
+      "id": "R2-5",
+      "group": "G-R2-WEAK",
+      "severity": "INFO",
+      "schema": "request",
+      "payload": "r2_request_subtree_none_report_only.json",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "semantic_rejected": null,
+      "errors": []
+    },
+    {
+      "id": "R2-6",
+      "group": "G-R2-EMBED",
+      "severity": "HARD",
+      "schema": "state",
+      "payload": "r2_state_terminal_embedded_completed_with_failed.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "semantic_rejected": null,
+      "errors": [
+        {
+          "path": [
+            "terminal",
+            "scope",
+            "failed"
+          ],
+          "message": "0 was expected"
+        }
+      ]
+    },
+    {
+      "id": "R2-7",
+      "group": "G-R2-COUNT",
+      "severity": "HARD",
+      "schema": "view",
+      "payload": "r2_view_completed_short_count.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "semantic_rejected": true,
+      "errors": []
+    },
+    {
+      "id": "R2-8",
+      "group": "G-R2-COUNT",
+      "severity": "HARD",
+      "schema": "txn",
+      "payload": "r2_txn_confirmed_short_cascade_report.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "semantic_rejected": true,
+      "errors": []
+    }
+  ],
+  "round3_probes": [
+    {
+      "id": "R3-1",
+      "group": "G-R3-PAYLOAD-LEGAL",
+      "severity": "INFO",
+      "schema": "event",
+      "payload": "r3_payload_legal_nested.json",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "semantic_rejected": null,
+      "embedded_semantic_would_reject": null,
+      "standalone_inner_schema_valid": null,
+      "errors": [],
+      "note": "递归 non_semantic 正例：嵌套数组/对象/数字/布尔/null 不得误伤"
+    },
+    {
+      "id": "R3-2",
+      "group": "G-R3-EMBED-NODE",
+      "severity": "HARD",
+      "schema": "state",
+      "payload": "r3_state_terminal_embedded_node_two_targets.json",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "semantic_rejected": null,
+      "embedded_semantic_would_reject": true,
+      "standalone_inner_schema_valid": false,
+      "errors": [],
+      "note": "内嵌 TerminalView 缺 kind=node ⇒ targets_total=1：state=terminal+node+2 目标 accepted"
+    },
+    {
+      "id": "R3-3",
+      "group": "G-R3-EMBED-COUNT",
+      "severity": "HARD",
+      "schema": "state",
+      "payload": "r3_state_terminal_embedded_completed_short_count.json",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "semantic_rejected": null,
+      "embedded_semantic_would_reject": true,
+      "standalone_inner_schema_valid": true,
+      "errors": [],
+      "note": "内嵌 completed + confirmed<targets_total accepted（数值锁未作用于 state.terminal）"
+    },
+    {
+      "id": "R3-4",
+      "group": "G-R3-COUNT-INTERRUPTED",
+      "severity": "HARD",
+      "schema": "view",
+      "payload": "r3_view_confirmed_interrupted_short_count.json",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "semantic_rejected": false,
+      "embedded_semantic_would_reject": null,
+      "standalone_inner_schema_valid": null,
+      "errors": [],
+      "note": "confirmed+interrupted+c<total+f=m=0 accepted，且草案 scope_numbers_ok 用 <= 亦放过（漏停）"
+    },
+    {
+      "id": "R3-5",
+      "group": "G-R3-TXN-ZERO",
+      "severity": "HARD",
+      "schema": "txn",
+      "payload": "r3_txn_confirmed_zero_target_report.json",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "semantic_rejected": false,
+      "embedded_semantic_would_reject": null,
+      "standalone_inner_schema_valid": null,
+      "errors": [],
+      "note": "confirmed+all_in_scope + cascade_report.targets_total=0/空列表 accepted；未与 resolved_targets 对账"
+    },
+    {
+      "id": "R3-6",
+      "group": "G-R3-LEGAL",
+      "severity": "INFO",
+      "schema": "view",
+      "payload": "r3_view_node_completed_legal.json",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "semantic_rejected": null,
+      "embedded_semantic_would_reject": null,
+      "standalone_inner_schema_valid": null,
+      "errors": [],
+      "note": "合法：node+completed+confirmed=1 不得误伤"
+    },
+    {
+      "id": "R3-7",
+      "group": "G-R3-LEGAL",
+      "severity": "INFO",
+      "schema": "view",
+      "payload": "r3_view_subtree_completed_legal.json",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "semantic_rejected": null,
+      "embedded_semantic_would_reject": null,
+      "standalone_inner_schema_valid": null,
+      "errors": [],
+      "note": "合法：subtree+completed+confirmed==total 不得误伤"
+    }
+  ],
+  "x_numeric_annotation_check": {
+    "sample": "stopping_state_view.json#/terminal",
+    "cascade.complete": false,
+    "scope.failed": 0,
+    "scope.missing": 0,
+    "declared_invariant": "cascade.complete == (scope.failed==0 and scope.missing==0)",
+    "declared_invariant_holds": false,
+    "draft_scope_numbers_ok": true,
+    "conclusion": "declared invariant contradicts a legal pending example and is not implemented by draft_scope_numbers_ok"
+  },
+  "semantic_lock_assessment": {
+    "sufficient_as_hard_gate": false,
+    "enforcement_point": "只存在于草案测试（G17/R10/R11 的 view_numbers_ok/txn_numbers_ok）；schema 无执行点、未见运行期强制点",
+    "gaps": [
+      "R3-2/R3-3：数值锁未作用于 session_state_view 内嵌 terminal（state 视图可带非法 node/计数）",
+      "R3-4：scope_numbers_ok 用 c+f+m <= total，且等式只在 reason=completed 时施加；confirmed+interrupted 短计数被放过",
+      "R3-5：txn_numbers_ok 未把 cascade_report.targets_total 与 len(scope_snapshot.resolved_targets) 对账（0 目标报告可过）",
+      "x-numeric 注解 cascade.complete == (failed==0 && missing==0) 与合法 pending 示例（stopping_state_view）冲突，且未被草案锁实现"
+    ],
+    "r2_items_affected": [
+      "R2-3c",
+      "R2-7",
+      "R2-8"
+    ],
+    "class_open_hard": [
+      "R2-7",
+      "R2-8"
+    ],
+    "downstream_impact": "仅按 JSON Schema 校验的 BP/IS 会接受 R3-3/R3-4；只按 txn schema 校验的 INT/审计会接受 R3-5"
+  },
+  "retryable": {
+    "ok": true,
+    "bad": []
+  },
+  "counts": {
+    "original_total": 15,
+    "original_fixed": 12,
+    "original_fixed_semantic": 3,
+    "original_still_open": 0,
+    "orig_hard_total": 5,
+    "orig_hard_remaining": 0,
+    "r2_total": 13,
+    "r2_fixed": 5,
+    "r2_fixed_semantic": 3,
+    "r2_still_open": 0,
+    "r2_hard_total": 3,
+    "r2_hard_remaining": 0,
+    "r2_hard_class_open": 2,
+    "r3_total": 7,
+    "r3_new_holes": 4,
+    "r3_new_hard": 4,
+    "r3_legal_ok": 3,
+    "examples_bad": 0,
+    "retryable_ok": true,
+    "soft_still_open": 0
+  },
+  "orig_hard_remaining": [],
+  "r2_hard_remaining": [],
+  "r2_hard_class_open": [
+    "R2-7",
+    "R2-8"
+  ],
+  "r3_new_hard": [
+    {
+      "id": "R3-2",
+      "note": "内嵌 TerminalView 缺 kind=node ⇒ targets_total=1：state=terminal+node+2 目标 accepted",
+      "payload": "r3_state_terminal_embedded_node_two_targets.json"
+    },
+    {
+      "id": "R3-3",
+      "note": "内嵌 completed + confirmed<targets_total accepted（数值锁未作用于 state.terminal）",
+      "payload": "r3_state_terminal_embedded_completed_short_count.json"
+    },
+    {
+      "id": "R3-4",
+      "note": "confirmed+interrupted+c<total+f=m=0 accepted，且草案 scope_numbers_ok 用 <= 亦放过（漏停）",
+      "payload": "r3_view_confirmed_interrupted_short_count.json"
+    },
+    {
+      "id": "R3-5",
+      "note": "confirmed+all_in_scope + cascade_report.targets_total=0/空列表 accepted；未与 resolved_targets 对账",
+      "payload": "r3_txn_confirmed_zero_target_report.json"
+    }
+  ],
+  "soft_still_open": [],
+  "regressions": [],
+  "verdict": "FAIL",
+  "disclaimer": "PASS 仅表示原 HARD 5 + 复核轮 HARD 3 全关、无新 HARD、合法示例无误伤；不表示契约冻结/闭合。"
+}

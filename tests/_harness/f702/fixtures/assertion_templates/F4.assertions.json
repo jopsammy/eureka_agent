@@ -1,0 +1,36 @@
+{
+  "point": "F4",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 预注册先于采样",
+      "expr": "ctx[\"prereg_before_sampling\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "n=31 采样",
+      "expr": "ctx[\"sample_count\"] == 31",
+      "expect": 31
+    },
+    {
+      "ring": "采样不足（RED 反事实）",
+      "expr": "ctx[\"sample_count\"] < 31",
+      "expect": false
+    },
+    {
+      "ring": "BC1–BC4 4 核心格",
+      "expr": "ctx[\"bc_core_count\"] == 4",
+      "expect": 4
+    },
+    {
+      "ring": "BC5 长任务 / BC6 嵌套",
+      "expr": "ctx[\"bc5_present\"] and ctx[\"bc6_present\"]",
+      "expect": true
+    },
+    {
+      "ring": "四值 verdict",
+      "expr": "ctx[\"verdict\"] in [\"PASS\", \"FAIL\", \"BLOCKED\", \"UNDECIDABLE\"]",
+      "expect": true
+    }
+  ]
+}

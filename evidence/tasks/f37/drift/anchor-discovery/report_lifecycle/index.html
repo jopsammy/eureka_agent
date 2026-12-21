@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>f37 锚点索引的生命周期与鲁棒性 · 人类说明报告（GL-LIFE / L6）</title>
+<style>
+:root{
+  --bg:#f5f7fa; --card:#ffffff; --ink:#1d2733; --muted:#667085; --line:#e4e9f0;
+  --blue:#2d6cdf; --green:#027a48; --orange:#b54708; --red:#b42318; --amber:#b7791f;
+  --purple:#6941c6; --soft:#f0f4fa;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.78 "Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",system-ui,sans-serif;}
+header{background:linear-gradient(135deg,#16324f 0%,#2d6cdf 72%,#4f8ef7 100%);color:#fff;padding:38px 26px 30px}
+header .wrap{max-width:1180px;margin:0 auto}
+header h1{margin:0 0 10px;font-size:27px;line-height:1.35}
+header p{margin:4px 0;opacity:.94;font-size:14px}
+header .tags{margin-top:14px}
+header .tag{display:inline-block;margin:0 8px 6px 0;padding:3px 10px;border-radius:999px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);font-size:12px}
+main{max-width:1180px;margin:0 auto;padding:20px 18px 50px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:20px 22px;margin:16px 0;box-shadow:0 1px 2px rgba(16,24,40,.045)}
+h2{margin:0 0 12px;font-size:20px;line-height:1.4;border-left:5px solid var(--blue);padding-left:10px}
+h3{margin:20px 0 8px;font-size:16px}
+h4{margin:14px 0 6px;font-size:14.5px;color:#344054}
+p{margin:8px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700}
+tbody tr:nth-child(even){background:#fbfcfe}
+code{background:#eef2f7;border-radius:5px;padding:1px 5px;font-size:12.5px;color:#1d2939}
+pre{background:#0f172a;color:#e2e8f0;border-radius:9px;padding:13px 15px;overflow:auto;
+  font-size:12.5px;line-height:1.6}
+pre code{background:none;color:inherit;padding:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:11px;margin:12px 0}
+.card{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.card b{display:block;font-size:21px;line-height:1.3;color:#16324f}
+.card span{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;
+  border:1px solid transparent;white-space:nowrap}
+.b-fresh{background:#ecfdf3;color:#027a48;border-color:#abefc6}
+.b-stale{background:#fff4ed;color:#b54708;border-color:#f9dbaf}
+.b-degraded{background:#fffaeb;color:#b7791f;border-color:#fedf89}
+.b-unknown{background:#f2f4f7;color:#475467;border-color:#d0d5dd}
+.b-init{background:#eff8ff;color:#175cd3;border-color:#b2ddff}
+.b-rebuild{background:#ecfdfa;color:#0e9384;border-color:#99f6e0}
+.b-quar{background:#fef3f2;color:#b42318;border-color:#fecdca}
+.b-drain{background:#f4f3ff;color:#6941c6;border-color:#d9d6fe}
+.b-pass{background:#ecfdf3;color:#027a48;border-color:#abefc6}
+.b-fail{background:#fef3f2;color:#b42318;border-color:#fecdca}
+.b-und{background:#fffaeb;color:#b7791f;border-color:#fedf89}
+.note{background:#fffbeb;border-left:4px solid #f79009;padding:11px 13px;border-radius:7px;font-size:13.2px;margin:10px 0}
+.ok{background:#ecfdf3;border-left:4px solid #12b76a;padding:11px 13px;border-radius:7px;font-size:13.2px;margin:10px 0}
+.danger{background:#fef3f2;border:1px solid #fecdca;border-left:5px solid #d92d20;padding:12px 14px;border-radius:8px;margin:12px 0}
+.danger h4{margin:0 0 8px;color:#912018;font-size:15px}
+.info{background:#eff8ff;border-left:4px solid #2e90fa;padding:11px 13px;border-radius:7px;font-size:13.2px;margin:10px 0}
+.small{font-size:12.5px;color:var(--muted)}
+figure{margin:16px 0}
+figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
+figcaption{color:var(--muted);font-size:12.3px;margin-top:6px}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:11px;margin:14px 0 4px}
+.tri>div{border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:#fcfdff}
+.tri h4{margin:0 0 6px;font-size:13.5px}
+.tri .k{color:var(--blue);font-weight:700}
+.tri .u{color:var(--green);font-weight:700}
+.tri .r{color:var(--orange);font-weight:700}
+.toc{columns:2;column-gap:26px}
+.toc a{color:#175cd3;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+.pending-verify{border:2px dashed #f79009;background:#fffcf5}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:13px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+footer{max-width:1180px;margin:0 auto;padding:0 18px 34px;color:var(--muted);font-size:12.5px}
+.anchor{scroll-margin-top:14px}
+@media print{
+  body{background:#fff}
+  section{box-shadow:none;break-inside:avoid}
+  header{background:#16324f}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>f37 锚点索引的生命周期与鲁棒性 · 人类说明报告</h1>
+    <p>GL-LIFE 生命周期与鲁棒性架构组 · L6 报告叶 · 2026-11-13</p>
+    <p>只做设计与证据整理：不改产品代码、不跑 dev/live、不重启共享核/桥、不联网。</p>
+    <div class="tags">
+      <span class="tag">8 态 + 40 条合法迁移</span>
+      <span class="tag">故障注入 8 案</span>
+      <span class="tag">4 张主图 + 1 张能力矩阵</span>
+      <span class="tag">离线自包含</span>
+      <span class="tag">独立核验待 L7 回填</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="anchor" id="s0">
+  <h2>0. 摘要（先给结论，再给证据）</h2>
+  <div class="cards">
+    <div class="card"><b>8 态</b><span>四值 + 3 个执行态 + 安全关闭；40 条合法迁移，表外一律拒绝</span></div>
+    <div class="card"><b>4 / 3 / 1 / 0</b><span>故障注入：PASS 4 / FAIL 3 / UNDECIDABLE 1 / BLOCKED 0</span></div>
+    <div class="card"><b>3 项高危</b><span>root 指针篡改未检测 · CAS blob 缺失 verify 仍 ok · ghost checkpoint + registry 丢失</span></div>
+    <div class="card"><b>6 / 2 / 1</b><span>findings：high 6 / medium 2 / low 1（以 result_matrix 为准）</span></div>
+    <div class="card"><b>11.92s</b><span>1e6 冷启动外推（未实测）；1e4 索引段实测 0.044s</span></div>
+    <div class="card"><b>0.53ms</b><span>对账期注入 p95 = 1.10× 空闲，远低于 2× 红线</span></div>
+  </div>
+
+  <div class="danger">
+    <h4>必须先读的诚实声明</h4>
+    <ul>
+      <li><b>三项 FAIL 不是小瑕疵，是产品契约被违反：</b>① 32 字节 ROOT 指针被翻转 1 字节后，索引仍报 <code>state=ready</code>、<code>verify</code> 仍 ok；② 内容 blob 被删除后，<code>verify()</code> 仍 ok、条目照常列出；③ checkpoint 的 root/manifest 指向不存在的对象时“ghost root”仍静默 ready，删掉 registry 后 seq 从 2 掉回 0 又重新从 1 编号。</li>
+      <li><b>一项 UNDECIDABLE 不得写成 PASS：</b>reader 侧没有 <code>not_ready</code> 契约，半片对读侧等价于完整；这是“没有观测面”，不是“已通过”。</li>
+      <li><b>本报告没有修复任何代码</b>；三项 FAIL 与一项 UNDECIDABLE 必须按原样进入后续工作包验收（LIFE-03/05）。</li>
+      <li><b>PASS 也不等于全部缺口清零：</b>例如 <code>overflow_semantics</code> 判 PASS，但 F-L5-07（溢出 <code>count==0</code> 被当正常读取、静默丢事件）仍是 high。</li>
+    </ul>
+  </div>
+
+  <p class="ok"><b>一句话：</b>生命周期要解决的不是“索引能不能查”，而是<b>“在索引坏掉、落后、正在重建、被隔离的时候，系统还敢不敢说‘这是真的’”</b>。这套方案的核心是把“确定损坏 / 未就绪 / 确认没有”三件事彻底分开，并让每一个降级都有用户可见文案、可恢复路径和可机判证据。</p>
+
+  <h3>目录</h3>
+  <div class="toc">
+    <p><a href="#s1">1. 九个类比：先把行话翻译成人话</a></p>
+    <p><a href="#s2">2. 一页总览：生命周期状态机</a></p>
+    <p><a href="#s3">3. 状态表：8 态各自意味着什么</a></p>
+    <p><a href="#s4">4. 初始化 / 冷启动 / 重建</a></p>
+    <p><a href="#s5">5. 对账预算与“让路”</a></p>
+    <p><a href="#s6">6. 故障注入 8 案与三项 FAIL</a></p>
+    <p><a href="#s7">7. 多写者与并发</a></p>
+    <p><a href="#s8">8. 「如果……会怎样」场景表</a></p>
+    <p><a href="#s9">9. 诚实边界：findings 与不可测项</a></p>
+    <p><a href="#s10">10. 独立核验结论（待 L7 回填）</a></p>
+    <p><a href="#s11">11. 证据索引 / task_id 台账 / 写面自证</a></p>
+  </div>
+</section>
+
+<section class="anchor" id="s1">
+  <h2>1. 九个类比：先把行话翻译成人话</h2>
+  <p>这套系统里有几个词，第一次听像黑话。先用图书馆的比喻把它们定住，后面所有章节都沿用这套比喻。</p>
+  <table>
+    <thead><tr><th style="width:130px">术语</th><th style="width:210px">类比</th><th>它到底在干什么</th></tr></thead>
+    <tbody>
+      <tr><td><b>索引</b></td><td>图书馆的<b>目录卡片</b></td><td>卡片告诉你“哪本书在哪个架位”，但卡片不是书本身。索引失真有三个完全不同的原因：卡片丢了（未就绪）、卡片过期（STALE）、卡片被写坏了（QUARANTINED）。</td></tr>
+      <tr><td><b>journal</b></td><td>借阅<b>流水账</b></td><td>按时间顺序一笔一笔记“谁在什么时候改了什么”。流水账尾部被撕掉几页，可以截到最后一条清楚的记录；中间被涂改，就不能假装只是“尾部缺失”。</td></tr>
+      <tr><td><b>CAS</b></td><td>按<b>内容指纹</b>存放的书库</td><td>同样的内容只存一份，取书时按指纹找。指纹在、书不在，就是“目录说有、书库没有”——这正是 F-L5-02 的坑。</td></tr>
+      <tr><td><b>对账</b></td><td>定期<b>盘点</b></td><td>拿目录和书架逐本核对。它天生是 O(N)，只能在闭馆（后台窗口）做；如果盘点把读者堵在门口，那就是设计失败。</td></tr>
+      <tr><td><b>隔离</b></td><td>把可疑书籍<b>单独上锁</b></td><td>不是烧掉，也不是假装没有；是“本次不引用、等人工或重建确认”。隔离不自动解除。</td></tr>
+      <tr><td><b>重建</b></td><td>按流水账和书库<b>重新编目</b></td><td>顺序不是拍脑袋：历史与内容走 journal→checkpoint→CAS→磁盘→备份；而“当前文档真值”要把磁盘升到第一优先。</td></tr>
+      <tr><td><b>四值</b></td><td><b>交通灯</b>：绿 / 黄 / 橙 / 红灰</td><td><span class="badge b-fresh">FRESH 绿</span> 可影响闭合；<span class="badge b-degraded">DEGRADED 黄</span> 能用但不完整；<span class="badge b-stale">STALE 橙</span> 已过期、等重建；<span class="badge b-unknown">UNKNOWN 红灰</span> 无法确认。另有三个执行态：<span class="badge b-init">INITIALIZING</span> <span class="badge b-rebuild">REBUILDING</span> <span class="badge b-quar">QUARANTINED</span>，以及<span class="badge b-drain">DRAINING</span> 安全关闭。</td></tr>
+      <tr><td><b>watcher-only</b></td><td>只装了<b>门铃</b>，没装监控</td><td>门铃只告诉你“现在有人进来”，关机期间谁进来过它不知道。所以 watcher-only 永远不能算 FRESH。</td></tr>
+      <tr><td><b>pending</b></td><td>已登记、但<b>还没盖章</b>的申请单</td><td>候选锚点已经收下、也持久化了，但还没经 Homura 正式化。它参与“发现”，不参与“已闭合”的假绿。</td></tr>
+      <tr><td><b>四值之上的“三态”</b></td><td>医院的<b>三种牌子</b></td><td>“检查中”（INITIALIZING/REBUILDING）、“已隔离”（QUARANTINED）、“已关闭”（DRAINING）不是新鲜度，是执行状态——不能塞进交通灯的四个颜色里。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="anchor" id="s2">
+  <h2>2. 一页总览：生命周期状态机</h2>
+  <figure>
+    <img src="charts/01_state_machine.png" alt="生命周期状态机：8 态与主要迁移"/>
+    <figcaption>图1 · 8 个状态与主要迁移。完整 40 条合法迁移见 §3；表外迁移一律拒绝（不变量 I-9）。只有 FRESH 可以影响闭合。</figcaption>
+  </figure>
+
+  <h3>2.1 为什么不是“四值”就够了</h3>
+  <p>四值只回答一个问题：<b>“已经有索引时，它新不新鲜？”</b> 它回答不了另外三个同样常见的问题：</p>
+  <ul>
+    <li>索引<b>还不存在</b>（首次建立）→ 需要 <span class="badge b-init">INITIALIZING</span>；</li>
+    <li>索引<b>正在重做</b>（旧代还在、新代未完成）→ 需要 <span class="badge b-rebuild">REBUILDING</span>，并且只有 complete 片能参与；</li>
+    <li>索引<b>已确定坏了</b>（根哈希对不上、自检失败）→ 需要 <span class="badge b-quar">QUARANTINED</span>，禁止参与闭合。</li>
+  </ul>
+  <p>再加一个“安全关闭/交接”的 <span class="badge b-drain">DRAINING</span>，就是 8 态。部分可用不另立状态，用 <code>shard_complete_ratio</code> 和片状态表达，避免状态爆炸。</p>
+
+  <h3>2.2 机判顺序（顺序本身就是语义）</h3>
+  <pre><code>损坏？        → QUARANTINED
+正在 drain？  → DRAINING
+需要 rebaseline？ → REBUILDING
+没有变更源？  → UNKNOWN
+没有索引？    → INITIALIZING / UNKNOWN
+片不完整？    → INITIALIZING / STALE
+落后 / 溢出 / 对账未覆盖？ → STALE
+结构性盲区 / 只读？ → DEGRADED
+否则          → FRESH</code></pre>
+  <p class="small">这段顺序不能调换：先判“坏”，再判“关”，再判“重做”，最后才轮到新鲜度。否则会把“坏了”误判成“只是落后”。</p>
+
+  <div class="tri">
+    <div>
+      <h4><span class="k">这意味着什么</span></h4>
+      <p>把“交通灯”升级成“交通灯 + 三个施工牌”。绿灯不是“系统没问题”，而是“索引此刻与磁盘一致、且对账覆盖完整”。红灯灰不是“世界末日”，而是“此刻无法确认，请不要拿它当证据”。</p>
+    </div>
+    <div>
+      <h4><span class="u">用户会看到什么</span></h4>
+      <p>多数时候什么都不显示（FRESH）。建立中显示“正在首次建立（X/Y 片）”；重建中显示“正在重建，未完成部分这次不参与”；隔离时显示“自检未通过（原因），已隔离，本次不得引用”。</p>
+    </div>
+    <div>
+      <h4><span class="r">系统怎么恢复</span></h4>
+      <p>先把“确定损坏 / 未就绪 / 确认空”分开，再按迁移白名单恢复：STALE → REBUILDING → FRESH；QUARANTINED 只有人类授权修复或硬重置才能出来；DRAINING 重开后不能直接跳 FRESH。</p>
+    </div>
+  </div>
+</section>
+
+<section class="anchor" id="s3">
+  <h2>3. 状态表：8 态各自意味着什么</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:112px">状态</th>
+        <th style="width:190px">定义</th>
+        <th style="width:92px">允许影响闭合？</th>
+        <th style="width:190px">注入行为</th>
+        <th style="width:220px">用户看到什么</th>
+        <th>如何恢复</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="badge b-init">INITIALIZING</span></td>
+        <td>首次建立索引，磁盘上没有可用代际。</td>
+        <td><b>否</b></td>
+        <td><code>annotate_only</code>：横幅 + 零 claim。</td>
+        <td>“锚点索引正在首次建立（X/Y 片）。看不到的锚点<b>不代表不存在</b>。”</td>
+        <td>等待后台分片完成；中断则断点续跑；失败则丢弃未发布代际，重新冷启动。</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-fresh">FRESH</span></td>
+        <td>持久源 + 全片完成 + 对账覆盖 + 根哈希一致。</td>
+        <td><b>是</b>（唯一）</td>
+        <td><code>allow</code>，注入段版本头标 complete。</td>
+        <td>“锚点索引已与磁盘一致（最近核对 HH:MM）。”</td>
+        <td>无需恢复；持续用 A1/watcher/会话边界/周期对账保持新鲜。</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-stale">STALE</span><br/><span class="small">rebaseline_required</span></td>
+        <td>落后超阈值 / 溢出 / 离线窗口未覆盖。</td>
+        <td><b>否</b></td>
+        <td><code>annotate</code> + 「〔可能过期〕」，禁止作闭合证据。</td>
+        <td>“索引落后：可能有 N 处变更没算进来，需重新建立基线。”</td>
+        <td>自动/手动 rebaseline（按磁盘全扫）→ REBUILDING → FRESH；预算耗尽则保留游标，下一窗口继续。</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-degraded">DEGRADED</span></td>
+        <td>能用但结构性不完整：watcher-only、已知盲区、只读副本。</td>
+        <td><b>否</b></td>
+        <td><code>annotate</code> + 盲区清单。</td>
+        <td>“关机期间的改动可能漏掉。已知盲区：…。内容可用但可能不完整。”</td>
+        <td>补盲区：启用持久源、扩大对账覆盖、升级源类型；全覆盖对账后才有资格 FRESH。</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-unknown">UNKNOWN</span></td>
+        <td>无变更源 / 未 armed / 打不开。</td>
+        <td><b>否</b></td>
+        <td><code>annotate_only</code>：横幅 + 零 claim。</td>
+        <td>“无法确认索引是否最新，请勿当作完整事实。”</td>
+        <td>启用 watcher/USN，或初始化/重建；没有源就不能假装有。</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-rebuild">REBUILDING</span></td>
+        <td>有旧代际，新代际正在重建。</td>
+        <td><b>部分</b>（仅 complete 片）</td>
+        <td><code>annotate</code> + 只注入 complete 片，未完成片 <code>not_ready</code>。</td>
+        <td>“索引正在重建（X/Y 片）。未完成部分这次不参与。”</td>
+        <td>等待完成或断点续跑；重算仍不等则进 QUARANTINED。</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-quar">QUARANTINED</span></td>
+        <td>自检不通过，结果不可信，已隔离。</td>
+        <td><b>禁止</b></td>
+        <td><code>deny</code>：不注入 claim。</td>
+        <td>“索引自检未通过（原因），已隔离，本次不得引用。”</td>
+        <td>人类授权修复 → REBUILDING；或人类授权硬重置 → INITIALIZING。隔离不自动解除（I-10）。</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-drain">DRAINING</span></td>
+        <td>安全关闭/交接，停止接收新变更。</td>
+        <td><b>否</b></td>
+        <td><code>annotate</code>：只读最后完整视图。</td>
+        <td>“索引正在安全关闭/交接，显示的是关闭前状态。”</td>
+        <td>重开 → INITIALIZING / REBUILDING / DEGRADED / UNKNOWN，<b>不得直接 FRESH</b>。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>3.1 十条不变量（违反即阻断）</h3>
+  <table>
+    <thead><tr><th style="width:70px">ID</th><th>不变量</th><th style="width:300px">怎么检测</th></tr></thead>
+    <tbody>
+      <tr><td>I-1</td><td>INITIALIZING 不得被当作 FRESH</td><td>任一片非 complete 而状态为 FRESH → 断言失败</td></tr>
+      <tr><td>I-2</td><td>watcher-only 永不 FRESH</td><td><code>source_kind∈{rdcw_only,git_only}</code> 且 FRESH → 失败</td></tr>
+      <tr><td>I-3</td><td>QUARANTINED 不得进入闭合判定</td><td>闭合 preflight 读到 QUARANTINED → 拒绝</td></tr>
+      <tr><td>I-4</td><td>只有 FRESH 可影响闭合</td><td>非 FRESH 被引用为闭合证据 → 审计红</td></tr>
+      <tr><td>I-5</td><td>无静默降级</td><td>状态变更缺 <code>state_reason / state_since / evidence_ref</code> → 拒绝</td></tr>
+      <tr><td>I-6</td><td>代际单调、根哈希跨代不复用</td><td>generation 回退或跨代复用 root → QUARANTINED</td></tr>
+      <tr><td>I-7</td><td>超时/未就绪 ≠ 空</td><td><code>not_ready</code> 被格式化成“无锚点” → 注入面断言失败</td></tr>
+      <tr><td>I-8</td><td>同 generation 根哈希唯一</td><td>同代两个不同 root → QUARANTINED</td></tr>
+      <tr><td>I-9</td><td>迁移只能沿白名单表</td><td>表外 <code>(from,to)</code> → 拒绝 + 审计</td></tr>
+      <tr><td>I-10</td><td>隔离不自动解除</td><td>QUARANTINED 无 <code>authorized_by</code> 直接迁出 → 拒绝</td></tr>
+    </tbody>
+  </table>
+
+  <div class="info"><b>现状关键缺口（必须一起看）：</b>现行 <code>ready</code> 同时兼收“正常 / root 不可解析 / partial”三态（L5 的 F-L5-01/04/08）；注入异常还会吞错返回空段。这意味着状态机落地前，先把“确定损坏 / 未就绪 / 确认空”三件事拆开，否则再漂亮的状态名也会被旧语义吞掉。</div>
+
+  <div class="tri">
+    <div>
+      <h4><span class="k">这意味着什么</span></h4>
+      <p>状态机不是给运维看的仪表盘，而是给“闭合结论”看的门禁。I-4 是总闸：只要不是 FRESH，就不许把索引内容当成“已经确认的事实”。</p>
+    </div>
+    <div>
+      <h4><span class="u">用户会看到什么</span></h4>
+      <p>状态变化必须带一句人话和一条证据引用。不会出现“系统忙碌”这种什么也没说的提示；也不会把“还没建好”显示成“没有锚点”。</p>
+    </div>
+    <div>
+      <h4><span class="r">系统怎么恢复</span></h4>
+      <p>沿 40 条白名单迁移走；任何表外跳跃被拒绝并留审计。恢复不是“改个状态字段”，而是“补齐证据后重新判定”。</p>
+    </div>
+  </div>
+</section>
+
+<section class="anchor" id="s4">
+  <h2>4. 初始化 / 冷启动 / 重建</h2>
+  <figure>
+    <img src="charts/02_coldstart_rebuild_cost.png" alt="冷启动/重建成本随规模"/>
+    <figcaption>图2 · 横轴 N，纵轴构建时间（log）。绿色实心为实测；空心橙为外推未实测；橙方块为 1e7 外推区间；红叉为 1e8 本机不可达。红/灰虚线分别是单案 120s 与整轮 300s 墙。</figcaption>
+  </figure>
+
+  <h3>4.1 六个场景</h3>
+  <table>
+    <thead><tr><th style="width:150px">场景</th><th style="width:150px">状态</th><th>机制要点</th><th style="width:190px">验收口径</th></tr></thead>
+    <tbody>
+      <tr><td>空索引首启</td><td>UNKNOWN → INITIALIZING</td><td>建空骨架；后台 worker；reader 立即 <code>not_ready</code>。</td><td>会话创建/首 token 不被索引阻塞；首片前 claims=0。</td></tr>
+      <tr><td>首次基线 Ω(N)</td><td>INITIALIZING → FRESH/DEGRADED/STALE</td><td>分片枚举 + 头部探针；<b>按字节预算分段</b>（256KB），禁止旧的“2000 文件”口径。</td><td>1e4 索引段 ≤0.5s（实测 0.044s）；1e5 ≤5s（实测 1.192s）；零 <code>CUI-E-204</code>。</td></tr>
+      <tr><td>部分基线（半片/中断）</td><td>INITIALIZING（ratio&lt;1）或 STALE</td><td>片提交按字节预算；final DB 不存在不得置 complete。</td><td>半片不得冒充完整（红先证）；complete_count 与片状态一致。</td></tr>
+      <tr><td>断点续跑</td><td>INITIALIZING / REBUILDING</td><td><code>resume_from=min{非 complete}</code>；按行水位续；行级 <code>(path,content_oid)</code> 去重。</td><td>实测 <code>final=10000 / unique=10000 / dup=0</code>，从第 3 片续跑。</td></tr>
+      <tr><td>预构建索引导入</td><td>UNKNOWN → REBUILDING → FRESH</td><td>校验 schema/extractor/hash 算法与 generation/root 自洽；抽样重算 ≥1% 且 ≥100 文件；一次全覆盖对账。</td><td>版本不匹配必须拒绝；抽样不一致率 0。</td></tr>
+      <tr><td>迁移导入</td><td>QUARANTINED（迁移期）→ REBUILDING → FRESH</td><td>旧索引隔离（旧词表 vs 新词表）；新代 generation+1；旧代只读回退点。</td><td>新旧词表双喂等价；迁移期注入 deny。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.2 reader 的“未就绪”契约（五值）</h3>
+  <p>片 manifest 的 <code>status ∈ {pending, building, partial, complete, failed}</code>，只有 <code>complete</code> 可读。读侧返回必须被注入面原样表达：</p>
+  <table>
+    <thead><tr><th style="width:180px">读侧返回</th><th>注入面必须说</th><th style="width:220px">不得说</th></tr></thead>
+    <tbody>
+      <tr><td><code>not_ready(reason)</code></td><td>“第 N 片尚未就绪（reason），这部分未参与本次判断。”</td><td>“没有锚点” / 空段</td></tr>
+      <tr><td><code>ok(rows=0)</code></td><td>“该片已就绪，确认无声明头。”</td><td>“未就绪”</td></tr>
+      <tr><td>读超时</td><td>“当前不可判定（超时）”。</td><td>空 / False / 0 条</td></tr>
+    </tbody>
+  </table>
+  <p class="note">这张表正是 L5 的 <code>reader_not_ready</code> 判 UNDECIDABLE 的原因：产品当前没有这个观测面（grep 0），所以“半片被当完整”无法在真实产品侧结构化观测。不是通过，是没有尺子。</p>
+
+  <div class="tri">
+    <div>
+      <h4><span class="k">这意味着什么</span></h4>
+      <p>冷启动像“新图书馆开馆前的编目”。读者（agent 会话）不能站在门口等编目完成；前台先营业，编目在后台分片做，每个书架编好一个就开放一个，没编好的明确说“还没好”。</p>
+    </div>
+    <div>
+      <h4><span class="u">用户会看到什么</span></h4>
+      <p>片粒度的进度横幅，而不是假的百分比；完成瞬间一次性提示“共 N 条、覆盖 M 目录”。首次建立期间，看不到锚点会明确写“不代表不存在”。</p>
+    </div>
+    <div>
+      <h4><span class="r">系统怎么恢复</span></h4>
+      <p>中断从最小非 complete 片续跑；行级去重；半片永远不冒充完整。大规模（1e7）构建超出单案时间墙时，转后台分片，不阻塞启动；1e8 本机不可达就诚实标“不可达”，不硬跑。</p>
+    </div>
+  </div>
+</section>
+
+<section class="anchor" id="s5">
+  <h2>5. 对账预算与“让路”</h2>
+  <figure>
+    <img src="charts/03_reconcile_budget_preempt.png" alt="对账三重预算与注入延迟"/>
+    <figcaption>图3 · 左：文件/字节/时间三重预算（任一维度先到即切下一片）；右：对账期注入 p95 0.53ms = 1.10× 空闲，远低于 2× 红线。</figcaption>
+  </figure>
+
+  <h3>5.1 同步面与后台面必须分开</h3>
+  <table>
+    <thead><tr><th style="width:120px">面</th><th>允许做什么</th><th style="width:260px">硬预算</th></tr></thead>
+    <tbody>
+      <tr><td><b>同步面</b><br/><span class="small">可进 prompt/注入</span></td><td>只做 O(1)+O(S≤256) 元数据判定：水位比对、根哈希比对、manifest 状态计数、pending/quarantine 计数、注入段版本头。<b>0 次文件读取、0 次全表扫描。</b></td><td>p95 ≤ 20ms；超预算立即返回降级四值，不等待、不补扫。</td></tr>
+      <tr><td><b>后台面</b><br/><span class="small">仅基线/重建/对账窗口</span></td><td>文件枚举、逐文件头部探针、全量 anchor 对账、跨投影水位差分摊、<code>verify()</code> 全量、MMR/root 重算。</td><td>见 5.2 三重预算；不得进入热路径。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.2 三重预算（默认档）</h3>
+  <table>
+    <thead><tr><th>维度</th><th>单片上限</th><th>数值依据</th></tr></thead>
+    <tbody>
+      <tr><td>文件</td><td><b>20,000 files / 片</b></td><td>真实 D2 实测 10,000 文件 1.87–3.69s；20k ≈3.7–7.4s，对 15s 软墙留 ≥2× 余量。</td></tr>
+      <tr><td>字节</td><td><b>64 MiB / 片</b></td><td>纯 Python crc32c ≈6.3MB/s → 64MiB ≈10.2s，与 15s 软墙相容。<b>字节通常先撞墙。</b></td></tr>
+      <tr><td>时间</td><td><b>软 15s / 硬 20s 每片；300s 每轮</b></td><td>单片硬墙 &lt; 单案 120s；整轮对齐 §4.16“单次测试 ≤5min”；到点即 <code>BUDGET_EXHAUSTED</code> 并保留游标。</td></tr>
+    </tbody>
+  </table>
+  <p class="note">禁止按“文件数固定 chunk”：2KB/条 × 2000 文件 ≈4MB 单帧，必然触发 <code>CUI-E-204</code>。预算必须按字节 + 时间双约束，文件数只作辅助上限。</p>
+
+  <h3>5.3 限速与让路判据</h3>
+  <ul>
+    <li>限速：1,000 files/s（可调 500–2,000）；4 MiB/s（可调 2–8）；令牌桶容量 1s，空桶 sleep（禁止忙等）。</li>
+    <li>让路触发：注入/prompt 在飞；checkpoint 发布在飞；距人类输入 &lt;2s；系统可用内存 &lt;6144MB 或本进程 RSS &gt;1GB。</li>
+    <li>让路动作：停在抢占点（每 64 files / 4MiB / 1s 先到），sleep 200ms 后重查；不释放已持有的锁。</li>
+    <li><b>“让路成立”机器判据（四项同时成立）：</b>preempt p95 ≤50ms <b>且</b> 注入 p95 比 ≤2.0 <b>且</b> slice ≤20s <b>且</b> RSS &lt;1GB。缺一项 → UNDECIDABLE，不得报绿。</li>
+  </ul>
+  <p class="small">实测：对账期注入 p95 0.53ms，空闲 0.48ms，比值 1.10×（核验 1.08×）；reader 查询 3,487 次，最长间隔 10.2ms。这是“后台盘点没有把读者堵住”的直接证据。</p>
+
+  <div class="tri">
+    <div>
+      <h4><span class="k">这意味着什么</span></h4>
+      <p>盘点一定要做，但不能在读者借书时做。对账是“闭馆后的盘点”，遇到有人借书就先让开、等 200ms 再看；让开的延迟和“盘点期间借书变慢”都有硬指标。</p>
+    </div>
+    <div>
+      <h4><span class="u">用户会看到什么</span></h4>
+      <p>正常情况下没有提示。预算耗尽时显示“索引尚未校正完，结果可能不完整”，并带缺失区间；被抢占时显示“已暂停校正，稍后自动继续”。</p>
+    </div>
+    <div>
+      <h4><span class="r">系统怎么恢复</span></h4>
+      <p>从游标（<code>last_path</code>）续跑；同一片最多重做一次；对账只推进已确认覆盖水位，从不回退；进程重启绝不能假装 IDLE。</p>
+    </div>
+  </div>
+</section>
+
+<section class="anchor" id="s6">
+  <h2>6. 故障注入 8 案与三项 FAIL</h2>
+  <figure>
+    <img src="charts/04_fault_injection_verdict.png" alt="故障注入 8 案判定与证据强度"/>
+    <figcaption>图4 · 左：每案适配器实测墙与判定；右：判据区分力 / 器械自检 / 产品契约三列。8/8 判据有区分力、8/8 器械自检通过。</figcaption>
+  </figure>
+
+  <h3>6.1 判定表</h3>
+  <table>
+    <thead>
+      <tr><th style="width:140px">案</th><th style="width:104px">判定</th><th style="width:56px">墙</th><th>关键实测</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>journal_corrupt</td><td><span class="badge b-pass">PASS</span></td><td>0.54s</td><td>截断 → torn + <code>CUI-E-306</code> + records 2 / valid_offset=640；位翻转 → records 1；strict → <code>CUI-E-301</code>。</td></tr>
+      <tr><td>root_mismatch</td><td><span class="badge b-fail">FAIL</span></td><td>4.70s</td><td>节点篡改/内容漂移会显式失败；但 <b>32B ROOT 指针 1 字节篡改 → state=ready、verify ok</b>（F-L5-01）。</td></tr>
+      <tr><td>cas_missing</td><td><span class="badge b-fail">FAIL</span></td><td>4.70s</td><td>节点缺失 → missing + <code>CUI-E-202</code>；但 <b>blob 缺失 verify 仍 ok、entries 仍列出</b>（F-L5-02）；写回后复原。</td></tr>
+      <tr><td>checkpoint_bad</td><td><span class="badge b-fail">FAIL</span></td><td>5.75s</td><td>中间行损坏 → <code>CUI-E-300</code>（正向）；<b>ghost root 静默 ready + revert_enabled=True</b>；<b>registry 丢失 seq 2→0、新 checkpoint 从 1 重来</b>（F-L5-04/05）。</td></tr>
+      <tr><td>overflow_semantics</td><td><span class="badge b-pass">PASS</span></td><td>1.07s</td><td>参考 reader：溢出 <code>count==0</code> → overflow=0、静默丢 300 条；显式路径 → STALE → FRESH、lag=0。但 F-L5-07 仍是 high。</td></tr>
+      <tr><td>concurrency</td><td><span class="badge b-pass">PASS</span></td><td>3.15s</td><td>同/跨进程第二写者 read_only + <code>CUI-E-216</code>；takeover_stale 恢复；sqlite 29 成功=29 行、1 次 typed <code>CUI-E-308</code>。</td></tr>
+      <tr><td>crash_recovery</td><td><span class="badge b-pass">PASS</span></td><td>1.07s</td><td>未提交 kill → 回滚 [1,2]；已提交 kill → [1,2,3]；两次 <code>integrity_check=ok</code>。</td></tr>
+      <tr><td>reader_not_ready</td><td><span class="badge b-und">UNDECIDABLE</span></td><td>2.62s</td><td>产品无 <code>not_ready</code> 契约（grep 0）；partial 重开 state=ready、entries=5；对照模型 half→拒读、complete→400 行。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="danger">
+    <h4>三项 FAIL 的原始事实（不得美化）</h4>
+    <ol>
+      <li><b>F-L5-01 · root 指针篡改未检测（high）</b><br/>
+        32 字节 ROOT 指针被翻转 1 字节后，attach 仍 <code>state=ready</code>、<code>reasons=[]</code>，<code>runtime.verify()</code> 仍 <code>ok=True</code>。ROOT 只做长度校验（<code>read_root</code> 唯一调用点在 <code>runtime.py:691</code>），其内容既不与 checkpoint digest 比对，也未传入 <code>_resolve_root</code>；<code>CUI-E-213</code> 只在 <code>tree.py:387,390</code> 的 root 引用校验里出现。</li>
+      <li><b>F-L5-02 · CAS 内容缺失 verify 仍 ok（high）</b><br/>
+        内容 blob（<code>entry.object_oid</code>）被删除后，<code>cas.get</code> 正确抛 <code>CUI-E-202</code>，但 <code>runtime.verify()</code> 仍 <code>ok=True</code> 且 entries 照常列出该文件。verify 只做“entry.content_oid vs 工作区文件 hash”的元数据比对，不校验 CAS 内容可达性。</li>
+      <li><b>F-L5-04/05 · ghost checkpoint + registry 丢失（high）</b><br/>
+        registry 的 root/manifest_oid 指向不存在的对象时，重开仍 <code>state=ready</code> 且 <code>revert_enabled=True</code>（宣称可回滚）；删除 <code>checkpoints.jsonl</code>（journal 保留）后，<code>state=ready</code>、seq 2→0，新 checkpoint 从 1 重来（无 <code>CUI-E-307</code>）。journal 的 <code>reverse_delta</code> 其实已含重建所需 <code>(root, seq)</code>。</li>
+    </ol>
+    <p class="small" style="margin-bottom:0">这三项分别对应 LIFE-05 的销号目标：ROOT.digest 与 checkpoint.digest 比对、verify 扩展 <code>missing_blobs</code>、checkpoint 记录“根存在且可解析”才 ready、registry 缺失回退 journal checkpoint 记录。</p>
+  </div>
+
+  <div class="info"><b>怎么读“PASS”与“FAIL”：</b>判定的是“该案的契约判据是否通过”。FAIL = GREEN 不成立 = 产品契约被违反；判据本身是否恒真由 RED 反事实单独证明（<code>judge_discriminating</code> 8/8）。UNDECIDABLE = 产品没有观测面，既不是产品红也不是绿。</div>
+
+  <div class="tri">
+    <div>
+      <h4><span class="k">这意味着什么</span></h4>
+      <p>故障注入像“消防演习”：不是看消防员跑得快不快，而是看警报会不会响。三项 FAIL 的共同点不是“系统崩了”，而是<b>警报没响</b>——目录卡片被改了一个字、书库少了一本书、借阅账被删了，系统还说“一切正常”。</p>
+    </div>
+    <div>
+      <h4><span class="u">用户会看到什么</span></h4>
+      <p>现状下用户可能什么都看不到：verify 报 ok、条目照常列出，但真正取内容时才会失败。这就是最危险的“静默错误”——错误被推迟到使用现场才暴露。</p>
+    </div>
+    <div>
+      <h4><span class="r">系统怎么恢复</span></h4>
+      <p>补三处检测：ROOT 摘要与 checkpoint 比对；verify 校验 CAS 可达性（<code>missing_blobs</code>）；checkpoint ready 前确认 root 可解析、registry 缺失回退 journal。检测补上后，恢复路径（journal→checkpoint→CAS→fs→备份）本来就在。</p>
+    </div>
+  </div>
+</section>
+
+<section class="anchor" id="s7">
+  <h2>7. 多写者与并发</h2>
+  <figure>
+    <img src="charts/05_writer_capability_matrix.png" alt="多写者能力矩阵"/>
+    <figcaption>图5 · 角色 × 能力矩阵。绿色“可”=允许；灰色“否”=拒绝；蓝色“读/可·本片”=受限能力。争用必须显式表达，不能静默。</figcaption>
+  </figure>
+
+  <p>策略是<b>单写者 + 显式 busy/lock</b>：后到实例只读，不偷活锁；只有 holder 死亡且 mtime &gt; 2×TTL 才允许 takeover，竞态失败要显式 <code>takeover_race_lost</code>。写冲突用 <code>BEGIN IMMEDIATE</code> + <code>busy_timeout</code>（或乐观版本号），<code>database is locked</code> 显式 busy + 退避 ≤3。</p>
+
+  <h3>7.1 零静默丢写</h3>
+  <pre><code>accepted_writes == applied_writes + explicitly_rejected_writes
+每次写返回 {seq, version|None, idempotent}
+不一致 → FAILED + quarantine[] + 用户可见</code></pre>
+  <p>实测：sqlite 29 次成功 = 29 行；1 次 typed <code>CUI-E-308</code>；kill 后 <code>integrity_check=ok</code>；未提交不可见、已提交不丢。</p>
+
+  <h3>7.2 分片与跨片</h3>
+  <ul>
+    <li>路由：内容 <code>hash(path)%S_content</code>；anchor 索引 <code>hash(anchor_id)%S_anchor</code>；manifest/游标片内单一 owner；全局 root/水位由主写者汇聚。</li>
+    <li>跨片允许 scatter-gather（扇出 ≤S=256），返回 <code>{items, partial, missing_shards[]}</code>；<b>禁止</b>跨片事务、无界 IN、假设片都存在、静默把缺失片当空。</li>
+    <li>全局 FRESH 须 <code>all(shard.complete) &amp;&amp; all(watermark equal) &amp;&amp; global_root match</code>；否则 DEGRADED + missing_shards。</li>
+  </ul>
+
+  <div class="tri">
+    <div>
+      <h4><span class="k">这意味着什么</span></h4>
+      <p>图书馆同一时间只允许一个管理员改目录，其他管理员可以在前台查，但不能一起动卡片。有人想抢着改，必须明确说“现在有人占用”，不能假装改成功了。</p>
+    </div>
+    <div>
+      <h4><span class="u">用户会看到什么</span></h4>
+      <p>后到者显示“另一实例正在写入，当前只读”，写操作被拒且原因可读；只读副本显示可能落后（replica_lag）；不会出现“写成功了但数据没了”。</p>
+    </div>
+    <div>
+      <h4><span class="r">系统怎么恢复</span></h4>
+      <p>等 holder 释放或按 TTL 判定死亡后 takeover；重新拿锁后先对账再写入。只读副本切回主写者即可获得写权。</p>
+    </div>
+  </div>
+</section>
+
+<section class="anchor" id="s8">
+  <h2>8. 「如果……会怎样」场景表</h2>
+  <p class="small">每行都回答三个问题：用户会看到什么、系统怎么恢复、结果可不可信。可信度一列严格按四值/六值口径写，不把“不确定”写成“没问题”。</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:150px">如果……</th>
+        <th style="width:300px">用户会看到什么</th>
+        <th style="width:330px">系统怎么恢复</th>
+        <th>结果可信吗</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>人类手写了锚点</b><br/><span class="small">非 .md / 非标准目录</span></td>
+        <td>若在未知 scope：“发现 N 条未绑定候选（unbound），请选择 scope”；默认不做语义猜测。</td>
+        <td>头部探针识别，不按后缀/固定目录；未绑 scope 进 unbound 候选池；注册 scope 后新代进入活跃集。</td>
+        <td>未绑定：不能用于闭合（覆盖外 = UNKNOWN）；绑定+校验后 FRESH(scope)。</td>
+      </tr>
+      <tr>
+        <td><b>从其他项目迁移/复制</b></td>
+        <td>“检测到 imported 锚点 N 条，已隔离；请在本仓重新声明”；迁移期注入 deny。</td>
+        <td><code>origin=imported</code>，不继承来源 scope，证据按目标仓重算，新 generation；旧索引只读回退点；<code>migration apply=True</code> 必拒。</td>
+        <td>重声明前 <b>不能闭合</b>（quarantined(imported)）；重声明 + validator 通过后才可信。</td>
+      </tr>
+      <tr>
+        <td><b>索引损坏</b><br/><span class="small">sqlite/manifest 计数矛盾</span></td>
+        <td>“索引自检未通过，已隔离，本次不得引用”；全局进入降级/重建。</td>
+        <td><code>integrity_check</code>（产品未实现，必须补）+ manifest <code>complete_count</code> 对账；不原地修，隔离库 → 新代重建（complete 片→journal/水位→fs 重扫→备份）。</td>
+        <td>隔离期 QUARANTINED，<b>禁止闭合</b>；新代完成并对账后才 FRESH。</td>
+      </tr>
+      <tr>
+        <td><b>journal 尾部截断</b></td>
+        <td>“journal 尾部不完整，已截断到有效偏移；最近 X 条变更可能未计入。”</td>
+        <td><code>scan_frames</code>/<code>Journal.recover</code> → torn_tail 截断到 <code>valid_offset</code>（只写在持锁时）→ 复核 → 回原态；<code>CUI-E-306</code>；strict → <code>CUI-E-301</code>。</td>
+        <td>前缀确认可读 = DEGRADED（直到复核）；重放 + 对账通过才 FRESH。</td>
+      </tr>
+      <tr>
+        <td><b>journal 中段损坏</b><br/><span class="small">位翻转</span></td>
+        <td>“journal 中段损坏，已隔离；其后若干完整帧按 torn-tail 一并丢弃。”</td>
+        <td>中段 = corrupt（不是 torn_tail）→ QUARANTINED；用 checkpoint/CAS/fs/备份重建。</td>
+        <td>隔离期不可信；重建+对账后才可信。<b>注意 F-L5-09：会连丢后续完整帧。</b></td>
+      </tr>
+      <tr>
+        <td><b>CAS 内容缺失</b><br/><span class="small">blob / 节点</span></td>
+        <td>节点缺失会显式报 <code>CUI-E-202</code>；但 <b>blob 缺失时 verify 仍 ok、entries 仍列出</b>（F-L5-02）——用户可能以为一切正常。</td>
+        <td>受影响片/代际只读 → journal reverse/before_oid → CAS 副本 → fs 同哈希重入 → 备份；写回 blob 后读取/verify 复原（已实测）。</td>
+        <td>现状 <b>不可信</b>（verify 假 ok）；补 CAS 可达性校验后才可信。</td>
+      </tr>
+      <tr>
+        <td><b>Homura 降级</b><br/><span class="small">治理写不进去</span></td>
+        <td>“发现继续，N 条候选待正式化；本次闭合：未闭合/当前不可判定（pending 影响结论）”；与闭合无关的 pending 单列。</td>
+        <td>持久 pending 队列（幂等键、批量 ≤50、重试 1s/5s/30s/2m/10m）；QUEUED→STALE_PENDING→ESCALATED；仅人类授权可回；恢复后补正式化、formalized_ratio=1.0。</td>
+        <td>发现结果可信；<b>闭合结论必须降级</b>，不得假绿（HD-3）。禁止直写 <code>.anchors</code>（现状三条路径违规，P-1）。</td>
+      </tr>
+      <tr>
+        <td><b>锚点净化</b><br/><span class="small">归档/移动/合并/删除</span></td>
+        <td>“正在整理 N 个 scope 的锚点（批 k/M）；相关 scope 暂时使用上一版良好索引”；<b>不全局暂停</b>。</td>
+        <td>purification lease 按 scope/path 局部隔离；last-good generation 继续服务；manifest 原子发布 + 批次上限（≤500 文件 / ≤256MB / ≤5min）+ 断点 + 二次校验；失败只重扫受影响 shard。</td>
+        <td>校验通过前不切新代；无 last-good 则不注入（宁缺勿假）；失败 → STALE(rebaseline_required)。</td>
+      </tr>
+      <tr>
+        <td><b>停机重启</b><br/><span class="small">watcher-only</span></td>
+        <td>“关机期间的改动可能漏掉。已知盲区：…；内容可用但可能不完整。”实测停 50 变更 → lag=50。</td>
+        <td>周期对账（20k files / 64MiB / 15–20s；300s/轮）或 rebaseline；源升级为持久账本后才可能 FRESH。</td>
+        <td>DEGRADED / STALE，<b>不得当闭合证据</b>；对账覆盖后才 FRESH。<b>watcher-only 永不 FRESH。</b></td>
+      </tr>
+      <tr>
+        <td><b>两个实例并发写入</b></td>
+        <td>后到者：“另一实例正在写入，当前只读”；写操作被拒，原因可读。</td>
+        <td>单写者 lease + <code>BEGIN IMMEDIATE</code>/<code>busy_timeout</code>；<code>accepted == applied + explicitly_rejected</code>；takeover 仅 holder 死亡且 mtime&gt;2×TTL，竞态失败显式 <code>takeover_race_lost</code>。</td>
+        <td>实测无静默丢写（29 成功=29 行、1 次 typed <code>CUI-E-308</code>）；可信。</td>
+      </tr>
+      <tr>
+        <td><b>只读副本</b></td>
+        <td>“当前是只读副本，可能落后（replica_lag）”；写入 100% 拒绝。</td>
+        <td>读 busy=0、未提交不可见；不偷活锁；lag 显式；需要写时切主写者。</td>
+        <td>读可用但可能 lag；闭合需水位一致或显式 lag。</td>
+      </tr>
+      <tr>
+        <td><b>header 超过 4KB</b></td>
+        <td>“部分文档的头部超出探针窗口（N 个），已进入后台复核”；<b>不得说“没有锚点”</b>。</td>
+        <td>探针 4KB + 文档大小阈值 64KB；超窗转“探针未命中但候选”；后台全文复核 → FRESH(scope)；无法复核 = UNDECIDABLE。</td>
+        <td>DEGRADED(header_beyond_probe)；<b>不能当“确认没有”</b>。</td>
+      </tr>
+      <tr>
+        <td><b>磁盘满</b></td>
+        <td>“索引写入失败：磁盘满”；本次不 FRESH。</td>
+        <td>立即停批、保留 partial、不 log-and-continue；释放空间 → 从游标/片续跑；回退最后提交根只读。</td>
+        <td>未提交 = UNDECIDABLE；<b>禁止报绿</b>。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tri">
+    <div>
+      <h4><span class="k">这意味着什么</span></h4>
+      <p>这 13 行是“图书馆的意外清单”。共同原则只有一句：<b>宁可说“不确定”，也不能说“没问题”。</b>每一行的恢复动作都对应一个明确的来源优先级，而不是“重启试试”。</p>
+    </div>
+    <div>
+      <h4><span class="u">用户会看到什么</span></h4>
+      <p>每条都有一句具体的中文提示和原因，不出现“未知错误”。涉及闭合时会明确写“本次未闭合/不可判定”，并列出待正式化条目。</p>
+    </div>
+    <div>
+      <h4><span class="r">系统怎么恢复</span></h4>
+      <p>按对象分轴取来源：历史/内容走 journal→checkpoint→CAS→fs→备份；当前文档真值把 fs 升到第 1；anchor 声明只允许 Homura 正式化。任何“重算仍不等”都停在 QUARANTINED，等人类或备份。</p>
+    </div>
+  </div>
+</section>
+
+<section class="anchor" id="s9">
+  <h2>9. 诚实边界：findings 与不可测项</h2>
+
+  <h3>9.1 L5 findings 全表（9 条：high 6 / medium 2 / low 1）</h3>
+  <table>
+    <thead><tr><th style="width:88px">ID</th><th style="width:82px">严重度</th><th>一句话</th><th style="width:170px">来自案</th></tr></thead>
+    <tbody>
+      <tr><td>F-L5-01</td><td><b>high</b></td><td>32B ROOT 指针只校验长度，篡改后 attach 仍 ready、verify ok。</td><td>root_mismatch</td></tr>
+      <tr><td>F-L5-02</td><td><b>high</b></td><td><code>verify()</code> 只做 entry hash vs 工作区文件，不校验 CAS 内容可达 → blob 缺失仍 ok。</td><td>cas_missing</td></tr>
+      <tr><td>F-L5-03</td><td>low</td><td>root 不可解析被归入 <code>decode_error</code> 且 <code>oid=null</code>，定位信息丢失。</td><td>root_mismatch / cas_missing</td></tr>
+      <tr><td>F-L5-04</td><td><b>high</b></td><td>ghost root 重开静默 ready 且 <code>revert_enabled=True</code>（宣称可回滚）。</td><td>checkpoint_bad</td></tr>
+      <tr><td>F-L5-05</td><td><b>high</b></td><td>registry 丢失不回退 journal；seq 2→0 后新 checkpoint 从 1 重来（无 <code>CUI-E-307</code>）。</td><td>checkpoint_bad</td></tr>
+      <tr><td>F-L5-06</td><td>medium</td><td>registry 尾行不可解析按 torn-tail 静默丢弃（末条 checkpoint 可能被无告警回退）。</td><td>checkpoint_bad</td></tr>
+      <tr><td>F-L5-07</td><td><b>high</b></td><td><code>count==0</code> 溢出被当正常读取 → 静默丢事件、overflow=0。</td><td>overflow_semantics</td></tr>
+      <tr><td>F-L5-08</td><td><b>high</b></td><td>无 reader <code>not_ready</code> 契约；partial checkpoint 对读侧等价于完整。</td><td>reader_not_ready</td></tr>
+      <tr><td>F-L5-09</td><td>medium</td><td>中段位翻转导致连同后续完整帧一并截断（torn-tail 按设计；需在设计层显式声明“中段损坏 = 丢尾”）。</td><td>journal_corrupt</td></tr>
+    </tbody>
+  </table>
+  <p class="small">口径说明：L5 摘要草稿曾写“high 5 / medium 3”，与 <code>result_matrix.json</code> 的实际分布（high 6 / medium 2）不一致；本报告以结果矩阵为准，差异如实保留。</p>
+
+  <h3>9.2 不可测 / 不可判定（必须原样保留）</h3>
+  <table>
+    <thead><tr><th style="width:210px">项</th><th style="width:120px">状态</th><th>原因 / 需要什么前置</th></tr></thead>
+    <tbody>
+      <tr><td><code>reader_not_ready</code>（产品面）</td><td><span class="badge b-und">UNDECIDABLE</span></td><td>无观测面（GAP-C4）；需设计落地 manifest status + reader 闸门后重测。对照模型能区分 half/complete，但产品侧做不到。</td></tr>
+      <tr><td>真实 RDCW 缓冲区溢出源</td><td><span class="badge b-und">UNDECIDABLE</span></td><td>属概率时序（禁止 sleep 撞概率）；已用 fake kernel 驱动真实 reader 循环 + 真实 FS 观测面取证，不冒充真实溢出实测。</td></tr>
+      <tr><td>冷缓存 / 断电级持久化</td><td><span class="badge b-und">UNDECIDABLE</span></td><td>不在本叶时间墙内；需独立电源级/冷缓存实验环境。</td></tr>
+      <tr><td>1e6+ 规模崩溃恢复</td><td><span class="badge b-und">UNDECIDABLE</span></td><td>超出单案时间墙；需后台分片 + 更长窗口。</td></tr>
+      <tr><td>1e6 冷启动实测</td><td><span class="badge b-und">UNDECIDABLE</span></td><td>11.92s 是外推（以 result.json 为准；findings 的 8.76s 为 stale）。</td></tr>
+      <tr><td>USN 作为主源</td><td><span class="badge b-und">BLOCKED</span></td><td><code>CreateFileW(\\.\D:)</code> 需提权（WinError 5）；本叶未做提权验证。</td></tr>
+      <tr><td>符号链接循环 / UNC / ADS 等边界</td><td><span class="badge b-und">设计</span></td><td>方案已给显式状态与检测法（C4–C11），但未在本批做故障注入；落地时需逐项红先证。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.3 测试自身缺陷（已修正，未写成产品红）</h3>
+  <ul>
+    <li>sqlite 连接跨线程 → 全部 <code>CUI-E-207</code>；已修正。</li>
+    <li>CAS 恢复误用解压原文而非落盘字节；已修正。</li>
+    <li>一次 <code>BLOCKED(resource_avail_low)</code>（他路占用）；资源回升后重跑成功，未算产品红。</li>
+  </ul>
+  <p class="note">这三项属于 <b>D-T2/D-T3 测试缺陷</b>：是尺子的问题，不是被测对象的问题。按纪律，测试缺陷不得转写成产品红/绿。</p>
+</section>
+
+<section class="anchor" id="s10">
+  <h2>10. 独立核验结论</h2>
+  <div class="note">
+    <b>核验方：L7 只读核验叶（task_id <code>ses_e2d1ef127ffeebC25cwGmSJJ36</code>）</b>
+    <p>L7 未采信 L1–L6 自述，独立读取主方案/草案/代码原文，并经 F40 唯一入口复跑 3 个关键证据案（total wall 12.103s，orphans=[]）。逐项共 <b>24 项</b>：<b>13 PASS / 4 MISMATCH / 6 GAP / 1 UNDECIDABLE</b>。</p>
+  </div>
+
+  <h3>10.1 独立复跑（与 L5 逐字段一致）</h3>
+  <table>
+    <thead><tr><th>案</th><th>L7 复跑结果</th><th>独立观测</th></tr></thead>
+    <tbody>
+      <tr><td>root_mismatch</td><td class="bad">FAIL</td><td>1B ROOT 指针篡改后 <code>state=ready, reasons=[], verify.ok=True</code></td></tr>
+      <tr><td>cas_missing</td><td class="bad">FAIL</td><td><code>cas.get→CUI-E-202</code>，但 <code>verify.ok=True, checked=3, entries=[a0,a1,a2]</code></td></tr>
+      <tr><td>checkpoint_bad</td><td class="bad">FAIL</td><td>ghost root <code>ready + revert_enabled=True</code>；删 registry 后 <code>seq 2→0</code>、新 checkpoint <code>seq=1</code></td></tr>
+    </tbody>
+  </table>
+  <p class="note"><b>结论：三项产品级 FAIL 的归因成立</b>，不是尺子问题。这与 §9 的 L5 发现一致，且是独立主体复跑得到，不是转述。</p>
+
+  <h3>10.2 4 项 MISMATCH 与修正状态</h3>
+  <table>
+    <thead><tr><th style="width:38%">MISMATCH</th><th>GL-LIFE 在 <code>lifecycle-plan.md</code> 的修正</th><th style="width:90px">状态</th></tr></thead>
+    <tbody>
+      <tr><td>无状态 <code>classify()</code> 会算出表外迁移（如 STALE→FRESH）</td><td>新增 <code>transition(current,target,evidence)</code> 白名单执行层；<code>classify</code> 只算候选目标，不得直接赋值</td><td class="ok">已修正</td></tr>
+      <tr><td>REBUILDING「部分影响闭合」与 I-4「只有 FRESH 可闭合」冲突</td><td>REBUILDING 改为「否」：complete 片仅可展示/检索，不作闭合证据</td><td class="ok">已修正</td></tr>
+      <tr><td>torn_tail 语义前后相反</td><td>冻结区分：<code>torn_tail</code>→截断→DEGRADED；<code>corrupt</code>（含中段位翻转）→QUARANTINED</td><td class="ok">已修正</td></tr>
+      <tr><td>可观测性表缺 INITIALIZING / DRAINING</td><td>状态×指标×文案×注入表补齐 8 态</td><td class="ok">已修正</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.3 6 项 GAP 与处置</h3>
+  <table>
+    <thead><tr><th style="width:42%">GAP</th><th>处置</th><th style="width:110px">状态</th></tr></thead>
+    <tbody>
+      <tr><td>16 条非法迁移未逐条列出</td><td>逐条列出 8 态 16 非法对，并核对 40+16=56</td><td class="ok">已补</td></tr>
+      <tr><td>I-4 / I-7 不可机判</td><td>补机判点：claim 盖 <code>source_state</code>；注入器落 <code>not_ready_count/timeout_count</code></td><td class="warn">设计已补，运行期待实现</td></tr>
+      <tr><td>rename 无一等实现</td><td>§7.4 明写依赖：<code>tree.apply</code> 无 rename，必须先扩 ChangeRecord+tree op，否则退 delete+add</td><td class="ok">已补依赖</td></tr>
+      <tr><td>pending 幂等键含 path，rename 会破坏幂等</td><td>幂等键去掉 path，改为 <code>anchor_id|body_hash|extractor_version|claim_type|generation|scope_id</code></td><td class="ok">已修正</td></tr>
+      <tr><td><code>closure_relevant</code> 无机判规则</td><td>由闭合 preflight 按 <code>required_anchor_ids</code> 写入；发现器只能写 null</td><td class="ok">已修正</td></tr>
+      <tr><td>L5「8/8 非恒真」过强</td><td>更正为：red-only 区分力 8/8；严格 <code>redfirst_all_non_tautological</code> = 6/8（两案 GREEN 侧是产品红）</td><td class="ok">已更正</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.4 1 项 UNDECIDABLE</h3>
+  <ul>
+    <li><b>10 类生命周期场景清单的完整机判</b>：L7 判定为 UNDECIDABLE（当时主方案未给显式覆盖映射）。GL-LIFE 已在主方案 §0 增加「任务 10 类场景覆盖映射」表，逐条指向落点；仍建议复核者按该表逐项销号，不直接采信。</li>
+  </ul>
+
+  <h3>10.5 核验结论</h3>
+  <div class="note">
+    <p><b>作为「设计输入」可交付人类裁决</b>：6 项代码事实被独立确认（<code>storage.py:106-107</code>、<code>journal.py:25,71-73</code>、<code>runtime.py:691-695</code>、<code>runtime.py:1297-1335</code>、<code>api.py:419-425/444-453</code>、<code>rdcw_watcher.py:199-207</code>）；三条 <code>.anchors</code> 直写路径与「不得 task 直拉」引用准确；8 类灾难均有七字段。</p>
+    <p><b>不可直接作为「冻结设计」进入执行批</b>：I-4/I-7 的运行期机判依赖尚未实现的 <code>not_ready</code>/per-shard manifest；rename 一等 op 未实现；f37 任务级四锚仍缺 <code>topology.md / tasks.md / checklist.md</code>。</p>
+    <p style="margin-bottom:0"><b>L7 不宣称闭合</b>；本报告同步不宣称闭合。修正后的主方案需再经一轮独立复核（或 GN-004）方可作为执行批输入。</p>
+  </div>
+  <p class="small">证据：<code>lifecycle/verify/VERIFY_LIFE.md</code> · <code>result.json</code> · <code>runs/**</code>（F40 九件套；run_id <code>20261113T031505Z_41712</code>）。</p>
+</section>
+
+<section class="anchor" id="s11">
+  <h2>11. 证据索引 / task_id 台账 / 写面自证</h2>
+
+  <h3>11.1 证据索引</h3>
+  <table>
+    <thead><tr><th style="width:230px">对象</th><th>路径</th></tr></thead>
+    <tbody>
+      <tr><td>唯一口径源（主方案）</td><td><code>.trae/specs/f37-anchor-discovery/lifecycle-plan.md</code></td></tr>
+      <tr><td>组级契约</td><td><code>test_reports/f37/drift/anchor-discovery/lifecycle/GL_LIFE_GROUP_CONTRACT.md</code></td></tr>
+      <tr><td>L1 状态机 / 冷启动 / 扳机</td><td><code>.../lifecycle/drafts/L1_lifecycle-core.md</code></td></tr>
+      <tr><td>L2 灾难恢复 / 降级 Homura</td><td><code>.../lifecycle/drafts/L2_disaster-degrade.md</code></td></tr>
+      <tr><td>L3 人工 / 迁移 / 净化 / 边界</td><td><code>.../lifecycle/drafts/L3_human-purify.md</code></td></tr>
+      <tr><td>L4 对账 / 多写者 / 可观测</td><td><code>.../lifecycle/drafts/L4_reconcile-multi.md</code></td></tr>
+      <tr><td>L5 证据摘要</td><td><code>.../lifecycle/drafts/L5_evidence-summary.md</code></td></tr>
+      <tr><td>L5 证据卷 + 聚合矩阵</td><td><code>.../lifecycle/evidence/L5_EVIDENCE.md</code> · <code>result_matrix.json</code> · <code>runs/**</code> · <code>results/**</code></td></tr>
+      <tr><td>L7 独立核验</td><td><code>.../lifecycle/verify/VERIFY_LIFE.md</code> · <code>result.json</code> · <code>runs/**</code></td></tr>
+      <tr><td>本报告图表脚本</td><td><code>.../report_lifecycle/make_charts.py</code></td></tr>
+      <tr><td>本报告数值快照（可复算）</td><td><code>.../report_lifecycle/data_snapshot.json</code></td></tr>
+      <tr><td>本报告图片</td><td><code>.../report_lifecycle/charts/01..05.png</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>11.2 task_id 台账</h3>
+  <table>
+    <thead><tr><th style="width:70px">叶</th><th style="width:110px">subagent_type</th><th>task_id</th><th style="width:150px">状态</th></tr></thead>
+    <tbody>
+      <tr><td>L1</td><td>general</td><td><code>ses_e2d3cfff0ffej5d5rk2w1CgNVm</code></td><td>已完成（草案）</td></tr>
+      <tr><td>L2</td><td>general</td><td><code>ses_e2d3cd139ffecpCANwOCMjPBPk</code></td><td>已完成（草案）</td></tr>
+      <tr><td>L3</td><td>general</td><td><code>ses_e2d3ca07effe0jCWpb2M2gEdx6</code></td><td>已完成（草案）</td></tr>
+      <tr><td>L4</td><td>general</td><td><code>ses_e2d3c72a0ffeMKEDU5oloW8MXS</code></td><td>已完成（草案）</td></tr>
+      <tr><td>L5</td><td>general</td><td><code>ses_e2d3c3b11ffe4cEh05PZaO7cS0</code></td><td>已完成（8 案证据）</td></tr>
+      <tr><td>L6</td><td>general</td><td><code>ses_e2d1f357affe37RtIYqmewB4ma</code></td><td>已完成（本报告）</td></tr>
+      <tr><td>L7</td><td>general</td><td><code>ses_e2d1ef127ffeebC25cwGmSJJ36</code></td><td>已完成（独立核验）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>11.3 图表清单与校验</h3>
+  <table>
+    <thead><tr><th style="width:240px">文件</th><th style="width:120px">尺寸（px）</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>charts/01_state_machine.png</code></td><td>1481 × 739</td><td>8 态生命周期状态机与主要迁移</td></tr>
+      <tr><td><code>charts/02_coldstart_rebuild_cost.png</code></td><td>1347 × 719</td><td>冷启动/重建成本 vs 规模（实测/外推/不可达）</td></tr>
+      <tr><td><code>charts/03_reconcile_budget_preempt.png</code></td><td>1753 × 707</td><td>三重预算 + 注入 p95 让路判据</td></tr>
+      <tr><td><code>charts/04_fault_injection_verdict.png</code></td><td>1763 × 717</td><td>8 案判定 + 判据/器械/契约三列</td></tr>
+      <tr><td><code>charts/05_writer_capability_matrix.png</code></td><td>1512 × 569</td><td>多写者角色 × 能力矩阵</td></tr>
+    </tbody>
+  </table>
+  <p class="small">字体：探测到 <code>Microsoft YaHei</code>（同时存在 SimHei 等）；脚本内建候选顺序 Microsoft YaHei → SimHei → Noto Sans CJK SC → Source Han Sans SC → WenQuanYi Zen Hei → Arial Unicode MS，全部缺失时降级英文标签。生成时若出现任何“missing from font”（会渲染成方框）会直接报错终止；本次 5 张图零缺字。图片存在性与尺寸由 PIL 复检（&gt;0）。</p>
+
+  <h3>11.4 可复算命令</h3>
+  <pre><code># 重新生成全部图表与数值快照（无窗、无浏览器、不联网）
+python test_reports/f37/drift/anchor-discovery/report_lifecycle/make_charts.py
+
+# 脚本内建：整轮 120s 时间墙 / RSS 上限 1024MB / 每图 deadline 检查 /
+#           缺字即失败 / 生成后 PIL 校验尺寸</code></pre>
+  <p class="small">图表数据来源：主方案 + <code>lifecycle/evidence/result_matrix.json</code> + L1–L4 实测数字。冷启动 1e4 的 0.044s 仅为索引段，语料物化 6.49s 另计；1e6 的 11.92s 为外推未实测；1e7 构建 141–219s 超单案墙；1e8 本机不可达。所有这些限定都已写进 <code>data_snapshot.json</code> 的 <code>kind</code>/<code>note</code> 字段。</p>
+
+  <h3>11.5 写面自证（L6）</h3>
+  <ul>
+    <li><b>已写：</b><code>test_reports/f37/drift/anchor-discovery/report_lifecycle/index.html</code>、<code>make_charts.py</code>、<code>data_snapshot.json</code>、<code>charts/01_state_machine.png</code>、<code>charts/02_coldstart_rebuild_cost.png</code>、<code>charts/03_reconcile_budget_preempt.png</code>、<code>charts/04_fault_injection_verdict.png</code>、<code>charts/05_writer_capability_matrix.png</code>。</li>
+    <li><b>未写：</b><code>public/**</code>、<code>.eureka/**</code>、<code>.anchors/**</code>、<code>modules/**</code>、cherry、<code>.trae/rules/**</code>、根 <code>AGENTS.md</code>、<code>current-note.md</code>、<code>f37-drift-repair/**</code>、<code>f37-homura-s-gun/**</code>、<code>.trae/specs/**</code>、<code>lifecycle/**</code>。</li>
+    <li><b>未执行：</b>dev/live 启动、共享核/桥重启、pip 安装、浏览器启动、联网、弹窗。</li>
+    <li><b>资源：</b>图表生成整轮约 2s（自测），RSS 远低于 1GB；脚本内建 120s 硬墙与资源门。spawn 前系统可用内存 14,140MB（&gt;6144MB 门）。</li>
+    <li><b>本报告只做说明与证据整理</b>：不修复产品代码、不裁决开放问题（Q1–Q16 仍待人类裁决）、不宣称任何闭合。</li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  <p>f37-anchor-discovery · GL-LIFE 生命周期与鲁棒性架构组 · L6 报告叶 · 2026-11-13</p>
+  <p>本文件离线自包含：CSS 内联、图片相对路径 <code>charts/*.png</code>、无外部 CDN/字体/脚本。可直接双击打开。</p>
+  <p>独立核验已完成（§10，L7）：13 PASS / 4 MISMATCH / 6 GAP / 1 UNDECIDABLE；4 项 MISMATCH 已在主方案修正，运行期 GAP 仍待实现。三项 FAIL 与一项 UNDECIDABLE 不得被当作已修复或已通过。</p>
+</footer>
+</body>
+</html>

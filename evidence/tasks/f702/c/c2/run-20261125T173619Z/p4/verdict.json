@@ -1,0 +1,68 @@
+{
+  "point": "C2 / G14",
+  "round": 1,
+  "captured_utc": "2026-11-25T17:41:30Z",
+  "mechanism_verdict": "PASS",
+  "live_verdict": "BLOCKED",
+  "point_four_value": "BLOCKED",
+  "point_four_value_reason": "机制级全臂 PASS；live 腿（真实核窗口内 catch_up/热读端到端）无窗口 => BLOCKED(kernel_window)；点级三值=未闭合，待独立复核 + live，不宣称 C2 闭合",
+  "metrics": {
+    "catch_up_p50_ms": 27.26,
+    "catch_up_single_tx": true,
+    "catch_up_tx_counts": "21/21 == 1",
+    "hot_read_state_p50_ms": 0.0242,
+    "hot_read_messages_p50_ms": 0.5458,
+    "backpressure_append_fail": 0,
+    "backpressure_append_max_ms": 138.413,
+    "router_readmodel_integrated": true,
+    "router_catchup_applied_total": 601,
+    "ledger_unchanged": true
+  },
+  "thresholds": {
+    "catch_up_p50_ms": "<=350.0",
+    "catch_up_single_tx": "==1",
+    "hot_read_state_p50_ms": "<=1.0",
+    "hot_read_messages_p50_ms": "<=1.0",
+    "backpressure_append_fail": "==0",
+    "backpressure_append_max_ms": "<=500.0"
+  },
+  "red_first": {
+    "all_red": true,
+    "red_catchup": "per-row p50 1081.8ms > 350ms -> AssertionError",
+    "red_hotread": "router readmodel disabled -> 'not available' AssertionError",
+    "red_backpressure": "held write-lock 0.5s -> append 551ms > 500ms AssertionError"
+  },
+  "prereg_gate": {
+    "prereg_mtime_utc": "2026-11-25T17:36:41.151Z",
+    "p1_first_sample_start_utc": "2026-11-25T17:41:06Z",
+    "prereg_before_p1": true
+  },
+  "evidence": {
+    "p0_forensics": "p0/run/p0/forensics.json (+ p0/snapshot.json)",
+    "p1_red": "p1/f40/red/redfirst.json",
+    "p3_green": "p3/f40_green/green/green.json",
+    "p3_backpressure": "p3/f40_backpressure/backpressure/backpressure.json",
+    "p3_router": "p3/f40_router/router/router.json",
+    "adapter_verdicts": ["p1/f40/summary.json", "p3/f40_green/summary.json", "p3/f40_backpressure/summary.json", "p3/f40_router/summary.json"]
+  },
+  "contract_change": {
+    "file": "contracts/readmodel_contract@0.md",
+    "version": "0.1.0 -> 0.1.1 (PATCH)",
+    "semantic_change": false,
+    "note": "§三 增「批事务」澄清，对齐 §一既有条款；无 schema/表结构/投影规则/读接口语义变更，@0 文件名不变"
+  },
+  "a1_a5_regression": {
+    "test_r15_e9_sse_longconn.py": "PASS (1 passed)",
+    "test_tx5_replay.py": "PASS (part of 27 passed)",
+    "test_terminal_route.py": "PASS (part of 27 passed)",
+    "readmodel/test_readmodel.py": "PASS (part of 27 passed)",
+    "note": "A1 唤醒 API / A5 _fetch_events_multi* / 全局合并刷新代码未改；仅新增 readmodel block + _replay_messages hook + shutdown close"
+  },
+  "judgment_owner": "面-B leader / GN-004 / 人类",
+  "review_status": "待独立复核（leaf 不越级宣称 C2 闭合）",
+  "residuals": [
+    "live 腿（真实核窗口内端到端 catch_up/热读/回压）BLOCKED(kernel_window) —— 交后续窗口",
+    "router 仅在 readmodel db 可解析（EUREKA_READMODEL_DB / EUREKA_TRUTH_DB / port.db_path）时接入；默认关闭于不可解析环境（fail-open 旧路径）",
+    "C1 依赖：C1 定向 busy 可复用 readmodel_state()/readmodel_stats()（本叶已提供派生只读入口，非权威）"
+  ]
+}

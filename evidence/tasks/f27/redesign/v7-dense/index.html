@@ -1,0 +1,3228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>f27 · 仪表密林 / 高密度审阅（C）</title>
+<style>
+/* ============ tokens ============ */
+:root{
+  --stage:#EDE4D4;
+  --stage-deep:#E6DBC7;
+  --cube-top:#F7F0E3;
+  --cube-left:#DBCAAF;
+  --cube-right:#C2AF90;
+  --cube-top-failed:#E9E2D5;
+  --cube-left-failed:#D2C7B4;
+  --cube-right-failed:#B8AB95;
+  --bevel-a:#FCF6E9;
+  --bevel-b:#E5D8BF;
+  --bevel-c:#D0BE9E;
+  --ink:#3B352B;
+  --ink-soft:#6E6555;
+  --ink-faint:#8C8271;
+  --line:rgba(59,53,43,.18);
+  --line-soft:rgba(59,53,43,.10);
+  --halo:rgba(237,228,212,.85);
+  --panel:rgba(246,239,226,.94);
+  --panel-solid:#F4ECDD;
+  --panel-edge:rgba(59,53,43,.16);
+  --state-running:#B4762F;
+  --state-spawning:#C99A5A;
+  --state-settling:#8E5A22;
+  --state-blocked:#7E5C86;
+  --state-requested:#7A6F5E;
+  --state-completed:#6B6255;
+  --state-failed:#A5543E;
+  --state-cancelled:#8A4A3A;
+  --state-unknown:#6B6255;
+  --cut:#A5543E;
+  --ring:#9A7A46;
+  --sel:#2E6F7E;
+  --branch-a:#5F7F99;
+  --branch-b:#7E8A5E;
+  --branch-c:#9C7B66;
+  --branch-d:#5F8A7A;
+  --branch-e:#8A7E9C;
+  --danger:#9C4630;
+  --ok:#5C7A4E;
+  --grid:rgba(59,53,43,.055);
+  --contact:rgba(59,53,43,.16);
+  --contact-soft:rgba(59,53,43,.06);
+}
+[data-theme="ink"]{
+  --stage:#14120F;
+  --stage-deep:#0F0D0B;
+  --cube-top:#463F34;
+  --cube-left:#2A251E;
+  --cube-right:#191511;
+  --cube-top-failed:#3B3730;
+  --cube-left-failed:#27231D;
+  --cube-right-failed:#181410;
+  --bevel-a:#514A3D;
+  --bevel-b:#332E26;
+  --bevel-c:#24201A;
+  --ink:#E7DFD2;
+  --ink-soft:#B8AE9D;
+  --ink-faint:#8E8576;
+  --line:rgba(231,223,210,.20);
+  --line-soft:rgba(231,223,210,.10);
+  --halo:rgba(20,18,15,.85);
+  --panel:rgba(31,28,23,.95);
+  --panel-solid:#211E19;
+  --panel-edge:rgba(231,223,210,.16);
+  --state-running:#D9A45B;
+  --state-spawning:#E4BB82;
+  --state-settling:#C08B45;
+  --state-blocked:#A887B0;
+  --state-requested:#B3A894;
+  --state-completed:#B8B0A1;
+  --state-failed:#C97A63;
+  --state-cancelled:#A86150;
+  --state-unknown:#B8B0A1;
+  --cut:#C97A63;
+  --ring:#C6A469;
+  --sel:#7FB3BF;
+  --branch-a:#82A6C2;
+  --branch-b:#9EAA7B;
+  --branch-c:#BE9A83;
+  --branch-d:#7FAF9E;
+  --branch-e:#AB9FBF;
+  --danger:#D08069;
+  --ok:#8FA87C;
+  --grid:rgba(231,223,210,.055);
+  --contact:rgba(0,0,0,.42);
+  --contact-soft:rgba(0,0,0,.20);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%;margin:0;padding:0;overflow:hidden;background:var(--stage);color:var(--ink)}
+body{
+  font:400 12px/1.35 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+  transition:background-color .18s linear,color .18s linear;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.hidden{display:none !important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ============ top ribbon: 44px ============ */
+#ribbon{
+  position:fixed;left:0;right:0;top:0;height:44px;z-index:40;
+  display:flex;align-items:center;gap:0;
+  padding:0 14px;
+  background:var(--stage);
+  border-bottom:1px solid var(--line);
+}
+.rb-brand{display:flex;align-items:baseline;gap:7px;min-width:0;padding-right:14px;margin-right:2px;border-right:1px solid var(--line-soft)}
+.rb-kicker{font-size:9px;letter-spacing:.10em;color:var(--ink-faint);text-transform:uppercase}
+.rb-brand b{font-size:13px;font-weight:600;letter-spacing:.01em}
+.rb-mode{font-size:10.5px;color:var(--ink-soft);white-space:nowrap}
+.rb-seg{padding:0 12px;min-width:0;border-right:1px solid var(--line-soft);height:30px;display:flex;flex-direction:column;justify-content:center}
+.rb-seg:last-of-type{border-right:0}
+.rb-k{font-size:8.5px;letter-spacing:.08em;color:var(--ink-faint);text-transform:uppercase;white-space:nowrap}
+.rb-v{font-size:11px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-v em{font-style:normal;color:var(--ink-soft)}
+.rb-actions{margin-left:auto;display:flex;align-items:center;gap:6px;padding-left:10px}
+.scene-switch{display:flex;gap:1px;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.scene-switch button{padding:3px 7px;font-size:10px;color:var(--ink-soft);letter-spacing:.02em}
+.scene-switch button[aria-selected="true"]{background:var(--ink);color:var(--stage)}
+.scene-switch button:hover{color:var(--ink)}
+.scene-switch button[aria-selected="true"]:hover{color:var(--stage)}
+.rb-btn{padding:3px 8px;font-size:10px;border:1px solid var(--line);border-radius:3px;color:var(--ink-soft);white-space:nowrap}
+.rb-btn:hover{color:var(--ink);border-color:var(--ink-soft)}
+.rb-btn[aria-pressed="true"]{background:var(--ink);color:var(--stage);border-color:var(--ink)}
+
+/* ============ anomaly strip: 20px ============ */
+#anomalyStrip{
+  position:fixed;left:0;right:0;top:44px;height:20px;z-index:39;
+  display:flex;align-items:center;gap:0;padding:0 14px;
+  background:var(--stage);border-bottom:1px solid var(--line-soft);
+  font-size:10px;color:var(--ink-soft);overflow:hidden;white-space:nowrap;
+}
+.as-title{font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-faint);margin-right:9px}
+.as-btn{padding:0 8px;height:20px;font-size:10px;color:var(--ink-soft);border-left:1px solid var(--line-soft)}
+.as-btn:first-of-type{border-left:0}
+.as-btn b{font-weight:600;color:var(--ink);margin-left:3px}
+.as-btn:hover{color:var(--ink);background:rgba(59,53,43,.05)}
+.as-btn[aria-pressed="true"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.as-spacer{flex:1}
+.as-note{color:var(--ink-faint);font-size:9.5px}
+.as-reset{font-size:9.5px;padding:0 6px;color:var(--danger)}
+[data-theme="ink"] .as-btn:hover{background:rgba(231,223,210,.06)}
+
+/* ============ stage ============ */
+#stage{
+  position:fixed;inset:0;z-index:1;overflow:hidden;
+  background:
+    radial-gradient(1200px 640px at 46% 42%, var(--stage) 0%, var(--stage) 62%, var(--stage-deep) 100%);
+}
+#worldSvg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+#camWorld{transform-origin:0 0}
+#leaderLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#labelLayer{position:absolute;inset:0;pointer-events:none;z-index:6}
+.terrace{stroke:var(--line-soft);stroke-width:.75;fill:none}
+.grid-line{stroke:var(--grid);stroke-width:.6;fill:none}
+.depth-tick{stroke:var(--line-soft);stroke-width:.7}
+.depth-tick-label{fill:var(--ink-faint);font-size:8px;letter-spacing:.04em}
+
+/* nodes */
+#nodeLayer g[data-node]{cursor:pointer;transition:opacity .16s linear}
+#nodeLayer g[data-node]:hover{filter:none}
+body[data-scene="archive"] #nodeLayer{opacity:.34}
+body[data-scene="replay"] #nodeLayer{opacity:1}
+#nodeLayer.focused g[data-node]{opacity:.26}
+#nodeLayer.focused g[data-node][data-chain="1"]{opacity:.72}
+#nodeLayer.focused g[data-node][data-focus="1"]{opacity:1}
+#nodeLayer g[data-node][data-filtered="true"]{opacity:.10;pointer-events:none}
+#nodeLayer g[data-node][data-selected="1"]{opacity:1}
+.node-hit{fill:transparent}
+.branch-letter{font-size:8.5px;font-weight:600;letter-spacing:.02em;fill:var(--ink-soft);pointer-events:none}
+.node-unterm{font-size:8px;fill:var(--danger);pointer-events:none}
+.face-ring{fill:none;stroke-width:.9;stroke-linejoin:miter}
+.face-symbol{fill:var(--ink)}
+.face-cut{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.face-symbol-bar{fill:var(--ink)}
+.contact-dash{stroke-dasharray:3 2.4;fill:none}
+.edge{stroke-width:1;fill:none}
+.edge.flow{stroke-dasharray:2 10;animation:edgeflow 2s linear infinite}
+@keyframes edgeflow{to{stroke-dashoffset:-12}}
+.breathe{animation:breathe 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes breathe{0%,100%{opacity:.86;transform:scale(1)}50%{opacity:1;transform:scale(1.028)}}
+@media (prefers-reduced-motion: reduce){
+  .breathe,.edge.flow{animation:none !important}
+  #camWorld{transition:none !important}
+  #thumbModal,#receiptDrawer,#drawer,.stage-pop{animation:none !important}
+}
+
+/* labels */
+.lbl{
+  position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;
+  color:var(--ink);
+  text-shadow:0 0 3px var(--halo),0 0 3px var(--halo);
+  letter-spacing:.005em;
+  transform:translate(0,-50%);
+  will-change:left,top;
+}
+.lbl[data-label-tier="A"]{font-size:11px;font-weight:600}
+.lbl[data-label-tier="B"]{font-size:10.5px;font-weight:500}
+.lbl[data-label-tier="C"]{font-size:10px;font-weight:450;color:var(--ink-soft)}
+.lbl .lbl-mark{display:inline-block;font-size:7px;line-height:1;margin-right:4px;color:var(--ink-soft);vertical-align:1.5px;font-weight:500}
+.lbl[data-label-forced="1"]{color:var(--ink)}
+.lbl-pinned{opacity:.9}
+.label-leader{stroke:var(--ink-faint);stroke-width:.75;fill:none;stroke-opacity:.25}
+
+/* ============ bottom bar: 64px ============ */
+#bottombar{
+  position:fixed;left:0;right:0;bottom:0;height:64px;z-index:40;
+  display:flex;align-items:center;gap:14px;padding:0 14px;
+  background:var(--stage);border-top:1px solid var(--line);overflow:hidden;
+}
+#statusSentence{display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden}
+.legend-item{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:3px;font-size:10.5px;color:var(--ink-soft);white-space:nowrap;border:1px solid transparent}
+.legend-item:hover{background:rgba(59,53,43,.055);color:var(--ink)}
+[data-theme="ink"] .legend-item:hover{background:rgba(231,223,210,.07)}
+.legend-item[aria-pressed="true"]{border-color:var(--ink-soft);color:var(--ink);background:rgba(59,53,43,.05)}
+.legend-item b{font-weight:600;color:var(--ink)}
+.legend-item i{font-style:normal;color:var(--ink-faint);font-size:9.5px}
+.legend-item .glyph{width:14px;height:15px;display:block;flex:none}
+.legend-sep{width:1px;height:18px;background:var(--line-soft);margin:0 4px;flex:none}
+.bb-right{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}
+.bb-read{font-size:10px;color:var(--ink-soft);white-space:nowrap}
+.bb-read b{font-weight:600;color:var(--ink)}
+.bb-read.warn b{color:var(--danger)}
+.bb-btn{padding:4px 8px;font-size:10px;border:1px solid var(--line);border-radius:3px;color:var(--ink-soft);white-space:nowrap}
+.bb-btn:hover{color:var(--ink);border-color:var(--ink-soft)}
+.bb-btn[data-on="1"]{background:var(--ink);color:var(--stage);border-color:var(--ink)}
+.bb-btn .glyph{width:12px;height:13px;display:inline-block;vertical-align:-2px;margin-right:2px}
+
+/* ============ hover card / lens ============ */
+#hoverCard{
+  position:absolute;z-index:22;width:206px;padding:7px 9px;
+  background:var(--panel);border:1px solid var(--panel-edge);border-radius:4px;
+  box-shadow:0 2px 10px rgba(30,25,18,.10);
+  font-size:10px;color:var(--ink-soft);pointer-events:none;
+}
+#hoverCard .hc-name{font-size:11px;font-weight:600;color:var(--ink);margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hoverCard .hc-state{font-size:9.5px;color:var(--ink-faint);margin-bottom:4px;line-height:14px}
+#hoverCard .hc-field{display:flex;justify-content:space-between;gap:8px;line-height:15px;white-space:nowrap}
+#hoverCard .hc-field span:first-child{color:var(--ink-faint)}
+#hoverCard .hc-field span:last-child{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+#lens{
+  position:absolute;z-index:23;width:184px;padding:8px;
+  background:var(--panel);border:1px solid var(--panel-edge);border-radius:4px;
+  font-size:9.5px;pointer-events:none;
+}
+#lens .lens-title{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px}
+#lens .lens-row{display:flex;align-items:center;gap:7px;height:26px}
+#lens .lens-row svg{width:20px;height:21px;flex:none}
+#lens .lens-row b{font-weight:600;font-size:10px;color:var(--ink)}
+#lens .lens-row em{font-style:normal;color:var(--ink-faint);font-size:9px}
+#lens .lens-row[data-ghost="1"]{opacity:.38}
+#lens .lens-foot{border-top:1px solid var(--line-soft);margin-top:4px;padding-top:4px;color:var(--ink-faint);font-size:9px}
+
+/* ============ node card ============ */
+#nodeCard{
+  position:absolute;z-index:26;width:268px;padding:10px 11px 9px;
+  background:var(--panel);border:1px solid var(--panel-edge);border-radius:5px;
+  box-shadow:0 6px 20px rgba(30,25,18,.13);
+  font-size:10.5px;color:var(--ink-soft);
+  animation:cardin .14s ease-out;
+}
+@keyframes cardin{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+#nodeCard .nc-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:5px}
+#nodeCard .nc-id{font-size:9px;letter-spacing:.04em;color:var(--ink-faint);border:1px solid var(--line);border-radius:2px;padding:0 4px;flex:none;margin-top:1px}
+#nodeCard .nc-name{font-size:12px;font-weight:600;color:var(--ink);line-height:1.3}
+#nodeCard .nc-state{font-size:10px;color:var(--ink-soft);margin:2px 0 7px}
+#nodeCard .nc-state .b{color:var(--ink);font-weight:600}
+#nodeCard .nc-row{display:flex;justify-content:space-between;gap:10px;line-height:16px;white-space:nowrap}
+#nodeCard .nc-row span:first-child{color:var(--ink-faint)}
+#nodeCard .nc-row span:last-child{overflow:hidden;text-overflow:ellipsis}
+#nodeCard .nc-actions{display:flex;gap:5px;margin-top:9px;padding-top:8px;border-top:1px solid var(--line-soft)}
+.nc-btn{padding:5px 9px;font-size:10px;border:1px solid var(--line);border-radius:3px;color:var(--ink-soft)}
+.nc-btn:hover{color:var(--ink);border-color:var(--ink-soft)}
+.nc-btn.primary{background:var(--ink);color:var(--stage);border-color:var(--ink)}
+.nc-btn.primary:hover{color:var(--stage)}
+.nc-btn.danger{color:var(--danger);border-color:rgba(156,70,48,.35);margin-left:auto}
+.nc-btn.danger:hover{border-color:var(--danger)}
+.nc-btn[aria-disabled="true"]{opacity:.42;pointer-events:none}
+.nc-note{margin-top:7px;font-size:9px;color:var(--ink-faint);line-height:1.45}
+.nc-unterm{display:inline-block;font-size:9px;color:var(--danger);border:1px dashed rgba(156,70,48,.5);border-radius:2px;padding:1px 4px;margin-top:6px}
+
+/* ============ idle note / readonly banner ============ */
+#idleNote{
+  position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:8;
+  text-align:center;color:var(--ink-soft);font-size:11px;line-height:1.7;
+}
+#idleNote b{display:block;font-size:13px;color:var(--ink);font-weight:600;margin-bottom:3px}
+#idleNote .idle-metrics{margin-top:8px;font-size:10px;color:var(--ink-faint);letter-spacing:.02em}
+#readonlyBanner{
+  position:absolute;left:16px;top:72px;z-index:12;display:flex;align-items:center;gap:8px;
+  padding:5px 9px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:3px;
+  font-size:10px;color:var(--ink-soft);
+}
+#readonlyBanner b{color:var(--ink);font-weight:600}
+#readonlyBanner button{font-size:10px;color:var(--ink);border-bottom:1px solid var(--line)}
+
+/* ============ gov dock ============ */
+#govDock{
+  position:fixed;right:16px;bottom:82px;z-index:30;width:286px;
+  background:var(--panel);border:1px solid var(--panel-edge);border-radius:5px;
+  font-size:10px;color:var(--ink-soft);box-shadow:0 4px 16px rgba(30,25,18,.10);
+  overflow:hidden;
+}
+#govDock .gd-head{display:flex;align-items:center;gap:6px;padding:7px 9px;cursor:pointer;background:transparent}
+#govDock .gd-head:hover{background:rgba(59,53,43,.04)}
+#govDock .gd-title{font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint)}
+#govDock .gd-fields{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:10px;color:var(--ink)}
+#govDock .gd-fields span b{font-weight:600}
+#govDock .gd-chev{font-size:9px;color:var(--ink-faint);margin-left:6px;transition:transform .16s ease}
+#govDock[data-open="true"] .gd-chev{transform:rotate(90deg)}
+#govDock .gd-body{display:none;border-top:1px solid var(--line-soft);max-height:266px;overflow:auto}
+#govDock[data-open="true"] .gd-body{display:block}
+#govDock .gd-sep{display:flex;justify-content:space-between;padding:6px 9px 4px;font-size:9px;color:var(--ink-faint);border-bottom:1px solid var(--line-soft)}
+#govDock .gd-fam{padding:5px 9px 1px}
+#govDock .gd-fam-name{display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--ink-soft);letter-spacing:.03em;margin-bottom:2px}
+#govDock .gd-fam-name i{width:2px;height:10px;background:var(--ink-soft);border-radius:1px}
+#govDock .gd-member{display:flex;align-items:center;gap:6px;padding:3px 0 3px 10px;font-size:10px;color:var(--ink);cursor:pointer;border-radius:2px}
+#govDock .gd-member:hover{background:rgba(59,53,43,.06)}
+#govDock .gd-member .st{margin-left:auto;font-size:9px;color:var(--ink-faint);white-space:nowrap}
+#govDock .gd-member .st.run{color:var(--state-running)}
+#govDock .gd-member .st.blk{color:var(--state-blocked)}
+#govAnchorLayer{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:visible}
+#govAnchorLayer .gov-anchor{pointer-events:auto;cursor:pointer}
+#govAnchorLayer .gov-anchor:hover path{fill-opacity:.9}
+
+/* ============ generic overlay ============ */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(24,20,15,.30);backdrop-filter:none}
+[data-theme="ink"] .scrim{background:rgba(0,0,0,.52)}
+.sheet{
+  position:fixed;z-index:61;background:var(--panel-solid);border:1px solid var(--panel-edge);
+  box-shadow:0 10px 40px rgba(20,16,11,.24);display:flex;flex-direction:column;
+}
+.sheet-head{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line-soft);flex:none}
+.sheet-head h3{margin:0;font-size:13px;font-weight:600;color:var(--ink)}
+.sheet-head .sub{font-size:10px;color:var(--ink-faint);margin-top:2px}
+.sheet-close{margin-left:auto;font-size:11px;color:var(--ink-soft);padding:2px 6px;border:1px solid var(--line);border-radius:3px;white-space:nowrap}
+.sheet-close:hover{color:var(--ink);border-color:var(--ink-soft)}
+.sheet-body{padding:12px 14px;overflow:auto;font-size:10.5px;color:var(--ink-soft)}
+
+/* ============ archive ============ */
+#archivePanel{left:50%;top:76px;transform:translateX(-50%);width:min(1040px,calc(100vw - 40px));max-height:calc(100vh - 158px)}
+#archivePanel .ar-body{overflow:auto;padding:10px 14px 16px;flex:1;min-height:0}
+.ar-pinned{
+  border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:14px;
+  background:var(--panel-solid);
+  position:sticky;top:0;z-index:3;
+  box-shadow:0 1px 0 var(--line-soft);
+}
+.ar-pinned .live{display:inline-flex;align-items:center;gap:5px;font-size:8.5px;letter-spacing:.09em;color:var(--ok);text-transform:uppercase}
+.ar-pinned .live i{width:5px;height:5px;border-radius:50%;background:var(--ok);display:block}
+.ar-pinned h4{margin:3px 0 2px;font-size:13px;color:var(--ink);font-weight:600}
+.ar-pinned .meta{font-size:10px;color:var(--ink-faint);line-height:1.6}
+.ar-pinned .pin-grid{display:flex;gap:16px;margin-top:9px;align-items:flex-end}
+.ar-pinned .pin-left{flex:1;min-width:0}
+.ar-pinned .pin-right{flex:none}
+.ar-group{border-top:1px solid var(--line-soft);padding-top:2px;margin-top:8px}
+.ar-group-head{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:9.5px;letter-spacing:.06em;color:var(--ink-faint);text-transform:uppercase;cursor:pointer;user-select:none}
+.ar-group-head b{font-size:10px;color:var(--ink-soft);font-weight:600;letter-spacing:.02em;text-transform:none}
+.ar-group-head .cnt{margin-left:auto;color:var(--ink-faint);font-size:9px}
+.ar-row{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:7px 8px;border-top:1px solid var(--line-soft);font-size:10.5px;color:var(--ink-soft);
+}
+.ar-row:hover{background:rgba(59,53,43,.045)}
+.ar-row .t{width:66px;flex:none;color:var(--ink-faint);font-size:10px}
+.ar-row .r{width:52px;flex:none;color:var(--ink-faint);font-size:9.5px}
+.ar-row .ti{flex:1;min-width:0;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-row .m{flex:none;font-size:9.5px;color:var(--ink-faint);white-space:nowrap}
+.ar-stamp{flex:none;font-size:9px;padding:1px 5px;border:1px solid var(--line);border-radius:2px;color:var(--ink-soft);white-space:nowrap}
+.ar-stamp.term{color:var(--danger);border-color:rgba(156,70,48,.35)}
+.ar-stamp.blk{color:var(--state-blocked);border-color:rgba(126,92,134,.4)}
+.ar-stamp.unc{color:var(--ink-faint);border-style:dashed}
+.ar-row .chev{width:10px;flex:none;color:var(--ink-faint);font-size:9px;text-align:right}
+.ar-expand{padding:4px 8px 12px 76px;border-top:1px dashed var(--line-soft);display:flex;gap:16px;align-items:flex-start}
+.ar-expand .ax{flex:1;min-width:0;font-size:10px;color:var(--ink-soft);line-height:1.65}
+.ar-expand .ax b{color:var(--ink);font-weight:600}
+.ar-expand .thb{flex:none}
+.ar-thumbbox{border:1px solid var(--line-soft);border-radius:3px;background:rgba(59,53,43,.02);padding:3px;cursor:pointer}
+.ar-thumbbox:hover{border-color:var(--ink-soft)}
+.ar-actions{margin-top:7px;display:flex;gap:6px;align-items:center}
+
+/* ============ thumbnails ============ */
+[data-thumb]{display:block;overflow:hidden}
+[data-thumb] text{font-family:inherit}
+.thumb-cap{font-size:9px;color:var(--ink-faint);display:flex;justify-content:space-between;gap:8px;margin-top:3px}
+.thumb-cap b{color:var(--ink-soft);font-weight:600}
+#thumbModal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,calc(100vw - 32px));max-height:calc(100vh - 120px)}
+#thumbModal .tm-grid{display:flex;gap:18px;min-width:0}
+#thumbModal .tm-fig{flex:none;max-width:100%;min-width:0}
+#thumbModal svg{max-width:100%;height:auto}
+#thumbModal [data-thumb]{max-width:100%}
+#thumbModal .tm-list{flex:1;min-width:0;border-left:1px solid var(--line-soft);padding-left:14px;max-height:320px;overflow:auto}
+.tm-item{display:flex;gap:7px;align-items:baseline;font-size:10px;color:var(--ink-soft);padding:3px 0;line-height:1.45}
+.tm-item .no{flex:none;width:15px;height:15px;border:1px solid var(--line);border-radius:50%;font-size:8.5px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);font-weight:600}
+.tm-item b{color:var(--ink);font-weight:600;white-space:nowrap}
+.tm-item span{color:var(--ink-faint);font-size:9px}
+.tm-foot{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:9.5px;color:var(--ink-faint)}
+.tm-foot b{color:var(--ink-soft)}
+
+/* ============ drawer (detail) ============ */
+#drawer{right:0;top:64px;bottom:72px;width:min(372px,calc(100vw - 20px));border-right:0}
+#drawer .sheet-body{padding-top:10px}
+.dv-block{border-top:1px solid var(--line-soft);padding:8px 0}
+.dv-block:first-child{border-top:0;padding-top:0}
+.dv-k{font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px}
+.dv-grid{display:grid;grid-template-columns:88px 1fr;gap:3px 8px;font-size:10px}
+.dv-grid dt{color:var(--ink-faint)}
+.dv-grid dd{margin:0;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.dv-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+
+/* ============ terminate modal ============ */
+#termModal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 110px)}
+#termModal .sheet-body{padding:14px 16px 16px}
+#termModal[data-submitting="true"] .sheet-body{pointer-events:none;opacity:.72}
+.tm-target{font-size:11px;color:var(--ink);font-weight:600;margin-bottom:2px}
+.tm-sub{font-size:9.5px;color:var(--ink-faint);margin-bottom:10px}
+.tm-group{margin:10px 0 0}
+.tm-label{font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:5px}
+.scope-row{display:flex;gap:6px}
+.scope-opt{flex:1;border:1px solid var(--line);border-radius:3px;padding:6px 8px;text-align:left;font-size:10px;color:var(--ink-soft)}
+.scope-opt b{display:block;font-size:10.5px;color:var(--ink);font-weight:600;margin-bottom:1px}
+.scope-opt[aria-checked="true"]{border-color:var(--ink);background:rgba(59,53,43,.05)}
+.scope-opt small{font-size:9px;color:var(--ink-faint)}
+.reason-list{display:flex;flex-direction:column;gap:3px}
+.reason-opt{display:flex;align-items:flex-start;gap:7px;border:1px solid transparent;border-radius:3px;padding:5px 7px;text-align:left;font-size:10.5px;color:var(--ink)}
+.reason-opt:hover{background:rgba(59,53,43,.045)}
+.reason-opt[aria-checked="true"]{border-color:var(--line);background:rgba(59,53,43,.05)}
+.reason-opt .rd{width:10px;height:10px;border:1px solid var(--ink-faint);border-radius:50%;flex:none;margin-top:2px;position:relative}
+.reason-opt[aria-checked="true"] .rd{border-color:var(--ink)}
+.reason-opt[aria-checked="true"] .rd:after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--ink)}
+.reason-opt .rt small{display:block;font-size:9px;color:var(--ink-faint);margin-top:1px;line-height:1.4}
+.reason-opt .kk{margin-left:auto;font-size:8.5px;color:var(--ink-faint);border:1px solid var(--line);border-radius:2px;padding:0 3px;flex:none}
+#termNote{width:100%;margin-top:5px;background:transparent;border:1px solid var(--line);border-radius:3px;padding:6px 7px;font:inherit;font-size:10.5px;color:var(--ink);resize:vertical;min-height:52px;max-height:110px}
+#termNote:focus{outline:1px solid var(--ink-soft);outline-offset:0}
+.note-count{display:block;text-align:right;font-size:8.5px;color:var(--ink-faint);margin-top:2px}
+.consequence{border:1px solid var(--line);border-radius:3px;padding:7px 9px;font-size:10px;line-height:1.6;color:var(--ink-soft);background:rgba(59,53,43,.025)}
+.consequence b{color:var(--ink);font-weight:600}
+.tm-fixed{font-size:9px;color:var(--ink-faint);line-height:1.5;margin-top:9px;padding-top:8px;border-top:1px solid var(--line-soft)}
+.tm-foot{display:flex;align-items:center;gap:8px;margin-top:12px}
+.tm-foot .spacer{flex:1}
+.btn-primary{padding:6px 12px;font-size:10.5px;background:var(--ink);color:var(--stage);border:1px solid var(--ink);border-radius:3px}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed}
+.btn-quiet{padding:6px 10px;font-size:10.5px;border:1px solid var(--line);border-radius:3px;color:var(--ink-soft)}
+.btn-danger{padding:6px 12px;font-size:10.5px;background:var(--danger);color:#F7EFE4;border:1px solid var(--danger);border-radius:3px}
+.btn-danger:disabled{opacity:.4;cursor:not-allowed}
+
+/* ============ receipt drawer ============ */
+#receiptDrawer{right:0;top:64px;bottom:72px;width:min(420px,calc(100vw - 16px))}
+.rc-badges{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.rc-badge{font-size:9px;padding:2px 6px;border:1px solid var(--line);border-radius:2px;color:var(--ink-soft);white-space:nowrap}
+.rc-badge b{color:var(--ink);font-weight:600}
+.rc-card{border:1px solid var(--line);border-radius:4px;margin-bottom:8px;overflow:hidden}
+.rc-card-head{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line-soft);font-size:10px;color:var(--ink)}
+.rc-card-head .k{font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+.rc-card-head .tag{margin-left:auto;font-size:9px;padding:0 5px;border:1px solid var(--line);border-radius:2px;color:var(--ink-soft)}
+.rc-card-head .tag.term{color:var(--danger);border-color:rgba(156,70,48,.4)}
+.rc-body{padding:6px 8px;font-size:9.5px;color:var(--ink-soft);display:grid;grid-template-columns:104px 1fr;gap:3px 8px}
+.rc-body dt{color:var(--ink-faint)}
+.rc-body dd{margin:0;color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9px;overflow-wrap:anywhere}
+.rc-events{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9px;line-height:1.7;color:var(--ink-soft);border:1px solid var(--line-soft);border-radius:3px;padding:7px 8px;margin-bottom:8px}
+.rc-events .ev{display:flex;gap:7px}
+.rc-events .ev i{font-style:normal;color:var(--ink-faint);flex:none;width:9px}
+.rc-json{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:8.5px;line-height:1.55;white-space:pre-wrap;color:var(--ink-soft);border:1px solid var(--line-soft);border-radius:3px;padding:8px;background:rgba(59,53,43,.03);max-height:250px;overflow:auto}
+.rc-confirm{font-size:9px;color:var(--ink-faint);border-top:1px solid var(--line-soft);padding-top:6px;margin-top:8px;line-height:1.5}
+
+/* ============ session view ============ */
+#sessionView{position:fixed;inset:0;z-index:58;background:var(--stage);display:flex;flex-direction:column}
+#sessionView .sv-head{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line)}
+#sessionView .sv-back{font-size:11px;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:4px 9px}
+#sessionView .sv-back:hover{border-color:var(--ink-soft)}
+#sessionView .sv-path{font-size:10px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sessionView .sv-path b{color:var(--ink-soft);font-weight:500}
+#sessionView .sv-ro{margin-left:auto;font-size:9px;color:var(--ink-faint);border:1px solid var(--line);border-radius:2px;padding:1px 5px}
+#sessionView .sv-body{flex:1;overflow:auto;padding:18px 0 60px}
+.sv-msg{max-width:720px;margin:0 auto 14px;padding:0 20px}
+.sv-msg .who{font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:3px}
+.sv-msg .bubble{border-left:2px solid var(--line);padding:2px 0 2px 10px;font-size:11px;line-height:1.7;color:var(--ink)}
+.sv-msg.tool .bubble{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9.5px;color:var(--ink-soft);border-left-color:var(--ok)}
+.sv-note{max-width:720px;margin:20px auto;padding:9px 12px;border:1px dashed var(--line);border-radius:3px;font-size:9.5px;color:var(--ink-faint);line-height:1.6}
+#sessionView .sv-foot{position:fixed;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;gap:10px;padding:0 20px;border-top:1px solid var(--line);background:var(--stage);font-size:10px;color:var(--ink-faint)}
+
+/* ============ legend tray ============ */
+#legendTray{
+  position:fixed;left:14px;bottom:82px;z-index:44;width:318px;
+  background:var(--panel);border:1px solid var(--panel-edge);border-radius:5px;
+  box-shadow:0 8px 28px rgba(20,16,11,.18);overflow:hidden;
+}
+#legendTray .lt-head{display:flex;align-items:center;gap:7px;padding:9px 11px;border-bottom:1px solid var(--line-soft);font-size:10px;color:var(--ink)}
+#legendTray .lt-head b{font-weight:600}
+#legendTray .lt-head span{font-size:9px;color:var(--ink-faint);margin-left:auto}
+#legendTray .lt-body{padding:4px 6px 8px;max-height:330px;overflow:auto}
+.lt-group{display:flex;align-items:center;gap:6px;padding:6px 6px 2px;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
+.lt-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 6px;border-radius:3px}
+.lt-item:hover{background:rgba(59,53,43,.05)}
+.lt-item[aria-pressed="true"]{background:rgba(59,53,43,.07);box-shadow:inset 0 0 0 1px var(--line)}
+.lt-item svg{width:22px;height:23px;flex:none}
+.lt-item .nm{font-size:10.5px;color:var(--ink);width:64px;flex:none}
+.lt-item .cnt{font-size:9.5px;color:var(--ink-faint);width:24px;text-align:right;flex:none}
+.lt-item .def{font-size:9px;color:var(--ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#legendTray .lt-foot{padding:7px 11px;border-top:1px solid var(--line-soft);font-size:9px;color:var(--ink-faint);line-height:1.5}
+
+/* ============ toast ============ */
+#toast{
+  position:fixed;left:50%;bottom:88px;transform:translate(-50%,8px);z-index:80;
+  padding:7px 12px;background:var(--ink);color:var(--stage);border-radius:3px;
+  font-size:10.5px;opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease;max-width:min(520px,calc(100vw - 30px));
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ============ responsive ============ */
+@media (max-width:1320px){
+  .rb-seg[data-seg="elapsed"],.rb-seg[data-seg="focus"]{display:none}
+  .rb-mode{display:none}
+}
+@media (max-width:1080px){
+  .rb-brand{display:none}
+  .rb-seg[data-seg="round"],.rb-seg[data-seg="gov"]{display:none}
+  #statusSentence .legend-item i{display:none}
+  .bb-read[data-opt="low"]{display:none}
+}
+@media (max-width:760px){
+  .rb-seg[data-seg="branches"]{display:none}
+  .rb-seg[data-seg="scale"] .rb-k{display:none}
+  #ribbon{padding:0 8px}
+  #anomalyStrip{padding:0 8px}
+  .as-note{display:none}
+  #bottombar{height:76px;padding:4px 8px;flex-wrap:wrap;gap:4px 8px;align-items:flex-start;padding-top:5px}
+  #statusSentence{width:100%;overflow-x:auto;scrollbar-width:none}
+  #statusSentence::-webkit-scrollbar{display:none}
+  .bb-right{margin-left:0;width:100%;gap:5px;flex-wrap:nowrap;overflow:hidden}
+  .bb-btn{padding:3px 6px;font-size:9.5px}
+  .bb-read{font-size:9px}
+  .legend-sep{display:none}
+  #govDock{right:8px;bottom:88px;width:calc(100vw - 16px);max-width:300px}
+  #govDock[data-open="true"]{max-height:52vh}
+  #drawer,#receiptDrawer{top:64px;bottom:76px}
+  #archivePanel{top:70px;width:calc(100vw - 12px);max-height:calc(100vh - 158px)}
+  .ar-expand{padding-left:10px;flex-direction:column}
+  .ar-row .m{display:none}
+  #thumbModal .tm-grid{flex-direction:column}
+  #thumbModal .tm-list{border-left:0;border-top:1px solid var(--line-soft);padding-left:0;padding-top:8px;max-height:150px}
+  #nodeCard{left:8px !important;right:8px;bottom:84px;top:auto !important;width:auto}
+  #lens{display:none !important}
+  #legendTray{left:8px;right:8px;width:auto;bottom:92px}
+  .rb-actions{gap:4px}
+  .scene-switch button{padding:3px 5px;font-size:9.5px}
+}
+@media (max-width:480px){
+  .rb-seg[data-seg="scale"]{display:none}
+  .rb-btn[data-opt="low"]{display:none}
+  .ar-row .r{display:none}
+  .ar-row .t{width:54px}
+  #statusSentence{gap:0}
+  .legend-item{padding:2px 2px;font-size:9px;gap:3px}
+  .legend-item b{font-size:9px}
+  .legend-item .glyph{width:10px;height:11px}
+  .legend-sep{height:13px;margin:0 1px}
+}
+</style>
+</head>
+<body data-theme="sand" data-scene="current">
+
+<header id="ribbon">
+  <div class="rb-brand">
+    <span class="rb-kicker">f27 · C</span>
+    <b>集群树</b>
+    <span class="rb-mode">仪表密林 / 高密度审阅</span>
+  </div>
+  <div class="rb-seg" data-seg="turn">
+    <span class="rb-k">本轮</span>
+    <span class="rb-v" id="rbTurn">#187 · S5 W1 收口</span>
+  </div>
+  <div class="rb-seg" data-seg="round">
+    <span class="rb-k">回合</span>
+    <span class="rb-v" id="rbRound">14:32 · 18m 42s</span>
+  </div>
+  <div class="rb-seg" data-seg="branches">
+    <span class="rb-k">分支</span>
+    <span class="rb-v" id="rbBranches">A 4 · B 4 · C 6 · D 5 · E 3</span>
+  </div>
+  <div class="rb-seg" data-seg="scale">
+    <span class="rb-k">规模</span>
+    <span class="rb-v" id="rbScale">23 节点 · 深 3 · 宽 22</span>
+  </div>
+  <div class="rb-seg" data-seg="elapsed">
+    <span class="rb-k">耗时</span>
+    <span class="rb-v" id="rbElapsed">18m 42s <em>· 4 工具/分</em></span>
+  </div>
+  <div class="rb-seg" data-seg="gov">
+    <span class="rb-k">治理（分列）</span>
+    <span class="rb-v" id="rbGov">业务 22（深 3） · 治理 9（最深 3）</span>
+  </div>
+  <div class="rb-seg" data-seg="focus">
+    <span class="rb-k">焦点</span>
+    <span class="rb-v" id="rbFocus">未选中</span>
+  </div>
+  <div class="rb-actions">
+    <div class="scene-switch" role="tablist" aria-label="场景">
+      <button role="tab" data-scene-btn="current" aria-selected="true">当前</button>
+      <button role="tab" data-scene-btn="archive" aria-selected="false">归档</button>
+      <button role="tab" data-scene-btn="idle" aria-selected="false">空闲</button>
+      <button role="tab" data-scene-btn="large" aria-selected="false">大规模</button>
+    </div>
+    <button class="rb-btn" id="btnFull" aria-pressed="false" title="全屏（F）">全屏</button>
+    <button class="rb-btn" id="btnTheme" aria-pressed="false" title="切换主题（T）">墨</button>
+  </div>
+</header>
+
+<div id="anomalyStrip">
+  <span class="as-title">异常条</span>
+  <button class="as-btn" data-anomaly-filter="blocked">阻塞<b data-count="blocked">0</b></button>
+  <button class="as-btn" data-anomaly-filter="terminated">终止<b data-count="terminated">0</b></button>
+  <button class="as-btn" data-anomaly-filter="requested">请求<b data-count="requested">0</b></button>
+  <button class="as-btn" data-anomaly-filter="unknown">未知<b data-count="unknown">0</b></button>
+  <span class="as-spacer"></span>
+  <span class="as-note" id="anomalyOverflowNote">异常溢出 +0</span>
+  <button class="as-reset hidden" id="anomalyReset">重置筛选</button>
+</div>
+
+<main id="stage"
+      data-stage-w="1600" data-stage-h="980"
+      data-stage-inset-top="64" data-stage-inset-bottom="72" data-stage-pad="10"
+      data-fs="false" data-readonly="false"
+      data-motion-active="0" data-motion-breathing="0" data-motion-flow="0" data-motion-particles="0"
+      data-idle-static="1" data-label-count="0" data-label-budget="0" data-label-forced="0"
+      data-label-overflow="0" data-label-ink-ratio="0" data-aggregated="0">
+  <svg id="worldSvg" aria-hidden="true">
+    <g id="camWorld">
+      <g id="terraceLayer"></g>
+      <g id="edgeLayer"></g>
+      <g id="nodeLayer"></g>
+    </g>
+  </svg>
+  <svg id="govAnchorLayer" aria-hidden="true"></svg>
+  <svg id="leaderLayer" aria-hidden="true"></svg>
+  <div id="labelLayer"></div>
+  <div id="hoverCard" hidden></div>
+  <div id="lens" hidden></div>
+  <div id="nodeCard" data-node-card hidden></div>
+  <div id="idleNote" hidden></div>
+  <div id="readonlyBanner" hidden></div>
+</main>
+
+<footer id="bottombar">
+  <div id="statusSentence" aria-label="状态语法条"></div>
+  <div class="bb-right">
+    <span class="bb-read" id="densityRead" data-opt="low">深 3 · 宽 22</span>
+    <span class="bb-read" id="labelRead">标签 0/0 · 聚合 +0</span>
+    <span class="bb-read" id="camRead" data-opt="low">k 1.00</span>
+    <button class="bb-btn hidden" id="btnGovChip" title="全屏治理只读">治理 9</button>
+    <button class="bb-btn" id="btnArchive">归档</button>
+    <button class="bb-btn" id="btnReceipt">回执 <b id="receiptCount">0</b></button>
+    <button class="bb-btn" id="btnLegend" aria-expanded="false" aria-label="状态托盘（状态语法）" title="状态托盘"></button>
+  </div>
+</footer>
+
+<aside id="govDock" data-gov-dock data-open="false" aria-label="治理聚合">
+  <div class="gd-head" id="govHead">
+    <span class="gd-title">治理</span>
+    <div class="gd-fields">
+      <span data-gov-field="count">治理 <b>9</b></span>
+      <span data-gov-field="running">运行 <b>3</b></span>
+      <span data-gov-field="blocked">阻塞 <b>1</b></span>
+      <span data-gov-field="depth">最深 <b>3</b> 层</span>
+    </div>
+    <span class="gd-chev">▸</span>
+  </div>
+  <div class="gd-body" id="govBody"></div>
+</aside>
+
+<aside id="legendTray" hidden aria-label="状态托盘">
+  <div class="lt-head"><b>状态语法</b><span>同一渲染器 · 22px</span></div>
+  <div class="lt-body" id="legendBody"></div>
+  <div class="lt-foot">图例即节点：点击任一行为筛选；再点恢复。Esc 关闭。</div>
+</aside>
+
+<aside id="archivePanel" class="sheet" data-archive data-readonly="true" hidden>
+  <div class="sheet-head">
+    <div>
+      <h3>回合归档</h3>
+      <div class="sub" id="arSub">一次用户发送 = 一回合 · 当前回合钉住，历史按日折叠</div>
+    </div>
+    <button class="sheet-close" id="arClose">收起</button>
+  </div>
+  <div class="ar-body" id="arBody"></div>
+</aside>
+
+<aside id="drawer" class="sheet" hidden aria-label="节点详情">
+  <div class="sheet-head">
+    <div>
+      <h3 id="dvName">节点详情</h3>
+      <div class="sub" id="dvSub"></div>
+    </div>
+    <button class="sheet-close" id="dvClose">关闭</button>
+  </div>
+  <div class="sheet-body" id="dvBody"></div>
+</aside>
+
+<aside id="receiptDrawer" class="sheet" hidden aria-label="回执抽屉">
+  <div class="sheet-head">
+    <div>
+      <h3>父线程回执</h3>
+      <div class="sub">只走结构化 tool-result · 不写父会话 user message</div>
+    </div>
+    <button class="sheet-close" id="rcClose">关闭</button>
+  </div>
+  <div class="sheet-body" id="rcBody"></div>
+</aside>
+
+<div id="thumbModalBackdrop" class="scrim" hidden></div>
+<aside id="thumbModal" class="sheet" hidden aria-label="缩略扩补预览">
+  <div class="sheet-head">
+    <div>
+      <h3 id="tmbTitle">回合结构扩补</h3>
+      <div class="sub" id="tmbSub">结构指纹 · 只读 · 无标签 / 无缩放 / 无拖拽</div>
+    </div>
+    <button class="sheet-close" id="tmbClose">关闭</button>
+  </div>
+  <div class="sheet-body" id="tmbBody"></div>
+</aside>
+
+<div id="termBackdrop" class="scrim" hidden></div>
+<aside id="termModal" class="sheet" data-term-modal hidden role="dialog" aria-modal="true" aria-label="终止子代理">
+  <div class="sheet-head">
+    <div>
+      <h3>终止子代理</h3>
+      <div class="sub">不可撤销 · 只产生结构化回执，不会打断父回合</div>
+    </div>
+    <button class="sheet-close" id="tmClose">取消</button>
+  </div>
+  <div class="sheet-body">
+    <div class="tm-target" id="tmTarget">C2 · 会话桥接</div>
+    <div class="tm-sub" id="tmSub">运行 2m 14s · 8 个下级</div>
+
+    <div class="tm-group" id="tmScopeGroup">
+      <div class="tm-label">终止范围</div>
+      <div class="scope-row">
+        <button class="scope-opt" data-term-scope="subtree" role="radio" aria-checked="true">
+          <b>含全部下级（推荐）</b>
+          <small id="tmScopeSub">下级同时终止，不留孤儿</small>
+        </button>
+        <button class="scope-opt" data-term-scope="node" role="radio" aria-checked="false">
+          <b>仅当前节点</b>
+          <small>下级继续运行，可能变孤儿</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="tm-group">
+      <div class="tm-label">后果预览</div>
+      <div class="consequence" data-term-consequence id="tmConsequence"></div>
+    </div>
+
+    <div class="tm-group">
+      <div class="tm-label">理由（可选一个；也可不提供）</div>
+      <div class="reason-list" role="radiogroup">
+        <button class="reason-opt" data-term-reason="direction_drift" role="radio" aria-checked="false">
+          <span class="rd"></span><span class="rt">方向不对了<small>任务路径偏离本轮目标，继续会放大返工</small></span><span class="kk">1</span>
+        </button>
+        <button class="reason-opt" data-term-reason="insufficient_evidence" role="radio" aria-checked="false">
+          <span class="rd"></span><span class="rt">证据不够，没法确认<small>产出无法独立验证，不把未知当完成</small></span><span class="kk">2</span>
+        </button>
+        <button class="reason-opt" data-term-reason="human_withdrawal" role="radio" aria-checked="false">
+          <span class="rd"></span><span class="rt">我不需要了 / 计划变了<small>需求撤回或优先级变化，不是子代理失败</small></span><span class="kk">3</span>
+        </button>
+        <button class="reason-opt" data-term-reason="human_note" role="radio" aria-checked="false">
+          <span class="rd"></span><span class="rt">其他原因（自己填）<small>以上都不准确时使用，≤120 字</small></span><span class="kk">4</span>
+        </button>
+        <button class="reason-opt" data-term-reason="none" role="radio" aria-checked="false">
+          <span class="rd"></span><span class="rt">不提供理由（人类终止）<small>已确证 ≠ timeout / ≠ error；reason_code = null</small></span><span class="kk">0</span>
+        </button>
+      </div>
+      <textarea id="termNote" maxlength="120" placeholder="自定义理由（仅选“其他原因”时生效）" hidden></textarea>
+      <span class="note-count" id="termNoteCount" hidden>0 / 120</span>
+    </div>
+
+    <div class="tm-fixed">终止只产生结构化 <code>tool-result</code> 回执：<b>user_messages_added: 0</b> · <b>parent_interrupted: false</b>。不写入父会话 user message，也不打断父回合。</div>
+
+    <div class="tm-foot">
+      <span class="spacer"></span>
+      <button class="btn-quiet" id="tmCancel">取消</button>
+      <button class="btn-danger" id="termConfirm" disabled>终止（理由未选）</button>
+    </div>
+  </div>
+</aside>
+
+<div id="sessionView" hidden>
+  <div class="sv-head">
+    <button class="sv-back" id="svBack" data-return-cluster>← 返回集群树</button>
+    <div class="sv-path" data-nav-path id="svPath"></div>
+    <span class="sv-ro">只读 · 不可发送</span>
+  </div>
+  <div class="sv-body" id="svBody"></div>
+  <div class="sv-foot">子会话视图为只读审查面；返回时恢复原镜头，不重跑聚焦动画。</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================================
+   f27 C · 仪表密林 / 高密度审阅
+   单文件样张：无 CDN / 无构建 / 无外部字体。所有数据为夹具。
+   ========================================================================= */
+(function(){
+'use strict';
+
+const NS='http://www.w3.org/2000/svg';
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const R=(v)=>Math.round(v);
+const R3=(v)=>Math.round(v*1000)/1000;
+const NOW=1761111111000;
+const GEOM_VERSION='f27-cube-1';
+const ROOT_SESSION='ses_local_root_187';
+const TURN_KEY=ROOT_SESSION+'#round_m187';
+const U=20;             // world unit（large 场景主体：G2 密林）
+const U_SMALL=20;
+const U_CURRENT=22;     // current 场景：近看时进入 G1
+const SPACING=2.0;      // 兄弟 X 槽位（×U）
+const DEPTH_GAP=4.0;    // 每层台（×U，纵向）
+const LANE_X=0.50;      // 分支车道横向错位（×U）
+const LANE_Y=0.55;      // 分支车道纵向错位（×U）
+
+const BUCKET_OF={
+  requested:'requested', spawning:'running', running:'running', settling:'running',
+  blocked:'blocked', succeeded:'completed', failed:'terminated', cancelled:'terminated',
+  unknown:'unknown'
+};
+const STATE_ORDER=['requested','spawning','running','settling','blocked','succeeded','failed','cancelled','unknown'];
+const STATE_LABEL={
+  requested:'已请求', spawning:'启动中', running:'运行中', settling:'收束中',
+  blocked:'阻塞', succeeded:'已完成', failed:'失败', cancelled:'已取消', unknown:'未知'
+};
+const BUCKET_LABEL={requested:'请求',running:'运行',blocked:'阻塞',completed:'完成',terminated:'中断',unknown:'未知'};
+const BUCKET_STATES={requested:['requested'],running:['spawning','running','settling'],blocked:['blocked'],completed:['succeeded'],terminated:['failed','cancelled'],unknown:['unknown']};
+const DEFS={
+  requested:'已请求，尚未出生（非实心）',
+  spawning:'正在长出，一次性 700ms',
+  running:'在跑；焦点局部呼吸 D2',
+  settling:'正在收束，停止边流',
+  blocked:'内芯被截断，缺口环',
+  succeeded:'已闭合；无内芯、静止',
+  failed:'引擎/工具失败；裂缝 + 崩口',
+  cancelled:'人类/上游终止；竖直切面',
+  unknown:'不可判定；缺右面'
+};
+const BRANCH_COLOR={A:'var(--branch-a)',B:'var(--branch-b)',C:'var(--branch-c)',D:'var(--branch-d)',E:'var(--branch-e)',R:'var(--ink-faint)'};
+const BRANCH_NAME={A:'契约核验',B:'治理对账',C:'会话桥接',D:'缩略图',E:'收口'};
+
+/* ---------------- state ---------------- */
+const S={
+  scene:'current',
+  nodes:[], rootId:'R', byId:new Map(), kids:new Map(),
+  edges:[], unit:U,
+  k:1, tx:0, ty:0,
+  camAnim:false, camAnimTimer:null, camStack:[],
+  selected:null, hover:null, focus:null,
+  filter:null,
+  fs:false, readonly:false, replayTurn:null,
+  labels:[], labelBudget:0, labelForced:0, labelOverflow:0, agg:0,
+  termTarget:null, termScope:'subtree', termReason:null, termSubmitting:false,
+  receipts:[], receiptOpen:false,
+  toastTimer:null, lensTimer:null, solveTimer:null,
+  lastWheelAt:0, lastCamAt:0, lastClickId:null, lastClickAt:0, prevLabelIds:new Set(),
+  govOpen:false, govChipOpen:false, govAnchorParent:null,
+  archiveOpen:false, m2Turn:null,
+  hoverDetail:null,
+  labelRevision:0,
+  maxFull:64
+};
+window.__f27=S;
+
+/* ---------------- deterministic time ---------------- */
+function durText(ms){
+  const s=Math.floor(ms/1000), m=Math.floor(s/60);
+  if(m>=60){const h=Math.floor(m/60);return h+'h '+(m%60)+'m';}
+  if(m>0)return m+'m '+(s%60)+'s';
+  return s+'s';
+}
+function agoText(ms){ return durText(NOW-ms); }
+
+/* ---------------- data builders ---------------- */
+function baseNode(id,parent,state,name,branch,extra){
+  const n={
+    id, parent, state, name, branch,
+    depth:0, childrenCount:0,
+    tools: 3 + ((id.length*7+id.charCodeAt(0)) % 23),
+    lastCmd: (extra&&extra.cmd) || ('node '+id.toLowerCase()+' --verify'),
+    startedAt: NOW - (120000 + (id.charCodeAt(0)*7919+id.length*613) % 900000),
+    sessionId: 'ses_'+id.toLowerCase()+'_'+(1000+ (id.charCodeAt(0)*37)%9000),
+    turnKey: TURN_KEY,
+    unconfirmed: !!(extra&&extra.unconfirmed),
+    branchRoot: false
+  };
+  Object.assign(n, extra||{});
+  n.bucket=BUCKET_OF[n.state];
+  return n;
+}
+function finalize(nodes, rootId){
+  const byId=new Map(nodes.map(n=>[n.id,n]));
+  const kids=new Map(nodes.map(n=>[n.id,[]]));
+  nodes.forEach(n=>{ if(n.parent && byId.has(n.parent)) kids.get(n.parent).push(n); });
+  const depthOf=new Map();
+  function setDepth(n,d){
+    n.depth=d; depthOf.set(n.id,d);
+    const ch=kids.get(n.id)||[];
+    n.childrenCount=ch.length;
+    n.branchRoot = (d===1);
+    if(d===0) n.branch='R';
+    ch.forEach(c=>{ if(d===0) c.branch = c.branch || 'A'; setDepth(c,d+1); });
+  }
+  setDepth(byId.get(rootId),0);
+  nodes.forEach(n=>{ n.bucket=BUCKET_OF[n.state]; });
+  return {nodes, byId, kids, rootId};
+}
+
+function makeCurrent(){
+  const s=[
+    ['R',null,'succeeded','本轮根会话','R','收口 S5 W1'],
+    ['A','R','succeeded','契约核验','A','锚点与契约'],
+    ['A1','A','spawning','出生→登记断言','A'],
+    ['A2','A1','running','契约投影校验','A'],
+    ['A3','A2','blocked','锚点双向同步','A'],
+    ['A4','A','succeeded','契约版本推进','A'],
+    ['B','R','succeeded','治理对账','B','事件与账本'],
+    ['B1','B','running','治理事件落账','B'],
+    ['B2','B','failed','回执字段校验','B'],
+    ['B3','B','cancelled','重复回执归并','B'],
+    ['C','R','succeeded','会话桥接','C','核 ↔ cherry'],
+    ['C1','C','settling','会话登记收敛','C'],
+    ['C2','C1','requested','权限答复回填','C'],
+    ['C3','C','unknown','离轨注入归因','C'],
+    ['C4','C','succeeded','事件流回放','C'],
+    ['D','R','succeeded','缩略图','D','结构指纹'],
+    ['D1','D','succeeded','M0 指纹采样','D'],
+    ['D2','D','succeeded','M1 行内扩补','D'],
+    ['D3','D','succeeded','M2 异常编号','D'],
+    ['E','R','succeeded','收口','E','本轮闭合'],
+    ['E1','E','succeeded','双通道登记','E'],
+    ['E2','E','succeeded','人工试玩包','E'],
+    ['E3','E','succeeded','证据归档','E']
+  ];
+  // exactly 23 nodes: R + 22 business (5 分支根 + 17 叶；9 态齐全)
+  const nodes=s.map(([id,parent,state,name,branch,cmd])=>baseNode(id,parent,state,name,branch,{cmd}));
+  return finalize(nodes,'R');
+}
+
+function makeIdle(){
+  const nodes=[baseNode('R',null,'succeeded','本轮根会话','R',{cmd:'no delegation'})];
+  nodes[0].childrenCount=0;
+  return finalize(nodes,'R');
+}
+
+function makeLarge(){
+  const nodes=[baseNode('R',null,'succeeded','本轮根会话 · 大规模','R',{cmd:'round dispatch'})];
+  nodes[0].startedAt=NOW-1000*60*41;
+  const branches=['A','B','C','D'];
+  const perDepth={1:4,2:8,3:14,4:20,5:21,6:28};
+  const levels={0:['R']};
+  let seq=0;
+  const names=['契约投影','事件落账','会话登记','缩略采样','锚点校验','回执字段','权限裁决','桥接幂等','离轨归因','聚合省略','深度带','分支根','证据核验','通道探针','状态签名','LOD 降级'];
+  for(const d of [1,2,3,4,5,6]){
+    levels[d]=[];
+    for(let i=0;i<perDepth[d];i++){
+      seq++;
+      const id='N'+String(seq).padStart(2,'0');
+      const parentList=levels[d-1];
+      const parent=parentList[i%parentList.length];
+      const branch = d===1 ? branches[i] : (nodes.find(n=>n.id===parent)||{}).branch || 'A';
+      const name=names[(seq+d)%names.length]+' '+(d)+'-'+(i+1);
+      const n=baseNode(id,parent,'succeeded',name,branch,{cmd:'task '+id.toLowerCase()+' --check'});
+      n.startedAt=NOW-(60000+((seq*104729+d*7919)%1500000));
+      nodes.push(n);
+      levels[d].push(id);
+    }
+  }
+  // state assignment: exact counts
+  const byId=new Map(nodes.map(n=>[n.id,n]));
+  const root=byId.get('R');
+  root.state='succeeded';
+  // depth-1 anchors: one per bucket flavour
+  const d1=levels[1].slice();
+  byId.get(d1[0]).state='blocked';
+  byId.get(d1[1]).state='running';
+  byId.get(d1[2]).state='succeeded';
+  byId.get(d1[3]).state='cancelled';
+  // remaining pool
+  const rest=nodes.filter(n=>n.id!=='R'&&!d1.includes(n.id));
+  const counts={requested:9,running:9,blocked:8,succeeded:55,failed:4,cancelled:5,unknown:1};
+  const pool=[];
+  Object.keys(counts).forEach(st=>{ for(let i=0;i<counts[st];i++) pool.push(st); });
+  // deterministic shuffle (LCG)
+  let seed=20261022>>>0;
+  const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const t=pool[i]; pool[i]=pool[j]; pool[j]=t; }
+  rest.forEach((n,i)=>{ n.state=pool[i]||'succeeded'; });
+  // guarantee 2 shallow anomalies
+  const d2=rest.filter(n=>n.depth===2);
+  if(d2[0]) d2[0].state='failed';
+  if(d2[1]) d2[1].state='blocked';
+  // 9 态齐全：保留 spawning / settling 各 1（仍属 running 桶；常规缩放合并为 6 桶）
+  const runs=rest.filter(n=>n.state==='running');
+  if(runs[0]) runs[0].state='spawning';
+  if(runs[1]) runs[1].state='settling';
+  // one unconfirmed terminate request (stays running, never rendered as terminated)
+  const unc=rest.find(n=>n.depth===4&&n.state==='running') || rest[0];
+  unc.unconfirmed=true;
+  // names for anomalies
+  nodes.forEach(n=>{
+    if(n.state==='blocked') n.name=n.name+' · 阻塞';
+    if(n.state==='failed') n.name=n.name+' · 失败';
+    if(n.state==='cancelled') n.name=n.name+' · 终止';
+  });
+  const out=finalize(nodes,'R');
+  return out;
+}
+
+/* ---------------- layout ---------------- */
+function layout(tree, unit){
+  const {nodes,byId,kids,rootId}=tree;
+  const root=byId.get(rootId);
+  const laneOf=new Map();
+  const first=kids.get(rootId)||[];
+  first.forEach((c,i)=>assignLane(c,i));
+  function assignLane(n,lane){
+    laneOf.set(n.id,lane);
+    (kids.get(n.id)||[]).forEach(c=>assignLane(c,lane));
+  }
+  laneOf.set(rootId,(first.length-1)/2);
+  let slot=0;
+  function walk(n){
+    const ch=kids.get(n.id)||[];
+    if(!ch.length){ n.slot=slot++; return; }
+    ch.forEach(walk);
+    n.slot=(ch[0].slot+ch[ch.length-1].slot)/2;
+  }
+  walk(root);
+  let minSlot=Infinity,maxSlot=-Infinity;
+  nodes.forEach(n=>{ if(n.slot<minSlot)minSlot=n.slot; if(n.slot>maxSlot)maxSlot=n.slot; });
+  const midSlot=(minSlot+maxSlot)/2;
+  const midLane=(first.length-1)/2;
+  nodes.forEach(n=>{
+    const lane=(laneOf.get(n.id)==null?midLane:laneOf.get(n.id));
+    n.wx=(n.slot-midSlot)*SPACING*unit + (lane-midLane)*LANE_X*unit;
+    n.wy=n.depth*DEPTH_GAP*unit + (lane-midLane)*LANE_Y*unit;
+    n.lane=lane;
+  });
+  tree.unit=unit;
+  return tree;
+}
+
+function bounds(){
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  const u=S.unit;
+  S.nodes.forEach(n=>{
+    const L=nodeLWorld(n);
+    minX=Math.min(minX,n.wx-0.90*L);
+    maxX=Math.max(maxX,n.wx+0.90*L);
+    minY=Math.min(minY,n.wy-(1.0+0.52)*L-0.55*L);
+    maxY=Math.max(maxY,n.wy+0.55*L);
+  });
+  return {minX,maxX,minY,maxY,w:maxX-minX,h:maxY-minY};
+}
+function nodeScale(n){
+  if(n.depth===0) return 1.12;
+  if(n.depth===1) return 1.06;
+  return 1;
+}
+function nodeLWorld(n){ return S.unit*nodeScale(n); }
+function nodeLScreen(n){ return nodeLWorld(n)*S.k; }
+
+/* ---------------- geometry ---------------- */
+function geomFor(L,beta,bevels){
+  const hw=0.8660254*L, hh=0.5*L, H=beta*L;
+  const outer=[[0,-H-hh],[hw,-H],[0,-H+hh],[-hw,-H]];
+  const c=bevels>0?(bevels===3?0.10:0.05):0;
+  const sc=1-c;
+  const top=c?[[0,-H-hh*sc],[hw*sc,-H],[0,-H+hh*sc],[-hw*sc,-H]]:outer;
+  const left=[[-hw,-H],[0,-H+hh],[0,hh],[-hw,0]];
+  const right=[[hw,-H],[0,-H+hh],[0,hh],[hw,0]];
+  const bevs=[];
+  if(c){
+    const front=['bevel-front',[outer[3],outer[2],outer[1],top[1],top[2],top[3]]];
+    if(bevels===3){
+      bevs.push(['bevel-nw',[outer[3],outer[0],top[0],top[3]]]);
+      bevs.push(['bevel-ne',[outer[0],outer[1],top[1],top[0]]]);
+      bevs.push(front);
+    }else{
+      bevs.push(front);   // compact / G2：只保留前倒角 1 条
+    }
+  }
+  return {hw,hh,H,outer,top,left,right,bevs};
+}
+function ptsAttr(pts){ return pts.map(p=>R3(p[0])+','+R3(p[1])).join(' '); }
+function polyEl(pts,attrs){
+  const el=document.createElementNS(NS,'polygon');
+  el.setAttribute('points',ptsAttr(pts));
+  for(const k in attrs) if(attrs[k]!=null) el.setAttribute(k,attrs[k]);
+  return el;
+}
+function pathEl(d,attrs){
+  const el=document.createElementNS(NS,'path');
+  el.setAttribute('d',d);
+  for(const k in attrs) if(attrs[k]!=null) el.setAttribute(k,attrs[k]);
+  return el;
+}
+function polyPath(pts,close){
+  return 'M'+pts.map(p=>R3(p[0])+' '+R3(p[1])).join(' L')+(close===false?'':' Z');
+}
+
+function lodOf(L){
+  if(L>=34) return {geom:'G1',lod:'full',bevels:3,beta:0.85,nine:true};
+  if(L>=28) return {geom:'G1',lod:'compact',bevels:1,beta:0.85,nine:true};
+  if(L>=18) return {geom:'G2',lod:'compact',bevels:1,beta:0.52,nine:false};
+  if(L>=13) return {geom:'G2',lod:'tiny',bevels:0,beta:0.52,nine:false};
+  return {geom:'G2',lod:'tiny',bevels:0,beta:0.52,nine:false};
+}
+
+/* ---------------- renderer ---------------- */
+function contactFor(g,n,beta,L,detail){
+  const {hw,hh,H}=g;
+  const role='contact';
+  const wrap=document.createElementNS(NS,'g');
+  if(n.state==='requested'){
+    const el=document.createElementNS(NS,'ellipse');
+    el.setAttribute('data-role',role);
+    el.setAttribute('cx',0); el.setAttribute('cy',R3(0.26*L));
+    el.setAttribute('rx',R3(0.58*L)); el.setAttribute('ry',R3(0.30*L));
+    el.setAttribute('fill','none');
+    el.setAttribute('stroke','var(--state-requested)');
+    el.setAttribute('stroke-opacity','.45');
+    el.setAttribute('stroke-width','.8');
+    el.setAttribute('stroke-dasharray','3 2.6');
+    wrap.appendChild(el);
+    return wrap;
+  }
+  if(n.state==='unknown'){
+    const el=pathEl('M'+(-0.52*L)+' '+(hh*0.25)+' A'+(0.52*L)+' '+(0.24*L)+' 0 0 1 '+(0.05*L)+' '+(hh*0.3)
+      +' M'+(0.16*L)+' '+(hh*0.40)+' A'+(0.5*L)+' '+(0.24*L)+' 0 0 1 '+(0.52*L)+' '+(hh*0.22),
+      {'data-role':role,fill:'none',stroke:'var(--contact)','stroke-width':1,'stroke-dasharray':'4 3'});
+    wrap.appendChild(el);
+    return wrap;
+  }
+  const failed=n.state==='failed';
+  // 散影：更大更淡，露在立方体底缘外，承担“落地”感（不参与 contact 计数）
+  const soft=document.createElementNS(NS,'ellipse');
+  soft.setAttribute('data-role','contact-ambient');
+  soft.setAttribute('cx',R3(0.20*L)); soft.setAttribute('cy',R3(0.38*L));
+  soft.setAttribute('rx',R3(0.92*L)); soft.setAttribute('ry',R3(0.42*L));
+  soft.setAttribute('fill','var(--contact-soft)');
+  soft.setAttribute('fill-opacity',failed?'.05':'.07');
+  wrap.appendChild(soft);
+  // 紧影：规范要求中心到底面中心 ≤0.25L（不为了可见而违规）
+  const el=document.createElementNS(NS,'ellipse');
+  el.setAttribute('data-role',role);
+  el.setAttribute('cx',failed?R3(0.15*L):R3(0.06*L));
+  el.setAttribute('cy',R3(0.16*L));
+  el.setAttribute('rx',R3(0.545*L)); el.setAttribute('ry',R3(0.30*L));
+  el.setAttribute('fill','var(--contact)');
+  el.setAttribute('fill-opacity',failed?'.11':(n.state==='succeeded'?'.17':'.14'));
+  wrap.appendChild(el);
+  return wrap;
+}
+
+function coreEls(g,n,L,detail,coreL){
+  const out=[];
+  const H=g.H;
+  const cw=0.8660254*coreL, ch=0.5*coreL;
+  const cy=-H+0.05*L;
+  const up=[0,cy-ch], right=[cw,cy], down=[0,cy+ch], left=[-cw,cy];
+  const b=n.bucket;
+  if(n.state==='requested'){
+    out.push(polyEl([up,right,down,left],{
+      'data-face':'core-top','data-core':'outline',
+      fill:'none',stroke:'var(--state-requested)','stroke-width':.8,'stroke-dasharray':'2.6 2.2','stroke-opacity':.8
+    }));
+    return out;
+  }
+  if(b==='completed'||b==='terminated'||b==='unknown') return out;
+  if(b==='blocked'){
+    const gap=Math.max(.7,1.6/Math.max(.35,S.k))*0.5;
+    const up2=[0,cy-ch-gap], right2=[cw,cy-gap], left2=[-cw,cy-gap];
+    const down2=[0,cy+ch+gap], right3=[cw,cy+gap], left3=[-cw,cy+gap];
+    const a=polyEl([left2,up2,right2],{'data-face':'core-top','data-core':'split','data-core-gap':'1.6',fill:'var(--state-blocked)','fill-opacity':'.78'});
+    const bEl=polyEl([left3,down2,right3],{'data-face':'core-top','data-core':'split','data-core-gap':'1.6',fill:'var(--state-blocked)','fill-opacity':'.62'});
+    out.push(a,bEl);
+    return out;
+  }
+  let color='var(--state-running)';
+  let mode='fill';
+  if(detail){
+    if(n.state==='spawning'){ color='var(--state-spawning)'; mode='rising'; }
+    if(n.state==='settling'){ color='var(--state-settling)'; mode='settling'; }
+  }
+  const el=polyEl([up,right,down,left],{
+    'data-face':'core-top','data-core':mode,fill:color,'fill-opacity':(mode==='fill'?'.92':'.82')
+  });
+  out.push(el);
+  const side=polyEl([left,down,right],{
+    'data-face':'core-side',fill:color,'fill-opacity':'.55'
+  });
+  out.push(side);
+  return out;
+}
+
+function ringFor(g,n,L){
+  if(n.bucket==='completed'||n.bucket==='unknown'||n.state==='requested') return null;
+  const {H}=g;
+  const cx=0, cy=-H*0.35;
+  const s=1+2.3/(0.866*Math.max(L,1));
+  const pts=g.outer.map(p=>[cx+(p[0]-cx)*s, cy+(p[1]-cy)*s]);
+  const b=n.bucket;
+  let color=b==='running'?'var(--state-running)':b==='blocked'?'var(--state-blocked)':'var(--state-failed)';
+  let dash=null;
+  if(b==='running') dash=null;
+  if(b==='blocked') dash='45 5 45 5';
+  if(b==='terminated') dash=n.state==='failed'?'93.9 6.1':'90 10';
+  const el=polyEl(pts,{
+    'data-face':'ring',class:'face-ring',stroke:color,
+    'stroke-opacity':b==='running'?'.55':'.7',pathLength:'100',
+    'stroke-dasharray':dash
+  });
+  if(b==='running'&&n.id===S.selected) el.classList.add('breathe');
+  return el;
+}
+
+function cutEls(g,n,L){
+  const out=[];
+  const {H,hw,hh,top}=g;
+  if(n.state==='failed'){
+    const d='M '+R3(-0.06*L)+' '+R3(-H-0.16*L)
+      +' L '+R3(0.16*L)+' '+R3(-H+0.02*L)
+      +' L '+R3(0.08*L)+' '+R3(-H+0.18*L);
+    out.push(pathEl(d,{'data-face':'cut','data-cut':'fracture',class:'face-cut',stroke:'var(--state-failed)','stroke-opacity':'.9'}));
+    out.push(polyEl([[hw,-H],[hw-0.14*L,-H+0.01*L],[hw-0.02*L,-H+0.15*L]],{
+      'data-face':'chip',fill:'var(--state-failed)','fill-opacity':'.55'
+    }));
+  }
+  if(n.state==='cancelled'){
+    const R0=top[1], Up=top[0], Dn=top[2];
+    const P1=[R0[0]+(Up[0]-R0[0])*0.22, R0[1]+(Up[1]-R0[1])*0.22];
+    const P2=[R0[0]+(Dn[0]-R0[0])*0.22, R0[1]+(Dn[1]-R0[1])*0.22];
+    // 过顶面右角的竖直切面：三角形（切掉的角）+ 竖直面，一个多边形
+    const shape=[P1,R0,P2,[P2[0],P2[1]+0.62*L],[P1[0],P1[1]+0.62*L]];
+    out.push(polyEl(shape,{'data-face':'cut','data-cut':'shear',fill:'var(--state-cancelled)','fill-opacity':'.34',
+      stroke:'var(--state-cancelled)','stroke-width':'.8','stroke-opacity':'.55'}));
+  }
+  return out;
+}
+
+function symbolEls(g,n,L){
+  const {H}=g;
+  if(n.state==='blocked'&&L>=12){
+    const out=[];
+    const w=Math.max(.9,0.045*L), h=0.24*L;
+    [[-0.11*L],[0.11*L]].forEach(([x])=>{
+      out.push(polyEl([[x-w/2,-H+0.30*L],[x+w/2,-H+0.30*L],[x+w/2,-H+0.30*L-h],[x-w/2,-H+0.30*L-h]],{
+        'data-face':'symbol',class:'face-symbol-bar',fill:'var(--ink)','fill-opacity':'.62'
+      }));
+    });
+    return out;
+  }
+  return [];
+}
+
+function renderNodeEl(n){
+  const Lscreen=nodeLScreen(n);
+  const lod=lodOf(Lscreen);
+  const detail = lod.nine || n.id===S.selected || n.id===S.hover;
+  const L=nodeLWorld(n);
+  const beta=lod.beta;
+  const g=geomFor(L,beta,detail?(lod.geom==='G1'?lod.bevels:1):lod.bevels);
+  const el=document.createElementNS(NS,'g');
+  el.setAttribute('transform','translate('+R3(n.wx)+','+R3(n.wy)+')');
+  el.setAttribute('data-node',n.id);
+  el.setAttribute('data-state',n.state);
+  el.setAttribute('data-bucket',n.bucket);
+  el.setAttribute('data-geom',lod.geom);
+  el.setAttribute('data-geom-version',GEOM_VERSION);
+  el.setAttribute('data-lod',lod.lod);
+  el.setAttribute('data-detail',detail?'1':'0');
+  el.setAttribute('data-body-ratio',String(beta));
+  el.setAttribute('data-z',String(R(n.wy*10)+100000));
+  el.setAttribute('data-terrace',String(n.depth));
+  el.setAttribute('data-turn-key',n.turnKey);
+  el.setAttribute('aria-label',n.id+' · '+n.name+' · '+STATE_LABEL[n.state]);
+  if(n.parent && n.parent!=='-') el.setAttribute('data-parent',n.parent);
+  if(n.id===S.selected) el.setAttribute('data-selected','1');
+  if(n.id===S.hover) el.setAttribute('data-hover-id',n.id);
+  if(n.branchRoot) el.setAttribute('data-branch-root',n.branch);
+  if(n.bucket==='blocked'||n.bucket==='terminated') el.setAttribute('data-anomaly','1');
+
+  el.appendChild(contactFor(g,n,beta,L,detail));
+
+  const op = n.state==='requested'?0.22 : n.state==='unknown'?0.30 : 1;
+  const failed = n.state==='failed';
+  const topFill = failed?'var(--cube-top-failed)':'var(--cube-top)';
+  const leftFill = failed?'var(--cube-left-failed)':'var(--cube-left)';
+  const rightFill = failed?'var(--cube-right-failed)':'var(--cube-right)';
+
+  // top face —— 始终 4 点（等轴测比例可机测；切面由 cut 覆盖，不改 bbox）
+  el.appendChild(polyEl(g.top,{'data-face':'top',fill:topFill,'fill-opacity':op,
+    stroke:'var(--line-soft)','stroke-width':'.6'}));
+
+  g.bevs.forEach(([name,pts])=>{
+    el.appendChild(polyEl(pts,{'data-face':name,
+      fill:name==='bevel-nw'?'var(--bevel-a)':name==='bevel-ne'?'var(--bevel-b)':'var(--bevel-c)',
+      'fill-opacity':op}));
+  });
+
+  el.appendChild(polyEl(g.left,{'data-face':'left',fill:leftFill,'fill-opacity':op}));
+  if(n.state!=='unknown'){
+    el.appendChild(polyEl(g.right,{'data-face':'right',fill:rightFill,'fill-opacity':op}));
+  } else {
+    // ghost edge for open face: not a face element
+    el.appendChild(pathEl(polyPath([g.right[0],g.right[1],g.right[2],g.right[3]],false),{
+      fill:'none',stroke:'var(--ink-faint)','stroke-width':'.7','stroke-dasharray':'2 3','stroke-opacity':'.35'
+    }));
+  }
+
+  // core
+  let coreL=lod.geom==='G2'?0.36*L:0.42*L;
+  if(detail&&n.state==='spawning') coreL=0.24*L;
+  if(detail&&n.state==='settling') coreL=0.27*L;
+  const coreWrap=document.createElementNS(NS,'g');
+  if(n.id===S.selected&&n.bucket==='running'&&detail) coreWrap.classList.add('breathe');
+  coreEls(g,n,L,detail,coreL).forEach(c=>coreWrap.appendChild(c));
+  el.appendChild(coreWrap);
+
+  cutEls(g,n,L).forEach(c=>el.appendChild(c));
+  symbolEls(g,n,L).forEach(c=>el.appendChild(c));
+
+  const ring=ringFor(g,n,L);
+  if(ring) el.appendChild(ring);
+
+  // branch corner dot (branch = edge color + corner + root letter only)
+  if(n.depth>0){
+    const dot=document.createElementNS(NS,'circle');
+    dot.setAttribute('cx',R3(-g.hw*0.94)); dot.setAttribute('cy',R3(-0.02*L));
+    dot.setAttribute('r',String(L>=26?1.7:1.2));
+    dot.setAttribute('fill',BRANCH_COLOR[n.branch]||'var(--ink-faint)');
+    dot.setAttribute('fill-opacity','.9');
+    el.appendChild(dot);
+  }
+  // branch letter (root letter only; never on anomalies)
+  if(n.branchRoot && Lscreen>=18 && n.bucket!=='blocked'&&n.bucket!=='terminated'){
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('class','branch-letter');
+    t.setAttribute('x','0'); t.setAttribute('y',R3(-g.H+0.30*L));
+    t.setAttribute('text-anchor','middle');
+    t.textContent=n.branch;
+    el.appendChild(t);
+  }
+  // unconfirmed terminate marker (never claims terminated)
+  if(n.unconfirmed){
+    const w=0.13*L;
+    const marker=document.createElementNS(NS,'g');
+    marker.setAttribute('data-term-unconfirmed','1');
+    marker.appendChild(polyEl([[0,-g.H-g.hh-2.2*Math.max(1,S.k)],[w,-g.H-g.hh+0.1*L],
+      [0,-g.H-g.hh+2.2*Math.max(1,S.k)],[ -w,-g.H-g.hh+0.1*L]],{
+      fill:'none',stroke:'var(--danger)','stroke-width':'.9','stroke-dasharray':'1.6 1.6'
+    }));
+    el.appendChild(marker);
+  }
+  // hit polygon (no rect anywhere)
+  el.appendChild(polyEl(g.outer,{class:'node-hit',fill:'transparent','pointer-events':'all'}));
+  return el;
+}
+
+/* ---------------- edges / terraces ---------------- */
+function renderEdges(){
+  const layer=$('#edgeLayer'); layer.textContent='';
+  const byId=S.byId;
+  S.nodes.forEach(n=>{
+    if(!n.parent||n.parent==='-') return;
+    const p=byId.get(n.parent); if(!p) return;
+    if(n.aggHidden) return;
+    const dx=n.wx-p.wx, dy=n.wy-p.wy;
+    const len=Math.hypot(dx,dy)||1;
+    const ux=dx/len, uy=dy/len;
+    const trimP=nodeLWorld(p)*0.72, trimC=nodeLWorld(n)*0.72;
+    const x1=p.wx+ux*trimP, y1=p.wy+uy*trimP;
+    const x2=n.wx-ux*trimC, y2=n.wy-uy*trimC;
+    const color=BRANCH_COLOR[n.branch]||'var(--ink-faint)';
+    const active=n.bucket==='running';
+    const line=document.createElementNS(NS,'line');
+    line.setAttribute('class','edge'+(active?' running':''));
+    line.setAttribute('x1',R3(x1)); line.setAttribute('y1',R3(y1));
+    line.setAttribute('x2',R3(x2)); line.setAttribute('y2',R3(y2));
+    line.setAttribute('stroke',color);
+    line.setAttribute('stroke-opacity',active?'.55':'.30');
+    line.setAttribute('stroke-width',active?'1.05':'.85');
+    if(active) line.setAttribute('stroke-dasharray','2 4');
+    line.setAttribute('data-edge',p.id+'>'+n.id);
+    layer.appendChild(line);
+    if(active){
+      const mx=(x1+x2)/2, my=(y1+y2)/2;
+      const s=2.2/Math.max(.6,S.k);
+      const arrow=document.createElementNS(NS,'polygon');
+      arrow.setAttribute('points',ptsAttr([
+        [mx+ux*s,my+uy*s],
+        [mx-uy*s*0.62-ux*s*0.5,my+ux*s*0.62-uy*s*0.5],
+        [mx+uy*s*0.62-ux*s*0.5,my-ux*s*0.62-uy*s*0.5]
+      ]));
+      arrow.setAttribute('fill',color); arrow.setAttribute('fill-opacity','.55');
+      arrow.setAttribute('data-role','edge-arrow');
+      layer.appendChild(arrow);
+    }
+  });
+  // focus-chain flow is only attached to the selected parent edge (D2 local)
+  if(S.selected){
+    const p=S.byId.get(S.selected);
+    if(p&&p.bucket==='running'){
+      $$('line.edge',layer).forEach(l=>{
+        if(l.getAttribute('data-edge')&&(l.getAttribute('data-edge').endsWith('>'+p.id))) l.classList.add('flow');
+      });
+    }
+  }
+}
+
+function renderTerraces(){
+  const layer=$('#terraceLayer'); layer.textContent='';
+  if(S.nodes.length<=1) return;
+  const b=bounds();
+  const u=S.unit;
+  const maxDepth=Math.max(...S.nodes.map(n=>n.depth));
+  const bands=[0,Math.round(maxDepth/2),maxDepth];
+  bands.forEach(d=>{
+    const y=d*DEPTH_GAP*u;
+    const p=pathEl('M'+R3(b.minX-0.6*u)+' '+R3(y)+' L'+R3(b.maxX+0.6*u)+' '+R3(y),{class:'terrace'});
+    layer.appendChild(p);
+  });
+  for(let d=1;d<=maxDepth;d++){
+    const y=d*DEPTH_GAP*u;
+    const tick=pathEl('M'+R3(b.minX-2.1*u)+' '+R3(y)+' L'+R3(b.minX-1.55*u)+' '+R3(y),{class:'depth-tick'});
+    layer.appendChild(tick);
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('class','depth-tick-label');
+    t.setAttribute('x',R3(b.minX-2.45*u)); t.setAttribute('y',R3(y+2.5));
+    t.setAttribute('text-anchor','end');
+    t.textContent='d'+d;
+    layer.appendChild(t);
+  }
+}
+
+/* ---------------- camera ---------------- */
+function stageSize(){
+  return {w:window.innerWidth,h:window.innerHeight};
+}
+function safeArea(){
+  const {w,h}=stageSize();
+  return {left:16,right:16,top:64,bottom:72,w:w-32,h:h-136};
+}
+function applyCamera(animate,ms){
+  const cam=$('#camWorld');
+  if(animate){
+    cam.style.transition='transform '+(ms||320)+'ms cubic-bezier(.2,.7,.2,1)';
+    S.camAnim=true;
+    clearTimeout(S.camAnimTimer);
+    S.camAnimTimer=setTimeout(()=>{S.camAnim=false;},(ms||320)+40);
+  }else{
+    cam.style.transition='none';
+    S.camAnim=false;
+  }
+  cam.style.transform='translate('+R3(S.tx)+'px,'+R3(S.ty)+'px) scale('+S.k+')';
+  const st=$('#stage');
+  st.setAttribute('data-cam-k',String(R3(S.k)));
+  st.setAttribute('data-cam-tx',String(R3(S.tx)));
+  st.setAttribute('data-cam-ty',String(R3(S.ty)));
+  cam.setAttribute('data-cam-world','1');
+  $('#camRead').textContent='k '+S.k.toFixed(2);
+  S.lastCamAt=performance.now();
+}
+function fitCamera(animate){
+  const b=bounds();
+  const safe=safeArea();
+  const k=clamp(Math.min(safe.w*0.85/b.w,safe.h*0.85/b.h),0.6,2.4);
+  S.k=k;
+  S.tx=16+safe.w/2-((b.minX+b.maxX)/2)*k;
+  S.ty=64+safe.h/2-((b.minY+b.maxY)/2)*k;
+  applyCamera(animate);
+}
+function screenOf(n){
+  return {x:n.wx*S.k+S.tx, y:n.wy*S.k+S.ty};
+}
+
+function cameraFocus(n,animate){
+  const safe=safeArea();
+  const pad=stageSize().w<=1100?24:48;
+  const box=focusBox(n);
+  const kfit=Math.min((safe.w-2*pad)*0.72/box.w,(safe.h-2*pad)*0.72/box.h);
+  let k=clamp(kfit,1.35,1.8);
+  if(k>kfit) k=clamp(kfit,0.6,1.8);
+  if(box.w<=0||box.h<=0) k=1.35;
+  // 目标已完整可见时不为了“标准化”而缩小镜头（防抖）
+  const fitsNow=(box.w*S.k<=safe.w-2*pad+1)&&(box.h*S.k<=safe.h-2*pad+1);
+  if(fitsNow&&S.k>k) k=S.k;
+  S.k=k;
+  S.tx=safe.left+safe.w*0.55-n.wx*k;
+  S.ty=64+safe.h*0.5-n.wy*k;
+  applyCamera(animate);
+  scheduleLodRefresh(360);
+}
+function focusBox(n){
+  const ids=new Set([n.id]);
+  // subtree
+  S.nodes.forEach(m=>{ let p=m.parent; while(p){ if(p===n.id){ ids.add(m.id); break; } p=(S.byId.get(p)||{}).parent; } });
+  // ancestors to branch root
+  let p=n.parent;
+  while(p){ ids.add(p); const q=S.byId.get(p); if(q&&q.branchRoot) break; p=(S.byId.get(p)||{}).parent; }
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  ids.forEach(id=>{
+    const m=S.byId.get(id); if(!m) return;
+    const L=nodeLWorld(m);
+    minX=Math.min(minX,m.wx-0.95*L); maxX=Math.max(maxX,m.wx+0.95*L);
+    minY=Math.min(minY,m.wy-(1.0+0.52)*L-0.6*L); maxY=Math.max(maxY,m.wy+0.6*L);
+  });
+  return {minX,maxX,minY,maxY,w:Math.max(1,maxX-minX),h:Math.max(1,maxY-minY)};
+}
+
+/* ---------------- aggregation + render all ---------------- */
+function renderAll(){
+  const st=$('#stage');
+  const {w,h}=stageSize();
+  st.setAttribute('data-stage-w',String(w));
+  st.setAttribute('data-stage-h',String(h));
+  const baseL=S.unit*S.k;
+  const agg=baseL<13;
+  let aggCount=0;
+  const aggParents=new Map();
+  S.nodes.forEach(n=>{
+    n.aggHidden=false;
+    if(agg && n.bucket==='completed' && n.childrenCount===0 && !n.branchRoot && n.id!==S.selected && n.id!==S.hover){
+      n.aggHidden=true; aggCount++;
+      aggParents.set(n.parent,(aggParents.get(n.parent)||0)+1);
+    }
+  });
+  S.agg=aggCount;
+  st.setAttribute('data-aggregated',String(aggCount));
+
+  const nodeLayer=$('#nodeLayer');
+  nodeLayer.textContent='';
+  nodeLayer.classList.toggle('focused',!!S.focus);
+  nodeLayer.classList.toggle('dimmed',S.readonly===true&&S.scene==='archive');
+  renderTerraces();
+  renderEdges();
+  const draw=S.nodes.filter(n=>!n.aggHidden).slice().sort((a,b)=>a.wy-b.wy||(a.id<b.id?-1:1));
+  draw.forEach(n=>{
+    const el=renderNodeEl(n);
+    if(S.focus){
+      const chain=focusChainIds(S.focus);
+      if(n.id===S.focus) el.setAttribute('data-focus','1');
+      else if(chain.has(n.id)) el.setAttribute('data-chain','1');
+    }
+    if(S.filter){
+      const ok=S.filter==='anomaly'?(n.bucket==='blocked'||n.bucket==='terminated'||n.bucket==='requested'):n.bucket===S.filter;
+      if(!ok) el.setAttribute('data-filtered','true');
+    }
+    nodeLayer.appendChild(el);
+  });
+  // aggregated ticks
+  aggParents.forEach((count,pid)=>{
+    const p=S.byId.get(pid); if(!p) return;
+    const g=document.createElementNS(NS,'g');
+    g.setAttribute('data-role','agg');
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',R3(p.wx+0.9*nodeLWorld(p)));
+    t.setAttribute('y',R3(p.wy-nodeLWorld(p)*0.8));
+    t.setAttribute('fill','var(--ink-faint)'); t.setAttribute('font-size','9');
+    t.textContent='+'+count;
+    g.appendChild(t);
+    nodeLayer.appendChild(g);
+  });
+
+  updateChrome();
+  renderGovAnchors();
+  solveLabelsNow();
+  updateMotionAttrs();
+}
+
+function focusChainIds(id){
+  const set=new Set();
+  let n=S.byId.get(id);
+  while(n){ set.add(n.id); if(n.branchRoot) break; n=S.byId.get(n.parent); }
+  return set;
+}
+
+/* ---------------- glyph / legend / chrome ---------------- */
+function glyphHTML(state,L){
+  const b=BUCKET_OF[state];
+  const beta=0.62, hw=0.8660254*L, hh=0.5*L, H=beta*L;
+  const top=[[0,-H-hh],[hw,-H],[0,-H+hh],[-hw,-H]];
+  const left=[[-hw,-H],[0,-H+hh],[0,hh],[-hw,0]];
+  const right=[[hw,-H],[0,-H+hh],[0,hh],[hw,0]];
+  const op=state==='requested'?0.24:state==='unknown'?0.32:1;
+  let core='';
+  if(b==='running'){
+    const cw=0.866*0.36*L, ch=0.5*0.36*L, cy=-H+0.04*L;
+    core='<polygon data-face="core-top" points="0,'+R3(cy-ch)+' '+R3(cw)+','+R3(cy)+' 0,'+R3(cy+ch)+' '+R3(-cw)+','+R3(cy)+'" fill="var(--state-running)" fill-opacity=".9"/>';
+  } else if(b==='blocked'){
+    const cw=0.866*0.4*L, ch=0.5*0.4*L, cy=-H+0.04*L;
+    core='<polygon data-face="core-top" points="'+R3(-cw)+','+R3(cy)+' 0,'+R3(cy-ch)+' '+R3(cw)+','+R3(cy)+'" fill="var(--state-blocked)"/><polygon data-face="core-top" points="'+R3(-cw)+','+R3(cy+2)+' 0,'+R3(cy+ch+2)+' '+R3(cw)+','+R3(cy+2)+'" fill="var(--state-blocked)" fill-opacity=".6"/>';
+  }
+  let cut='';
+  if(b==='terminated'){
+    cut='<path data-face="cut" d="M '+R3(-0.1*L)+' '+R3(-H-0.2*L)+' L '+R3(0.15*L)+' '+R3(-H+0.1*L)+' L '+R3(0.05*L)+' '+R3(-H+0.35*L)+'" fill="none" stroke="var(--cut)" stroke-width="1.3"/>';
+  }
+  const vb=[-hw-1.4,-H-hh-1.4,hw*2+2.8,H+hh*2+2.8];
+  return '<svg viewBox="'+vb.map(v=>R3(v)).join(' ')+'" class="glyph" aria-hidden="true">'
+    +'<polygon data-face="top" points="'+ptsAttr(top)+'" fill="var(--cube-top)" fill-opacity="'+op+'"/>'
+    +'<polygon data-face="left" points="'+ptsAttr(left)+'" fill="var(--cube-left)" fill-opacity="'+op+'"/>'
+    +'<polygon data-face="right" points="'+ptsAttr(right)+'" fill="var(--cube-right)" fill-opacity="'+op+'"'+(b==='unknown'?' stroke="var(--ink-faint)" stroke-dasharray="2 2" stroke-width=".6" fill-opacity=".12"':'')+'/>'
+    +core+cut+'</svg>';
+}
+
+function countsByBucket(){
+  const c={requested:0,running:0,blocked:0,completed:0,terminated:0,unknown:0};
+  const st={};
+  S.nodes.forEach(n=>{ c[n.bucket]++; st[n.state]=(st[n.state]||0)+1; });
+  return {c,st};
+}
+function countsText(c,st){
+  const sub=(arr)=>arr.filter(s=>st[s]).map(s=>STATE_LABEL[s]+' '+st[s]).join('·');
+  const r=sub(BUCKET_STATES.running), t=sub(BUCKET_STATES.terminated);
+  return {running:r?('（'+r+'）'):'',terminated:t?('（'+t+'）'):''};
+}
+function buildStatusSentence(){
+  const {c,st}=countsByBucket();
+  const sub=countsText(c,st);
+  const items=[
+    ['running','运行',c.running,sub.running],
+    ['blocked','阻塞',c.blocked,''],
+    ['completed','完成',c.completed,''],
+    ['terminated','中断',c.terminated,sub.terminated],
+    ['requested','请求',c.requested,''],
+    ['unknown','未知',c.unknown,'']
+  ];
+  const host=$('#statusSentence');
+  host.textContent='';
+  items.forEach(([bucket,label,count,subTxt],i)=>{
+    if(i>0&&i!==4){ const sep=document.createElement('span'); sep.className='legend-sep'; host.appendChild(sep); }
+    const btn=document.createElement('button');
+    btn.className='legend-item';
+    btn.setAttribute('data-legend-item','');
+    btn.setAttribute('data-bucket',bucket);
+    btn.setAttribute('aria-pressed',S.filter===bucket?'true':'false');
+    const glyphState = bucket==='running'?'running':bucket==='terminated'?'failed':bucket==='completed'?'succeeded':bucket==='requested'?'requested':bucket==='blocked'?'blocked':'unknown';
+    btn.innerHTML=glyphHTML(glyphState,5.4)
+      +'<span>'+label+'</span><b>'+count+'</b>'+(subTxt?'<i>'+subTxt+'</i>':'');
+    btn.addEventListener('click',()=>toggleFilter(bucket));
+    host.appendChild(btn);
+  });
+  // counts in anomaly strip
+  const set=(k,v)=>{ const el=$('[data-count="'+k+'"]'); if(el) el.textContent=String(v); };
+  set('blocked',c.blocked); set('terminated',c.terminated); set('requested',c.requested); set('unknown',c.unknown);
+  $$('[data-anomaly-filter]').forEach(b=>b.setAttribute('aria-pressed',S.filter===b.getAttribute('data-anomaly-filter')?'true':'false'));
+  S._counts=c;
+}
+function buildLegendTray(){
+  const {c,st}=countsByBucket();
+  const host=$('#legendBody'); host.textContent='';
+  const groups=[['在飞',['spawning','running','settling']],['已闭合',['succeeded']],['中断 / 待定',['blocked','failed','cancelled','requested','unknown']]];
+  groups.forEach(([title,states])=>{
+    const h=document.createElement('div'); h.className='lt-group'; h.textContent=title; host.appendChild(h);
+    states.forEach(state=>{
+      const btn=document.createElement('button');
+      btn.className='lt-item';
+      btn.setAttribute('data-legend-item','');
+      btn.setAttribute('data-state-item',state);
+      btn.setAttribute('aria-pressed',S.filter===state?'true':'false');
+      btn.innerHTML=glyphHTML(state,9.5)
+        +'<span class="nm">'+STATE_LABEL[state]+'</span>'
+        +'<span class="cnt">'+(st[state]||0)+'</span>'
+        +'<span class="def">'+DEFS[state]+'</span>';
+      btn.addEventListener('click',()=>toggleFilter(state));
+      host.appendChild(btn);
+    });
+  });
+}
+function setLegendOpen(v){
+  $('#legendTray').hidden=!v;
+  $('#btnLegend').setAttribute('aria-expanded',v?'true':'false');
+  $('#btnLegend').setAttribute('data-on',v?'1':'0');
+  if(!v && S.filter){
+    // keep filter, close only
+  }
+}
+function toggleFilter(key){
+  S.filter = S.filter===key?null:key;
+  renderAll();
+  buildStatusSentence();
+  buildLegendTray();
+  $('#anomalyReset').classList.toggle('hidden',!S.filter);
+  $('#govAnchorLayer').classList.toggle('hidden',!!S.filter);
+  toast(S.filter?('筛选中 · '+filterLabel(S.filter)):'筛选已重置');
+}
+function filterLabel(f){
+  return BUCKET_LABEL[f]||STATE_LABEL[f]||f;
+}
+
+/* ---------------- chrome ---------------- */
+function updateChrome(){
+  const {c}=countsByBucket();
+  const maxDepth=Math.max(...S.nodes.map(n=>n.depth));
+  const depthMap={};
+  S.nodes.forEach(n=>{ depthMap[n.depth]=(depthMap[n.depth]||0)+1; });
+  const width=Math.max(...Object.values(depthMap));
+  const branches={};
+  S.nodes.filter(n=>n.depth===1).forEach(n=>{ branches[n.branch]=(branches[n.branch]||0)+1; });
+  const bizTotal=S.rootId&&S.nodes.some(n=>n.id===S.rootId)?S.nodes.length-1:0;
+  $('#rbScale').textContent=S.nodes.length+' 节点 · 深 '+maxDepth+' · 宽 '+width;
+  $('#densityRead').textContent='深 '+maxDepth+' · 宽 '+width;
+  const brTxt=Object.keys(branches).sort().map(b=>b+' '+branches[b]).join(' · ');
+  $('#rbBranches').textContent=brTxt||'—';
+  $('#rbGov').textContent='业务 '+bizTotal+'（深 '+maxDepth+'） · 治理 9（最深 3）';
+  const focusTxt=S.selected?(S.byId.get(S.selected)||{}).id+' · '+((S.byId.get(S.selected)||{}).name||''):'未选中';
+  $('#rbFocus').textContent=focusTxt;
+  $('#labelRead').innerHTML='标签 '+S.labels.length+'/'+S.labelBudget+' · 聚合 +'+S.agg;
+  $('#labelRead').classList.toggle('warn',S.labels.length>S.labelBudget||S.labelOverflow>0);
+  $('#anomalyOverflowNote').textContent='异常溢出 +'+S.labelOverflow;
+  $('#anomalyOverflowNote').style.cursor=S.labelOverflow>0?'pointer':'default';
+  $('#anomalyOverflowNote').title=S.labelOverflow>0?'点击筛选异常':'当前无异常溢出（面板模式不展开异常标签）';
+  const {st}=countsByBucket();
+  $('#rbTurn').textContent = S.scene==='idle'?'#— · 无委派':(S.scene==='large'?'#187 · 大规模夹具':'#187 · S5 W1 收口');
+  $('#rbRound').textContent = S.scene==='idle'?'—':'14:32 · 18m 42s';
+  $('#rbElapsed').innerHTML = S.scene==='idle'?'—':'18m 42s <em>· 4 工具/分</em>';
+  const govDock=$('#govDock');
+  const govHidden=S.scene==='idle'||S.scene==='archive'||!!S.replayTurn||(S.fs&&!S.govChipOpen);
+  govDock.classList.toggle('hidden',govHidden);
+  $('#btnGovChip').classList.toggle('hidden',!S.fs);
+  $('#btnGovChip').textContent='治理 9';
+  govDock.setAttribute('data-gov-count','9');
+  govDock.setAttribute('data-gov-max-depth','3');
+  $('#receiptCount').textContent=String(S.receipts.length);
+  // domain counts for preflight
+  const stStage=$('#stage');
+  stStage.setAttribute('data-counts',JSON.stringify(c));
+  stStage.setAttribute('data-total-nodes',String(S.nodes.length));
+}
+function updateMotionAttrs(){
+  const st=$('#stage');
+  const runningFocus=!!(S.selected&&(S.byId.get(S.selected)||{}).bucket==='running');
+  const flow=!!(S.selected&&(S.byId.get(S.selected)||{}).bucket==='running'&&S.fs);
+  st.setAttribute('data-motion-active',runningFocus?'1':'0');
+  st.setAttribute('data-motion-breathing',runningFocus?'1':'0');
+  st.setAttribute('data-motion-flow',flow?'1':'0');
+  st.setAttribute('data-motion-particles','0');
+  const idleish=(S.scene==='idle')||(!runningFocus);
+  st.setAttribute('data-idle-static',idleish?'1':'0');
+}
+function toast(msg){
+  const t=$('#toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(S.toastTimer);
+  S.toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function scheduleLodRefresh(ms){
+  clearTimeout(S.solveTimer);
+  S.solveTimer=setTimeout(()=>{ renderAll(); },ms||180);
+}
+
+/* =========================================================================
+   detail drawer
+   ========================================================================= */
+function openDetail(n,meta){
+  hideHover();
+  const isGov=!!(meta&&meta.gov);
+  $('#dvName').textContent=(isGov?'治理 · ':'')+(n.id||'')+(n.name?' · '+n.name:'');
+  $('#dvSub').textContent=isGov?((meta.family||'治理')+' · 只读详情'):(BUCKET_LABEL[n.bucket||'unknown']+' · '+(STATE_LABEL[n.state]||'')+' · 只读详情');
+  const rows=isGov
+    ? [['族',meta.family],['角色',n.role||'治理成员'],['父',meta.parent||'—'],['相对深度',String(meta.relDepth||1)],['绝对深度',String(meta.absDepth||1)],['状态',n.stateLabel||'运行'],['时长',n.dur||'01:12'],['最后命令',n.lastCmd||'governance check']]
+    : [['节点',n.id],['状态',STATE_LABEL[n.state]+' / '+BUCKET_LABEL[n.bucket]],['分支',n.branch==='R'?'根':(n.branch+' · '+(BRANCH_NAME[n.branch]||''))],['深度',String(n.depth)],['下级',String(n.childrenCount)],['工具',String(n.tools)],['会话',n.sessionId||'—'],['回合',n.turnKey||TURN_KEY],['最后命令',n.lastCmd||'—']];
+  $('#dvBody').innerHTML=
+    '<div class="dv-block"><div class="dv-k">字段</div><dl class="dv-grid">'
+      +rows.map(r=>'<dt>'+escapeHTML(r[0])+'</dt><dd>'+escapeHTML(String(r[1]))+'</dd>').join('')
+    +'</dl></div>'
+    +'<div class="dv-block"><div class="dv-k">'+(isGov?'治理边界':'可执行动作')+'</div>'
+      +'<div style="font-size:10px;line-height:1.6;color:var(--ink-soft)">'+(isGov
+        ? '治理成员默认只读；不进入主树布局、不抢业务相机。可用“定位业务父节点”回到业务树（管理入口）。'
+        : (S.readonly||S.scene==='archive'?'历史 / 回放只读：终止与跳转全部禁用。':'只读详情；终止与跳转在节点卡上执行。'))+'</div>'
+      +'<div class="dv-actions">'
+        +(isGov?'<button class="nc-btn" data-locate-business>定位业务父节点</button>':'')
+        +(!isGov?'<button class="nc-btn" data-detail-jump aria-disabled="'+((!S.readonly&&S.scene!=='archive'&&n.depth>0&&n.sessionId)?'false':'true')+'">跳转会话 →</button>':'')
+        +(!isGov&&!S.readonly&&S.scene!=='archive'&&n.depth>0&&(n.bucket==='running'||n.bucket==='blocked'||n.bucket==='requested')?'<button class="nc-btn danger" data-detail-term>终止…</button>':'')
+      +'</div></div>'
+    +'<div class="dv-block"><div class="dv-k">证据</div><div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9px;line-height:1.7;color:var(--ink-soft)">'
+      +'action_receipt:'+(n.id||'gov')+'<br>idle_confirm:'+((n.tools||1))+'<br>state_projection:'+(n.state||'succeeded')+'<br>turn_key:'+escapeHTML(n.turnKey||TURN_KEY)
+    +'</div></div>';
+  $('#drawer').hidden=false;
+  const jb=$('[data-detail-jump]',$('#dvBody'));
+  if(jb) jb.addEventListener('click',()=>{ if(jb.getAttribute('aria-disabled')==='true'){toast('该节点不可跳转');return;} jumpToSession(n); });
+  const tb=$('[data-detail-term]',$('#dvBody'));
+  if(tb) tb.addEventListener('click',()=>openTerminate(n));
+  const lb=$('[data-locate-business]',$('#dvBody'));
+  if(lb) lb.addEventListener('click',()=>{
+    $('#drawer').hidden=true;
+    const target=S.nodes.find(x=>x.depth===1)||S.nodes[0];
+    if(target) selectNode(target.id,{focus:true});
+    toast('已定位业务父节点（治理回主树唯一入口）');
+  });
+}
+function closeDetail(){ $('#drawer').hidden=true; }
+
+/* =========================================================================
+   governance dock / anchors
+   ========================================================================= */
+const GOV={
+  families:[
+    {id:'Geass',label:'Geass',members:[
+      {name:'终止回执 schema',state:'running',st:'运行 01:12',rel:1},
+      {name:'证据核验',state:'blocked',st:'阻塞 00:42',rel:2},
+      {name:'契约版本推进',state:'succeeded',st:'完成 00:18',rel:1},
+      {name:'锚点双向同步',state:'succeeded',st:'完成 00:09',rel:2}
+    ]},
+    {id:'Homura',label:'Homura',members:[
+      {name:'状态投影',state:'succeeded',st:'完成 00:18',rel:1},
+      {name:'回合归属',state:'succeeded',st:'完成 00:11',rel:2}
+    ]},
+    {id:'GN-004',label:'GN-004',members:[
+      {name:'终止回执核验',state:'running',st:'运行 00:06',rel:1},
+      {name:'无知之幕审查',state:'succeeded',st:'完成 00:21',rel:2},
+      {name:'视觉预闸',state:'running',st:'运行 00:03',rel:3}
+    ]}
+  ]
+};
+function buildGovDock(){
+  const host=$('#govBody');
+  host.textContent='';
+  const sep=document.createElement('div');
+  sep.className='gd-sep';
+  sep.innerHTML='<span>业务 22（深 3）</span><span>治理 9（最深 3）</span>';
+  host.appendChild(sep);
+  GOV.families.forEach(f=>{
+    const wrap=document.createElement('div');
+    wrap.className='gd-fam';
+    wrap.setAttribute('data-gov-family',f.id);
+    wrap.innerHTML='<div class="gd-fam-name"><i></i>'+f.label+' '+f.members.length+'</div>';
+    f.members.forEach(m=>{
+      const btn=document.createElement('div');
+      btn.className='gd-member';
+      btn.setAttribute('data-gov-member',m.name);
+      btn.innerHTML='<span>'+escapeHTML(m.name)+'</span><span class="st '+(m.state==='running'?'run':m.state==='blocked'?'blk':'')+'">'+m.st+'</span>';
+      btn.addEventListener('click',ev=>{
+        ev.stopPropagation();
+        openDetail({id:'GOV/'+m.name,name:m.name,state:m.state,stateLabel:m.st,lastCmd:'governance '+m.rel,turnKey:TURN_KEY},
+          {gov:true,family:f.id,relDepth:m.rel,absDepth:m.rel+1,parent:'—'});
+      });
+      wrap.appendChild(btn);
+    });
+    host.appendChild(wrap);
+  });
+}
+function renderGovAnchors(){
+  const layer=$('#govAnchorLayer');
+  layer.textContent='';
+  if(S.scene==='idle'||S.nodes.length<2) return;
+  const picks=['A','B','C','D','E1','C2','A2','B3'];
+  const ids=new Set();
+  picks.forEach(id=>{ if(S.byId.get(id)) ids.add(id); });
+  let idx=0;
+  ids.forEach(id=>{
+    if(idx>=8) return;
+    const n=S.byId.get(id); const p=screenOf(n);
+    if(p.x<-20||p.x>stageSize().w+20||p.y<-20||p.y>stageSize().h+20) return;
+    const L=nodeLScreen(n);
+    const x=p.x+0.9*L, y=p.y-1.35*L;
+    const g=document.createElementNS(NS,'g');
+    g.setAttribute('class','gov-anchor');
+    g.setAttribute('data-gov-anchor',String(idx));
+    g.setAttribute('data-gov-parent',id);
+    g.setAttribute('transform','translate('+R3(x)+','+R3(y)+')');
+    const path=pathEl('M0 -5.5 L5 -3.2 L4 2.4 L0 5.5 L-4 2.4 L-5 -3.2 Z',
+      {fill:'var(--ink-soft)','fill-opacity':'.55',stroke:'var(--stage)','stroke-width':'.7'});
+    g.appendChild(path);
+    g.appendChild(pathEl('M0 -2.2 L0 1.4 M0 2.9 L0 3.4',{stroke:'var(--stage)','stroke-width':'1','stroke-linecap':'round'}));
+    g.addEventListener('click',ev=>{ev.stopPropagation(); openGovAnchored(id);});
+    layer.appendChild(g);
+    idx++;
+  });
+}
+function openGovAnchored(id){
+  $('#govDock').setAttribute('data-open','true');
+  S.govOpen=true;
+  const n=S.byId.get(id);
+  toast('治理锚点 · 父节点 '+id+(n?' · '+n.name:''));
+}
+
+/* =========================================================================
+   terminate modal / receipts
+   ========================================================================= */
+function descendantsOf(n){
+  const out=[]; const stack=[n];
+  while(stack.length){ const cur=stack.pop(); (S.kids.get(cur.id)||[]).forEach(c=>{out.push(c);stack.push(c);}); }
+  return out;
+}
+function openTerminate(n){
+  hideHover(); S.hover=null;
+  if(S.readonly||S.scene==='archive'||S.replayTurn){ toast('历史 / 回放只读，终止入口不存在'); return; }
+  if(n.depth===0){ toast('根会话不可从集群树终止'); return; }
+  if(!(n.bucket==='running'||n.bucket==='blocked'||n.bucket==='requested')){ toast('该状态不可终止'); return; }
+  S.termTarget=n;
+  S.termScope=n.childrenCount>0?'subtree':'node';
+  S.termReason=null;
+  S.termSubmitting=false;
+  $('#tmTarget').textContent=n.id+' · '+n.name;
+  $('#tmSub').textContent=STATE_LABEL[n.state]+' · '+durText(NOW-n.startedAt)+' · '+n.childrenCount+' 个下级';
+  $('#tmScopeGroup').classList.toggle('hidden',n.childrenCount===0);
+  $('#termNote').value='';
+  $('#termNote').hidden=true;
+  $('#termNoteCount').hidden=true;
+  $('#termNoteCount').textContent='0 / 120';
+  $('#termBackdrop').hidden=false;
+  $('#termModal').hidden=false;
+  updateTermUI();
+}
+function closeTerminate(){
+  if(S.termSubmitting) return;
+  $('#termBackdrop').hidden=true;
+  $('#termModal').hidden=true;
+  S.termTarget=null;
+}
+function updateTermUI(){
+  const n=S.termTarget; if(!n) return;
+  $('#termModal').setAttribute('data-submitting',S.termSubmitting?'true':'false');
+  $$('[data-term-scope]').forEach(b=>b.setAttribute('aria-checked',b.getAttribute('data-term-scope')===S.termScope?'true':'false'));
+  $$('[data-term-reason]').forEach(b=>b.setAttribute('aria-checked',b.getAttribute('data-term-reason')===S.termReason?'true':'false'));
+  const noteOn=S.termReason==='human_note';
+  $('#termNote').hidden=!noteOn;
+  $('#termNoteCount').hidden=!noteOn;
+  const noteVal=$('#termNote').value.trim();
+  const valid=!!S.termReason&&(S.termReason!=='human_note'||noteVal.length>0);
+  const btn=$('#termConfirm');
+  btn.disabled=!valid||S.termSubmitting;
+  if(S.termSubmitting) btn.textContent='终止中…';
+  else if(!S.termReason) btn.textContent='终止（理由未选）';
+  else btn.textContent=(S.termScope==='node'?'仅终止 ':'终止 ')+n.id;
+  const d=descendantsOf(n);
+  const affected=d.filter(x=>x.bucket==='running'||x.bucket==='requested');
+  const running=affected.filter(x=>x.bucket==='running').length;
+  const requested=affected.filter(x=>x.bucket==='requested').length;
+  const completed=d.filter(x=>x.bucket==='completed').length;
+  const blocked=d.filter(x=>x.bucket==='blocked').length;
+  const scopeAffected=S.termScope==='node'?[n]:(n.bucket==='running'||n.bucket==='requested'?[n].concat(affected):affected);
+  const total=1+d.length;
+  $('#tmConsequence').innerHTML=
+    '将终止 <b>'+((S.termScope==='subtree')?(running+ (n.bucket==='running'?1:0)):1)+'</b> 个运行中 + <b>'+requested+'</b> 个已请求<br>'
+    +'<b>'+completed+'</b> 个已完成保留 · <b>'+blocked+'</b> 个阻塞保留（标上游已终止）<br>'
+    +'影响 <b>'+total+'</b> 个节点'+(S.termScope==='node'&&n.childrenCount>0?'（下级会继续运行，可能变孤儿）':'')
+    +(n.unconfirmed?'<br><span style="color:var(--danger)">该节点已有未确证终止请求，不重复乐观更新</span>':'');
+  S.termPreview={scopeAffected:scopeAffected.map(x=>x.id)};
+}
+function confirmTerminate(){
+  const n=S.termTarget; if(!n||S.termSubmitting) return;
+  S.termSubmitting=true; updateTermUI();
+  setTimeout(()=>{
+    const scope=S.termScope;
+    const reason=S.termReason;
+    const reasonText=reason==='direction_drift'?'方向漂移':reason==='insufficient_evidence'?'证据不足':reason==='human_withdrawal'?'人类撤回':reason==='human_note'?$('#termNote').value.trim():null;
+    const confirmedAt=NOW+42000;
+    const affected=(S.termPreview?S.termPreview.scopeAffected:[]).slice();
+    const receiptAffected=scope==='node'?[]:affected.filter(id=>id!==n.id);
+    if(window.__f27mockUnconfirmed){
+      n.unconfirmed=true;
+      S.receipts.push(makeReceipt(n,scope,reason,reasonText,receiptAffected,null));
+      S.termSubmitting=false;
+      $('#termBackdrop').hidden=true; $('#termModal').hidden=true;
+      closeNodeCard(); hideHover();
+      renderAll(); openReceipt();
+      toast('终止未确证：节点保持原状态，不显示“人类终止”');
+      return;
+    }
+    affected.forEach(id=>{
+      const m=S.byId.get(id);
+      if(m&&(m.bucket==='running'||m.bucket==='requested')){
+        m.state='cancelled'; m.bucket='terminated'; m.unconfirmed=false;
+      }
+    });
+    S.termSubmitting=false;
+    $('#termBackdrop').hidden=true; $('#termModal').hidden=true;
+    closeNodeCard(); hideHover();
+    S.receipts.push(makeReceipt(n,scope,reason,reasonText,receiptAffected,confirmedAt));
+    // A/B completed receipts coexist (never overwritten by C)
+    if(!S.receipts.some(r=>r.kind==='task_result'&&r.branch==='A')) S.receipts.unshift(makeCompletedReceipt('A','契约核验','A'));
+    if(!S.receipts.some(r=>r.kind==='task_result'&&r.branch==='B')) S.receipts.splice(1,0,makeCompletedReceipt('B','治理对账','B'));
+    S.termTarget=null;
+    renderAll(); openReceipt();
+    toast('已确证终止 · 回执只走 tool-result · 父线程 user_messages_added=0');
+  },420);
+}
+function makeCompletedReceipt(branch,name,nodeId){
+  return {
+    kind:'task_result',branch,nodeId,actor:'subagent',cause:'completed',
+    reasonCode:null,reasonText:null,confirmedAt:NOW-18000,evidence:['tool_result','closure_signal'],
+    scope:'node',affected:[],delivery:'tool_result',rendererVisibility:'hidden',
+    parentUserMessagesAdded:0,parentInterrupted:false,parentTurnState:'continued',
+    events:['subagent.'+nodeId+'.completed','parent.receipt.delivered']
+  };
+}
+function makeReceipt(n,scope,reason,reasonText,affected,confirmedAt){
+  const code=reason==='none'?null:reason;
+  return {
+    kind:confirmedAt?'task_terminated':'task_terminate_unconfirmed',
+    branch:n.branch,nodeId:n.id,actor:'human',cause:'human_terminated',
+    reasonCode:code,reasonText:reasonText,confirmedAt,
+    evidence:confirmedAt?['action_receipt','idle_confirm']:['action_receipt'],
+    scope,affected,delivery:'tool_result',rendererVisibility:'hidden',
+    parentUserMessagesAdded:0,parentInterrupted:false,
+    parentTurnState:'continued',
+    events:['human.terminate.requested','human.terminate.confirmed',
+      'subagent.'+n.id+'.cascade','parent.receipt.delivered','parent.turn.continued']
+  };
+}
+function openReceipt(){
+  S.receiptOpen=true;
+  hideHover();
+  renderReceipt();
+  $('#receiptDrawer').hidden=false;
+}
+function closeReceipt(){ S.receiptOpen=false; $('#receiptDrawer').hidden=true; }
+function renderReceipt(){
+  const host=$('#rcBody');
+  if(!S.receipts.length){
+    host.innerHTML='<div style="font-size:10px;color:var(--ink-faint)">暂无回执。终止一个运行/阻塞/请求节点后，这里会出现结构化回执。</div>';
+    return;
+  }
+  const C=S.receipts.find(r=>r.kind==='task_terminated'||r.kind==='task_terminate_unconfirmed');
+  host.innerHTML=
+    '<div class="rc-badges">'
+      +'<span class="rc-badge" data-receipt-badge="delivery">structured tool-result</span>'
+      +'<span class="rc-badge" data-receipt-badge="user-messages">user_messages_added: <b>0</b></span>'
+      +'<span class="rc-badge" data-receipt-badge="parent">parent_interrupted: <b>false</b></span>'
+    +'</div>'
+    +S.receipts.map((r,i)=>{
+      const isC=r.kind==='task_terminated'||r.kind==='task_terminate_unconfirmed';
+      const title=isC?('C · '+r.nodeId+' 终止'):(r.branch+' · '+r.nodeId+' 完成');
+      const tag=r.kind==='task_terminated'?'已确证':r.kind==='task_terminate_unconfirmed'?'未确证':'completed';
+      const cls=r.kind==='task_terminated'?'term':'';
+      return '<div class="rc-card" data-receipt-kind="'+r.kind+'" data-receipt-delivery="'+r.delivery+'">'
+        +'<div class="rc-card-head"><span class="k">'+(isC?'task_terminated':'task_result')+'</span> '+escapeHTML(title)+'<span class="tag '+cls+'">'+tag+'</span></div>'
+        +'<dl class="rc-body">'
+          +'<dt>actor / cause</dt><dd>'+r.actor+' / '+r.cause+'</dd>'
+          +'<dt>reason_code</dt><dd>'+(r.reasonCode===null?'null':r.reasonCode)+'</dd>'
+          +'<dt>reason_text</dt><dd>'+(r.reasonText===null?'null':escapeHTML(r.reasonText))+'</dd>'
+          +'<dt>confirmed_at</dt><dd>'+(r.confirmedAt===null?'null':r.confirmedAt)+'</dd>'
+          +'<dt>evidence</dt><dd>['+r.evidence.join(', ')+']（'+r.evidence.length+' 条）</dd>'
+          +'<dt>scope</dt><dd>'+r.scope+'</dd>'
+          +'<dt>affected</dt><dd>'+(r.affected.length?r.affected.join(', '):'[]')+'</dd>'
+          +'<dt>delivery</dt><dd>'+r.delivery+'</dd>'
+          +'<dt>parent</dt><dd>user_messages_added='+r.parentUserMessagesAdded+', interrupted='+r.parentInterrupted+', turn='+r.parentTurnState+'</dd>'
+        +'</dl></div>';
+    }).join('')
+    +'<div class="rc-events">'
+      +'<div class="ev"><i>›</i>human.terminate.requested { actor: human }</div>'
+      +'<div class="ev"><i>›</i>human.terminate.confirmed { confirmed_at: '+(C&&C.confirmedAt!==null?C.confirmedAt:'null')+' }</div>'
+      +'<div class="ev"><i>›</i>subagent.'+(C?C.nodeId:'—')+'.cascade { affected: ['+(C?C.affected.join(', '):'')+'] }</div>'
+      +'<div class="ev"><i>›</i>parent.receipt.delivered { delivery: tool_result, renderer: hidden }</div>'
+      +'<div class="ev"><i>›</i>parent.turn.continued { state: continued }</div>'
+      +'<div class="ev" style="color:var(--ink-faint)"><i>×</i>禁止：user.message / prompt.injected / delivery=steer</div>'
+    +'</div>'
+    +(C?'<div class="rc-json">'+escapeHTML(JSON.stringify(C,null,2))+'</div>':'')
+    +'<div class="rc-confirm">'+(C&&C.kind==='task_terminate_unconfirmed'
+      ? '未确证：confirmed_at = null ⇒ 节点不进入终态，不显示“人类终止”。'
+      : '已确证 ≠ timeout / ≠ error；人类终止路径 prompt 调用数 = 0。')
+    +'<br>A 完成 + B 完成 + C 终止 = 三条独立回执，互不覆盖。</div>';
+}
+
+/* =========================================================================
+   archive + thumbnails
+   ========================================================================= */
+function lcg(seed){ let s=seed>>>0; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+function makeTurnTree(seed,total,maxDepth,anomalyCount){
+  const rnd=lcg(seed);
+  const nodes=[baseNode('R',null,'succeeded','本轮根会话','R',{cmd:'round '+seed})];
+  nodes[0].startedAt=NOW-1000*60*(20+Math.floor(rnd()*30));
+  const levels={0:['R']};
+  const letters=['A','B','C','D'];
+  const bcount=2+Math.floor(rnd()*3);
+  for(let i=0;i<bcount;i++){
+    const id=letters[i]+'1';
+    nodes.push(baseNode(id,'R','succeeded',BRANCH_NAME[letters[i]]+' · '+letters[i],letters[i]));
+    levels[1]=levels[1]||[]; levels[1].push(id);
+  }
+  const remaining=Math.max(0,total-1-bcount);
+  const perDepth=Math.max(1,Math.floor(remaining/Math.max(1,maxDepth-1)));
+  let used=0;
+  for(let d=2;d<=maxDepth;d++){
+    levels[d]=levels[d]||[];
+    const cnt=(d===maxDepth)?(remaining-used):Math.min(perDepth,remaining-used);
+    for(let i=0;i<cnt;i++){
+      const prev=levels[d-1];
+      const parent=prev[Math.floor(rnd()*prev.length)];
+      const id='N'+String(nodes.length).padStart(2,'0');
+      const br=(nodes.find(x=>x.id===parent)||{}).branch||'A';
+      nodes.push(baseNode(id,parent,'succeeded',((BRANCH_NAME[br]||'分支')+' · 断言 '+nodes.length),br));
+      levels[d].push(id);
+    }
+    used+=cnt;
+  }
+  // states
+  const nonRoot=nodes.slice(1);
+  const anomalyIdx=new Set();
+  while(anomalyIdx.size<Math.min(anomalyCount,nonRoot.length)){
+    anomalyIdx.add(Math.floor(rnd()*nonRoot.length));
+  }
+  nonRoot.forEach((n,i)=>{
+    if(anomalyIdx.has(i)){
+      const r=rnd();
+      n.state=r<0.45?'blocked':r<0.75?'failed':'cancelled';
+    } else if(rnd()<0.12){
+      n.state='running';   // 历史缩略图只保留 running 作为非异常活动，避免异常数被随机放大
+    } else {
+      n.state='succeeded';
+    }
+  });
+  if(seed===9106){   // 带“未确证”印章的回合：保留一个 requested（不是已完成）
+    const pick=nonRoot.find(n=>n.state==='succeeded');
+    if(pick) pick.state='requested';
+  }
+  return finalize(nodes,'R');
+}
+const TURNS=[
+  {id:'t1',group:'今天',time:'14:06',round:186,title:'桥容量回归与对账',total:31,depth:4,anom:3,stamp:'含终止',seed:9101},
+  {id:'t2',group:'今天',time:'13:12',round:185,title:'回执字段补齐 · 证据链',total:26,depth:3,anom:1,stamp:'已完成',seed:9102},
+  {id:'t3',group:'昨天',time:'21:40',round:184,title:'缩略扩补图 LOD 采样',total:38,depth:4,anom:4,stamp:'含阻塞',seed:9103},
+  {id:'t4',group:'昨天',time:'16:28',round:183,title:'治理 dock 三族展开',total:22,depth:3,anom:0,stamp:'已完成',seed:9104},
+  {id:'t5',group:'10-20',time:'19:02',round:182,title:'全屏标签预算复算（大样本 140）',total:140,depth:6,anom:11,stamp:'含终止',seed:9105},
+  {id:'t6',group:'10-20',time:'11:16',round:181,title:'事件流回放 · 回合隔离',total:34,depth:4,anom:2,stamp:'未确证',seed:9106},
+  {id:'t7',group:'10-19',time:'20:48',round:180,title:'窗口最小宽度复核',total:18,depth:2,anom:1,stamp:'含阻塞',seed:9107},
+  {id:'t8',group:'10-19',time:'09:35',round:179,title:'提交回执 · 无理由路径',total:29,depth:3,anom:2,stamp:'含终止',seed:9108}
+];
+function buildTurns(){
+  return TURNS.map(t=>({...t,tree:makeTurnTree(t.seed,t.total,t.depth,t.anom)}));
+}
+function thumbConf(tier){
+  const narrow=(typeof window!=='undefined')&&window.innerWidth<=1280;
+  if(tier==='M0') return {w:narrow?158:196,h:narrow?56:66,max:30,r:2.1,root:3.4,letters:true,badge:false,pad:5};
+  if(tier==='M1') return {w:narrow?190:240,h:narrow?92:104,max:60,r:1.8,root:3.0,letters:true,badge:false,pad:6};
+  return {w:560,h:280,max:120,r:2.4,root:3.8,letters:true,badge:true,pad:14};
+}
+function sampleThumb(tree,conf){
+  const nodes=tree.nodes;
+  const byId=new Map(nodes.map(n=>[n.id,n]));
+  const keep=new Set();
+  nodes.forEach(n=>{ if(n.depth===0||n.branchRoot||n.bucket==='blocked'||n.bucket==='terminated'||n.bucket==='requested') keep.add(n.id); });
+  // 保留集必须祖先闭包：异常/分支根不能挂在被省略的父上（否则会漂浮）
+  [...keep].forEach(id=>{
+    let p=byId.get(id)&&byId.get(id).parent;
+    while(p&&!keep.has(p)){ keep.add(p); p=byId.get(p)&&byId.get(p).parent; }
+  });
+  const rest=nodes.filter(n=>!keep.has(n.id)).sort((a,b)=>(a.id<b.id?-1:1));
+  const room=Math.max(0,conf.max-keep.size);
+  const take=Math.min(room,rest.length);
+  for(let j=0;j<take;j++){
+    const idx=Math.floor(j*rest.length/Math.max(1,take));
+    keep.add(rest[idx].id);   // 均匀采样；省略就是省略，不伪造节点
+  }
+  const kept=nodes.filter(n=>keep.has(n.id));
+  return {kept,omitted:nodes.length-kept.length,total:nodes.length};
+}
+function stateFill(state){
+  if(state==='running') return 'var(--state-running)';
+  if(state==='blocked') return 'var(--state-blocked)';
+  if(state==='failed') return 'var(--state-failed)';
+  if(state==='cancelled') return 'var(--state-cancelled)';
+  if(state==='requested') return 'none';
+  if(state==='unknown') return 'var(--state-unknown)';
+  return 'var(--ink-faint)';
+}
+function thumbSVG(tree,tier){
+  const conf=thumbConf(tier);
+  const {kept,omitted,total}=sampleThumb(tree,conf);
+  const keptIds=new Set(kept.map(n=>n.id));
+  const order=new Map(); let oi=0;
+  (function dfs(id){ order.set(id,oi++); (tree.kids.get(id)||[]).forEach(c=>{ if(keptIds.has(c.id)) dfs(c.id); }); })(tree.rootId);
+  // tidy tree：叶槽 + 父=子均值（与主树同一思想；缩略图不做小号主树，但结构要可读）
+  const children=new Map();
+  kept.forEach(n=>{ if(n.parent&&keptIds.has(n.parent)){ if(!children.has(n.parent)) children.set(n.parent,[]); children.get(n.parent).push(n); } });
+  children.forEach(arr=>arr.sort((a,b)=>(order.get(a.id)||0)-(order.get(b.id)||0)));
+  const xslot=new Map(); let leaf=0;
+  (function walk(id){
+    const ch=children.get(id)||[];
+    if(!ch.length){ xslot.set(id,leaf++); return; }
+    ch.forEach(c=>walk(c.id));
+    xslot.set(id,(xslot.get(ch[0].id)+xslot.get(ch[ch.length-1].id))/2);
+  })(tree.rootId);
+  const maxSlot=Math.max(1,...xslot.values());
+  const maxDepth=Math.max(0,...kept.map(n=>n.depth));
+  const pos=new Map();
+  kept.forEach(n=>{
+    const sx=xslot.get(n.id);
+    const x=conf.pad+(conf.w-conf.pad*2)*((sx==null?0.5:sx)/maxSlot);
+    const y=conf.pad+(conf.h-conf.pad*2)*(maxDepth?n.depth/maxDepth:0.5);
+    pos.set(n.id,{x,y});
+  });
+  let edges='';
+  kept.forEach(n=>{
+    if(!n.parent||!keptIds.has(n.parent)) return;
+    const a=pos.get(n.parent), b=pos.get(n.id);
+    edges+='<line x1="'+R3(a.x)+'" y1="'+R3(a.y)+'" x2="'+R3(b.x)+'" y2="'+R3(b.y)+'" stroke="var(--line)" stroke-width="'+(tier==='M2'?1:.8)+'"/>';
+  });
+  const anomalies=tree.nodes.filter(n=>n.bucket==='blocked'||n.bucket==='terminated'||n.bucket==='requested');
+  const rankOf=x=>x.bucket==='terminated'?0:x.bucket==='blocked'?1:2;
+  const anomaliesSorted=anomalies.slice().sort((a,b)=>rankOf(a)-rankOf(b)||a.depth-b.depth||(a.id<b.id?-1:1));
+  const anomIndex=new Map(anomaliesSorted.slice(0,8).map((n,i)=>[n.id,i+1]));
+  let marks='';
+  let dots='';
+  kept.forEach(n=>{
+    const p=pos.get(n.id);
+    const r=n.depth===0?conf.root:conf.r;
+    const hw=r*0.866, hh=r*0.5;
+    const fill=stateFill(n.state);
+    const op=n.bucket==='requested'?.9:n.state==='succeeded'?0.55:0.9;
+    const top='0,'+R3(-hh)+' '+R3(hw)+',0 0,'+R3(hh)+' '+R3(-hw)+',0';
+    const left=R3(-hw)+',0 0,'+R3(hh)+' 0,'+R3(hh+r)+' '+R3(-hw)+','+R3(r);
+    const right=R3(hw)+',0 0,'+R3(hh)+' 0,'+R3(hh+r)+' '+R3(hw)+','+R3(r);
+    marks+='<g data-thumb-node="'+n.id+'" transform="translate('+R3(p.x)+','+R3(p.y)+')">'
+      +'<polygon points="'+top+'" fill="'+fill+'" fill-opacity="'+op+'"'+(n.bucket==='requested'?' stroke="var(--state-requested)" stroke-dasharray="1.5 1.5" stroke-width=".7"':'')+'/>'
+      +'<polygon points="'+left+'" fill="'+fill+'" fill-opacity="'+(op*0.75)+'"/>'
+      +'<polygon points="'+right+'" fill="'+fill+'" fill-opacity="'+(op*0.55)+'"/>'
+      +'</g>';
+    if(n.bucket==='blocked'||n.bucket==='terminated'||n.bucket==='requested'){
+      if(conf.badge&&anomIndex.has(n.id)){
+        const idx=anomIndex.get(n.id);
+        dots+='<g data-anomaly-index="'+idx+'" data-anomaly-node="'+n.id+'"><circle cx="'+R3(p.x)+'" cy="'+R3(p.y-r-2)+'" r="4.6" fill="var(--stage)" stroke="var(--danger)" stroke-width=".8"/><text x="'+R3(p.x)+'" y="'+R3(p.y-r+0.6)+'" text-anchor="middle" font-size="6" fill="var(--danger)">'+idx+'</text></g>';
+      } else {
+        dots+='<circle cx="'+R3(p.x+hw*0.9)+'" cy="'+R3(p.y-r*0.7)+'" r="'+(tier==='M0'?1.5:1.9)+'" fill="var(--danger)"/>';
+      }
+    }
+  });
+  let letters='';
+  if(conf.letters){
+    kept.filter(n=>n.branchRoot).slice(0,4).forEach(n=>{
+      const p=pos.get(n.id);
+      letters+='<text data-thumb-letter="'+n.branch+'" x="'+R3(p.x)+'" y="'+R3(p.y+conf.r+6)+'" text-anchor="middle" font-size="'+(tier==='M2'?8:tier==='M1'?6.5:5)+'" fill="var(--ink-soft)">'+n.branch+'</text>';
+    });
+  }
+  const svg='<svg viewBox="0 0 '+conf.w+' '+conf.h+'" width="'+conf.w+'" height="'+conf.h+'" aria-hidden="true">'
+    +edges+marks+dots+letters+'</svg>';
+  return {svg,kept:kept.length,omitted,total,anomalies:anomalies.length,conf};
+}
+function thumbBox(tree,tier,opts){
+  const t=thumbSVG(tree,tier);
+  const sub=opts&&opts.sub?opts.sub:'';
+  return '<div class="ar-thumbbox" data-thumb data-thumb-tier="'+tier+'" data-thumb-nodes="'+t.kept+'" data-thumb-anomalies="'+t.anomalies+'" data-thumb-omitted="'+t.omitted+'" data-thumb-total="'+t.total+'" role="button" tabindex="0" aria-label="打开结构扩补">'
+    +'<div data-thumb-svg>'+t.svg+'</div>'
+    +'<div class="thumb-cap"><span><b>'+tier+'</b> '+t.kept+'/'+t.total+' 节点</span><span>'+(t.omitted?('省略 +'+t.omitted):'完整')+(sub?' · '+sub:'')+'</span></div>'
+    +'</div>';
+}
+function openArchive(){
+  S.archiveOpen=true;
+  renderArchive();
+  $('#archivePanel').hidden=false;
+  $('#stage').setAttribute('data-readonly','true');
+}
+function closeArchivePanel(){
+  S.archiveOpen=false;
+  $('#archivePanel').hidden=true;
+}
+function renderArchive(){
+  const host=$('#arBody');
+  const groups=['今天','昨天','10-20','10-19'];
+  const liveTree=S.liveTree;
+  const liveCounts=(()=>{const c={requested:0,running:0,blocked:0,completed:0,terminated:0,unknown:0};liveTree.nodes.forEach(n=>c[n.bucket]++);return c;})();
+  let html='';
+  html+='<div class="ar-pinned">'
+    +'<div class="live"><i></i>LIVE · 当前回合钉住</div>'
+    +'<h4>#187 · S5 W1 收口 · 契约与回执对齐</h4>'
+    +'<div class="meta">提示词摘要：继续 W1 收口，先跑双通道，再收证据；异常优先、历史只读。<br>'
+      +'完成 '+(liveCounts.completed-1)+' · 终止 '+liveCounts.terminated+' · 阻塞 '+liveCounts.blocked+' · 请求 '+liveCounts.requested+' · 未归属 <span data-unassigned-count="0">0</span></div>'
+    +'<div class="pin-grid"><div class="pin-left">'
+      +'<div style="font-size:9.5px;color:var(--ink-faint);line-height:1.7">分支完成度　A 3/4 · B 2/4 · C 5/6 · D 5/5 · E 3/3<br>治理 9 · 运行 3 · 阻塞 1 · 最深 3 层<br>本回合 23 节点 · 深 3 · 宽 22 · 18m 42s</div>'
+      +'</div><div class="pin-right">'+thumbBox(liveTree,'M0',{sub:'当前'})+'</div></div>'
+    +'</div>';
+  groups.forEach((g,gi)=>{
+    const turns=S.turns.filter(t=>t.group===g);
+    if(!turns.length) return;
+    const open=g==='今天';
+    html+='<section class="ar-group" data-date-group="'+g+'" data-open="'+(open?'true':'false')+'">'
+      +'<div class="ar-group-head" data-group-head="'+g+'"><b>'+g+'</b><span class="cnt">'+turns.length+' 回合</span><span style="margin-left:auto">'+(open?'▾':'▸')+'</span></div>'
+      +'<div class="ar-rows" '+(open?'':'hidden')+'>';
+    turns.forEach(t=>{
+      const cc={requested:0,running:0,blocked:0,completed:0,terminated:0,unknown:0};
+      t.tree.nodes.forEach(n=>cc[n.bucket]++);
+      const anomN=cc.blocked+cc.terminated+cc.requested;
+      const stamp=cc.terminated?'含终止':cc.blocked?'含阻塞':(cc.requested||cc.unknown)?'未确证':'已完成';
+      const stampCls=stamp==='含终止'?'term':stamp==='含阻塞'?'blk':stamp==='未确证'?'unc':'';
+      html+='<button class="ar-row" data-turn-key="'+TURN_KEY.replace('187',String(t.round))+'" data-turn="'+t.id+'">'
+        +'<span class="t">'+t.time+'</span>'
+        +'<span class="r">#'+t.round+'</span>'
+        +'<span class="ti">'+escapeHTML(t.title)+'</span>'
+        +'<span class="m">'+t.total+' 节点 · 深 '+t.depth+' · 12m</span>'
+        +'<span class="ar-stamp '+stampCls+'">'+stamp+'</span>'
+        +'<span class="chev">▸</span>'
+      +'</button>'
+      +'<div class="ar-expand" data-expand="'+t.id+'" hidden>'
+        +'<div class="ax"><b>'+escapeHTML(t.title)+'</b><br>状态桶：完成 '+cc.completed+' · 异常 '+anomN+' · 运行 '+cc.running+'<br>分支完成度：A 3/4 · B 2/3 · C 4/5 · D 3/3<br>治理摘要：治理 6 · 最深 2 层<br>历史只读：终止 / 跳转 / 重派全部禁用。'
+        +'<div class="ar-actions"><button class="nc-btn" data-load-replay="'+t.id+'">载入只读回放</button>'
+        +'<button class="nc-btn" data-jump-session aria-disabled="true" title="历史只读：跳转会话禁用">跳转会话 →</button>'
+        +'<span style="font-size:9px;color:var(--ink-faint)">整图 → M2 · 历史只读</span></div></div>'
+        +'<div class="thb">'+thumbBox(t.tree,'M1',{sub:'#'+t.round})+'</div>'
+      +'</div>';
+    });
+    html+='</div></section>';
+  });
+  host.innerHTML=html;
+  const un=$('#arSub');
+  un.textContent='一次用户发送 = 一回合 · 8 个历史回合 / 4 个日期组 · 当前回合钉住';
+  $$('.ar-thumbbox',host).forEach((el,i)=>{
+    const turnId=el.closest('[data-expand]')?el.closest('[data-expand]').getAttribute('data-expand'):'current';
+    el.addEventListener('click',ev=>{ ev.stopPropagation(); openM2(turnId); });
+    el.addEventListener('keydown',ev=>{ if(ev.key==='Enter') openM2(turnId); });
+    el.addEventListener('wheel',ev=>{ ev.preventDefault(); ev.stopPropagation(); });
+    el.addEventListener('pointerdown',ev=>ev.stopPropagation());
+  });
+  $$('[data-group-head]',host).forEach(h=>{
+    h.addEventListener('click',()=>{
+      const g=h.getAttribute('data-group-head');
+      const sec=h.closest('.ar-group'); const rows=$('.ar-rows',sec);
+      const open=sec.getAttribute('data-open')==='true';
+      sec.setAttribute('data-open',open?'false':'true');
+      rows.hidden=open;
+      h.lastElementChild.textContent=open?'▸':'▾';
+    });
+  });
+  $$('.ar-row',host).forEach(row=>{
+    row.addEventListener('click',()=>{
+      const id=row.getAttribute('data-turn');
+      const ex=$('[data-expand="'+id+'"]',host);
+      if(!ex) return;
+      const open=!ex.hidden;
+      ex.hidden=open;
+      const chev=$('.chev',row); if(chev) chev.textContent=open?'▸':'▾';
+    });
+  });
+  $$('[data-load-replay]',host).forEach(b=>{
+    b.addEventListener('click',ev=>{ ev.stopPropagation(); loadReplay(b.getAttribute('data-load-replay')); });
+  });
+}
+function openM2(turnId){
+  const turn=turnId==='current'?{id:'current',title:'#187 · 当前回合',tree:S.liveTree,round:187}:S.turns.find(t=>t.id===turnId);
+  if(!turn) return;
+  S.m2Turn=turnId;
+  const t=thumbSVG(turn.tree,'M2');
+  const anomalies=turn.tree.nodes.filter(n=>n.bucket==='blocked'||n.bucket==='terminated'||n.bucket==='requested')
+    .sort((a,b)=>{
+      const rank=x=>x.bucket==='terminated'?0:x.bucket==='blocked'?1:2;
+      return rank(a)-rank(b)||a.depth-b.depth||(a.id<b.id?-1:1);
+    });
+  $('#tmbTitle').textContent='回合结构扩补 · M2 · '+(turn.title||'');
+  $('#tmbSub').textContent='结构指纹 · 只读 · 无节点 / 无标签 / 无缩放 / 无拖拽';
+  $('#tmbBody').innerHTML='<div class="tm-grid"><div class="tm-fig">'
+    +'<div data-thumb data-thumb-tier="M2" data-thumb-nodes="'+t.kept+'" data-thumb-anomalies="'+t.anomalies+'" data-thumb-omitted="'+t.omitted+'" data-thumb-total="'+t.total+'">'
+    +'<div data-thumb-svg>'+t.svg+'</div></div>'
+    +'<div class="tm-foot"><span><b>M2</b> '+t.kept+'/'+t.total+' 节点</span><span>省略 +'+t.omitted+'</span><span>异常 '+t.anomalies+'</span></div>'
+    +'</div><div class="tm-list"><div class="dv-k">异常补注（终止 &gt; 阻塞 &gt; 请求 &gt; 深度）</div>'
+    +anomalies.slice(0,8).map((n,i)=>'<div class="tm-item"><span class="no">'+(i+1)+'</span><b>'+n.id+'</b><span>'+STATE_LABEL[n.state]+' · 深 '+n.depth+'</span></div>').join('')
+    +(anomalies.length>8?'<div class="tm-item"><span class="no">+</span><b>其余 '+(anomalies.length-8)+' 异常</b><span>按深度聚合，不伪造节点</span></div>':'')
+    +'<div class="tm-foot"><span>治理出图</span><span>治理 9 · 最深 3</span></div>'
+    +'<div class="ar-actions"><button class="nc-btn" data-load-replay="'+(turnId==='current'?'current':turnId)+'">载入只读回放</button></div>'
+    +'</div></div>';
+  $('#thumbModalBackdrop').hidden=false;
+  $('#thumbModal').hidden=false;
+  const rp=$('[data-load-replay]',$('#tmbBody'));
+  if(rp) rp.addEventListener('click',()=>loadReplay(rp.getAttribute('data-load-replay')));
+  const box=$('[data-thumb]',$('#tmbBody'));
+  if(box){
+    box.addEventListener('wheel',ev=>{ev.preventDefault();ev.stopPropagation();});
+    box.addEventListener('pointerdown',ev=>ev.stopPropagation());
+  }
+}
+function closeM2(){
+  $('#thumbModalBackdrop').hidden=true;
+  $('#thumbModal').hidden=true;
+}
+function loadReplay(turnId){
+  const turn=turnId==='current'?{id:'current',title:'#187 · 当前回合',tree:S.liveTree,round:187}:S.turns.find(t=>t.id===turnId);
+  if(!turn) return;
+  closeM2(); closeArchivePanel(); closeNodeCard(); closeDetail(); closeTerminate(); hideHover();
+  const cloned=JSON.parse(JSON.stringify(turn.tree));
+  const byId=new Map(cloned.nodes.map(n=>[n.id,n]));
+  const kids=new Map(cloned.nodes.map(n=>[n.id,[]]));
+  cloned.nodes.forEach(n=>{ if(n.parent&&byId.has(n.parent)) kids.get(n.parent).push(n); });
+  S.nodes=cloned.nodes; S.byId=byId; S.kids=kids; S.rootId=cloned.rootId;
+  S.nodes.forEach(n=>{ n.bucket=BUCKET_OF[n.state]; if(!n.turnKey) n.turnKey=TURN_KEY; });
+  layout({nodes:S.nodes,byId:S.byId,kids:S.kids,rootId:S.rootId},U);
+  S.scene='replay'; S.replayTurn=turnId; S.readonly=true; S.fs=false;
+  S.selected=null; S.hover=null; S.focus=null; S.filter=null;
+  $('#stage').setAttribute('data-readonly','true');
+  $('#stage').setAttribute('data-fs','false');
+  $('#readonlyBanner').hidden=false;
+  $('#readonlyBanner').innerHTML='<b>只读回放</b> · #'+(turn.round||187)+' '+escapeHTML(turn.title||'')+' · <button id="rbBack">返回归档</button>';
+  $('#rbBack').addEventListener('click',()=>setScene('archive'));
+  document.body.setAttribute('data-scene','replay');
+  fitCamera(false);
+  renderAll();
+  updateSceneButtons(null);
+  toast('已载入只读回放 · live 事件不会改变本画面');
+}
+
+/* =========================================================================
+   scenes
+   ========================================================================= */
+function loadTree(tree,unit){
+  S.nodes=tree.nodes;
+  S.byId=tree.byId;
+  S.kids=tree.kids;
+  S.rootId=tree.rootId;
+  S.unit=unit||U;
+  S.nodes.forEach(n=>{ n.bucket=BUCKET_OF[n.state]; if(!n.turnKey) n.turnKey=TURN_KEY; });
+  layout(tree,S.unit);
+}
+function updateSceneButtons(name){
+  $$('.scene-switch button').forEach(b=>b.setAttribute('aria-selected',b.getAttribute('data-scene-btn')===name?'true':'false'));
+}
+function setScene(name){
+  closeM2(); closeTerminate(); closeDetail(); closeReceipt(); hideHover(); closeNodeCard();
+  setLegendOpen(false);
+  S.selected=null; S.hover=null; S.focus=null; S.filter=null; S.camStack=[];
+  S.readonly=false; S.replayTurn=null; S.fs=false; S.archiveOpen=false; S.fsPrev=null; S.govChipOpen=false;
+  S.receipts=[]; $('#receiptCount').textContent='0';
+  $('#anomalyReset').classList.add('hidden');
+  $('#readonlyBanner').hidden=true;
+  $('#idleNote').hidden=true;
+  $('#stage').setAttribute('data-readonly','false');
+  $('#stage').setAttribute('data-fs','false');
+  const isLarge=(name==='large'||name==='fullscreen');
+  const tree = isLarge?makeLarge() : name==='idle'?makeIdle() : makeCurrent();
+  loadTree(tree, isLarge?U:U_CURRENT);
+  S.scene=name;
+  document.body.setAttribute('data-scene',name);
+  if(name==='fullscreen') S.fs=true;
+  $('#stage').setAttribute('data-fs',S.fs?'true':'false');
+  $('#btnFull').setAttribute('aria-pressed',S.fs?'true':'false');
+  fitCamera(false);
+  renderAll();
+  updateSceneButtons(name==='fullscreen'?'large':name);
+  $('#govDock').setAttribute('data-open','false');
+  S.govOpen=false;
+  if(name==='archive'){
+    S.readonly=true;
+    $('#stage').setAttribute('data-readonly','true');
+    openArchive();
+  }else{
+    closeArchivePanel();
+  }
+  if(name==='idle'){
+    $('#idleNote').hidden=false;
+    $('#idleNote').innerHTML='<b>本回合没有委派</b>只有根会话 · 0 委派 / 0 治理 / 0 回执<span class="idle-metrics">0 循环动画 · 0 rAF · 标签 0/0</span>';
+    $('#govDock').classList.add('hidden');
+    $('#anomalyStrip').style.opacity='.55';
+  }else{
+    $('#anomalyStrip').style.opacity='1';
+    $('#govDock').classList.toggle('hidden',S.fs);
+  }
+  if(name==='fullscreen'){
+    setTimeout(()=>{ if(S.scene==='fullscreen') renderAll(); },380);
+  }
+  buildStatusSentence();
+  buildLegendTray();
+  buildGovDock();
+  updateChrome();
+  updateMotionAttrs();
+}
+function enterFullscreen(){
+  if(S.fs) return;
+  S.fsPrev={k:S.k,tx:S.tx,ty:S.ty,selected:S.selected,focus:S.focus,govOpen:S.govOpen};
+  S.fs=true; S.govChipOpen=false;
+  S.selected=null; S.focus=null; closeNodeCard();
+  $('#stage').setAttribute('data-fs','true');
+  $('#btnFull').setAttribute('aria-pressed','true');
+  $('#govDock').classList.add('hidden');
+  fitCamera(true);
+  renderAll();
+  setTimeout(()=>{ if(S.fs) solveLabelsNow(); },400);
+  toast('全屏：标签按视野预算求解（面板退出后归零）');
+}
+function exitFullscreen(){
+  if(!S.fs) return;
+  S.fs=false; S.govChipOpen=false;
+  S.selected=null; S.focus=null;
+  $('#stage').setAttribute('data-fs','false');
+  $('#btnFull').setAttribute('aria-pressed','false');
+  $('#govDock').classList.remove('hidden');
+  const p=S.fsPrev;
+  if(p){ S.k=p.k; S.tx=p.tx; S.ty=p.ty; applyCamera(true,200); }
+  renderAll();
+  setTimeout(()=>solveLabelsNow(),210);
+  toast('已退出全屏 · 标签归零 · 镜头恢复');
+}
+
+/* =========================================================================
+   theme · keyboard · init
+   ========================================================================= */
+function setTheme(t){
+  document.body.setAttribute('data-theme',t);
+  $('#btnTheme').setAttribute('aria-pressed',t==='ink'?'true':'false');
+  $('#btnTheme').textContent=t==='ink'?'砂':'墨';
+}
+function bindStatic(){
+  $$('.scene-switch button').forEach(b=>b.addEventListener('click',()=>setScene(b.getAttribute('data-scene-btn'))));
+  $('#btnFull').addEventListener('click',()=>S.fs?exitFullscreen():enterFullscreen());
+  $('#btnTheme').addEventListener('click',()=>setTheme(document.body.getAttribute('data-theme')==='ink'?'sand':'ink'));
+  $('#btnArchive').addEventListener('click',()=>setScene('archive'));
+  $('#arClose').addEventListener('click',()=>setScene('current'));
+  $('#btnLegend').addEventListener('click',()=>setLegendOpen($('#legendTray').hidden));
+  $('#btnReceipt').addEventListener('click',()=>{ if(S.receiptOpen) closeReceipt(); else openReceipt(); });
+  $('#rcClose').addEventListener('click',closeReceipt);
+  $('#dvClose').addEventListener('click',closeDetail);
+  $('#tmbClose').addEventListener('click',closeM2);
+  $('#thumbModalBackdrop').addEventListener('click',closeM2);
+  $('#svBack').addEventListener('click',leaveSession);
+  $('#govHead').addEventListener('click',()=>{
+    const open=$('#govDock').getAttribute('data-open')==='true';
+    $('#govDock').setAttribute('data-open',open?'false':'true');
+    S.govOpen=!open;
+  });
+  $('#btnGovChip').addEventListener('click',()=>{
+    S.govChipOpen=!S.govChipOpen;
+    $('#govDock').setAttribute('data-open',S.govChipOpen?'true':'false');
+    updateChrome();
+  });
+  $$('[data-anomaly-filter]').forEach(b=>b.addEventListener('click',()=>toggleFilter(b.getAttribute('data-anomaly-filter'))));
+  $('#anomalyReset').addEventListener('click',()=>{ S.filter=null; renderAll(); buildStatusSentence(); buildLegendTray(); $('#anomalyReset').classList.add('hidden'); });
+  $('#anomalyOverflowNote').addEventListener('click',()=>{ if(S.labelOverflow>0) toggleFilter('anomaly'); });
+  // terminate bindings
+  $('#tmClose').addEventListener('click',closeTerminate);
+  $('#tmCancel').addEventListener('click',closeTerminate);
+  $('#termBackdrop').addEventListener('click',closeTerminate);
+  $$('[data-term-scope]').forEach(b=>b.addEventListener('click',()=>{ S.termScope=b.getAttribute('data-term-scope'); updateTermUI(); }));
+  $$('[data-term-reason]').forEach(b=>b.addEventListener('click',()=>{ S.termReason=b.getAttribute('data-term-reason'); updateTermUI(); }));
+  $('#termNote').addEventListener('input',()=>{
+    const v=$('#termNote').value;
+    $('#termNoteCount').textContent=v.length+' / 120';
+    updateTermUI();
+  });
+  $('#termConfirm').addEventListener('click',confirmTerminate);
+  // keyboard
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      if(!$('#thumbModal').hidden){ closeM2(); return; }
+      if(!$('#termModal').hidden){ closeTerminate(); return; }
+      if(!$('#receiptDrawer').hidden){ closeReceipt(); return; }
+      if(!$('#drawer').hidden){ closeDetail(); return; }
+      if(!$('#sessionView').hidden){ leaveSession(); return; }
+      if(!$('#legendTray').hidden){ setLegendOpen(false); return; }
+      if(!$('#archivePanel').hidden){ setScene('current'); return; }
+      if(S.fs&&S.govChipOpen){ S.govChipOpen=false; updateChrome(); return; }
+      if(S.focus||S.selected){ popCamera(); return; }
+      if(S.fs){ exitFullscreen(); return; }
+      return;
+    }
+    const tag=(e.target.tagName||'').toLowerCase();
+    if(tag==='input'||tag==='textarea') return;
+    if(e.key==='f'||e.key==='F'){ S.fs?exitFullscreen():enterFullscreen(); }
+    if(e.key==='t'||e.key==='T'){ setTheme(document.body.getAttribute('data-theme')==='ink'?'sand':'ink'); }
+    if(e.key==='0'){ S.camStack=[]; fitCamera(true); scheduleLodRefresh(340); }
+  });
+  // resize
+  let rt=null;
+  window.addEventListener('resize',()=>{
+    clearTimeout(rt);
+    rt=setTimeout(()=>{
+      $('#stage').setAttribute('data-stage-w',String(window.innerWidth));
+      $('#stage').setAttribute('data-stage-h',String(window.innerHeight));
+      fitCamera(false);
+      renderAll();
+    },120);
+  });
+  window.addEventListener('scroll',()=>{ window.scrollTo(0,0); });
+}
+function boot(){
+  setTheme('sand');
+  $('#btnLegend').innerHTML=glyphHTML('running',4.8)+'<span>?</span>';
+  S.liveTree=makeCurrent();
+  S.turns=buildTurns();
+  bindStatic();
+  bindPointer();
+  bindHover();
+  buildStatusSentence();
+  buildLegendTray();
+  buildGovDock();
+  setScene('current');
+  window.__f27Ready=true;
+}
+/* ---------------- probe API (read-only helpers) ---------------- */
+window.__f27api={
+  setScene,
+  setTheme,
+  enterFullscreen,
+  exitFullscreen,
+  solveLabelsNow,
+  payload:()=>({scene:S.scene,k:S.k,tx:S.tx,ty:S.ty,labels:S.labels,budget:S.labelBudget}),
+  selectNode:(id)=>selectNode(id,{focus:true}),
+  hoverNode:(id)=>{
+    const n=S.byId.get(id); if(!n) return false;
+    S.hover=id; showHover(n); showLens(n); refreshNodeEl(id); solveLabelsNow();
+    $('#stage').setAttribute('data-hover-id',id);
+    return true;
+  },
+  clearHover:()=>{ if(S.hover) refreshNodeEl(S.hover); S.hover=null; hideHover(); solveLabelsNow(); },
+  openM2,
+  openArchive,
+  terminate:(id)=>{ const n=S.byId.get(id); if(n) openTerminate(n); },
+  setReason:(r)=>{ S.termReason=r; updateTermUI(); },
+  setScope:(s)=>{ S.termScope=s; updateTermUI(); },
+  confirmTerminate:()=>confirmTerminate(),
+  mockUnconfirmed:(v)=>{ window.__f27mockUnconfirmed=!!v; },
+  chooseReasonNone:()=>{ const b=$('[data-term-reason="none"]'); if(b) b.click(); },
+  clickConfirm:()=>$('#termConfirm').click(),
+  openReceipt,
+  getReceipts:()=>S.receipts,
+  getNodes:()=>S.nodes,
+  getSelected:()=>S.selected,
+  getNavEvents:()=>window.__navEvents||0,
+  loadReplay,
+  openM2For:(id)=>openM2(id)
+};
+
+const LABEL_TIER_FS={A:11,B:10.5,C:10};
+const LABEL_TIER_H={A:18,B:16,C:16};
+function isFilteredOut(n){
+  if(!S.filter) return false;
+  if(S.filter==='anomaly') return !(n.bucket==='blocked'||n.bucket==='terminated'||n.bucket==='requested');
+  if(BUCKET_LABEL[S.filter]) return n.bucket!==S.filter;
+  return n.state!==S.filter;
+}
+function computeBudget(visibleCount){
+  const {w,h}=stageSize();
+  const usableH=Math.max(120,h-64-72);
+  const area=w*usableH;
+  const areaBudget=Math.floor(area*0.085/1680);
+  const occBudget=visibleCount<=32?visibleCount:Math.ceil(visibleCount*0.5);
+  const cap=clamp(24,Math.round(S.maxFull*Math.sqrt(area/1312000)),72);
+  let B=Math.min(cap,occBudget,areaBudget);
+  if(S.k<0.55) B=Math.min(B,12);
+  if(S.k>1.6) B=Math.min(cap,B+4);
+  B=Math.max(4,B);
+  if(!S.fs) B=0;
+  return B;
+}
+function textWidth(s,fs){
+  let w=0;
+  for(const ch of Array.from(s)) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch)?fs:fs*0.6;
+  return w;
+}
+function shortName(n,max){
+  const s=n.name||n.id;
+  const arr=Array.from(s);
+  if(arr.length<=max) return s;
+  return arr.slice(0,max-1).join('')+'…';
+}
+function scoreOf(n,featured){
+  const T={hover:100000,selected:97000,focus:95000,blocked:80000,failed:78000,cancelled:76000,
+    runFeatured:70000,branchRoot:64000,shallow:58000,runOther:48000,requested:44000,completed:10000,unknown:5000};
+  let base;
+  if(n.id===S.hover) base=T.hover;
+  else if(n.id===S.selected) base=T.selected;
+  else if(n.id===S.focus) base=T.focus;
+  else if(n.bucket==='blocked') base=T.blocked;
+  else if(n.bucket==='terminated') base=n.state==='failed'?T.failed:T.cancelled;
+  else if(featured.has(n.id)) base=T.runFeatured;
+  else if(n.branchRoot||n.depth===0) base=T.branchRoot;
+  else if(n.depth<=2&&n.childrenCount>=3) base=T.shallow;
+  else if(n.bucket==='running') base=T.runOther;
+  else if(n.bucket==='requested') base=T.requested;
+  else if(n.bucket==='completed') base=T.completed;
+  else base=T.unknown;
+  const minutes=Math.min(49,Math.floor(Math.max(0,NOW-n.startedAt)/60000));
+  const sub=minutes*10+Math.max(0,6-n.depth)*3+Math.min(9,n.childrenCount);
+  return base+sub;
+}
+function nodeScreenRect(n){
+  const p=screenOf(n); const L=nodeLScreen(n); const lod=lodOf(L);
+  const H=lod.beta*L;
+  return {x:p.x-0.9*L,y:p.y-H-0.52*L,w:1.8*L,h:H+L*1.02};
+}
+function anchorRectFor(r,a,w,h){
+  const g=6;
+  switch(a){
+    case 'R': return {x:r.x+r.w+g,y:r.y+r.h/2-h/2,w,h};
+    case 'L': return {x:r.x-g-w,y:r.y+r.h/2-h/2,w,h};
+    case 'T': return {x:r.x+r.w/2-w/2,y:r.y-g-h,w,h};
+    case 'B': return {x:r.x+r.w/2-w/2,y:r.y+r.h+g,w,h};
+    case 'RT': return {x:r.x+r.w+g,y:r.y-g-h,w,h};
+    case 'RB': return {x:r.x+r.w+g,y:r.y+r.h+g,w,h};
+    case 'LT': return {x:r.x-g-w,y:r.y-g-h,w,h};
+    case 'LB': return {x:r.x-g-w,y:r.y+r.h+g,w,h};
+  }
+  return {x:r.x,y:r.y,w,h};
+}
+function overlap(a,b,pad=0){
+  return a.x < b.x+b.w+pad && a.x+a.w+pad > b.x && a.y < b.y+b.h+pad && a.y+a.h+pad > b.y;
+}
+function inside(rect,safe){
+  return rect.x>=safe.left && rect.y>=safe.top && rect.x+rect.w<=safe.right && rect.y+rect.h<=safe.bottom;
+}
+function ancestorsOf(id){
+  const out=[]; let n=S.byId.get(id); if(!n) return out;
+  n=S.byId.get(n.parent);
+  while(n){ out.push(n); if(n.branchRoot) break; n=S.byId.get(n.parent); }
+  return out;
+}
+function solveLabelsNow(){
+  const {w,h}=stageSize();
+  const usableH=Math.max(120,h-64-72);
+  const layer=$('#labelLayer'); const leaderLayer=$('#leaderLayer');
+  layer.textContent=''; leaderLayer.textContent='';
+  const visible=S.nodes.filter(n=>!n.aggHidden&&!isFilteredOut(n)).filter(n=>{
+    const p=screenOf(n); return p.x>-40&&p.x<w+40&&p.y>-40&&p.y<h+40;
+  });
+  $('#stage').setAttribute('data-visible-nodes',String(visible.length));
+  let B=computeBudget(visible.length);
+  const running=visible.filter(n=>n.bucket==='running')
+    .slice().sort((a,b)=>a.startedAt-b.startedAt||(a.id<b.id?-1:1));
+  const featured=new Set(running.slice(0,Math.min(4,running.length)).map(n=>n.id));
+
+  const forced=[]; const forcedIds=new Set();
+  const push=(n)=>{ if(n&&!forcedIds.has(n.id)&&!n.aggHidden&&!isFilteredOut(n)){forcedIds.add(n.id);forced.push(n);} };
+  push(S.hover?S.byId.get(S.hover):null);
+  push(S.selected?S.byId.get(S.selected):null);
+  push(S.focus?S.byId.get(S.focus):null);
+  if(S.fs) push(S.byId.get(S.rootId));   // 根始终有标签（全屏）
+  if(S.focus){
+    const anc=ancestorsOf(S.focus);
+    (S.fs?anc:anc.slice(0,3)).forEach(push);
+  }
+  if(!S.fs) forced.length=Math.min(forced.length,4);
+
+  let anomalyOverflow=0;
+  if(S.fs){
+    const anomalies=visible.filter(n=>n.bucket==='blocked'||n.bucket==='terminated')
+      .sort((a,b)=>scoreOf(b,featured)-scoreOf(a,featured)||a.depth-b.depth||(a.id<b.id?-1:1));
+    const shallow=anomalies.filter(n=>n.depth<=2);
+    const deep=anomalies.filter(n=>n.depth>2);
+    anomalyOverflow=Math.max(0,deep.length-12);
+    shallow.forEach(push);
+    deep.slice(0,12).forEach(push);
+  }
+
+  // 面板（非全屏）默认 0 常驻标签：只允许 hover / selected / focus 链（≤4），不填池
+  const budget=S.fs?Math.max(B,forced.length):forced.length;
+  const pool=S.fs?visible.filter(n=>!forcedIds.has(n.id))
+    .filter(n=>n.bucket!=='completed'||n.branchRoot)
+    .map(n=>({n,score:scoreOf(n,featured)+(S.prevLabelIds.has(n.id)?800:0)}))
+    .sort((a,b)=>b.score-a.score||a.n.depth-b.n.depth||(a.n.id<b.n.id?-1:1)):[];
+
+  const chosen=forced.slice();
+  for(const c of pool){ if(chosen.length>=budget) break; chosen.push(c.n); }
+
+  // C 稿：墨迹上限 5.5%——预算按“单元面积”，实际文字宽度受名字长度影响；
+  // 在放置前先按同一套文本估计裁剪最低分（强制项不动）。
+  const narrow=w<=1200;
+  const chainIds=S.focus?focusChainIds(S.focus):new Set();
+  const specOf=(n)=>{
+    let tier=(n.id===S.hover||n.id===S.selected||n.id===S.focus||chainIds.has(n.id))?'A'
+      :(n.bucket==='blocked'||n.bucket==='terminated'||n.bucket==='requested'||n.branchRoot)?'A'
+      :(featured.has(n.id)||(n.depth<=2&&n.childrenCount>=3))?'B'
+      :(S.k>1.2?'C':'B');
+    if(tier==='C'&&S.k<=1.2) tier='B';
+    const fs=LABEL_TIER_FS[tier];
+    let text=n.name||n.id;
+    if(tier==='A') text=shortName(n,narrow?10:14);
+    else if(tier==='B') text=shortName(n,narrow?8:10);
+    else text=shortName(n,narrow?5:6);
+    const wpx=Math.min(narrow?138:190,Math.ceil(textWidth(text,fs))+9);
+    return {tier,text,w:wpx,h:LABEL_TIER_H[tier]};
+  };
+  const specs=chosen.map(specOf);
+  const inkCap=w*usableH*0.055;
+  let inkSum=specs.reduce((a,s)=>a+s.w*s.h,0);
+  for(let i=chosen.length-1;i>=0&&inkSum>inkCap;i--){
+    if(forcedIds.has(chosen[i].id)) continue;
+    inkSum-=specs[i].w*specs[i].h;
+    chosen.splice(i,1); specs.splice(i,1);
+  }
+
+  const safe={left:16,top:64+8,right:w-16,bottom:h-72-6};
+  const overlays=[];
+  overlays.push({x:0,y:0,w:w,h:64});
+  overlays.push({x:0,y:h-72,w:w,h:72});
+  const dock=$('#govDock');
+  if(dock&&!dock.classList.contains('hidden')){ const r=dock.getBoundingClientRect(); overlays.push({x:r.left,y:r.top,w:r.width,h:r.height}); }
+  const card=$('#nodeCard');
+  if(card&&!card.hidden){ const r=card.getBoundingClientRect(); overlays.push({x:r.left,y:r.top,w:r.width,h:r.height}); }
+  const hoverEl=$('#hoverCard');
+  if(hoverEl&&!hoverEl.hidden){ const r=hoverEl.getBoundingClientRect(); overlays.push({x:r.left,y:r.top,w:r.width,h:r.height}); }
+  const lensEl=$('#lens');
+  if(lensEl&&!lensEl.hidden){ const r=lensEl.getBoundingClientRect(); overlays.push({x:r.left,y:r.top,w:r.width,h:r.height}); }
+  const trayEl=$('#legendTray');
+  if(trayEl&&!trayEl.hidden){ const r=trayEl.getBoundingClientRect(); overlays.push({x:r.left,y:r.top,w:r.width,h:r.height}); }
+
+  // 障碍用 DOM 实测 bbox（含环、接触影、字母、未确证标记），与验收口径一致
+  const nodeRects=visible.map(n=>{
+    const el=$('#nodeLayer g[data-node="'+n.id+'"]');
+    if(el){
+      const b=el.getBoundingClientRect();
+      return {x:b.x,y:b.y,w:b.width,h:b.height,id:n.id};
+    }
+    return {...nodeScreenRect(n),id:n.id};
+  });
+  const placed=[];
+  const out=[];
+  const pinnedRail=[];
+
+  for(let ci=0;ci<chosen.length;ci++){
+    const n=chosen[ci];
+    const spec=specs[ci];
+    const isForced=forcedIds.has(n.id);
+    let tier=spec.tier;
+    let text=spec.text;
+    const wpx=spec.w;
+    const hpx=spec.h;
+    // 以 DOM 实测 bbox（含接触影/环）为锚基底座，标签落在障碍外 6px
+    const measured=nodeRects.find(x=>x.id===n.id);
+    const r=measured||nodeScreenRect(n);
+    const anchors=['R','L','T','B','RT','RB','LT','LB'];
+    let hit=null;
+    for(const a of anchors){
+      const rect=anchorRectFor(r,a,wpx,hpx);
+      if(!inside(rect,safe)) continue;
+      if(nodeRects.some(nr=>overlap(rect,nr,3))) continue;
+      if(overlays.some(o=>overlap(rect,o,1))) continue;
+      if(placed.some(p=>overlap(rect,p,3))) continue;
+      hit={rect,anchor:a};
+      break;
+    }
+    if(!hit&&isForced){
+      // fallback: shorten to C-tier then pin to rail
+      const st=shortName(n,6);
+      const w2=Math.min(120,Math.ceil(textWidth(st,10))+8);
+      for(const a of anchors){
+        const rect=anchorRectFor(r,a,w2,16);
+        if(!inside(rect,safe)) continue;
+        if(nodeRects.some(nr=>overlap(rect,nr,2))) continue;
+        if(overlays.some(o=>overlap(rect,o,1))) continue;
+        if(placed.some(p=>overlap(rect,p,2))) continue;
+        hit={rect,anchor:a,text:st,h:16}; break;
+      }
+    }
+    if(!hit){
+      if(isForced){
+        const idx=pinnedRail.length;
+        const rect={x:safe.right-118,y:safe.bottom-18-idx*17,w:110,h:16};
+        if(!placed.some(p=>overlap(rect,p,1))){ pinnedRail.push(rect); hit={rect,anchor:'R',text:shortName(n,6),h:16,pinned:true}; }
+      }
+      continue;
+    }
+    if(hit.text){ text=hit.text; }
+    const el=document.createElement('span');
+    el.className='lbl';
+    el.setAttribute('data-label','');
+    el.setAttribute('data-label-for',n.id);
+    el.setAttribute('data-label-tier',tier);
+    el.setAttribute('data-label-bucket',n.bucket);
+    if(isForced) el.setAttribute('data-label-forced','1');
+    if(hit.pinned) el.setAttribute('data-label-pinned','1');
+    el.setAttribute('data-label-anchor',hit.anchor);
+    el.style.left=hit.rect.x+'px';
+    el.style.top=(hit.rect.y+(hit.h||hpx)/2)+'px';
+    el.style.fontSize=(hit.tier==='C'?10:tier==='A'?11:10.5)+'px';
+    const mark=n.bucket==='running'?'●':n.bucket==='blocked'?'‖':n.bucket==='terminated'?'╱':n.bucket==='requested'?'◇':n.bucket==='completed'?'–':'○';
+    el.innerHTML='<span class="lbl-mark">'+mark+'</span>'+escapeHTML(text);
+    layer.appendChild(el);
+    placed.push(hit.rect);
+    out.push({id:n.id,text,tier,rect:hit.rect,forced:isForced,pinned:!!hit.pinned});
+    // 引线：靠立方体本体（不是含影 bbox）判断，>10px 才画，长度 6–26px
+    const cube=nodeScreenRect(n);
+    const cx=cube.x+cube.w/2, cy=cube.y+cube.h/2;
+    const lx=hit.rect.x+hit.rect.w/2, ly=hit.rect.y+hit.rect.h/2;
+    const dx=lx-cx, dy=ly-cy, len=Math.hypot(dx,dy)||1;
+    const startR=Math.min(cube.w,cube.h)*0.52;
+    if(len-startR>10&&!hit.pinned){
+      const ux=dx/len, uy=dy/len;
+      const seg=Math.min(26,Math.max(6,len-startR));
+      const ln=document.createElementNS(NS,'line');
+      ln.setAttribute('class','label-leader');
+      ln.setAttribute('x1',R3(cx+ux*startR)); ln.setAttribute('y1',R3(cy+uy*startR));
+      ln.setAttribute('x2',R3(cx+ux*(startR+seg))); ln.setAttribute('y2',R3(cy+uy*(startR+seg)));
+      leaderLayer.appendChild(ln);
+    }
+  }
+
+  const sameSet=out.length===S.prevLabelIds.size&&out.every(l=>S.prevLabelIds.has(l.id));
+  if(!sameSet) S.labelRevision++;
+  S.labels=out;
+  S.labelBudget=budget;
+  S.labelForced=forced.length;
+  S.labelOverflow=anomalyOverflow;
+  S.forcedMissing=forced.filter(n=>!out.some(l=>l.id===n.id)).map(n=>n.id);
+  S.prevLabelIds=new Set(out.map(l=>l.id));
+  // 墨迹面积用真实 DOM rect（与验收口径一致；裁剪时用保守估计作为安全余量）
+  const ink=[...layer.querySelectorAll('[data-label]')].reduce((a,el)=>{const b=el.getBoundingClientRect();return a+b.width*b.height;},0)/Math.max(1,w*usableH);
+  const st=$('#stage');
+  st.setAttribute('data-label-count',String(out.length));
+  st.setAttribute('data-label-budget',String(budget));
+  st.setAttribute('data-label-forced',String(forced.length));
+  st.setAttribute('data-label-forced-missing',String(S.forcedMissing.length));
+  st.setAttribute('data-label-overflow',String(anomalyOverflow));
+  st.setAttribute('data-label-ink-ratio',ink.toFixed(4));
+  st.setAttribute('data-label-revision',String(S.labelRevision));
+  updateChrome();
+}
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* =========================================================================
+   hover · lens · node card
+   ========================================================================= */
+function nodeEl(id){ return $('#nodeLayer g[data-node="'+id+'"]'); }
+function refreshNodeEl(id){
+  const n=S.byId.get(id); const old=nodeEl(id);
+  if(!n||!old) return;
+  const el=renderNodeEl(n);
+  if(n.id===S.focus) el.setAttribute('data-focus','1');
+  if(S.focus){ const chain=focusChainIds(S.focus); if(n.id!==S.focus&&chain.has(n.id)) el.setAttribute('data-chain','1'); }
+  if(S.filter){
+    const ok=S.filter==='anomaly'?(n.bucket==='blocked'||n.bucket==='terminated'||n.bucket==='requested'):n.bucket===S.filter;
+    if(!ok) el.setAttribute('data-filtered','true');
+  }
+  old.replaceWith(el);
+}
+function showHover(n){
+  const p=screenOf(n);
+  const card=$('#hoverCard');
+  card.hidden=false;
+  card.innerHTML='<div class="hc-name">'+escapeHTML(n.id+' · '+n.name)+'</div>'
+    +'<div class="hc-state">'+STATE_LABEL[n.state]+' · '+BUCKET_LABEL[n.bucket]+' · '+durText(NOW-n.startedAt)+'</div>'
+    +'<div class="hc-field" data-hover-field="duration"><span>运行时长</span><span>'+durText(NOW-n.startedAt)+'</span></div>'
+    +'<div class="hc-field" data-hover-field="tools"><span>工具量</span><span>'+n.tools+' 次调用</span></div>'
+    +'<div class="hc-field" data-hover-field="last-cmd"><span>最后命令</span><span>'+escapeHTML(n.lastCmd)+'</span></div>';
+  const {w,h}=stageSize();
+  let x=p.x+nodeLScreen(n)*0.8+10, y=p.y-nodeLScreen(n)*0.6-40;
+  if(x+206>w-12) x=p.x-nodeLScreen(n)*0.8-216;
+  y=clamp(y,70,h-140);
+  card.style.left=R(x)+'px'; card.style.top=R(y)+'px';
+}
+function hideHover(){
+  $('#hoverCard').hidden=true;
+  $('#lens').hidden=true;
+  clearTimeout(S.lensTimer);
+}
+function showLens(n){
+  const lens=$('#lens');
+  const states=BUCKET_STATES[n.bucket]||[n.state];
+  const shown=states.length===3?states:[n.state];
+  lens.innerHTML='<div class="lens-title">'+BUCKET_LABEL[n.bucket]+' · 状态镜</div>'
+    +shown.map(st=>'<div class="lens-row" data-ghost="'+(st===n.state?'0':'1')+'">'
+      +glyphHTML(st,7.2)+'<b>'+STATE_LABEL[st]+'</b><em>'+(st===n.state?'当前':'兄弟态')+'</em></div>').join('')
+    +'<div class="lens-foot">'+durText(NOW-n.startedAt)+' · Alt 可钉住（示意）</div>';
+  lens.hidden=false;
+  const p=screenOf(n);
+  const {w,h}=stageSize();
+  const hoverEl=$('#hoverCard');
+  let x=p.x+22, y=p.y+12;
+  if(hoverEl&&!hoverEl.hidden){
+    const hr=hoverEl.getBoundingClientRect();
+    x=clamp(hr.left,10,w-194);
+    y=hr.bottom+6;
+    if(y+150>h-80){ y=Math.max(70,hr.top-156); }
+  }else{
+    if(x+184>w-10) x=p.x-194;
+  }
+  y=clamp(y,70,h-190);
+  lens.style.left=R(x)+'px'; lens.style.top=R(y)+'px';
+  solveLabelsNow();
+}
+
+function openNodeCard(n,afterCam){
+  const card=$('#nodeCard');
+  card.hidden=false;
+  const allowed = !S.readonly && S.scene!=='archive' && S.replayTurn==null;
+  const termable = allowed && n.depth>0 && (n.bucket==='running'||n.bucket==='blocked'||n.bucket==='requested');
+  const jumpable = allowed && n.depth>0 && !!n.sessionId;
+  card.innerHTML=
+    '<div class="nc-head"><span class="nc-id">'+n.id+'</span><span class="nc-name">'+escapeHTML(n.name)+'</span></div>'
+    +'<div class="nc-state"><span class="b">'+STATE_LABEL[n.state]+'</span> · '+BUCKET_LABEL[n.bucket]+' · '+durText(NOW-n.startedAt)+'</div>'
+    +'<div class="nc-row"><span>分支</span><span>'+(n.branch==='R'?'根':(n.branch+' · '+(BRANCH_NAME[n.branch]||'')))+'</span></div>'
+    +'<div class="nc-row"><span>下级</span><span>'+n.childrenCount+' 个</span></div>'
+    +'<div class="nc-row"><span>工具</span><span>'+n.tools+' 次 · '+escapeHTML(n.lastCmd)+'</span></div>'
+    +'<div class="nc-row"><span>会话</span><span>'+escapeHTML(n.sessionId||'—')+'</span></div>'
+    +(n.unconfirmed?'<div class="nc-unterm">终止请求未确证 · 仍为运行中（不显示已终止）</div>':'')
+    +'<div class="nc-actions">'
+      +'<button class="nc-btn primary" data-jump-session aria-disabled="'+(jumpable?'false':'true')+'" title="'+(jumpable?'只读查看该 subagent 会话':'该节点不可跳转')+'">跳转会话 →</button>'
+      +'<button class="nc-btn" data-detail>详情</button>'
+      +(termable?'<button class="nc-btn danger" data-terminate>终止</button>':'')
+    +'</div>'
+    +'<div class="nc-note">'+(allowed?'单击命中已自动聚焦；历史与回放只读。':'历史 / 回放只读：终止与跳转禁用。')+'</div>';
+  const p=screenOf(n);
+  const {w,h}=stageSize();
+  let x=p.x+nodeLScreen(n)*0.9+16, y=p.y-nodeLScreen(n)*1.2-30;
+  if(x+268>w-12) x=p.x-nodeLScreen(n)*0.9-284;
+  y=clamp(y,68,h-260);
+  card.style.left=R(x)+'px'; card.style.top=R(y)+'px';
+  $('[data-jump-session]',card).addEventListener('click',ev=>{ev.stopPropagation(); if(jumpable) jumpToSession(n); else toast('该节点不可跳转（历史 / 根 / 无会话）');});
+  $('[data-detail]',card).addEventListener('click',ev=>{ev.stopPropagation(); openDetail(n);});
+  const tb=$('[data-terminate]',card);
+  if(tb) tb.addEventListener('click',ev=>{ev.stopPropagation(); openTerminate(n);});
+  solveLabelsNow();   // 卡片是遮挡物：打开后重解，标签避开
+}
+function closeNodeCard(){
+  if($('#nodeCard').hidden) return;
+  $('#nodeCard').hidden=true;
+  if(S.nodes.length) solveLabelsNow();
+}
+
+/* =========================================================================
+   selection · camera · pan/zoom
+   ========================================================================= */
+function selectNode(id,opts){
+  opts=opts||{};
+  const n=S.byId.get(id); if(!n) return;
+  if(S.readonly&&(S.scene==='archive'||S.replayTurn)){
+    openDetail(n); return;
+  }
+  if(S.hover){ S.hover=null; hideHover(); }
+  const focus=opts.focus!==false;
+  S.selected=id; S.focus=id;
+  if(focus){
+    S.camStack.push({k:S.k,tx:S.tx,ty:S.ty});
+    if(S.camStack.length>8) S.camStack.shift();
+    closeNodeCard();
+    cameraFocus(n,true);
+    renderAll();
+    setTimeout(()=>{ if(S.selected===id) openNodeCard(n); },340);
+  }else{
+    renderAll();
+    openNodeCard(n);
+  }
+  $('#rbFocus').textContent=n.id+' · '+n.name;
+}
+function clearSelection(){
+  S.selected=null; S.focus=null;
+  closeNodeCard();
+  renderAll();
+  $('#rbFocus').textContent='未选中';
+}
+function popCamera(){
+  if(S.camStack.length){
+    const c=S.camStack.pop();
+    S.k=c.k; S.tx=c.tx; S.ty=c.ty;
+    applyCamera(true,280);
+  }else{
+    fitCamera(true);
+  }
+  S.selected=null; S.focus=null;
+  closeNodeCard();
+  scheduleLodRefresh(340);
+}
+
+function bindPointer(){
+  const stage=$('#stage');
+  let press=null, panning=false, last=null;
+  stage.addEventListener('pointerdown',e=>{
+    if(e.target.closest('#nodeCard,#hoverCard,#govDock,#lens')) return;
+    const g=e.target.closest('[data-node]');
+    press={x:e.clientX,y:e.clientY,id:g?g.getAttribute('data-node'):null,moved:false,button:e.button};
+    panning=false; last={x:e.clientX,y:e.clientY};
+    if(g) stage.setPointerCapture&&stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(!press) return;
+    const dx=e.clientX-press.x, dy=e.clientY-press.y;
+    if(!press.moved&&Math.hypot(dx,dy)>4){ press.moved=true; panning=true; $('#camWorld').style.transition='none'; closeNodeCard(); }
+    if(panning){
+      const mx=e.clientX-last.x, my=e.clientY-last.y;
+      S.tx+=mx; S.ty+=my; last={x:e.clientX,y:e.clientY};
+      applyCamera(false);
+      $('#labelLayer').style.opacity='.35';
+    }
+  });
+  stage.addEventListener('pointerup',e=>{
+    const p=press; press=null;
+    const tnow=performance.now();
+    $('#labelLayer').style.opacity='1';
+    if(!p) return;
+    if(p.moved){ S.lastWheelAt=performance.now(); scheduleLodRefresh(160); return; }
+    const g=e.target.closest('[data-node]');
+    const id=g?g.getAttribute('data-node'):(p.id||null);
+    if(id){
+      if(S.lastClickId===id&&tnow-(S.lastClickAt||0)<360){
+        S.lastClickId=null; S.lastClickAt=0; S.lastClickX=null;
+        let b=S.byId.get(id);
+        while(b&&b.depth>1) b=S.byId.get(b.parent);
+        if(b) selectNode(b.id,{focus:true});   // 双击 = 聚焦整棵分支
+        return;
+      }
+      S.lastClickId=id; S.lastClickAt=tnow; S.lastClickX=e.clientX; S.lastClickY=e.clientY;
+      const suppressed=(performance.now()-S.lastWheelAt)<250;
+      selectNode(id,{focus:!suppressed&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey});
+      return;
+    }
+    if(e.target.closest('[data-node]')) return;
+    // 双击第二下可能落在镜头移动后的空白：按“同一位置快速二击”兜底
+    if(S.lastClickId&&tnow-(S.lastClickAt||0)<360&&S.lastClickX!=null
+      &&Math.hypot(e.clientX-S.lastClickX,e.clientY-S.lastClickY)<30){
+      const lastId=S.lastClickId;
+      S.lastClickId=null; S.lastClickAt=0;
+      let b=S.byId.get(lastId);
+      while(b&&b.depth>1) b=S.byId.get(b.parent);
+      if(b){ selectNode(b.id,{focus:true}); return; }
+    }
+    // blank
+    if(!S.selected&&!S.focus){ return; }
+    if(S.selected) closeNodeCard();
+    if(S.focus) popCamera();
+    else { S.selected=null; renderAll(); }
+  });
+  const branchFocus=(g)=>{
+    if(!g) return;
+    const n=S.byId.get(g.getAttribute('data-node')); if(!n) return;
+    let b=n;
+    while(b&&b.depth>1) b=S.byId.get(b.parent);
+    if(b) selectNode(b.id,{focus:true});
+  };
+  $('#nodeLayer').addEventListener('dblclick',e=>{ branchFocus(e.target.closest('[data-node]')); });
+  $('#nodeLayer').addEventListener('click',e=>{ if(e.detail===2) branchFocus(e.target.closest('[data-node]')); });
+  stage.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const old=S.k;
+    const factor=e.deltaY<0?1.12:1/1.12;
+    const k=clamp(S.k*factor,0.6,2.4);
+    if(k===old) return;
+    const rect=stage.getBoundingClientRect();
+    const px=e.clientX-rect.left, py=e.clientY-rect.top;
+    S.tx=px-(px-S.tx)*(k/old);
+    S.ty=py-(py-S.ty)*(k/old);
+    S.k=k;
+    $('#camWorld').style.transition='none';
+    applyCamera(false);
+    $('#labelLayer').style.opacity='.35';
+    S.lastWheelAt=performance.now();
+    clearTimeout(S.solveTimer);
+    S.solveTimer=setTimeout(()=>{ $('#labelLayer').style.opacity='1'; renderAll(); },160);
+  },{passive:false});
+}
+
+function bindHover(){
+  const layer=$('#nodeLayer');
+  layer.addEventListener('pointerover',e=>{
+    if(S.selected||S.camAnim) return;
+    if(!$('#nodeCard').hidden||!$('#termModal').hidden||!$('#receiptDrawer').hidden||!$('#drawer').hidden||!$('#sessionView').hidden) return;
+    const g=e.target.closest('[data-node]'); if(!g) return;
+    const id=g.getAttribute('data-node');
+    if(S.hover===id) return;
+    const prev=S.hover;
+    S.hover=id;
+    $('#stage').setAttribute('data-hover-id',id);
+    if(prev) refreshNodeEl(prev);
+    refreshNodeEl(id);
+    showHover(S.byId.get(id));
+    clearTimeout(S.lensTimer);
+    S.lensTimer=setTimeout(()=>{ if(S.hover===id) showLens(S.byId.get(id)); },350);
+    solveLabelsNow();
+  });
+  layer.addEventListener('pointerout',e=>{
+    const g=e.target.closest('[data-node]'); if(!g) return;
+    const to=e.relatedTarget&&e.relatedTarget.closest?e.relatedTarget.closest('[data-node]'):null;
+    if(to&&to.getAttribute('data-node')===g.getAttribute('data-node')) return;
+    const id=g.getAttribute('data-node');
+    if(S.hover!==id) return;
+    S.hover=null;
+    $('#stage').removeAttribute('data-hover-id');
+    hideHover();
+    refreshNodeEl(id);
+    solveLabelsNow();
+  });
+}
+
+/* =========================================================================
+   jump session
+   ========================================================================= */
+function navChainFor(n){
+  const chain=[]; let cur=n;
+  while(cur){ chain.unshift(cur); cur=S.byId.get(cur.parent); }
+  if(!chain.length||chain[0].id!==S.rootId) return null;
+  return chain;
+}
+function jumpToSession(n){
+  const chain=navChainFor(n);
+  if(!chain){ toast('导航链不合法，已省略 navChain'); }
+  S.returnAnchor={k:S.k,tx:S.tx,ty:S.ty,selected:S.selected,focus:S.focus,turnKey:n.turnKey,nodeId:n.id};
+  window.__navEvents=(window.__navEvents||0)+1;
+  hideHover(); S.hover=null;
+  $('#nodeCard').hidden=true;
+  const view=$('#sessionView');
+  view.hidden=false;
+  $('#svPath').innerHTML='<b>'+(chain?chain.map(x=>x.id).join(' → '):(S.rootId+' → '+n.id))+'</b>'
+    +' · 只读查看该 subagent 会话';
+  $('#svBody').innerHTML=
+    '<div class="sv-note">这是 <b>'+escapeHTML(n.id)+'</b> 的只读子会话视图。集群树相机已冻结；返回时直接恢复，不重跑聚焦动画。</div>'
+    +'<div class="sv-msg"><div class="who">subagent · '+escapeHTML(n.id)+'</div><div class="bubble">'+escapeHTML(n.name)+'：按本轮契约执行，当前状态 '+STATE_LABEL[n.state]+'。工具调用与证据核验记录见下方。</div></div>'
+    +'<div class="sv-msg tool"><div class="who">tool_result</div><div class="bubble">'+escapeHTML(n.lastCmd)+'\nstatus: ok · '+n.tools+' calls · session '+n.sessionId+'</div></div>'
+    +'<div class="sv-msg"><div class="who">subagent · '+escapeHTML(n.id)+'</div><div class="bubble">产出已写入本轮证据目录；闭合判据由治理层独立核验。</div></div>'
+    +'<div class="sv-note">只读视图：不可发送、不可终止、不可重派。历史回合与回放中此入口禁用。</div>';
+}
+function leaveSession(){
+  if(!S.returnAnchor) { $('#sessionView').hidden=true; return; }
+  const a=S.returnAnchor;
+  S.returnAnchor=null;
+  $('#sessionView').hidden=true;
+  S.k=a.k; S.tx=a.tx; S.ty=a.ty;
+  S.selected=a.selected; S.focus=a.focus;
+  $('#camWorld').style.transition='none';
+  applyCamera(false);
+  renderAll();
+  if(S.selected) openNodeCard(S.byId.get(S.selected));
+  toast('已返回集群树（未重跑聚焦动画）');
+}
+
+boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+\section{引言}
+
+这是正文的第一节。本范例使用 xelatex 编译引擎，通过 ctex 宏包提供中文支持，采用 biblatex + biber 管理参考文献。整个项目按模块化方式组织：preamble 拆分到 \texttt{preamble/} 目录，正文章节放入 \texttt{sections/} 目录，参考文献库放在 \texttt{bib/} 目录。这种组织方式便于多人协作和版本管理。
+
+\subsection{项目结构说明}
+
+表~\ref{tab:structure} 列出了本范例的完整目录结构。
+
+\begin{table}[H]
+\centering
+\caption{范例目录结构}
+\label{tab:structure}
+\begin{tabularx}{0.8\textwidth}{lX}
+\toprule
+\textbf{路径} & \textbf{说明} \\
+\midrule
+\texttt{main.tex} & 编译入口，通过 \texttt{\textbackslash input\{\}} 组装各部件 \\
+\texttt{preamble/packages.tex} & 宏包清单（无自定义命令） \\
+\texttt{preamble/macros.tex} & 自定义宏、字体设置、色板定义 \\
+\texttt{sections/00\_abstract.tex} & 摘要内容 \\
+\texttt{sections/01\_body.tex} & 正文示例（本文件） \\
+\texttt{bib/refs.bib} & 参考文献库 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{排版示例}
+
+\subsection{表格}
+
+表~\ref{tab:sample} 是一个使用 \texttt{booktabs} 宏包排版的三线表，包含数值数据和引用。使用 \texttt{tabularx} 自动调节列宽。
+
+\begin{table}[H]
+\centering
+\caption{示例数据表}
+\label{tab:sample}
+\begin{tabularx}{0.75\textwidth}{Xccc}
+\toprule
+\textbf{指标} & \textbf{方案 A} & \textbf{方案 B} & \textbf{方案 C} \\
+\midrule
+准确率 & 92.3\% & 88.7\% & 95.1\% \\
+F1 分数 & 0.891 & 0.867 & 0.934 \\
+推理时间 (ms) & 12.4 & 8.9 & 15.2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{图片与浮动体}
+
+图~\ref{fig:tikz-demo} 是一个使用 TikZ 绘制的简单示意图。所有图片使用 \texttt{[H]} 选项精确锚定在代码位置。TikZ 配色使用 \texttt{preamble/macros.tex} 中定义的中性色板，不继承任何品牌色。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    box/.style={draw=grayDark, fill=grayBg, rounded corners=4pt, minimum width=3.2cm, minimum height=1.2cm, font=\small},
+    arrow/.style={->, >=stealth, thick, draw=blueAccent},
+    label/.style={font=\footnotesize\color{grayMid}}
+]
+    % 节点
+    \node[box] (input)  {输入数据};
+    \node[box, right=1.5cm of input] (process)  {处理模块};
+    \node[box, right=1.5cm of process] (output)  {输出结果};
+
+    % 箭头
+    \draw[arrow] (input) -- (process);
+    \draw[arrow] (process) -- (output);
+
+    % 回环箭头
+    \draw[arrow, draw=greenAccent, bend left=40] (output.south) to node[label, below=0.3cm] {反馈} (process.south);
+
+    % 标签
+    \node[label, above=0.3cm of input]   {原始信号};
+    \node[label, above=0.3cm of output]  {处理后信号};
+\end{tikzpicture}
+\caption{TikZ 基础配色参考示意图}
+\label{fig:tikz-demo}
+\end{figure}
+
+\subsection{数学公式}
+
+行间公式使用 \texttt{equation} 环境自动编号，行内公式使用 \texttt{\$...\$}。
+
+\begin{equation}
+    f(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)
+    \label{eq:gaussian}
+\end{equation}
+
+公式~\eqref{eq:gaussian} 是高斯分布的概率密度函数。参考自动检测的文献 \cite{knuth1984texbook} 展示了 TeX 系统的原始设计。
+
+\subsection{列表}
+
+有序和无序列表使用 \texttt{enumitem} 宏包提供的增强功能：
+
+\begin{enumerate}[label=(\arabic*)]
+    \item 第一项：配置 preamble 目录下的宏包与宏
+    \item 第二项：在 sections 目录下创建章节文件
+    \item 第三项：在 main.tex 中通过 \texttt{\textbackslash input\{\}} 组装
+    \item 第四项：运行 \texttt{xelatex + biber + xelatex + xelatex} 编译
+\end{enumerate}
+
+无序列表版本：
+
+\begin{itemize}
+    \item 使用 \texttt{booktabs} 排版专业三线表
+    \item 使用 \texttt{[H]} 锚定图片和表格
+    \item 使用 \texttt{biblatex} 管理参考文献
+    \item 使用 \texttt{microtype} 微调字符间距
+\end{itemize}
+
+\section{结论}
+
+本范例展示了 LaTeX 中文文档的最小可编译结构。所有设计决策遵循三条原则：
+
+\begin{enumerate}
+    \item \textbf{极简}：每个文件尽可能短，main.tex 仅做组装，不塞内容
+    \item \textbf{体面}：使用 booktabs 三线表、[H] 精确锚定、中性色板，产出符合学术排版标准的文档
+    \item \textbf{鲁棒}：宏包按严格顺序加载，中文以 ctex 统一管理，编译链完整闭合
+\end{enumerate}

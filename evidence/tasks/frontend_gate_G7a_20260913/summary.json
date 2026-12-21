@@ -1,0 +1,47 @@
+{
+  "gate": "s0402-frontend-triple-gate (适用部分)",
+  "task": "F7 G-7a 机械回归（含本日 watcher 宿主启动时序修复后置态）",
+  "gate_dir": "test_reports/frontend_gate_G7a_20260913/",
+  "timestamp": "2026-09-13T18:50:00+08:00",
+  "scope_note": "本工程 UI 载体为 cherry renderer + 模块8 IDE 面板（非 Streamlit）；s0402 按 GN-004 T1 修-3 统一口径执行适用部分：Test1=定向单测（模块9 全链 + cherry main 定向 idepanel），Test2=renderer 全量回归（jsdom），Test3=renderer-browser 全量（playwright chromium 真渲染）+ Mock/dist 消费回归。顺序 Test1→Test2→Test3 未跳关。",
+  "test1": {
+    "module9_full": {
+      "log": "test1_module9.log",
+      "command": "pnpm build & pnpm typecheck & pnpm vitest run (modules/模块9_IDE监视宿主)",
+      "test_files": "32 passed (32)",
+      "tests": "203 passed | 2 skipped (205)",
+      "baseline_reconcile": "与 F7 G-6b 在案终值 32 files/203+2skip 精确一致，零劣化"
+    },
+    "cherry_targeted": {
+      "log": "test1_cherry_targeted.log",
+      "command": "pnpm vitest run --project main src/main/services/idepanel",
+      "test_files": "18 passed (18)",
+      "tests": "219 passed (219)",
+      "baseline_reconcile": "与 F7 G-5 在案终值 18 files/219 精确一致，零劣化"
+    }
+  },
+  "test2": {
+    "scope": "cherry renderer 全量回归 (vitest project=renderer, jsdom)",
+    "log": "test2_playwright.log",
+    "test_files": "182 passed | 4 skipped (186)",
+    "tests": "3145 passed | 25 skipped (3170)",
+    "failed": 0,
+    "baseline_reconcile": "S4.5 spec §八(3) T15 期终值 3131+23skip → 3145+25skip（+14 passed/+2 skipped），增量归因 F 系列（09-04~09-06：F1 会话过滤 / F2 kernel 回合 / F3 子会话具现 / F5 useChildSessions 等）新增用例；零失败"
+  },
+  "test3": {
+    "scope": "renderer-browser 全量 (playwright chromium) + 模块8 dist/alias 消费 Mock 回归",
+    "log": "test3_browser_full.txt",
+    "checklist": "test3_mock_checklist.md",
+    "test_files": "14 passed (14)",
+    "tests": "82 passed (82)",
+    "failed": 0,
+    "baseline_reconcile": "S4.5 spec §八(3) T15 期终值 66 → 82（+16）：renderer-browser include 表新增 F5 useChildSessions.test.tsx（09-05）与 F1 U6QuestionCardList.test.tsx（09-04）两文件；零失败"
+  },
+  "out_of_scope": {
+    "streamlit_mock": "本工程无 Streamlit UI；不适用",
+    "e2e_playwright_independent": "本任务无独立 e2e 场景脚本；renderer-browser 真 Chromium 渲染即本任务 E2E 层（同 T15 口径）"
+  },
+  "regression_status": "全绿零失败；三档基线对账零损（模块9 / cherry idepanel 精确一致；renderer/browser 增量均归因 F 系列新增用例）",
+  "known_issues": "cherry main 全量 1200 passed + 8 skipped + 1 error（= T-13 既有挂账 EurekaAgentService.timing.test.ts ERR_INVALID_STATE），非本轮引入；本轮 G-7a 发现并修复 F7 真实缺陷（utilityProcess 早于 app ready fork 致主进程 load 崩溃），详见 .trae/documents/20260913_模块0_修复watcher宿主早于appReady创建.md",
+  "closure_state": "已闭合"
+}

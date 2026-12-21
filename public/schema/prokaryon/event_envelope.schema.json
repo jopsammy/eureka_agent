@@ -1,0 +1,1002 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:prokaryon:event_envelope:1.4.0",
+  "title": "Eureka Prokaryon durable event envelope",
+  "description": "Eureka Prokaryon durable 事件信封权威正本（1.4.0；2026-11-25 F702-E1 落盘 1.1.0 经 s0601 MINOR，2026-12-07 经 s0601 MINOR 升至 1.2.0 新增 question.v2.* 控制事件 + f701 文案清理，2026-12-13 经 s0601 MINOR 升至 1.3.0：session_terminal_data 新增可选 run_id，支撑 (session_id, run_id) 终态去重/旧 run 隔离；人类裁决 V3/V4；2026-12-15 经 s0601 MINOR 升至 1.4.0：补齐运行期既有 payload 字面漂移——type.enum 新增 session.status 及 session_status_data 定义；session_terminal_data 新增可选 resumable / run_opener_seq；x-run-start-seq-mapping 说明 payload/账本/读模型三处 run 起点字段口径；不新增事件/不改既有 required）。权威依据 = modules/模块i_EurekaProkaryon/contracts/truth_hot_contract@0.json §envelope + event/store.py ENVELOPE_FIELDS / _validate_envelope。字段名即数据库列名；durable 事件恒为 true。本 schema 只描述 11 字段 canonical 信封，不含 compat 窗口的只读别名 id（别名属 SSE 投影层，不入库、不是信封字段）。文本事件自 1.1.0 起为**显式双形**：① 单条最终态 part.text（legacy/默认）；② 流式生命周期 part.text.started → part.text.delta* → part.text.ended。同一 (message_id, part_id) 二选一，不得混用。1.2.0 新增 question.v2.asked / question.v2.replied / question.v2.rejected 三类 question 控制事件（载荷见对应 data 定义：question_asked_data / question_replied_data / question_rejected_data），并将 tool.call 描述中的工具面文案清理为通用工具调用事实。1.3.0 为 session_terminal_data 增加可选 run_id（新写者必须提供；legacy 缺失按 run=0 兼容），终态唯一性由 per-session 改为 per-(session_id, run_id)。1.4.0 新增 session.status（busy|idle；running 仅只读别名）与 session_terminal_data.resumable/run_opener_seq，与 session_lifecycle 2.0.0 及 execution.py/event_port.py 实际发射一致。",
+  "$comment": "@version 1.4.0（2026-12-15 MINOR：补 12-13/12-14 运行期字面漂移。操作：type.enum 追加 session.status；新增 allOf 条件 session.status -> session_status_data；新增 definitions.session_status_data；definitions.session_terminal_data.properties 追加 resumable(boolean|null) 与 run_opener_seq(integer>=0)；新增 x-run-start-seq-mapping 与 x-quarantine-note。既有字段/required/事件类型语义零变更，add-only）。1.3.0（2026-12-13 MINOR 裁决 V3/V4：session_terminal_data 新增可选 run_id；新写者必须提供，legacy 缺失按 run=0；终态去重键 = (session_id, run_id, terminal_seq)，rm_terminal 唯一键 = (session_id, run_id)。依据 = 人类裁决「红队 6 漏洞全修；V3/V4 走 s0601/Geass」+ 红队 RT-V3/V4 + 设计档 §六-2）。1.2.0（2026-12-07 MINOR，经 s0601，人类直接授权 Geass；新增 question.v2.asked/replied/rejected 控制事件 + f701 文案清理）。1.1.0（2026-11-25 MINOR，经 s0601，人类 V2 批准〔F702 spec §2.1 V2，2026-11-24〕；执行 = Geass 单写 public/）。1.0.0 基线 = A0-COMPAT s0601 提案（submission_id f701-a0-compat-v2-001，提案件 modules/模块i_EurekaProkaryon/compat/proposed_schemas/prokaryon/event_envelope.schema.json，sha256 c2ebd741666e4a18a5565119d5cc82dd8f5fae798c43591998153cecb15f4009）内容；该基线此前未物理落盘，本批同批落盘以避免版本号悬空。1.1.0 变更 = type 枚举新增 part.text.started / part.text.ended（part.text.delta 由「仅 runner=None 合成路径」升为生产事件集成员），新增对应 data 定义与生命周期不变量；既有 11 必填字段 / 类型 / 必填性 / 单条 part.text 形态零变更（向后兼容）。1.2.0 变更 = type 枚举新增 question.v2.asked / question.v2.replied / question.v2.rejected；新增 question_asked_data / question_replied_data / question_rejected_data 定义与三条 allOf 条件（载荷与 session/question_runtime.py 发射逐字一致：{id,sessionID,questions,tool?} / {sessionID,requestID,answers} / {sessionID,requestID,reason?}）；tool_call_data.description 清理旧工具白名单文案（该工具已移出生产工具面）；既有 11 必填字段 / 类型 / 必填性 / 既有事件类型零变更（纯新增，向后兼容）。1.3.0 变更 = session_terminal_data 新增可选 run_id（integer >=0；新写者必须提供；legacy 缺失按 run=0 兼容）；终态唯一性描述由 per-session 改为 per-(session_id, run_id)；既有字段/必填性零变更（纯新增，向后兼容）。",
+  "version": "1.4.0",
+  "type": "object",
+  "required": [
+    "event_id",
+    "aggregate_id",
+    "seq",
+    "type",
+    "data",
+    "durable",
+    "causation_id",
+    "correlation_id",
+    "fencing_token",
+    "schema_version",
+    "appended_at_ms"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt_[a-z0-9]{20,32}$",
+      "description": "全局唯一主键（PRIMARY KEY）。实现：event/store.py:65 EVENT_ID_RE；session/ids.py:25 new_event_id。"
+    },
+    "aggregate_id": {
+      "type": "string",
+      "pattern": "^ses_[a-z0-9]{20,32}$",
+      "description": "聚合根。A0 口径 = session_id。实现：event/store.py:66 AGGREGATE_ID_RE。"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "per-aggregate 从 0 起单调 +1；UNIQUE(aggregate_id, seq)。由写者分配（请求可省略，显式给出时必须等于 next_seq，否则 EUREKA_SEQ_GAP）。生命周期事件与其它 durable 事件共用同一 seq 域。"
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "enum": [
+        "session.created",
+        "message.user",
+        "message.assistant",
+        "part.text",
+        "part.text.started",
+        "part.text.delta",
+        "part.text.ended",
+        "tool.call",
+        "tool.result",
+        "session.terminal",
+        "session.status",
+        "question.v2.asked",
+        "question.v2.replied",
+        "question.v2.rejected"
+      ],
+      "description": "点分小写事件类型。生产事件集 = durable_min_set 7 类（session.created / message.user / message.assistant / part.text / tool.call / tool.result / session.terminal）+ 1.1.0 新增的文本生命周期 part.text.started / part.text.ended（part.text.delta 同批由「仅合成」升为生产事件集成员）。part.text.delta 亦保留 runner=None 合成生命周期形态（{message_id, step, text}），旧载荷仍合法。1.2.0 新增 question.v2.asked / question.v2.replied / question.v2.rejected 三类 question 控制事件（实现：session/question_runtime.py）。1.4.0 新增 session.status（实现：session/execution.py::_append_status_locked；busy/idle，running 仅只读别名）。实现：event/store.py:67 TYPE_RE。"
+    },
+    "data": {
+      "type": "object",
+      "description": "事件载荷（JSON object）。按 type 的条件约束见下方 allOf；各 data 定义保留 additionalProperties:true，以便实现侧携带非语义扩展（不得放第二真相）。",
+      "additionalProperties": true
+    },
+    "durable": {
+      "const": true,
+      "type": "boolean",
+      "description": "落库行恒为 true。易失 SSE 帧（若存在）不落库、不属于本信封。实现：event/store.py:196-202。"
+    },
+    "causation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^evt_[a-z0-9]{20,32}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "必须是已存在 event_id 或 null；不得指向未来事件、不得指向自身（实现：event/store.py:219-227, 429-441）。"
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "同一因果链共享；可跨 aggregate；不得为空字符串（实现：event/store.py:229-235）。"
+    },
+    "fencing_token": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "必须等于 aep_lease.fencing_token 且 lease.state='active'；否则 409 EUREKA_FENCING_STALE（实现：event/store.py:698-715）。"
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "信封 schema 版本；当前 1（实现：event/store.py:204-206）。"
+    },
+    "appended_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "落账 epoch ms；同一 aggregate 严格递增（实现：event/store.py:729-748）。"
+    }
+  },
+  "x-lifecycle-invariants": {
+    "text_part_forms": "同一 (message_id, part_id) 二选一：A) 单条 part.text（最终态，legacy/默认）；B) part.text.started → part.text.delta（≥0 条）→ part.text.ended。两形不得混用；ended 之后不得再追加该 part 的 delta。",
+    "delta_coalescing": "part.text.delta 为 durable 事件，但允许执行面按时间/字节窗口合并后再落账（写放大预算由 E2 判据约束）；合并不改变 started/ended 的边界语义，也不得改变最终 part.text 的全文一致性。",
+    "idempotency": "part.text.started / part.text.ended 以 (message_id, part_id) 为幂等键，重复不产生第二条；part.text.delta 在 index 在场时以 (message_id, part_id, index) 幂等。",
+    "terminal": "session.terminal 仍必须是该 run 的最后一条（seq 最大）；任何文本生命周期事件不得出现在 terminal 之后。"
+  },
+  "x-run-start-seq-mapping": {
+    "payload_key": "session_terminal_data.run_opener_seq（开 run 的 message.user seq；L1-A）",
+    "ledger_key": "event_run_terminal.run_start_seq（上一条 session.terminal 的 seq；run 1 = 0；由 event/store.py 计算）",
+    "readmodel_key": "rm_session.run_start_seq（INTEGER NOT NULL DEFAULT 0）",
+    "kernel_frame_key": "run_start_seq / run_id=rs<run_start_seq>（execution.py/router.py 读面）",
+    "rule": "三处同属 run 边界语义；事件载荷不重复落 run_start_seq 列名，避免双键；本 schema 不新增 run_start_seq 字段（实际发射为 run_opener_seq）。quarantine 属读模型隔离表（rm_terminal_quarantine），不在 durable 事件信封内。"
+  },
+  "x-quarantine-note": "不可归属终态（缺 run 标识/显式 run_id != 当前 run）由读模型写入 rm_terminal_quarantine；该表列契约见 public/schema/session/rm_terminal_quarantine_columns.schema.json 1.0.0；事件信封本身不新增 quarantine 字段。",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "session.created"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/session_created_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "message.user"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/message_user_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "message.assistant"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/message_assistant_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "part.text"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/part_text_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "part.text.started"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/part_text_started_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "part.text.delta"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/part_text_delta_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "part.text.ended"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/part_text_ended_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.call"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/tool_call_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.result"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/tool_result_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "session.terminal"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/session_terminal_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "session.status"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/session_status_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "question.v2.asked"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/question_asked_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "question.v2.replied"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/question_replied_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "question.v2.rejected"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/question_rejected_data"
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "session_created_data": {
+      "title": "session.created data",
+      "description": "出生事实。实现：session/execution.py:227-238；契约：architecture_contract@1 a1_increments.durable_event_session_created。",
+      "type": "object",
+      "required": ["session_id", "agent", "model_provider", "model_id", "created_at_ms"],
+      "additionalProperties": true,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "message_user_data": {
+      "title": "message.user data",
+      "description": "用户消息受理事实。实现：session/execution.py:374-382。text 与 parts 至少一个非空（HTTP 层强制恰好一个，见 session/http_api.py + execution.py 校验）。",
+      "type": "object",
+      "required": ["message_id", "role", "text", "parts", "delivery"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "role": {
+          "const": "user"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parts": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["type", "text"],
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delivery": {
+          "enum": ["steer", "queue"]
+        }
+      }
+    },
+    "message_assistant_data": {
+      "title": "message.assistant data",
+      "description": "模型最终态消息（每轮一条；tool 轮与最终轮各自成条）。实现：session/execution.py:552-575。",
+      "type": "object",
+      "required": [
+        "message_id",
+        "role",
+        "created_at_ms",
+        "text",
+        "model",
+        "usage",
+        "latency_ms",
+        "http_status",
+        "tool_calls"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "role": {
+          "const": "assistant"
+        },
+        "created_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "usage": {
+          "type": "object",
+          "required": ["prompt_tokens", "completion_tokens", "total_tokens"],
+          "additionalProperties": true,
+          "properties": {
+            "prompt_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "completion_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total_tokens": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "latency_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "http_status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "tool_calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["tool_call_id", "name", "arguments"],
+            "additionalProperties": true,
+            "properties": {
+              "tool_call_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "arguments": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "part_text_data": {
+      "title": "part.text data（单条最终态形态）",
+      "description": "单条最终态文本片段（显式双形之一）。与 started/delta/ended 生命周期互斥：同一 (message_id, part_id) 不得混用两形。实现：session/execution.py:588-595 / 1029-1031。",
+      "type": "object",
+      "required": ["message_id", "part_id", "type", "text"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "part_id": {
+          "type": "string",
+          "pattern": "^prt_[a-z0-9]{20,32}$"
+        },
+        "type": {
+          "const": "text"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "part_text_started_data": {
+      "title": "part.text.started data（流式生命周期起点）",
+      "description": "1.1.0 新增（MINOR）。流式文本生命周期起点：不携带正文（正文由后续 delta 累积，最终由 ended 收口）。幂等键 = (message_id, part_id)。",
+      "type": "object",
+      "required": ["message_id", "part_id"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "part_id": {
+          "type": "string",
+          "pattern": "^prt_[a-z0-9]{20,32}$"
+        },
+        "type": {
+          "const": "text"
+        }
+      }
+    },
+    "part_text_delta_data": {
+      "title": "part.text.delta data（流式增量 / 合成生命周期）",
+      "description": "1.1.0 起为生产事件集成员（流式增量形态：{message_id, part_id, text, index?}）；同时保留 runner=None 合成生命周期旧形态（{message_id, step, text}），旧载荷仍合法（anyOf 两支）。实现旧形态：session/execution.py:842-849；流式形态由 E2 delta_sink 落地。",
+      "type": "object",
+      "additionalProperties": true,
+      "anyOf": [
+        {
+          "required": ["message_id", "part_id", "text"],
+          "description": "流式增量形态（生产）：part_id 标识所属 part；index 在场时为该 part 内增量序号。"
+        },
+        {
+          "required": ["message_id", "step", "text"],
+          "description": "合成生命周期旧形态（runner=None）：step 为步序；旧载荷保持合法。"
+        }
+      ],
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "part_id": {
+          "type": "string",
+          "pattern": "^prt_[a-z0-9]{20,32}$"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "流式增量在该 part 内的序号（0 起单调 +1）；在场时参与幂等键。"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "part_text_ended_data": {
+      "title": "part.text.ended data（流式生命周期终点）",
+      "description": "1.1.0 新增（MINOR）。流式文本生命周期终点：关闭该 part；text 为可选全文快照（便于消费方在丢 delta 时回填），chunks 为可选增量计数。幂等键 = (message_id, part_id)。",
+      "type": "object",
+      "required": ["message_id", "part_id"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "part_id": {
+          "type": "string",
+          "pattern": "^prt_[a-z0-9]{20,32}$"
+        },
+        "type": {
+          "const": "text"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chunks": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "tool_call_data": {
+      "title": "tool.call data",
+      "description": "工具调用事实（通用执行面工具调用观测：message_id / tool_call_id / name / arguments）。实现：session/execution.py:615-625。",
+      "type": "object",
+      "required": ["message_id", "tool_call_id", "name", "arguments"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "tool_call_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arguments": {
+          "type": "object"
+        }
+      }
+    },
+    "tool_result_data": {
+      "title": "tool.result data",
+      "description": "工具执行结果（拒绝也写结果，不抛异常）。实现：session/execution.py:628-640。",
+      "type": "object",
+      "required": ["message_id", "tool_call_id", "name", "ok", "content", "error_code"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "tool_call_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "content": {},
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "session_terminal_data": {
+      "title": "session.terminal data",
+      "description": "终态事实（per-(session_id, run_id) 恰好一条；唯一部分索引按 (session_id, run_id) 强制）。实现：event/store.py:542-552；契约：truth_hot_contract@0 §terminal_fact + architecture_contract@1 terminal_data_extension（error_code/error_details 为 MINOR 新增）。1.3.0 新增可选 run_id：新写者必须提供；legacy 缺失按 run=0 兼容；去重键 = (session_id, run_id, terminal_seq)。1.4.0 新增可选 resumable（仅 interrupted 必带 true|false；其余 null/缺省）与 run_opener_seq（开 run 的 message.user seq，L1-A 2026-12-14；与账本 event_run_terminal.run_start_seq / rm_session.run_start_seq 同源映射）。",
+      "type": "object",
+      "required": ["session_id", "reason", "terminal_seq", "fencing_token"],
+      "additionalProperties": true,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "run_id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "该终态所属 run。新写者必须提供；legacy 缺失按 run=0 兼容；去重键 = (session_id, run_id, terminal_seq)；rm_terminal 唯一键 = (session_id, run_id)。"
+        },
+        "reason": {
+          "enum": ["interrupted", "completed", "failed"]
+        },
+        "terminal_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fencing_token": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "interrupt_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^int_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "final_message_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^msg_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failed_shard_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_details": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resumable": {
+          "anyOf": [
+            {"type": "boolean"},
+            {"type": "null"}
+          ],
+          "description": "1.4.0 新增（MINOR，补运行期字面漂移）：仅 interrupted 必带 true|false（true=可续 / false=用户显式 stop 永久不可续）；completed/failed 必须缺省或 null。事实源 = session/event_port.py::request_terminal / event/store.py::terminal。"
+        },
+        "run_opener_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "1.4.0 新增（MINOR，补运行期字面漂移）：开该 run 的 message.user 事件 seq（L1-A 2026-12-14 运行期实际携带于终态载荷 data.run_opener_seq）；与账本 event_run_terminal.run_start_seq / rm_session.run_start_seq 语义同源（run 起点边界），缺失时由账本/重放回算。"
+        }
+      },
+      "x-run-id-compat": "新写者必须提供 run_id；legacy 事件缺失时按 run=0 解释；不得把缺失解释为当前 run。终态唯一性 = (session_id, run_id)；同 run 幂等键 = (session_id, run_id, terminal_seq)。"
+    },
+    "session_status_data": {
+      "title": "session.status data",
+      "description": "1.4.0 新增（MINOR，补运行期字面漂移）。session.status 生命周期事实载荷；与 session_lifecycle.schema.json 1.0.2+/2.0.0 definitions.session_status_payload 语义一致：status=busy|idle（canonical；running 仅只读别名，写者不得发射）；liveness/suspend_kind 仅 suspended 场景；reason/lease_expired/phase/tools/message_id/phase_started_at_ms 为实现 add-only 扩展（additionalProperties:true，不得承载第二真相）。实现：session/execution.py::_append_status_locked；projector.py::_on_session_status。",
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status"],
+      "properties": {
+        "sessionID": {"type": "string", "minLength": 1},
+        "status": {
+          "type": "string",
+          "enum": ["busy", "idle", "running"],
+          "description": "canonical = busy|idle（busy ⇒ lifecycle=running；idle ⇒ lifecycle=starting）；running 为只读别名（消费者归一为 busy，写者不得发射）。"
+        },
+        "liveness": {
+          "anyOf": [
+            {"type": "string", "enum": ["active", "suspended", "stalled"]},
+            {"type": "null"}
+          ],
+          "description": "仅 status=busy 可非空；idle 必须缺省或 null。"
+        },
+        "suspend_kind": {
+          "anyOf": [
+            {"type": "string", "enum": ["task", "question", "io", "phase"]},
+            {"type": "null"}
+          ],
+          "description": "当且仅当 liveness=suspended 必带非空；其余缺省或 null。"
+        },
+        "reason": {
+          "type": ["string", "null"],
+          "description": "add-only：最近一次状态事实原因（如 lease_expired）；不承载第二真相。"
+        },
+        "lease_expired": {"type": "boolean"},
+        "phase": {"type": "string"},
+        "tools": {"type": "array", "items": {"type": "string"}},
+        "message_id": {"type": "string"},
+        "phase_started_at_ms": {"type": "integer", "minimum": 0}
+      },
+      "allOf": [
+        {
+          "description": "status=idle ⇒ liveness/suspend_kind 必须缺省或 null（非 running 无进度子轴）。",
+          "if": {
+            "properties": {"status": {"const": "idle"}},
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "liveness": {"type": "null"},
+              "suspend_kind": {"type": "null"}
+            }
+          }
+        },
+        {
+          "description": "liveness=suspended ⇒ 必带 suspend_kind。",
+          "if": {
+            "properties": {"liveness": {"const": "suspended"}},
+            "required": ["liveness"]
+          },
+          "then": {
+            "properties": {
+              "suspend_kind": {"type": "string", "enum": ["task", "question", "io", "phase"]}
+            },
+            "required": ["suspend_kind"]
+          }
+        },
+        {
+          "description": "suspend_kind 非空 ⇒ liveness=suspended。",
+          "if": {
+            "properties": {
+              "suspend_kind": {"type": "string", "enum": ["task", "question", "io", "phase"]}
+            },
+            "required": ["suspend_kind"]
+          },
+          "then": {
+            "properties": {"liveness": {"const": "suspended"}},
+            "required": ["liveness"]
+          }
+        }
+      ]
+    },
+    "question_asked_data": {
+      "title": "question.v2.asked data",
+      "description": "EC-7 选择题（question）发起事实。1.2.0 新增（MINOR）。载荷与 session/question_runtime.py ask() 发射逐字一致：{id, sessionID, questions, tool?}。id = new_id('que_')；questions 为规范化后的题目数组；tool 仅在存在 tool_call_id 时携带（callID 必填、messageID 可选）。",
+      "type": "object",
+      "required": ["id", "sessionID", "questions"],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^que_[a-z0-9]{20,32}$",
+          "description": "question 请求 id。实现：session/ids.py:17 new_id('que_')。"
+        },
+        "sessionID": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$",
+          "description": "所属会话 id。"
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["question"],
+            "additionalProperties": true,
+            "properties": {
+              "question": {
+                "type": "string",
+                "minLength": 1
+              },
+              "header": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["label"],
+                  "additionalProperties": true,
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "multiple": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "tool": {
+          "type": "object",
+          "required": ["callID"],
+          "additionalProperties": true,
+          "properties": {
+            "callID": {
+              "type": "string",
+              "minLength": 1
+            },
+            "messageID": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "question_replied_data": {
+      "title": "question.v2.replied data",
+      "description": "EC-7 选择题被人类答复的事实。1.2.0 新增（MINOR）。载荷与 session/question_runtime.py _await() 发射逐字一致：{sessionID, requestID, answers}；answers = 按题序的标签二维数组（list[list[str]]）。",
+      "type": "object",
+      "required": ["sessionID", "requestID", "answers"],
+      "additionalProperties": true,
+      "properties": {
+        "sessionID": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "requestID": {
+          "type": "string",
+          "pattern": "^que_[a-z0-9]{20,32}$",
+          "description": "对应 question.v2.asked.id。"
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "question_rejected_data": {
+      "title": "question.v2.rejected data",
+      "description": "EC-7 选择题被拒绝 / 超时 / 取消的事实。1.2.0 新增（MINOR）。载荷与 session/question_runtime.py 发射逐字一致：{sessionID, requestID, reason?}；reason 为 add-only（如 rejected / timeout / cancelled）。",
+      "type": "object",
+      "required": ["sessionID", "requestID"],
+      "additionalProperties": true,
+      "properties": {
+        "sessionID": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "requestID": {
+          "type": "string",
+          "pattern": "^que_[a-z0-9]{20,32}$",
+          "description": "对应 question.v2.asked.id。"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

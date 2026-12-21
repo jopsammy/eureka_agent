@@ -1,0 +1,121 @@
+# RT-H0：H0 硬缺陷回归（逻辑/数学硬矛盾与代码/数据直接矛盾）
+# 期望 = 修复后终态 PASS；baseline_verdict = 修复前（复现缺口）FAIL。
+- case_id: RT-H0-01
+  title: "H0-1 题给 regret 式 k>1 时 <1：必须改用精确比"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h0_01.txt wrong_k2=0.8088 exact_epsilon=1e-12"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "exact ratio J(kT*)/J(T*) >= 1 for all k>1"
+      - "abs(exact_ratio - direct_minimization) < 1e-12"
+      - "given wrong formula k=2 == 0.8088 (<1) is rejected"
+  assertions:
+    - id: RT-H0-01-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H0-01-a2
+      check: external
+      oracle: "all(exact_ratio(k,alpha)>=1.0 for k>1) and max_abs(exact-direct)<1e-12 and wrong_formula(k=2)==0.8088"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "01 §八 H0-1 / _contract §3.1 / 02 §6"
+  evidence:
+    - "evidence/RT-H0-01/regret_exact.json"
+  timeout_s: 60
+  tags: [redteam, H0, regret, exact-ratio]
+
+- case_id: RT-H0-02
+  title: "H0-2 RPO 方向：高 λ => T* 下降 => 风险驱动"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h0_02.txt direction=high_lambda_risk_driven"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "dT*/dlambda < 0"
+      - "lambda_c computed and finite"
+      - "no document claims RPO-dominant for high lambda"
+  assertions:
+    - id: RT-H0-02-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H0-02-a2
+      check: external
+      oracle: "dTstar_dlambda<0 and isfinite(lambda_c) and count(doc_claims_high_lambda_rpo_dominant)==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "01 §3.2 / _contract §3.1 / 02 §6"
+  evidence:
+    - "evidence/RT-H0-02/direction.json"
+  timeout_s: 60
+  tags: [redteam, H0, rpo, t-star]
+
+- case_id: RT-H0-03
+  title: "H0-3 9.9 是模型恒等式，非拟合、非普适定律"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h0_03.txt label=identity epsilon=1e-3"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "abs(R%*D_exp - 9.912)/9.912 <= 1e-3"
+      - "label == identity, not fit/law"
+      - "R(D)=a/D+b full form used; 90d b share computed"
+  assertions:
+    - id: RT-H0-03-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H0-03-a2
+      check: external
+      oracle: "identity_rel_error<=1e-3 and label=='identity' and full_RD_form_used and b_share_90d_recomputed"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "01 §八 H0-3 / _contract §4 9.9 / 02 §6"
+  evidence:
+    - "evidence/RT-H0-03/identity.json"
+  timeout_s: 60
+  tags: [redteam, H0, identity-9-9, r-d]
+
+- case_id: RT-H0-04
+  title: "H0-4 验证泄漏：策略不读真值 π1/π0，recode 反例被拒"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h0_04.txt strategy_reads_pi=0 recode_rejected=true"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "LIB-LEAK == 0"
+      - "recode counterexample real=.596/null=.539 rejected"
+      - "corr(q, p_true) reported, not hidden"
+  assertions:
+    - id: RT-H0-04-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H0-04-a2
+      check: external
+      oracle: "LIB-LEAK==0 and recode_rejected==true and corr_q_p_true_reported==true"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "01 §八 H0-4 / 02 §4 V4.1/V4.10 / 03 N-2"
+  evidence:
+    - "evidence/RT-H0-04/leakage.json"
+  timeout_s: 60
+  tags: [redteam, H0, leakage, recode]

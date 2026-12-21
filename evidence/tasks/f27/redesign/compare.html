@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>f27 集群树重构 · 试玩对照</title>
+<style>
+  :root{
+    --bg:#f4f0e8;--panel:#fffdf8;--ink:#26231e;--muted:#7c7468;
+    --line:rgba(80,68,50,.14);--accent:#4f6b5d;--warm:#b1764e;--rose:#9c5a6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 80% at 50% 0,#fbf8f2 0,#ece5d8 100%);color:var(--ink);font:14px/1.6 -apple-system,"Segoe UI","Noto Sans SC",sans-serif}
+  .wrap{max-width:1320px;margin:0 auto;padding:34px 26px 60px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:18px}
+  h1{font:600 28px/1.2 "Iowan Old Style","Songti SC",serif;margin:0;letter-spacing:.01em}
+  h1 small{display:block;font:400 12px/1.6 -apple-system,"Segoe UI",sans-serif;color:var(--muted);letter-spacing:.04em;margin-top:6px}
+  .badge{border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);font-size:11px;background:rgba(255,255,255,.45)}
+  .intro{display:grid;grid-template-columns:1.25fr .75fr;gap:22px;margin:22px 0 26px}
+  .intro p{margin:0;color:#4b463d}
+  .route{background:rgba(255,253,248,.7);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:12px;color:var(--muted)}
+  .route b{color:var(--ink)}
+  .route ol{margin:8px 0 0 18px;padding:0}
+  .route li{margin:4px 0}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 30px rgba(70,55,35,.08);display:flex;flex-direction:column}
+  .thumb{display:block;aspect-ratio:16/10;background:#ddd;overflow:hidden;position:relative}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease}
+  .card:hover .thumb img{transform:scale(1.015)}
+  .thumb .tag{position:absolute;left:12px;top:12px;background:rgba(20,18,15,.72);color:#fff;border-radius:999px;padding:4px 9px;font-size:10px;letter-spacing:.08em}
+  .body{padding:15px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .title{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .title h2{margin:0;font:600 18px/1.3 "Iowan Old Style","Songti SC",serif}
+  .title span{font-size:11px;color:var(--muted);white-space:nowrap}
+  .card p{margin:0;color:#5c554a;font-size:12.5px}
+  .points{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .points em{font-style:normal;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:10.5px;color:var(--muted);background:rgba(255,255,255,.5)}
+  .actions{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--ink);text-decoration:none;background:#fff;font-size:12px}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn:hover{transform:translateY(-1px)}
+  .table{margin-top:34px;background:rgba(255,253,248,.72);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;color:#4f493f;background:rgba(235,228,216,.55);font-size:11px;letter-spacing:.03em}
+  tr:last-child td{border-bottom:0}
+  td b{font-weight:600}
+  .note{margin-top:18px;font-size:11px;color:var(--muted);line-height:1.8}
+  .note code{background:rgba(0,0,0,.05);border-radius:4px;padding:1px 4px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.intro{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>f27 集群树重构 · 试玩对照
+      <small>3 个 divergent 方向 + 1 个融合稿 · 只读样张，生产代码零改动 · 2026-10-22</small>
+    </h1>
+    <span class="badge">一次用户发送 = 一回合</span>
+  </header>
+
+  <section class="intro">
+    <p>先看视觉与信息层级，再看终止回执和归档语义。四份样张都覆盖当前回合、归档、非集群、大宽度、全屏；V4 额外提供暖砂/暖墨双主题。建议不要只看首屏，按右侧路线走一遍“终止 C → 父线程回执 → 归档 → 大宽度 → 全屏”。</p>
+    <div class="route">
+      <b>最短试玩路线</b>
+      <ol>
+        <li>打开任一方向，hover 一个节点，点击看详情</li>
+        <li>终止 C（可选无理由），看父线程回执是否出现 A/B 完成 + C 终止</li>
+        <li>切“归档”，展开一个历史回合，确认只读、不横向堆叠</li>
+        <li>切“大宽度”，再全屏，检查标签密度与镜头</li>
+        <li>回 V4 切换暖砂/暖墨，判断哪种更适合长期使用</li>
+      </ol>
+    </div>
+  </section>
+
+  <main class="grid">
+    <article class="card">
+      <a class="thumb" href="v1-eukaryon/index.html" target="_blank">
+        <img src="shots/v1-eukaryon-initial.png" alt="V1 Eukaryon 等轴测样张" />
+        <span class="tag">V1 · 等轴测</span>
+      </a>
+      <div class="body">
+        <div class="title"><h2>V1 · Eukaryon</h2><span>最接近参考空间</span></div>
+        <p>暖墨深底、底部根 + 扇形树冠、等轴测薄片。保留 Eukaryon 工程进展的空间/镜头感，同时把冷硬黑箱压暖。</p>
+        <div class="points"><em>暖墨</em><em>扇形树冠</em><em>5 盘归档</em><em>右下治理台</em></div>
+        <div class="actions">
+          <a class="btn primary" href="v1-eukaryon/index.html" target="_blank">打开试玩</a>
+          <a class="btn" href="v1-eukaryon/NOTES.md" target="_blank">设计说明</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="thumb" href="v2-garden/index.html" target="_blank">
+        <img src="shots/v2-garden-initial.png" alt="V2 Garden 纸感样张" />
+        <span class="tag">V2 · 纸感</span>
+      </a>
+      <div class="body">
+        <div class="title"><h2>V2 · Garden</h2><span>最友好 / 最易久看</span></div>
+        <p>暖白纸面、墨线、柔和落影与等轴测地块，像建筑图板而不是终端。信息层级和归档页最接近“可长期工作”的观感。</p>
+        <div class="points"><em>暖砂纸面</em><em>地块/年轮</em><em>治理温室</em><em>归档账本</em></div>
+        <div class="actions">
+          <a class="btn primary" href="v2-garden/index.html" target="_blank">打开试玩</a>
+          <a class="btn" href="v2-garden/NOTES.md" target="_blank">设计说明</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="thumb" href="v3-orbit/index.html" target="_blank">
+        <img src="shots/v3-orbit-initial.png" alt="V3 Orbit 轨道样张" />
+        <span class="tag">V3 · 轨道</span>
+      </a>
+      <div class="body">
+        <div class="title"><h2>V3 · Orbit</h2><span>最强沉浸 / 并行感</span></div>
+        <p>深青轨道空间、曲线枝干、柔光与呼吸；主会话为太阳，分支围绕轨道展开。全屏与信息 ribbon 最像“指挥舱”。</p>
+        <div class="points"><em>深青空间</em><em>轨道/星座</em><em>治理舱</em><em>回执抽屉</em></div>
+        <div class="actions">
+          <a class="btn primary" href="v3-orbit/index.html" target="_blank">打开试玩</a>
+          <a class="btn" href="v3-orbit/NOTES.md" target="_blank">设计说明</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="thumb" href="v4-merged/index.html" target="_blank">
+        <img src="v4-merged/shots/final_1600_current_sand.png" alt="V4 融合稿" />
+        <span class="tag">V4 · 融合</span>
+      </a>
+      <div class="body">
+        <div class="title"><h2>V4 · 融合稿</h2><span>V1 骨架 + V2 温度 + V3 信息</span></div>
+        <p>底部根 + 扇形骨架，默认暖砂、可切暖墨；顶部七段本轮 ribbon、治理舱、结构化回执入口。适合在“友好”和“空间感”之间折中。</p>
+        <div class="points"><em>双主题</em><em>扇形骨架</em><em>七段信息</em><em>回合账本</em></div>
+        <div class="actions">
+          <a class="btn primary" href="v4-merged/index.html" target="_blank">打开试玩</a>
+          <a class="btn" href="v4-merged/NOTES.md" target="_blank">设计说明</a>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <section class="table">
+    <table>
+      <thead><tr><th>维度</th><th>V1 Eukaryon</th><th>V2 Garden</th><th>V3 Orbit</th><th>V4 融合</th></tr></thead>
+      <tbody>
+        <tr><td><b>视觉气质</b></td><td>暖墨、等轴测、空间纵深</td><td>暖纸、墨线、建筑图板</td><td>深青、轨道、柔光</td><td>暖砂为默认，可切暖墨</td></tr>
+        <tr><td><b>结构</b></td><td>底部根 + 扇形树冠</td><td>等轴测地块 + 曲面枝干</td><td>中心主星 + 椭圆轨道</td><td>底部根 + 扇形骨架</td></tr>
+        <tr><td><b>最适合</b></td><td>延续 Eukaryon 既有语言</td><td>长时间阅读、友好</td><td>全屏沉浸、并行观感</td><td>折中并保留双主题</td></tr>
+        <tr><td><b>回合归档</b></td><td>5 盘 + 更早索引</td><td>按日账本 + 摘要/缩略树</td><td>纵向历史 + 只读回放</td><td>账本 + 只读回放</td></tr>
+        <tr><td><b>治理聚合</b></td><td>右下观测台</td><td>治理温室</td><td>治理舱</td><td>治理舱 dock</td></tr>
+        <tr><td><b>标签策略</b></td><td>非全屏隐藏 / 全屏碰撞抽稀</td><td>非全屏 hover / 全屏 LOD</td><td>非全屏 hover / 全屏碰撞</td><td>非全屏 hover / 全屏 LOD</td></tr>
+        <tr><td><b>主要风险</b></td><td>仍偏暗，细节靠 hover</td><td>低对比屏可能偏淡</td><td>派发时序不直观</td><td>大 N 仍依赖 LOD/缩放</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <p class="note">样张边界：全部为固定 mock，不接核/桥/Cherry；终止回执与回合归档是语义演示，不是生产契约。生产层“刚启动即 completed”、终止注入父会话、回合边界/治理聚合等缺陷已由独立审计确认，需在样张方向确定后按 <code>audit/merged_plan.md</code> 的顺序修复。建议先只选方向，不把样张当成已闭合实现。</p>
+</div>
+</body>
+</html>

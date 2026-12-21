@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>核潜力审计 · 汇总报告 v1.3（波 1 + 波 2 + 波 4 + 波 5）</title>
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#16181d; --muted:#5b6270; --line:#d9d6cf;
+  --p0:#b3261e; --p0bg:#fbe9e7; --p1:#8a5a00; --p1bg:#fdf1dc; --p2:#4a5568; --p2bg:#eef0f4;
+  --ok:#1b6b4a; --okbg:#e6f2ec; --warn:#8a5a00; --hatch:#b9b3a6;
+  --accent:#1f4e79;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+  font-size:15px;line-height:1.62;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 80px}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px;letter-spacing:.2px}
+h2{font-size:21px;margin:38px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:8px 0}
+small,.small{font-size:12.5px;color:var(--muted)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.sub{color:var(--muted);margin:0 0 18px}
+.rule{height:1px;background:var(--line);margin:18px 0}
+.note{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);
+  padding:10px 14px;border-radius:4px;margin:12px 0}
+.warn{border-left-color:var(--p1);background:var(--p1bg)}
+.danger{border-left-color:var(--p0);background:var(--p0bg)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.card .k{font-size:12.5px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}
+.card .v{font-size:23px;font-weight:700;margin:6px 0 4px;line-height:1.25}
+.card .v small{font-size:12.5px;font-weight:400;color:var(--muted)}
+.card .d{font-size:13px;color:var(--muted)}
+.judge{background:#16181d;color:#f2efe8;border-radius:6px;padding:14px 18px;margin:14px 0;font-size:15px}
+.judge b{color:#ffd37a}
+.legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);margin:8px 0 2px}
+.sw{display:inline-block;width:14px;height:10px;border:1px solid #7b756a;vertical-align:middle;margin-right:5px}
+.sw.solid{background:#2f6f63}.sw.hatch{background:repeating-linear-gradient(45deg,#b9b3a6 0 3px,#eee9df 3px 6px)}
+.sw.hollow{background:#fff}
+.sw.un{background:#fff;border:1px dashed #7a7468}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:10px;letter-spacing:.4px}
+.badge.P0{color:var(--p0);background:var(--p0bg);border:1px solid #e8b4ae}
+.badge.P1{color:var(--p1);background:var(--p1bg);border:1px solid #e6c98d}
+.badge.P2{color:var(--p2);background:var(--p2bg);border:1px solid #c8ced8}
+.badge.un{color:#3b3b3b;background:#f0f0f0;border:1px dashed #9a9a9a}
+.badge.art{color:#5a3e8e;background:#f0eaf9;border:1px solid #cdbce8}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:12px 0}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:13.2px}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+th{background:#efede7;font-weight:700;position:sticky;top:0;z-index:1;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#faf9f5}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:12.2px}
+.tiny{font-size:12px;color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.filters button{border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  padding:4px 10px;border-radius:14px;cursor:pointer;font-size:12.5px}
+.filters button.on{background:#16181d;color:#fff;border-color:#16181d}
+.filters button:focus{outline:2px solid var(--accent);outline-offset:1px}
+.lane{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:10px 0}
+.step h4{margin:0 0 4px;font-size:14.5px}
+.step .meta{font-size:12.3px;color:var(--muted);margin:5px 0}
+.step ul{margin:6px 0 0 18px;padding:0}
+.step li{margin:3px 0;font-size:12.9px}
+.gate{background:#efe9db;border:1px dashed #9b8d70;border-radius:6px;padding:8px 12px;font-size:13px;margin:10px 0}
+ol.dont{margin:8px 0 0 20px;padding:0}
+ol.dont li{margin:6px 0}
+ul.flat{margin:6px 0 0 20px;padding:0}
+ul.flat li{margin:4px 0}
+svg{max-width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.svgtitle{font:700 14px -apple-system,"Microsoft YaHei",sans-serif;fill:#16181d}
+.svgsub{font:12px -apple-system,"Microsoft YaHei",sans-serif;fill:#5b6270}
+.svgaxis{font:11px -apple-system,"Microsoft YaHei",sans-serif;fill:#7a7468}
+.svglabel{font:12.5px -apple-system,"Microsoft YaHei",sans-serif;fill:#16181d}
+.svgval{font:700 12px ui-monospace,Consolas,monospace;fill:#16181d}
+.p0fill{fill:#b3261e}.p1fill{fill:#c08a2e}.p2fill{fill:#6b7688}
+.hit{fill:url(#hatch)}
+.foot{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.kbd{font-family:ui-monospace,Consolas,monospace;background:#efede7;border:1px solid var(--line);
+  border-radius:3px;padding:0 4px;font-size:12px}
+@media (max-width:860px){.grid3,.lane{grid-template-columns:1fr}}
+@media print{
+  body{background:#fff;font-size:11.5px}
+  .wrap{max-width:none;padding:0}
+  .filters{display:none}
+  #gaps tbody tr{display:table-row !important}
+  .tablewrap{overflow:visible;border:none}
+  table{min-width:0;font-size:9.6px}
+  th{position:static}
+  h2{break-after:avoid}
+  .card,.step,.tablewrap,svg{break-inside:avoid}
+  a{color:#000;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>核潜力审计 · 汇总报告 <span style="font-size:15px;font-weight:400;color:#5b6270">v1.3</span></h1>
+<p class="sub">波 1 基线（21/格）+ 波 2 深挖（32 卡）+ <b>波 4 覆盖补齐（12 张 W4 卡：新增 10 / 并入 2）+ D1–D5</b> + <b>波 5a/5b 时钟与人类轴心</b> · 旧核 <span class="mono">opencode serve</span> vs 新核 <span class="mono">prokaryon</span> · 模型 <span class="mono">deepseek-flash</span> · 审计对象源码零改动</p>
+
+<div class="note danger" role="alert">
+<b>2026-11-19 更新（v1.3）</b>
+<ol style="margin:8px 0 0 20px;padding:0">
+<li><b>B4 不是「终止/停止」，是自然回合完成</b>（prompt→idle，含模型生成）。B4 旧核 <b>2239.7ms</b> 是 <b>11-18 18:32 窗口</b>历史值；同臂 11-19 复测 <b>0.92–1.18s</b>，四格无一落在 ±10%。<b>跨窗 −65.7% 撤回</b>；同窗核内旧核 <b>0.92s</b> vs 新核 <b>0.69s</b> ≈<b>25%</b>。停止见 B9。</li>
+<li><b>B8 不是「单次工具调用 14s」，是 5 轮串行工具任务总时长</b>：旧核 eureka <b>14.6–19.3s</b>、bare <b>8.2–11.3s</b>、新核 <b>8.4s</b>；单轮中位 eureka <b>~3s</b> / 新核 <b>~0.95s</b>。</li>
+<li><b>终止按 F34 <span class="mono">D_total</span></b>（点击停止→渲染层 settled）。S1 H4 = <b>1602.0ms</b>（人类轴心，n=5）；与 F34 <b>~0.35s</b> 属不同实例/判据 ⇒ <b>UNDECIDABLE(instance/predicate差异，待分解)</b>。不得用 B9 冒充。</li>
+<li><b>人类轴心 UI（新增）</b>：S1 旧核 H1 <b>1914.4</b> / p95 2129.1（n=21）、H2 <b>2165.0</b> / 2303.2（n=21）、H4 <b>1602.0</b> / 2135.1（n=5）。S2 新核 H4 <b>1068.9</b> / 1131.4（n=5，比旧核 <b>−533.1ms</b>）；<b>H1/H2 BLOCKED(renderer_event_contract_mismatch)，n=0，不得写 0</b>。</li>
+<li><b>新增 P0 G20（契约错配）</b>：新核 SSE 发 <span class="mono">part.text</span>/<span class="mono">message.assistant</span>，桥 <span class="mono">DELTA_EVENT_TYPES</span> 与主进程 <span class="mono">TYPE_MAPPERS</span> 只认 <span class="mono">session.next.text.*</span> ⇒ assistant block <span class="mono">unknown</span>、<span class="mono">.message-assistant=0</span>；核侧 user+1/assistant+1 已完成。<b>新核人类可见文本实时到达率 0（不是慢）</b>。</li>
+</ol>
+</div>
+
+<div class="judge">
+<b>一句话结论（v1.3）：</b>新核核内更快（同窗 0.69–0.95s vs 旧核 0.92–1.18s，约 25%），但人类可见文本在新核上不可达（G20）；旧核 UI 人类可见约 1.9s；2.24s 是窗口历史值，已降级。
+</div>
+
+<!-- ============ 0. 首屏结论 ============ -->
+<h2 id="top3">0. 三个数字</h2>
+<div class="grid3">
+  <div class="card">
+    <div class="k">人类轴心（v1.3）</div>
+    <div class="v">G20 <small>新核 UI 文本 0</small></div>
+    <div class="d">S2 H1/H2 = <b>BLOCKED(renderer_event_contract_mismatch)</b>，n=0（不得写 0）。旧核 S1 H1 1914ms / H2 2165ms；H4 旧 1602 vs 新 1068.9（−533ms）。</div>
+  </div>
+  <div class="card">
+    <div class="k">同窗核内（非 UI）</div>
+    <div class="v">≈25% <small>0.92s → 0.69s</small></div>
+    <div class="d">新核核内 0.69–0.95s；旧核 0.92–1.18s。B4 2.24s 为 11-18 历史窗口；<b>−65.7% 已撤回</b>。不能代表 UI。</div>
+  </div>
+  <div class="card">
+    <div class="k">缺陷计数（v1.3）</div>
+    <div class="v">29 <small>P0 4 / P1 10 / P2 15</small></div>
+    <div class="d">新增 <b>G20（P0 契约错配）</b>；29 内 UNDECIDABLE 1（W4-12）；29 外单列 G18。卡面 42 + G20。</div>
+  </div>
+</div>
+
+<div class="note">
+<b>覆盖度（U1–U8）：</b><b>6 已补齐 / 1 部分（U3）/ 1 已设计测量（U8）</b>；补前为 1 较好 / 5 部分 / 1 弱 / 1 未测。全部静态证据，不含 live。
+</div>
+
+<h2 id="decisions">0.5 人类五项裁决（D1–D5，冻结）</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>#</th><th>人类裁决</th><th>落地含义</th><th>对报告的影响</th></tr></thead>
+<tbody>
+<tr><td><b>D1</b></td><td><b>工具轮次不设产品硬上限</b></td><td>语义 = 一次 user 回合内可跑的工具轮数；<b>默认无上限</b>；保留<b>非计数型安全阀</b>（无进展检测 / 单 run 墙钟与资源预算 / 人类或治理 interrupt）；<b>安全阀不得表述为「轮次上限」</b>。</td><td>G02 删除固定轮次上限；改为「解除硬上限 + 安全阀」。</td></tr>
+<tr><td><b>D2</b></td><td><b>G01/G03 归 R15 修完后的新适配支线</b></td><td>不在 R15 内并做；R15 收口后另起支线，按 P0→P1 落地。</td><td>路线改为「第 0 步 R15 收口 / 第 1 步新支线」。</td></tr>
+<tr><td><b>D3</b></td><td><b>bash 放开为完整受治理 shell</b></td><td>由 loopback ping 升级为逐命令治理/审批/隔离的受治理 shell；需能力面设计并同步治理三族。</td><td>G08 改为「已裁决，需能力面设计」。</td></tr>
+<tr><td><b>D4</b></td><td><b>先静态补覆盖，P0 修完再跑 Baseline v1</b></td><td>第 4 波已完成；R15 修完 G01/G03 后跑 Baseline v1（<b>n≥50，4 核心格</b>）；v0 只作方向性基线。</td><td>§1.4 覆盖矩阵；§6 基线限定。</td></tr>
+<tr><td><b>D5</b></td><td><b>诊断档与 G2 已落盘</b></td><td>总报告与裁决档已落盘；<span class="mono">current-note</span> 已有 2026-11-18 G2 段（审计计数仍为 v1.0 的 18 条，建议 closeout 同步为 v1.3 29 条）。</td><td>本报告仍不改写全局现状。</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="note">
+<b>怎么读：</b><span class="sw solid"></span>实心 = 已实测；<span class="sw hatch"></span>斜纹 = 估算；<span class="sw un"></span>虚线 = UNDECIDABLE（G18 / W4-12 单列，不给条形）。表格中的「不可比」行不进入结论，只留档。
+</div>
+
+<!-- ============ 1. 全局图 ============ -->
+<h2 id="map">1. 缺口在系统的哪里</h2>
+<p class="small">四层：旧核（基线）→ 新核（执行/事件）→ 桥/适配（U0）→ UI（Cherry，R15 写面）。编号对应 §3 缺口表；**浅色虚线框 = R15 W1 写面**（不是估算斜纹；斜纹只用于 T1/T3 的估算条）。</p>
+
+<svg viewBox="0 0 1120 490" role="img" aria-label="旧核、新核、桥、UI 四层架构与缺口位置">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#6b6458"/>
+    </marker>
+    <pattern id="r15" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#fbf7ee"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#d8c9a8" stroke-width="3"/>
+    </pattern>
+  </defs>
+
+  <!-- baseline -->
+  <rect x="18" y="64" width="238" height="330" rx="8" fill="#f1efe9" stroke="#cfc9bc"/>
+  <text x="34" y="92" class="svgtitle">旧核 · opencode serve</text>
+  <text x="34" y="112" class="svgsub">基线：每格 21 样本</text>
+  <text x="34" y="134" class="svgsub">全局 /event；增量 delta</text>
+  <text x="34" y="154" class="svgsub">终态 2240ms p50</text>
+  <text x="34" y="186" class="svglabel" fill="#1b6b4a">无产品缺口</text>
+  <text x="34" y="206" class="svgsub">（仅作对照，不是改造对象）</text>
+
+  <!-- new kernel -->
+  <rect x="292" y="64" width="286" height="330" rx="8" fill="#faf5e8" stroke="#b9a77f" stroke-dasharray="5 4"/>
+  <text x="308" y="92" class="svgtitle">新核 · prokaryon</text>
+  <text x="308" y="112" class="svgsub">session / event / aep / contracts</text>
+  <text x="308" y="140" class="svgbadge"><tspan class="p0fill" font-weight="700">P0</tspan> <tspan class="svglabel">G01 · G02</tspan></text>
+  <text x="308" y="161" class="svgsub">G01 SSE 连接风暴 → 未送达</text>
+  <text x="308" y="179" class="svgsub">G02 工具轮硬截断 3/4</text>
+  <text x="308" y="205" class="svgbadge"><tspan class="p1fill" font-weight="700">P1</tspan> <tspan class="svglabel">G04 G05 G06 G07 G08</tspan></text>
+  <text x="308" y="223" class="svglabel">　　 G09 G11 G14</text>
+  <text x="308" y="241" class="svgsub">扇出 · 容量 · 增量 · 契约 · bash · lease</text>
+  <text x="308" y="267" class="svgbadge"><tspan class="p2fill" font-weight="700">P2</tspan> <tspan class="svglabel">G10 G15 G17 G19</tspan></text>
+  <text x="308" y="285" class="svgsub">会话淘汰 · 错误码 · 嵌套 · tool_intent</text>
+  <text x="308" y="320" class="svgsub" fill="#8a5a00">虚线 = R15 W1 写面（E7/E9/E12）</text>
+  <text x="308" y="338" class="svgsub">同文件单写，不可并行</text>
+
+  <!-- bridge -->
+  <rect x="614" y="64" width="246" height="330" rx="8" fill="#faf5e8" stroke="#b9a77f" stroke-dasharray="5 4"/>
+  <text x="630" y="92" class="svgtitle">桥 / 适配 · U0</text>
+  <text x="630" y="112" class="svgsub">u0_http_bridge · kernel_adapter</text>
+  <text x="630" y="140" class="svgbadge"><tspan class="p0fill" font-weight="700">P0</tspan> <tspan class="svglabel">G03</tspan></text>
+  <text x="630" y="162" class="svgsub">终态 /state 503 + 约 600ms</text>
+  <text x="630" y="192" class="svgbadge"><tspan class="p2fill" font-weight="700">P2</tspan> <tspan class="svglabel">G12 G13 G16</tspan></text>
+  <text x="630" y="214" class="svgsub">预读 / 全量 busy / delta 分类</text>
+  <text x="630" y="244" class="svgbadge"><tspan class="un" style="font-weight:700">UNDECIDABLE</tspan> <tspan class="svglabel">G18</tspan></text>
+  <text x="630" y="266" class="svgsub">建会话残差约 46ms</text>
+  <text x="630" y="302" class="svgsub" fill="#8a5a00">R15 W1-E1/E3/E6/E10 写面</text>
+  <text x="630" y="322" class="svgsub">与 G03/G12/G13/G16 同文件</text>
+
+  <!-- UI -->
+  <rect x="896" y="64" width="206" height="330" rx="8" fill="#f1efe9" stroke="#cfc9bc"/>
+  <text x="912" y="92" class="svgtitle">UI · Cherry</text>
+  <text x="912" y="112" class="svgsub">renderer / 模块12</text>
+  <text x="912" y="146" class="svglabel">本审计未覆盖</text>
+  <text x="912" y="168" class="svgsub">D_DOM 是 R15.5b</text>
+  <text x="912" y="186" class="svgsub">已定位的最大分量</text>
+  <text x="912" y="210" class="svgsub">R15 W1-E2/E3/E11</text>
+  <text x="912" y="228" class="svgsub">+ W2 写面</text>
+  <text x="912" y="254" class="svglabel"><tspan class="p1fill" font-weight="700">P1</tspan> W4-06 无消费者</text>
+  <text x="912" y="272" class="svgsub">W4-07 回落 4096（主进程）</text>
+  <text x="912" y="300" class="svglabel" fill="#1b6b4a">不在本轮修复范围</text>
+
+  <!-- arrows -->
+  <line x1="256" y1="226" x2="286" y2="226" stroke="#6b6458" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="236" y="404" class="svgsub">对照</text>
+  <line x1="578" y1="200" x2="608" y2="200" stroke="#6b6458" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="574" y="424" class="svgsub" text-anchor="middle">SSE 50ms 轮询 / 16.22 连接/s（G01）</text>
+  <line x1="860" y1="200" x2="890" y2="200" stroke="#6b6458" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="875" y="424" class="svgsub" text-anchor="middle">状态读 503/600ms（G03）</text>
+
+  <!-- legend -->
+  <text x="18" y="446" class="svgsub">读法：P0 红 = 数据丢失 / 任务必败 / 消费者硬失败；P1 琥珀 = 显著缺口，需契约或治理决策；</text>
+  <text x="18" y="464" class="svgsub">P2 灰 = 诊断 / 优化 / 潜在；G18 灰虚线 = UNDECIDABLE。</text>
+</svg>
+
+<h3>1.1 一句话看懂两条链</h3>
+<ul class="flat">
+  <li><b>写链是健康的</b>：事件确实落账（B8 会话 53/53；被 prompt 的 160 个会话全部有 terminal，事件行 180:180、0 孤儿）。</li>
+  <li><b>读链/投递链有洞</b>：per-session SSE 每 50ms 新建连接，本机端口耗尽后「已写未达」；桥对终态会话又因形状不齐返回 503。</li>
+  <li><b>能力链被人为收窄</b>：3 轮工具硬截断 + bash 只允许 ping；这两项让 B8 看起来像「工具坏了」，其实是默认策略。</li>
+</ul>
+
+<h3>1.4 覆盖矩阵（U1–U8；波 4 后）</h3>
+<p class="small"><b>计数口径更正：</b>v1.0 正文曾写「3 较好 / 4 部分 / 1 未测」，与表内实际「1 较好 / 5 部分 / 1 弱 / 1 未测」不一致；v1.1 以表为准，并保留补前对照。</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>维度</th><th>补前（v1.0）</th><th>补后（v1.1）</th><th>证据卡</th><th>残留</th></tr></thead>
+<tbody>
+<tr><td>U1 轮询替代事件</td><td>部分</td><td><b>已补齐</b></td><td>W4-01 / W4-02 / W4-03→G13</td><td>热扫单拍载荷字节 UNKNOWN；看门狗误触发率无 live</td></tr>
+<tr><td>U2 全量枚举</td><td>较好</td><td><b>已补齐</b></td><td>W4-11</td><td>深树续采成本 UNKNOWN</td></tr>
+<tr><td>U3 串行多跳</td><td>部分</td><td><b>部分（未动）</b></td><td>（G18；W4-10 交叉）</td><td>子会话全链无 live；桥建会话 46ms 残差仍 UNDECIDABLE</td></tr>
+<tr><td>U4 兼容双发/双路径</td><td>部分</td><td><b>已补齐</b></td><td>W4-06 / W4-07 / W4-08</td><td>W4-06 生产接线点未定；动态 dispatch 未 100% 排除</td></tr>
+<tr><td>U5 能力未消费</td><td>部分</td><td><b>已补齐</b></td><td>W4-06 / <b>G20</b></td><td>runId 其他消费者未清点；G20 修复前新核 UI 文本不可见</td></tr>
+<tr><td>U6 策略参数</td><td>部分</td><td><b>已补齐</b></td><td>W4-09→N5 / W4-10</td><td>128 槽吞吐、实际并行量级 UNKNOWN</td></tr>
+<tr><td>U7 缓存/一致性</td><td>弱</td><td><b>已补齐</b>（三层=择一）</td><td>W4-04 / W4-05</td><td>1820ms 陈旧上界未 live 复核</td></tr>
+<tr><td>U8 进程内竞争</td><td>未测</td><td><b>已设计测量（UNDECIDABLE）</b></td><td>W4-12</td><td>需 profile；埋点在 R15 写面</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small"><b>汇总：</b>补前 = 1 较好 / 5 部分 / 1 弱 / 1 未测；补后 = <b>6 已补齐 / 1 部分（U3）/ 1 已设计测量（U8）</b>。全部静态，不含 live。</p>
+
+<!-- ============ 2. T1 ============ -->
+<h2 id="t1">2. T1 基线对照（B4/B8 已撤回；仅窗内参考）</h2>
+<p class="small">Δ = 新核 − 旧核（ms）。<b>B4 为历史窗口、跨窗不可比，已撤下头条；B3/B5/B8 不可比。</b>只有窗内可比行可作参考；B9 仅内核侧停止腿，人类 D_total 待 wave5b。</p>
+
+<div class="tablewrap">
+<table>
+<thead><tr>
+<th>格</th><th class="num">旧核 p50</th><th class="num">旧核 p95</th><th class="num">新核 p50</th><th class="num">新核 p95</th>
+<th class="num">Δp50</th><th class="num">Δp95</th><th>口径</th><th>有效性</th>
+</tr></thead>
+<tbody>
+<tr><td><b>B1</b> 建会话</td><td class="num">50.3</td><td class="num">88.4</td><td class="num">23.6</td><td class="num">75.8</td><td class="num"><b>−26.7</b></td><td class="num">−12.6</td><td>直连</td><td>21/21 · 可比</td></tr>
+<tr><td><b>B2</b> prompt 受理</td><td class="num">35.1</td><td class="num">72.6</td><td class="num">33.8</td><td class="num">63.9</td><td class="num">−1.3</td><td class="num">−8.7</td><td>直连</td><td>21/21 · 可比（噪声）</td></tr>
+<tr style="background:#fbf8f2"><td><b>B3</b> 首个文本帧</td><td class="num">1362.4</td><td class="num">1863.6</td><td class="num">767.2</td><td class="num">1175.4</td><td class="num"><s>−595.2</s></td><td class="num"><s>−688.3</s></td><td>per-session</td><td><b>不可比（口径更正）</b></td></tr>
+<tr><td><b>B4</b> <b>自然回合完成</b>（历史窗口）</td><td class="num">2239.7<br><span class="tiny">11-18 18:32</span></td><td class="num">2939.9</td><td class="num">767.3<br><span class="tiny">同窗</span></td><td class="num">1187.4</td><td class="num"><s>−1472.4</s></td><td class="num"><s>−1752.5</s></td><td>派生 B3</td><td>21/21 · <b>仅窗口内</b>；11-19 同臂 0.92–1.18s；<b>停止见 B9</b>；跨窗作废</td></tr>
+<tr style="background:#fbf8f2"><td><b>B5</b> status 枚举</td><td class="num">15.0</td><td class="num">35.0</td><td class="num">5.2</td><td class="num">25.5</td><td class="num"><s>−9.8</s></td><td class="num"><s>−9.5</s></td><td>直连</td><td><b>不可比（语义不同：0 条/2B vs 72 条/3385B）</b></td></tr>
+<tr><td><b>B6</b> 消息读</td><td class="num">18.6</td><td class="num">25.4</td><td class="num">5.9</td><td class="num">7.8</td><td class="num"><b>−12.7</b></td><td class="num">−17.6</td><td>直连</td><td>21/21 · 可比</td></tr>
+<tr><td><b>B7</b> 桥操作（聚合）</td><td class="num">118.6</td><td class="num">213.6</td><td class="num">58.7</td><td class="num">139.8</td><td class="num"><b>−60.0</b></td><td class="num">−73.9</td><td>经桥</td><td>42/42 · 可比；create Δ−46.2 / prompt Δ−85.2</td></tr>
+<tr style="background:#fbf8f2"><td><b>B8</b> <b>5 轮串行工具任务（总时长）</b></td><td class="num">14987<br><span class="tiny">历史；5 tool</span></td><td class="num">17636</td><td class="num">3764<br><span class="tiny">9/21、0 tool</span></td><td class="num">5189</td><td class="num"><s>−11223</s></td><td class="num"><s>−12446</s></td><td>per-session</td><td><b>不是单次工具调用；wave1 样本不可用</b>；见 §2.2 同窗表</td></tr>
+<tr><td><b>B9</b> <b>停止（内核侧 abort→terminal）</b></td><td class="num">73.1</td><td class="num">205.9</td><td class="num">56.2</td><td class="num">88.8</td><td class="num"><b>−16.9</b></td><td class="num">−117.1</td><td>abort 后</td><td>内核侧停止腿；<b>人类 D_total 待 wave5b，不得用 B9 替代</b>；21/30</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>2.1 Δp50 图（可比行参考；B4 已撤下）</h3>
+<svg viewBox="0 0 1120 380" role="img" aria-label="可比格的 p50 与 p95 差值条形图">
+  <defs>
+    <pattern id="hatch2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="#8fb8ae"/><line x1="0" y1="0" x2="0" y2="7" stroke="#5d8d82" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <text x="20" y="26" class="svgtitle">Δ = 新核 − 旧核（越靠右=新核省得越多）</text>
+  <text x="20" y="46" class="svgsub">实心 = p50；浅色 = p95。所有可比行的 Δ 均为负（新核更快）；正值将用红色（本次无可比正值）。</text>
+  <!-- axis -->
+  <line x1="230" y1="66" x2="230" y2="330" stroke="#b9b3a6"/>
+  <line x1="230" y1="330" x2="1085" y2="330" stroke="#b9b3a6"/>
+  <g class="svgaxis">
+    <text x="226" y="348" text-anchor="end">0</text>
+    <text x="398" y="348" text-anchor="middle">400</text>
+    <text x="566" y="348" text-anchor="middle">800</text>
+    <text x="734" y="348" text-anchor="middle">1200</text>
+    <text x="902" y="348" text-anchor="middle">1600</text>
+    <text x="1070" y="348" text-anchor="middle">2000</text>
+  </g>
+  <g stroke="#e3ded3"><line x1="398" y1="66" x2="398" y2="330"/><line x1="566" y1="66" x2="566" y2="330"/><line x1="734" y1="66" x2="734" y2="330"/><line x1="902" y1="66" x2="902" y2="330"/><line x1="1070" y1="66" x2="1070" y2="330"/></g>
+
+  <!-- rows: scale 0.42 px/ms from x=230 -->
+  <g class="svglabel">
+    <text x="20" y="92">B1 建会话</text>
+    <text x="20" y="132">B2 prompt 受理</text>
+    <text x="20" y="172">B4 自然回合完成（撤下）</text>
+    <text x="20" y="212">B6 消息读</text>
+    <text x="20" y="252">B7 桥操作</text>
+    <text x="20" y="292">B9 停止（内核侧）</text>
+  </g>
+  <!-- B1: 26.7 -> 11.2; 12.6 -> 5.3 -->
+  <rect x="230" y="78" width="11.2" height="14" class="p0fill" opacity="0.82"/>
+  <rect x="230" y="94" width="5.3" height="10" fill="#8fb8ae"/>
+  <text x="250" y="89" class="svgval">−26.7 / −12.6</text>
+  <!-- B2: 1.3 / 8.7 -->
+  <rect x="230" y="118" width="1.2" height="14" class="p2fill"/>
+  <rect x="230" y="134" width="3.7" height="10" fill="#8fb8ae"/>
+  <text x="248" y="129" class="svgval">−1.3 / −8.7</text>
+  <!-- B4 withdrawn: no bar -->
+  <rect x="230" y="158" width="150" height="26" fill="none" stroke="#b3261e" stroke-dasharray="4 3"/>
+  <text x="390" y="176" class="svgval" fill="#b3261e">跨窗撤回：2.24s → 0.92–1.18s</text>
+  <!-- B6: 12.7 / 17.6 -->
+  <rect x="230" y="198" width="5.3" height="14" class="p2fill"/>
+  <rect x="230" y="214" width="7.4" height="10" fill="#8fb8ae"/>
+  <text x="250" y="209" class="svgval">−12.7 / −17.6</text>
+  <!-- B7: 60.0 -> 25.2; 73.9 -> 31.0 -->
+  <rect x="230" y="238" width="25.2" height="14" class="p1fill"/>
+  <rect x="230" y="254" width="31.0" height="10" fill="#8fb8ae"/>
+  <text x="268" y="249" class="svgval">−60.0 / −73.9</text>
+  <!-- B9: 16.9 -> 7.1; 117.1 -> 49.2 -->
+  <rect x="230" y="278" width="7.1" height="14" class="p2fill"/>
+  <rect x="230" y="294" width="49.2" height="10" fill="#8fb8ae"/>
+  <text x="288" y="289" class="svgval">−16.9 / −117.1</text>
+
+  <rect x="20" y="358" width="14" height="10" class="p0fill" opacity="0.82"/>
+  <text x="40" y="367" class="svgsub">p50（实心）</text>
+  <rect x="130" y="358" width="14" height="10" fill="#8fb8ae"/>
+  <text x="150" y="367" class="svgsub">p95（浅色）</text>
+</svg>
+
+<div class="note warn">
+<b>必须标注的三处更正：</b><br>
+① <b>「首 token == 终态」是器械假象。</b> probe 把新核终值 <span class="mono">part.text</span> 与旧核首个 delta 记进同一字段。逐样本复算：旧核首增量领先其终态 <b>p50 927.41ms</b>（n=21，0 例≈0）；新核 gap <b>p50 0.04ms</b>（20/21 ≤1ms）。⇒ 新核是<b>批量交付</b>；B3 的跨核 Δ 不读作 TTFT 改善。<br>
+② <b>「44/53 无 terminal」部分是器械假象，部分是真实投递缺陷。</b> wave1 自身账本 <b>53/53</b> 有 terminal（max 8.17s &lt; 16s fail_fast）；被 prompt 的 <b>160</b> 个会话全部有 terminal（事件行 <b>180:180</b>、0 孤儿）。但 wave2 live 复现 per-session 流 <b>2/5 未投递</b>（账本 5/5、live 3/5）。⇒ 判决层 = X2；产品层 = G01；<b>不可合并</b>。<br>
+③ <b>B4/B8 标注错误（v1.2）。</b> B4 是自然回合完成（非停止），2239.7ms 仅 11-18 18:32 窗口历史值，同臂 11-19 为 0.92–1.18s；B8 是 5 轮串行工具任务总时长（非单次调用）。详见 §2.2/§2.3。
+</div>
+
+<h3>2.2 B8 口径：5 轮串行工具任务（不是单次工具调用）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>臂</th><th>单轮中位</th><th>5 轮总时长</th><th>n</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>旧核 eureka</td><td><b>~3s</b>（wave5a 口径）</td><td><b>14.6–19.3s</b></td><td>2 valid</td><td><span class="mono">wave5a_clock/raw/_leafA/samples_tools-eureka.jsonl</span>；实际记录 10 次 tool span</td></tr>
+<tr><td>旧核 bare</td><td>1.3–1.5s（round_span）</td><td><b>8.2–11.3s</b></td><td>2 valid</td><td><span class="mono">samples_tools-bare.jsonl</span></td></tr>
+<tr><td>新核 prokaryon</td><td><b>~0.95s</b>（DB round median 935–988ms）</td><td><b>8.4s</b>（8385ms valid）</td><td>1 valid / 6 attempts</td><td><span class="mono">wave5a_clock/raw/_leafB/tools5/**</span>；另有 3 个 5 轮 DB 完成样本（8.5s/9.9s）</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">口径：表内总时长是「5 轮串行工具任务」的整任务时长，<b>不是单次工具调用</b>；旧核 eureka 与 bare 的差异主要来自 agent/工具面与逐轮模型开销。</p>
+
+<h3>2.3 B4 同窗校准（跨窗撤回的依据）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>窗口</th><th>旧核</th><th>新核</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>波 1（11-18 18:32）</td><td>2239.7ms</td><td>767.3ms</td><td>历史窗口；<b>不得跨窗比较</b></td></tr>
+<tr><td>同臂复测（11-19）</td><td><b>0.92–1.18s</b></td><td><b>0.69s</b>（p50 690.9ms）</td><td>四格（真实/最小 config × 有/无 warmup）无一落在 2239.7±10%；约 25% 差（待 UI 确认）</td></tr>
+<tr><td>provider 同窗</td><td>TTFT 715ms / total 742ms</td><td>—</td><td><span class="mono">wave5a_clock/reconcile</span> §3</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>2.4 D_total 口径（终止的人类轴心）</h3>
+<ul class="flat">
+<li><b>定义：</b>F34 <span class="mono">D_total = t_ui − t_click</span>，起点=人类真实点击 UI 停止，终点=渲染层 settled；<b>不以 abort HTTP 响应或核 terminal 事件为终点</b>。</li>
+<li><b>本报告状态：</b><b>已有 S1 H4 = 1602.0ms（人类轴心，n=5）</b>；S2 H4 = 1068.9ms（n=5）。与 <b>F34 D_total ~0.35s</b> 属不同实例/判据 ⇒ <b>UNDECIDABLE(instance/predicate差异，待分解)</b>；S2 H1/H2 = <span class="mono">BLOCKED(renderer_event_contract_mismatch)</span>（n=0，不得写 0）。</li>
+<li><b>禁止：</b>不得用 B9（abort→terminal，仅内核侧停止腿）冒充 D_total，也不得把 B9 的 73.1/56.2ms 写成「人类可见停止延迟」。</li>
+</ul>
+
+<h3>2.5 人类轴心（UI 端到端，v1.3 新增）</h3>
+<p class="small">这些是<b>人类可见端点</b>（点击/发送→渲染层可见），不是后台帧。H4 = 点击 UI 停止→终止可见，与 F34 <span class="mono">D_total</span> 同义。</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>栈</th><th>端点</th><th>n</th><th>p50</th><th>p95</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><b>S1 旧核 + eureka</b></td><td>H1 发送→首字可见</td><td>21</td><td class="num"><b>1914.4ms</b></td><td class="num">2129.1ms</td><td>比核内 ~0.92s 多 <b>+1014.4ms</b></td></tr>
+<tr><td>S1</td><td>H2 发送→完成可见</td><td>21</td><td class="num"><b>2165.0ms</b></td><td class="num">2303.2ms</td><td>比核内多 <b>+1265.0ms</b></td></tr>
+<tr><td>S1</td><td>H4 点击停止→终止可见（D_total）</td><td>5</td><td class="num"><b>1602.0ms</b></td><td class="num">2135.1ms</td><td>逐样本 817.6 / 2142.3 / 1066.4 / 2106.1 / 1602.0</td></tr>
+<tr><td><b>S2 新核 + eureka</b></td><td>H1 发送→首字可见</td><td><b>0</b></td><td class="num">—</td><td class="num">—</td><td><b>BLOCKED(renderer_event_contract_mismatch)</b>；不得写 0</td></tr>
+<tr><td>S2</td><td>H2 发送→完成可见</td><td><b>0</b></td><td class="num">—</td><td class="num">—</td><td><b>BLOCKED(renderer_event_contract_mismatch)</b>；不得写 0</td></tr>
+<tr><td>S2</td><td>H4 点击停止→终止可见（D_total）</td><td>5</td><td class="num"><b>1068.9ms</b></td><td class="num">1131.4ms</td><td>比 S1 <b>−533.1ms</b>；5/5 核侧 interrupted</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small"><b>读法：</b>旧核 UI 人类可见约 <b>1.9s</b>（H1/H2），核内只 ~0.92s ⇒ UI 层多约 1.0–1.26s。新核 H4 比旧核快 533ms，但 <b>H1/H2 无样本</b>：G20 使文本不可见，不能拿 H4 代替“文本可见”。</p>
+<p class="small"><b>S2 H4 注：</b>该栈文本不渲染，`text tail stable` 为空真；终止判据实际为 stop 消失 + 5/5 核侧 <span class="mono">interrupted</span>；G20 修复后需复测 H4。</p>
+
+<h3>2.6 F34 D_total 对照（不得说谁错）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>项</th><th>值</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>S1 H4（UI 点击停止→可见）</td><td><b>1602.0ms</b> p50（n=5）</td><td>OK</td></tr>
+<tr><td>F34 D_total</td><td><b>~0.35s</b></td><td>不同实例/判据</td></tr>
+<tr><td>判定</td><td colspan="2"><b>UNDECIDABLE(instance/predicate差异，待分解)</b>；不得说谁错</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small"><b>下一步分解：</b><span class="mono">click → main → bridge → kernel → terminal → store → commit → DOM</span> 逐段计时；先统一实例、端点定义、夹具与样本量，再做同窗对照。</p>
+
+<!-- ============ 3. T2 ============ -->
+<h2 id="t2">3. T2 缺口台账（29 条）</h2>
+<p class="small">可按优先级/类型过滤（无 JS 时表格完整可读）。完整证据与逐文件冲突见 <span class="mono">final/gaps.json</span>。</p>
+
+<div class="filters" role="group" aria-label="缺口过滤">
+  <button class="on" data-k="p" data-v="all">全部 29</button>
+  <button data-k="p" data-v="P0">P0 4</button>
+  <button data-k="p" data-v="P1">P1 10</button>
+  <button data-k="p" data-v="P2">P2 15</button>
+  <button data-k="t" data-v="能力缺失">能力缺失 8</button>
+  <button data-k="t" data-v="配置未启用">配置未启用 3</button>
+  <button data-k="t" data-v="投影策略">投影策略 8</button>
+  <button data-k="t" data-v="契约错配">契约错配 4</button>
+  <button data-k="t" data-v="设计选择">设计选择 5</button>
+  <button data-k="t" data-v="UNDECIDABLE">UNDECIDABLE 1</button>
+</div>
+
+<div class="tablewrap">
+<table id="gaps">
+<thead><tr>
+<th>ID</th><th>一句话机制</th><th>类型</th><th>层级</th><th>P</th><th>影响量（有数字写数字）</th><th>修复面（入口）</th><th>与 R15 的关系 / 冲突</th><th>可信度</th>
+</tr></thead>
+<tbody>
+<tr data-p="P0" data-t="能力缺失"><td><b>G01</b></td><td>SSE 每 50ms 新建 TCP 连接 → 本机 ephemeral 端口耗尽 → 事件已落账但未送达</td><td>能力缺失</td><td>代码</td><td><span class="badge P0">P0</span></td><td>16.22 端口/s/流；M*≈6.33 条流；B3 32/53、B8 44/53 流侧未见；live 未投递 2/5</td><td class="mono">event_port._get<br>http_api._serve_sse<br>router.fetch_events</td><td>同文件：R15 E9（SSE 循环）、E10（桥泵）；串行</td><td>高（机制）/ 根因未定</td></tr>
+<tr data-p="P0" data-t="配置未启用"><td><b>G02</b></td><td>工具轮硬截断 3/4，命中即 failed，无收尾消息</td><td>配置未启用</td><td>策略</td><td><span class="badge P0">P0</span></td><td>默认 3/4 硬截断；账本口径 5 步任务 0% 达成；账本 19/53 截断</td><td class="mono">config.py:94-95<br><b>D1：解除硬上限 + 安全阀</b></td><td>config.py 属 session/**（E7 写面）；串行</td><td>高（账本）；目标待 Baseline v1</td></tr>
+<tr data-p="P0" data-t="能力缺失"><td><b>G03</b></td><td>桥 /state 对终态会话 503 且慢约 600ms（核直连 200/2ms）</td><td>能力缺失</td><td>代码+契约</td><td><span class="badge P0">P0</span></td><td>4/4=503，566–628ms；核直连 4/4=200，1.47–3.17ms</td><td class="mono">event_port:242-265<br>u0_kernel_adapter:4371<br>（s0601 二选一）</td><td>同文件：E1/E6 的 _terminal_compat_*；串行</td><td>高</td></tr>
+
+<tr data-p="P1" data-t="能力缺失"><td><b>G04</b></td><td>全局订阅逐会话扇出，每 tick 连接数 = 会话数 S</td><td>能力缺失</td><td>代码</td><td><span class="badge P1">P1</span></td><td>S=50 → 220.92/s（13.6×），1.49s 断</td><td class="mono">router.fetch_events_multi</td><td>router.py 与 E9 同文件</td><td>高</td></tr>
+<tr data-p="P1" data-t="配置未启用"><td><b>G05</b></td><td>无出站端口预算 / SSE 流数容量参数</td><td>配置未启用</td><td>策略</td><td><span class="badge P1">P1</span></td><td>生产 10–14 条流 vs M*≈6.33（1.6–2.2× 超）</td><td class="mono">u0_capacity_params.py（单点）</td><td><b>唯一不在 R15 W1 写面</b>；口径与 E10 对齐</td><td>中高</td></tr>
+<tr data-p="P1" data-t="投影策略"><td><b>G06</b></td><td>增量投影缺失：首可见文本 = 整轮结束</td><td>投影策略</td><td>契约+代码</td><td><span class="badge P1">P1</span></td><td>工具轮提前量 p50 424.5 / p95 1906.6 / max 2248ms；短回复≈0</td><td class="mono">model_runner（delta_sink）<br>execution._append_assistant</td><td>execution.py（E7/E9/E12）；契约（E7b）</td><td>高（上界）/ 端到端未测</td></tr>
+<tr data-p="P1" data-t="契约错配"><td><b>G07</b></td><td>契约与测试钉死「一条 part.text、无 delta」，且契约字面漂移</td><td>契约错配</td><td>契约</td><td><span class="badge P1">P1</span></td><td>不解除则 G06 无法合规实施</td><td class="mono">architecture_contract@1<br>test_a1_model.py</td><td>与 E7b 契约版本串行；同族 UNDECIDABLE</td><td>高</td></tr>
+<tr data-p="P1" data-t="能力缺失"><td><b>G08</b></td><td>bash 只允许 loopback ping（echo 类任务必然被拒）</td><td>能力缺失</td><td>代码+治理</td><td><span class="badge P1">P1</span></td><td>B8 25/53（47%）合法拒绝；旧核 5/5</td><td class="mono">builtin_tools.py:535-598<br><b>D3：完整受治理 shell（能力面设计）</b></td><td>session/**（E7）；串行</td><td>高（机制）；设计待出</td></tr>
+<tr data-p="P1" data-t="能力缺失"><td><b>G09</b></td><td>aep_lease 终态不释放（231/231 active）</td><td>能力缺失</td><td>代码</td><td><span class="badge P1">P1</span></td><td>账本 231/231 active、0 released；两库 4/4、3/3</td><td class="mono">execution:1014-1042<br>（request_terminal 之后 release）</td><td>E12 已做过期回收；须对齐时序</td><td>高</td></tr>
+<tr data-p="P1" data-t="能力缺失"><td><b>G11</b></td><td>task 等待异常分支不 interrupt child → 孤儿子会话</td><td>能力缺失</td><td>代码</td><td><span class="badge P1">P1</span></td><td>UNKNOWN；与 G09 叠加成永久孤儿</td><td class="mono">builtin_tools.py:721-726<br>（补 _safe_interrupt）</td><td>session/**（E7）；串行</td><td>中（静态）</td></tr>
+<tr data-p="P1" data-t="投影策略"><td><b>G14</b></td><td>readmodel 未接入；catch_up 3617ms 阻断接入</td><td>投影策略</td><td>契约+代码</td><td><span class="badge P1">P1</span></td><td>重放 29–31ms/176KB vs 读模型 0.098–0.809ms/15.3KB（≈200× 热中位）；catch_up 3617.6 vs rebuild 241.5/304.6ms</td><td class="mono">router:946-1044<br>readmodel catch_up（先批事务）</td><td>router.py（E9）；串行</td><td>高（数值）/ 高（风险）</td></tr>
+
+<tr data-p="P2" data-t="能力缺失"><td><b>G10</b></td><td>_sessions 只增不删、无会话数上限</td><td>能力缺失</td><td>代码</td><td><span class="badge P2">P2</span></td><td>UNKNOWN（缺长跑曲线）</td><td class="mono">execution（有界淘汰）</td><td>与 E12 同文件</td><td>中</td></tr>
+<tr data-p="P2" data-t="投影策略"><td><b>G12</b></td><td>run_start_seq 桥不采信核值，自算并额外预读 /state</td><td>投影策略</td><td>代码</td><td><span class="badge P2">P2</span></td><td>终态会话白付约 610ms，出口 12/12 null；prompt +551ms</td><td class="mono">u0_http_bridge:4738/5289</td><td>同文件 E1/E3/E6/E10；串行</td><td>高</td></tr>
+<tr data-p="P2" data-t="投影策略"><td><b>G13</b></td><td>fetch_session_busy 实为全量拉取 + 客户端过滤；渲染哨兵每 5s 打同一全表（W4-03 并入）</td><td>投影策略</td><td>代码</td><td><span class="badge P2">P2</span></td><td>N=103：8.429ms/4842B vs 1.739ms/374B（4.85×）；哨兵 1 req/5s</td><td class="mono">u0_kernel_adapter:1792<br>router list_sessions(state=busy)</td><td>同文件 E1/E6 + E9；串行；渲染层不在 R15 写面</td><td>高</td></tr>
+<tr data-p="P2" data-t="契约错配"><td><b>G15</b></td><td>读路径失败被误标 SHARD_DOWN；SSE 先 200 后塞错误 JSON 再 EOF</td><td>契约错配</td><td>代码+契约</td><td><span class="badge P2">P2</span></td><td>10048×36、SHARD_DOWN×12、10053×11</td><td class="mono">event_port:348-361<br>http_api:487-495（s0601 MINOR）</td><td>E9/E6 同域；串行</td><td>高</td></tr>
+<tr data-p="P2" data-t="投影策略"><td><b>G16</b></td><td>桥可丢弃 delta 分类只认旧核 v1 事件名</td><td>投影策略</td><td>代码</td><td><span class="badge P2">P2</span></td><td>UNKNOWN（G06 上线后触发）</td><td class="mono">u0_http_bridge:2007-2017</td><td>同文件 E6/E10；串行</td><td>中</td></tr>
+<tr data-p="P2" data-t="配置未启用"><td><b>G17</b></td><td>嵌套深度默认 2，且 task 同步阻塞父 worker ≤600s</td><td>配置未启用</td><td>策略</td><td><span class="badge P2">P2</span></td><td>UNKNOWN（无 live 嵌套）</td><td class="mono">builtin_tools:244-249/664-747</td><td>session/**（E7）；串行</td><td>高（常量）</td></tr>
+<tr data-p="P2" data-t="投影策略"><td><b>G19</b></td><td>tool_intent 硬门：未命中工具词即 tools=None</td><td>投影策略</td><td>策略</td><td><span class="badge P2">P2</span></td><td>UNKNOWN；B8 全 true 排除其为 B8 成因</td><td class="mono">execution:743-745<br>tool_intent.py</td><td>execution.py；串行</td><td>高（静态）</td></tr>
+<tr data-p="P2" data-t="投影策略"><td><b>W4-01</b></td><td>活跃回合期 1s 直连核轮询首屏 200 行登记子会话</td><td>投影策略</td><td>代码</td><td><span class="badge P2">P2</span></td><td>1 req/s/进程；200 行/拍；载荷字节 UNKNOWN</td><td class="mono">EurekaAgentService.ts:9430<br>tick 改订阅/since</td><td>同文件 E2/E3/E11 串行；行段不在 Q-1</td><td>已证实</td></tr>
+<tr data-p="P2" data-t="设计选择"><td><b>W4-02</b></td><td>90s 零事件看门狗反查 /message 全投影并重臂 20 窗</td><td>设计选择</td><td>代码</td><td><span class="badge P2">P2</span></td><td>90s/窗；10s 超时；3 次退避；≈30min 上限</td><td class="mono">EurekaAgentService.ts:1862-1901<br>证据源换 /state/canonical</td><td>同文件串行；行段不在 Q-1</td><td>已证实</td></tr>
+<tr data-p="P2" data-t="设计选择"><td><b>W4-04</b></td><td>1200ms 是 mirror 有效期，非等待窗；三层择一</td><td>设计选择</td><td>代码</td><td><span class="badge P2">P2</span></td><td>最坏陈旧≈1820ms（相加，非串行）</td><td class="mono">EurekaAgentService.ts:4256-4263<br>仅语义澄清，不改值</td><td>Q-1 常量邻域（E2/E3/E11）</td><td>已证实</td></tr>
+<tr data-p="P2" data-t="设计选择"><td><b>W4-05</b></td><td>桥 500ms 微缓存单键；fresh=1 仅停止链消费</td><td>设计选择</td><td>代码</td><td><span class="badge P2">P2</span></td><td>TTL 500ms；fresh 生产消费方 1 处</td><td class="mono">u0_http_bridge.py:5246<br>按需扩消费者</td><td>E3/E6/E10</td><td>已证实</td></tr>
+<tr data-p="P1" data-t="能力缺失"><td><b>W4-06</b></td><td>canonical 终态无生产消费者；判据只读 status ⇒ 只落 settling</td><td>能力缺失</td><td>代码</td><td><span class="badge P1">P1</span></td><td>生产调用点 0；R15 E14 旁证 fast_terminal 0/21</td><td class="mono">subagentState.ts:294-311<br>增 terminal + runId 门</td><td>消费侧不在写面；形状由 E6/E10 定义</td><td>高（静态）</td></tr>
+<tr data-p="P1" data-t="契约错配"><td><b>W4-07</b></td><td>mirror 直连核且静默回落 4096，与 manager fail-closed 互斥</td><td>契约错配</td><td>代码+契约</td><td><span class="badge P1">P1</span></td><td>回落值 1；直连点 ≥5；桥能力全绕</td><td class="mono">EurekaAgentService.ts:9600<br>同源 resolve + 空值 fail-closed</td><td>同文件 E2/E3/E11；行段不在 Q-1</td><td>高</td></tr>
+<tr data-p="P2" data-t="设计选择"><td><b>W4-08</b></td><td>子会话身份靠 title 正则互认；账本只覆盖 fork/branch/compact</td><td>设计选择</td><td>代码</td><td><span class="badge P2">P2</span></td><td>正则 1 条；账本覆盖 3 类</td><td class="mono">u0_task_subagent_synthesizer.py:56<br>改 parentID</td><td>模块i session/**（E7）</td><td>已证实</td></tr>
+<tr data-p="P2" data-t="设计选择"><td><b>W4-10</b></td><td>并发 0/0=不设硬上限；task 同步阻塞父 worker ≤600s ⇒ 每父并行度 1</td><td>设计选择</td><td>策略</td><td><span class="badge P2">P2</span></td><td>每父=1；600s；深度 2；并行量级 UNKNOWN</td><td class="mono">builtin_tools.py:244-249<br>同步→异步（§4.11）</td><td>session/**（E7）</td><td>高</td></tr>
+<tr data-p="P2" data-t="投影策略"><td><b>W4-11</b></td><td>集群树 BFS 单次 ≤256 节点/2s；逐节点查 parent 索引</td><td>投影策略</td><td>代码</td><td><span class="badge P2">P2</span></td><td>256/2000ms；调用数=节点+1</td><td class="mono">useChildSessions.ts:39,42<br>批量子树/事件行载荷</td><td>否（渲染层不在 R15 写面）</td><td>已证实</td></tr>
+<tr data-p="P2" data-t="UNDECIDABLE"><td><b>W4-12</b></td><td>桥单全局 loop + handler 阻塞 + 长等待占线程池，与请求处理同进程</td><td>UNDECIDABLE</td><td>代码</td><td><span class="badge P2">P2</span></td><td>UNKNOWN(no_profile)</td><td class="mono">u0_http_bridge.py:259-288<br>先按 §7.5 测量</td><td>部分（E1/E6/E10，只读测量）</td><td>UNDECIDABLE</td></tr>
+<tr data-p="P0" data-t="契约错配"><td><b>G20</b></td><td>新核文本事件名与桥/主进程映射不匹配 → 助手文本实时不可见</td><td>契约错配</td><td>契约+代码</td><td><span class="badge P0">P0</span></td><td>S2 H1/H2 n=0 BLOCKED(renderer_event_contract_mismatch)；.message-assistant=0；store block=unknown；核内 681/855/867ms 已完成</td><td class="mono">u0_http_bridge:2843-2848<br>EurekaAgentService:785-813</td><td>与 R15 重叠：E1/E6/E10 + E7/E9 + E2/E3/E11；串行</td><td>高（S2 live 四证）</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="grid3">
+  <div class="card"><div class="k">按类型</div><div class="v" style="font-size:15px">8 / 3 / 8 / 4 / 5 / 1</div><div class="d">能力缺失 8 · 配置未启用 3 · 投影策略 8 · 契约错配 4（+G20）· 设计选择 5 · 29 内 UNDECIDABLE 1（W4-12）；29 外单列 1（G18）</div></div>
+  <div class="card"><div class="k">器械假象（单列）</div><div class="v" style="font-size:17px">3</div><div class="d">X1 首 token 口径；X2 44/53 判决；X3 after_seq=-1 当快照</div></div>
+  <div class="card"><div class="k">判定而非缺陷</div><div class="v" style="font-size:17px">5</div><div class="d">状态全表属设计；中断/落账健康；B8 混合归因；短回复无流式收益；128 会话是上界</div></div>
+</div>
+
+<h3>3.1 器械假象（不计入 29 条）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>ID</th><th>现象</th><th>真相</th><th>若误读的后果</th></tr></thead>
+<tbody>
+<tr><td><b>X1</b></td><td>新核「首 token == 终态」</td><td>旧核首帧=delta，新核首帧=终值；同字段跨核语义不同</td><td>误判「流式已达标」，不去做 G06/G07</td></tr>
+<tr><td><b>X2</b></td><td>「44/53 无 terminal」</td><td>wave1 自身账本 53/53 有 terminal；16s 流窗口单证据判决</td><td>误修核终态写路；但不得放过 G01</td></tr>
+<tr><td><b>X3</b></td><td><span class="mono">/api/event?...after_seq=-1</span> 当快照读</td><td>它是长连 SSE，<span class="mono">read()</span> 会挂到断流</td><td>同一数据可读出 1/5 vs 5/5 的相反结论</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>3.2 并入映射（不重复计数）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>波 4 卡</th><th>并入</th><th>方式</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>W4-03</td><td><b>G13</b></td><td>整卡并入</td><td>渲染哨兵 5s 全表 busy 是 G13 第二个消费者；轮询成本同根；其「假终态」残留归 W4-06</td></tr>
+<tr><td>W4-09</td><td><b>N5</b></td><td>部分并入</td><td>128 槽计数=非终态会话（含子会话）；满槽先等 5s 再 409；缩容 −1 片/次且 5000ms cooldown</td></tr>
+<tr><td>W4-10（maxDepth）</td><td><b>G17</b></td><td>子项并入</td><td>public maxDepth 默认 0（不设硬上限）vs 核默认 2，契约与实现漂移</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>3.3 两条消费侧断点（W4-06 / W4-07，单独成节）</h3>
+<div class="note warn"><b>它们不是「能力缺失」，而是新核能力已到位、消费方仍按旧核假设接线；与 G01（事件没送达）不同根，不能合并修。</b>R15 E14 已旁证：canonical 已送达、<span class="mono">historicalSuppressed=0</span>，但 <span class="mono">fast_terminal</span> 0/21。</div>
+<div class="tablewrap">
+<table>
+<thead><tr><th>卡</th><th>机制</th><th>代码位</th><th>与 G01 的不同根</th><th>验收判据</th></tr></thead>
+<tbody>
+<tr><td><b>W4-06</b></td><td><span class="mono">mapKernelEvent</span> 只被 <span class="mono">subagentState.ts:685</span> 调用；<span class="mono">ingestKernelEvent</span> 在 cherry <span class="mono">src</span> 生产源码 5 处（另有历史探针 1 处）= 1 定义 + 4 测试，<b>生产 0 调用</b>；<span class="mono">session.status</span> 只认 busy/running/idle，不读 state/runId/terminal ⇒ canonical <span class="mono">{state:terminal,status:idle}</span> 只落 settling，之后仅 Madoka/block status 驱动（<span class="mono">session.idle</span> 同样只经 <span class="mono">ingestKernelEvent</span>，生产 0 调用）</td><td class="mono">subagentState.ts:294-311,684-688<br>u0_http_bridge.py:4134-4137,4161-4182</td><td>G01 是「事件没到」；本卡是「到了没人读、读了不认」。G01 修好后本卡仍在</td><td>注入 canonical terminal → terminal（非 settling）；旧 run 不封新 run（runId 门）；生产接线点存在</td></tr>
+<tr><td><b>W4-07</b></td><td>manager 严格 fail-closed「prokaryon 不得回落 4096」，mirror 却 <span class="mono">?? 'http://127.0.0.1:4096'</span>。<b>准确边界</b>：<span class="mono">??</span> 只对 null/undefined 生效；env 未设置 ⇒ 静默用 4096；显式空串 ⇒ 相对 URL 失败（仍无 fail-closed）</td><td class="mono">EurekaAgentService.ts:9600,9596-9599<br>OpenCodeKernelManager.ts:231-234,384-397</td><td>G01 是核内 SSE 连接风暴；本卡是主进程绕过桥的第二条路。G01 修好后本卡仍在</td><td>未设置 env 不再 4096；空值 fail-closed 且有诊断；≥5 直连点统一同源 resolve 或桥；桥计数器可见</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>3.6 G20 人类可见文本断点（P0，v1.3）</h3>
+<ul class="flat">
+<li><b>机制：</b>prokaryon SSE 发 <span class="mono">message.user</span>/<span class="mono">message.assistant</span>/<span class="mono">part.text</span>/<span class="mono">session.idle</span>；桥 <span class="mono">DELTA_EVENT_TYPES</span> 只认 <span class="mono">session.next.text.delta</span>/<span class="mono">session.next.reasoning.delta</span>（<span class="mono">u0_http_bridge.py:2843-2848</span>）；主进程 <span class="mono">TYPE_MAPPERS</span> 只映射 <span class="mono">session.next.text.*</span>（<span class="mono">EurekaAgentService.ts:785-813</span>）⇒ <span class="mono">part.text</span>/<span class="mono">message.assistant</span> 返回 null ⇒ assistant block <span class="mono">unknown</span>、<span class="mono">.message-assistant=0</span>。</li>
+<li><b>证据：</b>S2 <span class="mono">binding_fix.md</span> §2；核 truth user 1 + assistant 1（text <span class="mono">OK</span>，completed），DOM <span class="mono">.message-assistant=0</span>，store block <span class="mono">unknown</span>，GetHistory 只在 turn 开始附近取一次、<span class="mono">session.idle</span> 后不重取。</li>
+<li><b>与 G01 不同根：</b>G01 是事件没送达；G20 是事件到了但消费方不认（映射契约不匹配）。G01 修好后 G20 仍在。</li>
+<li><b>修复面：</b>① 桥补 <span class="mono">part.text → session.next.text.*</span>（delta/started/ended）；② 主进程 TYPE_MAPPERS 兼容 prokaryon 名称；③ <span class="mono">session.idle</span> 后强制 GetHistory 重取。须 s0601 + 契约测试 + R15 后串行。</li>
+</ul>
+
+<!-- ============ 4. T3 ============ -->
+<h2 id="t3">4. T3 潜力瀑布（估算；不同轴不可相加）</h2>
+<p class="small">两条可做的「瀑布链」如下；其余收益按轴列表。斜纹 = 估算；G18 为 UNDECIDABLE，单列且不给条形。每项的推导式与前提见 4.2 表。</p>
+
+<svg viewBox="0 0 1120 400" role="img" aria-label="工具轮首可见与终态读取两条潜力瀑布">
+  <defs>
+    <pattern id="hatch3" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="#d9b86c"/><line x1="0" y1="0" x2="0" y2="7" stroke="#a9822f" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <text x="20" y="24" class="svgtitle">A. 工具轮首可见文本（p50，估算）</text>
+  <text x="20" y="44" class="svgsub">当前 = 整轮结束才可见；回收 = 增量投影（G06）；剩余 2232.5ms（差口径；理论下界 1873.5 = p50 ttft）</text>
+  <g class="svgaxis">
+    <line x1="90" y1="300" x2="520" y2="300" stroke="#b9b3a6"/>
+    <text x="86" y="304" text-anchor="end">0</text>
+    <text x="220" y="318" text-anchor="middle">1000</text>
+    <text x="350" y="318" text-anchor="middle">2000</text>
+    <text x="480" y="318" text-anchor="middle">3000</text>
+  </g>
+  <!-- scale 0.14 px/ms, baseline x=90 -->
+  <!-- current 2657 => 372px -->
+  <rect x="90" y="80" width="372" height="46" fill="#2f6f63"/>
+  <text x="470" y="108" class="svgval" text-anchor="end" fill="#fff">2657ms</text>
+  <text x="90" y="146" class="svgsub">当前（latency p50）</text>
+  <!-- recovery 424.5 => 59.4px, from end(2657) back -->
+  <rect x="402.6" y="170" width="59.4" height="46" fill="url(#hatch3)"/>
+  <text x="462" y="198" class="svgval">−424.5</text>
+  <text x="90" y="236" class="svgsub">可回收（估算）</text>
+  <!-- remaining 2232.5 => 312.55px -->
+  <rect x="90" y="260" width="312.6" height="34" fill="#fff" stroke="#2f6f63" stroke-width="1.5"/>
+  <text x="410" y="282" class="svgval">2232.5ms</text>
+  <text x="90" y="322" class="svgsub">剩余 2232.5ms（p50 差口径）</text>
+
+  <line x1="560" y1="60" x2="560" y2="330" stroke="#e0dbd0"/>
+
+  <text x="590" y="24" class="svgtitle">B. 终态状态读取（p50，估算）</text>
+  <text x="590" y="44" class="svgsub">桥 /api/session/{id}/state：终态会话 503 且慢；修复后对齐核直连</text>
+  <g class="svgaxis">
+    <line x1="640" y1="300" x2="1080" y2="300" stroke="#b9b3a6"/>
+    <text x="636" y="304" text-anchor="end">0</text>
+    <text x="780" y="318" text-anchor="middle">200</text>
+    <text x="920" y="318" text-anchor="middle">400</text>
+    <text x="1060" y="318" text-anchor="middle">600</text>
+  </g>
+  <!-- scale 0.7 px/ms, baseline 640 -->
+  <rect x="640" y="80" width="417.9" height="46" fill="#b3261e" opacity="0.85"/>
+  <text x="1062" y="108" class="svgval" text-anchor="end" fill="#fff">597ms · 503</text>
+  <text x="640" y="146" class="svgsub">当前（区间中值）</text>
+  <rect x="641.4" y="170" width="416.5" height="46" fill="url(#hatch3)"/>
+  <text x="1062" y="198" class="svgval" text-anchor="end">−595</text>
+  <text x="640" y="236" class="svgsub">可回收（估算）</text>
+  <rect x="640" y="260" width="1.4" height="34" fill="#fff" stroke="#2f6f63" stroke-width="1.5"/>
+  <text x="654" y="282" class="svgval">2ms · 200</text>
+  <text x="640" y="322" class="svgsub">剩余（核直连实测 1.47–3.17ms）</text>
+
+  <text x="20" y="372" class="svgsub">注：A 的剩余 2232.5ms = p50 差口径（2657−424.5）；理论下界 1873.5ms = p50 ttft。两条链属于不同操作，收益不可相加。</text>
+</svg>
+
+<h3>4.1 按轴排序（可量化优先）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>ID</th><th>项</th><th>类型</th><th class="num">现值</th><th class="num">回收后（估算）</th><th>收益</th><th>推导式</th><th>前提 / 可信度</th></tr></thead>
+<tbody>
+<tr><td><b>G2</b></td><td>工具轮解除硬上限（D1）</td><td>能力</td><td class="num">账本 0%；默认 3/4 截断</td><td class="num">默认无上限 + 安全阀</td><td><b>目标 0% → ≈100%</b>（不用固定轮次上限；待 Baseline v1）</td><td>D1：无进展/墙钟/资源/interrupt 安全阀</td><td>session/config.py（R15 后/令牌）；高（机制）</td></tr>
+<tr><td><b>G3</b></td><td>桥终态读取</td><td>感知延迟</td><td class="num">503 · 597ms</td><td class="num">200 · 2ms</td><td><b>约 −600ms/次；失败→成功</b></td><td>597−2≈595（597=桥 4 样本中位）；4/4→0/4</td><td>s0601；高（时延）</td></tr>
+<tr><td><b>G6</b></td><td>增量文本投影</td><td>感知延迟</td><td class="num">首可见 2657ms</td><td class="num">2232.5ms（差口径）<br>理论下界 1873.5ms</td><td><b>p50 −424.5 / p95 −1906.6 / max −2248ms</b>；短回复≈0</td><td>回收后 = 2657−424.5 = 2232.5ms（p50 差口径）；理论下界 = ttft p50 1873.5ms</td><td>G07+batching；高（上界）</td></tr>
+<tr><td><b>G1</b></td><td>SSE 连接复用</td><td>容量/吞吐</td><td class="num">16.22 端口/s/流</td><td class="num">→~0</td><td>可持续流 <b>6.33 → 数十</b></td><td>M*=102.7/16.22≈6.33；复用后 r→0</td><td>高（机制）/ 环境相关</td></tr>
+<tr><td><b>B02</b></td><td>status 枚举定向化</td><td>吞吐/读面</td><td class="num">8.429ms / 4842B</td><td class="num">1.739ms / 374B</td><td><b>−79% 时延 / −99% 体积（4.85×）</b></td><td>8.429/1.739=4.85</td><td>定向 /state；高</td></tr>
+<tr><td><b>G4</b></td><td>全局订阅去扇出</td><td>容量</td><td class="num">220.92 端口/s（S=50）</td><td class="num">O(1) 上游（派生）</td><td><b>O(S) → O(1)</b></td><td>220.92/16.22≈13.6×</td><td>批量查询；高</td></tr>
+<tr><td><b>G14</b></td><td>readmodel 读面</td><td>吞吐/读面</td><td class="num">29–31ms / 176KB</td><td class="num">0.098–0.809ms / 15.3KB</td><td><b>≈200× 时延（热）/ ≈11.5× 体积</b></td><td>29.9/0.144≈208；176000/15264≈11.5</td><td>catch_up 批事务；高（值）/ 高（险）</td></tr>
+<tr><td><b>G18</b></td><td>桥建会话残差</td><td>感知延迟</td><td class="num">桥 62.7–78.9ms</td><td class="num">UNKNOWN</td><td>上限 ≈46ms（<b>不计入合计</b>）</td><td>78.906−19.489≈59.4；62.666−16.700≈46.0</td><td>UNDECIDABLE</td></tr>
+<tr><td><b>G9</b></td><td>lease / 会话回收</td><td>容量/稳定性</td><td class="num">231/231 active</td><td class="num">终态释放 + 有界淘汰</td><td>UNKNOWN（防长跑泄漏）</td><td>无长跑曲线</td><td>中</td></tr>
+<tr><td><b>G8</b></td><td>bash 能力</td><td>能力</td><td class="num">仅 ping；25/53 拒绝</td><td class="num">受治理 shell（D3 已裁决，需能力面设计）</td><td>UNKNOWN（能力恢复）</td><td>无能力数值基线</td><td>§4.11 能力面设计 + 治理三族同步；机制高</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- ============ 5. 路线 ============ -->
+<h2 id="route">5. 适配路线（v1.1，按 D1–D4 重排）</h2>
+<div class="gate">
+<b>D2：</b>G01/G03 归 R15 修完后的新适配支线，不并做。<b>D1：</b>工具轮不设产品硬上限。<b>D4：</b>P0 修完再跑 Baseline v1。<br>
+<b>写面铁律：</b>除 <b>G05</b>（<span class="mono">u0_capacity_params.py</span>）外，所有落地项与 R15 写面重叠（<span class="mono">session/**</span>、<span class="mono">aep/**</span>、<span class="mono">contracts/**</span>、<span class="mono">u0_http_bridge.py</span>、<span class="mono">u0_kernel_adapter.py</span>、cherry <span class="mono">EurekaAgentService.ts</span>）；必须串行。<br><b>建议顺序（非裁决）：G02 → G01 → G03 → G08</b>；G02 因零契约改动前置，若新支线 owner 选择 G01 前置不构成冲突。
+</div>
+
+<h3>第 0 步 · R15 终止语义收口（不是本报告的活）</h3>
+<p class="small">R15 W1/W2 多叶已闭合；A-1 仍 <span class="mono">BLOCKED(shared_core_restart)</span>；A-2/A-3 已于 16:28 以独立栈复测 n=21 并 FAIL（A-2 <span class="mono">fast_terminal</span> 0/21；A-3 p95 196ms）。<b>先等 R15 写面冻结（至少 E1/E3/E6/E9/E10/E12）</b>，再开第 1 步。</p>
+
+<h3>第 1 步 · 新适配支线（D2；P0 四项 → G08 能力设计）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>顺序</th><th>项</th><th>做什么</th><th>入口</th><th>写面冲突</th><th>验收</th><th>风险 / 回滚</th></tr></thead>
+<tbody>
+<tr><td><b>1</b></td><td><b>G02 解除硬上限（D1）</b></td><td>工具轮默认<b>无上限</b>；保留无进展检测 / 单 run 墙钟与资源预算 / 人类或治理 interrupt；安全阀不得表述为轮次上限</td><td class="mono">session/config.py:94-95</td><td>与 R15 重叠：session/**（E7）；串行/令牌</td><td>wave5a <b>B8 5 轮任务 8.4s</b> + 波 2 <span class="mono">arm_new_default_*</span>；5 步任务账本 0% → 目标≈100%（Baseline v1 复核）</td><td>放大 token/事件压力；须与 G01、资源预算、治理 interrupt 同步；回滚 = 恢复默认上限</td></tr>
+<tr><td><b>2</b></td><td><b>G01 事件可靠投递</b></td><td>SSE 连接复用/同进程直读 + 订阅唤醒 + 流数护栏；消除「写入未送达」</td><td class="mono">event_port._get<br>http_api._serve_sse<br>router.fetch_events_multi</td><td>与 R15 重叠：E9/E10 同文件；串行</td><td>波 1 <b>B3/B9</b>（B4 仅窗口历史）；valid 达 21/21；端口速率 16.22/s → ~0</td><td>长连接限池/超时；回滚 = 保留 50ms 轮询</td></tr>
+<tr><td><b>3</b></td><td><b>G03 终态契约统一</b></td><td>终态写路对齐 V2，或 U0 显式降级投影；<b>s0601 + 人类裁决</b></td><td class="mono">event_port.request_terminal<br>u0_kernel_adapter.fetch_session_state</td><td>与 R15 重叠：E1/E6 同函数区段；串行</td><td>波 2 <span class="mono">c1b</span>：桥 4/4=200 且 ≤5ms；核直连仍 200</td><td>改终态写路影响事务/幂等/租约；回滚 = 保留轻量写路</td></tr>
+<tr><td><b>4</b></td><td><b>G20 人类可见文本映射（P0）</b></td><td>桥补 <span class="mono">part.text→session.next.text.*</span> 生命周期；主进程 TYPE_MAPPERS 兼容；<span class="mono">session.idle</span> 后强制 GetHistory</td><td class="mono">u0_http_bridge:2843-2848<br>EurekaAgentService:785-813</td><td>与 R15 重叠：E1/E6/E10 + E7/E9 + E2/E3/E11；串行</td><td>S2 H1/H2 从 BLOCKED 变为可采；注入 <span class="mono">part.text</span> 后 <span class="mono">.message-assistant&gt;0</span>；旧核 S1 对照</td><td>映射错误会重复渲染/队列膨胀；回滚 = 保留旧 mapper</td></tr>
+<tr><td><b>5</b></td><td><b>G08 受治理 shell 设计（D3）</b></td><td>由 ping 白名单升级为逐命令治理/审批/隔离的完整 shell；<b>先做能力面设计</b></td><td class="mono">builtin_tools.py:535-598<br>治理三族同步</td><td>与 R15 重叠：session/**（E7）；串行</td><td>B8：25/53 拒绝 → 0；旧核 5/5 对照</td><td>风险面放大；回滚 = ping-only</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>P1（第 1 步之后；10 条 = 原 8 + W4-06/W4-07）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>顺序</th><th>项</th><th>入口</th><th>与 R15 冲突</th><th>验收</th><th>风险 / 回滚</th></tr></thead>
+<tbody>
+<tr><td>P1-1</td><td><b>W4-06</b> canonical 终态消费（UI 收口）</td><td class="mono">subagentState.ts:294-311,684-688</td><td>消费侧不在写面；canonical 形状由 E6/E10 定义</td><td>注入 canonical terminal → terminal（非 settling）；旧 run 不封新 run</td><td>接线点若落在 Q-1 未列文件 → 闸门包；回滚 = 保留 legacy</td></tr>
+<tr><td>P1-2</td><td><b>W4-07</b> mirror 去 4096 暗路</td><td class="mono">EurekaAgentService.ts:9600</td><td>同文件 E2/E3/E11；行段不在 Q-1</td><td>未设置 env 不再 4096；空值 fail-closed；直连点统一；桥计数器可见</td><td>改走桥需核桥 list/get 路由；回滚 = 保留旧 resolve</td></tr>
+<tr><td>P1-3</td><td><b>G04</b> 全局去扇出</td><td class="mono">router.fetch_events_multi</td><td>router.py（E9）</td><td>A2 <span class="mono">run_globalfan50</span>：220.92/s → O(1)</td><td>游标需独立；回滚 = 保留 fan-out</td></tr>
+<tr><td>P1-4</td><td><b>G05</b> 容量参数</td><td class="mono">u0_capacity_params.py</td><td><b>不重叠（唯一例外）</b></td><td>A2 <span class="mono">run_saturate</span> 标定流上限</td><td>上限过小拒绝合法多标签；回滚 = 放宽</td></tr>
+<tr><td>P1-5</td><td><b>G06+G07</b> 增量投影（同批）</td><td class="mono">model_runner + execution<br>architecture_contract@1</td><td>execution.py（E7/E9/E12）、contracts/**（E7b）</td><td>A1 <span class="mono">probe4</span>：首可见提前 p50 424.5ms；短回复≈0</td><td>写放大/fencing；回滚 = delta_sink 默认 None</td></tr>
+<tr><td>P1-6</td><td><b>G08</b> 受治理 shell 能力设计（D3）</td><td class="mono">builtin_tools.py:535-598</td><td>session/**（E7）</td><td>B8：25/53 拒绝 → 0；旧核 5/5</td><td>风险面放大；回滚 = ping-only</td></tr>
+<tr><td>P1-7</td><td><b>G09</b> lease 终态释放</td><td class="mono">execution.py:1014-1042</td><td>同文件 E12</td><td><span class="mono">sql_lease_new*</span> active→released；不触发 FENCING_STALE</td><td>回滚 = 仅保留 E12</td></tr>
+<tr><td>P1-8</td><td><b>G11</b> 孤儿 child</td><td class="mono">builtin_tools.py:721-726</td><td>session/**（E7）</td><td>故障注入：child 被 interrupt</td><td>低；回滚 = 移除 interrupt</td></tr>
+<tr><td>P1-9</td><td><b>G14</b> readmodel（先批事务）</td><td class="mono">router.py + catch_up</td><td>router.py（E9）</td><td><span class="mono">b3_offline</span>：catch_up ≤350ms 后再接</td><td>高；回滚 = 仍走账本</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>P2（W4 其余 + 原 P2）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>项</th><th>入口</th><th>与 R15 冲突</th><th>验收</th><th>风险 / 回滚</th></tr></thead>
+<tbody>
+<tr><td><b>W4-01</b> 1s 热扫</td><td class="mono">EurekaAgentService.ts:9449-9464</td><td>同文件 E2/E3/E11</td><td>1 req/s → 订阅/since；200 行/拍降为增量</td><td>事件未修前保留低频兜底</td></tr>
+<tr><td><b>W4-02</b> 90s 看门狗</td><td class="mono">EurekaAgentService.ts:1862-1901</td><td>同文件</td><td>证据源换 /state/canonical；保留失败关闭</td><td>误触发率需 live</td></tr>
+<tr><td><b>W4-04</b> 1200ms 语义</td><td class="mono">EurekaAgentService.ts:4256-4263</td><td>Q-1 常量邻域</td><td>仅注释/语义澄清，不改值</td><td>不单独调小</td></tr>
+<tr><td><b>W4-05</b> fresh 消费者</td><td class="mono">u0_http_bridge.py:5246；EurekaAgentService.ts:4856</td><td>E3/E6/E10</td><td>需要新鲜度的读者显式带 fresh</td><td>不砍 500ms 缓存</td></tr>
+<tr><td><b>W4-08</b> title 正则 / 账本</td><td class="mono">u0_task_subagent_synthesizer.py:56</td><td>模块i session/**（E7）</td><td>parentID 结构化判据；spawn 入账评估</td><td>先改消费方，避免打断登记</td></tr>
+<tr><td><b>W4-10</b> 每父并行度（含 G17 maxDepth）</td><td class="mono">builtin_tools.py:244-249,719-747</td><td>session/**（E7）</td><td>同步→异步后每父 &gt;1；三层链与 maxDepth 对齐</td><td>架构面 §4.11</td></tr>
+<tr><td><b>W4-11</b> 集群树 BFS</td><td class="mono">useChildSessions.ts:175-230</td><td>否</td><td>批量子树/事件行载荷</td><td>深树续采成本</td></tr>
+<tr><td><b>W4-12</b> 桥内排队</td><td class="mono">u0_http_bridge.py:259-288</td><td>E1/E6/E10（只读测量）</td><td>§7.4 四值判据</td><td>无 profile 前不报红</td></tr>
+<tr><td><b>G10/G12/G13/G15/G16/G17/G19</b></td><td>见 §3 表</td><td>与 R15 重叠（E1/E6/E9/E12）</td><td>见 §3 各行</td><td>见 gaps.json</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>5.1 「不要做」清单（含波 4 追加）</h3>
+<ol class="dont">
+  <li><b>不要先优化 renderer / D_DOM。</b>那是 R15 写面；本审计无渲染层基线。</li>
+  <li><b>不要在没有契约变更的情况下改 <span class="mono">public/</span> 或私发 <span class="mono">part.text.delta</span>。</b>先 G07；升公共契约走 s0601。</li>
+  <li><b>不要用固定 sleep / 加大超时兜底 SSE 丢帧。</b>验收看端口速率与 <span class="mono">ledger_but_not_live</span>。</li>
+  <li><b>不要把 M*≈6.33 当硬常数。</b>环境相关，按实例标定。</li>
+  <li><b>不要按「事件没写」方向修核终态写路。</b>账本 53/53、事件行 180:180。</li>
+  <li><b>不要在 R15 未冻结前改 <span class="mono">u0_http_bridge.py</span> / <span class="mono">u0_kernel_adapter.py</span> / <span class="mono">session/**</span>。</b>同文件单写。</li>
+  <li><b>不要用短回复（"OK"）做流式 A/B。</b>chunks=1，收益≈0。</li>
+  <li><b>不要把 readmodel 直接接上读路径。</b>catch_up 3617.6ms 会反压。</li>
+  <li><b>不要放开 bash / 嵌套深度而不配套治理。</b>D3 已裁决 shell，但需能力面设计 + 治理三族。</li>
+  <li><b>不要把 BLOCKED / UNDECIDABLE 写成 PASS。</b></li>
+  <li><b>不要把 1200ms 当等待窗去调小</b>：它是 mirror 有效期；调小只会让快路径更常失效。</li>
+  <li><b>不要为了修 stop 空转去删 500ms 桥缓存</b>：fresh 通道已存在，缺的是消费者。</li>
+  <li><b>不要把 title 正则当缺陷直接改掉</b>：它是兼容层设计；先改消费方判据（parentID）。</li>
+  <li><b>不要在未测前宣布「桥进程内会排队」</b>：W4-12 只是机制可能。</li>
+  <li><b>不要把 W4-06 与 G01 合并修</b>：G01 是事件没到，W4-06 是到了没人读/读了不认。</li>
+</ol>
+
+<!-- ============ 6. 证据 ============ -->
+<h2 id="evidence">6. 证据与复算</h2>
+<div class="note warn"><b>D4 基线口径：</b>当前 v0（n=21）只作方向性基线，冻结不可用（p95≈第二大值；G01 污染新核样；B4 为历史窗口/存活样本）。R15 修完 G01/G03 后跑 <b>Baseline v1：n≥50，4 个核心格</b>，才作回归门。</div>
+<div class="tablewrap">
+<table>
+<thead><tr><th>证据</th><th>路径</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>波 1 汇总</td><td class="mono">wave1_baseline/summary.json</td><td>9 格 p50/p95/min/max/bytes/status</td></tr>
+<tr><td>波 1 原始</td><td class="mono">wave1_baseline/raw/B{1..9}_{old,new}.jsonl</td><td>每样本一行；B4 由 B3 派生</td></tr>
+<tr><td>波 1 自检 / 红先证</td><td class="mono">wave1_baseline/{selfcheck.json,redfirst.json}</td><td>rows/valid/reasons；每格 RED+GREEN</td></tr>
+<tr><td>波 1 装置</td><td class="mono">wave1_baseline/raw/_adapter/&lt;cell&gt;_&lt;kernel&gt;/**</td><td>F40 九件证据（权威）</td></tr>
+<tr><td>波 2 事件</td><td class="mono">wave2_deepdive/events_stream/{FINDINGS.md,findings.json}</td><td>11 张卡 + 叶证据</td></tr>
+<tr><td>波 2 能力/读面</td><td class="mono">wave2_deepdive/capability_read/{FINDINGS.md,findings.json}</td><td>11 + 10 张卡 + 叶证据</td></tr>
+<tr><td>机器可读 T1/T3</td><td class="mono">final/metrics.json</td><td>由 <span class="mono">final/scripts/build_metrics.py</span> 生成</td></tr>
+<tr><td>机器可读 T2</td><td class="mono">final/gaps.json</td><td>28 缺口 + 假象 + 未判定 + 覆盖检查（42 卡）</td></tr>
+<tr><td>波 4 增量</td><td class="mono">wave4_coverage/{ADDENDUM.md,addendum_gaps.json,REPORT_DELTA.md}</td><td>12 张 W4 卡、覆盖矩阵、U8 测量设计</td></tr>
+<tr><td>波 5a 时钟对账</td><td class="mono">wave5a_clock/reconcile/README.md；raw/leafB.json；raw/_leafA/samples_tools-*.jsonl</td><td>B4 同窗 0.92–1.18s；B8 5 轮 14.6–19.3 / 8.2–11.3 / 8.4s</td></tr>
+<tr><td>波 5b 人类轴心</td><td class="mono">wave5b_humanaxis/{s1_scale,s2_scale,s2_scale_fixed}/**</td><td>S1 H1/H2/H4；S2 H4；H1/H2 BLOCKED(renderer_event_contract_mismatch)；G20 根因</td></tr>
+<tr><td>独立复核</td><td class="mono">final/VERIFY_leaf.md / final/VERIFY.md</td><td>逐项复算与处置</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>6.1 单格复算命令（波 1，等价 README §7）</h3>
+<pre class="mono" style="background:#16181d;color:#e9e4d8;padding:12px 14px;border-radius:6px;overflow-x:auto;font-size:12px">python test_reports/_harness/test_entry_adapter.py `
+  --script test_reports/kernel_potential_audit/wave1_baseline/rig/probe_cell.py `
+  --script-arg --cell --script-arg B4 --script-arg --kernel --script-arg new `
+  --script-arg --base --script-arg http://127.0.0.1:23337 `
+  --script-arg --out --script-arg test_reports/kernel_potential_audit/wave1_baseline/raw/B4_new.jsonl `
+  --script-arg --n --script-arg 21 `
+  --case-timeout-s 280 --whole-timeout-s 295 `
+  --approved-overrun --approval-ref wave1-baseline-human-authorized --stall-s 60</pre>
+
+<h3>6.2 本报告数值复算（只读，无 live）</h3>
+<pre class="mono" style="background:#16181d;color:#e9e4d8;padding:12px 14px;border-radius:6px;overflow-x:auto;font-size:12px">python test_reports/kernel_potential_audit/final/scripts/build_metrics.py</pre>
+<p class="small">T1 每格对应：B1/B2/B5/B6 = <span class="mono">raw/&lt;cell&gt;_{old,new}.jsonl</span>；B3/B4 = <span class="mono">B3_*.jsonl</span>（B4 仅历史窗口）；B7 = <span class="mono">B7_*.jsonl</span>；B8 = <span class="mono">B8_*.jsonl</span> + <span class="mono">_adapter/B8_*</span>；B9 = <span class="mono">B9_*.jsonl</span>。</p>
+
+<!-- ============ 7. 口径 ============ -->
+<h2 id="limits">7. 口径与陷阱</h2>
+<h3>7.1 器械假象（3 条）</h3>
+<p class="small">见 §3.1。共同点：把观测面当产品面。处置：终态判决必须同附账本行；跨核指标必须同字段同语义；SSE 端点必须消费到明确终止条件。</p>
+
+<h3>7.2 环境相关（不是常数）</h3>
+<ul class="flat">
+  <li>本机 TCP 动态端口范围 <b>1024–15000（13977）</b>，非默认 49152–65535；可用端口 13315 vs 默认约 16384（少约 19%）。</li>
+  <li>TIME_WAIT 实测 <b>120.1s</b>；有效端口上限 ≈12330；C≈102.7 连接/s。</li>
+  <li>生产共享实例在审计期持 <b>10–14 条 SSE</b>，端口池贴顶；wave1 的「1 条流不触发 10048」RED 前提在当前机器不成立（1 条流 7.42s 即断）。</li>
+  <li>⇒ <b>M*≈6.33 是清空假设下的下界</b>；「必然触发流数」= 当前不可判定（U13）。</li>
+</ul>
+
+<h3>7.3 未判定清单（21 条）</h3>
+<p class="small">G01 根因（游标回补/订阅时序/写帧三选一）；G18 桥内 46ms；<span class="mono">aep/pool.py place()</span> 行号与扩片策略；G10 影响量级；G11 无故障注入；per-run 预算契约影响与 env 注入唯一落点；<span class="mono">error_code</span> 与 public 草案错配；前端能否渲染增量；增量端到端收益是否等于 ttft；桥 delta 落点；B8 6/44 配对失败；wave1 订阅条数不可回溯；M* 环境相关；<b>current-note 已有 2026-11-18 段，但审计计数仍为 v1.0 的 18 条；同步为 v1.1 的 28 条属主线程 closeout</b>。</p>
+<p class="small"><b>波 5b 追加 2 条：</b>S2 H1/H2 人类可见端点 BLOCKED(renderer_event_contract_mismatch)（n=0 不得写 0）；H4 1.6s vs F34 ~0.35s 的 instance/predicate 差异待分解。</p>
+<p class="small"><b>波 4 追加 5 条：</b>W4-12 桥进程内是否排队；W4-06 生产接线点；W4-10 实际并行量级；W4-01 热扫单拍载荷；W4-05 空转量级（仅 R15 E5R 注释转述）。</p>
+
+<h3>7.4 U8 测量设计（只设计，未执行）</h3>
+<p class="small">埋点：bridge loop 100ms 心跳；<span class="mono">_run_async</span> 提交→完成；<span class="mono">to_thread(300s)</span> 排队；<span class="mono">_SingleFlight</span> leader/joined/fresh；治理队列 qsize/丢弃；准入槽。四值判据：PASS = loop lag p95 ≤50ms ∧ executor wait p95 ≤50ms ∧ admission wait p95 ≤100ms ∧ governance dropped=0；FAIL = 任一超阈且器械自检通过；BLOCKED = 前置/资源门不满足；UNDECIDABLE = 埋点命中 0 或计时源不同源。墙：单案 ≤120s / 单步 ≤30s / stall 30s / 整轮 ≤5min；RSS&gt;1GB 或 avail&lt;6144MB 停手。红先证：loop 内注入 100ms 同步睡眠 vs 移除。写面：埋点属 u0_http_bridge.py（R15 E1/E6/E10），只读旁路。</p>
+
+<h3>7.5 三条「看起来像缺陷、其实不是」</h3>
+<ul class="flat">
+  <li><b>状态全表</b>是新核契约内设计（<span class="mono">type != idle</span> 即 busy）；成本问题才是 G13。</li>
+  <li><b>中断/终态落账是健康的</b>（p50 56–63ms；被 prompt 的 160 个会话全部有 terminal，事件行 180:180、0 孤儿；53/53）；「终态不可达」归 G01 投递。</li>
+  <li><b>B8 p50 tool=0</b> 是 47% 工具面拒绝 + 36% 轮次截断 + 2 瞬时失败；记账 64/64 配对。</li>
+</ul>
+
+<h2 id="r15">8. 与 R15 的协同</h2>
+<h3>A-2/A-3 的复测事实（不是本轮阻塞项）</h3>
+<p class="small">2026-11-18 <b>16:28</b>（早于本审计 18:32 开始）R15 W1-E14 用全独立栈（测试核 23334 / 专用桥 8772 / dev-64）复测 <b>n=21</b>：<b>A-2 FAIL</b>（<span class="mono">fast_terminal</span> 0/21；canonical 累计 42（=21×2：每样本 1 canonical + 1 镜像）；21/21 镜像收到终止清 busy；<span class="mono">terminalHistoricalSuppressed=0</span>）；<b>A-3 FAIL</b>（p50 65.0 / p95 196.0 / max 234.0ms）。证据：<span class="mono">test_reports/r15/w1/e14/{README.md,aggregate.json}</span>。G01 影响观测稳定性，但不是该次复测的阻塞项；R15 <span class="mono">tasks.md:114</span> 仍保留旧状态文案（『A-2/A-3 尚待复测』），建议邻居更正（本报告不改 R15 文件）。</p>
+
+<ul class="flat">
+  <li><b>写面：</b>以 R15 <span class="mono">tasks.md</span> 的 W1 叶级写面为准（<span class="mono">session/**</span>、<span class="mono">aep/**</span>、<span class="mono">contracts/**</span>、<span class="mono">u0_http_bridge.py</span>、<span class="mono">u0_kernel_adapter.py</span>、cherry mirror/stop、模块12）。</li>
+  <li><b>结论：</b>除 <b>G05</b>（<span class="mono">u0_capacity_params.py</span>）外，所有落地项与 R15 写面重叠；必须串行。</li>
+  <li><b>波 4：</b>未新增冲突面；<span class="mono">EurekaAgentService.ts</span> 同时承载 E2/E3/E11 与 W4-01/02/04/07；U8 埋点属 <span class="mono">u0_http_bridge.py</span>，只读旁路。</li>
+  <li><b>G2：</b><span class="mono">current-note</span> 已有 2026-11-18 段（D5 已落盘）；其审计计数仍为 v1.0 的 18 条，建议 closeout 同步为 v1.3 的 29 条；本报告不改写现状。</li>
+</ul>
+
+<!-- ============ 8. 复核 ============ -->
+<h2 id="verify">9. 独立复核与处置</h2>
+<p class="small">复核叶 <span class="mono">ses_e112c9d57ffeKpcCH2WduCJRGB</span>（只读、离线复算、无 live）。首轮 <b>FAIL 6 / PASS 1</b>；第二轮 <b>E1–E10 10 PASS</b>；以下为处置结果。</p>
+<p class="small"><b>GN-004 独立复核：</b>CAUTION + 局部 HARD 1 条（H1：A-2/A-3 事实）；已按清单修正，逐条处置见 <span class="mono">VERIFY.md §8</span>。</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>复核项</th><th>原判</th><th>处置</th></tr></thead>
+<tbody>
+<tr><td>A · T1 数值</td><td>FAIL：B7 用 create 子集冒充聚合</td><td>改为聚合值 + <span class="mono">by_op</span> 子集；B7 Δ 改为 −60.0/−73.9</td></tr>
+<tr><td>B · 首 token / 账本</td><td>PASS（near_zero 阈值未声明）</td><td>补阈值 ≤1ms；near_zero = 20</td></tr>
+<tr><td>C · T3 溯源</td><td>FAIL：G02「3/3 截断」；374B；0.10–0.16 剔冷样本；rebuild 单次</td><td>G02 改「live 2/3 + 账本 1/3」；374B；0.098–0.809ms；rebuild 两次</td></tr>
+<tr><td>D · 缺口台账</td><td>FAIL：G02 依据瑕疵；G18 双计</td><td>G02 量化修正；G18 移出 product gaps（v1.0 时 18 条）</td></tr>
+<tr><td>E · R15 冲突</td><td>FAIL：声明夸大 / 自相矛盾</td><td>重写为「仅 G05 不重叠」，修正 G02/G08/G11/G17 写面表述</td></tr>
+<tr><td>F · 可回溯性</td><td>FAIL：G09/G05 证据不在复核输入；0.58s 笔误</td><td>补精确证据路径；G01 改为「t=0→7.58s」</td></tr>
+<tr><td>G · 方法论</td><td>FAIL：UNDECIDABLE 写成红；不可比仍给 Δ</td><td>G02 修正；B3 行 <span class="mono">delta_suppressed</span>，报告不展示其 Δ 结论</td></tr>
+</tbody>
+</table>
+</div>
+<div class="note">
+<b>v1.1 增量：</b>W4 卡与 D1–D5 为静态合并，未重跑本复核叶；来源为第 4 波中层独立复核（见 <span class="mono">VERIFY.md §9</span>）。</div>
+<div class="note">
+<b>第二轮（同一叶续接）：</b>E1–E10 <b>10 PASS / 0 FAIL</b>，判定「修正到位，可签」；R1–R4 表述级问题（B9 口径、597 来源、G02 依赖措辞、G09 计数口径）已修。<br><br>
+<b>复核未发现核心数字无法溯源：</b>424.5 / 1906.6 / 2248、566–628ms、1.47–3.17ms、8.429/4842B、16.22/s、M*=6.33、220.92/s、29–31ms/176KB、3617.6/241.5ms、46/59.4/67.0ms 均可逐字回溯。逐项详见 <span class="mono">final/VERIFY.md</span>。
+</div>
+
+<h2 id="deliverables">10. 交付物</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>文件</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td class="mono">final/REPORT.html</td><td>人类阅读核心（单文件、离线；图 + 可过滤表 + 裁决卡 + 覆盖矩阵）</td></tr>
+<tr><td class="mono">final/REPORT.md</td><td>同源文本版；适合贴进 spec/note 引用</td></tr>
+<tr><td class="mono">final/metrics.json</td><td>T1/T3 + decisions D1–D5 + coverage U1–U8</td></tr>
+<tr><td class="mono">final/gaps.json</td><td>28 缺口 + 假象 + 未判定 + 覆盖/并入映射</td></tr>
+<tr><td class="mono">final/VERIFY.md</td><td>独立复核 + GN-004 处置 + v1.1 增量说明</td></tr>
+<tr><td class="mono">final/README.md</td><td>打开/复算/口径</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="changelog">11. 变更记录（v1.0 → v1.3）</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>项</th><th>v1.0</th><th>v1.1</th></tr></thead>
+<tbody>
+<tr><td>版本</td><td>1.0</td><td><b>1.1</b></td></tr>
+<tr><td>缺口</td><td>18 条（P0 3 / P1 8 / P2 7）</td><td><b>28 条（P0 3 / P1 10 / P2 15）</b>；+10 新增，W4-03→G13、W4-09→N5 不重复计</td></tr>
+<tr><td>类型</td><td>能力 7 / 配置 3 / 投影 6 / 契约 2</td><td>能力 8 / 配置 3 / 投影 8 / 契约 3 / 设计选择 5 / UNDECIDABLE 1</td></tr>
+<tr><td>覆盖</td><td>U1–U8：1 较好 / 5 部分 / 1 弱 / 1 未测（正文曾误写 3/4/1）</td><td><b>6 已补齐 / 1 部分（U3）/ 1 已设计测量（U8）</b>；补前对照保留</td></tr>
+<tr><td>裁决</td><td>无</td><td><b>D1–D5 入 §0.5</b>；D1 删除 G02 固定上限，改「解除硬上限 + 安全阀」</td></tr>
+<tr><td>路线</td><td>P0 G01/G02/G03 → P1 → P2</td><td><b>第 0 步 R15 收口 → 第 1 步新支线（G02→G01→G03→G08 设计）→ P1（含 W4-06/W4-07）→ P2</b></td></tr>
+<tr><td>新增节</td><td>—</td><td>§0.5 裁决、§1.4 覆盖矩阵、§3.2 并入、§3.3 W4-06/07、§7.4 U8 设计、§11 变更记录</td></tr>
+<tr><td>机器可读</td><td>metrics v1.0 / gaps 18</td><td>metrics v1.1（含 decisions/coverage）/ gaps 28（含 merge_map）</td></tr>
+</tbody>
+</table>
+</div>
+<h3>v1.1 → v1.2（2026-11-19 口径更正）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>项</th><th>v1.1</th><th>v1.2</th></tr></thead>
+<tbody>
+<tr><td>B4</td><td>「回合终态（旧标注）」，−65.7% 作为头条</td><td><b>自然回合完成</b>（prompt→idle，含模型生成）；2239.7ms 仅为 11-18 18:32 历史窗口，同臂 11-19 为 0.92–1.18s；<b>跨窗 −65.7% 撤回</b>；停止见 B9</td></tr>
+<tr><td>B8</td><td>「工具轮次（5 步）」易读成单次调用</td><td><b>5 轮串行工具任务总时长</b>：eureka 14.6–19.3s / bare 8.2–11.3s / 新核 8.4s；单轮 ~3s / ~0.95s</td></tr>
+<tr><td>D_total</td><td>未单列</td><td>F34 <span class="mono">D_total</span>（点击停止→渲染层 settled）；<b>UNDECIDABLE(pending wave5b)</b>，不得用 B9 冒充</td></tr>
+<tr><td>头条</td><td>终态 −65.7%</td><td><b>同窗内核侧旧核 0.92s vs 新核 0.69s ≈25%（待 UI 确认）</b></td></tr>
+<tr><td>版本</td><td>1.1</td><td><b>1.2</b></td></tr>
+</tbody>
+</table>
+</div>
+<h3>v1.2 → v1.3（2026-11-19 人类轴心 + G20）</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>项</th><th>v1.2</th><th>v1.3</th></tr></thead>
+<tbody>
+<tr><td>人类轴心</td><td>无 UI 样本</td><td>S1 H1 1914.4 / H2 2165.0 / H4 1602.0；S2 H4 1068.9；S2 H1/H2 BLOCKED(n=0)</td></tr>
+<tr><td>缺陷</td><td>28（P0 3）</td><td><b>29（P0 4）</b>：新增 <b>G20（契约错配）</b>；桥/主进程事件名映射缺口</td></tr>
+<tr><td>头条</td><td>同窗核内 ≈25%</td><td><b>核内 ≈25%，但人类可见文本在新核上不可达（G20）；旧核 UI ~1.9s；2.24s 历史值已降级</b></td></tr>
+<tr><td>F34</td><td>无对照</td><td>H4 1.6s vs F34 ~0.35s = UNDECIDABLE(instance/predicate差异，待分解)</td></tr>
+<tr><td>版本</td><td>1.2</td><td><b>1.3</b></td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">本版只改 <span class="mono">final/**</span>；产品代码未改、未跑 live。第 4 波证据根：<span class="mono">test_reports/kernel_potential_audit/wave4_coverage/**</span>。</p>
+
+<div class="foot">
+核潜力审计 · 汇总报告 v1.3 · 生成于 2026-11-18 · 只读审计（审计对象源码零改动）· 数字均可回溯到 wave1/wave2 具体文件；无法回溯者已标 UNDECIDABLE。
+</div>
+
+</div>
+
+<script>
+(function(){
+  var btns = Array.prototype.slice.call(document.querySelectorAll('.filters button'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#gaps tbody tr'));
+  var state = {p:'all', t:'all'};
+  function apply(){
+    rows.forEach(function(tr){
+      var okP = state.p === 'all' || tr.getAttribute('data-p') === state.p;
+      var okT = state.t === 'all' || tr.getAttribute('data-t') === state.t;
+      tr.style.display = (okP && okT) ? '' : 'none';
+    });
+    btns.forEach(function(b){
+      var k = b.getAttribute('data-k'), v = b.getAttribute('data-v');
+      b.classList.toggle('on', state[k] === v);
+    });
+  }
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){
+      var k = b.getAttribute('data-k'), v = b.getAttribute('data-v');
+      if (v === 'all') { state = {p:'all', t:'all'}; }
+      else { state[k] = state[k] === v ? 'all' : v; }
+      apply();
+    });
+  });
+})();
+</script>
+</body>
+</html>

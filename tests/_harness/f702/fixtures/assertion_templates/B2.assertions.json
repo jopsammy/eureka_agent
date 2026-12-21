@@ -1,0 +1,36 @@
+{
+  "point": "B2",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "任意命令提示词可执行",
+      "expr": "ctx[\"echo_executed\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "无审批门可执行",
+      "expr": "ctx[\"approval_gate_calls\"] == 0",
+      "expect": 0
+    },
+    {
+      "ring": "审批门回归（RED 反事实）",
+      "expr": "ctx[\"approval_gate_calls\"] > 0",
+      "expect": false
+    },
+    {
+      "ring": "写 public/ OS 层拒绝",
+      "expr": "ctx[\"public_write_os_denied\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "public 被写成功（RED 反事实）",
+      "expr": "ctx[\"public_write_succeeded\"] == True",
+      "expect": false
+    }
+  ]
+}

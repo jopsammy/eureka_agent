@@ -1,0 +1,329 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-injection-segment:v1",
+  "title": "Eureka anchor InjectionSegment (injection-segment/v1) — merged into public/schema/anchor/ family; semantically independent",
+  "$comment": "@version 1.0.0 | source: .trae/specs/f37-anchor-discovery/spec.md §13.2.3 | 已落位（landed 2026-11-13）in public/schema/anchor/ | 授权链：人类裁决 2026-11-13（1B 落位路径 / 2A 枚举冻结 / 3A content_oid 可空 / 4A O-7 四项全纳入 / Readiness.not_ready.shard_id 可选）+ s0601 草案 + 人类批准 + Geass 写入；本批因 governance 通道不可达经人类显式授权直拉 Geass（仅本批，不泛化） | 并入现有 anchor 族，仍保持语义独立。Single formatter output. Enforced structurally: (a) `coverage.state=complete` ⇒ zero missing shards and zero not_ready/timeout counts; (b) `coverage.state=partial` ⇒ at least one explicit cause (missing_shards non-empty OR not_ready_count>=1 OR timeout_count>=1) — this is what makes `items==0` + partial + no cause a REJECTION, i.e. it cannot express 'there are no anchors' (I-7); (c) `items` length > 500 ⇒ `coverage.k_truncated` must be true AND `k_total`/`k_included` counts present (no silent truncation, E2); (d) `k_truncated=true` ⇒ counts required. NOT expressible here: items are sorted by `path` and de-duplicated by `anchor_id` (O(k) formatter duty, oracle case covers duplicate anchor_id), and the semantic mapping not_ready/timeout ⇒ UNDECIDABLE (consumer duty, oracle case covers the three-way classification).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "generated_at",
+    "watermark",
+    "coverage",
+    "items"
+  ],
+  "properties": {
+    "version": {
+      "$ref": "#/definitions/semver"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "watermark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "q_event",
+        "q_write",
+        "q_effect"
+      ],
+      "properties": {
+        "q_event": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "q_write": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "q_effect": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "$comment": "三水位均为单调不透明整数（事件 / 写入 / 生效）。跨水位一致性由对账层判定。"
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "missing_shards",
+        "not_ready_count",
+        "timeout_count"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "missing_shards": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "not_ready_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeout_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "complete_shard_count": {
+          "type": "integer",
+          "minimum": 0,
+          "$comment": "可选；参与 I-7 联合判定（complete_count == count(complete)）由消费方核对。"
+        },
+        "k_truncated": {
+          "type": "boolean",
+          "$comment": "items 被截断时必须显式为 true，并带计数。"
+        },
+        "k_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "k_included": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "anchor_id",
+          "path",
+          "claim_type",
+          "status",
+          "source_state",
+          "body_hash"
+        ],
+        "properties": {
+          "anchor_id": {
+            "$ref": "#/definitions/anchorId"
+          },
+          "path": {
+            "$ref": "#/definitions/repoPath"
+          },
+          "claim_type": {
+            "enum": [
+              "closure",
+              "evidence",
+              "coverage",
+              "counter",
+              "craft",
+              "custom"
+            ]
+          },
+          "status": {
+            "enum": [
+              "declared",
+              "active",
+              "closed",
+              "reopened",
+              "superseded",
+              "retracted",
+              "archived",
+              "quarantined",
+              "unverified"
+            ]
+          },
+          "source_state": {
+            "enum": [
+              "FRESH",
+              "STALE",
+              "DEGRADED",
+              "UNKNOWN",
+              "REBUILDING",
+              "INITIALIZING",
+              "QUARANTINED",
+              "DRAINING"
+            ]
+          },
+          "body_hash": {
+            "$ref": "#/definitions/sha256"
+          }
+        },
+        "$comment": "每条 claim 必须自带 source_state（I-4 盖章）。按 path 排序 + anchor_id 去重属 formatter 义务。"
+      },
+      "$comment": "maxItems 4096 只作批处理终止护栏，不是语义上限；>500 的截断契约在 coverage.k_truncated + counts。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "state": {
+                "const": "complete"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          }
+        },
+        "required": [
+          "coverage"
+        ]
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "missing_shards": {
+                "maxItems": 0
+              },
+              "not_ready_count": {
+                "const": 0
+              },
+              "timeout_count": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "state": {
+                "const": "partial"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          }
+        },
+        "required": [
+          "coverage"
+        ]
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "anyOf": [
+              {
+                "properties": {
+                  "missing_shards": {
+                    "minItems": 1
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "not_ready_count": {
+                    "minimum": 1
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "timeout_count": {
+                    "minimum": 1
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "items": {
+            "minItems": 501
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "required": [
+              "k_truncated",
+              "k_total",
+              "k_included"
+            ],
+            "properties": {
+              "k_truncated": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "k_truncated": {
+                "const": true
+              }
+            },
+            "required": [
+              "k_truncated"
+            ]
+          }
+        },
+        "required": [
+          "coverage"
+        ]
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "required": [
+              "k_total",
+              "k_included"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "semver": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "repoPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^[^/\\\\](?:[^\\\\]*[^/\\\\])?$"
+    },
+    "anchorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    }
+  }
+}

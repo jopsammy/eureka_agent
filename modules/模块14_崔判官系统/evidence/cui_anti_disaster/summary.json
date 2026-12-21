@@ -1,0 +1,140 @@
+{
+  "deadline_s": 300.0,
+  "expected_items": [
+    "FC27-A",
+    "FC27-B",
+    "FC27-C",
+    "FC27-D",
+    "FC27-E"
+  ],
+  "flags": [],
+  "generated_at": "2026-12-02T06:37:27Z",
+  "items": {
+    "FC27-A": {
+      "evidence": "rto.json",
+      "flags": [],
+      "measured": {
+        "full_p50_ms": 395.50749999943946,
+        "single_p95_ms": 0.17889999980980065
+      },
+      "samples": {
+        "full_n": 20,
+        "single_n": 24
+      },
+      "threshold": {
+        "full_p50_ms": 500.0,
+        "single_p95_ms": 10.0
+      },
+      "verdict": "PASS"
+    },
+    "FC27-B": {
+      "evidence": "sa.json",
+      "flags": [
+        "[条件值] a/b are fixture-conditional, not the 9.91 engineering sample"
+      ],
+      "measured": {
+        "a": 134.91690804890175,
+        "b": 13.396677061636026,
+        "r2": 0.9999997171057002,
+        "reconcile_ratio": 1.0,
+        "residual_max": 0.07139761053775828,
+        "sa_percent": 14.0625
+      },
+      "samples": {
+        "final_roots": 1,
+        "rd_points": 7
+      },
+      "threshold": {
+        "r2_min": 0.99,
+        "reconcile_ratio": 1.0,
+        "residual_epsilon": 0.1
+      },
+      "verdict": "PASS"
+    },
+    "FC27-C": {
+      "evidence": "sparse_recovery.json",
+      "flags": [],
+      "measured": {
+        "E_changed": 0,
+        "N_changed": 0,
+        "applied_paths": [
+          "src/target.txt"
+        ],
+        "unexpected_writes": 0
+      },
+      "samples": {
+        "excluded": 3,
+        "neighbors": 5
+      },
+      "threshold": {
+        "E_changed": [],
+        "N_changed": [],
+        "applied_equals_affected": true,
+        "unexpected_writes": 0
+      },
+      "verdict": "PASS"
+    },
+    "FC27-D": {
+      "evidence": "event_fidelity.json",
+      "flags": [],
+      "measured": {
+        "bash_complete": 0,
+        "bash_partial": 64,
+        "ratio": 1.0
+      },
+      "samples": {
+        "actual_writes": 1120,
+        "bash_total": 64
+      },
+      "threshold": {
+        "bash_complete": 0,
+        "ratio_min": 0.999
+      },
+      "verdict": "PASS"
+    },
+    "FC27-E": {
+      "evidence": "five_timepoint_coverage.json",
+      "flags": [],
+      "measured": {
+        "false_complete": 0,
+        "missing": 0,
+        "triggers_seen": 5,
+        "unclassified_actions": 0
+      },
+      "samples": {
+        "actions": 10,
+        "triggers": 5
+      },
+      "threshold": {
+        "false_complete": 0,
+        "unattributed_missing": 0,
+        "unclassified_actions": 0
+      },
+      "verdict": "PASS"
+    }
+  },
+  "missing_items": [],
+  "not_measured": [
+    {
+      "item": "550k",
+      "reason": "550k is FC19/FC22 scope, not FC27-A; a stable <=5min run is not guaranteed on this machine. Recorded instead of fabricated.",
+      "recompute": "python tests/test_cui_root.py and evidence/cui_perf/550k/{uniform,single_dir}.json after a dedicated >=300s budgeted run",
+      "status": "[未实测]"
+    },
+    {
+      "item": "RTO-COLD",
+      "reason": "cold RTO / power-loss / multi-writer are explicitly out of the FC27-A hot-cache gate.",
+      "recompute": "rerun evidence/cui_anti_disaster/rto.json with a cleared OS page cache and a fresh process",
+      "status": "[未实测]"
+    }
+  ],
+  "notes": [
+    "FC27 items are evidence-backed, not closure claims; only 'anti-disaster ready for integration' may be reported.",
+    "SA uses retained_bytes(reachable(final_root))/working_set_bytes; emission is reported only as a counterfactual.",
+    "RTO is warm-cache only; cold RTO / power-loss / multi-writer remain [未实测].",
+    "SA a/b are conditional values for the small fixture, not the engineering sample; no extrapolation is claimed.",
+    "550k remains [未实测]: it belongs to FC19/FC22 and cannot be claimed from this <=5min FC27 run."
+  ],
+  "overall": "PASS",
+  "suite": "cui_anti_disaster"
+}

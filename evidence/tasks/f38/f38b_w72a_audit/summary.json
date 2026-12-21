@@ -1,0 +1,23 @@
+{
+  "audit": "W72-A apparatus & confound audit",
+  "artifact_under_audit": "modules/模块14_崔判官系统/bench/f38b/v5/w72a/scale_model.py",
+  "evidence_reviewed": "test_reports/f38/f38b_w72a_scale/20261201T064551Z/",
+  "status": "AUDIT_COMPLETE_NO_CLOSURE_CLAIM",
+  "items": {
+    "streaming_memory": {"verdict": "PASS", "L1e7_rss_delta_peak_mb": 1.02, "L1e7_py_peak_mb": 0.633, "py_peak_ratio_1e7_over_1e6": 0.64, "o_L_reference_mb": 80.0, "note": "streaming, not O(L)"},
+    "fano_reproduce": {"verdict": "REPRODUCES_BUT_W_TUNED", "w20": [1.96, 2.08, 2.04], "w10": [1.42, 1.48], "w50": [3.6, 3.9], "analytic": "1+W*0.0584", "note": "2.05 is W=20 selected, not scale-invariant"},
+    "seed_sensitivity": {"verdict": "N_STAR_STABLE", "N_star_blockA": 2002, "N_star_blockB": 3032, "main_N_star": 2700, "range_2to5e3": true, "spearman_A": 0.9429, "spearman_B_5pt": 0.9, "note": "advantage saturates ~0.18-0.20 after 1e4"},
+    "R_assumption": {"verdict": "HYPOTHESIS_REFUTED_ADV_DOES_NOT_VANISH", "fixed_R64": {"1e4": 0.174, "1e5": 0.201, "1e6": 0.183}, "R_L_over_1000": {"1e4": 0.215, "1e5": 0.215, "1e6": 0.202}, "R_L_over_100": {"1e4": 0.189, "1e5": 0.190, "1e6": 0.186}, "note": "flat under R growth => R-cap not the driver"},
+    "hazard_confound": {"verdict": "DOMINANT_CONFOUND", "extreme": [0.174, 0.182], "moderate": [0.038, 0.048], "mild": [-0.024, 0.008], "near_uniform": [-0.051, -0.001], "note": "advantage magnitude set by hot/cold separation (~26x), not scale"},
+    "cvar": {"verdict": "REAL_TRANSIENT_THEN_REVERSAL", "ci_struct_minus_qhat": {"1e3": [0.111, 0.055, 0.175], "1e4": [1.499, 1.283, 1.693], "1e5": [-2.031, -2.861, -1.286], "1e6": [-3.299, -4.506, -2.267], "1e7": [-3.716, -5.185, -2.266]}, "note": "qhat better at 1e3/1e4, worse 1e5+ (all CI exclude 0)"},
+    "redfirst": {"verdict": "6_OF_6_REPRODUCE_3_OF_6_GENUINE", "genuine": ["R3", "R4", "R5"], "construction_selfconsistency": ["R1", "R2", "R6"], "floor_L100_all_strategies_identical": true},
+    "bug_scan": {"inclusive_loss": "PASS (unit test fails [0,5,19,0,1,0])", "structural_spacing_equals_d_plus_1": true, "analytic_density_dead_code": true, "fano_check_any_not_all": true, "burst_unmeasured": true}
+  },
+  "scale_law_verdict": {
+    "narrow_claim_19pct_advantage_at_largeN_under_extreme_hazard": "ROBUST",
+    "monotone_scale_law_and_exponent_and_20.6pct_1e8_growth": "NOT_ROBUST_CONFOUNDED",
+    "confound": "hazard-family separation (extreme bimodal) sets magnitude; L only crosses floor->plateau threshold at region_len~spacing; 1e8=ceiling(0.2066)"
+  },
+  "robustness_rating": {"narrow_factual_claim": "HIGH", "scale_law_narrative": "LOW"},
+  "task_id": "UNOBTAINABLE_FROM_WITHIN_SUBAGENT (must be captured verbatim by launching parent from task tool result; not exposed in this session env)"
+}

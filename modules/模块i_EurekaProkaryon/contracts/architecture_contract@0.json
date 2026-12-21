@@ -1,0 +1,313 @@
+{
+  "contract_id": "architecture_contract@0",
+  "task": "F701",
+  "module": "modules/模块i_EurekaProkaryon",
+  "version": "0.1.0",
+  "status": "draft-for-downstream",
+  "frozen": false,
+  "a0_round": "A0",
+  "authority_refs": [
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §六（不变量 I-1..I-5 / J1..J12）",
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §七（四平面与 AEP）",
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §九（权威层级）",
+    ".eureka/specs/F701_eureka-prokaryon/topology.md §二（10 工作流）/ §四（唯一权威边表）",
+    ".trae/specs/F701_eureka-prokaryon/AEP_DESIGN.md"
+  ],
+  "language": {
+    "implementation": "python",
+    "min_version": "3.13",
+    "allowed_stdlib_only": ["sqlite3", "asyncio", "http.server", "subprocess", "json", "threading", "time", "os", "pathlib", "signal", "uuid", "hashlib"],
+    "forbidden": ["typescript", "node", "heavy third-party runtime deps"]
+  },
+  "planes": [
+    {
+      "id": "execution",
+      "name_cn": "执行面（AEP 自适应执行池）",
+      "in_a0_minimal_slice": true,
+      "one_sentence": "N 个 Python 执行分片进程承载全部 session；每个 session 同一时刻只允许一个 active executor（lease + fencing），执行面只发事实、不写裁决/终态/闭合。",
+      "owns": [
+        "HTTP 最小面（见 execution_contract@0 §二）",
+        "session 生命周期推进（idle/busy/terminal 状态帧）",
+        "interrupt 处理 → 停止发事实",
+        "AEP 控制器（扩缩决策，mode ∈ {adaptive,manual,fixed}）",
+        "session-affine 放置与 drain/handoff 迁移",
+        "lease/fencing 令牌发放与冲突显式失败"
+      ],
+      "must_not": [
+        "写治理裁决",
+        "写 durable 终态事实（session.terminal 由执行面请求、由真相热面接受落账；执行面不得绕过热面直接落终态）",
+        "做闭合/审计/锚点写入",
+        "把进程当作 agent 身份（进程 = 执行分片）"
+      ],
+      "observable_surface": [
+        "POST /session",
+        "POST /session/{id}/prompt",
+        "POST /session/{id}/interrupt",
+        "GET /session/{id}/state",
+        "GET /session",
+        "GET /session/{id}/message",
+        "GET /api/event",
+        "GET /healthz"
+      ],
+      "metric_links": ["M1", "M2", "M4"]
+    },
+    {
+      "id": "truth_hot",
+      "name_cn": "真相热面",
+      "in_a0_minimal_slice": true,
+      "one_sentence": "单写者 SQLite append-only 事件账本：per-aggregate 单调 seq、event_id 主键去重、显式 fencing_token 校验、durable 终态事实恰好一次，且不存在硬删 API。",
+      "owns": [
+        "事件信封校验与落账（truth_hot_contract@0 §二）",
+        "per-aggregate seq 分配与唯一索引",
+        "event_id 幂等去重（同 id 同载荷 = no-op；同 id 异载荷 = 409）",
+        "fencing_token 单调校验与过期令牌显式拒绝",
+        "session.terminal 的「恰好一次」唯一约束",
+        "SSE 事件帧的真相源（GET /api/event 从账本/尾随游标读出）"
+      ],
+      "must_not": [
+        "提供 remove/delete/update 已发生事实的 API",
+        "对 fencing 冲突静默跳过",
+        "对已终态 aggregate 追加任何后续执行事件",
+        "承担对账/闭合/审计（属冷面）"
+      ],
+      "observable_surface": [
+        "event 表行数与 (aggregate_id, seq) 连续性",
+        "event.appended_at_ms",
+        "event.type = session.terminal 的行数（per session 必须 = 1）",
+        "GET /api/event（Last-Event-ID 续传）"
+      ],
+      "metric_links": ["M1", "M2", "M3"]
+    },
+    {
+      "id": "truth_cold",
+      "name_cn": "真相冷面",
+      "in_a0_minimal_slice": false,
+      "a0_declaration": "N/A",
+      "n_a_reason": "A0 轮冷面无指标贡献：M1/M2 由执行面+热面+外部探针完成；M3 由 OS 进程树读数完成；M4 由外部 kill + 热面重建读取完成。冷面为异步对账/闭合/审计消费者，其缺失不改变四指标的外部可观测性。[推断] 该结论须由 F0 复核（spec S-13 / topology §三 A0-COLD 行）。",
+      "one_sentence": "首轮以 N/A 声明存在：只定义异步消费界面（只读账本、可并行、可重放、不阻塞执行路径），不实现任何对账/闭合逻辑。",
+      "owns": ["（A0 无实现）"],
+      "must_not": [
+        "阻塞执行路径",
+        "在热面事务内同步调用",
+        "作为任何指标的唯一证据源"
+      ],
+      "observable_surface": ["（N/A；A1+ 起必须提供阻塞断言 = 0 与重放记录）"],
+      "metric_links": []
+    },
+    {
+      "id": "read_model",
+      "name_cn": "读模型",
+      "in_a0_minimal_slice": true,
+      "one_sentence": "从事件账本按 seq 顺序派生的只读投影（session/message/part/terminal 视图 + 水位），可整表删除后全量重建，任何路径都不得把它当权威或从它写回真相。",
+      "owns": [
+        "GET /session、GET /session/{id}/message、GET /session/{id}/state 的读侧实现",
+        "rm_* 投影表与重建工具",
+        "读模型水位（已投影到哪个 seq）"
+      ],
+      "must_not": [
+        "接受客户端写",
+        "作为技术事实的权威（权威 = event 账本）",
+        "参与判决/闭合并回写热面"
+      ],
+      "observable_surface": [
+        "rm_* 表重建前后内容哈希一致",
+        "rm_seq_watermark 与 event 表最大 seq 的关系"
+      ],
+      "metric_links": ["M1"]
+    }
+  ],
+  "aep_increments": {
+    "definition": "AEP = Adaptive Executor Pool：N 个执行分片进程，session-affine 放置，按资源/会话/事件自适应扩缩；session/agent 逻辑身份在真相面，不绑定进程。",
+    "controller": {
+      "inputs": ["avail_mb", "total_rss_bytes", "per_shard_rss_bytes", "session_total", "session_active", "agent_count", "event_rate_per_s", "queue_depth", "cpu_pct", "p95_latency_ms"],
+      "outputs": ["n_target", "sessions_per_shard_cap", "prewarm", "drain", "migration"],
+      "modes": ["adaptive", "manual", "fixed"],
+      "mode_entry_equivalence": "fixed ⇔ manual 且 min = max = target；或 env/JSON 显式 mode=fixed（三处等价且可机判）",
+      "anti_jitter": ["deadband", "hysteresis", "cooldown", "predictive_scale_up", "idle_scale_down"],
+      "guards": ["max_shards", "min_shards", "sessions_per_shard_cap", "oom_watermark", "resource_gate_avail_mb>=6144", "fallback_to_fixed_on_failure"],
+      "config_keys": ["mode", "min_shards", "max_shards", "target_sessions_per_shard", "mem_watermark_mb", "scale_cooldown_ms", "scale_deadband_pct"]
+    },
+    "placement": {
+      "policy": "session_affine_rendezvous_hash",
+      "formula": "eligible = active_shards_after_drain; shard = sorted(eligible)[hash(session_id) mod len(eligible)]",
+      "determinism_requirement": "同 (session_id, eligible 集合) 必得同一 shard；迁移后由 fencing token 决定唯一写者，不由 hash 决定写权",
+      "rebalance_trigger": "shard 加入/退出、sessions_per_shard_cap 越界"
+    },
+    "scale": {
+      "up_trigger": "avail_mb < mem_watermark_mb 或 queue_depth > queue_bound 或 sessions_per_shard_cap 越界 或 预测性水位前扩",
+      "down_trigger": "空闲 shard（active_sessions = 0）持续 > cooldown 且 n_current > min_shards",
+      "scale_in_semantics": "先 drain 后缩：被移除 shard 上 session 全部 handoff 完成才退出进程",
+      "scale_event_record": "每次扩/缩写一条 app_scale_event（只增日志，供 M2/aep_scale_events 复算）"
+    },
+    "drain_and_migration": {
+      "drain": "shard.state=draining；该 shard 不再接受新 prompt；已开始 turn 允许跑完或由 interrupt 终止；drain 期间 session 仍可读",
+      "handoff": "目标 shard 申请 lease 并取得 fencing_token = old_token + 1；旧 shard 使用旧 token 的写入被热面显式拒绝（409 EUREKA_FENCING_STALE）",
+      "boundary": "handoff 边界 = 最后一个 seq N；新 executor 第一次写入必须 seq = N+1，不得空洞",
+      "idempotency": "同一迁移操作重复执行两次，结果状态与事件序列一致（不产生重复事件、不跳号）"
+    },
+    "invariants": [
+      {"id": "AEP-1", "text": "一 session 一 active executor", "machine_check": "aep_lease 中同一 session_id 处于 state='active' 的行数 <= 1（主键保证）"},
+      {"id": "AEP-2", "text": "缩容不丢 session", "machine_check": "drain 前后 active session 集合差集 = 空集"},
+      {"id": "AEP-3", "text": "无 split-brain", "machine_check": "fencing_token 单调递增；旧 token 写入被拒且返回显式 409（不得静默成功）"},
+      {"id": "AEP-4", "text": "OOM 护栏", "machine_check": "n_current <= max_shards 且 n_current >= min_shards；触水位前扩容；进程不 OOM exit"},
+      {"id": "AEP-5", "text": "迁移幂等", "machine_check": "迁移重放两次事件序列逐字节一致；seq 无空洞"}
+    ],
+    "isolation_layer": {
+      "process_per_agent": "not_default_not_redline",
+      "gate": "V4 + 资源-收益证明 + 有界 pin 到专用进程",
+      "a0_status": "disabled"
+    }
+  },
+  "contract_increments": [
+    {
+      "id": "CI-1",
+      "area": "event_envelope",
+      "relative_to": "opencode EventSchema（packages/schema/src/event.ts）",
+      "change": "canonical 字段 id → event_id；新增 durable(bool)、causation_id、correlation_id、fencing_token、schema_version、appended_at_ms",
+      "breaking": "rename 破坏兼容（MAJOR）；新增字段向后兼容（MINOR）",
+      "compat_path": "兼容窗口内保留 id 作为 event_id 的别名（只读投影），新写只写 event_id",
+      "evidence": "[报告声称] 现状 schema 仅 id/type/data/durable{aggregateID,seq,version}/location/metadata（opencode/packages/schema/src/event.ts:29-40）"
+    },
+    {
+      "id": "CI-2",
+      "area": "terminal_fact",
+      "relative_to": "opencode 无 durable 终态事实",
+      "change": "新增 durable 事件类型 session.terminal；partial unique index 保证 per-session 恰好一次",
+      "breaking": "MINOR（新增）",
+      "evidence": "[报告声称] opencode 终止端点只返回受理回执，不写 durable 终态（spec §七 现状差距）"
+    },
+    {
+      "id": "CI-3",
+      "area": "lease_fencing",
+      "relative_to": "opencode EventSequenceTable.owner_id 仅聚合级且默认静默跳过、claim() 无条件覆盖",
+      "change": "新增 aep_lease + aep_fencing_counter；fencing_token 单调；冲突 409 显式失败",
+      "breaking": "MAJOR（语义收紧：静默跳过 → 显式失败）",
+      "evidence": "[报告声称] opencode/packages/core/src/event.ts:291-293（静默 return）/ :525-532（claim 无条件覆盖）"
+    },
+    {
+      "id": "CI-4",
+      "area": "http_surface",
+      "relative_to": "opencode V1/V2 双执行路径入口",
+      "change": "收敛为单一执行契约；新增 GET /session/{id}/state、POST /session/{id}/interrupt（语义化）；GET /healthz 扩展 AEP 计数",
+      "breaking": "MINOR（新增端点）/ 收敛内部路径不改外部路径",
+      "evidence": "[报告声称] 双路径并接见 spec §七 现状差距（V1 prompt.ts:1352 / V2 session.ts:360-382）"
+    },
+    {
+      "id": "CI-5",
+      "area": "delete_api",
+      "relative_to": "opencode remove() 硬删两表且公开",
+      "change": "A0 不提供任何 remove/delete/update 已发生事实的 API；仅允许整库冷备份与重建读模型",
+      "breaking": "MAJOR（能力删除；调用点需适配）",
+      "evidence": "[报告声称] opencode/packages/core/src/event.ts:514-523 + session/session.ts:630 调用点"
+    },
+    {
+      "id": "CI-6",
+      "area": "state_frame",
+      "relative_to": "opencode 状态为内存态/描述对象",
+      "change": "外部状态帧 {state ∈ idle|busy|terminal, version 单调, seq, fencing_token, executor_shard_id}",
+      "breaking": "MINOR（新增读数面）",
+      "evidence": "[报告声称] opencode/packages/opencode/src/session/run-state.ts:163-171 interrupted() 只返回描述对象"
+    },
+    {
+      "id": "CI-7",
+      "area": "pool_config",
+      "relative_to": "无",
+      "change": "新增 pool 配置键（mode/min_shards/max_shards/target_sessions_per_shard/mem_watermark_mb/scale_cooldown_ms/scale_deadband_pct）",
+      "breaking": "MINOR（新增）"
+    }
+  ],
+  "rollback_points": [
+    {
+      "id": "R-ARCH",
+      "trigger": "A0 架构契约被独立审查否决或与上位锚点冲突",
+      "target": "回到 A0 前状态（opencode 只读蓝本，未建新核）；本包全部产物作废但保留留痕",
+      "cost": "零产品影响"
+    },
+    {
+      "id": "R-EXEC",
+      "trigger": "AEP 控制器 thrash / split-brain / OOM 或 FC-26 任一不变量被破",
+      "target": "强制 mode=fixed（min=max=target=1），保留单执行契约与热面不变；不得回退到 V1/V2 双路径",
+      "cost": "M2 实验轴作废；M1/M3/M4 仍可测"
+    },
+    {
+      "id": "R-HOT",
+      "trigger": "热面合约测试失败（seq 空洞 / 去重错 / fencing 静默 / 终态重复）",
+      "target": "回退到本契约冻结时的基线副本（truth_hot_contract@0 基线快照）；禁止回退到 opencode 原始可硬删实现",
+      "cost": "需重跑 A0-HOT 契约断言"
+    },
+    {
+      "id": "R-READ",
+      "trigger": "读模型与账本不一致或出现权威写回路径",
+      "target": "删除全部 rm_* 表并从 event 账本全量重建；不改热面",
+      "cost": "读侧短暂不可用"
+    },
+    {
+      "id": "R-COMPAT",
+      "trigger": "改名提案被 V2 否决或兼容回归失败",
+      "target": "回退到上一版映射表；内核零改动；产品面不做改名",
+      "cost": "零内核影响"
+    }
+  ],
+  "experimentability": {
+    "statement": "A0 存在的唯一目的 = 让外部探针在真实运行路径上测出 M1–M4；任何无法被外部探针观测的设计都不得进入 A0。",
+    "external_probe_principle": "全部读数来自 HTTP / SSE / SQLite 文件 / OS 进程指标；不采信核内自述。",
+    "required_by_metric": {
+      "M1": {
+        "endpoint_or_source": ["POST /session/{id}/interrupt（返回 accepted_at_ms）", "GET /session/{id}/state（idle|busy|terminal + version）", "GET /api/event", "event 表 appended_at_ms"],
+        "a0_must_provide": [
+          "interrupt 受理回执含服务端单调时钟 accepted_at_ms",
+          "状态帧可区分 idle/busy/terminal 且 version 单调",
+          "durable 终态事实 session.terminal 恰好一次",
+          "终态后无任何 post-terminal 执行事件",
+          "SSE 帧携带 seq/event_id/fencing_token/schema_version"
+        ]
+      },
+      "M2": {
+        "endpoint_or_source": ["GET /healthz.counters（events_appended_total / queue_depth / queue_depth_max / rejected_total）", "event 表行增长", "app_scale_event 日志", "注入器完成计数"],
+        "a0_must_provide": [
+          "吞吐面可读：events_appended_total 单调递增",
+          "队列面可读：queue_depth 与 queue_depth_max（不得仅暴露吞吐单面）",
+          "pool.n_current / n_target / mode 可读",
+          "每 shard 的 session 计数可读（用于容量口径）",
+          "N_sweep 可配置且运行期可校验"
+        ]
+      },
+      "M3": {
+        "endpoint_or_source": ["GET /healthz.pool.shards[].pid", "GET /healthz.pool.shards[].rss_bytes", "OS 进程树 RSS/Private"],
+        "a0_must_provide": [
+          "暴露每个 shard 的 pid（外部据此求进程树合计）",
+          "暴露实例归属（instance_id / 端口 / offset）以便 PID 树去重",
+          "N=0 与各 N 均可起停（N_sweep 全扫描）"
+        ]
+      },
+      "M4": {
+        "endpoint_or_source": ["GET /healthz.pool.shards[]", "GET /session", "GET /session/{id}/state", "HTTP 错误码", "event 表重建"],
+        "a0_must_provide": [
+          "shard 列表含 pid 与 active_sessions（基线臂为唯一 executor 进程，处理臂为 N 分片之一）",
+          "分片死亡后受影响 session 可被枚举",
+          "fail-closed 可观测：受影响 session 的请求返回 409/503 + 机器可读错误码，不得静默假就绪",
+          "状态可由 truth_hot 重建（读模型重建路径可用）",
+          "有界重放置可见：recovery 事件（session.recovered / session.terminal reason=failed）"
+        ]
+      }
+    },
+    "must_not_be_measured_here": [
+      "渲染层指标（store→commit / commit→DOM / 渲染总段）",
+      "端到端 UI 点击口径",
+      "8GB 承载 100 concurrent（未实测）",
+      "process-per-agent 内存推断值"
+    ]
+  },
+  "out_of_scope_for_a0": [
+    "真相冷面实现（N/A 声明）",
+    "设置页 UI（仅配置级 env/JSON）",
+    "接线（U0 桥 / renderer / 治理接口）",
+    "product 面改名落盘（只出提案，不走 public/）",
+    "process-per-agent 隔离层（V4 未启）",
+    "S5 其他支线功能（f28/f29/f39/URSL 核侧面只等本契约冻结）"
+  ],
+  "global_anchor_closeout": {
+    "G2": "N/A",
+    "reason": "本包为子代理执行包，不写 current-note；G2 全局锚点同步归主线程 closeout（rules-7-a §四 / rules-5 §1.4）"
+  }
+}

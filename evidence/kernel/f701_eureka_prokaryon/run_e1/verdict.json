@@ -1,0 +1,639 @@
+{
+  "schema": "e1_verdict@1",
+  "round": "E1",
+  "role": "E1-VERDICT",
+  "verdict_owner": "E1-VERDICT",
+  "generated_at_local": "2026-11-11T08:33:10+08:00",
+  "revision": 2,
+  "revision_note": "O1 闭合：M1/M3/M4 处理臂改用 post-manifest 重跑（post_m_fixed_M1/M3/M4）；旧 m_fixed_M{1,3,4} 降级为 superseded。",
+  "judgment_mode": "mechanical_manifest_only",
+  "inputs_judged": ["M1", "M2", "M3", "M4"],
+  "model_policy": {
+    "provider": "deepseek",
+    "model_id": "deepseek-flash",
+    "policy_source": [
+      "run_e1/threshold_manifest.json#model_policy",
+      "prereg_e1/E1_prereg.json#model_policy"
+    ],
+    "policy_match": true,
+    "evidence": [
+      {
+        "kind": "baseline_log",
+        "path": "run_e1/real_base_r1/baseline_root/data/opencode/log/opencode.log",
+        "hit_pattern": "providerID=deepseek modelID=deepseek-flash",
+        "hits": 40,
+        "sample": "timestamp=2026-11-10T23:52:46.621Z level=INFO ... providerID=deepseek modelID=deepseek-flash ..."
+      },
+      {
+        "kind": "baseline_log",
+        "path": "run_e1/real_base_r2/baseline_root/data/opencode/log/opencode.log",
+        "hit_pattern": "providerID=deepseek modelID=deepseek-flash",
+        "hits": 40
+      },
+      {
+        "kind": "a0_assistant_data_model",
+        "path": "run_e1/post_real_fixed_r1/events_dump.json",
+        "hit_pattern": "data_head...\"model\":\"deepseek-flash\"",
+        "hits": 157
+      },
+      {
+        "kind": "a0_assistant_data_model",
+        "path": "run_e1/post_real_fixed_r2/events_dump.json",
+        "hit_pattern": "data_head...\"model\":\"deepseek-flash\"",
+        "hits": 151
+      },
+      {
+        "kind": "a0_assistant_data_model",
+        "path": "run_e1/post_real_adaptive_r1/events_dump.json",
+        "hit_pattern": "data_head...\"model\":\"deepseek-flash\"",
+        "hits": 132
+      },
+      {
+        "kind": "case_meta",
+        "paths": [
+          "run_e1/real_base_r1/case_meta.json",
+          "run_e1/real_base_r2/case_meta.json"
+        ],
+        "value": "provider=real, provider_model=deepseek/deepseek-flash",
+        "hits": 2
+      },
+      {
+        "kind": "case_meta",
+        "paths": [
+          "run_e1/post_real_fixed_r1/case_meta.json",
+          "run_e1/post_real_fixed_r2/case_meta.json",
+          "run_e1/post_real_adaptive_r1/case_meta.json"
+        ],
+        "value": "provider=real, provider_model=deepseek-flash",
+        "hits": 3
+      },
+      {
+        "kind": "sem_compare_model_field",
+        "paths": [
+          "run_e1/sem/compare_r1.json",
+          "run_e1/sem/compare_r2.json",
+          "run_e1/sem/compare_r3.json"
+        ],
+        "value": "a.model=deepseek/deepseek-flash; b.model=deepseek-flash",
+        "hits": 3
+      }
+    ],
+    "evidence_hit_total": 378,
+    "no_substituted_model": true,
+    "scope_note": "model_policy 证据覆盖 real provider 臂（M2 real N=20、SEM 三轮）。M1/M3/M4 的 fixed/baseline 臂（含 post-manifest 重跑的 post_m_fixed_M*）均为 fake provider（provider_model 'legacy-loop' / 'f701-fake/fake-1'），其差分不承载 deepseek-flash 模型证据；见 open_items O5。"
+  },
+  "owner_independence": {
+    "implementers": ["A1.x"],
+    "analysis_owner": "E1-ANALYSIS",
+    "gm_lead": "E1-METER",
+    "verdict_owner": "E1-VERDICT",
+    "verdict_author_role": "E1-VERDICT",
+    "is_implementer": false,
+    "is_analysis_owner": false,
+    "is_gm_lead": false,
+    "read_analysis_table_for_crosscheck_only": true,
+    "analysis_table_not_used_as_oracle": true,
+    "statement": "本判决仅按 threshold_manifest.json 及其派生的逐臂证据机械判定 M1–M4；analysis/e1_table.json 仅作交叉核对，不参与判定；SEM/AEP 仅登记为独立门，未并入 M1–M4。"
+  },
+  "manifest_backlink": {
+    "path": "run_e1/threshold_manifest.json",
+    "manifest_id": "f701_e1_primary@1",
+    "scope": "primary",
+    "source_fingerprint": "4e9b0d2feae9a1edcd34b94aae7c5192695cf034",
+    "sha256": "fb5763c1fcb484b2749eb2b874152702f863d303ef9225030b94ab4490467737",
+    "manifest_mtime_ms": 1794355094827,
+    "prereg": {
+      "path": "prereg_e1/E1_prereg.json",
+      "exp_id": "E1",
+      "thresholds": "UNMEASURED",
+      "go_no_go": "VERDICT met ∧ SEM pass ∧ AEP pass",
+      "sha256": "706dba0df513700f88ad6c615840091d009c4b5c7149f357b201d58af6d788d6"
+    },
+    "baseline_reference": {
+      "path": "run_e1/baseline_reference.json",
+      "sha256": "521394c33d190dcc00d3d8ceb90a108f93936e914ae15708f9bae32e0614b058"
+    }
+  },
+  "inputs": {
+    "run_e1/threshold_manifest.json": "fb5763c1fcb484b2749eb2b874152702f863d303ef9225030b94ab4490467737",
+    "run_e1/baseline_reference.json": "521394c33d190dcc00d3d8ceb90a108f93936e914ae15708f9bae32e0614b058",
+    "prereg_e1/E1_prereg.json": "706dba0df513700f88ad6c615840091d009c4b5c7149f357b201d58af6d788d6",
+    "run_e1/real_base_r1/M2LOOP.baseline.json": "49a8e51336c9cf549cc68280b3ec03c90ee3728238b0004d831711ea1dad9db0",
+    "run_e1/real_base_r2/M2LOOP.baseline.json": "20cec06e778000eafcc67fd9ffd497cafad74dbf6fca7dede8b4f1307bd88c52",
+    "run_e1/m_baseline_M1/M1.baseline.json": "c640d76380154ae41b31014c48becb4ad69239288b552a24c47124b9254bdebc",
+    "run_e1/m_baseline_M3/M3.baseline.json": "a81ccfc95ef5f27aba3b793e57dc96737ca772a0ce1781c774056d96d10411f0",
+    "run_e1/m_baseline_M4/M4.baseline.json": "25d8f32e3ac42d31d0217b70780d95c6650c4086b37808bc9266f2cbf3c30bfe",
+    "run_e1/post_real_fixed_r1/M2LOOP.fixed.json": "c308447e3e836ba7fc54a1206648801acc8fcc10ba5c6986ddabffce2a23486a",
+    "run_e1/post_real_fixed_r2/M2LOOP.fixed.json": "6d51d4ffecc99894f0d4d95dd5489b4a518ee239b655d7b119fbee11b5b7426a",
+    "run_e1/post_real_adaptive_r1/M2LOOP.adaptive.json": "0afee1d6a4044d5297b2a21b03a2d1068193a77eab3d536341c16a24fa9c0800",
+    "run_e1/post_m_fixed_M1/M1.fixed.json": "960f1dc0b51b66a3f9ac43f0d235415348383aeabd407842e7623a43cdab7840",
+    "run_e1/post_m_fixed_M3/M3.fixed.json": "619b157ecb639a446ea3c1a7397875da152eeac0fe74e987b9b440e51b025898",
+    "run_e1/post_m_fixed_M4/M4.fixed.json": "72fd4cf38f77419fecd4b993f0b03a9f29b03b8eed7513253f3a9957e7e5535a",
+    "run_e1/sem/compare_r1.json": "853426d80c3c76d7cd5132dfea0cc44200a1aa790f15b5a59f827b45faa63796",
+    "run_e1/sem/compare_r2.json": "00d3665706fcb851f23bdb43ee1c303ec1834e788a910a1b705126cc4299263c",
+    "run_e1/sem/compare_r3.json": "eee42fa2dc8e1aa01da3de776c23850f59410334b93a616a56a3486e7f9fed2f",
+    "run_e1/ar03/AEP.fixed.json": "9a06f70099b2e0ff8d2005b64553b0906774657da136dc6a0d544d5b134c194a",
+    "run_e1/ar03/AEP.adaptive.json": "5e4875b408fc5e3d28405ca712e01fb4670376684abeab790c6979e725422039",
+    "run_e1/real_base_r1/case/real_base_r1/time_wall.json": "d7bc0ef80cfd5ab8fe3c0e74071b0436a1060d0d6f147b87ca60ca1d9d6f182a",
+    "run_e1/real_base_r2/case/real_base_r2/time_wall.json": "07eb623bf24048e56f542634092733237d39be99b29b1345ea9dfdf15c627869",
+    "run_e1/post_real_fixed_r1/case/post_real_fixed_r1/time_wall.json": "a4b910c9343320d3bd8cd40a83dde3d9cbbf8175e4510c02c586ab1a069b7312",
+    "run_e1/post_real_fixed_r2/case/post_real_fixed_r2/time_wall.json": "386d9d26dd32b02467ca027fc7e0a0c3dc8495f9cf5141a9a525619f4d51460d",
+    "run_e1/post_m_fixed_M1/case/post_m_M1/time_wall.json": "5460496ddf1eea0da540a69cadaa9a44c25b8e5f6dd399c5ec4a6d6341b27cdc",
+    "run_e1/post_m_fixed_M3/case/post_m_M3/time_wall.json": "b88eb39be711d215c149efe9f2bb2f10abf2c1affb8ea4a9d11b0d595fb28947",
+    "run_e1/post_m_fixed_M4/case/post_m_M4/time_wall.json": "84e9eec380016d945257c37c18efe8683c2803570248c8619f6a18de2f92c251"
+  },
+  "superseded_inputs": [
+    {
+      "path": "run_e1/real_fixed_r1",
+      "kind": "arm_dir",
+      "reason": "pre-manifest（由 post_real_fixed_r1 取代）；不得进入判定输入",
+      "used": false,
+      "note": "completed_sessions=129（post 臂=157）"
+    },
+    {
+      "path": "run_e1/real_fixed_r2",
+      "kind": "arm_dir",
+      "reason": "pre-manifest；由 run_e1/post_real_fixed_r2 取代",
+      "used": false,
+      "note": "completed_sessions=137（post 臂=151）"
+    },
+    {
+      "path": "run_e1/real_adaptive_r1",
+      "kind": "arm_dir",
+      "reason": "pre-manifest；由 run_e1/post_real_adaptive_r1 取代",
+      "used": false,
+      "note": "completed_sessions=120（post 臂=132）"
+    },
+    {
+      "path": "run_e1/m_fixed_M1",
+      "kind": "arm_dir",
+      "reason": "pre-manifest（case 23:54:51–23:55:05 < manifest 23:58:14.827）；由 run_e1/post_m_fixed_M1 取代",
+      "used": false,
+      "note": "旧值 p50=47.5ms；post 重跑值 18.0ms",
+      "sha256_of_metric_json": "5be28974d98df583054481e9996d34c13fee1993674d1f87de7e2edee580482d"
+    },
+    {
+      "path": "run_e1/m_fixed_M3",
+      "kind": "arm_dir",
+      "reason": "pre-manifest（case 23:56:20–23:57:30 < manifest）；由 run_e1/post_m_fixed_M3 取代",
+      "used": false,
+      "note": "旧值 2.70703125/0.559375/0.0580078125；post 重跑值 2.73046875/0.558203125/0.0580078125",
+      "sha256_of_metric_json": "0c809030f023c01293060b25e905268fc9005d0d4257511c27794baf5f0d1569"
+    },
+    {
+      "path": "run_e1/m_fixed_M4",
+      "kind": "arm_dir",
+      "reason": "pre-manifest（case 23:57:30–23:57:37 < manifest，且早于其 baseline M4）；由 run_e1/post_m_fixed_M4 取代",
+      "used": false,
+      "note": "旧值与 post 重跑值同为 affected 2/4=0.5、fc/rb true；时序合规性由 post 臂承担",
+      "sha256_of_metric_json": "38a978e291348cea34706015ed16819221cad6817a682c9c2e9f5cba09fc5adc"
+    }
+  ],
+  "closed_items": [
+    {
+      "id": "O1",
+      "status": "CLOSED",
+      "closure": "post-manifest 重跑",
+      "evidence": "post_m_fixed_M1/M3/M4 的 case 起跑分别为 2026-11-11T00:18:46Z / 00:19:00Z / 00:20:12Z，全部晚于 manifest.mtime 2026-11-10T23:58:14.827Z；旧 m_fixed_M{1,3,4} 已降级为 superseded_inputs（used=false）。",
+      "checks": {
+        "M1_post_start_gt_manifest": true,
+        "M3_post_start_gt_manifest": true,
+        "M4_post_start_gt_manifest": true
+      }
+    }
+  ],
+  "per_metric": {
+    "M1": {
+      "name": "A_main_kernel",
+      "unit": "ms_p50",
+      "baseline": {
+        "path": "run_e1/m_baseline_M1/M1.baseline.json",
+        "p50_ms": 388.0,
+        "p95_ms": 429.7,
+        "samples_n": 20
+      },
+      "fixed": {
+        "path": "run_e1/post_m_fixed_M1/M1.fixed.json",
+        "p50_ms": 18.0,
+        "p95_ms": 41.55000000000001,
+        "samples_n": 20,
+        "arm": "fixed",
+        "provider": "fake (legacy-loop)"
+      },
+      "ratio_fixed_over_base": 0.04639175257731959,
+      "gates": {
+        "m1_ratio": 0.928806,
+        "require_treat_p50_ms_le": 360.38
+      },
+      "checks": {
+        "ratio_le_m1_ratio": true,
+        "p50_le_360_38ms": true
+      },
+      "pass": true,
+      "provenance": {
+        "fixed_started_ms": 1794356326508,
+        "fixed_finished_ms": 1794356340231,
+        "manifest_mtime_ms": 1794355094827,
+        "post_manifest": true
+      }
+    },
+    "M2": {
+      "name": "throughput_queue",
+      "unit": "completed_sessions_per_s",
+      "concurrency_n": 20,
+      "window_s": 5.0,
+      "baseline": {
+        "paths": [
+          "run_e1/real_base_r1/M2LOOP.baseline.json",
+          "run_e1/real_base_r2/M2LOOP.baseline.json"
+        ],
+        "cps": [1.4, 1.4],
+        "completed_sessions": [7, 7],
+        "outcomes": [{"completed": 7, "aborted": 13}, {"completed": 7, "aborted": 13}]
+      },
+      "fixed": {
+        "paths": [
+          "run_e1/post_real_fixed_r1/M2LOOP.fixed.json",
+          "run_e1/post_real_fixed_r2/M2LOOP.fixed.json"
+        ],
+        "cps": [31.4, 30.2],
+        "completed_sessions": [157, 151],
+        "completed_turns": [157, 151],
+        "queue_depth_max": [20, 20],
+        "queue_depth_max_local": [20, 20],
+        "queue_depth_max_health": [5, 4],
+        "queue_depth_max_reported": [8, 8]
+      },
+      "adaptive_context_only": {
+        "path": "run_e1/post_real_adaptive_r1/M2LOOP.adaptive.json",
+        "cps": 26.4,
+        "in_gate": false,
+        "note": "adaptive 26.4 仅作参考，不参与 M2 门判定（门只判 fixed）"
+      },
+      "ratios_fixed_over_base": [22.428571428571427, 21.571428571428573],
+      "gates": {
+        "m2_ratio": 1.1,
+        "require_treat_cps_ge": 1.54,
+        "queue_bound": 40
+      },
+      "checks": {
+        "r1": {
+          "ratio_ge_m2_ratio": true,
+          "cps_ge_1_54": true,
+          "queue_max_le_40": true
+        },
+        "r2": {
+          "ratio_ge_m2_ratio": true,
+          "cps_ge_1_54": true,
+          "queue_max_le_40": true
+        }
+      },
+      "pass": true,
+      "provenance": {
+        "r1_started_ms": 1794355103584,
+        "r2_started_ms": 1794355117362,
+        "manifest_mtime_ms": 1794355094827,
+        "post_manifest": true
+      },
+      "comparability_caveat": "两臂 completion_rule 不同（baseline: state != busy AND message_count >= 2；fixed/adaptive: state == terminal）；fixed 的 completed_sessions=157/151 大于并发 n=20（terminal 事件按次累计），baseline 为 20 会话中 7 completed + 13 aborted。cps 的分子语义跨臂不完全等价，见 open_items O3。"
+    },
+    "M3": {
+      "name": "memory_per_session",
+      "unit": "MB_per_session",
+      "baseline": {
+        "path": "run_e1/m_baseline_M3/M3.baseline.json",
+        "mem_mb_per_session": {
+          "1": -0.63671875,
+          "10": 0.1900390625,
+          "100": -0.70927734375
+        }
+      },
+      "fixed": {
+        "path": "run_e1/post_m_fixed_M3/M3.fixed.json",
+        "mem_mb_per_session": {
+          "1": 2.73046875,
+          "10": 0.558203125,
+          "100": 0.0580078125
+        },
+        "provider": "fake (legacy-loop)"
+      },
+      "mem_threshold": {
+        "1": 8.0767,
+        "10": 1.19,
+        "100": 1.0
+      },
+      "checks": {
+        "1": {"mem_le_threshold": true, "margin_ratio": 0.338067},
+        "10": {"mem_le_threshold": true, "margin_ratio": 0.469078},
+        "100": {"mem_le_threshold": true, "margin_ratio": 0.058008}
+      },
+      "pass": true,
+      "provenance": {
+        "fixed_started_ms": 1794356340796,
+        "fixed_finished_ms": 1794356412433,
+        "manifest_mtime_ms": 1794355094827,
+        "post_manifest": true
+      },
+      "threshold_source_note": "post_m_fixed_M3 内部 evidence.mem_threshold=1024.0（占位）与其内部 judgement 不具权威性；本判定一律以 manifest.metrics.memory_per_session.mem_threshold（8.0767/1.19/1.0）为准。"
+    },
+    "M4": {
+      "name": "crash_recovery",
+      "unit": "ratio",
+      "baseline": {
+        "path": "run_e1/m_baseline_M4/M4.baseline.json",
+        "affected_sessions": 2,
+        "total_sessions": 2,
+        "affected_ratio": 1.0,
+        "fail_closed": true,
+        "recovery_bounded": true,
+        "target_object": "unique_opencode_executor"
+      },
+      "fixed": {
+        "path": "run_e1/post_m_fixed_M4/M4.fixed.json",
+        "affected_sessions": 2,
+        "total_sessions": 4,
+        "affected_ratio": 0.5,
+        "fail_closed": true,
+        "recovery_bounded": true,
+        "target_object": "one_of_n_aep_shards",
+        "recovery_elapsed_ms": 19,
+        "provider": "fake (legacy-loop)"
+      },
+      "checks": {
+        "affected_fixed_le_affected_base": true,
+        "fail_closed": true,
+        "recovery_bounded": true
+      },
+      "pass": true,
+      "provenance": {
+        "fixed_started_ms": 1794356412875,
+        "fixed_finished_ms": 1794356420983,
+        "manifest_mtime_ms": 1794355094827,
+        "post_manifest": true
+      },
+      "denominator_note": "affected 计数两臂均为 2（满足 ≤base）；affected_ratio 1.0→0.5 的分母由 total 2→4 改变，比率降幅不与计数降幅同义（计数无降幅）。见 open_items O2。"
+    }
+  },
+  "result": "met",
+  "result_reason": "按 manifest 机械判定（处理臂全部为 post-manifest）：M1 p50 18.0ms/388ms=0.046392≤0.928806 且 18.0≤360.38ms；M2 两轮 cps 31.4/30.2 ≥1.54、比值 22.43/21.57 ≥1.1、queue_max 20≤40；M3 2.73046875≤8.0767、0.558203125≤1.19、0.0580078125≤1.0；M4 affected 2≤2 且 fail_closed=true 且 recovery_bounded=true。四项全 pass ⇒ met。",
+  "result_qualifiers": [
+    "met 仍受两条口径限定：O3（M2 两臂 completion_rule 不同，cps 分子语义跨臂不完全等价）与 O2（M4 分母 2 vs 4，affected 计数无降幅）。二者按 manifest 字面均不阻断判定，但影响幅度解读。",
+    "M1/M3/M4 两臂为 fake provider，其差分不承载 deepseek-flash 模型证据（O5）。"
+  ],
+  "n_scale": {
+    "N_measured": 20,
+    "N_50": "未跑（manifest: baseline 承载不足）",
+    "N_100": "未跑（manifest: overrun 待批）",
+    "samples_n": 20,
+    "samples_n_min": 40,
+    "samples_n_meets_min": false,
+    "note": "N=20 单点实测；设计下限 samples_n=40 未达。N=50/100 缺席不影响 M1–M4 的 N=20 点判定，但不支持跨规模外推。"
+  },
+  "semantic_gate": {
+    "status": "pass",
+    "runs_pass": 3,
+    "runs_total": 3,
+    "independent_gate": true,
+    "merged_into_metrics": false,
+    "runs": [
+      {
+        "path": "run_e1/sem/compare_r1.json",
+        "sem": "pass",
+        "equivalent_on": ["seq_gapless_equal"],
+        "differs_on": ["text_equal", "text_normalized_equal", "tool_sequence_equal", "terminal_equal", "event_types_equal"],
+        "registered_deviations": 9,
+        "registered_deviation_classes": 3,
+        "counted_as_failure": false,
+        "honesty_all_true": true
+      },
+      {
+        "path": "run_e1/sem/compare_r2.json",
+        "sem": "pass",
+        "equivalent_on": ["seq_gapless_equal"],
+        "differs_on": ["text_equal", "text_normalized_equal", "tool_sequence_equal", "terminal_equal", "event_types_equal"],
+        "registered_deviations": 9,
+        "registered_deviation_classes": 3,
+        "counted_as_failure": false,
+        "honesty_all_true": true
+      },
+      {
+        "path": "run_e1/sem/compare_r3.json",
+        "sem": "pass",
+        "equivalent_on": ["seq_gapless_equal"],
+        "differs_on": ["text_equal", "text_normalized_equal", "tool_sequence_equal", "terminal_equal", "event_types_equal"],
+        "registered_deviations": 9,
+        "registered_deviation_classes": 3,
+        "counted_as_failure": false,
+        "honesty_all_true": true
+      }
+    ],
+    "note": "3/3 pass（owner_conclusion.sem=pass，honesty 两臂均 true）。差异项均为 registered_deviation（baseline 无 durable terminal / 事件词表包装差异 / baseline 无 f701_echo 工具面），counted_as_failure=false。"
+  },
+  "aep_gate": {
+    "status": "pass",
+    "checks_pass": 9,
+    "checks_total": 9,
+    "arms": {
+      "fixed": {
+        "path": "run_e1/ar03/AEP.fixed.json",
+        "pass": 9,
+        "total": 9,
+        "status": "PASS"
+      },
+      "adaptive": {
+        "path": "run_e1/ar03/AEP.adaptive.json",
+        "pass": 9,
+        "total": 9,
+        "status": "PASS"
+      }
+    },
+    "independent_gate": true,
+    "merged_into_metrics": false,
+    "headroom": 1,
+    "headroom_basis": "aep_scale_events: thrash=0 vs thrash_max=1（余量 headroom=1）；scale_events=2 vs scale_events_max=4（余量 2）",
+    "scale_coverage_improvement": {
+      "fixed": {"min_shards": 2, "max_shards": 2, "n_target": 2, "scaling_range": 1},
+      "adaptive": {"min_shards": 1, "max_shards": 3, "n_target": 3, "n_at_max": 3, "scaling_range": 3},
+      "improved": true,
+      "note": "fixed 臂 min=max=2（无伸缩区间）；adaptive 臂 min=1/max=3 且 n_at_max=3、directional_events=2（上行+下行各一），快速反向被 suppress（thrash_event_stream=0）。"
+    },
+    "note": "两臂各 9/9 PASS；门限派生源为 run_e0c/aep_r2 fixed 的 secondary manifest（E1 复用派生规则），此处仅登记为独立门（O9）。"
+  },
+  "timing_gate": {
+    "rule": "baseline.end < manifest.mtime < min(post_fixed.start)（post_fixed 含 M1/M2/M3/M4 全部处理臂）",
+    "recomputed_from": "time_wall.json (started_at/finished_at) + threshold_manifest.mtime_gate.manifest_mtime_ms",
+    "baseline_end": {
+      "source": "max(run_e1/real_base_r1/case/real_base_r1/time_wall.json#finished_at, run_e1/real_base_r2/case/real_base_r2/time_wall.json#finished_at)",
+      "iso": "2026-11-10T23:53:30+00:00",
+      "epoch_ms": 1794354810000
+    },
+    "manifest_mtime": {
+      "epoch_ms": 1794355094827,
+      "iso_utc": "2026-11-10T23:58:14.827+00:00"
+    },
+    "post_fixed_starts": {
+      "M2_r1": {"source": "run_e1/post_real_fixed_r1/case/post_real_fixed_r1/time_wall.json#started_at", "iso": "2026-11-10T23:58:23+00:00", "epoch_ms": 1794355103000},
+      "M2_r2": {"source": "run_e1/post_real_fixed_r2/case/post_real_fixed_r2/time_wall.json#started_at", "iso": "2026-11-10T23:58:37+00:00", "epoch_ms": 1794355117000},
+      "M1": {"source": "run_e1/post_m_fixed_M1/case/post_m_M1/time_wall.json#started_at", "iso": "2026-11-11T00:18:46+00:00", "epoch_ms": 1794356326000},
+      "M3": {"source": "run_e1/post_m_fixed_M3/case/post_m_M3/time_wall.json#started_at", "iso": "2026-11-11T00:19:00+00:00", "epoch_ms": 1794356340000},
+      "M4": {"source": "run_e1/post_m_fixed_M4/case/post_m_M4/time_wall.json#started_at", "iso": "2026-11-11T00:20:12+00:00", "epoch_ms": 1794356412000}
+    },
+    "post_fixed_start": {
+      "definition": "min(全部 post_fixed_starts)",
+      "iso": "2026-11-10T23:58:23+00:00",
+      "epoch_ms": 1794355103000
+    },
+    "per_arm_post_manifest": {
+      "M1": true,
+      "M2_r1": true,
+      "M2_r2": true,
+      "M3": true,
+      "M4": true
+    },
+    "checks": {
+      "baseline_end_lt_manifest_mtime": true,
+      "manifest_mtime_lt_post_fixed_start": true,
+      "all_post_fixed_starts_gt_manifest_mtime": true
+    },
+    "gate_pass": true,
+    "primary_ok": true,
+    "note": "M1/M3/M4 处理臂改为 post-manifest 重跑后，min(post_fixed.start)=post_real_fixed_r1 的 23:58:23Z 仍晚于 manifest；且 M1 00:18:46Z / M3 00:19:00Z / M4 00:20:12Z 各自均晚于 manifest.mtime。"
+  },
+  "old_verdicts_untouched": {
+    "run_0/verdict.json": "d75b7917cb1a93a8e87ccfda35423db5e43b1d74e1ff97d6063ad22c7313d41c",
+    "run_e0b/verdict.json": "192935638dc5bf58bfb0d1f842a5d484155eac38852a6c6a2a775981856fd642",
+    "run_e0c/verdict.json": "dbab1130a8d8b0d589ab11b74d03963b0ba9ed6d353426181fbd6487c3cff427",
+    "match_expected": true,
+    "expected_source": "本判决 read-only 比对时点实测值；三个文件均未被本判决写入"
+  },
+  "evidence_unchanged": {
+    "inputs_hashed": 26,
+    "inputs_sha256_recorded": true,
+    "read_only_inputs": true,
+    "writes_performed_by_verdict": [
+      "run_e1/verdict.json",
+      "run_e1/verdict.md",
+      "run_e1/verdict_selfcheck.py"
+    ],
+    "no_write_to": [
+      "run_e1/threshold_manifest.json",
+      "run_e1/baseline_reference.json",
+      "prereg_e1/E1_prereg.json",
+      "run_e1/real_base_r1/**",
+      "run_e1/real_base_r2/**",
+      "run_e1/post_real_fixed_r1/**",
+      "run_e1/post_real_fixed_r2/**",
+      "run_e1/post_real_adaptive_r1/**",
+      "run_e1/m_baseline_M1/**",
+      "run_e1/m_baseline_M3/**",
+      "run_e1/m_baseline_M4/**",
+      "run_e1/post_m_fixed_M1/**",
+      "run_e1/post_m_fixed_M3/**",
+      "run_e1/post_m_fixed_M4/**",
+      "run_e1/m_fixed_M1/**",
+      "run_e1/m_fixed_M3/**",
+      "run_e1/m_fixed_M4/**",
+      "run_e1/sem/**",
+      "run_e1/ar03/**",
+      "run_0/verdict.json",
+      "run_e0b/verdict.json",
+      "run_e0c/verdict.json"
+    ],
+    "verified_by": "verdict_selfcheck.py（逐输入 sha256 复核 + 旧 verdict sha256 复核）"
+  },
+  "open_items": [
+    {
+      "id": "O2",
+      "severity": "medium",
+      "item": "M4 分母不同（baseline total=2，fixed total=4）",
+      "impact": "affected 计数两臂均 2（无降幅）；ratio 1.0→0.5 由分母变化驱动",
+      "needs": "同分母 seed 设计或补充等分母运行"
+    },
+    {
+      "id": "O3",
+      "severity": "high",
+      "item": "M2 两臂 completion_rule 不同（baseline: state!=busy ∧ message_count≥2；fixed: state==terminal）",
+      "impact": "fixed completed_sessions=157/151 > 并发 n=20（按 terminal 事件累计）；baseline=20 会话中 7 completed/13 aborted。cps 分子语义跨臂不等价，22× 比值不可直接解读为同义吞吐提升",
+      "needs": "统一完成判定（如统一按 terminal 且每会话计一次）后复测，或判定文档明确该差分口径"
+    },
+    {
+      "id": "O4",
+      "severity": "medium",
+      "item": "M3 baseline 出现负值（N=1 -0.6367 / N=100 -0.7093）",
+      "impact": "R4 的 max(0,base)+… 使 N=1/100 门限含噪声底（8.0767 / 1.0），门限可解释性弱",
+      "needs": "更长采样窗/更强基线与测量隔离后重测"
+    },
+    {
+      "id": "O5",
+      "severity": "medium",
+      "item": "M1/M3/M4 两臂均为 fake provider（含 post-manifest 重跑的 post_m_fixed_M*）",
+      "impact": "这四项差分不承载 deepseek-flash 模型证据；model_policy 证据仅覆盖 real M2 + SEM",
+      "needs": "如需 real-provider 的 M1/M3/M4 证据，需另批 real 臂"
+    },
+    {
+      "id": "O6",
+      "severity": "low",
+      "item": "post_m_fixed_M3 内部 mem_threshold=1024（占位）；已作废的 m_fixed_M1 内部 p50_base_ms=5000（占位）",
+      "impact": "其内部 judgement/ratio 不具权威性；本判决已按 manifest（388.0 / 8.0767-1.19-1.0）重算",
+      "needs": "留痕即可（已在本判决重算）"
+    },
+    {
+      "id": "O7",
+      "severity": "medium",
+      "item": "samples_n=20 < samples_n_min=40；N=50/100 未跑",
+      "impact": "单点 N=20 支持本轮判定，但不支持规模外推；manifest.n_scale 已记录未跑原因",
+      "needs": "承载扩容 + overrun 批文后补 N=50/100"
+    },
+    {
+      "id": "O8",
+      "severity": "medium",
+      "item": "baseline_dirty.dirty=true（dirty_diff_sha256=0a6baf4d…）",
+      "impact": "baseline 结论建立在 dirty 工作树上；门限派生的可复现性受限",
+      "needs": "记录 dirty diff 或改用 clean 基线复核"
+    },
+    {
+      "id": "O9",
+      "severity": "low",
+      "item": "AEP 门限 secondary manifest 派生源为 run_e0c/aep_r2 fixed（非 E1，同派生规则）",
+      "impact": "AEP 仅作独立门登记；不改 M1–M4",
+      "needs": "留痕即可"
+    },
+    {
+      "id": "O10",
+      "severity": "low",
+      "item": "SEM 每轮登记 9 条 registered_deviations（3 个 distinct class）",
+      "impact": "角色简报口径若写作『3 条』应理解为 3 类；均 counted_as_failure=false",
+      "needs": "口径留痕"
+    }
+  ],
+  "result_scope": {
+    "metrics_judged": ["M1", "M2", "M3", "M4"],
+    "sem_aep_excluded_from_result": true,
+    "go_no_go_inputs": {
+      "verdict_met": true,
+      "sem_pass": true,
+      "aep_pass": true,
+      "note": "prereg go_no_go = VERDICT met ∧ SEM pass ∧ AEP pass；三项按各自门独立登记，未互相折算。"
+    }
+  },
+  "selfcheck": {
+    "script": "run_e1/verdict_selfcheck.py",
+    "recompute_engine": "decimal.Decimal",
+    "checks": [
+      "M1/M2/M3/M4 Decimal 重算",
+      "per_metric 逐字段与 pass 一致性",
+      "26 项输入 sha256",
+      "时序门（time_wall + manifest mtime；含 M1/M3/M4 post 起跑）",
+      "O1 闭合（post 臂 case_meta 起跑 > manifest）",
+      "3 个旧 verdict sha256",
+      "必填字段与 inputs_judged",
+      "SEM/AEP 未并入 M1–M4"
+    ],
+    "last_run": "2026-11-11T08:33:10+08:00",
+    "checks_passed": 161,
+    "checks_total": 161,
+    "negative_test": "PASS（5/5 RED-OK：M1绝对门/M2 cps/M3门限/M4 fail_closed/输入 sha 均可红）",
+    "exit_code": 0,
+    "verdict": "PASS"
+  }
+}

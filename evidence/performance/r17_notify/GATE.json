@@ -1,0 +1,88 @@
+{
+  "round": "R17-NOTIFY-FIX",
+  "date": "2026-11-20",
+  "role": "R17-NOTIFY-FIX new mid-layer (independent)",
+  "recipe": "test_reports/r17_clean/RECIPE.md (offset 77 / userData-77 / kernel-data-77 / bridge 8788 / kernel 23349)",
+  "constraints": {
+    "no_public_kernel_bridge_changes": true,
+    "no_tree_layout_rewrite": true,
+    "shared_stack_not_restarted": true,
+    "offset_59_untouched": true,
+    "pid_tree_cleanup_only": true,
+    "resource_gate_6144_not_lowered": true
+  },
+  "verdicts": {
+    "locate_notify_gap": "PASS (four-segment quantification n=9 + file:line chain + mechanism confirmed; equality refuted)",
+    "fix_implemented": "PASS (terminal window-event coalescing + root sync flush + root-first order; unit tests green)",
+    "fix_effective": "PARTIAL / UNCONFIRMED: nf-007 notify_gap 638.1 vs baseline p50 748.9 (-110.8ms / -14.8%), n=1 (<3-5 target); A-variant 3 samples were +154ms (root deferral) and were corrected by root sync flush",
+    "D_total_under_300": "FAIL (best sample D_total 1016.9ms; baseline p50 1002.5)",
+    "n_ge_21_paired": "NOT MET (valid n=4, final-variant n=1) -> BLOCKED(resource_avail_low)",
+    "invariants_nf_007": "PASS (terminal_count=1, selfcheck ok, root DOM flip true, ids unique, commit_seq present, identity abs_err=0)",
+    "unit_tests": "PASS (terminalEventQueue 4/4; clusterTerminalFactsStore 7/7; useClusterTerminalFacts.r15 5/5; useClusterTreeActions browser 11/11; entryEvidence.r11 7/7)",
+    "typecheck_web": "no new errors; only pre-existing module12 ClusterTreeNode.tsx:41 TS6133 (module12 untouched)",
+    "cleanup": "PASS for own scope: 5250/9410/23410/8788/23349 FREE, residue=[]. stop verdict=FAIL caused by EXTERNAL shared-surface drift (record_only_unchanged.8770 false: owner 23188->13996, not this line); 23336/23333/8779/4096 unchanged",
+    "write_surface": "PASS (renderer product minimal changes + r17_notify evidence + rules-6 doc; no public/kernel/bridge/module12/current-note writes)"
+  },
+  "sampling": {
+    "attempted": 7,
+    "valid": 4,
+    "valid_final_variant": 1,
+    "valid_by_token": {"c2": 3, "c0": 1},
+    "n_paired": 0,
+    "invalid_reasons": {"UNDECIDABLE:t_click_missing": 1, "BLOCKED:resource_avail_low": 2},
+    "valid_samples": [
+      {"case_id": "nf-001-c2", "variant": "A_deferred", "D_total": 1169.1, "A_main": 162.4, "B_render": 1006.7, "notify_gap": 900.9},
+      {"case_id": "nf-002-c2", "variant": "A2_entry_narrow", "D_total": 1514.7, "A_main": 145.9, "B_render": 1368.8, "notify_gap": 903.3},
+      {"case_id": "nf-003-c0", "variant": "A_deferred", "D_total": 1246.0, "A_main": 303.5, "B_render": 942.5, "notify_gap": 998.1},
+      {"case_id": "nf-007-c2", "variant": "B_final", "D_total": 1016.9, "A_main": 128.4, "B_render": 888.5, "notify_gap": 638.1, "render_ms": 250.4}
+    ]
+  },
+  "resource": {
+    "hard_gate_mb": 6144,
+    "threshold_lowered": false,
+    "avail_observations_mb": {"bringup_dev_ready": 9825, "during_sampling": [6271, 5954, 5818, 5657]},
+    "blocked_by": "external opencode sessions ~7.5GB RSS",
+    "time_walls": {"case_s": 112, "whole_s": 120, "step_s": 30, "stall_s": 30}
+  },
+  "performance_iteration": {
+    "product_code_changed": true,
+    "files": [
+      "cherry-studio-v1.9/src/renderer/src/services/subagent/terminalEventQueue.ts (new)",
+      "cherry-studio-v1.9/src/renderer/src/services/subagent/subagentTerminal.ts",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/hooks/useClusterTreeActions.ts",
+      "cherry-studio-v1.9/src/renderer/src/services/subagent/__tests__/terminalEventQueue.r17.test.ts (new)"
+    ],
+    "per_round_gain_ms": [
+      {"round": "A_deferred_coalesce", "notify_gap_p50": 903.3, "gain_vs_baseline_ms": -154.4, "kept": false},
+      {"round": "A2_entry_narrow", "notify_gap": 903.3, "gain_vs_baseline_ms": -154.4, "kept": false},
+      {"round": "B_root_sync_flush", "notify_gap": 638.1, "gain_vs_baseline_ms": 110.8, "kept": true, "n": 1}
+    ],
+    "rollback": "globalThis.__eureka_terminal_event_batch = false (synchronous dispatch, no code change)"
+  },
+  "locate": {
+    "four_segments_p50_ms": {"S1_main_emit_to_renderer_touch": 668.3, "S2_touch_to_store_post": 0.1, "S3_store_post_to_render_start": 11.2, "S4_render_start_to_t_ui": 114.3},
+    "dominant": "S1 (89.2% of notify_gap); S1 internal = pre 192.6 + sum(sibling cycles) 222.0 + post 129.4",
+    "chain_file_line": [
+      "subagentTerminal.ts:106 (per-frame synchronous window event)",
+      "useClusterTreeActions.ts:392-393 (record projection synchronous events; root appended last)",
+      "ClusterTreeTrigger.tsx:1605 (vm useMemo deps include terminalFacts)",
+      "LabelLayer.tsx:700-716,729,432-449 (terminal states change anomaly label membership -> full label re-solve)",
+      "LabelLayer.tsx:768,816-830 (forced getBoundingClientRect / full re-measure)",
+      "clusterTerminalFactsStore.ts:300 (notify per event)"
+    ]
+  },
+  "residuals": [
+    "n=1 final-variant sample; n>=3-5 and n>=21 not met; blocked by resource_avail_low (external memory pressure), gate not lowered.",
+    "notify_gap not significantly reduced (single sample -14.8%); remaining ~616ms is renderer main-thread blocking before terminal handling (a sibling terminal full-tree commit precedes root).",
+    "Missing send_at / ipc_recv / event-loop lag marks: final split main-send-delay vs renderer-busy currently UNDECIDABLE.",
+    "render_ms (root commit) 250.4ms untouched (fullscreen label/iso layout) — another axis.",
+    "Kernel exited under memory pressure before stop (port had no owner); stop correctly refused to kill a mismatched PID.",
+    "Shared port 8770 owner drift (23188->13996) is external to this line and caused stop verdict FAIL."
+  ],
+  "ledger": {
+    "mid_layer_task_id": "null (human direct dispatch; not launched by task tool)",
+    "delegations": [
+      {"role": "L1 static analysis (read-only)", "subagent_type": "general", "task_id": "ses_e079c7103ffeSC92kGcF58bln6", "second_location": "test_reports/r17_notify/analysis_L1.md", "status": "已完成"}
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.5, pytest-9.0.2, pluggy-1.5.0 -- D:\miniconda3\python.exe
+cachedir: .pytest_cache
+metadata: {'Python': '3.13.5', 'Platform': 'Windows-11-10.0.26200-SP0', 'Packages': {'pytest': '9.0.2', 'pluggy': '1.5.0'}, 'Plugins': {'anyio': '4.12.1', 'Faker': '40.8.0', 'asyncio': '1.3.0', 'base-url': '2.1.0', 'cov': '7.0.0', 'html': '4.2.0', 'metadata': '3.1.1', 'playwright': '0.7.2'}, 'Base URL': ''}
+rootdir: D:\eureka_agent
+plugins: anyio-4.12.1, Faker-40.8.0, asyncio-1.3.0, base-url-2.1.0, cov-7.0.0, html-4.2.0, metadata-3.1.1, playwright-0.7.2
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_agent_name_consistency.py::TestFiveLegConsistency::test_five_legs_same_string_set PASSED [ 16%]
+tests/test_agent_name_consistency.py::TestFiveLegConsistency::test_leg1_declaration_layer PASSED [ 33%]
+tests/test_agent_name_consistency.py::TestFiveLegConsistency::test_leg2_kernel_config_generator PASSED [ 50%]
+tests/test_agent_name_consistency.py::TestFiveLegConsistency::test_leg3_spawn_call_sites PASSED [ 66%]
+tests/test_agent_name_consistency.py::TestFiveLegConsistency::test_leg4_orchestrator_dispatch_map FAILED [ 83%]
+tests/test_agent_name_consistency.py::TestFiveLegConsistency::test_leg5_tool_layer_zod_enum FAILED [100%]
+
+================================== FAILURES ===================================
+_________ TestFiveLegConsistency.test_leg4_orchestrator_dispatch_map __________
+
+self = <test_agent_name_consistency.TestFiveLegConsistency testMethod=test_leg4_orchestrator_dispatch_map>
+
+    def test_leg4_orchestrator_dispatch_map(self) -> None:
+        """腿4 orchestrator：_AGENT_BY_TYPE 派发键/值全标准形。"""
+        self.assertEqual(
+            orch._DISPATCH_AGENT_BY_TYPE,
+            {"contract": "Geass", "anchor": "Homura", "GN-004": "GN-004"},
+        )
+        # 标签映射键集合与派发映射键集合一致（submission_type 三值同域）
+>       self.assertEqual(
+            set(orch._AGENT_LABEL_BY_TYPE), set(orch._DISPATCH_AGENT_BY_TYPE)
+        )
+E       AssertionError: Items in the first set but not the second:
+E       'advisory'
+
+tests\test_agent_name_consistency.py:97: AssertionError
+____________ TestFiveLegConsistency.test_leg5_tool_layer_zod_enum _____________
+
+self = <test_agent_name_consistency.TestFiveLegConsistency testMethod=test_leg5_tool_layer_zod_enum>
+
+    def test_leg5_tool_layer_zod_enum(self) -> None:
+        """腿5 工具层：governance_submit.ts zod enum submission_type 标准形。"""
+>       content = _read(_GOVERNANCE_SUBMIT_TS)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_agent_name_consistency.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = 'D:\\eureka_agent\\.opencode\\tool\\governance_submit.ts'
+
+    def _read(path: str) -> str:
+>       with open(path, "r", encoding="utf-8") as fh:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\eureka_agent\\.opencode\\tool\\governance_submit.ts'
+
+tests\test_agent_name_consistency.py:39: FileNotFoundError
+=========================== short test summary info ===========================
+FAILED tests/test_agent_name_consistency.py::TestFiveLegConsistency::test_leg4_orchestrator_dispatch_map
+FAILED tests/test_agent_name_consistency.py::TestFiveLegConsistency::test_leg5_tool_layer_zod_enum
+========================= 2 failed, 4 passed in 0.63s =========================
+

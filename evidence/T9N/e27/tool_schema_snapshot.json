@@ -1,0 +1,45 @@
+{
+  "generated_at": "2026-09-29T16:45:00",
+  "task": "E27 advisory 工具层适配（T9-N1批）",
+  "purpose": "改后工具 schema 转录（enum/args/description）——通道A绿判据①的独立证据源",
+  "file": "d:\\eureka_agent\\.opencode\\tool\\governance_submit.ts",
+  "sha256_repo_after_fix": "(见 evidence/T9N/e27/ 改后哈希，由 Get-FileHash 另行落盘)",
+  "submission_type_enum_values": ["contract", "anchor", "GN-004", "advisory"],
+  "args_shape": {
+    "submission_type": "z.enum([contract, anchor, GN-004, advisory])",
+    "submission_id": "z.string()",
+    "initiator": "z.string()",
+    "target": "z.string()（describe 已补 advisory 咨询主题填法）",
+    "what": "z.string()",
+    "why": "z.string()",
+    "excluded_alternatives": "z.array(z.string())",
+    "evidence_refs": "z.array(z.string()).optional()（仅 GN-004）",
+    "contract": "CONTRACT_PAYLOAD.optional()",
+    "anchor": "ANCHOR_PAYLOAD.optional()",
+    "advisory": "ADVISORY_PAYLOAD.optional()  [E27 新增]",
+    "skip_human_review": "z.boolean().optional()  [E27 新增；describe 注明 contract 禁止 true]",
+    "wait": "z.boolean().optional()"
+  },
+  "advisory_payload": {
+    "bind_agent": "z.enum([Geass, Homura, GN-004]).optional()——缺省=悬空（仅裁决留痕+回传）；带值=绑定（批准后直拉该族）"
+  },
+  "description_delta": "补 advisory 引导：何时用无绑定咨询裁决（方向确认/是否拉起 subagent 类咨询）、悬空 vs 绑定语义、skip_human_review 免裁决通路（contract 禁用）",
+  "prompt_delta": {
+    "file": "cherry-studio-v1.9/src/main/services/OpenCodeKernelManager.ts",
+    "location": "eureka agent prompt 段（GN-004 引导段之后）",
+    "added": "《advisory 上交（咨询裁决）》段：悬空/绑定/免裁决三形态 + 不以写受保护资源被拒为前提 + 用户要求咨询裁决时优先用"
+  },
+  "debug_instrumentation_cleanup": {
+    "removed_regions": ["debug-point A:custom-tool-entry (:77-79 原行号)", "debug-point B:bridge-request (:81-83 原行号)", "debug-point C:bridge-response (:89-91 原行号)"],
+    "grep_verification": "Grep '7777|debug-point' 于 d:\\eureka_agent\\.opencode\\tool → No matches found（零命中）"
+  },
+  "channel_a": {
+    "red": "test_reports/f13_t9n_e27_red.txt（1 failed=leg5 目标红 enum 缺 advisory / 5 passed）",
+    "green": "test_reports/f13_t9n_e27_green.txt（6 passed）",
+    "regression": "test_reports/f13_t9n_e27_regression.txt（6 passed, 136 deselected）"
+  },
+  "channel_b_red_side_input": {
+    "source": "note/00 §七 表第 5 行（人类 2026-09-29 活测失败：agent 自陈无法发起无族 advisory 裁决）",
+    "note": "环境重启成本高，按派发书引用该记录作为通道B红侧输入证据；本批通道B将优先实测（改后端到端绿即与该红形成前后对照）"
+  }
+}

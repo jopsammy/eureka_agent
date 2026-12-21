@@ -1,0 +1,346 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "types.schema.json",
+  "title": "ide_panel 公共类型定义",
+  "description": "C1 IDE 面板（S4.5）公共数据类型契约：FileStat / TreeNode / LockReason / SearchHit / PanelTraceEvent / TerminalStreamEvent / DroppedRef / LineRefResolution / ChatRefJump。语义唯一权威 = 《IDE 集成设计书》v2/v2.1 冻结稿（20260902_模块0_IDE集成设计书_v2.md）E3.2/E4.2/E5.2/E6.2/E17.1/E19；本文件为其 schema 化落位。Windows 路径统一 '/' 分隔（延续 T13 约定）。",
+  "$comment": "@version 1.0.0",
+  "definitions": {
+    "FileStat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mtimeMs", "size"],
+      "properties": {
+        "mtimeMs": {
+          "type": "number",
+          "description": "文件修改时间（毫秒浮点，Node fs Stats.mtimeMs）。E2 指纹双键之一（快比对）。"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "文件字节数。E2 指纹双键之一。"
+        }
+      },
+      "description": "文件 stat 快照（设计书 E1.2 readFile 返回 / E2 指纹闸门比对单元）。TS 投影 = packages/shared/agents/types.ts IdePanelFileStat（T13 已落，逐字段一致）。"
+    },
+    "TreeNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "name", "type"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "节点绝对路径，'/' 分隔（Windows 反斜杠在 T13 watchRoot 接入时已统一 replaceAll('\\\\','/')）。"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "节点显示名（文件/目录名）。"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["file", "directory"],
+          "description": "节点类型二值枚举。symlink 等其他类型在 T13 树枚举中跳过（只读枚举防循环，O-6 登记 T14 验证），不出现在本类型。"
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TreeNode" },
+          "description": "子节点列表。仅 type=directory 时出现；depth 截断层的目录节点可无 children（T13 实现 depth-1=0 时 children=[]）。"
+        }
+      },
+      "description": "资源树节点（设计书 E1.2 listTree 返回 / E14 多 root 的单 root 枚举单元）。TS 投影 = IdePanelTreeNode（T13 已落，逐字段一致）。"
+    },
+    "LockReasonSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session_id", "agent", "status"],
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "致锁会话标识（一键聚焦该会话的寻址键，设计书 E17.4）。"
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1,
+          "description": "会话归属 agent 名标签（主线程/普通 subagent/GN-004/Homura/Geass——E17.1 覆盖一切 agent 形态；与 PanelTraceEvent.agent 同风格）。"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "description": "该会话当前治理状态（如 running/awaiting_human/executing 等）。本 schema 刻意不复制治理状态枚举（避免双源）：非终态判定权威 = T10 GOVERNANCE_TERMINAL_STATUSES（设计书 E17.1 五枚举：execution_succeeded/execution_failed/rejected/succeeded/failed）。"
+        }
+      },
+      "description": "致锁会话条目（LockReason.sessions 数组单元）。"
+    },
+    "LockReason": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "sessions"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["sessions"] },
+            "sessions": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/definitions/LockReasonSession" },
+              "description": "root 下全部非终态会话清单（≥1 条——设计书 E17.1『多会话共享 root：任一存活即锁——保守』，呈现全量使锁条可逐会话聚焦）。"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["source_unavailable"] }
+          },
+          "description": "fail-closed 形态：会话状态源不可达/未知 → 按锁处理（设计书 E17.1 gateSourceUnavailable()，编辑是特权操作，默认拒绝）。"
+        }
+      ],
+      "description": "锁原因（设计书 E1.2 getGateState/gate-change 的 reason 字段；E17.4『锁条显式呈现原因（哪个会话/什么状态），一键聚焦该会话』）。⚠️ 字段级结构为设计书推导项（E17.1/E17.4 未给字段级定义，本草案按其谓词结构与呈现要求给出最小推导形），T14 定稿审查时复核。"
+    },
+    "SearchHit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "line", "text"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "命中文件路径（'/' 分隔；点击跳转走 E5 同链路 reveal）。"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "命中行号（1 起始）。"
+        },
+        "text": {
+          "type": "string",
+          "description": "命中行内容预览（结果列表面板行级命中呈现）。"
+        }
+      },
+      "description": "全局搜索命中（设计书 E19：行级命中 + 点击跳转 E5 同链路）。⚠️ 字段级结构为设计书推导项（E19 仅给签名 → SearchHit[]），最小集 = path/line/text。"
+    },
+    "PanelTraceEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "agent", "session_id", "summary", "ts", "event_id"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["edit", "write", "bash", "fs"],
+          "description": "追踪事件四类：edit（agent 编辑）/ write（agent 写文件）/ bash（命令执行）/ fs（文件系统事件）。"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "关联文件路径；bash 等无文件事件缺省（设计书 E6.2 path?）。"
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1,
+          "description": "agent 名标签（时间线全 agent 流，每条目带 agent 名标签——E6.1）。"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "会话标识（follow 目标解析与多 agent 并行区分的寻址键）。"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "description": "事件摘要（工具完成级时间线条目文案）。"
+        },
+        "exit_code": {
+          "type": "integer",
+          "description": "命令退出码；仅 bash 类命令收口事件出现。"
+        },
+        "ts": {
+          "type": "string",
+          "minLength": 1,
+          "description": "事件时间戳（ISO 8601 字符串）。"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "事件唯一标识（面板端 seen-set 去重幂等键——E6.2）。"
+        }
+      },
+      "description": "面板追踪事件（设计书 E6.2 原样：main 聚合器（agent 事件流 + chokidar 双源）→ 'ide-panel:trace-event' 推送）。T13 渲染层 idePanelContext.ts 已有同构骨架（mock 源）。"
+    },
+    "TerminalStreamEvent": {
+      "oneOf": [
+        { "$ref": "#/definitions/TerminalStreamEventStart" },
+        { "$ref": "#/definitions/TerminalStreamEventDelta" },
+        { "$ref": "#/definitions/TerminalStreamEventEnd" }
+      ],
+      "description": "终端流事件（设计书 E6.2 原样 + 三态互斥钉死）。三态判别：无 chunk=命令开始帧 / 带 chunk=输出增量帧 / 带 exit_code=结束帧——chunk 与 exit_code 不得同帧出现（同帧则三态不可判别，schema 层拒绝；销 T12.5 v2.1 O-4）。T13 渲染层 TerminalStreamEvent 接口（idePanelContext.ts L17-28）字段逐一一致，三态互斥由本 schema 显式约束化。"
+    },
+    "TerminalStreamEventStart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session_id", "agent", "command", "stream", "ts", "event_id"],
+      "properties": {
+        "session_id": { "type": "string", "minLength": 1 },
+        "agent": { "type": "string", "minLength": 1 },
+        "command": { "type": "string", "minLength": 1, "description": "命令回显文本。" },
+        "stream": { "type": "string", "enum": ["stdout", "stderr"] },
+        "ts": { "type": "string", "minLength": 1 },
+        "event_id": { "type": "string", "minLength": 1 },
+        "chunk": false,
+        "exit_code": false
+      },
+      "description": "开始帧（chunk 缺省且 exit_code 缺省——命令开始，终端区建块）。"
+    },
+    "TerminalStreamEventDelta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session_id", "agent", "command", "stream", "ts", "event_id", "chunk"],
+      "properties": {
+        "session_id": { "type": "string", "minLength": 1 },
+        "agent": { "type": "string", "minLength": 1 },
+        "command": { "type": "string", "minLength": 1 },
+        "stream": { "type": "string", "enum": ["stdout", "stderr"] },
+        "ts": { "type": "string", "minLength": 1 },
+        "event_id": { "type": "string", "minLength": 1 },
+        "chunk": { "type": "string", "description": "输出增量文本（stdout/stderr 增量滚动）。" },
+        "exit_code": false
+      },
+      "description": "输出增量帧（带 chunk，无 exit_code）。"
+    },
+    "TerminalStreamEventEnd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session_id", "agent", "command", "stream", "ts", "event_id", "exit_code"],
+      "properties": {
+        "session_id": { "type": "string", "minLength": 1 },
+        "agent": { "type": "string", "minLength": 1 },
+        "command": { "type": "string", "minLength": 1 },
+        "stream": { "type": "string", "enum": ["stdout", "stderr"] },
+        "ts": { "type": "string", "minLength": 1 },
+        "event_id": { "type": "string", "minLength": 1 },
+        "chunk": false,
+        "exit_code": { "type": "integer", "description": "命令退出码（结束帧收口）。" }
+      },
+      "description": "结束帧（带 exit_code，无 chunk——命令收口，退出码摘要条目）。"
+    },
+    "DroppedRefSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mtime", "size", "content_hash"],
+      "properties": {
+        "mtime": {
+          "type": "number",
+          "description": "拉入时点文件 mtime（毫秒）。设计书 E3.2 原文字段名 mtime（与 FileStat.mtimeMs 为不同接口的两处定义，非漂移——E3.2 chip 快照语义，E2 闸门语义）。"
+        },
+        "size": { "type": "integer", "minimum": 0, "description": "拉入时点文件字节数。" },
+        "content_hash": {
+          "type": "string",
+          "minLength": 1,
+          "description": "拉入时点内容指纹（MD5 hex）。agent 消费时 hash 漂移显式标注。"
+        }
+      },
+      "description": "引用 chip 快照（引用而非内联——设计书 E3.1）。"
+    },
+    "DroppedRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "type"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "相对面板当前 root 或绝对路径（OS 拖入时绝对）——设计书 E3.2 原文。"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["file", "directory"],
+          "description": "引用对象类型二值枚举。"
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1 },
+          "description": "编辑器选中拖入时的行范围二元组 [line_start, line_end]（E4；line_end >= line_start 的跨元素约束由实现层保证，schema 层定形）。"
+        },
+        "snapshot": { "$ref": "#/definitions/DroppedRefSnapshot" }
+      },
+      "description": "拖入对话的引用（设计书 E3.2 原样）。边界（E3.1，实现层约束非本 schema 职责）：单文件 ≤512KB、is_text 探测、非 UTF-8 显式拒绝、单次 ≤10 条、目录枚举 ≤3 层 ≤200 文件超限截断标注。"
+    },
+    "LineRefLines": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "integer", "minimum": 1 },
+      "description": "解析后行范围二元组 [line_start, line_end]（1 起始）。"
+    },
+    "LineRefResolution": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "lines"],
+          "properties": {
+            "status": { "type": "string", "enum": ["stable"] },
+            "lines": { "$ref": "#/definitions/LineRefLines" }
+          },
+          "description": "stable：引用未漂移，行号按原快照有效。"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "lines", "match_count"],
+          "properties": {
+            "status": { "type": "string", "enum": ["reanchored"] },
+            "lines": { "$ref": "#/definitions/LineRefLines" },
+            "match_count": { "type": "integer", "const": 1, "description": "唯一匹配（固定 1——v1 分形原文）。" }
+          },
+          "description": "reanchored：漂移后唯一匹配重锚定。"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "lines", "match_count", "note"],
+          "properties": {
+            "status": { "type": "string", "enum": ["reanchored_ambiguous"] },
+            "lines": { "$ref": "#/definitions/LineRefLines" },
+            "match_count": { "type": "integer", "minimum": 2, "description": "多义匹配数（≥2）。" },
+            "note": { "type": "string", "const": "取第 1 处", "description": "多义取首标注（v1 分形原文）。" }
+          },
+          "description": "reanchored_ambiguous：多义匹配取首 + match_count 标注。"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "snippet_text", "reason"],
+          "properties": {
+            "status": { "type": "string", "enum": ["invalid"] },
+            "snippet_text": { "type": "string", "description": "失效时返回快照原文（显式失效不冒充成功）。" },
+            "reason": { "type": "string", "enum": ["snippet_not_found"], "description": "失效原因（v1 分形原文唯一值；扩展须走契约变更）。" }
+          },
+          "description": "invalid：零匹配显式失效，返快照原文。"
+        }
+      ],
+      "description": "行引用消费时解析结果四态分形（设计书 E4.2『v1 PY 侧 resolve_line_ref 原样保留』——v1 草案 L347-359 逐字对齐）。"
+    },
+    "ChatRefJump": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "source"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "目标文件路径（anchor_doc 场景 = 会话账本绝对路径——E5.2/E13）。" },
+        "line": { "type": "integer", "minimum": 1, "description": "起始行（可选——纯文件跳转缺省）。" },
+        "lineEnd": { "type": "integer", "minimum": 1, "description": "结束行（可选——单行跳转缺省）。" },
+        "source": {
+          "type": "string",
+          "enum": ["chat_ref", "anchor_doc"],
+          "description": "跳转来源二值：chat_ref（对话流引用点击）/ anchor_doc（锚点/裁决文档打开——场④ ④-3 必验）。"
+        }
+      },
+      "description": "对话流 → 面板跳转请求（设计书 E5.2 原样；renderer store action jumpToRef 入参，reveal IPC 的上游语义对象）。"
+    }
+  }
+}

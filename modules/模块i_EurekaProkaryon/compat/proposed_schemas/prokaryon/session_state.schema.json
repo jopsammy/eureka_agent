@@ -1,0 +1,290 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:prokaryon:session_state:1.0.0",
+  "title": "Eureka Prokaryon session state frame",
+  "description": "PROPOSAL ONLY（未获 V2 批准前不得作为下游编码依据）。权威依据 = execution_contract@0.json §http.endpoints E4/E1/E6 + session/execution.py SessionState.frame()/creation_frame()/list_row()。本 schema 的根对象 = GET /session/{id}/state 的 200 响应帧（与实现逐字段一致）。状态迁移只走 state 帧，不入事件账本。",
+  "version": "1.0.0",
+  "type": "object",
+  "required": [
+    "session_id",
+    "state",
+    "version",
+    "seq",
+    "fencing_token",
+    "executor_shard_id",
+    "executor_pid",
+    "active_message_id",
+    "terminal_reason",
+    "terminal_event_id",
+    "updated_at_ms"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "pattern": "^ses_[a-z0-9]{20,32}$",
+      "description": "会话 id。实现：session/ids.py:21 new_session_id。"
+    },
+    "state": {
+      "enum": ["idle", "busy", "terminal"],
+      "description": "生命周期状态。迁移表见 execution_contract@0.json §state_transition_table；实现：session/execution.py:64 _IDLE/_BUSY/_TERMINAL。"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "状态变迁计数，单调递增，初始 0（创建不 +1；prompt_admitted / terminal 各 +1）。实现：session/execution.py:65, 394, 717。"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": -1,
+      "description": "已见最大 durable seq；无事件 = -1。实现：session/execution.py:66, 416-418。"
+    },
+    "fencing_token": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "当前租约 token（>=1）。写入必须携带同一 token。实现：session/execution.py:67, 368。"
+    },
+    "executor_shard_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "持有会话的执行分片（实现形如 shard-N）。空闲未绑定 = null。实现：session/execution.py:71, 396。"
+    },
+    "executor_pid": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "执行进程 PID（真实进程，供 M3/M4 外部观测）。实现：session/execution.py:72, 397。"
+    },
+    "active_message_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "当前在途 turn 的 message_id；idle/terminal = null。实现：session/execution.py:73, 395, 722。"
+    },
+    "terminal_reason": {
+      "anyOf": [
+        {
+          "enum": ["interrupted", "completed", "failed"]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "终态原因；非 terminal = null（见下方 allOf 不变量）。实现：session/execution.py:74, 719。"
+    },
+    "terminal_event_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^evt_[a-z0-9]{20,32}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "唯一 session.terminal 事件的 event_id；非 terminal = null。实现：session/execution.py:75, 720。"
+    },
+    "updated_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "帧更新时间（epoch ms）。实现：session/execution.py:76, 418, 721。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "terminal"
+          }
+        },
+        "required": ["state"]
+      },
+      "then": {
+        "properties": {
+          "terminal_reason": {
+            "enum": ["interrupted", "completed", "failed"]
+          },
+          "terminal_event_id": {
+            "type": "string",
+            "pattern": "^evt_[a-z0-9]{20,32}$"
+          },
+          "active_message_id": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": ["idle", "busy"]
+          }
+        },
+        "required": ["state"]
+      },
+      "then": {
+        "properties": {
+          "terminal_reason": {
+            "type": "null"
+          },
+          "terminal_event_id": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "create_session_response": {
+      "title": "POST /session 2xx 响应帧（首次 201 / 幂等 200）",
+      "description": "实现：session/execution.py:102-112 creation_frame()。首次 create 后 seq = 0（session.created）。",
+      "type": "object",
+      "required": [
+        "session_id",
+        "created_at_ms",
+        "state",
+        "version",
+        "seq",
+        "fencing_token",
+        "executor_shard_id",
+        "executor_pid"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "created_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "state": {
+          "enum": ["idle", "busy", "terminal"]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": -1
+        },
+        "fencing_token": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "executor_shard_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "executor_pid": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "session_list_row": {
+      "title": "GET /session 列表行",
+      "description": "实现：session/execution.py:114-125 list_row()。排序：created_at_ms 降序 + session_id 稳定。",
+      "type": "object",
+      "required": [
+        "session_id",
+        "state",
+        "version",
+        "seq",
+        "created_at_ms",
+        "updated_at_ms",
+        "agent",
+        "executor_shard_id",
+        "terminal_reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "state": {
+          "enum": ["idle", "busy", "terminal"]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": -1
+        },
+        "created_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "updated_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "executor_shard_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal_reason": {
+          "anyOf": [
+            {
+              "enum": ["interrupted", "completed", "failed"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

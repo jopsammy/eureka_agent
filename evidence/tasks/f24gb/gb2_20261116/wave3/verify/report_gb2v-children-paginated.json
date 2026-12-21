@@ -1,0 +1,91 @@
+{
+  "case_id": "gb2v-children-paginated",
+  "verdict": "PASS",
+  "counts": {
+    "PASS": 11,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "UNDECIDABLE": 0
+  },
+  "checks": [
+    {
+      "id": "page.http",
+      "verdict": "PASS",
+      "detail": "3 页 mock 核 -> 200",
+      "evidence": {
+        "status": 200,
+        "body_head": "{\"data\": {\"session_id\": \"ses_page_parent\", \"children\": [{\"session_id\": \"ses_child_a\", \"parentID\": \"ses_page_parent\", \"state\": \"idle\"}, {\"session_id\": \"ses_p2_000\", \"parentID\": \"ses_page_parent\", \"state\": \"idle\"}, {\"session_id\": \"ses_p2_001\", \"parentID\": \"ses_page_parent\", \"state\": \"idle\"}, {\"session_id\": \"ses_p2_002\", \"parentID\": \"ses_page_parent\", \"state\": \"idle\"}], \"count\": 4, \"target_found\": true, \"truncated\": false, \"source\": \"kernel:/session\"}}"
+      }
+    },
+    {
+      "id": "page.exact_set_across_pages",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 跨页子集合逐元素相等（4 个：['ses_child_a', 'ses_p2_000', 'ses_p2_001', 'ses_p2_002']）",
+      "evidence": null
+    },
+    {
+      "id": "page.cursor_followed",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 逐页跟随 cursor：[None, 'page:1', 'page:2']",
+      "evidence": null
+    },
+    {
+      "id": "page.limit_200",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 每页 limit=200（有界枚举）",
+      "evidence": null
+    },
+    {
+      "id": "page.dedupe_repeated_row",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 跨页重复行去重（ses_child_a 只出现一次）",
+      "evidence": null
+    },
+    {
+      "id": "trunc.http",
+      "verdict": "PASS",
+      "detail": "8 页（超上限）查询未见会话 -> 200",
+      "evidence": {
+        "status": 200,
+        "body_head": "{\"data\": {\"session_id\": \"ses_never_seen\", \"children\": [], \"count\": 0, \"target_found\": false, \"truncated\": true, \"source\": \"kernel:/session\"}}"
+      }
+    },
+    {
+      "id": "trunc.flag_true",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 超过 5 页上限 -> truncated=True（诚实边界）",
+      "evidence": null
+    },
+    {
+      "id": "trunc.no_fake_404",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 截断时**不得**断言会话不存在（404 只在枚举完整时）",
+      "evidence": null
+    },
+    {
+      "id": "trunc.max_pages_5",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 最多取 5 页（CHILDREN_MAX_PAGES=5 次 /session 调用）",
+      "evidence": null
+    },
+    {
+      "id": "shape.drift_502",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 核返回畸形（裸数组）-> 502（code=BRIDGE_PROTOCOL_MISMATCH），不冒充空 children",
+      "evidence": null
+    },
+    {
+      "id": "server.closed",
+      "verdict": "PASS",
+      "detail": "进程内桥 server 已关闭",
+      "evidence": null
+    }
+  ],
+  "avail_mb_at_end": 6808,
+  "expected_children": [
+    "ses_child_a",
+    "ses_p2_000",
+    "ses_p2_001",
+    "ses_p2_002"
+  ]
+}

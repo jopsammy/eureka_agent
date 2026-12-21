@@ -1,0 +1,437 @@
+{
+  "environment": {
+    "avail_mb_at_start": 8920.5,
+    "cpu_logical": 16,
+    "git_available": true,
+    "machine": "AMD64",
+    "os": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+    "python": "3.13.5",
+    "python_impl": "CPython",
+    "ram_mb": 28356.9,
+    "rust_available": false,
+    "zstandard_available": true
+  },
+  "fc_status": "未闭合",
+  "harness_result": "pass",
+  "hypotheses": {
+    "H-550K": {
+      "h0": "bounded LRU + external merge builds 550k unique blobs within 600s / 150MB",
+      "h1": "timeout / memory blowup / naive flush",
+      "id": "H-550K",
+      "judgement": "full 550k is NOT measured here; only a controlled scale is measured"
+    },
+    "H-PREREG": {
+      "h0": "all measurements trace to registered metric ids and single-point gates",
+      "h1": "post-hoc thresholds / soft lines used as gates",
+      "judgement": "20/100/500 are recorded as non-gates only"
+    },
+    "H-ROOT-OD": {
+      "h0": "incremental publish is O(delta) and independent of tree size",
+      "h1": "publish grows with F or is non-linear",
+      "judgement": "p50(Δ=0)<=10ms, p50(Δ<=10)<=50ms, p50(Δ=100)<=300ms"
+    }
+  },
+  "integration_ready": "perf/migration ready for integration",
+  "meta": {
+    "domain": "summary",
+    "environment": {
+      "avail_mb_at_start": 8920.5,
+      "cpu_logical": 16,
+      "git_available": true,
+      "machine": "AMD64",
+      "os": "Windows-11-10.0.26200-SP0",
+      "processor": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+      "python": "3.13.5",
+      "python_impl": "CPython",
+      "ram_mb": 28356.9,
+      "rust_available": false,
+      "zstandard_available": true
+    },
+    "evidence_grade": "[实证-工具]",
+    "experiment_prereg_id": "CUI-PANGUAN-PREREG-20261103-v1",
+    "fc_status": "未闭合",
+    "note": "local measurement evidence only; not an FC26/FC29 closure claim",
+    "prereg_id": "CUI-PANGUAN-PERF-PREREG-20261104-v1",
+    "registered_at": "2026-11-04T01:23:06+08:00",
+    "run_at": "2026-11-05T11:42:39+08:00",
+    "run_id": "20261105T034239Z",
+    "samples": {
+      "full_550k": "[未实测]",
+      "incremental_n": 20,
+      "incremental_warmup": 3,
+      "proof_n": 24,
+      "scaled_550k_n": 50000
+    },
+    "single_run_deadline_s": 300.0,
+    "stop_rules": {
+      "S-1": "single test / replay <= 300s; >300s needs explicit human exemption",
+      "S-10": "never write UNDECIDABLE / [未实测] as PASS",
+      "S-2": "do not spawn unless available memory >= 6144MB (target 8192MB)",
+      "S-3": "process RSS > 1GB or available < 6GB => stop and report",
+      "S-4": "sustained CPU 100% / worsening resources => stop and report",
+      "S-5": "two consecutive undecidable checkpoints => escalate",
+      "S-6": "bounded concurrency / no unbounded loop / deadline mandatory",
+      "S-7": "subprocesses must be windowless",
+      "S-8": "never kill processes; never restart shared kernel 4096 / bridge 8770",
+      "S-9": "write only evidence/test_reports, never project source",
+      "S-P1": "any single physical run > 300s => stop, split, or request exemption",
+      "S-P2": "550k RSS > 1GB or avail < 6GB => stop (same as S-3)",
+      "S-P3": "p95 > 2x p50 or CV > 0.5 for 3 runs => unstable, do not judge product",
+      "S-P4": "missing self-check => UNDECIDABLE, do not report product red/green",
+      "S-P5": "post-hoc threshold/metric/outlier change => invalidate batch",
+      "S-P6": "git deadline / blocked checkpoint => stop; never block checkpoint"
+    }
+  },
+  "migration_map_complete": true,
+  "no_projection_as_measurement": true,
+  "notes": [
+    "This leaf does not close FC26 or FC29.",
+    "20/100/500 ms are recorded as soft lines only; gates are 10/50/300 ms.",
+    "The 20k scale is marked [缩规模] and is not evidence for the 550k gate.",
+    "Legacy tree read-only is verified by a before/after sha256 snapshot (pycache excluded).",
+    "track_b/journal.py is registered in MIGRATION_MAP (REFACTOR -> cui/core/journal.py); the migration map is complete and the legacy-test count is reconciled to 14."
+  ],
+  "prereg_files": {
+    "experiment": "03_实验预注册.md",
+    "performance": "19_性能预注册专项.md",
+    "runtime_adapters": "12_统一底座_运行时与适配器.md §6/§7/§8"
+  },
+  "red_first": {
+    "commands": [
+      "python tests/test_cui_perf_migration.py TestIncrementalCheckpoint -v",
+      "python tests/test_cui_perf_migration.py TestProof -v",
+      "python tests/test_cui_perf_migration.py TestScaled550k -v",
+      "python tests/test_cui_perf_migration.py TestMigration -v",
+      "python tests/test_cui_perf_migration.py TestOpenSourceBoundary -v"
+    ],
+    "full_suite": "python tests/test_cui_perf_migration.py -v",
+    "method": "RED = deliberately false assertion (must raise AssertionError); GREEN = registered positive assertion",
+    "pairs": [
+      {
+        "detail": {
+          "gate_ms": 10.0,
+          "p50_ms": 0.10675
+        },
+        "green_passed": true,
+        "name": "ROOT-P50-D0",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "gate_ms": 50.0,
+          "p50_ms": 20.03105
+        },
+        "green_passed": true,
+        "name": "ROOT-P50-D10",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "gate_ms": 300.0,
+          "p50_ms": 187.09855
+        },
+        "green_passed": true,
+        "name": "ROOT-P50-D100",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "limit": 16384,
+          "median_bytes": 1211.5
+        },
+        "green_passed": true,
+        "name": "PROOF-TYPICAL-16KIB",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "limit": 65536,
+          "max_bytes": 1326
+        },
+        "green_passed": true,
+        "name": "PROOF-HARD-64KIB",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "limit_s": 300.0,
+          "total_s": 24.731288099996164
+        },
+        "green_passed": true,
+        "name": "K550-SCALED-TIME-S1",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "limit_mb": 1024.0,
+          "peak_mb": 819.2421875
+        },
+        "green_passed": true,
+        "name": "K550-SCALED-RSS-HARD",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "known_unmapped": [],
+          "status": "complete",
+          "unexpected_unmapped": [],
+          "unmapped": []
+        },
+        "green_passed": true,
+        "name": "MIGRATION-MAP-COMPLETE",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "invalid_decision": [],
+          "missing_target": []
+        },
+        "green_passed": true,
+        "name": "MIGRATION-DECISIONS",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "files_checked": 28
+        },
+        "green_passed": true,
+        "name": "MIGRATION-READONLY",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "adapter_to_core": 0,
+          "core_io": 0,
+          "cycle": 0,
+          "host_leak": 0
+        },
+        "green_passed": true,
+        "name": "IMPORT-BOUNDARY-FOUR-ZERO",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "hits": [],
+          "scope": "cui/core + cui/ports.py"
+        },
+        "green_passed": true,
+        "name": "CORE-NO-HOST-NAME",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "available": false,
+          "code": "CUI-E-906",
+          "codecs": [
+            "raw"
+          ]
+        },
+        "green_passed": true,
+        "name": "OPTIONAL-ZSTD-CONTROLLED",
+        "pair_ok": true,
+        "red_assertion_error": true
+      },
+      {
+        "detail": {
+          "checkpoint_observed": true,
+          "protocol_isinstance": true,
+          "verdict": "ALLOW"
+        },
+        "green_passed": true,
+        "name": "GOVERNANCE-INJECTION",
+        "pair_ok": true,
+        "red_assertion_error": true
+      }
+    ],
+    "pairs_ok": 14,
+    "pairs_total": 14
+  },
+  "results": {
+    "full_550k": {
+      "gate_s": 600.0,
+      "merge_mem_mb": 150.0,
+      "note": "the 20k scale is not evidence for the 550k gate",
+      "reason": "full 550k normalized run was not executed in this leaf",
+      "rss_hard_mb": 1024.0,
+      "status": "[未实测]"
+    },
+    "import_boundary": {
+      "adapter_to_core": 0,
+      "core_io": 0,
+      "cycle": 0,
+      "host_leak": 0
+    },
+    "incremental": {
+      "configs": [
+        {
+          "gate_ms": 10.0,
+          "gate_ok": true,
+          "metric_id": "ROOT-P50-D0",
+          "p50_ms": 0.1067,
+          "p95_ms": 0.1169
+        },
+        {
+          "gate_ms": 50.0,
+          "gate_ok": true,
+          "metric_id": "ROOT-P50-D10",
+          "p50_ms": 20.0311,
+          "p95_ms": 22.6337
+        },
+        {
+          "gate_ms": 300.0,
+          "gate_ok": true,
+          "metric_id": "ROOT-P50-D100",
+          "p50_ms": 187.0985,
+          "p95_ms": 306.9471
+        }
+      ],
+      "result": "pass"
+    },
+    "legacy_tests": {
+      "count": 14,
+      "failures": [],
+      "fc26_reference": {
+        "actual_test_wp_files": 14,
+        "count_mismatch": false,
+        "expected_legacy_tests": 14,
+        "note": "Historical spec said 18 legacy test files; the 2026-11-04 A-closure reconciled it to the measured on-disk count (14 test_wp*.py). The 14 tests/test_cui_*.py files are new-base tests, not legacy targets. No substitute is claimed."
+      },
+      "imported": 14
+    },
+    "migration": {
+      "KEEP": 21,
+      "REFACTOR": 27,
+      "RETIRE": 4,
+      "known_unmapped_artifacts": [],
+      "proposed_entries": [],
+      "result": "pass",
+      "total": 52,
+      "unmapped_artifacts": []
+    },
+    "optional_deps": {
+      "governance_injection_ok": true,
+      "native_is_native": false,
+      "zstd_request_error": "CUI-E-906"
+    },
+    "proof": {
+      "all_verified": true,
+      "max_size_bytes": 1326,
+      "median_gen_ms": 1.3157,
+      "median_size_bytes": 1211.5,
+      "median_verify_ms": 0.3275,
+      "n": 24,
+      "p95_gen_ms": 1.6175,
+      "p95_size_bytes": 1262.0,
+      "p95_verify_ms": 0.3995
+    },
+    "scaled_550k": {
+      "build_s": 24.1571,
+      "n": 50000,
+      "peak_rss_mb": 819.2,
+      "put_s": 0.5742,
+      "root_total_entry_count": 50000,
+      "rss_after_mb": 805.2,
+      "status": "[缩规模]",
+      "total_s": 24.7313,
+      "within_1gb": true,
+      "within_5min": true
+    }
+  },
+  "samples": {
+    "full_550k": {
+      "n": 550000,
+      "status": "[未实测]"
+    },
+    "incremental": {
+      "deltas": [
+        "0",
+        "≤10",
+        "100"
+      ],
+      "n": 20,
+      "warmup": 3
+    },
+    "proof": {
+      "n": 24
+    },
+    "scaled_550k": {
+      "n": 50000,
+      "status": "[缩规模]"
+    }
+  },
+  "stop_rules": {
+    "S-1": "single test / replay <= 300s; >300s needs explicit human exemption",
+    "S-10": "never write UNDECIDABLE / [未实测] as PASS",
+    "S-2": "do not spawn unless available memory >= 6144MB (target 8192MB)",
+    "S-3": "process RSS > 1GB or available < 6GB => stop and report",
+    "S-4": "sustained CPU 100% / worsening resources => stop and report",
+    "S-5": "two consecutive undecidable checkpoints => escalate",
+    "S-6": "bounded concurrency / no unbounded loop / deadline mandatory",
+    "S-7": "subprocesses must be windowless",
+    "S-8": "never kill processes; never restart shared kernel 4096 / bridge 8770",
+    "S-9": "write only evidence/test_reports, never project source",
+    "S-P1": "any single physical run > 300s => stop, split, or request exemption",
+    "S-P2": "550k RSS > 1GB or avail < 6GB => stop (same as S-3)",
+    "S-P3": "p95 > 2x p50 or CV > 0.5 for 3 runs => unstable, do not judge product",
+    "S-P4": "missing self-check => UNDECIDABLE, do not report product red/green",
+    "S-P5": "post-hoc threshold/metric/outlier change => invalidate batch",
+    "S-P6": "git deadline / blocked checkpoint => stop; never block checkpoint"
+  },
+  "thresholds_single_point": {
+    "delta_0_ms": 10.0,
+    "delta_100_ms": 300.0,
+    "delta_10_ms": 50.0,
+    "flatness_ms": 5.0,
+    "k550_merge_mem_mb": 150.0,
+    "k550_rss_hard_mb": 1024.0,
+    "k550_rss_target_mb": 256.0,
+    "k550_target_s": 300.0,
+    "k550_time_gate_s": 600.0,
+    "proof_hard_bytes": 65536,
+    "proof_typical_bytes": 16384,
+    "shard_count": 256,
+    "shard_key_rule": "sha256(canonical_path)[0]",
+    "soft_lines_not_used_as_gate": [
+      20.0,
+      100.0,
+      500.0
+    ]
+  },
+  "timestamps": {
+    "registered_at": "2026-11-04T01:23:06+08:00",
+    "run_at": "2026-11-05T11:42:39+08:00",
+    "run_id": "20261105T034239Z"
+  },
+  "undecidable": [
+    "full 550k gate (not executed; no projection used)",
+    "git export/import (defer decision; not executed)",
+    "native byte equivalence (rustc not on PATH)"
+  ],
+  "unmeasured": [
+    "full 550k normalized run (K550-TIME-NORM / K550-TIME-TARGET)",
+    "550k external merge memory (K550-MEM-MERGE)",
+    "550k SA final reconciliation (SA-FINAL-RECON)",
+    "RTO single-path / full-section (RTO-*)",
+    "SA fit (SA-FIT-*)",
+    "sparse recovery MD5 (SPARSE-*)",
+    "event fidelity (EVENT-*)",
+    "IDE timeline (IDE-*)",
+    "Python/Rust byte equivalence (NAT-*; Rust absent)",
+    "Git export (GIT-*; Defer)",
+    "GC/retention (GC-*)",
+    "root flatness across F variants (only one F fixture measured)"
+  ]
+}

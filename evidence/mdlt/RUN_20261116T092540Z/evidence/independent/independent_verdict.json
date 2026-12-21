@@ -1,0 +1,104 @@
+{
+  "ts": "2026-11-16T10:05:00+00:00",
+  "verifier": "independent-verification-leaf (G0 recalled)",
+  "scope": "read-only recompute of MDLT run RUN_20261116T092540Z from kernel opencode-dev.db + cherry agents.db + adapter evidence",
+  "recomputed": {
+    "requested_needle": "MDLT-MIN-173232",
+    "requested_needle_found": false,
+    "requested_needle_absent_note": "内核 DB part.data 全表 LIKE '%MDLT-MIN-%' 仅命中两个 needle: MDLT-MIN-172949 / MDLT-MIN-173225。任务书给的 173232 在内核 DB 不存在（疑为笔误，173225=17:32:25 对应运行开始；173232=17:32:32 为注入步骤时刻）。实际被测 needle = MDLT-MIN-173225。",
+    "actual_needle": "MDLT-MIN-173225",
+    "session_id": "ses_e1c4c84a7ffeqpslt3t3LpdYFO",
+    "session_row": ["ses_e1c4c84a7ffeqpslt3t3LpdYFO", null, "eureka", "{\"id\":\"deepseek-v4-flash\",\"providerID\":\"Cherry-deepseek\"}", 1794821552984],
+    "agent": "eureka",
+    "modelID": "deepseek-v4-flash",
+    "providerID": "Cherry-deepseek",
+    "finish": "stop",
+    "error": null,
+    "assistant_text": "OK",
+    "user_message_text_part": "MDLT-MIN-173225 只回复 OK，不要使用任何工具。",
+    "part_type_counts_all": {"text": 2, "step-start": 1, "step-finish": 1},
+    "assistant_part_type_counts": {"step-start": 1, "text": 1, "step-finish": 1},
+    "session_pre_existing": false,
+    "session_pre_existing_basis": "time_created=1794821552984 晚于 adapter 运行开始 create_time≈1794821545021（orphans.json）；且晚于 09:32:25 起的本次运行，属注入后新建；与 result.json pre_existing=false 独立一致。",
+    "cherry_row": {
+      "found": true,
+      "id": "session_1794821549123_6ha2t0vlw",
+      "agent_session_id": "ses_e1c4c84a7ffeqpslt3t3LpdYFO",
+      "agent_type": "code-agent",
+      "agent_id": "cherry-assistant-default",
+      "name": "未命名: 子任务 1",
+      "model": "deepseek:deepseek-v4-flash",
+      "source": "user",
+      "note": "登记行存在且 agent_session_id 精确对应；但结果 JSON 声称 name=未命名，DB 实为『未命名: 子任务 1』，agent_id=cherry-assistant-default（非 eureka agent）。字段与结果 JSON 有出入，存在性与链接成立。"
+    },
+    "runtime_ports": {"vite": 5231, "cdp": 9391, "api": 23391, "kernel": 4096, "pid": 26768, "offset": 58, "asOf": "2026-11-16T09:30:41.583Z"},
+    "bridge_healthz": {"status": 200, "kernelChannel": "up", "kernelBaseUrl": "http://127.0.0.1:4096", "sseWriteFailures": 0, "accepted": 1761},
+    "first_run": {
+      "needle": "MDLT-MIN-172949",
+      "session_id": "ses_e1c4ee528ffeRi1hvcSl3MTzyS",
+      "session_created": true,
+      "kernel_assistant_finish": "stop",
+      "kernel_assistant_text": "OK",
+      "failure_reason_observed": "exception:Page.evaluate: Target page, context or browser has been closed",
+      "failure_matches_page_closed": true,
+      "note": "第1次运行脚本因页面被外部关闭报 UNDECIDABLE（adapter 记 FAIL nonzero_exit:4）；但内核侧事务实际已完成（assistant OK / finish=stop）。失败属 UI 观测层，非内核行为层。"
+    },
+    "adapter_mdlt2": {
+      "ran_via_test_entry_adapter": true,
+      "adapter_path": "D:\\eureka_agent\\test_reports\\_harness\\test_entry_adapter.py",
+      "evidence": "adapter.log line1: adapter=D:\\eureka_agent\\test_reports\\_harness\\test_entry_adapter.py",
+      "case_status": "PASS",
+      "wall_actual": 38.256,
+      "wall_limit": 120.0,
+      "wall_violation": false,
+      "wall_trigger": "natural_exit",
+      "orphans": [],
+      "child_rss_mb_max": 134.828,
+      "avail_mb_min": 7993.2,
+      "resources_ok": true,
+      "exit_code": 0
+    }
+  },
+  "checks_reproduced": [
+    "db_needle_hit (needle MDLT-MIN-173225 在内核 part 表命中 ses_e1c4c84a7ffeqpslt3t3LpdYFO)",
+    "assistant_text_nonempty (assistant text part = 'OK')",
+    "assistant_model_observed (modelID=deepseek-v4-flash / providerID=Cherry-deepseek)",
+    "assistant_finish_stop (finish=stop, error=null) — 结果 JSON 未单列但属关键正向事实",
+    "bridge_counters_readable (healthz 200 含 bridgeCounters, kernelChannel=up, sseWriteFailures=0)",
+    "used_model_ok_waiver (实际模型=deepseek-v4-flash，与本轮豁免一致)",
+    "inject_readback[effect-level] (内核 user text part 与注入 prompt 逐字一致，说明注入确实到达内核)",
+    "cherry_registration[existence+link] (agents.db 存在行且 agent_session_id 精确匹配)"
+  ],
+  "single_source": [
+    "textarea_found (脚本自述的 DOM textarea 计数，无法事后复算)",
+    "foreign_session_guard (脚本内部逻辑自证)",
+    "inject_readback[DOM-level] (textarea.value 读回属过去态，仅脚本自述；effect-level 已被独立复现)",
+    "instance_restart_during_run (过去时序，仅脚本自述；无独立时序证据)",
+    "ui_anchor_nonzero (运行时刻 DOM 锚点计数=1，过去态，无法事后复算)",
+    "redfirst_ok (脚本内置反事实断言三连，自证；我另做了独立反事实，见 counterfactual)",
+    "event_ok (桥计数器前后 delta 24/6 无法回放复算；仅当前可读性被复现)"
+  ],
+  "not_recomputable": [
+    "ui_anchor_nonzero 的历史 DOM 命中数（页面已变更/会话仍在）",
+    "event_ok 的历史 bridgeCounters 差值（只能读当前累计值）",
+    "instance_restart_during_run 的当时进程时序"
+  ],
+  "counterfactual": {
+    "query": "SELECT COUNT(*) FROM part WHERE data LIKE '%MDLT-NONEXIST-BOGUS-999999%'",
+    "part_count": 0,
+    "message_count": 0,
+    "existing_needle_rows_with_same_query_pattern": "MDLT-MIN-% 命中 2 行 (172949 / 173225)",
+    "discriminative_power": "成立：同一 LIKE 查询对真实 needle 返回 2 行、对伪造 needle 返回 0，判据非恒真。"
+  },
+  "my_verdict": "PASS",
+  "my_reason": "被测行为链的可复算物质事实全部从内核 DB + Cherry DB 独立复现（新建 eureka 会话、user 文本含 needle、assistant 回 OK 且 finish=stop/error=null、model=deepseek-v4-flash/Cherry-deepseek、Cherry 登记行 agent_session_id 精确对应、桥健康可读、经 test_entry_adapter 运行且墙/资源/orphans 合规）；纯 DOM/事件差值为过去态属单源但无矛盾。故对实际 needle=MDLT-MIN-173225 的本次运行判 PASS。任务书所写 needle 173232 在内核不存在，属复核请求笔误，需以 173225 为准。",
+  "discrepancies": [
+    "任务书 needle=MDLT-MIN-173232 内核 DB 不存在；实际=MDLT-MIN-173225",
+    "结果 JSON cherry name='未命名' vs DB='未命名: 子任务 1'；DB agent_id=cherry-assistant-default（结果 JSON 未体现）",
+    "结果 JSON assistant.part_types 为 assistant 子集 {step-start:1,text:1,step-finish:1}；会话全量 part 为 {text:2,step-start:1,step-finish:1}（多出的 text 为 user 文本 part）——一致，非冲突"
+  ],
+  "commands_or_scripts": [
+    "D:\\eureka_agent\\mdlt\\RUN_20261116T092540Z\\evidence\\independent\\recompute.py (Python sqlite3 mode=ro + urllib GET, 代码级 wall=200s, 实测 0.94s)",
+    "raw output: D:\\eureka_agent\\mdlt\\RUN_20261116T092540Z\\evidence\\independent\\recompute_raw.json"
+  ]
+}

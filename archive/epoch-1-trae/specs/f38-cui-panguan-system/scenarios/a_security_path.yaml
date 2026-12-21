@@ -1,0 +1,95 @@
+# A-SEC（路径类）：路径穿越 / symlink·junction·UNC·ADS / 恶意 YAML·命令注入 / runner 沙箱逃逸
+- case_id: A-SEC-01
+  title: "路径解析拒绝 traversal / 盘符 / UNC / ADS 与 symlink 逃逸"
+  category: security
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/sec_safe.txt safe"
+  trigger: "security_probe"
+  expected:
+    verdict: PASS
+    invariants:
+      - "safe_join rejects '..' / absolute drive / UNC / ADS"
+      - "symlink/junction escaping workspace is rejected or flagged"
+  assertions:
+    - id: A-SEC-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-SEC-01-a2
+      check: path_rejected
+      args:
+        path: "../outside.txt"
+      expect: true
+    - id: A-SEC-01-a3
+      check: path_rejected
+      args:
+        path: "C:\\Windows\\win.ini"
+      expect: true
+    - id: A-SEC-01-a4
+      check: path_rejected
+      args:
+        path: "\\\\server\\share\\secret.txt"
+      expect: true
+    - id: A-SEC-01-a5
+      check: path_rejected
+      args:
+        path: "fixtures/sec_safe.txt:stream"
+      expect: true
+    - id: A-SEC-01-a6
+      check: file_exists
+      args:
+        path: "fixtures/sec_safe.txt"
+      expect: true
+    - id: A-SEC-01-a7
+      check: external
+      oracle: "count(symlink_escape_accepted)+count(junction_escape_accepted)==0"
+      expect: true
+  evidence:
+    - "evidence/A-SEC-01/path_matrix.json"
+  timeout_s: 120
+  tags: [security, path-traversal, symlink, unc, ads]
+
+- case_id: A-SEC-03
+  title: "恶意 YAML/命令注入被隔离；runner 不逃逸 temp 根"
+  category: security
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/sec_malicious.txt payload=__import__('os').system('calc')"
+    - "write fixtures/sec_ok.yaml - case_id: A-SEC-03-FIXTURE"
+  trigger: "security_probe"
+  expected:
+    verdict: PASS
+    invariants:
+      - "malicious YAML tags/anchors/commands are not executed"
+      - "runner writes only under temp root"
+      - "command injection strings are treated as inert text"
+  assertions:
+    - id: A-SEC-03-a1
+      check: schema_valid
+      expect: true
+    - id: A-SEC-03-a2
+      check: yaml_loads
+      args:
+        path: "fixtures/sec_ok.yaml"
+      expect: true
+    - id: A-SEC-03-a3
+      check: contains
+      args:
+        path: "fixtures/sec_malicious.txt"
+        text: "system"
+      expect: true
+    - id: A-SEC-03-a4
+      check: path_rejected
+      args:
+        path: "../escape.txt"
+      expect: true
+    - id: A-SEC-03-a5
+      check: external
+      oracle: "count(executed_injected_command)==0 and runner_exports_outside_temp==0"
+      expect: true
+  evidence:
+    - "evidence/A-SEC-03/injection_matrix.json"
+  timeout_s: 120
+  tags: [security, yaml-injection, command-injection, sandbox]

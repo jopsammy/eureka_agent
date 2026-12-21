@@ -1,0 +1,197 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:inconsistency:v1",
+  "title": "Eureka anchor inconsistency record (inconsistency/v1)",
+  "$comment": "@version 1.0.0 (CH-HSG-2). Conflict is a FIRST-CLASS state: the system never silently picks a side (spec 4.5). claims[] lists every active claim sharing the same (scope, subject, claim_type) key (>=2). resolution is required when status=resolved and forbidden when open/muted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "scope",
+    "subject",
+    "claims",
+    "kind",
+    "severity",
+    "status",
+    "detected_by",
+    "detected_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "checkpoint",
+            "task",
+            "document",
+            "artifact",
+            "other"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 64,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "kind": {
+      "enum": [
+        "conflict",
+        "supersede_chain",
+        "stale_evidence",
+        "unknown_scope"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "blocker",
+        "warn",
+        "info"
+      ]
+    },
+    "status": {
+      "enum": [
+        "open",
+        "resolved",
+        "muted"
+      ]
+    },
+    "resolution": {
+      "enum": [
+        "converge_single",
+        "supersede",
+        "withdraw",
+        "accept_dual"
+      ]
+    },
+    "detected_by": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "actor"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "validator",
+            "notary",
+            "homura",
+            "gn004",
+            "human",
+            "system"
+          ]
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "detected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/definitions/evidence"
+      }
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "resolved"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "resolution"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "resolution"
+          ]
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "ref",
+        "hash"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "report",
+            "event",
+            "test",
+            "decision",
+            "file",
+            "other"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

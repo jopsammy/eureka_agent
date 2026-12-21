@@ -1,0 +1,54 @@
+{
+  "gate": "s0402-frontend-triple-gate (适用部分)",
+  "task": "f8-delegation-presentation O-4「运行中含失败」永久用例补口 + 闸门2(E2E)尝试",
+  "gate_dir": "test_reports/frontend_gate_f8O4_20260914/",
+  "timestamp": "2026-09-14T23:00:00+08:00",
+  "scope_note": "本工程 UI 载体为 cherry renderer + 模块8 IDE 面板（非 Streamlit）；本 subagent 承接两项机械欠账：① 补 O-4 永久用例（只加测试，不改产品代码）；② 尝试 s0402 闸门 2（E2E）。闸门 1 以仓库权威 project renderer-browser（playwright chromium 真渲染）执行；jsdom project 数字不作闸门证据（AGENTS.md §4.8）。证据目录沿用本仓 test_reports/frontend_gate_* 先例（Skill 文档建议路径为 .trae/documents/test_reports/，此处按仓内既有闸门目录惯例落盘）。",
+  "test1": {
+    "scope": "闸门1 单测——权威 project renderer-browser 全量（playwright chromium 真渲染）",
+    "command": "node node_modules/vitest/vitest.mjs run --project renderer-browser",
+    "log": "test1_streamlit.log",
+    "test_files": "18 passed (18)",
+    "tests": "134 passed (134)",
+    "failed": 0,
+    "baseline_reconcile": "改前基线 18 文件 / 133 passed / 0 failed（本 subagent 独立复跑）；改后 134（+1 = 新增 O-4 用例）；其余 17 文件零回归",
+    "targeted": "DelegationNxMAdversarial.test.tsx 16 passed（改前 15）"
+  },
+  "test2": {
+    "scope": "闸门2 E2E——两条候选路径",
+    "candidate_A": {
+      "name": "renderer-browser 全量（真 Chromium headless 渲染，同 G7a 口径的 E2E 层）",
+      "log": "test1_streamlit.log",
+      "result": "PASS 18 files / 134 passed / 0 failed"
+    },
+    "candidate_B": {
+      "name": "既有 Electron Playwright 集成套件（@playwright/test electron project）",
+      "command": "pnpm playwright test tests/e2e/specs/app-launch.spec.ts --timeout=15000 --reporter=list",
+      "log": "test2_playwright.log",
+      "result": "FAIL 4 failed / 0 passed（App Launch 四例全挂）",
+      "failure": "Error: electron.launch: Process failed to launch! —— Electron 主进程启动（MCPApiService/OpenAPIMiddleware/CodeToolsService 日志在场）后在首窗口出现前**干净退出**（ws disconnected code=1006、exitCode=0）",
+      "root_cause_hypothesis": "与 src/main/index.ts:148 `app.requestSingleInstanceLock()` 冲突——dev 实例（主进程 23334）已持有单实例锁 ⇒ 第二实例 quit；另有『无人类驱动 / 无真实核后端』条件缺失",
+      "conditions_missing": [
+        "需先停 dev（本次明令不得重启 dev）或为 e2e 提供隔离 userData（需改 fixture，超出本轮授权）",
+        "需人类在场的受控 e2e 环境 / 真实核与后端"
+      ],
+      "artifacts": ["test-results/（trace.zip）", "playwright-report/"]
+    },
+    "conclusion": "未闭合——Electron 集成套件（candidate B）被环境阻断、未通过；仅真浏览器渲染层（candidate A）通过。需人类在受控条件下复跑，不得伪装已通过。"
+  },
+  "test3": {
+    "scope": "闸门3 Mock 回归",
+    "log": "test3_mock_checklist.md",
+    "result": "未跑（不适用）",
+    "reason": "本轮无 Mock 交互路径 / 契约 / public/ 变更（仅新增测试用例）"
+  },
+  "overall": "未闭合",
+  "three_value": {
+    "闸门1_单测": "已闭合",
+    "闸门2_E2E_Electron集成套件": "未闭合",
+    "闸门2_renderer_browser真渲染层": "已闭合",
+    "闸门3_Mock回归": "未闭合（不适用）"
+  },
+  "known_issues": "闸门2 candidate B 的失败与环境相关（单实例锁 / dev 在运行 / 无人类驱动），非本轮改动引入；本轮只新增测试用例，未改产品代码。",
+  "boundaries": "未触碰 public/、.trae/rules/；未改动 EurekaAgentService.ts 的探针 probeEvent；未重启 dev。"
+}

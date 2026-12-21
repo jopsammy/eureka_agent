@@ -1,0 +1,31 @@
+{
+  "point": "A3",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "注入发消息",
+      "expr": "ctx[\"injected\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "part.text 帧",
+      "expr": "ctx[\"part_text_frames\"] >= 1",
+      "expect": true
+    },
+    {
+      "ring": "桥映射 session.next.text.* 生命周期",
+      "expr": "ctx[\"next_text_events\"] >= 1 and ctx[\"lifecycle_ordered\"]",
+      "expect": true
+    },
+    {
+      "ring": "幂等不重复（RED 反事实）",
+      "expr": "ctx[\"duplicate_events\"] > 0",
+      "expect": false
+    }
+  ]
+}

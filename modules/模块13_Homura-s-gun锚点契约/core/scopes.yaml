@@ -1,0 +1,408 @@
+# Eureka Scope Registry (scope/v1)
+# owner: H-04 (f37/homura-s-gun W1) · 唯一 owner，其他文件不得复制/枚举 scope 清单
+# 用途：L-02「scope 不在注册表」的唯一真相源；路径 → scope 的确定性派生；跨 scope 覆盖规则。
+# 消费方：H-01（schema 只做字符串约束）、H-02（anchor_validate 读取本文件，不得写死枚举）、
+#         H-08（cluster_key = scope × claim_type，必须读取本文件 cluster_key 块）。
+# 纪律：本文件不是契约冻结件；变更须登记 version + 理由 + 影响，走 GL-0/人类裁决。
+
+version: scope/v1
+registry_id: eureka-scope-registry
+owner: GL-0
+maintainer_leaf: H-04
+updated_at: "2026-10-30"
+authority_note: >-
+  L-02 的唯一真相源。anchor 声明块的 scope 必须能由本注册表解析为已注册 scope；
+  H-01 schema 的 scope 字段只做字符串约束，不复制本文件的枚举；
+  H-02 校验器必须读取本文件，不得写死 scope 清单或前缀表。
+
+# ---------------------------------------------------------------------------
+# scope 字符串形态（通用 project/line 规则）
+# ---------------------------------------------------------------------------
+scope_string_form:
+  grammar: "<project>/<line>[/<phase>][@<environment>]"
+  canonical_forms:
+    - "f37/homura-s-gun"
+    - "f37/b7"
+    - "f34"
+  rules:
+    - "带项目前缀的线：<project>/<line>（如 f37/homura-s-gun、f37/b7）。"
+    - "项目内扁平分支线沿用既有语料短形：fNN / sN-N（如 f34、s4-5、s5），不重复拼 eureka/。"
+    - "扁平分支线的长形 eureka/<line> 仅作为 alias 接受，不是 canonical。"
+    - "phase/environment 只在确有必要时附加：/<phase> 或 @<environment>；默认 null，不预置空段。"
+    - "禁止自造新叶子以规避碎片化：能在既有 scope 内表达的，不得新建 scope。"
+  normalization:
+    trim: true
+    unify_slashes: true
+    case_insensitive_match: true
+    strip_repo_root: true
+  match_semantics:
+    path_derivation: segment_prefix
+    detail: >-
+      路径与前缀比较前统一为正斜杠、去 repo 根（D:/eureka_agent、./）、去尾部斜杠；
+      命中条件 = 归一化后 path == prefix 或 path 以 prefix + '/' 开头（段边界，非裸字符串前缀）。
+
+# ---------------------------------------------------------------------------
+# scopes[] —— 每项：scope 字符串 + project/line/phase/environment/owner + status
+# ---------------------------------------------------------------------------
+scopes:
+  # ---- f37 programme root（聚合 scope，无直接路径）----
+  - scope: f37
+    project: f37
+    line: null
+    phase: null
+    environment: null
+    owner: GL-0
+    status: active
+    parent: null
+    description: >-
+      f37 programme 聚合根。仅用于表意上的父子继承（子 scope 可继承父 scope 的 claim）；
+      不直接承接路径派生，也不应作为新 claim 的落点（新 claim 落具体 line）。
+    allowed_path_prefixes: []
+    aliases: []
+    supersedes: []
+
+  # ---- f37 活跃线 ----
+  - scope: f37/homura-s-gun
+    project: f37
+    line: homura-s-gun
+    phase: null
+    environment: null
+    owner: GL-0
+    status: active
+    parent: f37
+    description: >-
+      Homura-s-gun System（锚点契约 + 信号系统）活跃线；spec 四锚、模块13、hsg 证据域。
+    allowed_path_prefixes:
+      - ".trae/specs/f37-homura-s-gun/"
+      - "modules/模块13_Homura-s-gun锚点契约/"
+      - "evidence/tasks/f37/hsg/"
+    aliases: []
+    supersedes:
+      - "f37/b7"
+
+  # ---- f37 legacy 线 ----
+  - scope: f37/b7
+    project: f37
+    line: b7
+    phase: null
+    environment: null
+    owner: GL-0
+    status: legacy
+    parent: f37
+    description: >-
+      B7 reconcile overhaul（predecessor，冻结为历史基线）；w1-w7 证据域、旧 spec、
+      以及 .anchors legacy 归档（86 锚点）归此 scope。只读折叠/隔离，不重新声明为新状态。
+    allowed_path_prefixes:
+      - ".trae/specs/f37-b7-reconcile-overhaul/"
+      - "evidence/tasks/f37/w1/"
+      - "evidence/tasks/f37/w2/"
+      - "evidence/tasks/f37/w3/"
+      - "evidence/tasks/f37/w4/"
+      - "evidence/tasks/f37/w5/"
+      - "evidence/tasks/f37/w6/"
+      - "evidence/tasks/f37/w7/"
+      - "evidence/tasks/f37/CONTRACT.md"
+      - ".anchors/"
+    aliases:
+      - "b7"
+    supersedes: []
+
+  # ---- 扁平分支线（项目内既有语料短形）----
+  - scope: f34
+    project: eureka
+    line: f34
+    phase: null
+    environment: null
+    owner: S5-W1
+    status: legacy
+    parent: null
+    description: "f34 subagent hang guard（已收官/冻结的 S5 支线）。"
+    allowed_path_prefixes:
+      - ".trae/specs/f34-subagent-hang-guard/"
+      - "evidence/tasks/f34/"
+    aliases:
+      - "eureka/f34"
+    supersedes: []
+
+  - scope: f27
+    project: eureka
+    line: f27
+    phase: null
+    environment: null
+    owner: S5-W1
+    status: legacy
+    parent: null
+    description: "f27 agent cluster tree（已收官/冻结的 S5 支线）。"
+    allowed_path_prefixes:
+      - ".trae/specs/f27-agent-cluster-tree/"
+      - "evidence/tasks/f27/"
+    aliases:
+      - "eureka/f27"
+    supersedes: []
+
+  - scope: f30
+    project: eureka
+    line: f30
+    phase: null
+    environment: null
+    owner: S5-W1
+    status: legacy
+    parent: null
+    description: "f30 brand presentation（已收官/冻结的 S5 支线）。"
+    allowed_path_prefixes:
+      - ".trae/specs/f30-brand-presentation/"
+      - "evidence/tasks/f30/"
+    aliases:
+      - "eureka/f30"
+    supersedes: []
+
+  - scope: f31
+    project: eureka
+    line: f31
+    phase: null
+    environment: null
+    owner: S5-W1
+    status: legacy
+    parent: null
+    description: "f31 architecture audit（已收官/冻结的 S5 支线）。"
+    allowed_path_prefixes:
+      - ".trae/specs/f31-architecture-audit/"
+      - "evidence/tasks/f31/"
+    aliases:
+      - "eureka/f31"
+    supersedes: []
+
+  - scope: f33
+    project: eureka
+    line: f33
+    phase: null
+    environment: null
+    owner: S5-W1
+    status: legacy
+    parent: null
+    description: "f33 cherry skill harvest（已收官/冻结的 S5 支线）。"
+    allowed_path_prefixes:
+      - ".trae/specs/f33-cherry-skill-harvest/"
+      - "evidence/tasks/f33/"
+    aliases:
+      - "eureka/f33"
+    supersedes: []
+
+  - scope: f24
+    project: eureka
+    line: f24
+    phase: null
+    environment: null
+    owner: S5-W1
+    status: legacy
+    parent: null
+    description: "f24 AC skill alignment 族（ac-skill-alignment / beta-final-freeze / dual-channel-suite）。"
+    allowed_path_prefixes:
+      - ".trae/specs/f24-ac-skill-alignment/"
+      - ".trae/specs/f24-beta-final-freeze/"
+      - ".trae/specs/f24-dual-channel-suite/"
+      - "evidence/tasks/f24/"
+    aliases:
+      - "eureka/f24"
+    supersedes: []
+
+  - scope: f23
+    project: eureka
+    line: f23
+    phase: null
+    environment: null
+    owner: S5-W0
+    status: legacy
+    parent: null
+    description: "f23 AC paradigm migration 族（ac-paradigm-migration / rules-reconciliation）。"
+    allowed_path_prefixes:
+      - ".trae/specs/f23-ac-paradigm-migration/"
+      - ".trae/specs/f23-rules-reconciliation/"
+      - "evidence/tasks/f23/"
+    aliases:
+      - "eureka/f23"
+    supersedes: []
+
+  - scope: f13
+    project: eureka
+    line: f13
+    phase: null
+    environment: null
+    owner: S4.5
+    status: legacy
+    parent: null
+    description: "f13 infra sweep（基建全谱扫测，已闭合）；证据在 .trae/documents/f13-infra-sweep/。"
+    allowed_path_prefixes:
+      - ".trae/specs/f13-infra-sweep/"
+      - ".trae/documents/f13-infra-sweep/"
+    aliases:
+      - "eureka/f13"
+    supersedes: []
+
+  - scope: f14
+    project: eureka
+    line: f14
+    phase: null
+    environment: null
+    owner: S4.5
+    status: legacy
+    parent: null
+    description: "f14 session abstraction（会话层抽象，已闭合）。"
+    allowed_path_prefixes:
+      - ".trae/specs/f14-session-abstraction/"
+    aliases:
+      - "eureka/f14"
+    supersedes: []
+
+  # ---- 阶段线 ----
+  - scope: s4-5
+    project: eureka
+    line: s4-5
+    phase: S4.5
+    environment: null
+    owner: S4.5
+    status: legacy
+    parent: null
+    description: >-
+      S4.5 统一闭合（=MVP-1，已闭合，2026-10-13）。合并纳入 converge-s45-unified 与
+      converge-s45-render-alignment（可合并，不再各自成 scope，避免碎片化）。
+    allowed_path_prefixes:
+      - ".trae/specs/converge-s45-unified/"
+      - ".trae/specs/converge-s45-render-alignment/"
+      - "evidence/tasks/s45_t18/"
+    aliases:
+      - "eureka/s4-5"
+      - "s4.5"
+      - "s45"
+      - "converge-s45-unified"
+      - "converge-s45-render-alignment"
+    supersedes: []
+
+  - scope: s5
+    project: eureka
+    line: s5
+    phase: S5
+    environment: null
+    owner: S5
+    status: active
+    parent: null
+    description: "S5「可裁」阶段主线（当前阶段）。"
+    allowed_path_prefixes:
+      - ".trae/specs/s5-finalization/"
+    aliases:
+      - "eureka/s5"
+    supersedes: []
+
+# ---------------------------------------------------------------------------
+# derivation_rules[] —— 路径 → scope 的确定性派生（顺序稳定；未知 → null）
+# 顺序规则：prefix 长度降序；等长按 rule_id 升序。派生结果与本表顺序无关（确定性来自排序）。
+# ---------------------------------------------------------------------------
+derivation:
+  order: "prefix_length_desc_then_rule_id_asc"
+  on_no_match: null
+  on_ambiguous: reject
+  rule_id_on_no_match: S-DERIVE-NOMATCH
+  rule_id_on_ambiguous: S-DERIVE-AMBIGUOUS
+
+derivation_rules:
+  - {id: DR-001, scope: "f37/homura-s-gun", match: segment_prefix, prefix: ".trae/specs/f37-homura-s-gun/"}
+  - {id: DR-002, scope: "f37/homura-s-gun", match: segment_prefix, prefix: "modules/模块13_Homura-s-gun锚点契约/"}
+  - {id: DR-003, scope: "f37/homura-s-gun", match: segment_prefix, prefix: "evidence/tasks/f37/hsg/"}
+  - {id: DR-004, scope: "f37/b7", match: segment_prefix, prefix: ".trae/specs/f37-b7-reconcile-overhaul/"}
+  - {id: DR-005, scope: "f37/b7", match: segment_prefix, prefix: "evidence/tasks/f37/w1/"}
+  - {id: DR-006, scope: "f37/b7", match: segment_prefix, prefix: "evidence/tasks/f37/w2/"}
+  - {id: DR-007, scope: "f37/b7", match: segment_prefix, prefix: "evidence/tasks/f37/w3/"}
+  - {id: DR-008, scope: "f37/b7", match: segment_prefix, prefix: "evidence/tasks/f37/w4/"}
+  - {id: DR-009, scope: "f37/b7", match: segment_prefix, prefix: "evidence/tasks/f37/w5/"}
+  - {id: DR-010, scope: "f37/b7", match: segment_prefix, prefix: "evidence/tasks/f37/w6/"}
+  - {id: DR-011, scope: "f37/b7", match: segment_prefix, prefix: "evidence/tasks/f37/w7/"}
+  - {id: DR-012, scope: "f37/b7", match: segment_prefix, prefix: "evidence/tasks/f37/CONTRACT.md"}
+  - {id: DR-013, scope: "f37/b7", match: segment_prefix, prefix: ".anchors/"}
+  - {id: DR-014, scope: "f34", match: segment_prefix, prefix: ".trae/specs/f34-subagent-hang-guard/"}
+  - {id: DR-015, scope: "f34", match: segment_prefix, prefix: "evidence/tasks/f34/"}
+  - {id: DR-016, scope: "f27", match: segment_prefix, prefix: ".trae/specs/f27-agent-cluster-tree/"}
+  - {id: DR-017, scope: "f27", match: segment_prefix, prefix: "evidence/tasks/f27/"}
+  - {id: DR-018, scope: "f30", match: segment_prefix, prefix: ".trae/specs/f30-brand-presentation/"}
+  - {id: DR-019, scope: "f30", match: segment_prefix, prefix: "evidence/tasks/f30/"}
+  - {id: DR-020, scope: "f31", match: segment_prefix, prefix: ".trae/specs/f31-architecture-audit/"}
+  - {id: DR-021, scope: "f31", match: segment_prefix, prefix: "evidence/tasks/f31/"}
+  - {id: DR-022, scope: "f33", match: segment_prefix, prefix: ".trae/specs/f33-cherry-skill-harvest/"}
+  - {id: DR-023, scope: "f33", match: segment_prefix, prefix: "evidence/tasks/f33/"}
+  - {id: DR-024, scope: "f24", match: segment_prefix, prefix: ".trae/specs/f24-ac-skill-alignment/"}
+  - {id: DR-025, scope: "f24", match: segment_prefix, prefix: ".trae/specs/f24-beta-final-freeze/"}
+  - {id: DR-026, scope: "f24", match: segment_prefix, prefix: ".trae/specs/f24-dual-channel-suite/"}
+  - {id: DR-027, scope: "f24", match: segment_prefix, prefix: "evidence/tasks/f24/"}
+  - {id: DR-028, scope: "f23", match: segment_prefix, prefix: ".trae/specs/f23-ac-paradigm-migration/"}
+  - {id: DR-029, scope: "f23", match: segment_prefix, prefix: ".trae/specs/f23-rules-reconciliation/"}
+  - {id: DR-030, scope: "f23", match: segment_prefix, prefix: "evidence/tasks/f23/"}
+  - {id: DR-031, scope: "f13", match: segment_prefix, prefix: ".trae/specs/f13-infra-sweep/"}
+  - {id: DR-032, scope: "f13", match: segment_prefix, prefix: ".trae/documents/f13-infra-sweep/"}
+  - {id: DR-033, scope: "f14", match: segment_prefix, prefix: ".trae/specs/f14-session-abstraction/"}
+  - {id: DR-034, scope: "s4-5", match: segment_prefix, prefix: ".trae/specs/converge-s45-unified/"}
+  - {id: DR-035, scope: "s4-5", match: segment_prefix, prefix: ".trae/specs/converge-s45-render-alignment/"}
+  - {id: DR-036, scope: "s4-5", match: segment_prefix, prefix: "evidence/tasks/s45_t18/"}
+  - {id: DR-037, scope: "s5", match: segment_prefix, prefix: ".trae/specs/s5-finalization/"}
+
+# ---------------------------------------------------------------------------
+# 未知 scope 策略
+# ---------------------------------------------------------------------------
+unknown_scope_policy:
+  action: reject
+  active_set: false
+  quarantine_only: true
+  quarantine_bucket: "legacy/quarantine"
+  rule_id: S-UNKNOWN-SCOPE
+  message: >-
+    未注册 scope 的声明块不得进入活跃集，只能进入隔离区等待 Homura 修正或人类裁决；
+    拒绝必须带原因（scope 字符串 + 命中规则），禁止静默接受或静默丢弃。
+
+# ---------------------------------------------------------------------------
+# 跨 scope 规则（claim 覆盖/继承/唯一性/冲突）
+# ---------------------------------------------------------------------------
+cross_scope_rules:
+  ancestor_definition: "沿 scopes[].parent 单亲链上溯；无 parent 即根。"
+  inheritance:
+    enabled: true
+    direction: ancestor_to_descendant
+    inherited_marker: inherited_from
+    semantics: "查询某 scope 的生效 claim 时，包含自身与其祖先链上的活跃 claim；标记 inherited_from。"
+  uniqueness:
+    key: [scope, subject, claim_type]
+    max_active: 1
+    inactive_statuses: [superseded, retracted, archived]
+    rule_id: S-CROSS-UNIQUE
+    semantics: "同一 (scope, subject, claim_type) 至多一个活跃 claim。"
+  override:
+    allowed: narrow_over_wide_only
+    requires: [supersedes, generation_increment]
+    generation_rule: "new.generation == superseded.generation + 1"
+    rule_id: S-CROSS-OVERRIDE
+    semantics: >-
+      窄（后代）scope 覆盖宽（祖先）scope 的同键 claim，必须显式 supersedes 指向被覆盖 claim
+      且 generation 递增；缺失即视为隐式覆盖，拒绝。
+  supersedes_target:
+    rule_id: S-CROSS-SUPERSEDES
+    semantics: "supersedes 必须指向同一键、同一生效链上真实存在的活跃 claim；否则拒绝。"
+  conflict:
+    resolution: explicit_only
+    silent_pick: false
+    rule_id: S-CROSS-CONFLICT
+    semantics: >-
+      冲突是一等状态：显式 conflicts_with 未消解、或继承链上同键多个活跃 claim 无法由
+      supersedes 链收敛时，必须报冲突，禁止静默选边。冲突裁决归 Homura/GN-004/人类。
+  deprecated_scope:
+    rule_id: S-SCOPE-DEPRECATED
+    semantics: "status=deprecated 的 scope 不接受新 claim（只读历史）。当前无 deprecated scope。"
+
+# ---------------------------------------------------------------------------
+# cluster_key —— 与 H-08 星座折叠同口径
+# ---------------------------------------------------------------------------
+cluster_key:
+  formula: "scope x claim_type"
+  format: "{scope}::{claim_type}"
+  separator: "::"
+  example: "f37/homura-s-gun::closure"
+  determinism: "纯字符串派生，不含时间/顺序/随机成分；同一 (scope, claim_type) 恒得同一键。"
+  owner_of_definition: H-04
+  consumers: [H-08]
+  consumer_note: "H-08 必须读取本块的分隔符与格式，不得在折叠实现中写死。"

@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "module": "模块i_EurekaProkaryon",
+  "generated_by": "FULL-BUILD · 组 C",
+  "generated_at": "2026-11-12",
+  "notes": [
+    "每个接线点字段固定：id / producer / consumer / transport / contract_ref / additive / old_name_kept / rollback。",
+    "route_owner=eureka-prokaryon 的路由必须与 session/http_api.py 的真实路由一致（wire/test_wire.py 机判）。",
+    "route_owner=opencode-core 的 gosec/治理接口只登记消费者侧适配；本组不改桥、不改共享核。",
+    "additive=true 表示既有语义/路由不变（纯追加或纯客户端侧适配）；old_name_kept=false 仅限全新路由。"
+  ],
+  "wiring_points": [
+    {
+      "id": "http-healthz",
+      "producer": "模块i · session/http_api.py::_handle_healthz",
+      "consumer": "U0 桥 / 运维探针 / wire/u0_client.py::healthz",
+      "transport": "HTTP GET /healthz",
+      "contract_ref": "contracts/execution_contract@0.md §二；contracts/metrics_contract@0.md",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；消费者忽略响应即可回退",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "http-session-create",
+      "producer": "模块i · session/http_api.py POST /session",
+      "consumer": "U0 桥 / wire/u0_client.py::create_session",
+      "transport": "HTTP POST /session",
+      "contract_ref": "contracts/execution_contract@0.md §2.1",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；客户端停止调用即可",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "http-session-adopt",
+      "producer": "模块i · session/http_api.py POST /session/adopt",
+      "consumer": "U0 桥（会话接管）",
+      "transport": "HTTP POST /session/adopt",
+      "contract_ref": "contracts/execution_contract@0.md §2.2",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；adopt 未启用时后端显式 404",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "http-session-prompt",
+      "producer": "模块i · session/http_api.py POST /session/{id}/prompt",
+      "consumer": "U0 桥 / wire/u0_client.py::prompt",
+      "transport": "HTTP POST /session/{id}/prompt",
+      "contract_ref": "contracts/execution_contract@0.md §2.3",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；客户端停止投递即可",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "http-session-interrupt",
+      "producer": "模块i · session/http_api.py POST /session/{id}/interrupt",
+      "consumer": "U0 桥 / wire/u0_client.py::interrupt",
+      "transport": "HTTP POST /session/{id}/interrupt",
+      "contract_ref": "contracts/execution_contract@0.md §2.5",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；不调用即回退",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "http-session-state",
+      "producer": "模块i · session/http_api.py GET /session/{id}/state",
+      "consumer": "U0 桥 / wire/u0_client.py::state",
+      "transport": "HTTP GET /session/{id}/state",
+      "contract_ref": "contracts/execution_contract@0.md §2.4",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；读侧可退回会话列表",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "http-session-message",
+      "producer": "模块i · session/http_api.py GET /session/{id}/message",
+      "consumer": "U0 桥 / UI 会话读面 / wire/u0_client.py::messages",
+      "transport": "HTTP GET /session/{id}/message",
+      "contract_ref": "contracts/execution_contract@0.md §2.7",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；读侧可退回 state 轮询",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "http-session-list",
+      "producer": "模块i · session/http_api.py GET /session",
+      "consumer": "U0 桥 / wire/u0_client.py::list_sessions",
+      "transport": "HTTP GET /session",
+      "contract_ref": "contracts/execution_contract@0.md §2.6",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；分页参数保持 cursor/limit/state",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "aep-leases",
+      "producer": "模块i · session/http_api.py GET /aep/leases",
+      "consumer": "AEP 观测 / 运维探针",
+      "transport": "HTTP GET /aep/leases",
+      "contract_ref": "contracts/architecture_contract@0.md §AEP",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；aep_control 关闭时显式 404",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "aep-scale-events",
+      "producer": "模块i · session/http_api.py GET /aep/scale-events",
+      "consumer": "AEP 观测 / 组 A 扩缩证据",
+      "transport": "HTTP GET /aep/scale-events",
+      "contract_ref": "contracts/architecture_contract@0.md §AEP",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；消费方忽略即可",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "aep-drain",
+      "producer": "模块i · session/http_api.py POST /aep/drain/{id}",
+      "consumer": "AEP 迁移编排",
+      "transport": "HTTP POST /aep/drain/{id}",
+      "contract_ref": "contracts/architecture_contract@0.md §AEP",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；migrator 缺失时显式失败",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "aep-shards-scale",
+      "producer": "模块i · session/http_api.py POST /aep/shards/scale",
+      "consumer": "AEP 管理面 / 组 A autoscaler 覆盖入口",
+      "transport": "HTTP POST /aep/shards/scale",
+      "contract_ref": "contracts/architecture_contract@0.md §AEP",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；n/n_target 兼容别名保留",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "settings-get",
+      "producer": "模块i · session/http_api.py GET /settings",
+      "consumer": "设置页 ui/settings/settings.js / wire/u0_client.py::get_settings",
+      "transport": "HTTP GET /settings",
+      "contract_ref": "contracts/metrics_contract@0.md；组 A session/settings.py",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；UI 只读消费，失败时显示错误码",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "settings-put",
+      "producer": "模块i · session/http_api.py PUT /settings",
+      "consumer": "设置页 ui/settings/settings.js / wire/u0_client.py::put_settings",
+      "transport": "HTTP PUT /settings",
+      "contract_ref": "contracts/metrics_contract@0.md；组 A session/settings.py",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；后端原子回滚，UI 保留原值",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "telemetry-get",
+      "producer": "模块i · session/http_api.py GET /telemetry",
+      "consumer": "设置页 3s 轮询 / wire/u0_client.py::get_telemetry",
+      "transport": "HTTP GET /telemetry",
+      "contract_ref": "contracts/metrics_contract@0.md；组 A session/telemetry.py",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；轮询失败仅显示错误码",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "sse-event",
+      "producer": "模块i · session/http_api.py GET /api/event",
+      "consumer": "U0 桥 SSE 订阅 / wire/u0_client.py::iter_events",
+      "transport": "SSE GET /api/event",
+      "contract_ref": "contracts/execution_contract@0.md §二 SSE",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "无路由变更；消费者退回轮询 /session/{id}/message",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "ui-settings",
+      "producer": "模块i · ui/server.py::serve_ui（install 追加）",
+      "consumer": "浏览器 / 人类设置页",
+      "transport": "HTTP GET /ui/settings",
+      "contract_ref": "contracts/metrics_contract@0.md（只读遥测字段）",
+      "additive": true,
+      "old_name_kept": false,
+      "rollback": "不安装 ui.server.install 即回到无 UI 状态；既有路由不受影响",
+      "route_owner": "eureka-prokaryon"
+    },
+    {
+      "id": "gosec-permission-reply",
+      "producer": "OpenCode 核 · permission 应答接口",
+      "consumer": "U0 桥（消费者侧适配；只经 HTTP + JSON）",
+      "transport": "HTTP POST /session/{id}/permission/{requestID}/reply",
+      "contract_ref": "opencode/packages/protocol/src/groups/（permission reply）",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "仅客户端适配层可回退；本组不改桥、不改共享核",
+      "route_owner": "opencode-core"
+    },
+    {
+      "id": "gosec-question-reply",
+      "producer": "OpenCode 核 · question 应答接口",
+      "consumer": "U0 桥（消费者侧适配；只经 HTTP + JSON）",
+      "transport": "HTTP POST /session/{id}/question/{requestID}/reply",
+      "contract_ref": "opencode/packages/protocol/src/groups/（question reply）",
+      "additive": true,
+      "old_name_kept": true,
+      "rollback": "仅客户端适配层可回退；本组不改桥、不改共享核",
+      "route_owner": "opencode-core"
+    }
+  ]
+}

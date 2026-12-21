@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/residual.schema.json",
+  "title": "URSL Residual（残留 / 不可覆盖项）契约模板",
+  "description": "URSL 语义契约的 Residual 结构模板（P4.1；不是 public 契约）。Residual 同时承载两类语义，由 disposition 判别：OUT_OF_SCOPE = 原理上不可覆盖（外部发包/已送达/已支付/已批准/审计记录/已耗成本），不阻断、不承诺、不伪装；IN_SCOPE_UNRESOLVED = 承诺面内未完成（conflict/skipped/no_delta/verify_failed），驱动 UndoReceipt.verdict=partial。AUDIT 是设计性保留，不是失败，只能 OUT_OF_SCOPE。compensable=true 只生成建议，不自动执行；proposed_compensation 仅在该时为对象，否则必须为 null。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约模板首版；结构真相源 = spec.md §4.3/§4.8）。本文件只钉结构，不复制值；未来 public 落位须经 V-URSL-2 + s0601。additionalProperties:false：未知字段即非法载荷。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "disposition",
+    "ref",
+    "description",
+    "compensable",
+    "proposed_compensation"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": ["EXT", "COG", "OBS", "COST", "AUDIT"],
+      "description": "残留类别：EXT 外部副作用 / COG 认知（决策/锚点/契约）/ OBS 可观测投影（如模型上下文）/ COST 已消耗成本 / AUDIT 审计记录（设计性保留，不是失败）。"
+    },
+    "disposition": {
+      "type": "string",
+      "enum": ["OUT_OF_SCOPE", "IN_SCOPE_UNRESOLVED"],
+      "description": "处置分类：OUT_OF_SCOPE = 原理不可覆盖，单列且不参与 verdict；IN_SCOPE_UNRESOLVED = 承诺面内未完成，只能出现在 UndoReceipt.residuals 并驱动 partial。"
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "残留对象引用（路径 / 决策 id / 锚点 id / 契约版本 / 外部调用 id 等），不得为空。"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "人类可读说明（为什么不可覆盖 / 为什么未完成），不得为空。"
+    },
+    "compensable": {
+      "type": "boolean",
+      "description": "是否存在建议性补偿路径。true 仅生成建议，不自动执行；需人类确认（policy.confirmation / EC-7）。"
+    },
+    "proposed_compensation": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "description": "建议性补偿描述（spec 定义为 dict | None，内部字段由补偿建议提供方定义）。compensable=true 时必须为对象；compensable=false 时必须为 null。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "kind": { "const": "AUDIT" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "properties": { "disposition": { "const": "OUT_OF_SCOPE" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "compensable": { "const": true } },
+        "required": ["compensable"]
+      },
+      "then": {
+        "properties": { "proposed_compensation": { "type": "object" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "compensable": { "const": false } },
+        "required": ["compensable"]
+      },
+      "then": {
+        "properties": { "proposed_compensation": { "type": "null" } }
+      }
+    }
+  ]
+}

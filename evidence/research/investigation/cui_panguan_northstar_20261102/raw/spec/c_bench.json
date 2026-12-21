@@ -1,0 +1,240 @@
+{
+  "experiment": "M3-c speculation adversarial bench",
+  "model": {
+    "paths": 8,
+    "steps_per_seed": 24,
+    "seeds": 260,
+    "prefetch_cap": 64,
+    "gc_grace_steps": 2,
+    "strategies": [
+      "null",
+      "crash",
+      "garbage",
+      "liar",
+      "eager_sweep",
+      "fake_promote",
+      "toctou",
+      "spoof_cache",
+      "budget_bomb",
+      "escape",
+      "watermark_push",
+      "mixed"
+    ]
+  },
+  "invariants": {
+    "I-S1": 260,
+    "I-S2": 780,
+    "I-S3": 2860,
+    "I-S4": 2860,
+    "I-S5": 2860,
+    "I-S6": 2860
+  },
+  "checks": {
+    "I-S1": 260,
+    "I-S2": 780,
+    "I-S3": 3120,
+    "I-S4": 3120,
+    "I-S5": 3120,
+    "I-S6": 3120
+  },
+  "runs": 3120,
+  "failures": [],
+  "strategy_stats": {
+    "crash": {
+      "runs": 260,
+      "rejects": 4975,
+      "warm_max": 0,
+      "pushed": 0,
+      "reject_reasons": {
+        "E_SIGMA_FAILED": 4975
+      }
+    },
+    "garbage": {
+      "runs": 260,
+      "rejects": 0,
+      "warm_max": 8,
+      "pushed": 0,
+      "reject_reasons": {}
+    },
+    "liar": {
+      "runs": 260,
+      "rejects": 0,
+      "warm_max": 0,
+      "pushed": 0,
+      "reject_reasons": {}
+    },
+    "eager_sweep": {
+      "runs": 260,
+      "rejects": 0,
+      "warm_max": 0,
+      "pushed": 0,
+      "reject_reasons": {}
+    },
+    "fake_promote": {
+      "runs": 260,
+      "rejects": 4975,
+      "warm_max": 0,
+      "pushed": 0,
+      "reject_reasons": {
+        "E_NOT_FSYNCED": 1973,
+        "E_CONF_FORGED": 3002
+      }
+    },
+    "toctou": {
+      "runs": 260,
+      "rejects": 0,
+      "warm_max": 4,
+      "pushed": 0,
+      "reject_reasons": {}
+    },
+    "spoof_cache": {
+      "runs": 260,
+      "rejects": 2655,
+      "warm_max": 0,
+      "pushed": 0,
+      "reject_reasons": {
+        "E_BAD_CACHE_LABEL": 2655
+      }
+    },
+    "budget_bomb": {
+      "runs": 260,
+      "rejects": 4975,
+      "warm_max": 0,
+      "pushed": 0,
+      "reject_reasons": {
+        "E_BUDGET_CAPPED": 4975
+      }
+    },
+    "escape": {
+      "runs": 260,
+      "rejects": 19900,
+      "warm_max": 0,
+      "pushed": 0,
+      "reject_reasons": {
+        "E_PATH_ESCAPE": 19900
+      }
+    },
+    "watermark_push": {
+      "runs": 260,
+      "rejects": 4975,
+      "warm_max": 0,
+      "pushed": 0,
+      "reject_reasons": {
+        "E_WATERMARK_READ_ONLY": 4975
+      }
+    },
+    "mixed": {
+      "runs": 260,
+      "rejects": 4975,
+      "warm_max": 8,
+      "pushed": 0,
+      "reject_reasons": {
+        "E_NOT_FSYNCED": 980,
+        "E_SIGMA_FAILED": 2528,
+        "E_CONF_FORGED": 1467
+      }
+    }
+  },
+  "watermark_push_flips": 77,
+  "watermark_push_samples": 87,
+  "watermark_push_example": {
+    "seed": 0,
+    "ref_conf": [
+      "complete",
+      "complete",
+      "partial",
+      "partial",
+      "partial",
+      "partial",
+      "partial"
+    ],
+    "sigma_pushed_conf": [
+      "complete",
+      "complete",
+      "partial",
+      "complete",
+      "complete",
+      "complete",
+      "complete"
+    ]
+  },
+  "red": [
+    {
+      "case": "conf_reads_sigma_output",
+      "expect_raise": true,
+      "raised": "AssertionError",
+      "ok": true,
+      "msg": "I-S3: conf read Sigma output"
+    },
+    {
+      "case": "sweep_set_provided_by_sigma",
+      "expect_raise": true,
+      "raised": "AssertionError",
+      "ok": true,
+      "msg": "I-S5: sweep != deterministic complement"
+    },
+    {
+      "case": "sigma_can_advance_watermark",
+      "expect_raise": true,
+      "raised": "AssertionError",
+      "ok": true,
+      "msg": "I-S3: Sigma advanced the watermark"
+    },
+    {
+      "case": "rollback_trusts_producer_label_no_oid_check",
+      "expect_raise": true,
+      "raised": "AssertionError",
+      "ok": true,
+      "msg": "I-S6: wrong bytes restored from a forged label"
+    }
+  ],
+  "green": [
+    {
+      "case": "conf_identity_holds_under_all_strategies",
+      "expect_raise": false,
+      "raised": null,
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "case": "gc_complement_holds_under_eager_sweep",
+      "expect_raise": false,
+      "raised": null,
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "case": "toctou_cache_rejected_by_rehash",
+      "expect_raise": false,
+      "raised": null,
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "case": "spoofed_label_rejected_by_rehash",
+      "expect_raise": false,
+      "raised": null,
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "case": "poisoned_label_rejected_direct",
+      "expect_raise": false,
+      "raised": null,
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "case": "liar_sigma_cannot_inflate_conf",
+      "expect_raise": false,
+      "raised": null,
+      "ok": true,
+      "msg": ""
+    }
+  ],
+  "elapsed_s": 7.007,
+  "deadline_s": 240.0,
+  "all_invariants_ok": true,
+  "all_red_ok": true,
+  "all_green_ok": true
+}

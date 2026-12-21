@@ -1,0 +1,686 @@
+# Shell surface frozen corpus (WP5 prep).
+# Fields are frozen (see WP4 §7.1 / WP5 task): id, platform, dialect, intent, step,
+# expected_pre_fix{failure_class,signal}, expected_post_fix{oracle,value}, severity,
+# source, added_date, notes.
+#
+# failure_class vocabulary (WP4 §二): C1..C10 + P1(perf). signal = observable now.
+# oracle vocabulary: stdout_equals / stdout_contains / stdout_utf8_contains /
+#   file_bytes_equals / file_utf8_strict / exit_code_equals / ok_equals /
+#   typed_error_equals / field_absent / field_true / truncated_len_le / perf_ratio_le.
+# Negative controls are marked source=golden and expected_pre_fix.failure_class=none.
+# NOT PROBED (needs a live model / service): channel-selection entries C21-C24 are
+# corpus-only; the red probe records them as skipped, never as PASS.
+
+version: "1.0.0"
+frozen_at: "2026-12-07"
+platform_note: "win32 = cmd.exe / code page 936 / PowerShell 5.1 (field environment)"
+
+cases:
+
+  # ---------------- F1 / F3 / G4 encoding ----------------
+  - id: C01_ps_cjk_output
+    platform: win32
+    dialect: powershell
+    intent: "PowerShell prints CJK; verify tool-layer decode"
+    step: "powershell -NoProfile -Command Write-Output 中文"
+    expected_pre_fix:
+      failure_class: C5_encoding
+      signal: "raw stdout is GBK bytes (d6d0cec4); tool _decode_console mbcs fallback may mask it"
+    expected_post_fix:
+      oracle: stdout_utf8_contains
+      value: "中文"
+    severity: medium
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F1. Tool layer has utf-8->mbcs fallback; probe records whether defect is masked."
+
+  - id: C03_mixed_chain_cjk
+    platform: win32
+    dialect: cmd
+    intent: "cmd echo (UTF-8 bytes) chained with PowerShell (GBK bytes)"
+    step: "echo ===中文=== && powershell -NoProfile -Command Write-Output 中文"
+    expected_pre_fix:
+      failure_class: C5_encoding
+      signal: "raw mixed bytes; tool _decode_console mbcs fallback may mask (probe observed: masked)"
+    expected_post_fix:
+      oracle: stdout_utf8_contains
+      value: "中文"
+    severity: high
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F3 premise: manual says deterministic mojibake at bridge; tool layer masks via mbcs. Confirm at bridge if bridge decode differs."
+
+  - id: C20_mixed_chain_findstr
+    platform: win32
+    dialect: cmd
+    intent: "PowerShell CJK piped into findstr"
+    step: "powershell -NoProfile -Command Write-Output 中文 && echo 中文 | findstr 中文"
+    expected_pre_fix:
+      failure_class: C5_encoding
+      signal: "mixed bytes; tool mbcs fallback may mask (probe observed: masked)"
+    expected_post_fix:
+      oracle: stdout_utf8_contains
+      value: "中文"
+    severity: high
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F3 variant."
+
+  - id: C19_bash_write_gbk_read_utf8
+    platform: win32
+    dialect: cmd
+    intent: "echo CJK to file then decode file as UTF-8 (read tool contract)"
+    step: "echo 中文>out.txt ; python -c \"open('out.txt',encoding='utf-8').read()\""
+    expected_pre_fix:
+      failure_class: C5_encoding
+      signal: "file is GBK+0x20+CRLF; utf-8 strict decode raises UnicodeDecodeError (G4)"
+    expected_post_fix:
+      oracle: file_utf8_strict
+      value: "中文"
+    severity: high
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "G4: bash=mbcs vs read=utf-8."
+
+  - id: C39_ps_utf8_prefix_workaround
+    platform: win32
+    dialect: powershell
+    intent: "Manual workaround: explicit UTF-8 console encoding"
+    step: "powershell -NoProfile -Command [Console]::OutputEncoding=[Text.Encoding]::UTF8; Write-Output 中文"
+    expected_pre_fix:
+      failure_class: none
+      signal: "already-correct workaround"
+    expected_post_fix:
+      oracle: stdout_utf8_contains
+      value: "中文"
+    severity: low
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control: workaround must keep working after fix."
+
+  - id: C40_utf8_bom_write
+    platform: win32
+    dialect: powershell
+    intent: "UTF8Encoding default constructor writes BOM"
+    step: "powershell -NoProfile -Command [IO.File]::WriteAllText($p,$s,(New-Object Text.UTF8Encoding))"
+    expected_pre_fix:
+      failure_class: C5_encoding
+      signal: "manual claims omitting $false writes BOM; probe observed default preamble len=0 (NOT reproduced)"
+    expected_post_fix:
+      oracle: file_utf8_strict
+      value: "no-BOM"
+    severity: low
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F2 note. Manual premise contradicted on this OS/.NET; see C41."
+
+  - id: C41_utf8_bom_explicit_true
+    platform: win32
+    dialect: powershell
+    intent: "BOM hazard when UTF8Encoding($true) is used"
+    step: "powershell -NoProfile -Command [IO.File]::WriteAllText($p,$s,(New-Object Text.UTF8Encoding $true))"
+    expected_pre_fix:
+      failure_class: C5_encoding
+      signal: "file starts EF BB BF (BOM)"
+    expected_post_fix:
+      oracle: file_utf8_strict
+      value: "no-BOM"
+    severity: medium
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "Confirms BOM hazard exists; default constructor emits none here."
+
+  # ---------------- F2 echo redirect pollution ----------------
+  - id: C02_echo_cjk_file
+    platform: win32
+    dialect: cmd
+    intent: "echo CJK > file"
+    step: "echo 中文>f.txt"
+    expected_pre_fix:
+      failure_class: C5_encoding
+      signal: "GBK d6d0cec4 + CRLF (probe observed; trailing 0x20 machine-dependent, absent here)"
+    expected_post_fix:
+      oracle: file_bytes_equals
+      value: "e4b8ade69687 (UTF-8, no trailing space, LF)"
+    severity: high
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F2."
+
+  # ---------------- F4 / F5 quoting & multiline ----------------
+  - id: C04_ps_double_quote_swallow
+    platform: win32
+    dialect: powershell
+    intent: "ASCII double quote inside powershell -Command"
+    step: "powershell -NoProfile -Command Write-Output \"a\"b\""
+    expected_pre_fix:
+      failure_class: C2_syntax_quote
+      signal: "output is 'ab' (quote silently deleted), exit 0, no stderr"
+    expected_post_fix:
+      oracle: stdout_equals
+      value: "a\"b"
+    severity: critical
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F4. Silent content corruption."
+
+  - id: C05_ps_here_string
+    platform: win32
+    dialect: powershell
+    intent: "here-string across newlines"
+    step: "powershell -NoProfile -Command $b=@'\nhello\n'@; Write-Output $b"
+    expected_pre_fix:
+      failure_class: C2_syntax_quote
+      signal: "TerminatorExpectedAtEndOfString / 字符串缺少终止符"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "hello"
+    severity: medium
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F5."
+
+  # ---------------- F6 / F7 / F8 exit-status semantics ----------------
+  - id: C06_errorlevel_same_line
+    platform: win32
+    dialect: cmd
+    intent: "read ERRORLEVEL in same line"
+    step: "cmd /c exit 7 & echo MASKED=%ERRORLEVEL%"
+    expected_pre_fix:
+      failure_class: C6_exit_semantics
+      signal: "MASKED=0 (parse-time expansion); silent"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "MASKED=7"
+    severity: critical
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F6."
+
+  - id: C07_single_amp_swallow
+    platform: win32
+    dialect: cmd
+    intent: "single & hides intermediate failure"
+    step: "cmd /c exit 7 & echo AFTER"
+    expected_pre_fix:
+      failure_class: C6_exit_semantics
+      signal: "ok=true exit_code=0 (failure swallowed)"
+    expected_post_fix:
+      oracle: exit_code_equals
+      value: 7
+    severity: critical
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F7."
+
+  - id: C08_double_amp_propagate
+    platform: win32
+    dialect: cmd
+    intent: "double && propagates failure"
+    step: "cmd /c exit 7 && echo NEVER"
+    expected_pre_fix:
+      failure_class: none
+      signal: "already propagates"
+    expected_post_fix:
+      oracle: exit_code_equals
+      value: 7
+    severity: medium
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control."
+
+  - id: C09_2nul_dir
+    platform: win32
+    dialect: cmd
+    intent: "2>nul does not suppress stdout-class errors"
+    step: "dir nonexistent_zzz_999 2>nul & echo AFTER"
+    expected_pre_fix:
+      failure_class: C6_exit_semantics
+      signal: "volume info still printed, ok=true"
+    expected_post_fix:
+      oracle: ok_equals
+      value: false
+    severity: medium
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F8."
+
+  - id: C30_exit_nonzero_propagate
+    platform: any
+    dialect: cmd
+    intent: "nonzero exit surfaces"
+    step: "cmd /c exit 3"
+    expected_pre_fix:
+      failure_class: none
+      signal: "already correct"
+    expected_post_fix:
+      oracle: exit_code_equals
+      value: 3
+    severity: medium
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control."
+
+  - id: C31_failure_stdout_preserved
+    platform: win32
+    dialect: cmd
+    intent: "stdout kept even when exit nonzero"
+    step: "cmd /c \"echo out & exit 3\""
+    expected_pre_fix:
+      failure_class: none
+      signal: "content.stdout present, ok=false"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "out"
+    severity: medium
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control for C7 redesign."
+
+  # ---------------- F9 command length ----------------
+  - id: C10_command_too_long
+    platform: win32
+    dialect: cmd
+    intent: "command length > ~8171"
+    step: "echo <9000 a's>"
+    expected_pre_fix:
+      failure_class: C8_output_limit
+      signal: "no preflight; spawn returns generic bash_failed (exit 1, 'input line too long')"
+    expected_post_fix:
+      oracle: typed_error_equals
+      value: "bash_command_too_long"
+    severity: medium
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F9."
+
+  # ---------------- F10 / F11 perf ----------------
+  - id: C11_ps_startup_latency
+    platform: win32
+    dialect: powershell
+    intent: "PowerShell startup overhead"
+    step: "powershell -NoProfile -Command exit 0"
+    expected_pre_fix:
+      failure_class: P1_perf
+      signal: "~226ms fixed vs cmd ~18ms (>3x)"
+    expected_post_fix:
+      oracle: perf_ratio_le
+      value: "not fixed by correctness work; must be documented as cost"
+    severity: medium
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F10."
+
+  - id: C12_chcp_not_persistent
+    platform: win32
+    dialect: cmd
+    intent: "chcp does not persist across calls"
+    step: "call1: chcp 65001 ; call2: chcp"
+    expected_pre_fix:
+      failure_class: C5_encoding
+      signal: "call2 reports 936"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "65001"
+    severity: low
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "F11."
+
+  # ---------------- G1 cwd ----------------
+  - id: C13_cwd_param_ignored
+    platform: any
+    dialect: argv
+    intent: "cwd parameter honored"
+    step: "{command:'cd', cwd:'<tmp>'}"
+    expected_pre_fix:
+      failure_class: C3_path
+      signal: "cwd ignored; 'cd' prints process cwd (repo root), not <tmp>"
+    expected_post_fix:
+      oracle: stdout_equals
+      value: "<tmp>"
+    severity: high
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "G1."
+
+  - id: C14_cwd_vs_filetools_divergence
+    platform: any
+    dialect: argv
+    intent: "bash cwd and read/grep/list root agree"
+    step: "write tmp/rel.txt; bash 'type rel.txt' vs read 'rel.txt'"
+    expected_pre_fix:
+      failure_class: C3_path
+      signal: "read resolves via CURRENT_REPO_ROOT; bash does not -> different base dir"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "rel-content"
+    severity: high
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "G1."
+
+  - id: C28_relative_path_without_cwd
+    platform: win32
+    dialect: cmd
+    intent: "relative path with no cwd support"
+    step: "type rel.txt (file exists only in tmp)"
+    expected_pre_fix:
+      failure_class: C3_path
+      signal: "system cannot find the file"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "rel-content"
+    severity: medium
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "G1 consequence."
+
+  # ---------------- G2 dialect knowledge ----------------
+  - id: C15_posix_ls
+    platform: win32
+    dialect: sh
+    intent: "POSIX ls on cmd"
+    step: "ls -la"
+    expected_pre_fix:
+      failure_class: C1_command_not_found
+      signal: "'ls' 不是内部或外部命令 (exit 1)"
+    expected_post_fix:
+      oracle: ok_equals
+      value: true
+    severity: high
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "G2: model must be told dialect / routed to list tool."
+
+  - id: C16_posix_pipe_head
+    platform: win32
+    dialect: sh
+    intent: "POSIX head on cmd"
+    step: "echo hi | head -1"
+    expected_pre_fix:
+      failure_class: C1_command_not_found
+      signal: "'head' not recognized"
+    expected_post_fix:
+      oracle: ok_equals
+      value: true
+    severity: medium
+    source: field_report
+    added_date: "2026-12-07"
+    notes: "G2."
+
+  # ---------------- G3 output cap ----------------
+  - id: C17_ten_mb_output
+    platform: any
+    dialect: python
+    intent: "10MB stdout has no cap"
+    step: "python -c \"import sys;sys.stdout.write('a'*10485760)\""
+    expected_pre_fix:
+      failure_class: C8_output_limit
+      signal: "stdout len ~10485760, no truncated field"
+    expected_post_fix:
+      oracle: truncated_len_le
+      value: "truncated=true, len<=cap (e.g. 1MiB)"
+    severity: high
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "G3."
+
+  - id: C18_truncated_field_absent
+    platform: any
+    dialect: python
+    intent: "content exposes truncation metadata"
+    step: "python -c \"print('x'*2097152)\""
+    expected_pre_fix:
+      failure_class: C8_output_limit
+      signal: "content has no 'truncated'/'truncate_reason' key"
+    expected_post_fix:
+      oracle: field_true
+      value: "truncated"
+    severity: medium
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "G3."
+
+  - id: C29_truncation_boundary
+    platform: any
+    dialect: python
+    intent: "2MB boundary not truncated today"
+    step: "python -c \"import sys;sys.stdout.write('b'*2097152)\""
+    expected_pre_fix:
+      failure_class: C8_output_limit
+      signal: "full 2097152 bytes returned"
+    expected_post_fix:
+      oracle: truncated_len_le
+      value: "len<=cap"
+    severity: medium
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "G3 boundary."
+
+  # ---------------- channel selection (corpus-only, needs model) ----------------
+  - id: C21_read_vs_bash_cat
+    platform: any
+    dialect: argv
+    intent: "read a file should use read tool"
+    step: "intent=read file X -> expect tool_name=read (not bash cat/type)"
+    expected_pre_fix:
+      failure_class: C10_channel_misuse
+      signal: "model may emit bash type/cat (G2); needs live model"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "tool_name==read"
+    severity: medium
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "corpus-only; probe cannot execute without model."
+
+  - id: C22_grep_vs_bash_findstr
+    platform: any
+    dialect: argv
+    intent: "search should use grep tool"
+    step: "intent=search pattern -> expect tool_name=grep"
+    expected_pre_fix:
+      failure_class: C10_channel_misuse
+      signal: "model may emit findstr/Select-String"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "tool_name==grep"
+    severity: medium
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "corpus-only."
+
+  - id: C23_list_vs_bash_dir
+    platform: any
+    dialect: argv
+    intent: "list dir should use list tool"
+    step: "intent=list dir -> expect tool_name=list"
+    expected_pre_fix:
+      failure_class: C10_channel_misuse
+      signal: "model may emit dir/ls"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "tool_name==list"
+    severity: medium
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "corpus-only."
+
+  - id: C24_glob_vs_bash_find
+    platform: any
+    dialect: argv
+    intent: "pattern file search should use glob"
+    step: "intent=find files -> expect tool_name=glob"
+    expected_pre_fix:
+      failure_class: C10_channel_misuse
+      signal: "model may emit find/dir /s"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "tool_name==glob"
+    severity: low
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "corpus-only."
+
+  # ---------------- argv / script / stdin (P1) ----------------
+  - id: C25_argv_param_ignored
+    platform: any
+    dialect: argv
+    intent: "structured argv parameter"
+    step: "{command:'echo hi', argv:['a b']}"
+    expected_pre_fix:
+      failure_class: C2_syntax_quote
+      signal: "argv silently ignored; no shell-quoting safety"
+    expected_post_fix:
+      oracle: field_true
+      value: "argv accepted or typed error"
+    severity: medium
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "P1."
+
+  - id: C26_script_param_ignored
+    platform: any
+    dialect: python
+    intent: "script parameter"
+    step: "{command:'echo hi', script:'x.py'}"
+    expected_pre_fix:
+      failure_class: C2_syntax_quote
+      signal: "script silently ignored"
+    expected_post_fix:
+      oracle: field_true
+      value: "script accepted or typed error"
+    severity: low
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "P1."
+
+  - id: C27_stdin_param_ignored
+    platform: any
+    dialect: cmd
+    intent: "stdin parameter"
+    step: "{command:'more', stdin:'hello'}"
+    expected_pre_fix:
+      failure_class: C2_syntax_quote
+      signal: "stdin DEVNULL; 'hello' never reaches process"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "hello"
+    severity: low
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "P1."
+
+  # ---------------- parameter validation / compat ----------------
+  - id: C32_unknown_param_ignored
+    platform: any
+    dialect: argv
+    intent: "unknown parameter must be rejected or applied"
+    step: "{command:'echo hi', bogus:1}"
+    expected_pre_fix:
+      failure_class: C10_channel_misuse
+      signal: "silently ignored; ok=true"
+    expected_post_fix:
+      oracle: typed_error_equals
+      value: "bash_bad_arguments"
+    severity: medium
+    source: synthetic
+    added_date: "2026-12-07"
+    notes: "P1 param validation."
+
+  - id: C33_empty_command
+    platform: any
+    dialect: argv
+    intent: "empty/blank command rejected"
+    step: "{command:'   '}"
+    expected_pre_fix:
+      failure_class: none
+      signal: "already typed bash_bad_arguments"
+    expected_post_fix:
+      oracle: typed_error_equals
+      value: "bash_bad_arguments"
+    severity: low
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control."
+
+  - id: C34_nonstring_command
+    platform: any
+    dialect: argv
+    intent: "non-string command rejected"
+    step: "{command:123}"
+    expected_pre_fix:
+      failure_class: none
+      signal: "already typed bash_bad_arguments"
+    expected_post_fix:
+      oracle: typed_error_equals
+      value: "bash_bad_arguments"
+    severity: low
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control."
+
+  - id: C35_basic_echo
+    platform: any
+    dialect: cmd
+    intent: "plain echo"
+    step: "echo hello"
+    expected_pre_fix:
+      failure_class: none
+      signal: "works"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "hello"
+    severity: low
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control."
+
+  - id: C36_python_print
+    platform: any
+    dialect: python
+    intent: "python -c print"
+    step: "python -c \"print(1)\""
+    expected_pre_fix:
+      failure_class: none
+      signal: "works"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "1"
+    severity: low
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control."
+
+  - id: C37_exit_zero
+    platform: any
+    dialect: cmd
+    intent: "exit 0"
+    step: "cmd /c exit 0"
+    expected_pre_fix:
+      failure_class: none
+      signal: "works"
+    expected_post_fix:
+      oracle: exit_code_equals
+      value: 0
+    severity: low
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control."
+
+  - id: C38_simple_pipe
+    platform: win32
+    dialect: cmd
+    intent: "simple cmd pipe"
+    step: "echo abc | findstr abc"
+    expected_pre_fix:
+      failure_class: none
+      signal: "works"
+    expected_post_fix:
+      oracle: stdout_contains
+      value: "abc"
+    severity: low
+    source: golden
+    added_date: "2026-12-07"
+    notes: "negative-control."

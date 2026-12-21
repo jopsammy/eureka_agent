@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSG · Audit Ledger（样张 C）</title>
+<style>
+  :root{
+    --paper:#F3ECDF; --paper2:#E8DDCA; --paper3:#EDE3D2; --paper4:#F7F1E7;
+    --ink:#3B352B; --ink2:#5A4A34; --ink3:#7C6E5C;
+    --line:rgba(90,74,52,.17); --line2:rgba(90,74,52,.30);
+    --amber:#B4762F;
+    --closed:#6F7B62; --open:#B4762F; --undet:#8A8175;
+    --ph:#8A8175; --ub:#A34A3A;
+    --r:7px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font:12px/1.45 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  button{font:inherit;color:inherit}
+  .num{font-variant-numeric:tabular-nums}
+  .app{height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:7px;padding:10px 14px 8px}
+  .topbar{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand{font-size:13px;font-weight:600;white-space:nowrap}
+  .sub{font-size:11.5px;color:var(--ink2);overflow-wrap:anywhere}
+  .grow{flex:1 1 auto;min-width:0}
+  .badge{flex:none;border:1px solid var(--line2);border-radius:var(--r);padding:2px 7px;font-size:11px;color:var(--ink2);background:var(--paper3);white-space:nowrap}
+  .snap{font-size:11px;color:var(--ink3);white-space:nowrap}
+  .btn{border:1px solid var(--line2);background:var(--paper3);border-radius:var(--r);padding:4px 9px;font-size:11.5px;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:var(--paper2)}
+  .btn:focus-visible,.lrow:focus-visible,.trow:focus-visible,.crumb button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+
+  .conclusion{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--paper4);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:var(--r);padding:6px 10px;min-width:0}
+  .conclusion .big{font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
+  .conclusion .big b{font-variant-numeric:tabular-nums}
+  .conclusion .tag{font-size:11px;color:var(--ink3);white-space:nowrap}
+
+  .qbar{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px;background:var(--paper3);border:1px solid var(--line);border-radius:var(--r);padding:5px 9px;min-width:0}
+  .qbar .cell{min-width:0;border-left:3px solid var(--line2);padding-left:6px}
+  .qbar .cell:first-child{border-left:0;padding-left:0}
+  .qbar .q{font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap}
+  .qbar .a{font-size:11px;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}
+  .qbar .links{display:inline-flex;gap:4px;margin-left:5px;vertical-align:baseline}
+  .qbar .links .btn{padding:1px 6px;font-size:11px}
+
+  .stage{display:grid;grid-template-columns:190px minmax(0,1fr) 330px;gap:8px;min-height:0}
+  .rail,.ledger,.dossier{background:var(--paper3);border:1px solid var(--line);border-radius:var(--r);min-height:0;min-width:0}
+  .rail{overflow:auto;display:block}
+  .rail .block{padding:7px 9px;border-bottom:1px solid var(--line)}
+  .rail .block:last-child{border-bottom:0}
+  .rail h3{margin:0 0 4px;font-size:11px;color:var(--ink3);font-weight:600;letter-spacing:.03em}
+  .scopeName{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+  .scopeMeta{font-size:11px;color:var(--ink2);margin-top:2px;line-height:1.45;overflow-wrap:anywhere}
+  .idx{display:flex;flex-direction:column;gap:3px;margin-top:3px}
+  .lrow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;border:1px solid transparent;background:transparent;border-radius:6px;padding:2px 4px;text-align:left;cursor:pointer;font-size:11px;color:var(--ink2)}
+  .lrow:hover{background:var(--paper2)}
+  .lrow b{font-variant-numeric:tabular-nums;color:var(--ink)}
+  .lrow[aria-pressed="true"]{border-color:var(--line2);background:var(--paper2)}
+  .lrow .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+  .mini{font-size:11px;color:var(--ink3);line-height:1.45;overflow-wrap:anywhere}
+  details.thumb{border:1px solid var(--line);border-radius:6px;background:var(--paper);margin-top:5px}
+  details.thumb summary{cursor:pointer;padding:4px 7px;font-size:11px;color:var(--ink2)}
+  details.thumb .inner{padding:5px 7px;border-top:1px solid var(--line)}
+
+  .ledger{display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr)}
+  .lhead{display:flex;align-items:center;gap:8px;padding:5px 9px;border-bottom:1px solid var(--line);min-width:0}
+  .lhead strong{font-size:11.5px;white-space:nowrap}
+  .lhead .meta{font-size:11px;color:var(--ink3);overflow-wrap:anywhere}
+  .toolbar{display:flex;align-items:center;gap:6px;padding:5px 9px;border-bottom:1px solid var(--line);min-width:0;flex-wrap:wrap}
+  .toolbar input{flex:1 1 150px;min-width:110px;background:var(--paper4);border:1px solid var(--line2);border-radius:6px;color:var(--ink);padding:3px 7px;font:inherit;font-size:11px}
+  .toolbar input::placeholder{color:var(--ink3)}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;padding:4px 9px;border-bottom:1px solid var(--line);min-height:26px}
+  .chip{border:1px solid var(--line2);background:var(--paper4);border-radius:999px;padding:1px 8px;font-size:11px;color:var(--ink2);cursor:pointer}
+  .chip.clear{color:var(--ink3)}
+  .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:3px 9px 4px;font-size:11px;color:var(--ink3);min-height:25px}
+  .crumb button{border:0;background:transparent;color:var(--ink2);cursor:pointer;padding:0 2px;font-size:11px}
+  .crumb button:hover{color:var(--ink);text-decoration:underline}
+  .crumb .sep{opacity:.6}
+  .crumb .here{color:var(--ink);font-weight:600}
+
+  .tablescroll{overflow:auto;min-height:0}
+  table{border-collapse:collapse;width:100%;table-layout:fixed}
+  th,td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--line);vertical-align:top;font-size:11px;overflow-wrap:anywhere;line-height:1.3}
+  th{position:sticky;top:0;background:var(--paper3);color:var(--ink3);font-weight:600;z-index:1;font-size:11px}
+  td{color:var(--ink2)}
+  tr.trow{cursor:pointer}
+  tr.trow:hover td{background:var(--paper2);color:var(--ink)}
+  tr.trow[data-selected="true"] td{background:var(--paper2);color:var(--ink)}
+  td.sid{color:var(--ink)}
+  .pill{display:inline-block;border:1px solid var(--line2);border-radius:999px;padding:0 6px;font-size:11px;white-space:nowrap;color:var(--ink2);background:var(--paper4)}
+  .pill.open{color:var(--open);border-color:#C9A97E}
+  .pill.closed{color:var(--closed);border-color:#A9AF9F}
+  .pill.undet{color:var(--undet)}
+  .pill.ub{color:var(--ub);border-color:#C89C93}
+  .muted{color:var(--ink3)}
+
+  .dossier{display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .phead{display:flex;align-items:center;gap:6px;padding:6px 9px;border-bottom:1px solid var(--line);min-width:0}
+  .phead strong{font-size:11.5px}
+  .phead .spacer{flex:1}
+  .pbody{overflow:auto;min-height:0;padding:8px 9px}
+  .dossier h2{margin:0 0 6px;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+  .kv{display:grid;grid-template-columns:86px minmax(0,1fr);gap:3px 8px;font-size:11px;padding:6px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .kv dt{color:var(--ink3)}
+  .kv dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+  .kv .warn{color:var(--ub)}
+  details{border:1px solid var(--line);border-radius:6px;margin-top:7px;background:var(--paper)}
+  summary{cursor:pointer;padding:5px 8px;font-size:11px;color:var(--ink2)}
+  details pre{margin:0;padding:6px 8px;border-top:1px solid var(--line);font-size:11px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink2);max-height:170px;overflow:auto}
+  .actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .statusline{display:flex;gap:12px;align-items:center;font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden}
+  .statusline .sep{opacity:.5}
+
+  @media (max-width:1250px){
+    .app{padding:8px 10px 6px;gap:6px}
+    .stage{grid-template-columns:176px minmax(0,1fr);gap:6px}
+    .dossier{position:fixed;top:0;right:0;bottom:0;width:min(400px,92vw);z-index:40;border-radius:0;border-left:1px solid var(--line2);display:none}
+    .dossier.open{display:grid}
+    .qbar{grid-template-columns:1fr 1.15fr 1fr;padding:5px 8px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .app{animation:enter 300ms ease-out 1 both}
+    @keyframes enter{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="app" data-sample="C" data-total="86" data-evidence="86" data-source="archive">
+  <header class="topbar">
+    <div class="brand">Homura-s-gun · Audit Ledger</div>
+    <div class="sub" id="scopeLine">archive 86 · scope f37/b7 · closure · 批量导入 2026-10-30 09:40</div>
+    <div class="grow"></div>
+    <span class="badge">只读归档快照</span>
+    <span class="snap" id="snapLine">快照 2026-10-31 03:52 · 年龄 —</span>
+    <button class="btn" id="reload" title="重新读取本地 archive86.js，不连接核或实时数据">重新加载本地快照</button>
+  </header>
+
+  <section class="conclusion" aria-label="结论">
+    <div class="big"><b>74 不可判定 / 8 未闭合 / 4 已闭合</b>；桶 <b>62 placeholder / 12 open / 12 unbacked</b>；authority none <b><span data-count="86">86</span></b>；evidence <b>86/86</b> 存在；<b><span data-count="0">0</span></b> supported。</div>
+    <div class="tag">1 批导入 · 2026-10-30 09:40 · 不是时间演化</div>
+  </section>
+
+  <section class="qbar" aria-label="首屏三问">
+    <div class="cell">
+      <div class="q">① 这是什么</div>
+      <div class="a">archive 86 条 · f37/b7 · closure · 快照 seq 10161</div>
+    </div>
+    <div class="cell">
+      <div class="q">② 有没有问题</div>
+      <div class="a">没有一条 supported；8 条未闭合、12 条无证据；authority 全 none。</div>
+    </div>
+    <div class="cell">
+      <div class="q">③ 先看哪</div>
+      <div class="a">先看 8 未闭合，再看 12 无证据。
+        <span class="links"><button class="btn" data-filter-status="未闭合">8 未闭合</button><button class="btn" data-filter-bucket="legacy_unbacked">12 无证据</button></span>
+      </div>
+    </div>
+  </section>
+
+  <main class="stage">
+    <aside class="rail">
+      <div class="block">
+        <h3>scope 索引</h3>
+        <div class="scopeName">f37/b7 :: closure</div>
+        <div class="scopeMeta">86 条 claim · 1 个簇 · 只读归档</div>
+      </div>
+      <div class="block">
+        <h3>断言状态</h3>
+        <div class="idx">
+          <button class="lrow" data-filter-status="未闭合" aria-pressed="false"><span><span class="sw" style="background:var(--open)"></span>未闭合</span><b data-count="8">8</b></button>
+          <button class="lrow" data-filter-status="已闭合" aria-pressed="false"><span><span class="sw" style="background:var(--closed)"></span>已闭合</span><b data-count="4">4</b></button>
+          <button class="lrow" data-filter-status="当前不可判定" aria-pressed="false"><span><span class="sw" style="background:var(--undet)"></span>当前不可判定</span><b data-count="74">74</b></button>
+        </div>
+      </div>
+      <div class="block">
+        <h3>桶</h3>
+        <div class="idx">
+          <button class="lrow" data-filter-bucket="legacy_unbacked" aria-pressed="false"><span><span class="sw" style="background:var(--ub)"></span>unbacked 无证据</span><b data-count="12">12</b></button>
+          <button class="lrow" data-filter-bucket="legacy_open" aria-pressed="false"><span><span class="sw" style="background:var(--open)"></span>open 开放</span><b data-count="12">12</b></button>
+          <button class="lrow" data-filter-bucket="legacy_placeholder" aria-pressed="false"><span><span class="sw" style="background:var(--ph)"></span>placeholder 占位</span><b data-count="62">62</b></button>
+        </div>
+      </div>
+      <div class="block">
+        <h3>导入批次 / 快照</h3>
+        <div class="mini">2026-10-30 09:40 一次导入 86 条。<br>快照生成 2026-10-31 03:52（只读）。<br>没有逐条时间差，不画时间轴。</div>
+      </div>
+      <div class="block">
+        <details class="thumb">
+          <summary>结构指纹（可选第二面）</summary>
+          <div class="inner" id="thumb"></div>
+        </details>
+      </div>
+    </aside>
+
+    <section class="ledger">
+      <div class="lhead"><strong>86 行审计账本</strong><span class="meta" id="listMeta">全部 86 行</span></div>
+      <div class="crumb" id="crumb"></div>
+      <div class="toolbar"><input id="search" type="search" placeholder="按 claim id / 来源文件筛选" aria-label="搜索 claim"><span class="snap" id="tableHint">点击行打开卷宗</span></div>
+      <div class="chips" id="chips"></div>
+      <div class="tablescroll" id="tablescroll">
+        <table>
+          <colgroup><col style="width:27%"><col style="width:10%"><col style="width:15%"><col style="width:9%"><col style="width:10%"><col style="width:23%"><col style="width:6%"></colgroup>
+          <thead><tr><th>claim id</th><th>状态</th><th>桶</th><th>权威</th><th>证据</th><th>来源 source_file</th><th>代际</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="dossier" id="dossier">
+      <div class="phead"><strong id="pTitle">卷宗</strong><span class="spacer"></span><button class="btn" id="pBack" hidden>返回账本</button></div>
+      <div class="pbody" id="pBody"></div>
+    </aside>
+  </main>
+
+  <footer class="statusline">
+    <span>快照 seq <b class="num">10161</b></span><span class="sep">·</span>
+    <span>生成 2026-10-31 03:52</span><span class="sep">·</span>
+    <span>导入批次 2026-10-30 09:40（1 批）</span><span class="sep">·</span>
+    <span>只读归档，不是实时数据</span><span class="sep">·</span>
+    <span id="footAge">年龄 —</span>
+  </footer>
+</div>
+
+<script src="../../data/archive86.js"></script>
+<script>
+(function(){
+  "use strict";
+  const A = window.HSG_ARCHIVE;
+  const STATUS_ORDER = ["未闭合","已闭合","当前不可判定"];
+  const BUCKET_ORDER = ["legacy_unbacked","legacy_open","legacy_placeholder"];
+  const BUCKET_LABEL = {legacy_placeholder:"placeholder 占位", legacy_open:"open 开放", legacy_unbacked:"unbacked 无证据"};
+  const IMPORT_BATCH = "2026-10-30 09:40";
+  const toneOfStatus = s => s==="未闭合" ? "open" : s==="已闭合" ? "closed" : "undet";
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  const claims = A.claims.slice();
+  const byId = new Map(claims.map(c => [c.id, c]));
+  const state = {status:null, bucket:null, q:"", selected:null, scroll:0};
+  const $ = id => document.getElementById(id);
+  const narrow = () => window.matchMedia("(max-width:1250px)").matches;
+
+  function checkCounts(){
+    const s = STATUS_ORDER.map(k => claims.filter(c=>c.asserted_status===k).length);
+    const b = BUCKET_ORDER.map(k => claims.filter(c=>c.bucket===k).length);
+    const ok = claims.length===86 && s[0]===8 && s[1]===4 && s[2]===74 && b[0]===12 && b[1]===12 && b[2]===62;
+    if (!ok) {
+      const d = document.createElement("div");
+      d.style.cssText = "border:1px solid #A34A3A;color:#A34A3A;border-radius:7px;padding:4px 8px;font-size:11px";
+      d.textContent = "数据自检失败：status " + s.join("/") + "；bucket " + b.join("/") + "。不要相信本页结论。";
+      document.querySelector(".conclusion").before(d);
+    }
+  }
+
+  function ageText(){
+    const t = Date.parse(A.generated_at);
+    if (!isFinite(t)) return "年龄不可判定";
+    const d = Date.now()-t;
+    if (d<0) return "快照时间晚于本机时钟（请核对）";
+    const m = Math.floor(d/60000);
+    if (m<60) return m+" 分钟前";
+    const h = Math.floor(m/60);
+    return h<48 ? h+" 小时 "+(m%60)+" 分前" : Math.floor(h/24)+" 天前";
+  }
+
+  function filtered(){
+    const q = state.q.trim().toLowerCase();
+    return claims.filter(c => (!state.status || c.asserted_status===state.status) &&
+      (!state.bucket || c.bucket===state.bucket) &&
+      (!q || c.id.toLowerCase().includes(q) || c.anchor_id.toLowerCase().includes(q) || c.source_file.toLowerCase().includes(q)));
+  }
+
+  function renderChips(){
+    const parts = [];
+    if (state.status) parts.push('<button class="chip" data-clear="status">状态：' + esc(state.status) + ' ×</button>');
+    if (state.bucket) parts.push('<button class="chip" data-clear="bucket">桶：' + esc(state.bucket) + ' ×</button>');
+    if (state.q) parts.push('<button class="chip" data-clear="q">搜索：' + esc(state.q) + ' ×</button>');
+    if (parts.length) parts.push('<button class="chip clear" data-clear="all">清除全部</button>');
+    $("chips").innerHTML = parts.length ? parts.join("") : '<span class="mini">无筛选 · 全部 86 行（账本内滚动）</span>';
+  }
+
+  function renderRows(){
+    const list = filtered();
+    $("rows").innerHTML = list.map(c => {
+      const sel = c.id===state.selected ? ' data-selected="true"' : '';
+      return '<tr class="trow" data-id="' + esc(c.id) + '" tabindex="0"' + sel + '>' +
+        '<td class="sid">' + esc(c.id) + '</td>' +
+        '<td><span class="pill ' + toneOfStatus(c.asserted_status) + '">' + esc(c.asserted_status) + '</span></td>' +
+        '<td>' + esc(c.bucket.replace("legacy_","")) + '</td>' +
+        '<td>none</td><td>存在</td>' +
+        '<td>' + esc(c.source_file) + '</td><td class="num">' + c.generation + '</td></tr>';
+    }).join("") || '<tr><td colspan="7" style="padding:14px" class="muted">当前筛选无结果。</td></tr>';
+    $("listMeta").textContent = "显示 " + list.length + " / 86" + ((state.status||state.bucket||state.q) ? "（已筛选）" : "（全部）");
+    document.querySelectorAll(".lrow").forEach(el => {
+      const on = state.status ? el.dataset.filterStatus===state.status : (state.bucket ? el.dataset.filterBucket===state.bucket : false);
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    const bits = ['<button data-crumb="root">全部</button>','<span class="sep">›</span>','<button data-crumb="scope">f37/b7</button>'];
+    if (state.status) bits.push('<span class="sep">›</span><button data-crumb="status">状态：' + esc(state.status) + '</button>');
+    if (state.bucket) bits.push('<span class="sep">›</span><button data-crumb="bucket">桶：' + esc(state.bucket) + '</button>');
+    if (state.selected) bits.push('<span class="sep">›</span><span class="here">' + esc(byId.get(state.selected).anchor_id) + '</span>');
+    $("crumb").innerHTML = bits.join("");
+  }
+
+  function defaultDossier(){
+    state.selected = null;
+    $("dossier").classList.toggle("open", false);
+    $("pTitle").textContent = "卷宗 · 总览";
+    $("pBack").hidden = true;
+    $("pBody").innerHTML =
+      '<div class="mini">从左侧状态/桶或账本行进入单条卷宗。默认显示本批次的来源结论，不留空态。</div>' +
+      '<dl class="kv" style="margin-top:6px">' +
+        '<dt>scope</dt><dd>f37/b7 :: closure</dd>' +
+        '<dt>claim 数</dt><dd>86（1 个簇，1 个 owner：none）</dd>' +
+        '<dt>状态</dt><dd>74 当前不可判定 / 8 未闭合 / 4 已闭合</dd>' +
+        '<dt>桶</dt><dd>62 placeholder / 12 open / 12 unbacked</dd>' +
+        '<dt>authority</dt><dd class="warn">none 86（责任缺口）</dd>' +
+        '<dt>evidence</dt><dd>文件存在 86/86；<span class="warn">未核验为支撑（0 supported）</span></dd>' +
+        '<dt>导入批次</dt><dd>' + IMPORT_BATCH + '（1 批）</dd>' +
+        '<dt>快照</dt><dd>2026-10-31 03:52 · seq 10161 · 只读</dd>' +
+        '<dt>时间语义</dt><dd>同批导入，不构成演化顺序</dd>' +
+      '</dl>' +
+      '<p class="mini" style="margin-top:7px">查看动作：点击任意行 → 字段、原文折叠、证据折叠。返回后筛选与滚动位置保留。</p>';
+  }
+
+  function showDossier(id){
+    const c = byId.get(id); if (!c) return;
+    state.scroll = $("tablescroll").scrollTop;
+    state.selected = id;
+    $("dossier").classList.add("open");
+    $("pTitle").textContent = "Claim 卷宗";
+    $("pBack").hidden = false;
+    $("pBody").innerHTML =
+      '<h2>' + esc(c.anchor_id) + '</h2>' +
+      '<dl class="kv">' +
+        '<dt>claim id</dt><dd>' + esc(c.id) + '</dd>' +
+        '<dt>claim_type</dt><dd>' + esc(c.claim_type) + '</dd>' +
+        '<dt>asserted_status</dt><dd>' + esc(c.asserted_status) + '</dd>' +
+        '<dt>observed_status</dt><dd>未观测（归档快照）</dd>' +
+        '<dt>bucket</dt><dd>' + esc(BUCKET_LABEL[c.bucket]) + '</dd>' +
+        '<dt>authority</dt><dd class="warn">none（责任缺口，86/86）</dd>' +
+        '<dt>evidence</dt><dd>文件存在（86/86）；<span class="warn">未核验为支撑（0 supported）</span></dd>' +
+        '<dt>scope</dt><dd>' + esc(c.scope) + '</dd>' +
+        '<dt>generation</dt><dd>' + c.generation + '（无前驱/后继）</dd>' +
+        '<dt>导入批次</dt><dd>' + IMPORT_BATCH + '（1 批）</dd>' +
+        '<dt>source_file</dt><dd>' + esc(c.source_file) + '</dd>' +
+      '</dl>' +
+      '<details><summary>原文与断言（折叠）</summary><pre>' + esc(JSON.stringify(c,null,2)) + '</pre></details>' +
+      '<details><summary>证据与出处（折叠）</summary><pre>evidence_ref: ' + esc(c.evidence_ref) + '\nevidence_hash: ' + esc(c.evidence_hash) + '\ncontent_hash: ' + esc(c.content_hash) + '\n状态：文件存在，未核验为支撑</pre></details>' +
+      '<div class="actions"><button class="btn" id="copy">复制 claim id</button><button class="btn" id="back2">返回账本</button></div>' +
+      '<p class="mini" style="margin-top:7px">归档只读：没有编辑、终止、重新打开。返回后保留筛选与账本位置。</p>';
+    $("copy").onclick = () => {
+      try { navigator.clipboard.writeText(c.id); } catch(e){}
+      $("copy").textContent = "已复制"; setTimeout(()=>{ const b=$("copy"); if(b) b.textContent="复制 claim id"; },1200);
+    };
+    $("back2").onclick = backToList;
+    $("pBack").onclick = backToList;
+    renderRows();
+  }
+
+  function backToList(){
+    state.selected = null;
+    $("pBack").hidden = true;
+    if (narrow()) {
+      $("dossier").classList.remove("open");
+      $("pTitle").textContent = "卷宗 · 总览";
+      $("pBody").innerHTML = "";
+    } else {
+      defaultDossier();
+    }
+    renderRows();
+    requestAnimationFrame(()=>{ $("tablescroll").scrollTop = state.scroll; });
+  }
+
+  function setFilter(kind, value){
+    if (kind==="status") state.status = state.status===value ? null : value;
+    if (kind==="bucket") state.bucket = state.bucket===value ? null : value;
+    state.selected = null;
+    $("pBack").hidden = true;
+    if (narrow()) { $("dossier").classList.remove("open"); }
+    else { defaultDossier(); }
+    renderChips(); renderRows();
+    $("tablescroll").scrollTop = 0;
+  }
+
+  function resetAll(){
+    state.status = null; state.bucket = null; state.q = ""; $("search").value = "";
+    state.selected = null;
+    if (narrow()) $("dossier").classList.remove("open"); else defaultDossier();
+    $("pBack").hidden = true;
+    renderChips(); renderRows();
+  }
+
+  function buildThumb(){
+    const rows = STATUS_ORDER.map(s => {
+      const n = claims.filter(c=>c.asserted_status===s).length;
+      return '<div style="display:grid;grid-template-columns:74px 1fr 28px;gap:5px;align-items:center;font-size:11px;color:var(--ink2);margin:2px 0">' +
+        '<span>' + s + '</span><span style="height:6px;background:var(--paper2);border-radius:3px;overflow:hidden"><span style="display:block;height:6px;width:' + Math.round(n/86*100) + '%;background:' + (s==="未闭合"?"var(--open)":s==="已闭合"?"var(--closed)":"var(--undet)") + '"></span></span><span class="num" style="text-align:right">' + n + '</span></div>';
+    }).join("");
+    const rows2 = BUCKET_ORDER.map(b => {
+      const n = claims.filter(c=>c.bucket===b).length;
+      return '<div style="display:grid;grid-template-columns:74px 1fr 28px;gap:5px;align-items:center;font-size:11px;color:var(--ink2);margin:2px 0">' +
+        '<span>' + b.replace("legacy_","") + '</span><span style="height:6px;background:var(--paper2);border-radius:3px;overflow:hidden"><span style="display:block;height:6px;width:' + Math.round(n/86*100) + '%;background:' + (b==="legacy_unbacked"?"var(--ub)":b==="legacy_open"?"var(--open)":"var(--ph)") + '"></span></span><span class="num" style="text-align:right">' + n + '</span></div>';
+    }).join("");
+    $("thumb").innerHTML = rows + '<div style="height:4px"></div>' + rows2;
+  }
+
+  buildThumb(); checkCounts(); defaultDossier(); renderChips(); renderRows();
+  const age = ageText();
+  $("snapLine").textContent = "快照 2026-10-31 03:52 · 年龄 " + age;
+  $("footAge").textContent = "年龄 " + age;
+  $("reload").onclick = () => location.reload();
+
+  document.addEventListener("click", e => {
+    const s = e.target.closest("[data-filter-status]");
+    if (s) { setFilter("status", s.dataset.filterStatus); return; }
+    const b = e.target.closest("[data-filter-bucket]");
+    if (b) { setFilter("bucket", b.dataset.filterBucket); return; }
+    const cl = e.target.closest("[data-clear]");
+    if (cl) {
+      if (cl.dataset.clear==="status") state.status = null;
+      if (cl.dataset.clear==="bucket") state.bucket = null;
+      if (cl.dataset.clear==="q") { state.q = ""; $("search").value = ""; }
+      if (cl.dataset.clear==="all") { state.status = null; state.bucket = null; state.q = ""; $("search").value = ""; }
+      renderChips(); renderRows(); return;
+    }
+    const cr = e.target.closest("[data-crumb]");
+    if (cr) {
+      if (cr.dataset.crumb==="root" || cr.dataset.crumb==="scope") resetAll();
+      else if (cr.dataset.crumb==="status") { state.status = null; state.selected = null; $("pBack").hidden = true; if(!narrow()) defaultDossier(); renderChips(); renderRows(); }
+      else if (cr.dataset.crumb==="bucket") { state.bucket = null; state.selected = null; $("pBack").hidden = true; if(!narrow()) defaultDossier(); renderChips(); renderRows(); }
+    }
+  });
+  $("rows").addEventListener("click", e => {
+    const tr = e.target.closest("tr.trow"); if (tr) showDossier(tr.dataset.id);
+  });
+  $("rows").addEventListener("keydown", e => {
+    if ((e.key==="Enter"||e.key===" ") && e.target.closest("tr.trow")) {
+      e.preventDefault(); showDossier(e.target.closest("tr.trow").dataset.id);
+    }
+  });
+  $("search").addEventListener("input", e => { state.q = e.target.value; renderChips(); renderRows(); });
+})();
+</script>
+</body>
+</html>

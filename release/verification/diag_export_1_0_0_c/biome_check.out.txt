@@ -1,0 +1,1453 @@
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 21.
+Checked 13 files in 119ms. No fixes applied.
+Found 41 errors.
+src\main\ipc.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+      27   27 │   import { IpcChannel } from '@shared/IpcChannel'
+      28   28 │   import { extractPdfText } from '@shared/utils/pdf'
+      29      │ - import·type·{
+      30      │ - ··FileMetadata,
+      31      │ - ··Notification,
+      32      │ - ··OcrProvider,
+      33      │ - ··Provider,
+      34      │ - ··Shortcut,
+      35      │ - ··SupportedOcrFile,
+      36      │ - ··ThemeMode
+      37      │ - }·from·'@types'
+           29 │ + import·type·{·FileMetadata,·Notification,·OcrProvider,·Provider,·Shortcut,·SupportedOcrFile,·ThemeMode·}·from·'@types'
+      38   30 │   import type { ProxyConfig } from 'electron'
+      39   31 │   import { BrowserWindow, dialog, ipcMain, session, shell, systemPreferences, webContents } from 'electron'
+  
+
+src\main\services\EurekaDiagnostics.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    263 263 │       const read = readFileCapped(fsImpl, sourcePath, MAX_DIAGNOSTIC_FILE_BYTES)
+    264 264 │       if (read.truncated) {
+    265     │ - ······collector.errors.push(
+    266     │ - ········`truncated·${archiveName}·to·last·${MAX_DIAGNOSTIC_FILE_BYTES}·bytes·(size=${read.size})`
+    267     │ - ······)
+        265 │ + ······collector.errors.push(`truncated·${archiveName}·to·last·${MAX_DIAGNOSTIC_FILE_BYTES}·bytes·(size=${read.size})`)
+    268 266 │       }
+    269 267 │       let data = read.data
+    ······· │ 
+    283 281 │   }
+    284 282 │   
+    285     │ - function·scanDirectory(
+    286     │ - ··fsImpl:·FsLike,
+    287     │ - ··p:·PathLike,
+    288     │ - ··dir:·string,
+    289     │ - ··maxDepth·=·MAX_SCAN_DEPTH
+    290     │ - ):·string[]·{
+        283 │ + function·scanDirectory(fsImpl:·FsLike,·p:·PathLike,·dir:·string,·maxDepth·=·MAX_SCAN_DEPTH):·string[]·{
+    291 284 │     const files: string[] = []
+    292 285 │     const visit = (current: string, depth: number): void => {
+    ······· │ 
+    395 388 │   }
+    396 389 │   
+    397     │ - function·pickUniqueZipPath(
+    398     │ - ··fsImpl:·FsLike,
+    399     │ - ··p:·PathLike,
+    400     │ - ··outputDir:·string,
+    401     │ - ··stamp:·string
+    402     │ - ):·string·{
+        390 │ + function·pickUniqueZipPath(fsImpl:·FsLike,·p:·PathLike,·outputDir:·string,·stamp:·string):·string·{
+    403 391 │     const base = p.join(outputDir, `${DIAGNOSTICS_FILE_PREFIX}${stamp}`)
+    404 392 │     let candidate = `${base}.zip`
+    ······· │ 
+    532 520 │     if (runtimeRoot) {
+    533 521 │       const manifestPath = p.join(runtimeRoot, 'manifest.json')
+    534     │ - ····if·(addFile(collector,·fsImpl,·'runtime/manifest.json',·manifestPath,·{
+    535     │ - ······missingError:·'missing:·runtime/manifest.json'
+    536     │ - ····}))·{
+        522 │ + ····if·(
+        523 │ + ······addFile(collector,·fsImpl,·'runtime/manifest.json',·manifestPath,·{
+        524 │ + ········missingError:·'missing:·runtime/manifest.json'
+        525 │ + ······})
+        526 │ + ····)·{
+    537 527 │         try {
+    538 528 │           const parsed = JSON.parse(fsImpl.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>
+    ······· │ 
+    557 547 │   
+    558 548 │       const pthPath = p.join(runtimeRoot, 'python', 'python313._pth')
+    559     │ - ····if·(addFile(collector,·fsImpl,·'runtime/python/python313._pth',·pthPath,·{
+    560     │ - ······missingError:·'missing:·runtime/python/python313._pth'
+    561     │ - ····}))·{
+        549 │ + ····if·(
+        550 │ + ······addFile(collector,·fsImpl,·'runtime/python/python313._pth',·pthPath,·{
+        551 │ + ········missingError:·'missing:·runtime/python/python313._pth'
+        552 │ + ······})
+        553 │ + ····)·{
+    562 554 │         try {
+    563 555 │           const raw = readFileCapped(fsImpl, pthPath, MAX_RUNTIME_PTH_BYTES)
+    ······· │ 
+    585 577 │     const runtimeStatus = safeCall(runtimeStatusFn, warnings, 'runtime status')
+    586 578 │     const runtimeEventsRaw = safeCall(() => runtimeEventsFn(MAX_RUNTIME_EVENTS), warnings, 'runtime events')
+    587     │ - ··const·runtimeEvents·=·Array.isArray(runtimeEventsRaw)
+    588     │ - ····?·runtimeEventsRaw.slice(-MAX_RUNTIME_EVENTS)
+    589     │ - ····:·[]
+        579 │ + ··const·runtimeEvents·=·Array.isArray(runtimeEventsRaw)·?·runtimeEventsRaw.slice(-MAX_RUNTIME_EVENTS)·:·[]
+    590 580 │   
+    591 581 │     // 10) guard / lease 解析（仅小 JSON，原文件名一并记录）
+    ······· │ 
+    610 600 │   
+    611 601 │     const appVersion = safeCall(() => appLike.getVersion?.() ?? '', warnings, 'app.getVersion') || ''
+    612     │ - ··const·platform·=·deps.platform·??·safeCall(()·=>·osImpl.platform?.()·??·process.platform,·warnings,·'os.platform')·??·process.platform
+        602 │ + ··const·platform·=
+        603 │ + ····deps.platform·??
+        604 │ + ····safeCall(()·=>·osImpl.platform?.()·??·process.platform,·warnings,·'os.platform')·??
+        605 │ + ····process.platform
+    613 606 │     const arch = deps.arch ?? safeCall(() => osImpl.arch?.() ?? process.arch, warnings, 'os.arch') ?? process.arch
+    614 607 │     const osRelease = safeCall(() => osImpl.release?.() ?? '', warnings, 'os.release') ?? ''
+  
+
+src\main\services\__tests__\EurekaDiagnostics.test.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     79  79 │       writeFile(
+     80  80 │         realPath.join(userData, 'eureka', 'provider', 'provider_contract.json'),
+     81     │ - ······JSON.stringify({·version:·'0.1',·providers:·{·deepseek:·{·headers:·{·Authorization:·'Bearer·contract-secret'·}·}·}·})
+         81 │ + ······JSON.stringify({
+         82 │ + ········version:·'0.1',
+         83 │ + ········providers:·{·deepseek:·{·headers:·{·Authorization:·'Bearer·contract-secret'·}·}·}
+         84 │ + ······})
+     82  85 │       )
+     83  86 │       writeFile(
+    ······· │ 
+     86  89 │       )
+     87  90 │       writeFile(realPath.join(userData, 'eureka', 'provider', 'other_secret_key.json'), 'sk-SECRET2')
+     88     │ - ····writeFile(realPath.join(temp,·'eureka-runtime-provider',·'kernel_provider.json'),·JSON.stringify({·provider:·'kernel'·}))
+         91 │ + ····writeFile(
+         92 │ + ······realPath.join(temp,·'eureka-runtime-provider',·'kernel_provider.json'),
+         93 │ + ······JSON.stringify({·provider:·'kernel'·})
+         94 │ + ····)
+     89  95 │       writeFile(realPath.join(temp, 'eureka-runtime-provider', 'secret_token.txt'), 'token-secret')
+     90  96 │       writeFile(realPath.join(install, 'eureka-cache-dir.txt'), 'C:/EurekaCache\r\n')
+    ······· │ 
+    170 176 │       const result = exportEurekaDiagnostics({}, fixture.deps)
+    171 177 │   
+    172     │ - ····expect(result.path).toBe(
+    173     │ - ······realPath.join(fixture.downloads,·'Eureka-Diagnostics-20261219-120000.zip')
+    174     │ - ····)
+        178 │ + ····expect(result.path).toBe(realPath.join(fixture.downloads,·'Eureka-Diagnostics-20261219-120000.zip'))
+    175 179 │       expect(realFs.existsSync(result.path)).toBe(true)
+    176 180 │       expect(result.bytes).toBeGreaterThan(0)
+    ······· │ 
+    237 241 │       expect(summary.env.EUREKA_API_KEY).toBe('<redacted>')
+    238 242 │       expect(summary.env.EUREKA_SOME_TOKEN).toBe('<redacted>')
+    239     │ - ····expect(summary.env.EUREKA_PROVIDER_KEYS_PATH).toBe(
+    240     │ - ······'C:/EurekaCache/eureka/provider/provider_keys.json'
+    241     │ - ····)
+        243 │ + ····expect(summary.env.EUREKA_PROVIDER_KEYS_PATH).toBe('C:/EurekaCache/eureka/provider/provider_keys.json')
+    242 244 │       expect(summary.env.OTHER_SECRET).toBeUndefined()
+    243 245 │       expect(summary.pathInfo.length).toBe('C:/Windows/system32;C:/Tools'.length)
+    ······· │ 
+    257 259 │         expect.arrayContaining(['kernel_instance.json', 'guard.log', 'api_key.txt'])
+    258 260 │       )
+    259     │ - ····const·kernelInstance·=·summary.runtimeFiles.kernel.parsed.find(
+    260     │ - ······(item:·any)·=>·item.file·===·'kernel_instance.json'
+    261     │ - ····)
+        261 │ + ····const·kernelInstance·=·summary.runtimeFiles.kernel.parsed.find((item:·any)·=>·item.file·===·'kernel_instance.json')
+    262 262 │       expect(kernelInstance.parsed).toMatchObject({ pid: 1234, lease: 'kernel', token: '<redacted>' })
+    263 263 │       expect(summary.cacheDirConfig).toMatchObject({
+    ······· │ 
+    272 272 │         realFs.mkdirSync(evidenceDir, { recursive: true })
+    273 273 │         realFs.copyFileSync(result.path, realPath.join(evidenceDir, 'sample-Eureka-Diagnostics.zip'))
+    274     │ - ······realFs.writeFileSync(
+    275     │ - ········realPath.join(evidenceDir,·'sample-diagnostic-summary.json'),
+    276     │ - ········summaryEntry!.getData()
+    277     │ - ······)
+    278     │ - ······realFs.writeFileSync(
+    279     │ - ········realPath.join(evidenceDir,·'sample-zip-entries.txt'),
+    280     │ - ········`${names.join('\n')}\n`
+    281     │ - ······)
+        274 │ + ······realFs.writeFileSync(realPath.join(evidenceDir,·'sample-diagnostic-summary.json'),·summaryEntry!.getData())
+        275 │ + ······realFs.writeFileSync(realPath.join(evidenceDir,·'sample-zip-entries.txt'),·`${names.join('\n')}\n`)
+    282 276 │       }
+    283 277 │     })
+    ······· │ 
+    287 281 │       const result = exportEurekaDiagnostics({}, fixture.deps)
+    288 282 │   
+    289     │ - ····expect(result.path).toBe(
+    290     │ - ······realPath.join(fixture.downloads,·'Eureka-Diagnostics-20261219-120000.zip')
+    291     │ - ····)
+        283 │ + ····expect(result.path).toBe(realPath.join(fixture.downloads,·'Eureka-Diagnostics-20261219-120000.zip'))
+    292 284 │       expect(realFs.existsSync(result.path)).toBe(true)
+    293 285 │       expect(result.files).toContain('diagnostic-summary.json')
+    ······· │ 
+    306 298 │       )
+    307 299 │       const zip = new AdmZip(result.path)
+    308     │ - ····const·summary·=·JSON.parse(
+    309     │ - ······zip.getEntry('diagnostic-summary.json')!.getData().toString('utf8')
+    310     │ - ····)·as·any
+        300 │ + ····const·summary·=·JSON.parse(zip.getEntry('diagnostic-summary.json')!.getData().toString('utf8'))·as·any
+    311 301 │       expect(summary.errors).toEqual(expect.arrayContaining(['missing log: logs/app.log']))
+    312 302 │     })
+    ······· │ 
+    365 355 │       })
+    366 356 │   
+    367     │ - ····const·exportHandler·=·handleMock.mock.calls.find(
+    368     │ - ······(call)·=>·call[0]·===·'eureka-diagnostics:export'
+    369     │ - ····)![1]
+    370     │ - ····const·revealHandler·=·handleMock.mock.calls.find(
+    371     │ - ······(call)·=>·call[0]·===·'eureka-diagnostics:reveal'
+    372     │ - ····)![1]
+        357 │ + ····const·exportHandler·=·handleMock.mock.calls.find((call)·=>·call[0]·===·'eureka-diagnostics:export')![1]
+        358 │ + ····const·revealHandler·=·handleMock.mock.calls.find((call)·=>·call[0]·===·'eureka-diagnostics:reveal')![1]
+    373 359 │   
+    374 360 │       const exported = exportHandler({})
+    375     │ - ····expect(exported.path).toBe(
+    376     │ - ······realPath.join(fixture.downloads,·'Eureka-Diagnostics-20261219-120000.zip')
+    377     │ - ····)
+        361 │ + ····expect(exported.path).toBe(realPath.join(fixture.downloads,·'Eureka-Diagnostics-20261219-120000.zip'))
+    378 362 │       expect(realFs.existsSync(exported.path)).toBe(true)
+    379 363 │   
+    ······· │ 
+    385 369 │       expect(showItemMock).toHaveBeenCalledWith(exported.path)
+    386 370 │   
+    387     │ - ····const·preloadSource·=·realFs.readFileSync(
+    388     │ - ······realPath.join(process.cwd(),·'src/preload/index.ts'),
+    389     │ - ······'utf8'
+    390     │ - ····)
+        371 │ + ····const·preloadSource·=·realFs.readFileSync(realPath.join(process.cwd(),·'src/preload/index.ts'),·'utf8')
+    391 372 │       expect(preloadSource).toContain("'eureka-diagnostics:export'")
+    392 373 │       expect(preloadSource).toContain("'eureka-diagnostics:reveal'")
+  
+
+src\preload\index.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     203  203 │   // f14 SB4b / O1（2026-10-01）：导出供测试直取暴露面（contextBridge 捕获亦可）。运行时行为不变。
+     204  204 │   // f29 W6-B：eurekaProject IPC 信封拆包（主进程返回 {success,data,error}，preload 对 renderer 暴露纯结果）
+     205      │ - const·unwrapEurekaProject·=·async·<T>(
+     206      │ - ··pending:·Promise<EurekaProjectIpcEnvelope<T>>
+     207      │ - ):·Promise<T>·=>·{
+          205 │ + const·unwrapEurekaProject·=·async·<T>(pending:·Promise<EurekaProjectIpcEnvelope<T>>):·Promise<T>·=>·{
+     208  206 │     const envelope = await pending
+     209  207 │     if (!envelope || envelope.success !== true) {
+    ········· │ 
+     214  212 │   
+     215  213 │   // 2026-12-14 WP-D：三族治理提示词 IPC 信封拆包（失败抛 Error；成功返回 typed 结果）。
+     216      │ - const·unwrapEurekaGovernancePrompt·=·async·<T>(
+     217      │ - ··pending:·Promise<EurekaProjectIpcEnvelope<T>>
+     218      │ - ):·Promise<T>·=>·{
+          214 │ + const·unwrapEurekaGovernancePrompt·=·async·<T>(pending:·Promise<EurekaProjectIpcEnvelope<T>>):·Promise<T>·=>·{
+     219  215 │     const envelope = await pending
+     220  216 │     if (!envelope || envelope.success !== true) {
+    ········· │ 
+     375  371 │     eurekaApplyTier: (
+     376  372 │       tier: 'sage' | 'command' | 'council' | 'madness'
+     377      │ - ··):·Promise<{·default_reply?:·string;·ec7_enabled?:·boolean·}>·=>
+     378      │ - ····ipcRenderer.invoke(IpcChannel.EurekaApplyTier,·tier),
+          373 │ + ··):·Promise<{·default_reply?:·string;·ec7_enabled?:·boolean·}>·=>·ipcRenderer.invoke(IpcChannel.EurekaApplyTier,·tier),
+     379  374 │     /** F3-A：回读桥当前档位（GET 公开只读；渲染层启动据此同步 UI，不只信 localStorage）。 */
+     380  375 │     eurekaGetTier: (): Promise<{ tier?: string; mode?: string; active?: boolean }> =>
+    ········· │ 
+     409  404 │       test: (config: McpServerConfig): Promise<EurekaMcpIpcEnvelope<McpTestResult>> =>
+     410  405 │         ipcRenderer.invoke('eureka-mcp-test', config),
+     411      │ - ····diagnostics:·():·Promise<EurekaMcpIpcEnvelope<McpDiagnostics>>·=>
+     412      │ - ······ipcRenderer.invoke('eureka-mcp-diagnostics'),
+          406 │ + ····diagnostics:·():·Promise<EurekaMcpIpcEnvelope<McpDiagnostics>>·=>·ipcRenderer.invoke('eureka-mcp-diagnostics'),
+     413  407 │       artifact: (id: string): Promise<EurekaMcpIpcEnvelope<McpArtifactResult>> =>
+     414  408 │         ipcRenderer.invoke('eureka-mcp-artifact', id),
+    ········· │ 
+     869  863 │        * 重名自动改名 `名称 - 副本` / `名称 - 副本 (2)`；门控锁定 → reject [IDE_PANEL_GATE_LOCKED]。
+     870  864 │        */
+     871      │ - ····copyEntries:·(
+     872      │ - ······sources:·string[],
+     873      │ - ······destDir:·string
+     874      │ - ····):·Promise<{·copied:·Array<{·source:·string;·dest:·string·}>·}>·=>
+          865 │ + ····copyEntries:·(sources:·string[],·destDir:·string):·Promise<{·copied:·Array<{·source:·string;·dest:·string·}>·}>·=>
+     875  866 │         ipcRenderer.invoke('ide-panel:file-copy', { sources, destDir }),
+     876  867 │       /** fs-event 电平帧订阅（防抖 + E2 指纹闸门过滤后推送；返回退订函数）。 */
+    ········· │ 
+     934  925 │         ipcRenderer.invoke(IpcChannel.Blackbox_ExportDiagnostics, { targetDir }),
+     935  926 │       /** 快照电平帧订阅（面板专属，收起即退订）。 */
+     936      │ - ····onSnapshot:·(callback:·(frame:·{·kind:·'snapshot';·snapshot:·BlackboxSnapshot;·sentAtMs:·number·})·=>·void):·(()·=>·void)·=>·{
+     937      │ - ······const·listener·=·(_event:·Electron.IpcRendererEvent,·frame:·{·kind:·'snapshot';·snapshot:·BlackboxSnapshot;·sentAtMs:·number·})·=>·callback(frame)
+          927 │ + ····onSnapshot:·(
+          928 │ + ······callback:·(frame:·{·kind:·'snapshot';·snapshot:·BlackboxSnapshot;·sentAtMs:·number·})·=>·void
+          929 │ + ····):·(()·=>·void)·=>·{
+          930 │ + ······const·listener·=·(
+          931 │ + ········_event:·Electron.IpcRendererEvent,
+          932 │ + ········frame:·{·kind:·'snapshot';·snapshot:·BlackboxSnapshot;·sentAtMs:·number·}
+          933 │ + ······)·=>·callback(frame)
+     938  934 │         ipcRenderer.on(IpcChannel.Blackbox_Snapshot, listener)
+     939  935 │         return () => ipcRenderer.off(IpcChannel.Blackbox_Snapshot, listener)
+    ········· │ 
+     955  951 │        * #19：一次性事件驱动反馈 sanitizing→sanitized→exported，transient 订阅，非周期动画。
+     956  952 │        */
+     957      │ - ····onExportProgress:·(callback:·(frame:·{·stage:·'sanitizing'·|·'sanitized'·|·'exported';·atMs:·number·})·=>·void):·(()·=>·void)·=>·{
+     958      │ - ······const·listener·=·(_event:·Electron.IpcRendererEvent,·frame:·{·stage:·'sanitizing'·|·'sanitized'·|·'exported';·atMs:·number·})·=>
+     959      │ - ········callback(frame)
+          953 │ + ····onExportProgress:·(
+          954 │ + ······callback:·(frame:·{·stage:·'sanitizing'·|·'sanitized'·|·'exported';·atMs:·number·})·=>·void
+          955 │ + ····):·(()·=>·void)·=>·{
+          956 │ + ······const·listener·=·(
+          957 │ + ········_event:·Electron.IpcRendererEvent,
+          958 │ + ········frame:·{·stage:·'sanitizing'·|·'sanitized'·|·'exported';·atMs:·number·}
+          959 │ + ······)·=>·callback(frame)
+     960  960 │         ipcRenderer.on(IpcChannel.Blackbox_ExportProgress, listener)
+     961  961 │         return () => ipcRenderer.off(IpcChannel.Blackbox_ExportProgress, listener)
+    ········· │ 
+    1058 1058 │       getKernelSessionState: (
+    1059 1059 │         sessionId: string
+    1060      │ - ····):·Promise<
+    1061      │ - ······{·ok:·true;·data:·Record<string,·unknown>·}·|·{·ok:·false;·error:·string;·code?:·string·}
+    1062      │ - ····>·=>·ipcRenderer.invoke('agent-session-stream:get-kernel-session-state',·{·sessionId·}),
+         1060 │ + ····):·Promise<{·ok:·true;·data:·Record<string,·unknown>·}·|·{·ok:·false;·error:·string;·code?:·string·}>·=>
+         1061 │ + ······ipcRenderer.invoke('agent-session-stream:get-kernel-session-state',·{·sessionId·}),
+    1063 1062 │       /**
+    1064 1063 │        * F701-a INT-W13 HOST：BP `/api/session/active` 活动快照（失败关闭）。
+    ········· │ 
+    1066 1065 │        */
+    1067 1066 │       getKernelActiveSessions: (): Promise<
+    1068      │ - ······|·{·ok:·true;·data:·Record<string,·unknown>·}
+    1069      │ - ······|·{·ok:·false;·error:·string;·code?:·string·}
+         1067 │ + ······{·ok:·true;·data:·Record<string,·unknown>·}·|·{·ok:·false;·error:·string;·code?:·string·}
+    1070 1068 │       > => ipcRenderer.invoke('agent-session-stream:get-kernel-active-sessions'),
+    1071 1069 │       /**
+    ········· │ 
+    1076 1074 │        */
+    1077 1075 │       getTransportHealth: (): Promise<
+    1078      │ - ······|·{·ok:·true;·data:·Record<string,·unknown>·}
+    1079      │ - ······|·{·ok:·false;·error:·string;·code?:·string·}
+         1076 │ + ······{·ok:·true;·data:·Record<string,·unknown>·}·|·{·ok:·false;·error:·string;·code?:·string·}
+    1080 1077 │       > => ipcRenderer.invoke('agent-session-stream:get-transport-health'),
+    1081 1078 │       /**
+    ········· │ 
+    1407 1404 │     eurekaInstance: {
+    1408 1405 │       getInfo: (): Promise<EurekaInstanceInfo> => ipcRenderer.invoke(IpcChannel.EurekaInstance_GetInfo),
+    1409      │ - ····previewSpawn:·(
+    1410      │ - ······mode:·EurekaSpawnMode·=·'regular'
+    1411      │ - ····):·Promise<EurekaIpcEnvelope<EurekaSpawnPreview>>·=>
+         1406 │ + ····previewSpawn:·(mode:·EurekaSpawnMode·=·'regular'):·Promise<EurekaIpcEnvelope<EurekaSpawnPreview>>·=>
+    1412 1407 │         ipcRenderer.invoke(IpcChannel.EurekaInstance_PreviewSpawn, { mode }),
+    1413 1408 │       spawnInstance: (
+    ········· │ 
+    1422 1417 │        * LISTENING；超时默认 180s）。spawn 返回仅代表进程已拉——就绪真相以本通道为准。
+    1423 1418 │        */
+    1424      │ - ····awaitReady:·(
+    1425      │ - ······instanceTag:·string,
+    1426      │ - ······timeoutMs?:·number
+    1427      │ - ····):·Promise<EurekaIpcEnvelope<EurekaAwaitReadyResult>>·=>
+         1419 │ + ····awaitReady:·(instanceTag:·string,·timeoutMs?:·number):·Promise<EurekaIpcEnvelope<EurekaAwaitReadyResult>>·=>
+    1428 1420 │         ipcRenderer.invoke(IpcChannel.EurekaInstance_AwaitReady, { instanceTag, timeoutMs })
+    1429 1421 │     },
+    ········· │ 
+    1461 1453 │         }
+    1462 1454 │       }),
+    1463      │ - ····previewSpawn:·():·Promise<EurekaIpcEnvelope<EurekaTuiSpawnPreview>>·=>
+    1464      │ - ······ipcRenderer.invoke('eureka-tui:preview'),
+         1455 │ + ····previewSpawn:·():·Promise<EurekaIpcEnvelope<EurekaTuiSpawnPreview>>·=>·ipcRenderer.invoke('eureka-tui:preview'),
+    1465 1456 │       spawn: (payload?: { workspaceRoot?: string }): Promise<EurekaIpcEnvelope<EurekaTuiSpawnResult>> =>
+    1466 1457 │         ipcRenderer.invoke('eureka-tui:spawn', payload),
+    ········· │ 
+    1508 1499 │       update: (req: EurekaAgentUpdateRequest): Promise<EurekaAgentIpcEnvelope<EurekaAgentRecord>> =>
+    1509 1500 │         ipcRenderer.invoke('eureka-agents:update', req),
+    1510      │ - ····remove:·(id:·string):·Promise<EurekaAgentIpcEnvelope>·=>
+    1511      │ - ······ipcRenderer.invoke('eureka-agents:remove',·id),
+         1501 │ + ····remove:·(id:·string):·Promise<EurekaAgentIpcEnvelope>·=>·ipcRenderer.invoke('eureka-agents:remove',·id),
+    1512 1502 │       tools: (): Promise<EurekaAgentIpcEnvelope<{ tools: EurekaAgentTool[] }>> =>
+    1513 1503 │         ipcRenderer.invoke('eureka-agents:tools'),
+    1514 1504 │       bind: (req: EurekaAgentBindRequest): Promise<EurekaAgentIpcEnvelope> =>
+    1515 1505 │         ipcRenderer.invoke('eureka-agents:bind', req),
+    1516      │ - ····catalog:·():·Promise<EurekaAgentIpcEnvelope<EurekaProviderCatalog>>·=>
+    1517      │ - ······ipcRenderer.invoke('eureka-agents:catalog')
+         1506 │ + ····catalog:·():·Promise<EurekaAgentIpcEnvelope<EurekaProviderCatalog>>·=>·ipcRenderer.invoke('eureka-agents:catalog')
+    1518 1507 │     },
+    1519 1508 │     eurekaProject: {
+    ········· │ 
+    1524 1513 │       onInitProgress: (listener: (payload: EurekaProjectInitProgressEvent) => void): (() => void) => {
+    1525 1514 │         const channel = 'eureka-project:init-progress'
+    1526      │ - ······const·handler·=·(_event:·Electron.IpcRendererEvent,·payload:·EurekaProjectInitProgressEvent)·=>
+    1527      │ - ········listener(payload)
+         1515 │ + ······const·handler·=·(_event:·Electron.IpcRendererEvent,·payload:·EurekaProjectInitProgressEvent)·=>·listener(payload)
+    1528 1516 │         ipcRenderer.on(channel, handler)
+    1529 1517 │         return () => ipcRenderer.removeListener(channel, handler)
+    ········· │ 
+    1539 1527 │     /** 2026-12-14：本实例 HSG baseUrl/port（多实例 offset；只读内部 IPC）。 */
+    1540 1528 │     eurekaHsg: {
+    1541      │ - ····getInfo:·():·Promise<{·baseUrl:·string;·port:·number·}>·=>
+    1542      │ - ······ipcRenderer.invoke('eureka-hsg:info')
+         1529 │ + ····getInfo:·():·Promise<{·baseUrl:·string;·port:·number·}>·=>·ipcRenderer.invoke('eureka-hsg:info')
+    1543 1530 │     },
+    1544 1531 │     /** 2026-12-14 WP-D：三族治理提示词深度设置（只读写当前活动会话工程仓副本；内部 IPC，非 public 契约）。 */
+    ········· │ 
+    1553 1540 │         content: string
+    1554 1541 │       ): Promise<EurekaGovernancePromptEntry> =>
+    1555      │ - ······unwrapEurekaGovernancePrompt(
+    1556      │ - ········ipcRenderer.invoke('eureka-governance-prompt:write',·root,·family,·content)
+    1557      │ - ······),
+    1558      │ - ····reset:·(
+    1559      │ - ······root:·string,
+    1560      │ - ······target:·EurekaGovernancePromptResetTarget
+    1561      │ - ····):·Promise<EurekaGovernancePromptResetResult>·=>
+  31 more lines truncated
+  
+
+src\renderer\src\components\Eureka\PrewarmIndicator.tsx format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    376 376 │           const hy0 = vh - EDGE_INSET - HIT_SIZE
+    377 377 │           const hy1 = vh - EDGE_INSET
+    378     │ - ········const·intersects·=
+    379     │ - ··········rect.right·>·hx0·&&·rect.left·<·hx1·&&·rect.bottom·>·hy0·&&·rect.top·<·hy1
+        378 │ + ········const·intersects·=·rect.right·>·hx0·&&·rect.left·<·hx1·&&·rect.bottom·>·hy0·&&·rect.top·<·hy1
+    380 379 │           if (intersects) {
+    381 380 │             next = Math.max(EDGE_INSET, vh - rect.top + COLLISION_MARGIN)
+    ······· │ 
+    433 432 │       setDone(false)
+    434 433 │       const fadeAt = setTimeout(() => setFading(true), LAMP_TIMING.GREEN_HOLD_MS)
+    435     │ - ····const·doneAt·=·setTimeout(
+    436     │ - ······()·=>·setDone(true),
+    437     │ - ······LAMP_TIMING.GREEN_HOLD_MS·+·LAMP_TIMING.FADE_OUT_MS·+·120
+    438     │ - ····)
+        434 │ + ····const·doneAt·=·setTimeout(()·=>·setDone(true),·LAMP_TIMING.GREEN_HOLD_MS·+·LAMP_TIMING.FADE_OUT_MS·+·120)
+    439 435 │       return () => {
+    440 436 │         clearTimeout(fadeAt)
+    ······· │ 
+    534 530 │     const dismissed = dismissible && dismissedOp !== null && dismissedOp === lamp.operationId
+    535 531 │     const showDiagnostics = lamp.phase !== 'prewarmed'
+    536     │ - ··const·failureCode·=·lamp.phase·===·'degraded'·||·lamp.phase·===·'blocked'·?·runtimeStatus.handle?.error?.code·:·undefined
+        532 │ + ··const·failureCode·=
+        533 │ + ····lamp.phase·===·'degraded'·||·lamp.phase·===·'blocked'·?·runtimeStatus.handle?.error?.code·:·undefined
+    537 534 │     const failureMessage =
+    538 535 │       lamp.phase === 'degraded' || lamp.phase === 'blocked' ? runtimeStatus.handle?.error?.message : undefined
+    ······· │ 
+    545 542 │     }
+    546 543 │   
+    547     │ - ··const·copyKey·=
+    548     │ - ····lamp.phase·===·'degraded'·&&·lamp.tone·===·'failed'·?·'failed'·:·lamp.phase
+        544 │ + ··const·copyKey·=·lamp.phase·===·'degraded'·&&·lamp.tone·===·'failed'·?·'failed'·:·lamp.phase
+    549 545 │     const title = t(`eureka.prewarm.${copyKey}.title`)
+    550 546 │     const subtitle = t(`eureka.prewarm.${copyKey}.subtitle`)
+    551     │ - ··const·human·=
+    552     │ - ····lamp.phase·===·'degraded'·||·lamp.phase·===·'blocked'
+    553     │ - ······?·t(`eureka.prewarm.human.${copyKey}`)
+    554     │ - ······:·''
+        547 │ + ··const·human·=·lamp.phase·===·'degraded'·||·lamp.phase·===·'blocked'·?·t(`eureka.prewarm.human.${copyKey}`)·:·''
+    555 548 │     const ariaLabel = t(`eureka.prewarm.aria.${copyKey}`)
+    556 549 │     const warning = runtimeStatus.handle?.warning
+    ······· │ 
+    591 584 │   
+    592 585 │         {open ? (
+    593     │ - ········<Popover
+    594     │ - ··········role="dialog"
+    595     │ - ··········aria-label={title}
+    596     │ - ··········onMouseEnter={scheduleOpen}
+    597     │ - ··········onMouseLeave={scheduleClose}>
+        586 │ + ········<Popover·role="dialog"·aria-label={title}·onMouseEnter={scheduleOpen}·onMouseLeave={scheduleClose}>
+    598 587 │             <Title>{title}</Title>
+    599 588 │             <Subtitle>{subtitle}</Subtitle>
+    ······· │ 
+    661 650 │                     }}
+    662 651 │                     data-prewarm-diagnostics-export="1">
+    663     │ - ··················{diagExporting
+    664     │ - ····················?·t('eureka.prewarm.diagnostics.exporting')
+    665     │ - ····················:·t('eureka.prewarm.diagnostics.button')}
+        652 │ + ··················{diagExporting·?·t('eureka.prewarm.diagnostics.exporting')·:·t('eureka.prewarm.diagnostics.button')}
+    666 653 │                   </DiagnosticsButton>
+    667 654 │                 ) : null}
+  
+
+src\renderer\src\components\Eureka\__tests__\PrewarmIndicator.test.tsx format ━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    104 104 │   }
+    105 105 │   
+    106     │ - function·makeDiagnosticsApi(overrides:·Partial<{·export:·()·=>·Promise<unknown>;·reveal:·(p:·string)·=>·Promise<boolean>·}>·=·{})·{
+    107     │ - ··const·exportFn·=·overrides.export·??·vi.fn().mockResolvedValue({·path:·'/downloads/Eureka-Diagnostics-20261219-120000.zip',·files:·[]·})
+        106 │ + function·makeDiagnosticsApi(
+        107 │ + ··overrides:·Partial<{·export:·()·=>·Promise<unknown>;·reveal:·(p:·string)·=>·Promise<boolean>·}>·=·{}
+        108 │ + )·{
+        109 │ + ··const·exportFn·=
+        110 │ + ····overrides.export·??
+        111 │ + ····vi.fn().mockResolvedValue({·path:·'/downloads/Eureka-Diagnostics-20261219-120000.zip',·files:·[]·})
+    108 112 │     const revealFn = overrides.reveal ?? vi.fn().mockResolvedValue(true)
+    109 113 │     setWindowApi({ eurekaDiagnostics: { export: exportFn, reveal: revealFn } })
+  
+
+src\renderer\src\components\Eureka\prewarmLamp.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     58  58 │   
+     59  59 │   export function deriveLampState(prev: LampState, input: LampInput): LampState {
+     60     │ - ··const·operationChanged·=
+     61     │ - ····input.operationId·!=·null·&&·input.operationId·!==·prev.operationId
+         60 │ + ··const·operationChanged·=·input.operationId·!=·null·&&·input.operationId·!==·prev.operationId
+     62  61 │     const operationId = input.operationId ?? prev.operationId
+     63  62 │     let sawPrewarming = operationChanged ? false : prev.sawPrewarming
+    ······· │ 
+    147 146 │   
+    148 147 │   /** 把真实 `steps` 投影成固定五步（缺省为未开始）。 */
+    149     │ - export·function·buildLampSteps(
+    150     │ - ··handle:·RuntimeStatusHandle·|·null
+    151     │ - ):·LampStepView[]·{
+        148 │ + export·function·buildLampSteps(handle:·RuntimeStatusHandle·|·null):·LampStepView[]·{
+    152 149 │     const steps = handle?.steps ?? {}
+    153 150 │     return PREWARM_STEP_ORDER.map((name) => {
+  
+
+src\renderer\src\i18n\locales\en-us.json:1:1 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+     > 1 │ {
+         │ ^
+     > 2 │   "compaction": {
+     > 3 │     "actions": {
+     > 4 │       "cancel": "Stop compaction",
+          ...
+  > 6823 │     "visualization": "Visualization"
+  > 6824 │   }
+  > 6825 │ }
+         │ ^
+    6826 │ 
+  
+  i Safe fix: Sort the members by key.
+  
+       1    1 │   {
+       2      │ - ··"compaction":·{
+       3      │ - ····"actions":·{
+       4      │ - ······"cancel":·"Stop·compaction",
+       5      │ - ······"onlySummary":·"Only·one·summary·exists;·nothing·new·to·compact.",
+       6      │ - ······"retry":·"Retry·compaction"
+       7      │ - ····},
+       8      │ - ····"banner":·{
+       9      │ - ······"cancel":·"Stop",
+      10      │ - ······"cancelled":·"Compaction·stopped",
+      11      │ - ······"compacting":·"Compacting·(generating/submitting)",
+      12      │ - ······"details":·"Details",
+      13      │ - ······"elapsed":·"Elapsed·{{seconds}}s",
+      14      │ - ······"failed":·"Compaction·failed:·{{reason}}",
+      15      │ - ······"hideSummary":·"Hide·summary",
+      16      │ - ······"initiatorAgent":·"Started·by·agent",
+      17      │ - ······"retry":·"Retry",
+      18      │ - ······"succeeded":·"Compacted·up·to·seq·{{seq}}",
+      19      │ - ······"succeededNoSeq":·"Earlier·conversation·compacted",
+      20      │ - ······"unknownReason":·"Unknown·reason",
+      21      │ - ······"viewSummary":·"View·summary"
+      22      │ - ····},
+      23      │ - ····"boundary":·{
+      24      │ - ······"agent":·"Started·by·agent",
+      25      │ - ······"boundaryAria":·"Conversation·compaction·divider",
+      26      │ - ······"compacted":·"Conversation·compacted",
+      27      │ - ······"hideSummary":·"Hide·summary",
+      28      │ - ······"seq":·"Compacted·up·to·seq·{{seq}}",
+      29      │ - ······"viewSummary":·"View·summary"
+      30      │ - ····}
+      31      │ - ··},
+      32      │ - ··"agent":·{
+            2 │ + ··"agent":·{
+      33    3 │       "add": {
+      34    4 │         "description": "Handle complex tasks with various tools",
+    ········· │ 
+    1877 1847 │       "you": "You"
+    1878 1848 │     },
+    1879      │ - ··"dialog":·{
+         1849 │ + ··"compaction":·{
+         1850 │ + ····"actions":·{
+         1851 │ + ······"cancel":·"Stop·compaction",
+         1852 │ + ······"onlySummary":·"Only·one·summary·exists;·nothing·new·to·compact.",
+         1853 │ + ······"retry":·"Retry·compaction"
+         1854 │ + ····},
+         1855 │ + ····"banner":·{
+         1856 │ + ······"cancel":·"Stop",
+         1857 │ + ······"cancelled":·"Compaction·stopped",
+         1858 │ + ······"compacting":·"Compacting·(generating/submitting)",
+         1859 │ + ······"details":·"Details",
+         1860 │ + ······"elapsed":·"Elapsed·{{seconds}}s",
+         1861 │ + ······"failed":·"Compaction·failed:·{{reason}}",
+         1862 │ + ······"hideSummary":·"Hide·summary",
+         1863 │ + ······"initiatorAgent":·"Started·by·agent",
+         1864 │ + ······"retry":·"Retry",
+         1865 │ + ······"succeeded":·"Compacted·up·to·seq·{{seq}}",
+         1866 │ + ······"succeededNoSeq":·"Earlier·conversation·compacted",
+         1867 │ + ······"unknownReason":·"Unknown·reason",
+         1868 │ + ······"viewSummary":·"View·summary"
+         1869 │ + ····},
+         1870 │ + ····"boundary":·{
+         1871 │ + ······"agent":·"Started·by·agent",
+         1872 │ + ······"boundaryAria":·"Conversation·compaction·divider",
+         1873 │ + ······"compacted":·"Conversation·compacted",
+         1874 │ + ······"hideSummary":·"Hide·summary",
+         1875 │ + ······"seq":·"Compacted·up·to·seq·{{seq}}",
+         1876 │ + ······"viewSummary":·"View·summary"
+         1877 │ + ····}
+         1878 │ + ··},
+         1879 │ + ··"dialog":·{
+    1880 1880 │       "all_files": "All Files",
+    1881 1881 │       "html_files": "HTML Files",
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:1:1 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+     > 1 │ {
+         │ ^
+     > 2 │   "compaction": {
+     > 3 │     "actions": {
+     > 4 │       "cancel": "终止压缩",
+          ...
+  > 6823 │     "visualization": "可视化"
+  > 6824 │   }
+  > 6825 │ }
+         │ ^
+    6826 │ 
+  
+  i Safe fix: Sort the members by key.
+  
+       1    1 │   {
+       2      │ - ··"compaction":·{
+       3      │ - ····"actions":·{
+       4      │ - ······"cancel":·"终止压缩",
+       5      │ - ······"onlySummary":·"当前只有一份摘要，暂无可压缩的新内容",
+       6      │ - ······"retry":·"重试压缩"
+       7      │ - ····},
+       8      │ - ····"banner":·{
+       9      │ - ······"cancel":·"终止",
+      10      │ - ······"cancelled":·"压缩已终止",
+      11      │ - ······"compacting":·"压缩中（模型生成/提交中）",
+      12      │ - ······"details":·"详情",
+      13      │ - ······"elapsed":·"已用时·{{seconds}}s",
+      14      │ - ······"failed":·"压缩失败：{{reason}}",
+      15      │ - ······"hideSummary":·"收起摘要",
+      16      │ - ······"initiatorAgent":·"由·agent·发起",
+      17      │ - ······"retry":·"重试",
+      18      │ - ······"succeeded":·"已压缩至·seq·{{seq}}",
+      19      │ - ······"succeededNoSeq":·"此前对话已压缩",
+      20      │ - ······"unknownReason":·"未知原因",
+      21      │ - ······"viewSummary":·"查看摘要"
+      22      │ - ····},
+      23      │ - ····"boundary":·{
+      24      │ - ······"agent":·"Agent·发起",
+      25      │ - ······"boundaryAria":·"会话压缩分割线",
+      26      │ - ······"compacted":·"会话已压缩",
+      27      │ - ······"hideSummary":·"收起摘要",
+      28      │ - ······"seq":·"已压缩至·seq·{{seq}}",
+      29      │ - ······"viewSummary":·"查看摘要"
+      30      │ - ····}
+      31      │ - ··},
+      32      │ - ··"agent":·{
+            2 │ + ··"agent":·{
+      33    3 │       "add": {
+      34    4 │         "description": "调用各种工具处理复杂任务",
+    ········· │ 
+    1877 1847 │       "you": "用户"
+    1878 1848 │     },
+    1879      │ - ··"dialog":·{
+         1849 │ + ··"compaction":·{
+         1850 │ + ····"actions":·{
+         1851 │ + ······"cancel":·"终止压缩",
+         1852 │ + ······"onlySummary":·"当前只有一份摘要，暂无可压缩的新内容",
+         1853 │ + ······"retry":·"重试压缩"
+         1854 │ + ····},
+         1855 │ + ····"banner":·{
+         1856 │ + ······"cancel":·"终止",
+         1857 │ + ······"cancelled":·"压缩已终止",
+         1858 │ + ······"compacting":·"压缩中（模型生成/提交中）",
+         1859 │ + ······"details":·"详情",
+         1860 │ + ······"elapsed":·"已用时·{{seconds}}s",
+         1861 │ + ······"failed":·"压缩失败：{{reason}}",
+         1862 │ + ······"hideSummary":·"收起摘要",
+         1863 │ + ······"initiatorAgent":·"由·agent·发起",
+         1864 │ + ······"retry":·"重试",
+         1865 │ + ······"succeeded":·"已压缩至·seq·{{seq}}",
+         1866 │ + ······"succeededNoSeq":·"此前对话已压缩",
+         1867 │ + ······"unknownReason":·"未知原因",
+         1868 │ + ······"viewSummary":·"查看摘要"
+         1869 │ + ····},
+         1870 │ + ····"boundary":·{
+         1871 │ + ······"agent":·"Agent·发起",
+         1872 │ + ······"boundaryAria":·"会话压缩分割线",
+         1873 │ + ······"compacted":·"会话已压缩",
+         1874 │ + ······"hideSummary":·"收起摘要",
+         1875 │ + ······"seq":·"已压缩至·seq·{{seq}}",
+         1876 │ + ······"viewSummary":·"查看摘要"
+         1877 │ + ····}
+         1878 │ + ··},
+         1879 │ + ··"dialog":·{
+    1880 1880 │       "all_files": "所有文件",
+    1881 1881 │       "html_files": "HTML 文件",
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:358:17 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    356 │       "tooltip": "Git Bash 在 Windows 上是可选配置；如果未配置或不可用，智能体将使用 PowerShell。"
+    357 │     },
+  > 358 │     "idePanel": {
+        │                 ^
+  > 359 │       "addRoot": "添加外部 root",
+         ...
+  > 434 │       "zoneTree": "资源树"
+  > 435 │     },
+        │     ^
+    436 │     "input": {
+    437 │       "placeholder": "在这里输入消息，按 {{key}} 发送 - @ 选择路径， / 选择命令",
+  
+  i Safe fix: Sort the members by key.
+  
+     358  358 │       "idePanel": {
+     359  359 │         "addRoot": "添加外部 root",
+     360      │ - ······"addRootCancel":·"取消",
+          360 │ + ······"addRootBrowse":·"浏览…",
+          361 │ + ······"addRootCancel":·"取消",
+     361  362 │         "addRootConfirm": "添加",
+     362      │ - ······"addRootFailed":·"root·不可用（路径不存在或不可枚举）",
+     363      │ - ······"addRootTitle":·"添加外部·root（绝对路径）",
+          363 │ + ······"addRootFailed":·"root·不可用（路径不存在或不可枚举）",
+     364  364 │         "addRootPlaceholder": "D:/workspace（如 D:\\workspace）",
+     365      │ - ······"addRootBrowse":·"浏览…",
+     366      │ - ······"treeLoadFailed":·"加载失败",
+     367      │ - ······"treeRetry":·"重试",
+          365 │ + ······"addRootTitle":·"添加外部·root（绝对路径）",
+     368  366 │         "awaitingHuman": "等待人类裁决（{{count}} 项）",
+     369  367 │         "chipHint": "随消息发送",
+    ········· │ 
+     425  423 │         "titleWithContext": "IDE 面板 · {{id}}",
+     426  424 │         "treeEmpty": "无打开的工作区 root",
+     427      │ - ······"watcherQuiesced":·"watcher·子进程不可用（已熔断，等待人工恢复）",
+          425 │ + ······"treeLoadFailed":·"加载失败",
+          426 │ + ······"treeRetry":·"重试",
+          427 │ + ······"watcherQuiesced":·"watcher·子进程不可用（已熔断，等待人工恢复）",
+     428  428 │         "watcherRecovered": "watcher 已恢复",
+     429  429 │         "watcherRecovering": "watcher 子进程不可用，自动恢复中",
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:481:20 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    479 │         }
+    480 │       },
+  > 481 │       "delegated": {
+        │                    ^
+  > 482 │         "collapseChildren": "收起子委派",
+         ...
+  > 504 │         "waiting": "子会话运行中，等待输出…"
+  > 505 │       },
+        │       ^
+    506 │       "delete": {
+    507 │         "content": "确定要删除此会话吗？",
+  
+  i Safe fix: Sort the members by key.
+  
+     480  480 │         },
+     481  481 │         "delegated": {
+     482      │ - ········"collapseChildren":·"收起子委派",
+     483      │ - ········"expandChildren":·"展开子委派",
+     484      │ - ········"aborted":·"已中止",
+     485      │ - ········"back":·"返回主会话",
+          482 │ + ········"aborted":·"已中止",
+          483 │ + ········"back":·"返回主会话",
+          484 │ + ········"collapseChildren":·"收起子委派",
+          485 │ + ········"collapseList":·"收起委派列表",
+     486  486 │           "completed": "已完成",
+     487  487 │           "empty": "子会话暂无消息（可能仍在运行中）",
+    ········· │ 
+     490  490 │           "executing": "{{name}} 正在执行子任务…（点击查看）",
+     491  491 │           "expandAll": "展开全部",
+     492      │ - ········"expandList":·"展开委派列表",
+     493      │ - ········"collapseList":·"收起委派列表",
+          492 │ + ········"expandChildren":·"展开子委派",
+          493 │ + ········"expandList":·"展开委派列表",
+     494  494 │           "hide": "隐藏委派运行条",
+     495      │ - ········"restore":·"恢复委派运行条",
+     496      │ - ········"loading":·"正在拉取子会话消息…",
+          495 │ + ········"loading":·"正在拉取子会话消息…",
+     497  496 │           "omittedHint": "还有 {{count}} 条已收纳",
+     498  497 │           "readonly": "只读视图",
+     499      │ - ········"running":·"{{name}}·正在独立核验，主会话等待治理回传…（点击查看）",
+          498 │ + ········"restore":·"恢复委派运行条",
+          499 │ + ········"running":·"{{name}}·正在独立核验，主会话等待治理回传…（点击查看）",
+     500  500 │           "stop": "停止核验",
+     501  501 │           "stop_failed": "停止未生效：子会话可能已结束或中断通道异常，请重试或查看日志",
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:2026:13 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    2024 │     "values": "值"
+    2025 │   },
+  > 2026 │   "eureka": {
+         │             ^
+  > 2027 │     "contextUsage": {
+          ...
+  > 2205 │     }
+  > 2206 │   },
+         │   ^
+    2207 │   "export": {
+    2208 │     "assistant": "助手",
+  
+  i Safe fix: Sort the members by key.
+  
+    2178 2178 │         }
+    2179 2179 │       },
+    2180      │ - ····"runtime":·{
+    2181      │ - ······"resource_tight":·"系统内存偏紧，已继续启动；规模化推进可能受限。建议总内存·8GB·及以上，或关闭占用内存的程序。"
+    2182      │ - ····},
+    2183      │ - ····"tray":·{
+    2184      │ - ······"expand":·"展开",
+    2185      │ - ······"hide_window":·"隐藏到托盘",
+    2186      │ - ······"quit":·"退出·Eureka",
+    2187      │ - ······"show_window":·"显示窗口"
+    2188      │ - ····},
+    2189      │ - ····"reasoning":·{
+         2180 │ + ····"reasoning":·{
+    2190 2181 │         "label": "思考档位",
+    2191 2182 │         "auto": "自动",
+    ········· │ 
+    2203 2194 │         "retry": "重试",
+    2204 2195 │         "fallback": "通用档位（未读取到能力声明）"
+    2205      │ - ····}
+         2196 │ + ····},
+         2197 │ + ····"runtime":·{
+         2198 │ + ······"resource_tight":·"系统内存偏紧，已继续启动；规模化推进可能受限。建议总内存·8GB·及以上，或关闭占用内存的程序。"
+         2199 │ + ····},
+         2200 │ + ····"tray":·{
+         2201 │ + ······"expand":·"展开",
+         2202 │ + ······"hide_window":·"隐藏到托盘",
+         2203 │ + ······"quit":·"退出·Eureka",
+         2204 │ + ······"show_window":·"显示窗口"
+         2205 │ + ····}
+    2206 2206 │     },
+    2207 2207 │     "export": {
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:2027:21 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    2025 │   },
+    2026 │   "eureka": {
+  > 2027 │     "contextUsage": {
+         │                     ^
+  > 2028 │       "aria": "上下文用量 {{input}}（{{percent}}%）",
+          ...
+  > 2067 │       }
+  > 2068 │     },
+         │     ^
+    2069 │     "exit": {
+    2070 │       "confirm": {
+  
+  i Safe fix: Sort the members by key.
+  
+    2027 2027 │       "contextUsage": {
+    2028 2028 │         "aria": "上下文用量 {{input}}（{{percent}}%）",
+    2029      │ - ······"ariaUnknown":·"上下文用量·{{input}}（上限未知）",
+    2030      │ - ······"ariaEpochUnknown":·"已压缩（边界未知），用量可能为压缩前，待下一轮",
+    2031      │ - ······"cacheRead":·"缓存读",
+    2032      │ - ······"cacheWrite":·"缓存写",
+         2029 │ + ······"ariaEpochUnknown":·"已压缩（边界未知），用量可能为压缩前，待下一轮",
+         2030 │ + ······"ariaUnknown":·"上下文用量·{{input}}（上限未知）",
+         2031 │ + ······"cacheRead":·"缓存读",
+         2032 │ + ······"cacheWrite":·"缓存写",
+         2033 │ + ······"cleared":·"已清空，等待下一轮",
+         2034 │ + ······"epochUnknown":·"已压缩（边界未知），用量可能为压缩前，待下一轮",
+         2035 │ + ······"interrupted":·"已中断",
+    2033 2036 │         "lastActive": "最后活动",
+    2034 2037 │         "limit": "上限",
+    ········· │ 
+    2040 2043 │         "provider": "Provider",
+    2041 2044 │         "reasoning": "推理",
+    2042      │ - ······"title":·"上下文用量",
+    2043      │ - ······"tokensUnit":·"tokens",
+    2044      │ - ······"unknown":·"—",
+    2045      │ - ······"usedInput":·"已用输入",
+    2046      │ - ······"cleared":·"已清空，等待下一轮",
+    2047      │ - ······"interrupted":·"已中断",
+    2048      │ - ······"epochUnknown":·"已压缩（边界未知），用量可能为压缩前，待下一轮",
+    2049      │ - ······"stateLabel":·"状态",
+    2050      │ - ······"stateNoSession":·"暂无会话",
+    2051      │ - ······"stateLoading":·"上下文用量加载中",
+    2052      │ - ······"stateEmpty":·"暂无用量",
+         2045 │ + ······"state":·{
+         2046 │ + ········"no_session":·"无会话",
+         2047 │ + ········"loading":·"加载中",
+         2048 │ + ········"empty":·"暂无用量",
+         2049 │ + ········"ready":·"正常",
+         2050 │ + ········"degraded":·"上限未知",
+         2051 │ + ········"compacted":·"已压缩/待下一轮",
+         2052 │ + ········"cleared":·"已清空/待下一轮",
+         2053 │ + ········"epoch_unknown":·"已压缩（边界未知）/待下一轮",
+         2054 │ + ········"interrupted":·"已中断",
+         2055 │ + ········"error":·"读取失败"
+         2056 │ + ······},
+    2053 2057 │         "stateCleared": "上下文已清空，等待下一轮",
+    2054      │ - ······"stateInterrupted":·"已中断（最后用量·{{input}}）",
+         2058 │ + ······"stateEmpty":·"暂无用量",
+    2055 2059 │         "stateError": "上下文用量读取失败，点击重试",
+    2056      │ - ······"state":·{
+    2057      │ - ········"no_session":·"无会话",
+    2058      │ - ········"loading":·"加载中",
+    2059      │ - ········"empty":·"暂无用量",
+    2060      │ - ········"ready":·"正常",
+    2061      │ - ········"degraded":·"上限未知",
+    2062      │ - ········"compacted":·"已压缩/待下一轮",
+    2063      │ - ········"cleared":·"已清空/待下一轮",
+    2064      │ - ········"epoch_unknown":·"已压缩（边界未知）/待下一轮",
+    2065      │ - ········"interrupted":·"已中断",
+    2066      │ - ········"error":·"读取失败"
+    2067      │ - ······}
+         2060 │ + ······"stateInterrupted":·"已中断（最后用量·{{input}}）",
+         2061 │ + ······"stateLabel":·"状态",
+         2062 │ + ······"stateLoading":·"上下文用量加载中",
+         2063 │ + ······"stateNoSession":·"暂无会话",
+         2064 │ + ······"title":·"上下文用量",
+         2065 │ + ······"tokensUnit":·"tokens",
+         2066 │ + ······"unknown":·"—",
+         2067 │ + ······"usedInput":·"已用输入"
+    2068 2068 │       },
+    2069 2069 │       "exit": {
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:2056:16 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    2054 │       "stateInterrupted": "已中断（最后用量 {{input}}）",
+    2055 │       "stateError": "上下文用量读取失败，点击重试",
+  > 2056 │       "state": {
+         │                ^
+  > 2057 │         "no_session": "无会话",
+          ...
+  > 2066 │         "error": "读取失败"
+  > 2067 │       }
+         │       ^
+    2068 │     },
+    2069 │     "exit": {
+  
+  i Safe fix: Sort the members by key.
+  
+    2055 2055 │         "stateError": "上下文用量读取失败，点击重试",
+    2056 2056 │         "state": {
+    2057      │ - ········"no_session":·"无会话",
+    2058      │ - ········"loading":·"加载中",
+    2059      │ - ········"empty":·"暂无用量",
+    2060      │ - ········"ready":·"正常",
+    2061      │ - ········"degraded":·"上限未知",
+    2062      │ - ········"compacted":·"已压缩/待下一轮",
+    2063      │ - ········"cleared":·"已清空/待下一轮",
+    2064      │ - ········"epoch_unknown":·"已压缩（边界未知）/待下一轮",
+    2065      │ - ········"interrupted":·"已中断",
+    2066      │ - ········"error":·"读取失败"
+         2057 │ + ········"cleared":·"已清空/待下一轮",
+         2058 │ + ········"compacted":·"已压缩/待下一轮",
+         2059 │ + ········"degraded":·"上限未知",
+         2060 │ + ········"empty":·"暂无用量",
+         2061 │ + ········"epoch_unknown":·"已压缩（边界未知）/待下一轮",
+         2062 │ + ········"error":·"读取失败",
+         2063 │ + ········"interrupted":·"已中断",
+         2064 │ + ········"loading":·"加载中",
+         2065 │ + ········"no_session":·"无会话",
+         2066 │ + ········"ready":·"正常"
+    2067 2067 │         }
+    2068 2068 │       },
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:2189:18 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    2187 │       "show_window": "显示窗口"
+    2188 │     },
+  > 2189 │     "reasoning": {
+         │                  ^
+  > 2190 │       "label": "思考档位",
+          ...
+  > 2204 │       "fallback": "通用档位（未读取到能力声明）"
+  > 2205 │     }
+         │     ^
+    2206 │   },
+    2207 │   "export": {
+  
+  i Safe fix: Sort the members by key.
+  
+    2188 2188 │       },
+    2189 2189 │       "reasoning": {
+    2190      │ - ······"label":·"思考档位",
+         2190 │ + ······"approximate":·"近似",
+    2191 2191 │         "auto": "自动",
+    2192      │ - ······"off":·"关闭",
+    2193      │ - ······"low":·"低",
+    2194      │ - ······"medium":·"中",
+    2195      │ - ······"high":·"高",
+         2192 │ + ······"fallback":·"通用档位（未读取到能力声明）",
+         2193 │ + ······"high":·"高",
+         2194 │ + ······"label":·"思考档位",
+         2195 │ + ······"loading":·"正在读取思考能力…",
+         2196 │ + ······"low":·"低",
+    2196 2197 │         "max": "最大",
+    2197      │ - ······"approximate":·"近似",
+         2198 │ + ······"medium":·"中",
+         2199 │ + ······"noModel":·"请先选择模型",
+    2198 2200 │         "notClosable": "不可关闭",
+    2199      │ - ······"unsupported":·"当前模型未声明思考档位",
+    2200      │ - ······"loading":·"正在读取思考能力…",
+         2201 │ + ······"off":·"关闭",
+         2202 │ + ······"retry":·"重试",
+    2201 2203 │         "unavailable": "思考目录暂不可用，点击重试",
+    2202      │ - ······"noModel":·"请先选择模型",
+    2203      │ - ······"retry":·"重试",
+    2204      │ - ······"fallback":·"通用档位（未读取到能力声明）"
+         2204 │ + ······"unsupported":·"当前模型未声明思考档位"
+    2205 2205 │       }
+    2206 2206 │     },
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:5125:15 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    5123 │       }
+    5124 │     },
+  > 5125 │     "eureka": {
+         │               ^
+  > 5126 │       "advanced": {
+          ...
+  > 5433 │       "title": "Eureka"
+  > 5434 │     },
+         │     ^
+    5435 │     "font_size": {
+    5436 │       "title": "消息字体大小"
+  
+  i Safe fix: Sort the members by key.
+  
+    5287 5287 │           "uploading": "上传中…"
+    5288 5288 │         },
+    5289      │ - ······"migration":·{
+    5290      │ - ········"cancel":·"取消",
+    5291      │ - ········"confirm":·"确认选择",
+    5292      │ - ········"groupLabel":·"迁移目标",
+    5293      │ - ········"readonlyHint":·"源目录只读：{{sources}}·不会被修改。此步骤只记录选择，不执行迁移。",
+    5294      │ - ········"rootLabel":·"工程根：{{root}}",
+    5295      │ - ········"sourcesJoin":·"和",
+    5296      │ - ········"summary":·"已选择·{{selected}}·/·{{total}}·项",
+    5297      │ - ········"title":·"Eureka·迁移"
+    5298      │ - ······},
+    5299      │ - ······"probe":·{
+    5300      │ - ········"approve":·"初始化",
+    5301      │ - ········"confirm":·"是否初始化·.eureka·骨架？",
+    5302      │ - ········"decline":·"取消",
+    5303      │ - ········"declined":·"已取消，未写入",
+    5304      │ - ········"degraded":·"探测不可判定（{{reason}}），请稍后重试",
+    5305      │ - ········"degradedPermission":·"无权限",
+    5306      │ - ········"degradedTimeout":·"超时",
+    5307      │ - ········"exists":·"已检测到·.eureka",
+    5308      │ - ········"failed":·"探测失败，请重试。",
+    5309      │ - ········"initFailed":·"初始化失败，请重试。",
+    5310      │ - ········"initRefused":·"当前探测结果不足以初始化，请重试。",
+    5311      │ - ········"initialized":·"已初始化·{{count}}·个目录",
+    5312      │ - ········"missing":·"未检测到·.eureka",
+    5313      │ - ········"pairAgents":·"智能体",
+    5314      │ - ········"pairConfig":·"配置",
+    5315      │ - ········"pairDocuments":·"文档",
+    5316      │ - ········"pairNo":·"无",
+    5317      │ - ········"pairRules":·"规则",
+    5318      │ - ········"pairSkills":·"技能",
+    5319      │ - ········"pairSpecs":·"规格",
+    5320      │ - ········"pairYes":·"有",
+    5321      │ - ········"probing":·"探测中…",
+    5322      │ - ········"triggerLabel":·"Eureka"
+    5323      │ - ······},
+    5324      │ - ······"root":·{
+    5325      │ - ········"hint":·"指向包含·.eureka·的工程目录，用于探测与写入配置。",
+    5326      │ - ········"label":·"工程根路径",
+    5327      │ - ········"placeholder":·"例如·D:\\eureka_agent",
+    5328      │ - ········"title":·"工程根"
+    5329      │ - ······},
+    5330      │ - ······"search":·{
+    5331      │ - ········"enableWebfetch":·"启用网页抓取",
+    5332      │ - ········"enableWebsearch":·"启用联网搜索",
+    5333      │ - ········"fetchAuto":·"自动",
+    5334      │ - ········"fetchDeepSeek":·"DeepSeek",
+    5335      │ - ········"fetchDirect":·"直连",
+    5336      │ - ········"fetchProviderHint":·"直接抓取，或交给·DeepSeek·解析。",
+    5337      │ - ········"fetchProviderLabel":·"网页抓取·Provider",
+    5338      │ - ········"hint":·"配置联网搜索与网页抓取。",
+    5339      │ - ········"keyHint":·"密钥由环境变量提供（EXA_API_KEY·/·PARALLEL_API_KEY·/·DEEPSEEK_API_KEY），界面不保存密钥。",
+    5340      │ - ········"maxResultsHint":·"单次搜索返回的网页数（1–20）。",
+    5341      │ - ········"maxResultsLabel":·"单次搜索结果数",
+    5342      │ - ········"providerAuto":·"自动",
+    5343      │ - ········"providerDeepSeek":·"DeepSeek",
+    5344      │ - ········"providerExa":·"Exa",
+    5345      │ - ········"providerHint":·"自动会按可用密钥选择提供方。",
+    5346      │ - ········"providerLabel":·"搜索·Provider",
+    5347      │ - ········"providerParallel":·"Parallel",
+    5348      │ - ········"title":·"搜索与文件"
+    5349      │ - ······},
+    5350      │ - ······"mcp":·{
+         5289 │ + ······"mcp":·{
+    5351 5290 │           "title": "MCP 服务器",
+    5352 5291 │           "description": "配置项目级 .eureka/config/mcp.json；启用即允许该服务器全部工具；内核原生 MCP 客户端。",
+    ········· │ 
+    5431 5370 │           "promptGet": "获取"
+    5432 5371 │         },
+    5433      │ - ······"title":·"Eureka"
+         5372 │ + ······"migration":·{
+         5373 │ + ········"cancel":·"取消",
+         5374 │ + ········"confirm":·"确认选择",
+         5375 │ + ········"groupLabel":·"迁移目标",
+         5376 │ + ········"readonlyHint":·"源目录只读：{{sources}}·不会被修改。此步骤只记录选择，不执行迁移。",
+         5377 │ + ········"rootLabel":·"工程根：{{root}}",
+         5378 │ + ········"sourcesJoin":·"和",
+         5379 │ + ········"summary":·"已选择·{{selected}}·/·{{total}}·项",
+         5380 │ + ········"title":·"Eureka·迁移"
+         5381 │ + ······},
+         5382 │ + ······"probe":·{
+         5383 │ + ········"approve":·"初始化",
+         5384 │ + ········"confirm":·"是否初始化·.eureka·骨架？",
+         5385 │ + ········"decline":·"取消",
+         5386 │ + ········"declined":·"已取消，未写入",
+         5387 │ + ········"degraded":·"探测不可判定（{{reason}}），请稍后重试",
+         5388 │ + ········"degradedPermission":·"无权限",
+         5389 │ + ········"degradedTimeout":·"超时",
+         5390 │ + ········"exists":·"已检测到·.eureka",
+         5391 │ + ········"failed":·"探测失败，请重试。",
+         5392 │ + ········"initFailed":·"初始化失败，请重试。",
+         5393 │ + ········"initRefused":·"当前探测结果不足以初始化，请重试。",
+         5394 │ + ········"initialized":·"已初始化·{{count}}·个目录",
+         5395 │ + ········"missing":·"未检测到·.eureka",
+         5396 │ + ········"pairAgents":·"智能体",
+         5397 │ + ········"pairConfig":·"配置",
+         5398 │ + ········"pairDocuments":·"文档",
+         5399 │ + ········"pairNo":·"无",
+         5400 │ + ········"pairRules":·"规则",
+         5401 │ + ········"pairSkills":·"技能",
+         5402 │ + ········"pairSpecs":·"规格",
+         5403 │ + ········"pairYes":·"有",
+         5404 │ + ········"probing":·"探测中…",
+         5405 │ + ········"triggerLabel":·"Eureka"
+         5406 │ + ······},
+         5407 │ + ······"root":·{
+         5408 │ + ········"hint":·"指向包含·.eureka·的工程目录，用于探测与写入配置。",
+         5409 │ + ········"label":·"工程根路径",
+         5410 │ + ········"placeholder":·"例如·D:\\eureka_agent",
+         5411 │ + ········"title":·"工程根"
+         5412 │ + ······},
+         5413 │ + ······"search":·{
+         5414 │ + ········"enableWebfetch":·"启用网页抓取",
+         5415 │ + ········"enableWebsearch":·"启用联网搜索",
+         5416 │ + ········"fetchAuto":·"自动",
+         5417 │ + ········"fetchDeepSeek":·"DeepSeek",
+         5418 │ + ········"fetchDirect":·"直连",
+         5419 │ + ········"fetchProviderHint":·"直接抓取，或交给·DeepSeek·解析。",
+         5420 │ + ········"fetchProviderLabel":·"网页抓取·Provider",
+         5421 │ + ········"hint":·"配置联网搜索与网页抓取。",
+         5422 │ + ········"keyHint":·"密钥由环境变量提供（EXA_API_KEY·/·PARALLEL_API_KEY·/·DEEPSEEK_API_KEY），界面不保存密钥。",
+         5423 │ + ········"maxResultsHint":·"单次搜索返回的网页数（1–20）。",
+         5424 │ + ········"maxResultsLabel":·"单次搜索结果数",
+         5425 │ + ········"providerAuto":·"自动",
+         5426 │ + ········"providerDeepSeek":·"DeepSeek",
+         5427 │ + ········"providerExa":·"Exa",
+         5428 │ + ········"providerHint":·"自动会按可用密钥选择提供方。",
+         5429 │ + ········"providerLabel":·"搜索·Provider",
+         5430 │ + ········"providerParallel":·"Parallel",
+         5431 │ + ········"title":·"搜索与文件"
+         5432 │ + ······},
+         5433 │ + ······"title":·"Eureka"
+    5434 5434 │       },
+    5435 5435 │       "font_size": {
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:5350:14 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    5348 │         "title": "搜索与文件"
+    5349 │       },
+  > 5350 │       "mcp": {
+         │              ^
+  > 5351 │         "title": "MCP 服务器",
+          ...
+  > 5431 │         "promptGet": "获取"
+  > 5432 │       },
+         │       ^
+    5433 │       "title": "Eureka"
+    5434 │     },
+  
+  i Safe fix: Sort the members by key.
+  
+    5349 5349 │         },
+    5350 5350 │         "mcp": {
+    5351      │ - ········"title":·"MCP·服务器",
+    5352      │ - ········"description":·"配置项目级·.eureka/config/mcp.json；启用即允许该服务器全部工具；内核原生·MCP·客户端。",
+    5353      │ - ········"configPath":·"配置文件",
+    5354      │ - ········"repoRoot":·"工程根",
+    5355      │ - ········"empty":·"暂无·MCP·服务器，点击「添加服务器」创建。",
+    5356      │ - ········"addServer":·"添加服务器",
+    5357      │ - ········"refresh":·"刷新",
+    5358      │ - ········"reload":·"重载",
+    5359      │ - ········"save":·"保存",
+         5351 │ + ········"addServer":·"添加服务器",
+         5352 │ + ········"allowedAgentsAll":·"全部·agent",
+         5353 │ + ········"allowedAgentsLabel":·"允许·agent",
+         5354 │ + ········"artifactLoadFailed":·"产物加载失败",
+         5355 │ + ········"artifactProbe":·"产物·ID",
+         5356 │ + ········"artifactProbePlaceholder":·"粘贴·artifact·id",
+         5357 │ + ········"artifactView":·"查看",
+         5358 │ + ········"cancel":·"取消",
+         5359 │ + ········"configPath":·"配置文件",
+         5360 │ + ········"confirmDelete":·"确定删除服务器·{{id}}·吗？",
+         5361 │ + ········"delete":·"删除",
+         5362 │ + ········"description":·"配置项目级·.eureka/config/mcp.json；启用即允许该服务器全部工具；内核原生·MCP·客户端。",
+         5363 │ + ········"diagCounters":·"调用·{{calls}}···错误·{{errors}}···产物·{{artifacts}}",
+         5364 │ + ········"diagEnabled":·"已启用",
+         5365 │ + ········"diagLoaded":·"已获取诊断快照",
+         5366 │ + ········"diagNo":·"否",
+         5367 │ + ········"diagToolCounts":·"内置工具·{{builtin}}···MCP·工具·{{mcp}}···模型可用工具·{{model}}",
+         5368 │ + ········"diagYes":·"是",
+         5369 │ + ········"edit":·"编辑",
+    5360 5370 │           "editorTitleAdd": "添加 MCP 服务器",
+    5361 5371 │           "editorTitleEdit": "编辑 MCP 服务器",
+    5362      │ - ········"fieldId":·"服务器·ID",
+    5363      │ - ········"fieldIdHint":·"以字母/数字开头，可含·.·_·-，最长·64·字符。",
+    5364      │ - ········"fieldType":·"类型",
+    5365      │ - ········"typeLocal":·"本地（stdio）",
+    5366      │ - ········"typeRemote":·"远程（HTTP/SSE）",
+         5372 │ + ········"empty":·"暂无·MCP·服务器，点击「添加服务器」创建。",
+         5373 │ + ········"errorBridgeUnavailable":·"MCP·桥不可用（主进程客户端未就绪）。",
+         5374 │ + ········"errorUnknown":·"未知错误",
+         5375 │ + ········"fieldAllowedAgents":·"允许的·agent（逗号分隔）",
+         5376 │ + ········"fieldAllowedAgentsHint":·"留空·=·全部·agent·可用；显式列表·=·仅列表内·agent·可调用该服务器工具。",
+         5377 │ + ········"fieldAllowedAgentsPlaceholder":·"例如·eureka,·general；留空·=·全部",
+    5367 5378 │           "fieldCommand": "命令与参数（每行一个）",
+    5368 5379 │           "fieldCommandHint": "第一行为可执行文件，其后每行一个参数。",
+    5369      │ - ········"fieldEnvironment":·"环境变量（JSON）",
+         5380 │ + ········"fieldEnabled":·"启用",
+         5381 │ + ········"fieldEnvironment":·"环境变量（JSON）",
+    5370 5382 │           "fieldEnvironmentHint": "键值均为字符串，例如 {\"KEY\":\"VALUE\"}。",
+    5371      │ - ········"fieldUrl":·"服务器·URL",
+    5372      │ - ········"fieldUrlHint":·"必须为·http(s)·地址。",
+    5373      │ - ········"fieldHeaders":·"请求头（JSON）",
+         5383 │ + ········"fieldHeaders":·"请求头（JSON）",
+    5374 5384 │           "fieldHeadersHint": "键值均为字符串，例如 {\"Authorization\":\"Bearer ...\"}。",
+    5375      │ - ········"fieldEnabled":·"启用",
+    5376      │ - ········"fieldTimeout":·"超时（毫秒）",
+         5385 │ + ········"fieldId":·"服务器·ID",
+         5386 │ + ········"fieldIdHint":·"以字母/数字开头，可含·.·_·-，最长·64·字符。",
+         5387 │ + ········"fieldTimeout":·"超时（毫秒）",
+    5377 5388 │           "fieldTimeoutHint": "默认 120000ms；连接超时默认 30000ms。",
+    5378      │ - ········"testConnection":·"测试连接",
+    5379      │ - ········"testOk":·"连接成功。",
+    5380      │ - ········"testFailed":·"连接失败。",
+    5381      │ - ········"cancel":·"取消",
+    5382      │ - ········"edit":·"编辑",
+    5383      │ - ········"delete":·"删除",
+    5384      │ - ········"confirmDelete":·"确定删除服务器·{{id}}·吗？",
+    5385      │ - ········"statusDisabled":·"已禁用",
+    5386      │ - ········"statusConnecting":·"连接中",
+    5387      │ - ········"statusConnected":·"已连接",
+    5388      │ - ········"statusError":·"错误",
+    5389      │ - ········"statusLoaded":·"已加载。",
+    5390      │ - ········"statusSaved":·"已保存。",
+    5391      │ - ········"statusReloaded":·"已重载。",
+    5392      │ - ········"loading":·"加载中…",
+    5393      │ - ········"toolCount":·"工具·{{count}}·个",
+    5394      │ - ········"toolsEmpty":·"无可用工具。",
+    5395      │ - ········"showTools":·"展开工具",
+    5396      │ - ········"hideTools":·"收起工具",
+    5397      │ - ········"selfCheck":·"自检",
+    5398      │ - ········"selfCheckTitle":·"MCP·自检",
+    5399      │ - ········"selfCheckError":·"自检失败",
+    5400      │ - ········"diagLoaded":·"已获取诊断快照",
+    5401      │ - ········"diagEnabled":·"已启用",
+    5402      │ - ········"diagYes":·"是",
+    5403      │ - ········"diagNo":·"否",
+    5404      │ - ········"diagToolCounts":·"内置工具·{{builtin}}···MCP·工具·{{mcp}}···模型可用工具·{{model}}",
+    5405      │ - ········"diagCounters":·"调用·{{calls}}···错误·{{errors}}···产物·{{artifacts}}",
+    5406      │ - ········"modelTools":·"MCP·工具",
+    5407      │ - ········"logs":·"日志（最近）",
+    5408      │ - ········"logsEmpty":·"暂无日志。",
+    5409      │ - ········"artifactView":·"查看",
+    5410      │ - ········"artifactLoadFailed":·"产物加载失败",
+    5411      │ - ········"artifactProbe":·"产物·ID",
+    5412      │ - ········"artifactProbePlaceholder":·"粘贴·artifact·id",
+    5413      │ - ········"errorUnknown":·"未知错误",
+    5414      │ - ········"errorBridgeUnavailable":·"MCP·桥不可用（主进程客户端未就绪）。",
+    5415      │ - ········"allowedAgentsLabel":·"允许·agent",
+    5416      │ - ········"allowedAgentsAll":·"全部·agent",
+    5417      │ - ········"fieldAllowedAgents":·"允许的·agent（逗号分隔）",
+    5418      │ - ········"fieldAllowedAgentsPlaceholder":·"例如·eureka,·general；留空·=·全部",
+    5419      │ - ········"fieldAllowedAgentsHint":·"留空·=·全部·agent·可用；显式列表·=·仅列表内·agent·可调用该服务器工具。",
+    5420      │ - ········"showBrowse":·"资源/提示",
+    5421      │ - ········"hideBrowse":·"收起资源/提示",
+    5422      │ - ········"resourcesTitle":·"资源（resources）",
+    5423      │ - ········"resourcesEmpty":·"无可用资源。",
+    5424      │ - ········"resourcesUnsupported":·"该服务器未声明·resources·能力。",
+    5425      │ - ········"resourceRead":·"读取",
+    5426      │ - ········"resourceTemplates":·"资源模板",
+    5427      │ - ········"resourceNoText":·"（无文本内容）",
+    5428      │ - ········"promptsTitle":·"提示（prompts）",
+    5429      │ - ········"promptsEmpty":·"无可用提示。",
+    5430      │ - ········"promptsUnsupported":·"该服务器未声明·prompts·能力。",
+    5431      │ - ········"promptGet":·"获取"
+         5389 │ + ········"fieldType":·"类型",
+         5390 │ + ········"fieldUrl":·"服务器·URL",
+         5391 │ + ········"fieldUrlHint":·"必须为·http(s)·地址。",
+         5392 │ + ········"hideBrowse":·"收起资源/提示",
+         5393 │ + ········"hideTools":·"收起工具",
+         5394 │ + ········"loading":·"加载中…",
+         5395 │ + ········"logs":·"日志（最近）",
+         5396 │ + ········"logsEmpty":·"暂无日志。",
+         5397 │ + ········"modelTools":·"MCP·工具",
+         5398 │ + ········"promptGet":·"获取",
+         5399 │ + ········"promptsEmpty":·"无可用提示。",
+         5400 │ + ········"promptsTitle":·"提示（prompts）",
+         5401 │ + ········"promptsUnsupported":·"该服务器未声明·prompts·能力。",
+         5402 │ + ········"refresh":·"刷新",
+         5403 │ + ········"reload":·"重载",
+         5404 │ + ········"repoRoot":·"工程根",
+         5405 │ + ········"resourceNoText":·"（无文本内容）",
+         5406 │ + ········"resourceRead":·"读取",
+         5407 │ + ········"resourceTemplates":·"资源模板",
+         5408 │ + ········"resourcesEmpty":·"无可用资源。",
+         5409 │ + ········"resourcesTitle":·"资源（resources）",
+         5410 │ + ········"resourcesUnsupported":·"该服务器未声明·resources·能力。",
+         5411 │ + ········"save":·"保存",
+         5412 │ + ········"selfCheck":·"自检",
+         5413 │ + ········"selfCheckError":·"自检失败",
+         5414 │ + ········"selfCheckTitle":·"MCP·自检",
+         5415 │ + ········"showBrowse":·"资源/提示",
+         5416 │ + ········"showTools":·"展开工具",
+         5417 │ + ········"statusConnected":·"已连接",
+         5418 │ + ········"statusConnecting":·"连接中",
+         5419 │ + ········"statusDisabled":·"已禁用",
+         5420 │ + ········"statusError":·"错误",
+         5421 │ + ········"statusLoaded":·"已加载。",
+         5422 │ + ········"statusReloaded":·"已重载。",
+         5423 │ + ········"statusSaved":·"已保存。",
+         5424 │ + ········"testConnection":·"测试连接",
+  9 more lines truncated
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:5861:14 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    5859 │     "model": "默认模型",
+    5860 │     "models": {
+  > 5861 │       "add": {
+         │              ^
+  > 5862 │         "add_model": "添加模型",
+          ...
+  > 5896 │         }
+  > 5897 │       },
+         │       ^
+    5898 │       "api_key": "API 密钥",
+    5899 │       "base_url": "基础 URL",
+  
+  i Safe fix: Sort the members by key.
+  
+    5862 5862 │           "add_model": "添加模型",
+    5863 5863 │           "batch_add_models": "批量添加模型",
+    5864      │ - ········"endpoint_type":·{
+         5864 │ + ········"context":·{
+         5865 │ + ··········"label":·"上下文窗口·(context)",
+         5866 │ + ··········"tooltip":·"该模型的上下文窗口·token·上限（正整数），作为上下文用量展示的分母；上限为配置值，留空表示未知。",
+         5867 │ + ··········"placeholder":·"如·128000（留空=未知）"
+         5868 │ + ········},
+         5869 │ + ········"endpoint_type":·{
+    5865 5870 │             "label": "端点类型",
+    5866 5871 │             "placeholder": "选择端点类型",
+    ········· │ 
+    5884 5889 │             "label": "模型名称",
+    5885 5890 │             "placeholder": "例如 GPT-4",
+    5886      │ - ··········"tooltip":·"例如·GPT-4"
+    5887      │ - ········},
+    5888      │ - ········"context":·{
+    5889      │ - ··········"label":·"上下文窗口·(context)",
+    5890      │ - ··········"tooltip":·"该模型的上下文窗口·token·上限（正整数），作为上下文用量展示的分母；上限为配置值，留空表示未知。",
+    5891      │ - ··········"placeholder":·"如·128000（留空=未知）"
+         5891 │ + ··········"tooltip":·"例如·GPT-4"
+    5892 5892 │           },
+    5893 5893 │           "supported_text_delta": {
+  
+
+src\renderer\src\i18n\locales\zh-cn.json:5888:20 assist/source/useSortedKeys  FIXABLE  ━━━━━━━━━━━━━
+
+  × The members are not sorted by key.
+  
+    5886 │           "tooltip": "例如 GPT-4"
+    5887 │         },
+  > 5888 │         "context": {
+         │                    ^
+  > 5889 │           "label": "上下文窗口 (context)",
+  > 5890 │           "tooltip": "该模型的上下文窗口 token 上限（正整数），作为上下文用量展示的分母；上限为配置值，留空表示未知。",
+  > 5891 │           "placeholder": "如 128000（留空=未知）"
+  > 5892 │         },
+         │         ^
+    5893 │         "supported_text_delta": {
+    5894 │           "label": "支持增量文本输出",
+  
+  i Safe fix: Sort the members by key.
+  
+    5888 5888 │           "context": {
+    5889 5889 │             "label": "上下文窗口 (context)",
+    5890      │ - ··········"tooltip":·"该模型的上下文窗口·token·上限（正整数），作为上下文用量展示的分母；上限为配置值，留空表示未知。",
+    5891      │ - ··········"placeholder":·"如·128000（留空=未知）"
+         5890 │ + ··········"placeholder":·"如·128000（留空=未知）",
+         5891 │ + ··········"tooltip":·"该模型的上下文窗口·token·上限（正整数），作为上下文用量展示的分母；上限为配置值，留空表示未知。"
+    5892 5892 │           },
+    5893 5893 │           "supported_text_delta": {
+  
+
+src\renderer\src\pages\settings\DataSettings\__tests__\BasicDataSettings.diagnostics.test.tsx format ━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     96  96 │     }
+     97  97 │     if (!overrides.missingDiagnostics) {
+     98     │ - ····api.eurekaDiagnostics·=
+     99     │ - ······overrides.diagnostics·??·{·export:·runtime.diagExport,·reveal:·runtime.diagReveal·}
+         98 │ + ····api.eurekaDiagnostics·=·overrides.diagnostics·??·{·export:·runtime.diagExport,·reveal:·runtime.diagReveal·}
+    100  99 │     }
+    101 100 │     ;(window as unknown as { api?: unknown }).api = api
+    ······· │ 
+    141 140 │       expect(payload.description).toBe(PATH)
+    142 141 │       expect(typeof payload.onClick).toBe('function')
+    143     │ - ····await·waitFor(()·=>·expect((screen.getByTestId('eureka-diagnostics-export')·as·HTMLButtonElement).disabled).toBe(false))
+        142 │ + ····await·waitFor(()·=>
+        143 │ + ······expect((screen.getByTestId('eureka-diagnostics-export')·as·HTMLButtonElement).disabled).toBe(false)
+        144 │ + ····)
+    144 145 │     })
+    145 146 │   
+    ······· │ 
+    161 162 │       resolveExport({ path: PATH, files: [], errors: [] })
+    162 163 │       await waitFor(() => expect(runtime.toastSuccess).toHaveBeenCalledTimes(1))
+    163     │ - ····await·waitFor(()·=>·expect((screen.getByTestId('eureka-diagnostics-export')·as·HTMLButtonElement).disabled).toBe(false))
+        164 │ + ····await·waitFor(()·=>
+        165 │ + ······expect((screen.getByTestId('eureka-diagnostics-export')·as·HTMLButtonElement).disabled).toBe(false)
+        166 │ + ····)
+    164 167 │     })
+    165 168 │   
+    ······· │ 
+    183 186 │       const payload = runtime.toastError.mock.calls[0][0] as Record<string, unknown>
+    184 187 │       expect(payload.description).toBe('IPC exploded')
+    185     │ - ····await·waitFor(()·=>·expect((screen.getByTestId('eureka-diagnostics-export')·as·HTMLButtonElement).disabled).toBe(false))
+        188 │ + ····await·waitFor(()·=>
+        189 │ + ······expect((screen.getByTestId('eureka-diagnostics-export')·as·HTMLButtonElement).disabled).toBe(false)
+        190 │ + ····)
+    186 191 │     })
+    187 192 │   
+  
+
+check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+  
+

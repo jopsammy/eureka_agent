@@ -1,0 +1,123 @@
+{
+  "schema": "gn004.e2b_review/1",
+  "reviewer": "GN-004",
+  "review_object": "F701 / E2b (treatment_v2, post-AR1)",
+  "reviewed_at": "2026-11-11",
+  "evidence_modified": false,
+  "verdict": "警示放行",
+  "verdict_en": "CAUTION-PASS",
+  "scope": "限定范围架构性能证据（N=20；W1=fake 核架构；W2=real deepseek-flash）。不批准 V5，不宣称 FULL。",
+  "hard": [],
+  "soft": [
+    {
+      "id": "SOFT-1",
+      "level": "SOFT",
+      "conditions": ["SC-3", "EC-3", "EC-6"],
+      "finding": "E2B_REPORT.md §0 与 stats/e2b_stats.json#superseded 将 pre-AR1 失败批次标为 e2/treatment/*（实测 turns_failed=0），漏列真正 turns_failed=170/169/158 的 e2b/treatment/*；verdict.superseded_inputs 正确登记 e2b/treatment/*。",
+      "evidence": [
+        "e2b/report/E2B_REPORT.md §0",
+        "e2b/stats/e2b_stats.json#superseded[0]",
+        "e2b/verdict.json#superseded_inputs (correct)",
+        "e2b/treatment/real_loop_r1..3 turns_failed=170/169/158",
+        "e2/treatment/real_loop_r1..3 turns_failed=0"
+      ],
+      "impact": "追溯/文档错误；判定数值未被污染（judgement 只读 treatment_v2）。建议引用报告前更正。",
+      "action": "更正报告与 stats 的 superseded 路径归属"
+    },
+    {
+      "id": "SOFT-2",
+      "level": "observation",
+      "conditions": ["SC-2", "EC-3"],
+      "finding": "e2b/baseline/sem_r1..3 为 post-manifest（08:31:32Z）BLOCKED 臂（resource_avail_low, avail 6132.9<6144, 无 sem_dump），报告未提；对 e2b/baseline/* 全量扫描会使 baseline.end<manifest 表象失败。verdict timing_gate 仅取阈值来源臂，范围正确。",
+      "evidence": [
+        "e2b/baseline/sem_r1/case/sem_r1/{preflight,result}.json",
+        "e2b/baseline/sem_r1..3 case time_wall.json",
+        "e2b/sem_compare_r1.json a.path=e2/baseline/sem_r1"
+      ],
+      "impact": "不影响阈值冻结时序（阈值来源臂 08:05:39Z < manifest 08:05:54Z）；建议报告注明 stray BLOCKED 臂。",
+      "action": "报告增注 post-manifest BLOCKED 基线 SEM 臂 + SEM baseline 复用 E2"
+    },
+    {
+      "id": "SOFT-3",
+      "level": "observation",
+      "conditions": ["EC-2", "EC-3"],
+      "finding": "treatment_v2/M4 selfcheck 字段 instance_not_shared_kernel / killed_pid_not_shared_kernel 明细 shared_pids=[3084,19804,23248] 而 ok=true（verdict 已登记 L3 / D-T2 候选）。",
+      "evidence": [
+        "e2b/treatment_v2/M4/M4.fixed.json#selfcheck",
+        "e2b/verdict.json#limitations[L3]"
+      ],
+      "impact": "M4「隔离」措辞未被独立证实；被判量 affected=2<=4, fail_closed=true, recovery_bounded=true, total_sessions 4==4 自洽。",
+      "action": "修正或标注该 selfcheck 字段不参与 M4 判据"
+    }
+  ],
+  "evidence_checked": [
+    "e2b/prereg/E2b_prereg.json",
+    "e2b/threshold_manifest.json",
+    "e2b/baseline_reference.json",
+    "e2b/obs/threshold_manifest.secondary_aep.json",
+    "e2b/obs/secondary_aep_timing.json",
+    "e2b/verdict.json",
+    "e2b/verdict.md",
+    "e2b/G_ROUND_GO_E2B.md",
+    "e2b/report/E2B_REPORT.md",
+    "e2b/report/E2B_GATES.md",
+    "e2b/stats/e2b_stats.json",
+    "e2b/stats/e2b_ablation.json",
+    "e2b/verdict_selfcheck.py",
+    "e2b/report/make_e2b_charts.py",
+    "e2b/baseline/{fake,real}_loop_r1..3/M2LOOP.baseline.json (all 6 arms recomputed)",
+    "e2b/treatment_v2/{fake,real}_loop_r1..3/M2LOOP.fixed.json (all 6 arms recomputed)",
+    "e2b/treatment/real_loop_r1..3/M2LOOP.fixed.json (superseded, recomputed turns_failed=170/169/158)",
+    "e2b/treatment/fake_loop_r1..3/M2LOOP.fixed.json",
+    "e2/treatment/real_loop_r1..3/M2LOOP.fixed.json (contrast, turns_failed=0)",
+    "e2b/baseline/M1_w{1,2}/M1.baseline.json",
+    "e2b/treatment_v2/M1_w{1,2}/M1.fixed.json",
+    "e2b/treatment_v2/{real_loop_r1..3,fake_loop_r1,M1_w1,M1_w2}/events_dump.json (terminal/part.text/assistant per-case)",
+    "e2b/baseline/{real,fake}_loop_r1 and baseline/M1_w2 events_dump.json (contrast vocab)",
+    "e2b/treatment_v2/M3/M3.fixed.json",
+    "e2b/baseline/M4/M4.baseline.json",
+    "e2b/treatment_v2/M4/M4.fixed.json",
+    "e2b/treatment_v2/aep_fixed/AEP.fixed.json",
+    "e2b/treatment_v2/aep_adaptive/AEP.adaptive.json",
+    "e2b/treatment_v2/aep_fixed/aep_scale_events.json",
+    "e2b/treatment_v2/aep_adaptive/aep_scale_events.json",
+    "e2b/sem_compare_r1.json",
+    "e2b/sem_compare_r2.json",
+    "e2b/sem_compare_r3.json",
+    "e2b/treatment_v2/real_loop_r1/case_meta.json + secret_check.json",
+    "e2b/baseline/real_loop_r1/case_meta.json + secret_check.json",
+    "e2b/treatment_v2/M1_w2/case_meta.json + secret_check.json",
+    "e2b/{baseline,treatment_v2}/<case>/case/<case>/time_wall.json (all, + os.stat mtime)",
+    "e2b/report/charts/{fig1,fig2,fig4,...}.png (existence)",
+    "e2b/baseline/sem_r1/case/sem_r1/{preflight,result,cmd}.json"
+  ],
+  "key_recomputations": {
+    "AR1_turns_failed_treatment_v2": "real 0/0/0, fake 0/0/0",
+    "superseded_turns_failed": "e2b/treatment real 170/169/158; e2/treatment real 0/0/0 (mislabel detected)",
+    "W2_M1_p50_ms": "baseline 390.5 -> treatment 223.0 (terminal_ok=true, p95 279.85)",
+    "interrupt_path": "M1_w1/w2 counts_by_type = {message.user,session.created,session.terminal}, no part.text/assistant; terminal_count all 1; post_terminal all 0",
+    "normal_path": "real_loop r1/r2/r3 sessions 117/118/113; exactly 1 terminal each, terminal last, part.text==assistant==sessions",
+    "timing": "prereg 1794383976152 < baseline.start 1794383985000; threshold-source baseline.end 1794384339000 < manifest 1794384354893 < fixed.start 1794385607000",
+    "M2_ratios": "W1 cps 38.88 / eff 5.22; W2 cps 12.89 / eff 4.42 (dual-labeled)",
+    "M3_keys": "[20,50,100]==N_sweep; value 0.2855/0.1170/0.0598 <= 1.208/1.1618/1.0",
+    "M4_totals": "baseline 4 == treatment 4; affected 2<=4; fc true; rb true",
+    "AEP": "fixed 9/9, adaptive 9/9; scale_events gate-instance 1<=6; secondary timing fixed_end(1794384712030) < manifest(1794384732360) < adaptive_start(1794384740454)",
+    "SEM": "3/3 advisory pass; seq_gapless_equal=true; per-prompt r1: 3 text_equal=true, 1 false (tool prompt) -> matches report",
+    "model_policy": "treatment provider_model=deepseek-flash, baseline=deepseek/deepseek-flash; secret_check ok=true key_substring_hits=[]",
+    "N50_N100": "no *n50*/*n100* load artifacts (0 hits); BLOCKED(resource) unverified_declaration; corroborated by sem_r* blocked at 6132.9<6144"
+  },
+  "unverified": [
+    "verdict_selfcheck.py --negative-test 11/11 实际运行未重跑（避免 §4.13 F40 直跑；改为源码核 11 变异测试存在 + 脚本对证据只读 + 120s 墙）",
+    "N=50/100 BLOCKED 的具体 avail=5280MB 声明：无该次尝试证据件（unverified_declaration），仅有 6132.9MB 旁证",
+    "7 张 PNG 像素级坐标轴未目视（仅生成代码结构 + 文件存在）",
+    "M1 全 n 逐样本（JSON 仅持久化 5 条/臂；p50 按全 n 计算不可从 JSON 全量复现，L4 已披露）",
+    "SEM baseline 复用 e2/baseline/sem_r*（E2 轮次），E2b 内 baseline SEM 全 BLOCKED；仅抽查 sem_r1 4 prompt 与报告一致，未逐 prompt 全量复证"
+  ],
+  "notes": [
+    "核心六格 met（M1_W1 0.2513<=0.767678; M1_W2 0.5711<=0.940132; M2_W1 38.88>=1.247 & qmax 15<=40; M2_W2 12.89>=1.98; M3 三 N 全 <= 门限; M4 affected 2<=4 & fc & rb & 4==4）经独立盲复算成立。",
+    "预披露限制（L1-L8）保留且与证据一致：W1:M2 cps 口径（辅 eff 同向）、M3 占位門限 1024（判用 manifest 真门限）、M4 selfcheck 不自洽（L3）、样本量低不报 p、W1 fake 非语义代理、N=50/100 无证据件、secondary AEP 派生实例≠门禁实例（同 fingerprint）、mtime 1ms 取整。",
+    "宣称边界成立：无 world-class/SOTA/可替代旧核/FULL/跨 workload 合成；NOT_RUN 标注到位；未由 N=20 外推。",
+    "统计诚实成立：bootstrap 10000 seed=20261111 percentile CI；逐格 p_values=NOT_REPORTED(n<6)；holm.reported=false；175.5× 类错量不复现。",
+    "本审查为 T3 型交付前独立复核对证据包；结论供人类 V5 裁定，不构成 V5 批准。"
+  ]
+}

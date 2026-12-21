@@ -1,0 +1,26 @@
+# f42 TUI MDLT · TUI-001b case: bare `?` must open help, not send a prompt.
+# Pure-UI case uses bridge=dead to isolate from the global SSE durable replay.
+# On the dead bridge, an accidental prompt submit surfaces "建会话失败" /
+# "[prompt error]"; the help modal instead shows "命令:". Both directions are
+# asserted so the case can only pass when `?` dispatched as Help.
+cases:
+  - id: "sh.help_dialog_question_mark"
+    domain: "shell"
+    semantic_ids: ["SH-036", "SH-028", "TUI-001b"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "?"}
+      - {type: send_key, key: Enter}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 5000}
+      - {type: observe, label: help}
+      - {type: send_key, key: Esc, settle_ms: 350}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "命令:", screen: help}
+      - {type: contains_at, text: "/retarget", screen: help}
+      - {type: contains_at, text: "/switch", screen: help}
+      # Not sent as a prompt: the prompt path would show a create-session failure.
+      - {type: not_contains, text: "建会话失败", screen: help}
+      - {type: not_contains, text: "命令:", screen: closed}

@@ -1,0 +1,4064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EUREKA · ORBIT · 集群树 V3 样张</title>
+<style>
+:root{
+  --bg0:#020a09;
+  --bg1:#061715;
+  --bg2:#092321;
+  --ink:#e7f4f0;
+  --ink2:#b9d6d0;
+  --muted:#7fa7a1;
+  --faint:#52756f;
+  --teal:#5fe3c8;
+  --teal2:#2ea993;
+  --blue:#84aaff;
+  --amber:#efb86a;
+  --rose:#ef7f8c;
+  --violet:#c09bff;
+  --gold:#e6d3a3;
+  --line:rgba(116,220,202,.13);
+  --line2:rgba(116,220,202,.24);
+  --panel:rgba(6,22,20,.82);
+  --panel2:rgba(4,16,15,.92);
+  --shadow:0 18px 52px rgba(0,0,0,.5);
+  --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(90% 70% at 50% 12%,#092220 0%,#04110f 52%,#010605 100%);
+  color:var(--ink);
+  font:13px/1.5 var(--sans);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid rgba(95,227,200,.62);outline-offset:2px}
+input,textarea{font:inherit;color:inherit}
+::selection{background:rgba(95,227,200,.24)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(116,220,202,.16);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:rgba(116,220,202,.28)}
+
+.app{
+  height:100vh;width:100%;max-width:100%;margin:0 auto;position:relative;
+  display:grid;grid-template-rows:58px minmax(0,1fr) 58px;
+  overflow:hidden;
+  background:
+    radial-gradient(80% 55% at 42% 20%,rgba(20,80,72,.16),transparent 70%),
+    linear-gradient(180deg,#04110f,#020a09 65%);
+  box-shadow:0 0 0 1px rgba(116,220,202,.06),0 0 120px rgba(0,0,0,.55);
+  transition:max-width .28s ease;
+}
+body:has(.app[data-sim="full"]) .app{max-width:100%}
+.app[data-sim="720"]{max-width:720px;border-left:1px solid rgba(116,220,202,.12);border-right:1px solid rgba(116,220,202,.12)}
+.app[data-sim="380"]{max-width:380px;border-left:1px solid rgba(116,220,202,.12);border-right:1px solid rgba(116,220,202,.12)}
+.app.is-fs{max-width:none!important;width:100vw;height:100vh;border:0}
+
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:0 16px;min-width:0;
+  background:linear-gradient(180deg,rgba(7,26,23,.94),rgba(3,14,13,.86));
+  border-bottom:1px solid var(--line);
+  position:relative;z-index:50;
+}
+.topbar::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(95,227,200,.28),transparent);
+  opacity:.5;
+}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.brand-mark{
+  width:26px;height:26px;border-radius:50%;position:relative;flex:none;
+  background:radial-gradient(circle at 42% 38%,#d8fff8 0 7%,#5fe3c8 22%,rgba(95,227,200,.18) 55%,transparent 72%);
+  box-shadow:0 0 18px rgba(95,227,200,.3);
+}
+.brand-mark::before,.brand-mark::after{
+  content:"";position:absolute;inset:4px;border-radius:50%;
+  border:1px solid rgba(95,227,200,.45);transform:rotate(-18deg) scaleY(.48);
+}
+.brand-mark::after{inset:0;border-color:rgba(132,170,255,.3);transform:rotate(38deg) scaleY(.55)}
+.brand-mark i{position:absolute;width:3px;height:3px;border-radius:50%;background:#e6d3a3;right:0;top:10px;box-shadow:0 0 6px #e6d3a3}
+.brand-text{display:flex;flex-direction:column;line-height:1.15}
+.brand-text strong{font-size:13px;letter-spacing:.18em;color:#ddfff7;font-weight:650}
+.brand-sub{font-size:9px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.round-context{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.round-index{font:11px/1 var(--mono);color:var(--ink2);border:1px solid var(--line);background:rgba(95,227,200,.04);padding:5px 8px;border-radius:999px;flex:none}
+.status-chip{
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  padding:4px 9px;border-radius:999px;font-size:11px;letter-spacing:.02em;
+  color:#bdfff3;background:rgba(95,227,200,.1);border:1px solid rgba(95,227,200,.22);
+  white-space:nowrap;
+}
+.status-chip::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.status-chip.live{color:#a8fff0}
+.status-chip.live::before{animation:livePulse 2.4s ease-in-out infinite}
+.status-chip.idle{color:#9ab5b0;background:rgba(154,181,176,.06);border-color:rgba(154,181,176,.16)}
+.status-chip.sandbox{color:#e8d09c;background:rgba(230,211,163,.08);border-color:rgba(230,211,163,.2)}
+.status-chip.readonly{color:#b8c9ff;background:rgba(132,170,255,.08);border-color:rgba(132,170,255,.2)}
+.status-chip.archive{color:#c9b8ff;background:rgba(192,155,255,.08);border-color:rgba(192,155,255,.2)}
+.round-prompt{
+  min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-size:11.5px;color:var(--muted);letter-spacing:.01em;
+}
+.round-prompt b{color:var(--ink2);font-weight:500}
+.scenario-tabs{
+  display:flex;gap:2px;padding:3px;border-radius:999px;flex:none;
+  background:rgba(2,12,11,.62);border:1px solid rgba(95,227,200,.1);
+}
+.scenario-tabs button{
+  padding:5px 11px;border-radius:999px;font-size:11.5px;color:var(--muted);
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease;white-space:nowrap;
+}
+.scenario-tabs button:hover{color:var(--ink2)}
+.scenario-tabs button.active{
+  color:#d9fff8;background:rgba(95,227,200,.12);
+  box-shadow:inset 0 0 18px rgba(95,227,200,.08),0 0 12px rgba(95,227,200,.06);
+}
+.top-actions{display:flex;align-items:center;gap:6px;flex:none}
+.icon-btn{
+  width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);color:var(--ink2);background:rgba(95,227,200,.03);
+  transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+.icon-btn:hover{background:rgba(95,227,200,.1);border-color:var(--line2);color:#d9fff8}
+.rail-toggle{display:none}
+.chip-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(95,227,200,.035);color:var(--ink2);font-size:11px;
+  transition:all .18s ease;white-space:nowrap;
+}
+.chip-btn b{font:600 11px/1 var(--mono);color:#d9fff8}
+.chip-btn:hover{background:rgba(95,227,200,.1);border-color:var(--line2)}
+.chip-btn.warn{border-color:rgba(239,127,140,.3);background:rgba(239,127,140,.07);color:#ffc7cc}
+
+.workspace{display:grid;grid-template-columns:288px minmax(0,1fr);min-height:0;position:relative}
+.rail-close{display:none;position:absolute;top:10px;right:10px;z-index:3}
+.sidebar{
+  position:relative;z-index:40;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:16px 14px 22px;
+  background:
+    linear-gradient(180deg,rgba(6,23,21,.9),rgba(3,13,12,.92)),
+    radial-gradient(120% 40% at 20% 0%,rgba(95,227,200,.05),transparent 70%);
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column;gap:16px;
+}
+.rail-block{display:flex;flex-direction:column;gap:9px}
+.block-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.block-head>span:first-child{font-size:10.5px;letter-spacing:.18em;color:var(--ink2);text-transform:uppercase;font-weight:600}
+.block-head .note{font-size:9.5px;color:var(--faint);letter-spacing:.03em}
+.round-list{display:flex;flex-direction:column;gap:6px;max-height:346px;overflow-y:auto;padding-right:2px}
+.round-card{
+  text-align:left;width:100%;padding:10px 11px;border-radius:12px;
+  border:1px solid rgba(116,220,202,.1);
+  background:linear-gradient(150deg,rgba(12,42,37,.5),rgba(4,18,16,.4));
+  display:flex;flex-direction:column;gap:5px;transition:all .18s ease;position:relative;overflow:hidden;
+}
+.round-card:hover{border-color:rgba(116,220,202,.26);background:linear-gradient(150deg,rgba(16,56,49,.58),rgba(5,22,20,.46))}
+.round-card.active{border-color:rgba(95,227,200,.36);box-shadow:inset 0 0 30px rgba(95,227,200,.04),0 0 22px rgba(95,227,200,.05)}
+.round-card.current::before{
+  content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,transparent,#5fe3c8,transparent);box-shadow:0 0 10px rgba(95,227,200,.5);
+}
+.round-card.history{opacity:.78}
+.round-card.history:hover{opacity:1}
+.round-top{display:flex;align-items:center;gap:6px;font:10px/1 var(--mono);color:var(--faint)}
+.round-no{color:var(--muted)}
+.round-state{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-family:var(--sans);font-size:9.5px;letter-spacing:.03em}
+.round-state::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor}
+.round-state.done{color:#8fc9bb}
+.round-state.live{color:#5fe3c8}
+.round-state.fail{color:#ef8e99}
+.round-state.sandbox{color:#e8d09c}
+.round-title{font-size:12px;line-height:1.35;color:var(--ink2);font-weight:550;letter-spacing:.01em}
+.round-meta{display:flex;gap:7px;flex-wrap:wrap;font:9.5px/1.3 var(--mono);color:var(--faint)}
+.round-meta span{white-space:nowrap}
+.round-meta .sandbox{color:#d8bf87}
+.round-prompt-sm{font-size:10px;color:var(--faint);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.archive-link{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:10px;border:1px dashed rgba(116,220,202,.18);
+  font-size:10.5px;color:var(--muted);transition:all .18s ease;
+}
+.archive-link:hover{border-color:rgba(116,220,202,.38);color:var(--ink2);background:rgba(95,227,200,.04)}
+.archive-link span{font-size:14px;line-height:1}
+.camera-row{display:grid;grid-template-columns:34px 1fr 34px 1fr;gap:6px}
+.camera-row .btn{padding:7px 6px;justify-content:center;font-size:11px}
+.density-row{display:flex;align-items:center;gap:8px}
+.mini-label{font-size:9.5px;color:var(--faint);letter-spacing:.1em;flex:none}
+.seg{display:flex;gap:2px;padding:2px;border-radius:9px;border:1px solid rgba(116,220,202,.1);background:rgba(2,12,11,.45);min-width:0}
+.seg button{padding:4px 8px;border-radius:7px;font-size:9.5px;color:var(--faint);white-space:nowrap;transition:all .16s ease}
+.seg button:hover{color:var(--ink2)}
+.seg button.on{background:rgba(95,227,200,.12);color:#cbfff5}
+.width-seg{display:grid;grid-template-columns:repeat(3,1fr)}
+.demo-stack{display:flex;flex-direction:column;gap:6px}
+.demo-stack .btn{justify-content:flex-start;font-size:11px;padding:7px 10px}
+.rail-hint{font-size:9.5px;line-height:1.5;color:var(--faint)}
+.rail-foot{margin-top:auto;padding-top:12px;border-top:1px solid rgba(116,220,202,.08);font:9px/1.6 var(--mono);color:rgba(82,117,111,.72);letter-spacing:.06em}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(95,227,200,.035);color:var(--ink2);
+  font-size:11px;transition:background .18s ease,border-color .18s ease,color .18s ease;white-space:nowrap;
+}
+.btn:hover{background:rgba(95,227,200,.1);border-color:var(--line2);color:#d9fff8}
+.btn.primary{background:rgba(95,227,200,.13);border-color:rgba(95,227,200,.32);color:#d3fff8}
+.btn.primary:hover{background:rgba(95,227,200,.2)}
+.btn.danger{background:rgba(239,127,140,.08);border-color:rgba(239,127,140,.28);color:#ffc3ca}
+.btn.danger:hover{background:rgba(239,127,140,.15);border-color:rgba(239,127,140,.45)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{background:rgba(95,227,200,.06);color:var(--ink2)}
+.btn:disabled{opacity:.32;cursor:not-allowed;background:rgba(95,227,200,.02)}
+.btn:disabled:hover{border-color:var(--line);color:var(--ink2)}
+
+.stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:#041210}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene.dragging{cursor:grabbing}
+.vignette{
+  position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:
+    radial-gradient(120% 90% at 50% 42%,transparent 40%,rgba(1,8,7,.35) 82%,rgba(1,7,6,.72) 100%),
+    linear-gradient(180deg,rgba(3,16,14,.2),transparent 16%,transparent 82%,rgba(2,10,9,.35));
+}
+.round-ribbon{
+  position:absolute;left:18px;top:16px;z-index:12;pointer-events:none;
+  width:min(440px,calc(100% - 390px));min-width:240px;padding:12px 14px 11px;border-radius:16px;
+  background:linear-gradient(155deg,rgba(9,35,31,.8),rgba(3,15,14,.72));
+  border:1px solid rgba(116,220,202,.14);
+  box-shadow:0 14px 40px rgba(0,0,0,.3),inset 0 0 40px rgba(95,227,200,.02);
+  backdrop-filter:blur(10px);
+}
+.ribbon-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.eyebrow{font:9px/1 var(--mono);letter-spacing:.2em;color:rgba(95,227,200,.62);text-transform:uppercase}
+.ribbon-time{font:10px/1 var(--mono);color:var(--muted);letter-spacing:.04em}
+.round-ribbon h1{font-size:13.5px;line-height:1.35;font-weight:600;color:#e7fff9;letter-spacing:.01em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.round-ribbon p{font-size:10.5px;line-height:1.5;color:var(--muted);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.branch-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.branch-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:999px;border:1px solid rgba(116,220,202,.12);font:9px/1.3 var(--mono);color:var(--muted);background:rgba(0,0,0,.12)}
+.branch-chip i{width:4px;height:4px;border-radius:50%;background:var(--bc,var(--teal));box-shadow:0 0 6px var(--bc,var(--teal))}
+.branch-chip b{color:var(--ink2);font-weight:600}
+
+.replay-banner{
+  position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:18;
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding:9px 12px 9px 14px;border-radius:13px;
+  background:linear-gradient(150deg,rgba(16,25,48,.86),rgba(5,14,24,.9));
+  border:1px solid rgba(132,170,255,.24);box-shadow:var(--shadow);backdrop-filter:blur(10px);
+  min-width:min(560px,calc(100% - 36px));
+}
+.replay-banner>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.replay-banner strong{font-size:12px;color:#dfe6ff;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.replay-actions{display:flex;gap:6px;flex:none}
+
+.idle-pane{
+  position:absolute;left:50%;top:calc(50% + 96px);transform:translateX(-50%);z-index:14;
+  width:min(390px,calc(100% - 40px));padding:16px 18px;border-radius:18px;
+  background:linear-gradient(160deg,rgba(8,30,27,.82),rgba(3,14,13,.78));
+  border:1px solid rgba(116,220,202,.12);box-shadow:0 18px 50px rgba(0,0,0,.3);
+  backdrop-filter:blur(8px);text-align:left;
+}
+.idle-pane::before{
+  content:"";position:absolute;left:50%;top:-72px;width:1px;height:72px;
+  background:linear-gradient(180deg,rgba(95,227,200,.55),transparent);transform:translateX(-50%);
+}
+.idle-pane h2{font-size:15px;font-weight:600;color:#e6fff9;margin-top:6px}
+.idle-pane p{font-size:11px;color:var(--muted);line-height:1.65;margin-top:6px}
+.idle-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.idle-meta span{font:9.5px/1.3 var(--mono);color:var(--faint);border:1px solid rgba(116,220,202,.11);border-radius:999px;padding:3px 7px;background:rgba(0,0,0,.12)}
+
+.archive-pane{
+  position:absolute;inset:0;z-index:16;display:flex;flex-direction:column;padding:20px 22px;
+  background:
+    radial-gradient(80% 60% at 50% 10%,rgba(18,66,58,.32),transparent 65%),
+    linear-gradient(180deg,rgba(3,14,13,.84),rgba(2,9,8,.94));
+  backdrop-filter:blur(3px);
+}
+.archive-inner{width:min(1080px,100%);margin:0 auto;display:flex;flex-direction:column;gap:12px;min-height:0;flex:1}
+.archive-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex:none}
+.archive-head h2{font-size:20px;font-weight:600;letter-spacing:.02em;color:#e9fff9}
+.archive-head .sub{font-size:10px;color:var(--muted);margin-top:3px}
+.archive-note{font:9.5px/1.4 var(--mono);color:var(--faint);text-align:right;max-width:310px}
+.archive-body{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
+.current-round-card{
+  flex:none;display:grid;grid-template-columns:minmax(0,1fr) 204px;gap:16px;padding:15px 17px;border-radius:18px;
+  background:linear-gradient(145deg,rgba(12,55,47,.72),rgba(4,21,19,.8));
+  border:1px solid rgba(95,227,200,.24);
+  box-shadow:0 18px 50px rgba(0,0,0,.3),inset 0 0 60px rgba(95,227,200,.035);
+}
+.current-round-card .cr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cr-index{font:11px/1 var(--mono);color:#b7fff2}
+.cr-title{font-size:15px;font-weight:600;color:#eafffa;margin-top:6px}
+.cr-prompt{font-size:11px;color:var(--muted);line-height:1.55;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cr-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.cr-meta span{font:9px/1.3 var(--mono);color:var(--muted);border:1px solid rgba(116,220,202,.13);border-radius:999px;padding:3px 7px;background:rgba(0,0,0,.12)}
+.current-round-card .cr-side{display:flex;flex-direction:column;gap:8px;align-items:stretch;justify-content:center}
+.mini-orbit{width:100%;height:96px;display:block;border-radius:12px;background:radial-gradient(70% 80% at 50% 50%,rgba(6,30,27,.7),rgba(2,10,9,.3));border:1px solid rgba(116,220,202,.08)}
+.cr-side .btn{justify-content:center}
+.history-list{display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0;padding-right:3px;flex:1}
+.history-row{
+  flex:none;border-radius:13px;border:1px solid rgba(116,220,202,.1);
+  background:linear-gradient(150deg,rgba(8,29,26,.55),rgba(3,15,14,.48));
+  overflow:hidden;transition:border-color .18s ease,background .18s ease;
+}
+.history-row:hover{border-color:rgba(116,220,202,.22);background:linear-gradient(150deg,rgba(11,38,34,.62),rgba(4,19,17,.52))}
+.history-row.open{border-color:rgba(116,220,202,.26)}
+.history-head{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left}
+.h-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.h-row-top{display:flex;align-items:center;gap:7px;font:9.5px/1 var(--mono);color:var(--faint)}
+.h-row-title{font-size:12px;color:var(--ink2);font-weight:540;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-row-meta{display:flex;gap:8px;flex-wrap:wrap;font:9px/1.3 var(--mono);color:var(--faint)}
+.h-row-bar{width:118px;flex:none;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.h-row-bar .bar-text{font:9px/1 var(--mono);color:var(--faint);white-space:nowrap}
+.chev{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--faint);transition:transform .2s ease;flex:none}
+.history-row.open .chev{transform:rotate(90deg)}
+.history-body{display:none;padding:0 12px 12px;border-top:1px solid rgba(116,220,202,.08)}
+.history-row.open .history-body{display:block;animation:fadeUp .22s ease}
+.hb-grid{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:12px;margin-top:10px}
+.hb-prompt{font-size:10.5px;color:var(--muted);line-height:1.6}
+.hb-stats{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.hb-stats span{font:9px/1.3 var(--mono);color:var(--faint);border:1px solid rgba(116,220,202,.1);border-radius:999px;padding:2px 6px}
+.hb-branches{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.hb-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.hb-actions .btn{font-size:10px;padding:5px 9px}
+.hb-mini{display:flex;flex-direction:column;gap:4px}
+.hb-mini .mini-orbit{height:76px}
+.state-bar{display:flex;gap:2px;height:4px;border-radius:4px;overflow:hidden;width:100%;background:rgba(116,220,202,.06)}
+.state-bar i{display:block;height:100%;min-width:2px;border-radius:2px;background:var(--sc);opacity:.9}
+.empty-archive{font-size:11px;color:var(--faint);text-align:center;padding:30px}
+
+.gov-dock{
+  position:absolute;left:18px;bottom:42px;z-index:14;width:286px;max-width:calc(100% - 36px);
+  border-radius:16px;border:1px solid rgba(230,211,163,.16);
+  background:linear-gradient(155deg,rgba(24,30,25,.86),rgba(5,19,17,.84));
+  box-shadow:0 16px 42px rgba(0,0,0,.35),inset 0 0 44px rgba(230,211,163,.025);
+  backdrop-filter:blur(10px);overflow:hidden;transition:border-color .2s ease;
+}
+.gov-dock:hover{border-color:rgba(230,211,163,.26)}
+.gov-head{width:100%;display:flex;align-items:center;gap:8px;padding:9px 11px;text-align:left}
+.gov-glyph{width:22px;height:22px;border-radius:50%;position:relative;flex:none;border:1px solid rgba(230,211,163,.3);background:radial-gradient(circle at 50% 50%,rgba(230,211,163,.22),transparent 68%);animation:govSpin 16s linear infinite}
+.gov-glyph::before{content:"";position:absolute;inset:3px;border-radius:50%;border:1px dashed rgba(230,211,163,.4);transform:rotate(28deg) scaleY(.55)}
+.gov-glyph i{position:absolute;width:3px;height:3px;border-radius:50%;background:#f3e4bc;left:16px;top:9px;box-shadow:0 0 6px #f3e4bc}
+.gov-head-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gov-title{display:flex;align-items:center;gap:6px;font-size:11px;color:#f1e6c8;font-weight:550;letter-spacing:.03em}
+.gov-count{font:600 9px/1 var(--mono);color:#f0dfb2;background:rgba(230,211,163,.1);border:1px solid rgba(230,211,163,.22);border-radius:999px;padding:2px 5px}
+.gov-sum{font:9px/1.3 var(--mono);color:rgba(230,211,163,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gov-chev{color:rgba(230,211,163,.5);font-size:13px;transition:transform .2s ease;flex:none}
+.gov-dock.open .gov-chev{transform:rotate(180deg)}
+.gov-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s ease;border-top:1px solid rgba(230,211,163,.08)}
+.gov-dock.open .gov-body{grid-template-rows:1fr}
+.gov-body-inner{overflow:hidden}
+.gov-list{max-height:238px;overflow-y:auto;padding:6px 6px 7px}
+.gov-row{
+  width:100%;display:flex;align-items:center;gap:6px;padding:6px 7px;border-radius:8px;text-align:left;
+  color:var(--ink2);transition:background .15s ease;
+}
+.gov-row:hover{background:rgba(230,211,163,.07)}
+.gov-row.selected{background:rgba(95,227,200,.08);box-shadow:inset 0 0 0 1px rgba(95,227,200,.14)}
+.gov-indent{width:calc(var(--gi,0) * 10px);flex:none}
+.gov-dot{width:5px;height:5px;border-radius:50%;background:var(--sc);flex:none;box-shadow:0 0 7px var(--sc)}
+.gov-name{flex:1;min-width:0;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gov-state{font:8.5px/1.2 var(--mono);color:var(--muted);flex:none}
+.gov-foot{padding:6px 10px 8px;border-top:1px solid rgba(230,211,163,.07);font-size:9px;line-height:1.4;color:rgba(230,211,163,.42)}
+.gov-empty{padding:8px 11px 10px;font-size:9.5px;color:rgba(230,211,163,.5)}
+
+.inspector{
+  position:absolute;right:16px;top:16px;bottom:16px;width:340px;max-width:calc(100% - 32px);z-index:26;
+  border-radius:17px;border:1px solid rgba(116,220,202,.16);
+  background:linear-gradient(160deg,rgba(7,28,25,.94),rgba(3,14,13,.94));
+  box-shadow:0 22px 60px rgba(0,0,0,.55);backdrop-filter:blur(14px);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.inspector.open{animation:fadeSlide .22s ease}
+.insp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 13px;border-bottom:1px solid rgba(116,220,202,.09);flex:none}
+.insp-head .eyebrow{color:rgba(95,227,200,.55)}
+.insp-close{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);border:1px solid transparent}
+.insp-close:hover{color:#d9fff8;background:rgba(95,227,200,.08);border-color:var(--line)}
+.insp-body{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.insp-title{font-size:16px;line-height:1.35;font-weight:600;color:#eafffa;letter-spacing:.01em}
+.insp-id{font:9.5px/1.4 var(--mono);color:var(--faint);margin-top:3px;word-break:break-all}
+.chip-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.tag{display:inline-flex;align-items:center;gap:5px;font:9px/1.3 var(--mono);color:var(--muted);border:1px solid rgba(116,220,202,.13);background:rgba(95,227,200,.03);border-radius:999px;padding:3px 7px;white-space:nowrap}
+.tag i{width:4px;height:4px;border-radius:50%;background:var(--sc,var(--teal));box-shadow:0 0 5px var(--sc,var(--teal))}
+.tag.state{color:var(--sc,var(--ink2));border-color:color-mix(in srgb,var(--sc,var(--teal)) 34%,transparent)}
+.insp-note{font-size:10.5px;line-height:1.65;color:var(--muted);padding:9px 10px;border-radius:10px;background:rgba(95,227,200,.035);border:1px solid rgba(116,220,202,.08)}
+.insp-section{display:flex;flex-direction:column;gap:7px}
+.insp-section h4{font:9px/1 var(--mono);letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
+.kv{display:grid;grid-template-columns:82px minmax(0,1fr);gap:5px 8px;font-size:10.5px}
+.kv dt{color:var(--faint)}
+.kv dd{color:var(--ink2);word-break:break-word}
+.kv dd code{font:9.5px/1.4 var(--mono);color:#cfe9e2}
+.term-box{padding:10px;border-radius:10px;border:1px solid rgba(239,127,140,.18);background:rgba(239,127,140,.05)}
+.term-box h4{font:9px/1 var(--mono);letter-spacing:.16em;color:rgba(255,175,184,.75);text-transform:uppercase;margin-bottom:5px}
+.term-box p{font-size:10.5px;line-height:1.6;color:#ffcbd1}
+.term-box code{font:9px/1.4 var(--mono);color:rgba(255,198,205,.7);display:block;margin-top:4px}
+.insp-actions{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+.insp-actions .btn{font-size:10.5px;padding:6px 10px}
+.insp-foot{font-size:9px;line-height:1.5;color:var(--faint);border-top:1px solid rgba(116,220,202,.08);padding-top:9px}
+
+.tooltip{
+  position:absolute;z-index:32;pointer-events:none;max-width:270px;
+  padding:8px 10px;border-radius:11px;
+  background:linear-gradient(160deg,rgba(8,31,28,.96),rgba(3,14,13,.96));
+  border:1px solid rgba(116,220,202,.22);box-shadow:0 12px 32px rgba(0,0,0,.5);
+  backdrop-filter:blur(8px);
+}
+.tooltip strong{display:block;font-size:11px;font-weight:600;color:#e9fff9;line-height:1.35}
+.tooltip .tt-meta{display:flex;align-items:center;gap:5px;font:9px/1.4 var(--mono);color:var(--muted);margin-top:3px}
+.tooltip .tt-meta i{width:4px;height:4px;border-radius:50%;background:var(--sc,var(--teal));box-shadow:0 0 5px var(--sc,var(--teal))}
+.tooltip .tt-extra{font:9px/1.5 var(--mono);color:var(--faint);margin-top:4px;padding-top:4px;border-top:1px solid rgba(116,220,202,.08)}
+.tooltip code{font:9px/1.4 var(--mono);color:#b7d8d1;word-break:break-all}
+
+.receipt-fab{
+  position:absolute;right:16px;bottom:42px;z-index:15;
+  display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;
+  border:1px solid rgba(95,227,200,.24);background:rgba(6,27,24,.9);color:#c9fff5;
+  font-size:10.5px;box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 0 24px rgba(95,227,200,.03);
+  backdrop-filter:blur(8px);transition:all .18s ease;
+}
+.receipt-fab:hover{background:rgba(10,40,35,.95);border-color:rgba(95,227,200,.42)}
+.receipt-fab .rf-count{font:600 10px/1 var(--mono);color:#e9fff9;background:rgba(95,227,200,.13);border-radius:999px;padding:2px 5px}
+.receipt-fab .rf-sub{font:8px/1 var(--mono);color:var(--faint)}
+.receipt-fab.pulse{animation:fabPulse 1.2s ease 2}
+.stage-hint{
+  position:absolute;left:50%;bottom:13px;transform:translateX(-50%);z-index:10;
+  font:9px/1.4 var(--mono);color:rgba(127,167,161,.62);letter-spacing:.03em;
+  background:rgba(2,12,11,.52);border:1px solid rgba(116,220,202,.07);border-radius:999px;padding:4px 10px;
+  white-space:nowrap;pointer-events:none;
+}
+.stage-hint kbd{font:9px/1 var(--mono);border:1px solid rgba(116,220,202,.2);border-radius:4px;padding:1px 4px;color:var(--ink2)}
+
+.toast{
+  position:absolute;left:50%;top:14px;transform:translate(-50%,-16px);z-index:34;
+  padding:8px 13px;border-radius:999px;border:1px solid rgba(95,227,200,.26);
+  background:rgba(4,22,19,.94);color:#d3fff8;font-size:10.5px;
+  box-shadow:0 12px 32px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:all .22s ease;max-width:calc(100% - 40px);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.warn{border-color:rgba(239,184,106,.32);color:#ffe0b3}
+.toast.danger{border-color:rgba(239,127,140,.34);color:#ffc9cf}
+
+.bottombar{
+  background:linear-gradient(180deg,rgba(4,16,14,.9),rgba(2,10,9,.95));
+  border-top:1px solid var(--line);position:relative;z-index:45;min-width:0;
+  display:flex;flex-direction:column;justify-content:center;padding:0 16px;gap:4px;
+}
+.bottombar::before{
+  content:"";position:absolute;left:0;right:0;top:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(95,227,200,.18),transparent);opacity:.6;
+}
+.bottom-row{display:flex;align-items:center;gap:18px;min-width:0}
+.stats{display:flex;align-items:center;gap:11px;flex-wrap:wrap;min-width:0}
+.stat{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);white-space:nowrap}
+.stat i{width:5px;height:5px;border-radius:50%;background:var(--sc);box-shadow:0 0 6px var(--sc)}
+.stat b{font:600 10.5px/1 var(--mono);color:var(--ink2)}
+.stat.total{border-left:1px solid rgba(116,220,202,.12);padding-left:10px}
+.stat.total b{color:var(--ink)}
+.stat.gov b{color:#e6d3a3}
+.telemetry{display:flex;align-items:center;gap:13px;flex-wrap:wrap;font:9.5px/1.3 var(--mono);color:var(--faint);min-width:0}
+.telemetry b{color:var(--ink2);font-weight:600}
+.focus-line{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--faint);min-width:0;flex:1;overflow:hidden;white-space:nowrap}
+.focus-line b{color:var(--ink2);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.focus-line .fl-label{font:9px/1 var(--mono);letter-spacing:.1em;color:var(--faint);flex:none}
+.lens{display:flex;align-items:center;gap:10px;font:9.5px/1.3 var(--mono);color:var(--faint);flex:none}
+.lens b{color:var(--ink2);font-weight:600}
+.lens .pad-live{color:#8fd9ca}
+.lens .pad-read{color:#97a9df}
+.bottom-verbose{display:none;align-items:center;gap:15px;font:9px/1.35 var(--mono);color:var(--faint);overflow:hidden;white-space:nowrap;border-top:1px solid rgba(116,220,202,.06);padding-top:4px}
+.bottom-verbose b{color:var(--ink2);font-weight:600}
+.app.is-fs .bottom-verbose{display:flex}
+.app.is-fs .bottombar{min-height:66px}
+.app.is-fs .workspace{grid-template-columns:minmax(0,1fr)}
+.app.is-fs .sidebar{position:fixed;left:0;top:0;bottom:0;width:292px;z-index:62;transform:translateX(-103%);transition:transform .26s ease;border-right:1px solid var(--line2);box-shadow:30px 0 80px rgba(0,0,0,.55)}
+.app.is-fs.rail-open .sidebar{transform:none}
+.app.is-fs .rail-toggle{display:inline-flex}
+.app.is-fs .rail-close{display:inline-flex}
+.app.is-fs .sidebar{padding-top:46px}
+
+.receipt-drawer{
+  position:fixed;right:0;top:0;bottom:0;z-index:80;width:min(478px,94vw);
+  background:linear-gradient(170deg,rgba(7,29,26,.98),rgba(2,12,11,.99));
+  border-left:1px solid rgba(116,220,202,.18);box-shadow:-30px 0 80px rgba(0,0,0,.6);
+  transform:translateX(103%);transition:transform .28s cubic-bezier(.2,.7,.2,1);
+  display:flex;flex-direction:column;min-height:0;
+}
+.receipt-drawer.open{transform:none;animation:drawerIn .28s cubic-bezier(.2,.7,.2,1)}
+.receipt-drawer:not(.open){display:none}
+@keyframes drawerIn{from{transform:translateX(103%)}to{transform:none}}
+.rd-head{padding:15px 16px 12px;border-bottom:1px solid rgba(116,220,202,.09);flex:none}
+.rd-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rd-title{font-size:15px;font-weight:600;color:#eafffa;letter-spacing:.02em}
+.rd-sub{font:9.5px/1.5 var(--mono);color:var(--faint);margin-top:4px}
+.rd-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.rd-badge{display:inline-flex;align-items:center;gap:4px;font:9px/1.3 var(--mono);color:#a9e6da;border:1px solid rgba(95,227,200,.18);background:rgba(95,227,200,.05);border-radius:999px;padding:3px 7px}
+.rd-badge.warn{color:#ffd7a3;border-color:rgba(239,184,106,.2);background:rgba(239,184,106,.05)}
+.rd-badge.read{color:#b6c6ff;border-color:rgba(132,170,255,.2);background:rgba(132,170,255,.05)}
+.rd-tabs{display:flex;gap:3px;padding:8px 12px 0;border-bottom:1px solid rgba(116,220,202,.08);flex:none}
+.rd-tabs button{padding:6px 9px 8px;font-size:10.5px;color:var(--faint);position:relative;border-bottom:1px solid transparent}
+.rd-tabs button.on{color:#d9fff8;border-bottom-color:rgba(95,227,200,.55)}
+.rd-tabs b{font:600 9px/1 var(--mono);color:var(--muted);margin-left:3px}
+.rd-body{flex:1;min-height:0;overflow-y:auto;padding:12px 14px 24px}
+.parent-banner{
+  display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-radius:10px;margin-bottom:11px;
+  border:1px solid rgba(95,227,200,.16);background:rgba(95,227,200,.045);
+  font-size:10px;line-height:1.55;color:#bceee5;
+}
+.parent-banner .pb-mark{width:6px;height:6px;border-radius:50%;background:#5fe3c8;box-shadow:0 0 9px #5fe3c8;flex:none;margin-top:5px}
+.parent-banner b{color:#ddfff8;font-weight:600}
+.receipt-list{display:flex;flex-direction:column;gap:9px}
+.receipt-card{
+  border-radius:12px;border:1px solid rgba(116,220,202,.12);
+  background:linear-gradient(155deg,rgba(9,33,30,.62),rgba(3,15,14,.58));
+  padding:10px 11px;transition:all .2s ease;
+}
+.receipt-card.hl{border-color:rgba(95,227,200,.44);box-shadow:0 0 0 1px rgba(95,227,200,.12),0 0 30px rgba(95,227,200,.08)}
+.receipt-card.fail{border-color:rgba(239,127,140,.18)}
+.receipt-card.fail.hl{border-color:rgba(239,127,140,.5);box-shadow:0 0 30px rgba(239,127,140,.1)}
+.rc-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rc-type{font:8.5px/1 var(--mono);letter-spacing:.08em;color:var(--faint);border:1px solid rgba(116,220,202,.12);border-radius:4px;padding:2px 4px}
+.rc-top time{font:8.5px/1 var(--mono);color:var(--faint);margin-left:auto}
+.rc-title{font-size:11.5px;font-weight:550;color:var(--ink);margin-top:6px;line-height:1.4}
+.rc-sum{font-size:10px;line-height:1.55;color:var(--muted);margin-top:3px}
+.rc-reason{margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(239,127,140,.06);border:1px solid rgba(239,127,140,.14);font-size:10px;color:#ffc6cd;line-height:1.5}
+.rc-reason code{font:8.5px/1.4 var(--mono);color:rgba(255,198,205,.7);display:block;margin-top:2px}
+.rc-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;padding-top:6px;border-top:1px solid rgba(116,220,202,.07)}
+.rc-foot span{font:8.5px/1.3 var(--mono);color:var(--faint)}
+.rc-foot button{font:8.5px/1.3 var(--mono);color:var(--muted);margin-left:auto;border:1px solid rgba(116,220,202,.12);border-radius:999px;padding:2px 6px}
+.rc-foot button:hover{color:var(--ink2);border-color:var(--line2)}
+.rc-payload{display:none;margin-top:7px}
+.rc-payload.open{display:block}
+.rc-payload pre{
+  font:8.5px/1.5 var(--mono);color:#a9cfc7;background:rgba(0,0,0,.22);
+  border:1px solid rgba(116,220,202,.08);border-radius:8px;padding:8px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;
+}
+.event-list{list-style:none;display:flex;flex-direction:column;gap:0}
+.event-item{display:grid;grid-template-columns:44px 14px minmax(0,1fr);gap:6px;align-items:start;padding:6px 0;border-bottom:1px solid rgba(116,220,202,.05)}
+.event-item time{font:8.5px/1.5 var(--mono);color:var(--faint);padding-top:1px}
+.event-dot{width:5px;height:5px;border-radius:50%;background:var(--ec,var(--muted));box-shadow:0 0 6px var(--ec,transparent);margin:5px auto 0}
+.event-main b{display:block;font:9.5px/1.4 var(--mono);color:var(--ink2);font-weight:500;word-break:break-word}
+.event-main p{font-size:9.5px;line-height:1.5;color:var(--faint);margin-top:1px}
+.rd-empty{font-size:10px;color:var(--faint);text-align:center;padding:34px 10px}
+
+.drawer-backdrop{position:fixed;inset:0;z-index:70;background:rgba(1,7,6,.48);opacity:0;pointer-events:none;transition:opacity .24s ease}
+.drawer-backdrop.on{opacity:1;pointer-events:auto}
+.rail-backdrop{position:fixed;inset:0;z-index:58;background:rgba(1,7,6,.52);opacity:0;pointer-events:none;transition:opacity .22s ease}
+.rail-backdrop.on{opacity:1;pointer-events:auto}
+
+.modal-layer{
+  position:fixed;inset:0;z-index:90;display:none;place-items:center;padding:16px;
+  background:rgba(1,8,7,.72);backdrop-filter:blur(7px);
+}
+.modal-layer.open{display:grid}
+.modal{
+  width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow-y:auto;
+  border-radius:18px;border:1px solid rgba(239,127,140,.22);
+  background:linear-gradient(165deg,rgba(18,30,28,.98),rgba(4,15,14,.99));
+  box-shadow:0 30px 90px rgba(0,0,0,.7);animation:modalIn .24s ease;
+}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 17px 12px;border-bottom:1px solid rgba(239,127,140,.1)}
+.modal-head h2{font-size:16px;font-weight:600;color:#ffeef0;letter-spacing:.01em}
+.modal-head p{font-size:10.5px;line-height:1.55;color:var(--muted);margin-top:4px}
+.modal-body{padding:14px 17px 6px;display:flex;flex-direction:column;gap:13px}
+.modal-node{display:flex;flex-direction:column;gap:3px;padding:10px 11px;border-radius:10px;border:1px solid rgba(116,220,202,.1);background:rgba(95,227,200,.03)}
+.modal-node b{font-size:12px;color:var(--ink);font-weight:550}
+.modal-node span{font:9px/1.4 var(--mono);color:var(--faint)}
+.modal-field{display:flex;flex-direction:column;gap:7px}
+.modal-label{font:9px/1 var(--mono);letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+.reason-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.reason-opt{
+  display:flex;align-items:flex-start;gap:7px;padding:8px 9px;border-radius:9px;cursor:pointer;
+  border:1px solid rgba(116,220,202,.1);background:rgba(95,227,200,.02);transition:all .16s ease;
+}
+.reason-opt:hover{border-color:rgba(116,220,202,.24);background:rgba(95,227,200,.05)}
+.reason-opt.checked{border-color:rgba(95,227,200,.3);background:rgba(95,227,200,.07)}
+.reason-opt input{accent-color:#5fe3c8;margin-top:2px;flex:none}
+.reason-opt div{display:flex;flex-direction:column;gap:1px}
+.reason-opt b{font-size:10.5px;font-weight:500;color:var(--ink2);line-height:1.35}
+.reason-opt span{font-size:9px;color:var(--faint);line-height:1.35}
+.reason-opt.none{grid-column:1 / -1;border-style:dashed}
+.reason-opt.none.checked{border-style:solid;border-color:rgba(239,127,140,.3);background:rgba(239,127,140,.06)}
+.reason-opt.none b{color:#ffc6cd}
+.modal textarea{
+  width:100%;min-height:54px;resize:vertical;border-radius:9px;border:1px solid rgba(116,220,202,.14);
+  background:rgba(0,0,0,.2);padding:7px 9px;font-size:10.5px;color:var(--ink2);outline:none;
+}
+.modal textarea:focus{border-color:rgba(95,227,200,.4)}
+.scope-row{display:flex;gap:6px;flex-wrap:wrap}
+.scope-opt{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:9px;border:1px solid rgba(116,220,202,.1);background:rgba(95,227,200,.02);cursor:pointer;font-size:10px;color:var(--ink2);transition:all .16s ease}
+.scope-opt:has(input:checked){border-color:rgba(95,227,200,.3);background:rgba(95,227,200,.07)}
+.scope-opt input{accent-color:#5fe3c8}
+.modal-warn{
+  font-size:9.5px;line-height:1.6;color:#e8cda0;padding:8px 10px;border-radius:9px;
+  border:1px solid rgba(239,184,106,.16);background:rgba(239,184,106,.045);
+}
+.modal-warn code{font:8.5px/1.4 var(--mono);color:#f2d8a8}
+.modal-error{display:none;font-size:10px;color:#ffb3bd;line-height:1.5}
+.modal-error.show{display:block}
+.modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:7px;padding:12px 17px 16px}
+.modal-foot .btn{font-size:11px;padding:7px 13px}
+
+@keyframes livePulse{0%,100%{opacity:.55;transform:scale(.86)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes govSpin{to{transform:rotate(360deg)}}
+@keyframes fabPulse{0%,100%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 0 0 rgba(95,227,200,.2)}50%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 0 8px rgba(95,227,200,0)}}
+@keyframes fadeSlide{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+
+.app[data-view="archive"] .round-ribbon,
+.app[data-view="archive"] .gov-dock,
+.app[data-view="archive"] .receipt-fab,
+.app[data-view="archive"] .stage-hint,
+.app[data-view="archive"] .inspector{display:none}
+.app[data-view="idle"] .gov-dock,
+.app[data-view="idle"] .receipt-fab{display:none}
+.app[data-view="replay"] .round-ribbon{display:none}
+.app[data-view="replay"] .stage-hint{display:none}
+
+@media (max-width:1100px){
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:292px;z-index:62;transform:translateX(-103%);transition:transform .26s ease;border-right:1px solid var(--line2);box-shadow:30px 0 80px rgba(0,0,0,.55)}
+  .app.rail-open .sidebar{transform:none}
+  .rail-toggle{display:inline-flex}
+  .rail-close{display:inline-flex}
+  .sidebar{padding-top:46px}
+  .round-ribbon{width:min(420px,calc(100% - 310px))}
+}
+@media (max-width:860px){
+  .brand-sub{display:none}
+  .round-prompt{display:none}
+  .topbar{gap:9px;padding:0 10px}
+  .round-ribbon{width:min(360px,calc(100% - 34px))}
+  .scenario-tabs button{padding:5px 8px}
+  .bottom-row{gap:10px}
+  .focus-line{display:none}
+  .telemetry{gap:9px}
+}
+@media (max-width:640px){
+  .app{grid-template-rows:auto minmax(0,1fr) auto}
+  .brand-text strong{font-size:12px;letter-spacing:.12em}
+  .brand-mark{width:22px;height:22px}
+  .top-actions .chip-btn span{display:none}
+  .scenario-tabs{order:3;width:100%;overflow-x:auto;justify-content:flex-start;margin-left:0}
+  .topbar{flex-wrap:wrap;height:auto!important;min-height:54px;padding:7px 10px;row-gap:6px}
+  .round-context{order:1;flex:1}
+  .top-actions{order:2}
+  .sidebar{width:min(300px,88vw)}
+  .round-ribbon{top:10px;left:10px;padding:9px 11px}
+  .round-ribbon h1{font-size:12px}
+  .gov-dock{left:10px;bottom:38px;width:calc(100% - 20px)}
+  .inspector{right:8px;left:8px;top:8px;bottom:8px;width:auto;max-width:none}
+  .receipt-fab{right:10px;bottom:94px}
+  .gov-dock.open ~ .receipt-fab{bottom:332px}
+  .stage-hint{display:none}
+  .bottombar{padding:6px 10px;min-height:52px}
+  .bottom-row{flex-wrap:wrap;row-gap:3px}
+  .stats{gap:8px}
+  .lens{width:100%;justify-content:space-between}
+  .archive-pane{padding:12px}
+  .current-round-card{grid-template-columns:1fr}
+  .current-round-card .cr-side{display:none}
+  .hb-grid{grid-template-columns:1fr}
+  .hb-mini{display:none}
+  .reason-grid{grid-template-columns:1fr}
+  .archive-head{align-items:flex-start;flex-direction:column;gap:4px}
+  .archive-note{text-align:left}
+  .h-row-bar{display:none}
+  .replay-banner{flex-direction:column;align-items:stretch;gap:7px;min-width:calc(100% - 20px);left:10px;transform:none;top:10px}
+  .replay-actions{justify-content:flex-end}
+}
+.app[data-sim="720"] .workspace{grid-template-columns:minmax(0,1fr)}
+.app[data-sim="720"] .sidebar{position:fixed;left:0;top:0;bottom:0;width:292px;z-index:62;transform:translateX(-103%);transition:transform .26s ease;border-right:1px solid var(--line2);box-shadow:30px 0 80px rgba(0,0,0,.55)}
+.app[data-sim="720"].rail-open .sidebar{transform:none}
+.app[data-sim="720"] .rail-toggle{display:inline-flex}
+.app[data-sim="720"] .rail-close{display:inline-flex}
+.app[data-sim="720"] .sidebar{padding-top:46px}
+.app[data-sim="720"] .round-ribbon{width:min(420px,calc(100% - 34px))}
+.app[data-sim="720"] .brand-sub{display:none}
+.app[data-sim="720"] .round-prompt{display:none}
+.app[data-sim="720"] .topbar{gap:9px;padding:0 10px}
+.app[data-sim="720"] .scenario-tabs button{padding:5px 8px}
+.app[data-sim="380"]{grid-template-rows:auto minmax(0,1fr) auto}
+.app[data-sim="380"] .workspace{grid-template-columns:minmax(0,1fr)}
+.app[data-sim="380"] .sidebar{position:fixed;left:0;top:0;bottom:0;width:min(292px,88vw);z-index:62;transform:translateX(-103%);transition:transform .26s ease;border-right:1px solid var(--line2);box-shadow:30px 0 80px rgba(0,0,0,.55)}
+.app[data-sim="380"].rail-open .sidebar{transform:none}
+.app[data-sim="380"] .rail-toggle{display:inline-flex}
+.app[data-sim="380"] .rail-close{display:inline-flex}
+.app[data-sim="380"] .sidebar{padding-top:46px}
+.app[data-sim="380"] .brand-sub{display:none}
+.app[data-sim="380"] .round-prompt{display:none}
+.app[data-sim="380"] .topbar{flex-wrap:wrap;height:auto;min-height:54px;gap:7px;padding:7px 8px;row-gap:6px}
+.app[data-sim="380"] .round-context{order:1;flex:1}
+.app[data-sim="380"] .top-actions{order:2}
+.app[data-sim="380"] .scenario-tabs{order:3;width:100%;max-width:none;overflow-x:auto;flex:none;justify-content:flex-start}
+.app[data-sim="380"] .scenario-tabs button{padding:5px 7px;font-size:10.5px}
+.app[data-sim="380"] .round-index{display:none}
+.app[data-sim="380"] .round-ribbon{width:calc(100% - 20px);left:10px;top:10px;padding:9px 11px}
+.app[data-sim="380"] .round-ribbon p{display:none}
+.app[data-sim="380"] .branch-chips{margin-top:5px}
+.app[data-sim="380"] .gov-dock{left:10px;bottom:38px;width:calc(100% - 20px)}
+.app[data-sim="380"] .receipt-fab{right:10px;bottom:94px;padding:7px 9px}
+.app[data-sim="380"] .gov-dock.open ~ .receipt-fab{bottom:332px}
+.app[data-sim="380"] .stage-hint{display:none}
+.app[data-sim="380"] .focus-line{display:none}
+.app[data-sim="380"] .telemetry{gap:7px}
+.app[data-sim="380"] .bottombar{padding:6px 8px;min-height:52px}
+.app[data-sim="380"] .bottom-row{flex-wrap:wrap;row-gap:3px}
+.app[data-sim="380"] .lens{width:100%;justify-content:space-between}
+.app[data-sim="380"] .inspector{right:8px;left:8px;top:8px;bottom:8px;width:auto;max-width:none}
+.app[data-sim="380"] .archive-pane{padding:12px}
+.app[data-sim="380"] .current-round-card{grid-template-columns:1fr}
+.app[data-sim="380"] .current-round-card .cr-side{display:none}
+.app[data-sim="380"] .hb-grid{grid-template-columns:1fr}
+.app[data-sim="380"] .hb-mini{display:none}
+.app[data-sim="380"] .h-row-bar{display:none}
+.app[data-sim="380"] .history-head{gap:7px}
+.app[data-sim="380"] .reason-grid{grid-template-columns:1fr}
+.app[data-sim="380"] .archive-head{align-items:flex-start;flex-direction:column;gap:4px}
+.app[data-sim="380"] .archive-note{text-align:left}
+.app[data-sim="380"] .replay-banner{flex-direction:column;align-items:stretch;gap:6px;min-width:calc(100% - 20px);left:10px;transform:none;top:10px}
+.app[data-sim="720"] .workspace,
+.app[data-sim="380"] .workspace{position:static}
+.app[data-sim="720"] .sidebar,
+.app[data-sim="380"] .sidebar{position:absolute}
+.app[data-sim="720"] .rail-backdrop,
+.app[data-sim="380"] .rail-backdrop,
+.app[data-sim="720"] .drawer-backdrop,
+.app[data-sim="380"] .drawer-backdrop,
+.app[data-sim="720"] .receipt-drawer,
+.app[data-sim="380"] .receipt-drawer,
+.app[data-sim="720"] .modal-layer,
+.app[data-sim="380"] .modal-layer{position:absolute}
+.app[data-sim="380"] .receipt-drawer{width:96%}
+.app[data-sim="380"] .modal{width:calc(100% - 24px);max-height:calc(100% - 24px)}
+
+@media (max-width:560px){
+  .receipt-fab{bottom:94px}
+  .gov-dock.open ~ .receipt-fab{bottom:332px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-sim="full">
+  <header class="topbar">
+    <button class="icon-btn rail-toggle" data-act="toggle-rail" title="展开回合与镜头" aria-label="展开回合与镜头">≡</button>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i></span>
+      <div class="brand-text"><strong>EUREKA</strong><span class="brand-sub">ORBIT · 集群树 V3</span></div>
+    </div>
+    <div class="round-context">
+      <span class="round-index" id="roundIndex">#187</span>
+      <span class="status-chip live" id="roundStatus">演出中</span>
+      <div class="round-prompt" id="topPrompt"><b>当前回合</b> · 集群树视觉与回合收纳重构</div>
+    </div>
+    <nav class="scenario-tabs" aria-label="场景切换">
+      <button data-scenario="archive">归档</button>
+      <button data-scenario="idle">空闲</button>
+      <button data-scenario="live" class="active">当前</button>
+      <button data-scenario="large">大宽度</button>
+      <button data-scenario="fullscreen">全屏</button>
+    </nav>
+    <div class="top-actions">
+      <button class="chip-btn" data-act="receipts" id="topReceipts" title="查看父线程结构化回执">回执 <b>3</b></button>
+      <button class="icon-btn" data-act="toggle-fullscreen" id="fsBtn" title="全屏 / 沉浸视图" aria-label="全屏">⛶</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar" id="sidebar">
+      <button class="insp-close rail-close" data-act="close-rail" title="收起回合与镜头" aria-label="收起回合与镜头">×</button>
+      <div class="rail-block">
+        <div class="block-head"><span>回合</span><span class="note">1 次发送 = 1 回合</span></div>
+        <div class="round-list" id="roundList"></div>
+        <button class="archive-link" data-scenario="archive">打开回合档案 <span>›</span></button>
+      </div>
+      <div class="rail-block">
+        <div class="block-head"><span>镜头</span><span class="note" id="zoomReadout">100%</span></div>
+        <div class="camera-row">
+          <button class="btn" data-act="zoom-out" title="缩小">−</button>
+          <button class="btn" data-act="fit" title="适配全部节点">适配</button>
+          <button class="btn" data-act="zoom-in" title="放大">+</button>
+          <button class="btn" data-act="focus-selected" id="focusBtn" disabled title="聚焦选中节点">聚焦</button>
+        </div>
+        <div class="density-row">
+          <span class="mini-label">密度</span>
+          <div class="seg" id="densitySeg">
+            <button data-density="auto" class="on">自适应</button>
+            <button data-density="compact">紧凑</button>
+            <button data-density="airy">舒展</button>
+          </div>
+        </div>
+      </div>
+      <div class="rail-block">
+        <div class="block-head"><span>演示</span><span class="note">固定 mock</span></div>
+        <div class="demo-stack">
+          <button class="btn" data-act="demo-terminate">终止 C 并演示回执</button>
+          <button class="btn" data-act="receipts">打开父线程回执</button>
+          <button class="btn" data-act="reset">重置模拟</button>
+        </div>
+        <div class="rail-hint">滚轮缩放 · 拖拽平移 · 双击节点聚焦</div>
+      </div>
+      <div class="rail-block">
+        <div class="block-head"><span>视图尺寸</span><span class="note">自适应演示</span></div>
+        <div class="seg width-seg" id="widthSeg">
+          <button data-sim="full" class="on">全幅</button>
+          <button data-sim="720">720</button>
+          <button data-sim="380">380</button>
+        </div>
+        <div class="rail-hint" id="widthHint">面板尺寸变化时自动适配镜头、标签与节点密度。</div>
+      </div>
+      <div class="rail-foot">V3 ORBIT · 深青轨道 / 曲线枝干 / 全屏沉浸</div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <canvas id="scene" aria-label="集群轨道视图"></canvas>
+      <div class="vignette"></div>
+
+      <div class="round-ribbon" id="roundRibbon">
+        <div class="ribbon-top"><span class="eyebrow" id="ribbonEyebrow">CURRENT TURN</span><span class="ribbon-time" id="ribbonTime">08:32</span></div>
+        <h1 id="ribbonTitle">集群树视觉与回合收纳重构</h1>
+        <p id="ribbonPrompt">V3 orbit 方向样张：曲线枝干、柔和发光、强聚焦与全屏沉浸；空闲时静止。</p>
+        <div class="branch-chips" id="branchChips"></div>
+      </div>
+
+      <div class="replay-banner" id="replayBanner" hidden>
+        <div><span class="eyebrow">READ-ONLY REPLAY</span><strong id="replayTitle">历史回合</strong></div>
+        <div class="replay-actions"><button class="btn" data-act="archive-back">返回档案</button><button class="btn" data-act="go-current">回到当前</button></div>
+      </div>
+
+      <div class="idle-pane" id="idlePane" hidden>
+        <span class="eyebrow">NON-CLUSTER TURN</span>
+        <h2>本回合未派生子代理</h2>
+        <p>只展示主会话根。没有并行分支、没有治理调用，也没有需要收纳的回合历史。</p>
+        <div class="idle-meta"><span>回合 #187</span><span id="idleElapsed">00:42</span><span>上下文 12%</span><span>等待输入</span></div>
+      </div>
+
+      <div class="archive-pane" id="archivePane" hidden></div>
+      <div class="gov-dock" id="govDock"></div>
+      <div class="tooltip" id="tooltip" hidden></div>
+      <aside class="inspector" id="inspector" hidden></aside>
+      <button class="receipt-fab" id="receiptFab" data-act="receipts" hidden></button>
+      <div class="stage-hint" id="stageHint">滚轮缩放 · 拖拽平移 · 双击聚焦 · <kbd>0</kbd> 适配</div>
+      <div class="toast" id="toast"></div>
+    </main>
+  </div>
+
+  <footer class="bottombar">
+    <div class="bottom-row">
+      <div class="stats" id="stats"></div>
+      <div class="telemetry" id="telemetry"></div>
+      <div class="focus-line" id="focusLine"></div>
+      <div class="lens" id="lens"></div>
+    </div>
+    <div class="bottom-verbose" id="bottomVerbose"></div>
+  </footer>
+
+  <div class="rail-backdrop" id="railBackdrop" data-act="close-rail"></div>
+  <div class="drawer-backdrop" id="drawerBackdrop" data-act="close-receipts"></div>
+  <aside class="receipt-drawer" id="receiptDrawer" aria-label="父线程回执"></aside>
+  <div class="modal-layer" id="modalLayer" aria-hidden="true"></div>
+</div>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hashStr = (s) => {
+    let h = 2166136261;
+    for (let i = 0; i < String(s).length; i++) {
+      h ^= String(s).charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  };
+  const rngFrom = (seed) => {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  const fmt = (ms) => {
+    const total = Math.max(0, Math.floor((ms || 0) / 1000));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+  const fmtSec = (sec) => fmt((sec || 0) * 1000);
+  const short = (s, n = 24) => {
+    const text = String(s || '');
+    return text.length > n ? `${text.slice(0, n - 1)}…` : text;
+  };
+  const hexA = (hex, alpha) => {
+    const raw = String(hex).replace('#', '');
+    const h = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+    const r = parseInt(h.slice(0, 2), 16);
+    const g = parseInt(h.slice(2, 4), 16);
+    const b = parseInt(h.slice(4, 6), 16);
+    return `rgba(${r},${g},${b},${alpha})`;
+  };
+
+  const app = $('#app');
+  const stage = $('#stage');
+  const canvas = $('#scene');
+  const ctx = canvas.getContext('2d');
+  const tooltip = $('#tooltip');
+  const inspector = $('#inspector');
+  const receiptDrawer = $('#receiptDrawer');
+  const receiptFab = $('#receiptFab');
+  const archivePane = $('#archivePane');
+  const idlePane = $('#idlePane');
+  const replayBanner = $('#replayBanner');
+  const govDock = $('#govDock');
+  const modalLayer = $('#modalLayer');
+  const toastEl = $('#toast');
+
+  const SANS = '"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+  const MONO = 'ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,monospace';
+  const TILT = 0.8;
+  const HISTORY_IDS = ['r186', 'r185', 'r184', 'r183'];
+
+  const STATE_LABEL = {
+    running: '运行中',
+    spawning: '启动中',
+    settling: '收尾中',
+    blocked: '阻塞',
+    succeeded: '已完成',
+    failed: '已终止',
+    cancelled: '已终止',
+    requested: '等待',
+    unknown: '未知'
+  };
+  const ROLE_LABEL = {
+    main: '主会话',
+    worker: '执行',
+    governor: '治理·状态',
+    reviewer: '治理·审查',
+    authorizer: '治理·契约',
+    recorder: '记录',
+    explorer: '探索',
+    unknown: '未知'
+  };
+  const BRANCH_COLOR = {
+    A: '#5fe3c8',
+    B: '#84aaff',
+    C: '#efb86a',
+    D: '#c09bff',
+    E: '#8fb3ad',
+    F: '#6fd3e8',
+    G: '#e6d3a3'
+  };
+  const CMD_POOL = [
+    'layout.build(nodes, depth)',
+    'rg "subagent_state" src/renderer',
+    'read .trae/specs/f27/spec.md',
+    'node test_reports/f27/run_probe.mjs',
+    'write redesign/v3-orbit/index.html',
+    'await kernel.event("tool.finished")',
+    'validate schema subagent_state@1.1.0',
+    'fit camera → 1.28×',
+    'trace edge curve → parent',
+    'reconcile receipts → parent',
+    'scan round archive → 5 turns',
+    'sample density → 58 nodes / ring',
+    'measure label collision → 41/90',
+    'verify terminate → human_aborted',
+    'project state → cancelled',
+    'read agents.db sessions',
+    'export evidence bundle',
+    'check kernel log → deny'
+  ];
+  const SUBTITLES = [
+    '索引分片', '语义校验', '回执投影', '事件采样', '证据折叠', '密度压测',
+    '路径审计', '状态对齐', '曲线插值', '景深分层', '标签稀疏', '镜头适配',
+    '契约核对', '锚点写入', '红先证', '时间线', '工具调用', '错误恢复',
+    '数据对账', '状态投影', '回合折叠', '长尾用例', '桥容量', '探针复跑'
+  ];
+
+  const ROUNDS = {
+    r187: {
+      id: 'r187',
+      index: 187,
+      title: '集群树视觉与回合收纳重构',
+      prompt: 'V3 orbit 方向样张：曲线枝干 / 柔和发光 / 强聚焦 / 全屏沉浸；覆盖归档、空闲、展开与大宽度，并把人类终止回执做对。',
+      clock: '03:12:04',
+      baseElapsed: 512000,
+      status: 'live'
+    },
+    r186: {
+      id: 'r186',
+      index: 186,
+      title: '子会话状态投影对齐',
+      prompt: '修正「刚启动即完成」的状态投影，补齐终止回执的长尾用例。',
+      clock: '02:41:12',
+      durationMs: 552000
+    },
+    r185: {
+      id: 'r185',
+      index: 185,
+      title: '终止回执协议补口',
+      prompt: '把人类终止、超时终止与正常完成收敛到同一条结构化回执通道。',
+      clock: '01:58:07',
+      durationMs: 276000
+    },
+    r184: {
+      id: 'r184',
+      index: 184,
+      title: '回合归档语义核对',
+      prompt: '确认一次用户发送等于一回合，历史回合只按回合折叠。',
+      clock: '01:20:41',
+      durationMs: 131000
+    },
+    r183: {
+      id: 'r183',
+      index: 183,
+      title: '桥容量参数巡检',
+      prompt: '并行巡检桥容量、连接计数与核事件回压，输出可复核证据。',
+      clock: '00:44:19',
+      durationMs: 726000
+    }
+  };
+
+  const HISTORY_CFG = {
+    r186: { widths: [4, 6, 8, 4], failed: [[3, 4]], govCount: 4 },
+    r185: { widths: [4, 5, 3], failed: [], govCount: 3 },
+    r184: { widths: [3, 3], failed: [], govCount: 2 },
+    r183: { widths: [6, 10, 14, 9, 4, 2], failed: [[3, 5], [4, 2]], govCount: 5 }
+  };
+
+  const state = {
+    scenario: 'live',
+    view: { mode: 'scene', roundId: 'r187' },
+    scene: null,
+    readOnly: false,
+    selectedId: null,
+    hoveredId: null,
+    focusId: null,
+    density: 'auto',
+    userCamera: false,
+    receiptOpen: false,
+    receiptTab: 'receipts',
+    archiveOpenId: null,
+    govOpen: false,
+    modal: null,
+    labelCount: 0,
+    labelTotal: 0,
+    newReceipt: null,
+    highlightReceipt: null,
+    openPayloads: new Set(),
+    hoverScreen: null
+  };
+
+  const cache = {};
+  let W = 1;
+  let H = 1;
+  let DPR = 1;
+  let cam = { x: 0, y: 0, scale: 1 };
+  let camAnim = null;
+  let raf = null;
+  let resizeRaf = null;
+  let toastTimer = null;
+  let activePointer = null;
+  let dragMoved = false;
+  let lastLensSig = '';
+  const screenNodes = new Map();
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reduceMotion = reduced.matches;
+
+  const STARS = Array.from({ length: 300 }, (_, i) => {
+    const r = rngFrom(9173 + i * 131);
+    return {
+      x: r() * 2 - 1,
+      y: r() * 2 - 1,
+      layer: 0.18 + r() * 0.82,
+      size: 0.4 + r() * 1.2,
+      phase: r() * Math.PI * 2,
+      tw: 0.35 + r() * 0.8
+    };
+  });
+
+  const stateBucket = (stateName) => {
+    if (stateName === 'running' || stateName === 'spawning' || stateName === 'settling') return 'running';
+    if (stateName === 'blocked') return 'blocked';
+    if (stateName === 'succeeded') return 'completed';
+    if (stateName === 'failed' || stateName === 'cancelled') return 'terminated';
+    if (stateName === 'requested') return 'requested';
+    return 'unknown';
+  };
+  const isTerminal = (stateName) => ['succeeded', 'failed', 'cancelled', 'unknown'].includes(stateName);
+  const stateLabel = (node) => {
+    if (!node) return '未知';
+    if (node.state === 'failed') {
+      if (node.failureKind === 'timeout') return '超时终止';
+      if (node.failureKind === 'human_aborted') return '人类终止';
+      return '异常终止';
+    }
+    if (node.state === 'cancelled') return node.terminatedBy === 'human' ? '人类终止' : '已终止';
+    return STATE_LABEL[node.state] || node.state || '未知';
+  };
+  const stateColor = (node) => {
+    if (!node) return '#7f9a95';
+    if (node.isRoot) return '#5fe3c8';
+    if (node.isGov) return '#e6d3a3';
+    const b = stateBucket(node.state);
+    if (b === 'running') return '#5fe3c8';
+    if (b === 'completed') return '#9fd8cb';
+    if (b === 'blocked') return '#efb86a';
+    if (b === 'terminated') return '#ef7f8c';
+    if (b === 'requested') return '#8fa9bd';
+    return '#7f9a95';
+  };
+  const branchColor = (node) => {
+    if (!node) return '#8fb3ad';
+    if (node.isGov) return '#e6d3a3';
+    if (node.branch && BRANCH_COLOR[node.branch]) return BRANCH_COLOR[node.branch];
+    return '#8fb3ad';
+  };
+  const branchKey = (node) => (node && node.branch ? node.branch : (node ? node.id : '—'));
+
+  const collectSubtree = (scene, id) => {
+    const out = [];
+    const walk = (nodeId) => {
+      const n = scene.nodes[nodeId];
+      if (!n) return;
+      out.push(nodeId);
+      for (const c of n.children) walk(c);
+    };
+    walk(id);
+    return out;
+  };
+  const findAttention = (scene) => {
+    if (!scene) return null;
+    if (scene.attentionId && scene.nodes[scene.attentionId]) return scene.nodes[scene.attentionId];
+    const list = Object.values(scene.nodes).filter((n) => !n.isRoot);
+    const running = list.filter((n) => stateBucket(n.state) === 'running');
+    if (running.length) return running.sort((a, b) => b.depth - a.depth)[0];
+    const blocked = list.filter((n) => stateBucket(n.state) === 'blocked');
+    if (blocked.length) return blocked[0];
+    return scene.nodes[scene.rootId];
+  };
+
+  const sceneElapsedMs = () => {
+    const sc = state.scene;
+    if (!sc) return 0;
+    if (sc.kind === 'idle' || sc.readOnly) return sc.baseElapsed;
+    return sc.baseElapsed + (Date.now() - sc.loadedAt);
+  };
+  const nodeElapsedMs = (node) => {
+    const sc = state.scene;
+    if (!sc || !node) return 0;
+    if (node.isRoot) return sceneElapsedMs();
+    if (isTerminal(node.state) && node.durationMs != null) return node.durationMs;
+    const startMs = (node.start || 0) * 1000;
+    return Math.max(0, sceneElapsedMs() - startMs);
+  };
+
+  const fillDefaults = (node) => {
+    if (node.tools == null) node.tools = 2 + (hashStr(`${node.id}:tools`) % 19);
+    if (node.start == null) node.start = node.isRoot ? 0 : 4 + (hashStr(`${node.id}:start`) % 300);
+    if (node.lastCmd == null) node.lastCmd = CMD_POOL[hashStr(`${node.id}:cmd`) % CMD_POOL.length];
+    if (node.note == null) node.note = '';
+    if (node.durationMs === undefined) node.durationMs = null;
+    if (node.failureKind === undefined) node.failureKind = null;
+    if (node.stateDetail === undefined) node.stateDetail = null;
+  };
+
+  const finalizeScene = (meta, mainRaw, govRaw = []) => {
+    const nodes = {};
+    for (const raw of mainRaw) {
+      nodes[raw.id] = {
+        ...raw,
+        children: [],
+        isRoot: !!raw.isRoot,
+        gov: false,
+        isGov: false,
+        depth: 0,
+        branch: raw.branch || null
+      };
+      fillDefaults(nodes[raw.id]);
+    }
+    for (const node of Object.values(nodes)) {
+      if (node.parentId && nodes[node.parentId]) nodes[node.parentId].children.push(node.id);
+    }
+    const root = nodes[meta.rootId || 'main'];
+    if (!root) throw new Error('missing root node');
+    const walk = (id, depth, branch) => {
+      const node = nodes[id];
+      if (!node) return;
+      node.depth = depth;
+      if (!node.branch && branch) node.branch = branch;
+      for (const c of node.children) walk(c, depth + 1, node.branch);
+    };
+    walk(root.id, 0, null);
+
+    const gov = govRaw.map((raw) => {
+      const node = {
+        ...raw,
+        children: [],
+        isGov: true,
+        gov: true,
+        depth: 1,
+        branch: null,
+        role: raw.role || 'governor'
+      };
+      fillDefaults(node);
+      return node;
+    });
+    const govMap = new Map(gov.map((n) => [n.id, n]));
+    for (const node of gov) {
+      if (node.parentId && govMap.has(node.parentId)) govMap.get(node.parentId).children.push(node.id);
+    }
+    const govWalk = (node, depth) => {
+      node.depth = depth;
+      for (const c of node.children) {
+        const child = govMap.get(c);
+        if (child) govWalk(child, depth + 1);
+      }
+    };
+    for (const node of gov) if (!node.parentId) govWalk(node, 1);
+
+    const scene = {
+      ...meta,
+      rootId: root.id,
+      nodes,
+      gov,
+      receipts: (meta.receipts || []).map((r) => ({ ...r })),
+      events: (meta.events || []).map((e) => ({ ...e })),
+      baseElapsed: meta.baseElapsed || 0,
+      loadedAt: Date.now(),
+      readOnly: !!meta.readOnly,
+      kind: meta.kind || 'scene',
+      branchRoots: root.children.slice()
+    };
+    computeSceneStats(scene);
+    layoutScene(scene);
+    return scene;
+  };
+
+  const computeSceneStats = (scene) => {
+    const main = Object.values(scene.nodes).filter((n) => !n.isRoot);
+    const stats = { running: 0, completed: 0, terminated: 0, blocked: 0, requested: 0, unknown: 0, total: main.length };
+    const depthWidth = {};
+    let maxDepth = 0;
+    let maxWidth = 0;
+    let tools = 0;
+    for (const node of main) {
+      const bucket = stateBucket(node.state);
+      stats[bucket] = (stats[bucket] || 0) + 1;
+      depthWidth[node.depth] = (depthWidth[node.depth] || 0) + 1;
+      maxDepth = Math.max(maxDepth, node.depth);
+      tools += node.tools || 0;
+    }
+    for (const key of Object.keys(depthWidth)) maxWidth = Math.max(maxWidth, depthWidth[key]);
+    scene.stats = stats;
+    scene.maxDepth = maxDepth;
+    scene.maxWidth = maxWidth;
+    scene.tools = tools;
+
+    const gs = { running: 0, completed: 0, terminated: 0, blocked: 0, requested: 0, unknown: 0, total: scene.gov.length };
+    let govMaxDepth = 0;
+    for (const node of scene.gov) {
+      gs[stateBucket(node.state)] += 1;
+      govMaxDepth = Math.max(govMaxDepth, node.depth);
+    }
+    scene.govStats = gs;
+    scene.govMaxDepth = govMaxDepth;
+
+    if (stats.total === 0) scene.status = 'idle';
+    else if (stats.running > 0) scene.status = 'running';
+    else if (stats.blocked > 0 || stats.requested > 0) scene.status = 'waiting';
+    else if (stats.terminated > 0) scene.status = 'closed_with_terminated';
+    else scene.status = 'closed';
+
+    if (scene.attentionId && !scene.nodes[scene.attentionId]) scene.attentionId = null;
+    if (!scene.attentionId) {
+      const att = findAttention(scene);
+      scene.attentionId = att ? att.id : scene.rootId;
+    }
+  };
+
+  const layoutScene = (scene) => {
+    const maxDepth = Math.max(1, scene.maxDepth || 0);
+    const total = scene.stats ? scene.stats.total : 0;
+    const r0 = total > 60 ? 140 : total > 24 ? 158 : 172;
+    const step = total > 60 ? 98 : total > 24 ? 116 : 128;
+    const radii = [0];
+    for (let d = 1; d <= maxDepth; d++) radii.push(r0 + (d - 1) * step);
+    scene.depthRadii = radii;
+
+    const root = scene.nodes[scene.rootId];
+    root.x = 0;
+    root.y = 0;
+    root.radius = 0;
+    root.angle = 0;
+
+    const weights = new Map();
+    const weightOf = (id) => {
+      if (weights.has(id)) return weights.get(id);
+      const node = scene.nodes[id];
+      if (!node || node.children.length === 0) {
+        weights.set(id, 1);
+        return 1;
+      }
+      let sum = 0;
+      for (const c of node.children) sum += weightOf(c);
+      const w = Math.max(1, sum);
+      weights.set(id, w);
+      return w;
+    };
+
+    const place = (id, a0, a1, depth) => {
+      const node = scene.nodes[id];
+      if (!node) return;
+      const rnd = rngFrom(hashStr(id));
+      const angle = (a0 + a1) / 2 + (rnd() - 0.5) * Math.min(0.035, (a1 - a0) * 0.12);
+      const radius = (radii[depth] || radii[radii.length - 1] || 172) + (rnd() - 0.5) * 7;
+      node.angle = angle;
+      node.radius = radius;
+      node.x = Math.cos(angle) * radius;
+      node.y = Math.sin(angle) * radius * TILT;
+
+      const children = node.children;
+      if (!children.length) return;
+      const span = a1 - a0;
+      const gapTotal = span * 0.08;
+      const gap = gapTotal / (children.length + 1);
+      const inner = span - gapTotal;
+      let totalChildWeight = 0;
+      for (const c of children) totalChildWeight += weightOf(c);
+      let cursor = a0 + gap;
+      for (const c of children) {
+        const w = (weightOf(c) / totalChildWeight) * inner;
+        place(c, cursor, cursor + w, depth + 1);
+        cursor += w + gap;
+      }
+    };
+
+    if (root.children.length) {
+      const start = -Math.PI / 2;
+      const span = Math.PI * 2;
+      const gapTotal = span * 0.03;
+      const gap = gapTotal / (root.children.length + 1);
+      const inner = span - gapTotal;
+      let totalWeight = 0;
+      for (const c of root.children) totalWeight += weightOf(c);
+      let cursor = start + gap;
+      for (const c of root.children) {
+        const w = (weightOf(c) / totalWeight) * inner;
+        place(c, cursor, cursor + w, 1);
+        cursor += w + gap;
+      }
+    }
+
+    let minX = 0, maxX = 0, minY = 0, maxY = 0;
+    for (const node of Object.values(scene.nodes)) {
+      minX = Math.min(minX, node.x - 16);
+      maxX = Math.max(maxX, node.x + 16);
+      minY = Math.min(minY, node.y - 16);
+      maxY = Math.max(maxY, node.y + 16);
+    }
+    const w = Math.max(120, maxX - minX);
+    const h = Math.max(120, maxY - minY);
+    scene.bbox = {
+      x0: minX,
+      y0: minY,
+      x1: maxX,
+      y1: maxY,
+      w,
+      h,
+      cx: (minX + maxX) / 2,
+      cy: (minY + maxY) / 2
+    };
+  };
+
+  const buildLiveScene = () => {
+    const main = [
+      { id: 'main', parentId: null, name: '主会话 · eureka', role: 'main', state: 'running', isRoot: true, start: 0, tools: 0, lastCmd: '等待 C 分支回执', note: '当前回合 · 并行 A/B/C，父线程未中断' },
+      { id: 'A', parentId: 'main', name: 'A · 视觉样张实现', role: 'worker', state: 'succeeded', branch: 'A', start: 4, durationMs: 402000, tools: 18, lastCmd: 'write redesign/v1-eukaryon/index.html', note: '3 个样张 + 1 份融合说明已落盘；等待人类选择方向' },
+      { id: 'A1', parentId: 'A', name: 'A1 · 轨道几何与焦距', role: 'worker', state: 'succeeded', start: 8, durationMs: 128000, tools: 6, lastCmd: 'curve.bezier(parent, child, tilt)', note: '曲线枝干与椭圆轨道已验证' },
+      { id: 'A2', parentId: 'A', name: 'A2 · 呼吸与粒子', role: 'worker', state: 'succeeded', start: 141, durationMs: 246000, tools: 11, lastCmd: 'particle.sample(edge, t)', note: '呼吸只作用于运行节点；空闲即静止' },
+      { id: 'B', parentId: 'main', name: 'B · 交互语义与回执', role: 'worker', state: 'succeeded', branch: 'B', start: 6, durationMs: 498000, tools: 22, lastCmd: 'receipt.deliver(structured)', note: '终止/回合/回执三条交互链已对齐' },
+      { id: 'B1', parentId: 'B', name: 'B1 · 终止回执协议', role: 'worker', state: 'succeeded', start: 12, durationMs: 160000, tools: 7, lastCmd: 'verify terminate → human_aborted', note: 'structured tool-result 落位；0 条 user message 注入' },
+      { id: 'B2', parentId: 'B', name: 'B2 · 回合归档状态', role: 'worker', state: 'succeeded', start: 178, durationMs: 300000, tools: 9, lastCmd: 'fold rounds → archive strip', note: '历史回合折叠为 4 条，不横向无限堆叠' },
+      { id: 'C', parentId: 'main', name: 'C · 测试剧本长尾扩展', role: 'worker', state: 'running', branch: 'C', start: 10, tools: 15, lastCmd: 'expand adversarial cases → 18', note: '长尾 18 例，正在扩展大宽度' },
+      { id: 'C1', parentId: 'C', name: 'C1 · 大宽度压测', role: 'worker', state: 'running', start: 42, tools: 9, lastCmd: 'stress layout → 90 nodes', note: '90 节点、6 层、宽度 19 的布局压测' },
+      { id: 'C1a', parentId: 'C1', name: 'C1a · 92 节点布局', role: 'worker', state: 'running', start: 120, tools: 7, lastCmd: 'fit camera → 0.54×', note: '密度自适应触发；碰撞标签自动稀疏' },
+      { id: 'C1a1', parentId: 'C1a', name: 'C1a1 · 子帧采样', role: 'worker', state: 'running', start: 302, tools: 4, lastCmd: 'sample frame 3 / 6', note: '采样 3/6 帧；运行时长持续增长' },
+      { id: 'C2', parentId: 'C', name: 'C2 · 等待核事件样本', role: 'worker', state: 'blocked', start: 168, tools: 2, lastCmd: 'await kernel.event("tool.finished")', note: '等待 SSE 事件样本 · 已阻塞 124s' },
+      { id: 'C3', parentId: 'C', name: 'C3 · 回执一致性', role: 'worker', state: 'running', start: 260, tools: 6, lastCmd: 'compare receipt A/B/C → parent', note: 'A/B 完成与 C 终止回执并存' },
+      { id: 'D', parentId: 'main', name: 'D · 旧版等轴测探针', role: 'worker', state: 'failed', branch: 'D', start: 30, durationMs: 95000, tools: 3, failureKind: 'timeout', lastCmd: 'await probe → 30s timeout', note: '超时 30s，已按失败终止（非人类终止）' },
+      { id: 'E', parentId: 'main', name: 'E · 预取回执快照', role: 'worker', state: 'requested', branch: 'E', start: 366, tools: 0, lastCmd: 'enqueue snapshot job', note: '等待调度槽位' },
+      { id: 'F', parentId: 'main', name: 'F · 文档与演示脚本', role: 'worker', state: 'running', branch: 'F', start: 14, tools: 12, lastCmd: 'write NOTES.md → 16 条对照', note: '演示脚本与说明文档持续收口' },
+      { id: 'F1', parentId: 'F', name: 'F1 · NOTES 逐条对照', role: 'worker', state: 'succeeded', start: 20, durationMs: 210000, tools: 5, lastCmd: 'map human 16 items → notes', note: '16 条逐条映射完成' },
+      { id: 'F2', parentId: 'F', name: 'F2 · 交互清单', role: 'worker', state: 'succeeded', start: 240, durationMs: 190000, tools: 6, lastCmd: 'check interactions → 17 / 17', note: '交互清单 17 项通过' }
+    ];
+    const gov = [
+      { id: 'g-geass', parentId: null, name: 'Geass · 契约冻结审查', role: 'authorizer', govKind: 'Geass', state: 'succeeded', start: 20, durationMs: 88000, tools: 5, lastCmd: 'validate subagent_state@1.1.0', note: '契约 1.1.0 无漂移；允许继续' },
+      { id: 'g-homura', parentId: null, name: 'Homura · 状态锚点写入', role: 'governor', govKind: 'Homura', state: 'running', start: 210, tools: 4, lastCmd: 'write anchor → current-note', note: '状态锚点持续写入' },
+      { id: 'g-homura-1', parentId: 'g-homura', name: '锚点投影校验', role: 'governor', govKind: 'Homura', state: 'succeeded', start: 214, durationMs: 70000, tools: 3, lastCmd: 'verify projection → 9 states', note: '九态投影一致' },
+      { id: 'g-gn004', parentId: null, name: 'GN-004 · 独立审查', role: 'reviewer', govKind: 'GN-004', state: 'running', start: 260, tools: 8, lastCmd: 'review evidence chain', note: '独立审查中；不读取执行者摘要' },
+      { id: 'g-gn004-1', parentId: 'g-gn004', name: '证据链复核', role: 'reviewer', govKind: 'GN-004', state: 'running', start: 266, tools: 5, lastCmd: 'cross-check 3 evidence channels', note: '三方证据通道复核中' },
+      { id: 'g-gn004-1a', parentId: 'g-gn004-1', name: '红先证复核', role: 'reviewer', govKind: 'GN-004', state: 'running', start: 330, tools: 3, lastCmd: 'red-before-green → judge', note: '红先证两跑制复核中' }
+    ];
+    const receipts = [
+      {
+        id: 'rc-A',
+        type: 'task_result',
+        taskId: 'A',
+        taskName: 'A · 视觉样张实现',
+        status: 'succeeded',
+        at: 406,
+        channel: 'structured tool-result',
+        summary: '3 个视觉样张 + 1 份融合说明已落盘；父线程无需中断。',
+        payload: { delivery: 'structured_tool_result', task_id: 'A', status: 'succeeded', artifacts: ['v1-eukaryon', 'v2-garden', 'v3-orbit'], elapsed_ms: 402000, parent_turn: 'continued' }
+      },
+      {
+        id: 'rc-B',
+        type: 'task_result',
+        taskId: 'B',
+        taskName: 'B · 交互语义与回执',
+        status: 'succeeded',
+        at: 504,
+        channel: 'structured tool-result',
+        summary: '终止、回合、回执三条交互链对齐；A/B 完成回执稳定。',
+        payload: { delivery: 'structured_tool_result', task_id: 'B', status: 'succeeded', checks: ['terminate', 'round', 'receipt'], elapsed_ms: 498000, parent_turn: 'continued' }
+      },
+      {
+        id: 'rc-D',
+        type: 'task_result',
+        taskId: 'D',
+        taskName: 'D · 旧版等轴测探针',
+        status: 'failed',
+        failureKind: 'timeout',
+        at: 125,
+        channel: 'structured tool-result',
+        summary: '超时 30s 未返回；按 error/timeout 结算，非人类终止。',
+        payload: { delivery: 'structured_tool_result', task_id: 'D', status: 'failed', failure_kind: 'timeout', elapsed_ms: 95000, parent_turn: 'continued' }
+      }
+    ];
+    const events = [
+      { t: 2, type: 'delegate.dispatch', tone: 'teal', text: '主会话派发 A / B / C 三条并行分支' },
+      { t: 38, type: 'subagent.A1.succeeded', tone: 'teal', text: 'A1 轨道几何与焦距完成' },
+      { t: 125, type: 'subagent.D.failed', tone: 'rose', text: 'D 超时终止（timeout）· 非人类终止' },
+      { t: 406, type: 'subagent.A.succeeded', tone: 'teal', text: 'A 完成 · 结构化回执投递父线程' },
+      { t: 504, type: 'subagent.B.succeeded', tone: 'teal', text: 'B 完成 · 结构化回执投递父线程' },
+      { t: 509, type: 'parent.turn.continued', tone: 'teal', text: '父线程回合继续 · 0 条 user message 注入' },
+      { t: 512, type: 'subagent.C1a1.running', tone: 'teal', text: 'C1a1 子帧采样 3/6 · 布局密度自适应' }
+    ];
+    return finalizeScene({
+      rootId: 'main',
+      title: ROUNDS.r187.title,
+      prompt: ROUNDS.r187.prompt,
+      clock: ROUNDS.r187.clock,
+      baseElapsed: ROUNDS.r187.baseElapsed,
+      kind: 'live',
+      readOnly: false,
+      attentionId: 'C1a1',
+      receipts,
+      events
+    }, main, gov);
+  };
+
+  const buildIdleScene = () => {
+    const main = [
+      { id: 'main', parentId: null, name: '主会话 · eureka', role: 'main', state: 'running', isRoot: true, start: 0, tools: 0, lastCmd: '等待用户输入', note: '本回合未派生子代理；主会话单线程处理' }
+    ];
+    const events = [
+      { t: 0, type: 'turn.start', tone: 'teal', text: '用户发送 · 回合 #187 开始' },
+      { t: 12, type: 'session.read', tone: 'muted', text: '主会话读取锚点与上下文' },
+      { t: 42, type: 'turn.waiting', tone: 'muted', text: '尚未派生子代理；等待输入或下一步动作' }
+    ];
+    return finalizeScene({
+      rootId: 'main',
+      title: ROUNDS.r187.title,
+      prompt: ROUNDS.r187.prompt,
+      clock: ROUNDS.r187.clock,
+      baseElapsed: 42000,
+      kind: 'idle',
+      readOnly: false,
+      attentionId: 'main',
+      receipts: [],
+      events
+    }, main, []);
+  };
+
+  const buildLargeScene = () => {
+    const nodes = [];
+    const add = (id, parentId, name, extra = {}) => {
+      nodes.push({ id, parentId, name, role: 'worker', ...extra });
+      return id;
+    };
+    const sub = (id) => SUBTITLES[hashStr(`${id}:sub`) % SUBTITLES.length];
+    add('main', null, '主会话 · eureka', { role: 'main', isRoot: true, state: 'running', start: 0, tools: 0, lastCmd: '协调 4 条巡检分支', note: '大宽度压力沙盘 · 不写入回合历史' });
+    add('A', 'main', 'A · 布局引擎', { branch: 'A' });
+    for (let i = 1; i <= 4; i++) add(`A${i}`, 'A', `A${i} · ${sub(`A${i}`)}`);
+    for (let i = 1; i <= 3; i++) add(`A1-${i}`, 'A1', `A1-${i} · ${sub(`A1-${i}`)}`);
+    for (let i = 1; i <= 2; i++) add(`A2-${i}`, 'A2', `A2-${i} · ${sub(`A2-${i}`)}`);
+    for (let i = 1; i <= 12; i++) {
+      const id = `A3-${String(i).padStart(2, '0')}`;
+      add(id, 'A3', `${id} · ${sub(id)}`);
+    }
+    for (let i = 1; i <= 2; i++) add(`A4-${i}`, 'A4', `A4-${i} · ${sub(`A4-${i}`)}`);
+    for (let i = 1; i <= 2; i++) add(`A3-01-${i}`, 'A3-01', `A3-01-${i} · ${sub(`A3-01-${i}`)}`);
+    add('A3-01-1-1', 'A3-01-1', `A3-01-1-1 · ${sub('A3-01-1-1')}`);
+    add('A3-01-1-1-1', 'A3-01-1-1', `A3-01-1-1-1 · ${sub('A3-01-1-1-1')}`);
+
+    add('B', 'main', 'B · 交互语义', { branch: 'B' });
+    for (let i = 1; i <= 5; i++) add(`B${i}`, 'B', `B${i} · ${sub(`B${i}`)}`);
+    for (let i = 1; i <= 5; i++) for (let j = 1; j <= 3; j++) add(`B${i}-${j}`, `B${i}`, `B${i}-${j} · ${sub(`B${i}-${j}`)}`);
+    for (let j = 1; j <= 2; j++) add(`B2-1-${j}`, 'B2-1', `B2-1-${j} · ${sub(`B2-1-${j}`)}`);
+
+    add('C', 'main', 'C · 测试长尾', { branch: 'C' });
+    for (let i = 1; i <= 6; i++) add(`C${i}`, 'C', `C${i} · ${sub(`C${i}`)}`);
+    for (let i = 1; i <= 6; i++) for (let j = 1; j <= 2; j++) add(`C${i}-${j}`, `C${i}`, `C${i}-${j} · ${sub(`C${i}-${j}`)}`);
+    for (let j = 1; j <= 2; j++) add(`C4-1-${j}`, 'C4-1', `C4-1-${j} · ${sub(`C4-1-${j}`)}`);
+
+    add('D', 'main', 'D · 文档与回执', { branch: 'D' });
+    for (let i = 1; i <= 4; i++) add(`D${i}`, 'D', `D${i} · ${sub(`D${i}`)}`);
+    for (let i = 1; i <= 4; i++) for (let j = 1; j <= 3; j++) add(`D${i}-${j}`, `D${i}`, `D${i}-${j} · ${sub(`D${i}-${j}`)}`);
+
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const failedB4 = collectLargeDesc(byId, 'B4');
+    const blockedC5 = collectLargeDesc(byId, 'C5');
+    const pinned = new Set(['B4', ...failedB4.filter((id) => id !== 'B4'), 'C5', ...blockedC5.filter((id) => id !== 'C5'), 'A3-01', 'A3-01-1', 'A3-01-1-1', 'A3-01-1-1-1', 'C6-1', 'D3-2']);
+    for (const node of nodes) {
+      if (node.isRoot) continue;
+      if (node.id === 'B4') {
+        node.state = 'failed';
+        node.failureKind = 'timeout';
+        node.note = '超时 30s · 分支收束为 failed';
+      } else if (failedB4.includes(node.id) && node.id !== 'B4') {
+        node.state = 'cancelled';
+        node.failureKind = 'timeout';
+        node.note = '随上游 B4 超时终止';
+      } else if (node.id === 'C5') {
+        node.state = 'blocked';
+        node.note = '等待桥事件样本 · 已阻塞 96s';
+      } else if (blockedC5.includes(node.id) && node.id !== 'C5') {
+        node.state = 'blocked';
+        node.note = '随上游 C5 等待';
+      } else if (['A3-01', 'A3-01-1', 'A3-01-1-1', 'A3-01-1-1-1'].includes(node.id)) {
+        node.state = 'running';
+        node.note = '深度链路采样中 · 布局自适应';
+      } else if (node.id === 'C6-1' || node.id === 'D3-2') {
+        node.state = 'requested';
+        node.note = '已派发 · 等待调度槽位';
+      } else if (!node.childrenCount) {
+        const h = hashStr(`${node.id}:state`) % 100;
+        if (h < 54) node.state = 'succeeded';
+        else if (h < 68) node.state = 'running';
+        else if (h < 78) node.state = 'blocked';
+        else if (h < 90) node.state = 'failed';
+        else node.state = 'requested';
+      }
+    }
+    const children = new Map();
+    for (const node of nodes) {
+      if (node.parentId) {
+        if (!children.has(node.parentId)) children.set(node.parentId, []);
+        children.get(node.parentId).push(node.id);
+      }
+    }
+    const derive = (id) => {
+      const node = byId.get(id);
+      const kids = children.get(id) || [];
+      if (pinned.has(id) && node.state) return node.state;
+      if (!kids.length) return node.state || 'succeeded';
+      const states = kids.map(derive);
+      if (states.some((s) => stateBucket(s) === 'running')) node.state = 'running';
+      else if (states.some((s) => stateBucket(s) === 'blocked')) node.state = 'blocked';
+      else if (states.some((s) => stateBucket(s) === 'requested')) node.state = 'requested';
+      else if (states.every((s) => isTerminal(s))) node.state = states.some((s) => s === 'succeeded') ? 'succeeded' : 'failed';
+      else node.state = 'succeeded';
+      return node.state;
+    };
+    derive('main');
+    for (const node of nodes) {
+      if (!node.state) node.state = node.isRoot ? 'running' : 'succeeded';
+      if (node.state === 'failed') node.failureKind = node.failureKind || 'error';
+      if (node.state === 'cancelled') node.failureKind = node.failureKind || 'timeout';
+      if (!node.note) {
+        const b = stateBucket(node.state);
+        node.note = b === 'running' ? '执行中 · 持续采样与回执'
+          : b === 'completed' ? '分支已收口 · 证据已归档'
+          : b === 'blocked' ? '等待上游事件 / 资源槽位'
+          : b === 'terminated' ? '中止 · 父线程已吸收结构化回执'
+          : '已派发 · 等待调度槽位';
+      }
+      const h = hashStr(`${node.id}:timing`);
+      node.start = node.isRoot ? 0 : 4 + (h % 280);
+      node.tools = node.isRoot ? 0 : 2 + (h % 19);
+      node.lastCmd = node.lastCmd || CMD_POOL[h % CMD_POOL.length];
+      node.durationMs = isTerminal(node.state) ? 18000 + (h % 240000) : null;
+    }
+    const gov = [
+      { id: 'g-geass', parentId: null, name: 'Geass · 契约冻结审查', role: 'authorizer', govKind: 'Geass', state: 'succeeded', start: 16, durationMs: 92000, tools: 6, note: '大宽度布局契约无漂移' },
+      { id: 'g-homura', parentId: null, name: 'Homura · 状态锚点写入', role: 'governor', govKind: 'Homura', state: 'running', start: 80, tools: 4, note: '写入压缩后的进度锚点' },
+      { id: 'g-homura-1', parentId: 'g-homura', name: '锚点投影校验', role: 'governor', govKind: 'Homura', state: 'succeeded', start: 88, durationMs: 84000, tools: 3, note: '投影一致' },
+      { id: 'g-homura-1a', parentId: 'g-homura-1', name: '残留卫生扫描', role: 'governor', govKind: 'Homura', state: 'succeeded', start: 120, durationMs: 60000, tools: 2, note: '残留为 0' },
+      { id: 'g-gn004', parentId: null, name: 'GN-004 · 独立审查', role: 'reviewer', govKind: 'GN-004', state: 'running', start: 300, tools: 7, note: '审查 90 节点证据链' },
+      { id: 'g-gn004-1', parentId: 'g-gn004', name: '证据链复核', role: 'reviewer', govKind: 'GN-004', state: 'running', start: 308, tools: 5, note: '三方证据交叉' },
+      { id: 'g-gn004-1a', parentId: 'g-gn004-1', name: '红先证复核', role: 'reviewer', govKind: 'GN-004', state: 'running', start: 340, tools: 3, note: '红先证两跑制' },
+      { id: 'g-gn004-1a1', parentId: 'g-gn004-1a', name: '器械自检', role: 'reviewer', govKind: 'GN-004', state: 'succeeded', start: 348, durationMs: 32000, tools: 2, note: '观测动作已发生' }
+    ];
+    const scene = finalizeScene({
+      rootId: 'main',
+      title: ROUNDS.r187.title,
+      prompt: ROUNDS.r187.prompt,
+      clock: ROUNDS.r187.clock,
+      baseElapsed: 903000,
+      kind: 'large',
+      readOnly: false,
+      attentionId: 'A3-01-1-1-1',
+      receipts: [],
+      events: []
+    }, nodes, gov);
+    scene.receipts = makeGeneratedReceipts(scene, 7);
+    scene.events = makeGeneratedEvents(scene, 18);
+    return scene;
+  };
+
+  const collectLargeDesc = (byId, id) => {
+    const out = [id];
+    const walk = (nodeId) => {
+      for (const node of byId.values()) {
+        if (node.parentId === nodeId) {
+          out.push(node.id);
+          walk(node.id);
+        }
+      }
+    };
+    walk(id);
+    return out;
+  };
+
+  const buildHistoryScene = (round) => {
+    const cfg = HISTORY_CFG[round.id];
+    const nodes = [];
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const add = (id, parentId, name, extra = {}) => {
+      nodes.push({ id, parentId, name, role: 'worker', ...extra });
+      return id;
+    };
+    add('main', null, '主会话 · eureka', { role: 'main', isRoot: true, state: 'succeeded', start: 0, tools: 0, lastCmd: '回合收口 · 归档完成', note: '历史回合 · 只读回放' });
+    let prev = ['main'];
+    const failedSet = new Set(cfg.failed.map(([d, i]) => `${d}:${i}`));
+    for (let depth = 1; depth <= cfg.widths.length; depth++) {
+      const width = cfg.widths[depth - 1];
+      const level = [];
+      for (let i = 0; i < width; i++) {
+        const parentId = prev[i % prev.length] || 'main';
+        const parentNode = nodes.find((n) => n.id === parentId);
+        const key = depth === 1 ? letters[i % letters.length] : (parentNode && parentNode.branch) || letters[i % letters.length];
+        const id = depth === 1 ? key : `${parentNode ? parentNode.id : 'X'}-${i + 1}`;
+        const subtitle = SUBTITLES[hashStr(`${round.id}:${id}`) % SUBTITLES.length];
+        const isFailed = failedSet.has(`${depth}:${i}`);
+        add(id, parentId, `${id} · ${subtitle}`, {
+          branch: key,
+          state: isFailed ? 'failed' : 'succeeded',
+          failureKind: isFailed ? 'timeout' : null,
+          note: isFailed ? '异常退出（timeout）；父线程已吸收回执' : '分支已完成 · 证据归档'
+        });
+        level.push(id);
+      }
+      prev = level;
+    }
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const children = new Map();
+    for (const node of nodes) {
+      if (node.parentId) {
+        if (!children.has(node.parentId)) children.set(node.parentId, []);
+        children.get(node.parentId).push(node.id);
+      }
+    }
+    const markCancelled = (id) => {
+      for (const c of children.get(id) || []) {
+        const child = byId.get(c);
+        if (!child) continue;
+        child.state = 'cancelled';
+        child.failureKind = 'timeout';
+        child.note = '随上游失败终止；父线程已吸收回执';
+        markCancelled(c);
+      }
+    };
+    for (const node of nodes) {
+      if (node.state === 'failed') markCancelled(node.id);
+    }
+    const derive = (id) => {
+      const node = byId.get(id);
+      if (node.isRoot) return 'succeeded';
+      if (node.state === 'failed' || node.state === 'cancelled') return node.state;
+      const kids = children.get(id) || [];
+      if (!kids.length) return node.state;
+      const states = kids.map(derive);
+      if (states.every((s) => stateBucket(s) === 'completed')) node.state = 'succeeded';
+      else if (states.some((s) => s === 'succeeded')) node.state = 'succeeded';
+      else if (states.some((s) => s === 'failed')) node.state = 'failed';
+      else node.state = 'cancelled';
+      if (node.state === 'failed') node.failureKind = node.failureKind || 'timeout';
+      return node.state;
+    };
+    for (const id of prev) derive(id);
+    derive('main');
+    for (const node of nodes) {
+      const h = hashStr(`${node.id}:hist`);
+      node.start = node.isRoot ? 0 : 3 + (h % 180);
+      node.tools = node.isRoot ? 0 : 2 + (h % 15);
+      node.lastCmd = node.lastCmd || CMD_POOL[h % CMD_POOL.length];
+      node.durationMs = isRootSafe(node) ? null : 24000 + (h % 180000);
+      if (!node.note) node.note = node.state === 'failed' ? '异常退出（timeout）；父线程已吸收回执' : '分支已完成 · 证据归档';
+    }
+    const gov = historyGov(cfg.govCount).map((g) => ({ ...g, state: g.state || 'succeeded' }));
+    const scene = finalizeScene({
+      rootId: 'main',
+      title: round.title,
+      prompt: round.prompt,
+      clock: round.clock,
+      baseElapsed: round.durationMs || 300000,
+      kind: 'history',
+      readOnly: true,
+      receipts: [],
+      events: []
+    }, nodes, gov);
+    scene.receipts = makeGeneratedReceipts(scene, 8);
+    scene.events = makeGeneratedEvents(scene, 14);
+    return scene;
+  };
+
+  const isRootSafe = (node) => !!node.isRoot;
+
+  const historyGov = (count) => {
+    const list = [
+      { id: 'hg-geass', parentId: null, name: 'Geass · 契约核查', role: 'authorizer', govKind: 'Geass', start: 8, durationMs: 64000, tools: 4, note: '契约与回合归档一致' },
+      { id: 'hg-homura', parentId: null, name: 'Homura · 锚点写入', role: 'governor', govKind: 'Homura', start: 18, durationMs: 72000, tools: 3, note: '锚点已落盘' },
+      { id: 'hg-gn004', parentId: null, name: 'GN-004 · 独立审查', role: 'reviewer', govKind: 'GN-004', start: 30, durationMs: 96000, tools: 5, note: '独立审查通过' },
+      { id: 'hg-homura-1', parentId: 'hg-homura', name: '投影校验', role: 'governor', govKind: 'Homura', start: 60, durationMs: 38000, tools: 2, note: '九态投影一致' },
+      { id: 'hg-gn004-1', parentId: 'hg-gn004', name: '证据复核', role: 'reviewer', govKind: 'GN-004', start: 82, durationMs: 46000, tools: 3, note: '三方证据一致' },
+      { id: 'hg-gn004-1a', parentId: 'hg-gn004-1', name: '红先证复核', role: 'reviewer', govKind: 'GN-004', start: 98, durationMs: 30000, tools: 2, note: '红先证通过' }
+    ].slice(0, count);
+    return list;
+  };
+
+  const makeGeneratedReceipts = (scene, max) => {
+    const out = [];
+    const branchRoots = (scene.nodes[scene.rootId].children || []).map((id) => scene.nodes[id]);
+    for (const node of branchRoots) {
+      if (!isTerminal(node.state)) continue;
+      out.push(generatedReceipt(scene, node));
+    }
+    for (const node of Object.values(scene.nodes)) {
+      if (out.length >= max) break;
+      if (node.isRoot || !isTerminal(node.state) || node.state === 'succeeded') continue;
+      if (out.some((r) => r.taskId === node.id)) continue;
+      out.push(generatedReceipt(scene, node));
+    }
+    return out;
+  };
+
+  const generatedReceipt = (scene, node) => {
+    const failed = node.state === 'failed' || node.state === 'cancelled';
+    const at = Math.round((node.start || 0) + (node.durationMs || 0) / 1000);
+    return {
+      id: `rc-${scene.kind}-${node.id}`,
+      type: failed ? 'task_result' : 'task_result',
+      taskId: node.id,
+      taskName: node.name,
+      status: node.state,
+      failureKind: node.failureKind || null,
+      at,
+      channel: 'structured tool-result',
+      summary: node.note || (failed ? '分支终止；父线程已吸收结构化回执。' : '分支完成；结构化回执已投递父线程。'),
+      payload: {
+        delivery: 'structured_tool_result',
+        task_id: node.id,
+        status: node.state,
+        failure_kind: node.failureKind || undefined,
+        elapsed_ms: node.durationMs,
+        parent_turn: 'continued'
+      }
+    };
+  };
+
+  const makeGeneratedEvents = (scene, max) => {
+    const events = [{ t: 2, type: 'delegate.dispatch', tone: 'teal', text: `主会话派发 ${scene.branchRoots.length} 条并行分支` }];
+    const main = Object.values(scene.nodes).filter((n) => !n.isRoot);
+    const terminals = main.filter((n) => isTerminal(n.state) && n.state !== 'succeeded');
+    const completes = main.filter((n) => n.state === 'succeeded' && n.depth <= 2);
+    for (const node of terminals.slice(0, 5)) {
+      events.push({
+        t: Math.round((node.start || 0) + (node.durationMs || 0) / 1000),
+        type: `subagent.${node.id}.${node.state}`,
+        tone: 'rose',
+        text: `${node.id} ${stateLabel(node)} · ${node.failureKind || 'terminated'}`
+      });
+    }
+    for (const node of completes.slice(0, 5)) {
+      events.push({
+        t: Math.round((node.start || 0) + (node.durationMs || 0) / 1000),
+        type: `subagent.${node.id}.succeeded`,
+        tone: 'teal',
+        text: `${node.id} 完成 · 回执投递父线程`
+      });
+    }
+    const running = main.filter((n) => stateBucket(n.state) === 'running').sort((a, b) => b.depth - a.depth)[0];
+    if (running) events.push({ t: Math.round(scene.baseElapsed / 1000) - 2, type: `subagent.${running.id}.running`, tone: 'teal', text: `${running.id} 执行中 · ${running.lastCmd}` });
+    events.push({ t: Math.round(scene.baseElapsed / 1000), type: 'parent.turn.continued', tone: 'teal', text: '父线程回合继续 · 0 条 user message 注入' });
+    return events.sort((a, b) => a.t - b.t).slice(-max);
+  };
+
+  const getLiveScene = () => {
+    if (!cache.live) cache.live = buildLiveScene();
+    return cache.live;
+  };
+  const getIdleScene = () => {
+    if (!cache.idle) cache.idle = buildIdleScene();
+    return cache.idle;
+  };
+  const getLargeScene = () => {
+    if (!cache.large) cache.large = buildLargeScene();
+    return cache.large;
+  };
+  const getHistoryScene = (id) => {
+    if (!cache[id]) cache[id] = buildHistoryScene(ROUNDS[id]);
+    return cache[id];
+  };
+
+  const sceneStatus = (scene) => {
+    if (!scene) return { text: '无', cls: 'idle' };
+    if (scene.kind === 'idle' || scene.stats.total === 0) return { text: '单线程', cls: 'idle' };
+    if (scene.stats.running > 0) return { text: scene.kind === 'large' ? '演出中 · 沙盘' : '演出中', cls: scene.kind === 'large' ? 'sandbox' : 'live' };
+    if (scene.stats.blocked > 0 || scene.stats.requested > 0) return { text: '等待回执', cls: 'sandbox' };
+    if (scene.stats.terminated > 0) return { text: '已收束 · 含终止', cls: 'readonly' };
+    return { text: '已收束', cls: 'readonly' };
+  };
+
+  const branchInfo = (scene) => {
+    if (!scene) return [];
+    return (scene.nodes[scene.rootId].children || []).map((id) => {
+      const node = scene.nodes[id];
+      const ids = collectSubtree(scene, id);
+      const stats = { running: 0, completed: 0, terminated: 0, blocked: 0, requested: 0, unknown: 0, total: ids.length };
+      for (const nodeId of ids) stats[stateBucket(scene.nodes[nodeId].state)] += 1;
+      return { node, key: branchKey(node), color: branchColor(node), stats };
+    });
+  };
+
+  const branchSummaryText = (stats) => {
+    if (stats.running > 0) return `运行 ${stats.running}/${stats.total}`;
+    if (stats.blocked > 0) return `阻塞 ${stats.blocked}/${stats.total}`;
+    if (stats.requested > 0) return `等待 ${stats.requested}/${stats.total}`;
+    if (stats.terminated === stats.total) return `终止 ${stats.terminated}/${stats.total}`;
+    if (stats.completed === stats.total) return `完成 ${stats.completed}/${stats.total}`;
+    return `完成 ${stats.completed}/${stats.total}`;
+  };
+
+  const govSummaryText = (scene) => {
+    if (!scene || !scene.govStats) return '无活动';
+    const s = scene.govStats;
+    const parts = [];
+    if (s.running) parts.push(`${s.running} 运行`);
+    if (s.completed) parts.push(`${s.completed} 完成`);
+    if (s.blocked) parts.push(`${s.blocked} 阻塞`);
+    if (s.terminated) parts.push(`${s.terminated} 终止`);
+    if (!parts.length) return '无活动';
+    return parts.join(' · ');
+  };
+
+  const labelText = (node) => (node.isRoot ? '主会话 · eureka' : short(node.name, 24));
+
+  const stateBar = (stats) => {
+    const defs = [
+      ['running', 'var(--teal)'],
+      ['completed', '#9fd8cb'],
+      ['terminated', 'var(--rose)'],
+      ['blocked', 'var(--amber)'],
+      ['requested', '#8fa9bd']
+    ];
+    const total = Math.max(1, stats.total);
+    const parts = defs
+      .filter(([key]) => (stats[key] || 0) > 0)
+      .map(([key, color]) => `<i style="--sc:${color};width:${((stats[key] || 0) / total) * 100}%"></i>`)
+      .join('');
+    return `<div class="state-bar" title="运行 ${stats.running} · 完成 ${stats.completed} · 终止 ${stats.terminated} · 阻塞 ${stats.blocked} · 等待 ${stats.requested || 0}">${parts}</div>`;
+  };
+
+  const miniOrbitSvg = (scene, height = 96) => {
+    if (!scene) return '';
+    const w = 200;
+    const h = height;
+    const nodes = Object.values(scene.nodes);
+    const xs = nodes.map((n) => n.x || 0);
+    const ys = nodes.map((n) => n.y || 0);
+    const minX = Math.min(...xs, -10);
+    const maxX = Math.max(...xs, 10);
+    const minY = Math.min(...ys, -10);
+    const maxY = Math.max(...ys, 10);
+    const pad = 10;
+    const scale = Math.min((w - pad * 2) / Math.max(1, maxX - minX), (h - pad * 2) / Math.max(1, maxY - minY));
+    const tx = (x) => (x - (minX + maxX) / 2) * scale + w / 2;
+    const ty = (y) => (y - (minY + maxY) / 2) * scale + h / 2;
+    const paths = [];
+    for (const node of nodes) {
+      if (node.isRoot) continue;
+      const parent = scene.nodes[node.parentId];
+      if (!parent) continue;
+      const x1 = tx(parent.x), y1 = ty(parent.y), x2 = tx(node.x), y2 = ty(node.y);
+      const cx = (x1 + x2) / 2 + (y2 - y1) * 0.08;
+      const cy = (y1 + y2) / 2 - (x2 - x1) * 0.08;
+      const color = branchColor(node);
+      paths.push(`<path d="M${x1.toFixed(1)},${y1.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${hexA(color, 0.22)}" stroke-width="0.7"/>`);
+    }
+    const dots = nodes.map((node) => {
+      const r = node.isRoot ? 4 : node.depth === 1 ? 2.6 : 1.9;
+      return `<circle cx="${tx(node.x).toFixed(1)}" cy="${ty(node.y).toFixed(1)}" r="${r}" fill="${stateColor(node)}" opacity="${node.isRoot ? 0.95 : 0.78}"/>`;
+    }).join('');
+    return `<svg class="mini-orbit" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${paths}${dots}</svg>`;
+  };
+
+  const resizeCanvas = () => {
+    const rect = stage.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, Math.floor(rect.width));
+    H = Math.max(1, Math.floor(rect.height));
+    canvas.width = Math.max(1, Math.round(W * DPR));
+    canvas.height = Math.max(1, Math.round(H * DPR));
+    canvas.style.width = `${W}px`;
+    canvas.style.height = `${H}px`;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  };
+
+  const updateCameraReadouts = () => {
+    const pct = `${Math.round(cam.scale * 100)}%`;
+    const zr = $('#zoomReadout');
+    if (zr && zr.textContent !== pct) zr.textContent = pct;
+    const lz = $('#lensZoom');
+    if (lz && lz.textContent !== pct) lz.textContent = pct;
+  };
+
+  const updateLensLive = () => {
+    const pct = `${Math.round(cam.scale * 100)}%`;
+    const labels = isFs()
+      ? `${state.labelCount}/${state.labelTotal || (state.scene ? Object.keys(state.scene.nodes).length : 0)}`
+      : 'hover';
+    const sig = `${pct}|${labels}`;
+    if (sig === lastLensSig) return;
+    lastLensSig = sig;
+    const zr = $('#zoomReadout');
+    if (zr) zr.textContent = pct;
+    const lz = $('#lensZoom');
+    if (lz) lz.textContent = pct;
+    const ll = $('#lensLabels');
+    if (ll) ll.textContent = labels;
+  };
+
+  const animateCam = (target, duration = 520) => {
+    camAnim = {
+      from: { x: cam.x, y: cam.y, scale: cam.scale },
+      to: target,
+      start: performance.now(),
+      dur: reduceMotion ? 1 : duration
+    };
+    kick();
+  };
+
+  const fitView = (animate = true) => {
+    const sc = state.scene;
+    if (!sc) return;
+    state.userCamera = false;
+    const b = sc.bbox || { cx: 0, cy: 0, w: 240, h: 240 };
+    const padX = Math.max(54, W * 0.075);
+    const padY = Math.max(60, H * 0.11);
+    const scale = clamp(Math.min((W - padX * 2) / Math.max(240, b.w), (H - padY * 2) / Math.max(240, b.h)), 0.18, 2.25);
+    const target = { x: -b.cx * scale, y: -b.cy * scale + Math.min(12, H * 0.015), scale };
+    if (animate) {
+      animateCam(target, 620);
+    } else {
+      cam = target;
+      camAnim = null;
+      updateCameraReadouts();
+      draw();
+    }
+  };
+
+  const zoomBy = (factor, cx = W / 2, cy = H / 2) => {
+    camAnim = null;
+    const wx = (cx - W / 2 - cam.x) / cam.scale;
+    const wy = (cy - H / 2 - cam.y) / cam.scale;
+    const next = clamp(cam.scale * factor, 0.2, 3.4);
+    cam.x = cx - W / 2 - wx * next;
+    cam.y = cy - H / 2 - wy * next;
+    cam.scale = next;
+    state.userCamera = true;
+    updateCameraReadouts();
+    kick();
+  };
+
+  const focusNode = (id) => {
+    const sc = state.scene;
+    const node = sc && sc.nodes[id];
+    if (!node) return;
+    if (node.isRoot) {
+      state.focusId = null;
+      state.userCamera = false;
+      fitView(true);
+      renderInspector();
+      updateFocusLine();
+      return;
+    }
+    state.focusId = id;
+    const ids = collectSubtree(sc, id);
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const nodeId of ids) {
+      const n = sc.nodes[nodeId];
+      minX = Math.min(minX, n.x - 14);
+      maxX = Math.max(maxX, n.x + 14);
+      minY = Math.min(minY, n.y - 14);
+      maxY = Math.max(maxY, n.y + 14);
+    }
+    const bw = Math.max(140, maxX - minX);
+    const bh = Math.max(140, maxY - minY);
+    const scale = clamp(Math.min((W * 0.62) / bw, (H * 0.66) / bh), 0.45, 2.7);
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    state.userCamera = true;
+    animateCam({ x: -cx * scale, y: -cy * scale, scale }, 520);
+    hideTooltip();
+    renderInspector();
+    updateFocusLine();
+    updateBottomStatsOnly();
+    kick();
+  };
+
+  const clearFocus = () => {
+    state.focusId = null;
+    renderInspector();
+    updateFocusLine();
+    draw();
+  };
+
+  const focusCtx = () => {
+    const sc = state.scene;
+    if (!sc || !state.focusId || !sc.nodes[state.focusId]) return null;
+    const inside = new Set(collectSubtree(sc, state.focusId));
+    const ancestors = new Set();
+    let cur = sc.nodes[state.focusId];
+    while (cur) {
+      ancestors.add(cur.id);
+      cur = cur.parentId ? sc.nodes[cur.parentId] : null;
+    }
+    return { inside, ancestors };
+  };
+
+  const isFs = () => app.classList.contains('is-fs');
+
+  const wantsMotion = () => {
+    if (reduceMotion || document.hidden) return false;
+    if (state.view.mode !== 'scene') return false;
+    return state.scenario === 'live' || state.scenario === 'large';
+  };
+
+  const kick = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(frame);
+  };
+
+  const frame = (now) => {
+    raf = null;
+    let more = wantsMotion();
+    if (camAnim) {
+      const t = clamp((now - camAnim.start) / camAnim.dur, 0, 1);
+      const e = easeInOutCubic(t);
+      cam.x = lerp(camAnim.from.x, camAnim.to.x, e);
+      cam.y = lerp(camAnim.from.y, camAnim.to.y, e);
+      cam.scale = lerp(camAnim.from.scale, camAnim.to.scale, e);
+      if (t >= 1) {
+        camAnim = null;
+        updateCameraReadouts();
+      } else {
+        more = true;
+      }
+    }
+    draw(now);
+    if (more) raf = requestAnimationFrame(frame);
+  };
+
+  const draw = (now = performance.now()) => {
+    if (!W || !H) return;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const motion = wantsMotion();
+    const t = motion ? now : 0;
+    drawBackdrop(t, motion);
+    const sc = state.scene;
+    if (!sc) {
+      updateLensLive();
+      return;
+    }
+    const archiveDim = state.view.mode === 'archive';
+    ctx.save();
+    ctx.translate(W / 2 + cam.x, H / 2 + cam.y);
+    ctx.scale(cam.scale, cam.scale);
+    drawRings(sc, t, motion, archiveDim);
+    drawEdges(sc, t, motion, archiveDim);
+    drawParticles(sc, t, motion, archiveDim);
+    drawNodes(sc, t, motion, archiveDim);
+    ctx.restore();
+    drawLabels(sc, archiveDim);
+    updateLensLive();
+  };
+
+  const drawBackdrop = (t, motion) => {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#071b18');
+    bg.addColorStop(0.52, '#04110f');
+    bg.addColorStop(1, '#020a09');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const breathe = motion ? 1 + 0.08 * Math.sin(t * 0.00055) : 1;
+    const blobs = [
+      { x: 0.22, y: 0.18, r: 0.52, c: '95,227,200', a: 0.11, p: 0.34 },
+      { x: 0.81, y: 0.78, r: 0.58, c: '104,132,255', a: 0.075, p: 0.22 },
+      { x: 0.56, y: 0.42, r: 0.4, c: '230,211,163', a: 0.028, p: 0.12 }
+    ];
+    for (const blob of blobs) {
+      const cx = W * blob.x + cam.x * blob.p;
+      const cy = H * blob.y + cam.y * blob.p;
+      const radius = Math.max(W, H) * blob.r * breathe;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      g.addColorStop(0, `rgba(${blob.c},${blob.a * breathe})`);
+      g.addColorStop(0.45, `rgba(${blob.c},${blob.a * 0.38})`);
+      g.addColorStop(1, `rgba(${blob.c},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    const starAlpha = state.view.mode === 'archive' ? 0.5 : 1;
+    for (const star of STARS) {
+      const sx = W / 2 + star.x * W * 0.63 + cam.x * star.layer * 0.24;
+      const sy = H / 2 + star.y * H * 0.6 + cam.y * star.layer * 0.24;
+      if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) continue;
+      let alpha = (0.08 + star.layer * 0.34) * starAlpha;
+      if (motion) alpha *= 0.74 + 0.26 * Math.sin(t * 0.0008 * (1 + star.tw) + star.phase);
+      ctx.fillStyle = `rgba(196,238,230,${alpha})`;
+      const size = star.size * (0.7 + star.layer * 0.6);
+      ctx.fillRect(sx, sy, size, size);
+    }
+
+    ctx.save();
+    ctx.translate(W / 2 + cam.x * 0.08, H / 2 + cam.y * 0.08);
+    ctx.rotate(-0.23);
+    ctx.strokeStyle = 'rgba(95,227,200,0.035)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, W * 0.64, H * 0.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawRings = (sc, t, motion, archiveDim) => {
+    const alpha = archiveDim ? 0.028 : 0.05;
+    const radii = sc.maxDepth ? sc.depthRadii.slice(1) : [140, 220, 300];
+    ctx.save();
+    for (const r of radii) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r, r * TILT, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(116,220,202,${alpha})`;
+      ctx.lineWidth = 1 / cam.scale;
+      ctx.setLineDash([2 / cam.scale, 8 / cam.scale]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      for (let k = 0; k < 12; k++) {
+        const a = (k * Math.PI) / 6 + 0.13;
+        const rr1 = r - 3.5;
+        const rr2 = r + 3.5;
+        ctx.moveTo(Math.cos(a) * rr1, Math.sin(a) * rr1 * TILT);
+        ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2 * TILT);
+      }
+      ctx.strokeStyle = `rgba(95,227,200,${archiveDim ? 0.03 : 0.065})`;
+      ctx.lineWidth = 0.8 / cam.scale;
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const outer = (radii[radii.length - 1] || 300) + 48;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, outer, outer * TILT, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(95,227,200,${archiveDim ? 0.02 : 0.04})`;
+    ctx.lineWidth = 1 / cam.scale;
+    ctx.stroke();
+
+    if (motion) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, outer, outer * TILT, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(95,227,200,0.10)';
+      ctx.lineWidth = 1.4 / cam.scale;
+      ctx.setLineDash([3 / cam.scale, 22 / cam.scale]);
+      ctx.lineDashOffset = -(t * 0.012) / cam.scale;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineDashOffset = 0;
+    }
+    ctx.restore();
+  };
+
+  const polar = (r, a) => ({ x: Math.cos(a) * r, y: Math.sin(a) * r * TILT });
+
+  const edgeControls = (parent, node) => {
+    const r0 = parent.radius || 0;
+    const r1 = node.radius || 0;
+    const a1 = node.angle;
+    const a0 = parent.isRoot ? a1 + 0.26 : parent.angle;
+    let da = a1 - a0;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    if (parent.isRoot) {
+      return {
+        c1: polar(r1 * 0.3, a1 + 0.3),
+        c2: polar(r1 * 0.76, a1 - 0.08)
+      };
+    }
+    return {
+      c1: polar(r0 + (r1 - r0) * 0.35, a0 + da * 0.3),
+      c2: polar(r1 - (r1 - r0) * 0.28, a1 - da * 0.22)
+    };
+  };
+
+  const cubicAt = (p0, c1, c2, p1, t) => {
+    const u = 1 - t;
+    return {
+      x: u * u * u * p0.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p1.x,
+      y: u * u * u * p0.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p1.y
+    };
+  };
+
+  const drawEdges = (sc, t, motion, archiveDim) => {
+    const fc = focusCtx();
+    const list = Object.values(sc.nodes).filter((n) => !n.isRoot).sort((a, b) => b.depth - a.depth);
+    for (const node of list) {
+      const parent = sc.nodes[node.parentId];
+      if (!parent) continue;
+      const ctrl = edgeControls(parent, node);
+      const color = branchColor(node);
+      const bucket = stateBucket(node.state);
+      const hot = state.hoveredId === node.id || state.selectedId === node.id;
+      let alpha = archiveDim ? 0.1 : 0.44;
+      if (bucket === 'running') alpha = archiveDim ? 0.12 : 0.62;
+      if (bucket === 'terminated') alpha *= 0.6;
+      if (fc && !fc.inside.has(node.id) && !fc.ancestors.has(node.id)) alpha *= 0.32;
+      if (archiveDim) alpha *= 0.8;
+
+      ctx.beginPath();
+      ctx.moveTo(parent.x, parent.y);
+      ctx.bezierCurveTo(ctrl.c1.x, ctrl.c1.y, ctrl.c2.x, ctrl.c2.y, node.x, node.y);
+      ctx.strokeStyle = hexA(color, alpha);
+      ctx.lineWidth = ((node.depth === 1 ? 1.9 : 1.15) / cam.scale) * (hot ? 1.5 : 1);
+      if (bucket === 'terminated') ctx.setLineDash([3 / cam.scale, 5 / cam.scale]);
+      else if (bucket === 'blocked') ctx.setLineDash([2 / cam.scale, 4 / cam.scale]);
+      else ctx.setLineDash([]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (!archiveDim && (hot || (bucket === 'running' && (!fc || fc.inside.has(node.id))))) {
+        ctx.beginPath();
+        ctx.moveTo(parent.x, parent.y);
+        ctx.bezierCurveTo(ctrl.c1.x, ctrl.c1.y, ctrl.c2.x, ctrl.c2.y, node.x, node.y);
+        ctx.strokeStyle = hexA(color, hot ? 0.16 : 0.09);
+        ctx.lineWidth = (hot ? 8 : 5.5) / cam.scale;
+        ctx.stroke();
+      }
+    }
+  };
+
+  const drawParticles = (sc, t, motion, archiveDim) => {
+    if (!motion || archiveDim) return;
+    const list = Object.values(sc.nodes)
+      .filter((n) => !n.isRoot && stateBucket(n.state) === 'running')
+      .slice(0, 28);
+    for (const node of list) {
+      const parent = sc.nodes[node.parentId];
+      if (!parent) continue;
+      const ctrl = edgeControls(parent, node);
+      const p0 = { x: parent.x, y: parent.y };
+      const p1 = { x: node.x, y: node.y };
+      const color = branchColor(node);
+      const count = node.depth === 1 ? 2 : 1;
+      for (let k = 0; k < count; k++) {
+        const phase = ((hashStr(node.id) % 1000) / 1000 + k * 0.47) % 1;
+        const tt = ((t * 0.00022 + phase) % 1);
+        const p = cubicAt(p0, ctrl.c1, ctrl.c2, p1, tt);
+        const alpha = 0.22 + 0.55 * Math.sin(tt * Math.PI);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.4 / cam.scale, 0, Math.PI * 2);
+        ctx.fillStyle = hexA(color, 0.08);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.1 / cam.scale, 0, Math.PI * 2);
+        ctx.fillStyle = hexA(color, alpha);
+        ctx.fill();
+      }
+    }
+  };
+
+  const drawNodes = (sc, t, motion, archiveDim) => {
+    screenNodes.clear();
+    const fc = focusCtx();
+    const selected = state.selectedId;
+    const hovered = state.hoveredId;
+    const nodes = Object.values(sc.nodes).sort((a, b) => {
+      if (a.isRoot) return 1;
+      if (b.isRoot) return -1;
+      return b.depth - a.depth;
+    });
+    for (const node of nodes) {
+      const isRoot = node.isRoot;
+      let alpha = 1;
+      if (fc && !fc.inside.has(node.id) && !fc.ancestors.has(node.id)) alpha = 0.25;
+      if (archiveDim) alpha *= 0.34;
+      if (!isRoot && node.depth > 4 && sc.stats.total > 60) alpha *= 0.88;
+      ctx.globalAlpha = alpha;
+
+      let r = isRoot ? 23 : node.depth === 1 ? 10.4 : node.depth === 2 ? 8.3 : 6.8;
+      if (state.density === 'compact') r *= sc.stats.total > 60 ? 1 : 0.86;
+      else if (state.density === 'airy') r *= 1.16;
+      else if (state.density === 'auto' && sc.stats.total > 60) r *= 0.9;
+      if (!isRoot && sc.stats.total > 60) r *= 0.92;
+      if (selected === node.id || hovered === node.id) r *= 1.22;
+
+      const sx = W / 2 + cam.x + node.x * cam.scale;
+      const sy = H / 2 + cam.y + node.y * cam.scale;
+      screenNodes.set(node.id, { sx, sy, r: r * cam.scale, wr: r, node });
+
+      const color = stateColor(node);
+      const b = stateBucket(node.state);
+      const breathe = motion ? 1 + 0.1 * Math.sin(t * 0.0022 + (hashStr(node.id) % 10)) : 1;
+      const hot = selected === node.id || hovered === node.id;
+
+      if (isRoot) {
+        drawRoot(node, r, color, t, motion, archiveDim);
+      } else {
+        const auraRadius = r * (b === 'running' ? 4.1 : 2.9) * breathe;
+        if (b === 'running' || b === 'blocked' || node.depth === 1 || hot) {
+          const g = ctx.createRadialGradient(node.x, node.y, 0, node.x, node.y, auraRadius);
+          g.addColorStop(0, hexA(color, b === 'running' ? 0.22 : 0.14));
+          g.addColorStop(0.55, hexA(color, 0.05));
+          g.addColorStop(1, hexA(color, 0));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, auraRadius, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, r * 1.6, 0, Math.PI * 2);
+          ctx.fillStyle = hexA(color, 0.045);
+          ctx.fill();
+        }
+
+        if (hot) {
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, r + 9 / cam.scale, 0, Math.PI * 2);
+          ctx.strokeStyle = hexA(color, selected === node.id ? 0.5 : 0.3);
+          ctx.lineWidth = 1.2 / cam.scale;
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+        if (b === 'running') {
+          const g = ctx.createRadialGradient(node.x - r * 0.3, node.y - r * 0.35, 0, node.x, node.y, r);
+          g.addColorStop(0, '#e9fffa');
+          g.addColorStop(0.32, hexA(color, 0.92));
+          g.addColorStop(1, hexA(color, 0.34));
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.strokeStyle = hexA(color, 0.72);
+          ctx.lineWidth = 1.1 / cam.scale;
+          ctx.stroke();
+          if (motion) {
+            const spin = t * 0.0008 + (hashStr(node.id) % 10) * 0.6;
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, r + 3.6 / cam.scale, spin, spin + 1.8);
+            ctx.strokeStyle = hexA(color, 0.7);
+            ctx.lineWidth = 1.4 / cam.scale;
+            ctx.stroke();
+          }
+        } else if (b === 'completed') {
+          ctx.fillStyle = hexA(color, 0.78);
+          ctx.fill();
+          ctx.strokeStyle = hexA(color, 0.5);
+          ctx.lineWidth = 1 / cam.scale;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(node.x - r * 0.26, node.y - r * 0.3, r * 0.22, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(240,255,251,0.7)';
+          ctx.fill();
+        } else if (b === 'blocked') {
+          ctx.fillStyle = hexA(color, 0.25);
+          ctx.fill();
+          ctx.strokeStyle = hexA(color, 0.86);
+          ctx.lineWidth = 1.25 / cam.scale;
+          ctx.setLineDash([2.2 / cam.scale, 2.6 / cam.scale]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const pulse = motion ? 0.72 + 0.28 * Math.sin(t * 0.0026 + hashStr(node.id) % 5) : 0.9;
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, r + 4.5 / cam.scale, 0, Math.PI * 2);
+          ctx.strokeStyle = hexA(color, 0.18 * pulse);
+          ctx.lineWidth = 1 / cam.scale;
+          ctx.stroke();
+        } else if (b === 'terminated') {
+          ctx.fillStyle = 'rgba(24,8,12,0.86)';
+          ctx.fill();
+          ctx.strokeStyle = hexA(color, 0.8);
+          ctx.lineWidth = 1.2 / cam.scale;
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, r, -0.5, Math.PI * 1.55);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(node.x + r * 0.4, node.y - r * 0.9);
+          ctx.lineTo(node.x + r * 0.95, node.y - r * 0.25);
+          ctx.strokeStyle = hexA(color, 0.75);
+          ctx.lineWidth = 1.2 / cam.scale;
+          ctx.stroke();
+        } else if (b === 'requested') {
+          ctx.fillStyle = 'rgba(6,24,21,0.6)';
+          ctx.fill();
+          ctx.strokeStyle = hexA(color, 0.65);
+          ctx.lineWidth = 1 / cam.scale;
+          ctx.setLineDash([1.5 / cam.scale, 2.5 / cam.scale]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          ctx.fillStyle = hexA(color, 0.5);
+          ctx.fill();
+          ctx.strokeStyle = hexA(color, 0.6);
+          ctx.stroke();
+        }
+
+        if (node.depth > 0) {
+          const markerAngle = -0.72 + node.angle * 0.1;
+          const mx = node.x + Math.cos(markerAngle) * (r + 3.5 / cam.scale);
+          const my = node.y + Math.sin(markerAngle) * (r + 3.5 / cam.scale);
+          ctx.beginPath();
+          ctx.arc(mx, my, (node.depth === 1 ? 1.6 : 1.2) / cam.scale, 0, Math.PI * 2);
+          ctx.fillStyle = hexA(branchColor(node), 0.85);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    if (selected && sc.nodes[selected]) {
+      const node = sc.nodes[selected];
+      const p = screenNodes.get(selected);
+      if (p) {
+        const spin = t * 0.0004;
+        ctx.save();
+        ctx.globalAlpha = archiveDim ? 0.3 : 1;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, (p.wr || 10) + 12 / cam.scale, spin, spin + Math.PI * 1.35);
+        ctx.strokeStyle = 'rgba(95,227,200,0.55)';
+        ctx.lineWidth = 1.4 / cam.scale;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  };
+
+  const drawRoot = (node, r, color, t, motion, archiveDim) => {
+    const breathe = motion ? 1 + 0.035 * Math.sin(t * 0.0013) : 1;
+    const aura = r * 4.2 * breathe;
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, aura);
+    g.addColorStop(0, hexA(color, 0.3));
+    g.addColorStop(0.32, hexA(color, 0.11));
+    g.addColorStop(0.7, hexA(color, 0.025));
+    g.addColorStop(1, hexA(color, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, aura, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+    ctx.strokeStyle = hexA(color, 0.16);
+    ctx.lineWidth = 1 / cam.scale;
+    ctx.setLineDash([1.5 / cam.scale, 5 / cam.scale]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2);
+    ctx.strokeStyle = hexA(color, 0.26);
+    ctx.lineWidth = 1.1 / cam.scale;
+    ctx.stroke();
+
+    if (motion) {
+      const spin = t * 0.0005;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.15, spin, spin + 2.1);
+      ctx.strokeStyle = hexA(color, 0.42);
+      ctx.lineWidth = 1.5 / cam.scale;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.15, spin + Math.PI, spin + Math.PI + 0.9);
+      ctx.strokeStyle = 'rgba(230,211,163,0.34)';
+      ctx.stroke();
+    }
+
+    const core = ctx.createRadialGradient(-r * 0.18, -r * 0.22, 0, 0, 0, r);
+    core.addColorStop(0, '#f0fffb');
+    core.addColorStop(0.34, '#a9fff0');
+    core.addColorStop(0.7, hexA(color, 0.92));
+    core.addColorStop(1, hexA(color, 0.45));
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = core;
+    ctx.fill();
+    ctx.strokeStyle = hexA(color, 0.65);
+    ctx.lineWidth = 1.2 / cam.scale;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(240,255,252,0.9)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 3.1, 0, Math.PI * 2);
+    ctx.strokeStyle = hexA(color, 0.045);
+    ctx.lineWidth = 1 / cam.scale;
+    ctx.stroke();
+  };
+
+  const getBlockers = () => {
+    const sr = stage.getBoundingClientRect();
+    const out = [];
+    const sels = ['.round-ribbon', '.gov-dock', '.receipt-fab', '.stage-hint', '.replay-banner', '.inspector', '.idle-pane', '.archive-pane'];
+    for (const sel of sels) {
+      const el = $(sel);
+      if (!el || el.hidden) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      out.push({ x: r.left - sr.left - 5, y: r.top - sr.top - 5, w: r.width + 10, h: r.height + 10 });
+    }
+    return out;
+  };
+
+  const drawLabels = (sc, archiveDim) => {
+    state.labelCount = 0;
+    state.labelTotal = Object.keys(sc.nodes).length;
+    if (archiveDim || state.view.mode === 'archive') return;
+    const fs = isFs();
+    const ids = new Set();
+    if (fs) {
+      for (const id of Object.keys(sc.nodes)) ids.add(id);
+    } else if (state.selectedId && sc.nodes[state.selectedId]) {
+      ids.add(state.selectedId);
+    }
+    if (state.focusId && sc.nodes[state.focusId]) {
+      for (const id of collectSubtree(sc, state.focusId)) ids.add(id);
+    }
+    if (!ids.size) return;
+
+    const order = Array.from(ids).map((id) => sc.nodes[id]).filter(Boolean).sort((a, b) => {
+      const pa = labelPriority(a);
+      const pb = labelPriority(b);
+      return pa - pb;
+    });
+    const blockers = getBlockers();
+    const placed = [];
+    ctx.save();
+    for (const node of order) {
+      const p = screenNodes.get(node.id);
+      if (!p) continue;
+      const text = labelText(node);
+      const font = node.isRoot ? `600 11.5px ${SANS}` : `10.5px ${SANS}`;
+      ctx.font = font;
+      const tw = ctx.measureText(text).width;
+      const w = tw + 17;
+      const h = 16;
+      const candidates = [
+        { x: p.sx + p.r + 8, y: p.sy - h / 2 },
+        { x: p.sx - p.r - 8 - w, y: p.sy - h / 2 },
+        { x: p.sx - w / 2, y: p.sy - p.r - h - 9 },
+        { x: p.sx - w / 2, y: p.sy + p.r + 9 }
+      ];
+      let chosen = null;
+      for (const c of candidates) {
+        const rect = { x: c.x, y: c.y, w, h };
+        if (rect.x < 6 || rect.y < 6 || rect.x + rect.w > W - 6 || rect.y + rect.h > H - 6) continue;
+        let hit = false;
+        for (const b of blockers) {
+          if (rect.x < b.x + b.w && rect.x + rect.w > b.x && rect.y < b.y + b.h && rect.y + rect.h > b.y) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) continue;
+        for (const o of placed) {
+          if (rect.x < o.x + o.w + 2 && rect.x + rect.w + 2 > o.x && rect.y < o.y + o.h + 2 && rect.y + rect.h + 2 > o.y) {
+            hit = true;
+            break;
+          }
+        }
+        if (!hit) {
+          chosen = rect;
+          break;
+        }
+      }
+      if (!chosen) continue;
+      placed.push(chosen);
+      const selected = state.selectedId === node.id;
+      const dim = node.state === 'failed' || node.state === 'cancelled';
+      ctx.fillStyle = selected ? 'rgba(5,24,21,0.78)' : 'rgba(2,13,12,0.56)';
+      roundRect(ctx, chosen.x - 3, chosen.y - 2, chosen.w + 6, chosen.h + 4, 8);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(chosen.x + 5, chosen.y + chosen.h / 2, node.isRoot ? 2.8 : 2.1, 0, Math.PI * 2);
+      ctx.fillStyle = stateColor(node);
+      ctx.fill();
+      ctx.fillStyle = dim ? 'rgba(255,196,203,0.72)' : node.isRoot ? 'rgba(230,255,249,0.95)' : 'rgba(221,243,237,0.86)';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, chosen.x + 11, chosen.y + chosen.h / 2 + 0.5);
+      state.labelCount += 1;
+    }
+    ctx.restore();
+  };
+
+  const labelPriority = (node) => {
+    if (node.isRoot) return 0;
+    if (state.selectedId === node.id) return 1;
+    if (node.depth === 1) return 2;
+    const b = stateBucket(node.state);
+    if (b === 'running') return 3;
+    if (b === 'blocked') return 4;
+    if (b === 'terminated') return 5;
+    if (node.depth === 2) return 6;
+    return 7;
+  };
+
+  const roundRect = (c, x, y, w, h, r) => {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  };
+
+  const hitTest = (mx, my) => {
+    let best = null;
+    let bestD = Infinity;
+    for (const [id, p] of screenNodes) {
+      const d = Math.hypot(mx - p.sx, my - p.sy);
+      const radius = Math.max(9, p.r + 7);
+      if (d <= radius && d < bestD) {
+        bestD = d;
+        best = id;
+      }
+    }
+    return best;
+  };
+
+  const showTooltip = (node, mx, my) => {
+    if (!node) return;
+    const fs = isFs();
+    const extra = fs
+      ? `<div class="tt-extra">运行 ${fmt(nodeElapsedMs(node))} · 工具 ${node.tools || 0} · 子 ${node.children.length}<br><code>${esc(node.lastCmd || '—')}</code></div>`
+      : '<div class="tt-extra">点击查看详情 · 双击聚焦</div>';
+    tooltip.innerHTML = `<strong>${esc(node.name)}</strong>
+      <div class="tt-meta"><i style="--sc:${stateColor(node)}"></i>${esc(stateLabel(node))} · D${node.depth} · ${esc(branchKey(node))}</div>
+      ${extra}`;
+    tooltip.hidden = false;
+    const tw = tooltip.offsetWidth;
+    const th = tooltip.offsetHeight;
+    const left = clamp(mx + 14, 8, W - tw - 8);
+    const top = clamp(my - th - 12, 8, H - th - 8);
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  };
+
+  const hideTooltip = () => {
+    tooltip.hidden = true;
+  };
+
+  const setHover = (id) => {
+    if (state.hoveredId === id) return;
+    state.hoveredId = id;
+    updateFocusLine();
+    if (wantsMotion()) kick();
+    else draw();
+  };
+
+  const selectNode = (id) => {
+    const sc = state.scene;
+    if (!sc) return;
+    const exists = sc.nodes[id] || sc.gov.some((g) => g.id === id);
+    if (!exists) return;
+    state.selectedId = id;
+    hideTooltip();
+    renderInspector();
+    updateFocusLine();
+    draw();
+  };
+
+  const deselect = () => {
+    state.selectedId = null;
+    hideTooltip();
+    renderInspector();
+    updateFocusLine();
+    draw();
+  };
+
+  const roleLabel = (role) => ROLE_LABEL[role] || role || '执行';
+
+  const nodeParent = (sc, node) => {
+    if (!node.parentId) return null;
+    return sc.nodes[node.parentId] || sc.gov.find((g) => g.id === node.parentId) || null;
+  };
+
+  const nodeElapsedText = (node) => fmt(nodeElapsedMs(node));
+
+  const canTerminate = (node) => {
+    if (!node || !state.scene) return false;
+    if (state.readOnly || state.scene.readOnly) return false;
+    if (node.isRoot || node.isGov) return false;
+    if (isTerminal(node.state)) return false;
+    return !!state.scene.nodes[node.id];
+  };
+
+  const terminateBlockReason = (node) => {
+    if (!node) return '未选择节点';
+    if (state.readOnly || (state.scene && state.scene.readOnly)) return '历史回放只读';
+    if (node.isRoot) return '主会话根不可终止';
+    if (node.isGov) return '治理节点不在此演示终止';
+    if (isTerminal(node.state)) return '终态不可逆';
+    return '';
+  };
+
+  const renderInspector = () => {
+    const sc = state.scene;
+    const id = state.selectedId;
+    if (!sc || !id) {
+      inspector.hidden = true;
+      inspector.classList.remove('open');
+      inspector.innerHTML = '';
+      return;
+    }
+    const node = sc.nodes[id] || sc.gov.find((g) => g.id === id);
+    if (!node) {
+      inspector.hidden = true;
+      return;
+    }
+    inspector.hidden = false;
+    inspector.classList.add('open');
+    const parent = nodeParent(sc, node);
+    const terminal = isTerminal(node.state);
+    const canFocus = !node.isGov;
+    const canTerm = canTerminate(node);
+    const termReason = terminateBlockReason(node);
+    const focusOn = state.focusId === node.id;
+    const humanTerminated = node.terminatedBy === 'human';
+    const stateNote = node.stateDetail || node.note || '';
+    const actions = [];
+    if (canFocus) {
+      actions.push(`<button class="btn" data-act="${focusOn ? 'clear-focus' : 'focus-selected'}">${focusOn ? '取消聚焦' : '聚焦镜头'}</button>`);
+    }
+    if (canTerm) {
+      actions.push('<button class="btn danger" data-act="terminate">终止模拟</button>');
+    } else if (!node.isRoot && !node.isGov) {
+      actions.push(`<button class="btn" disabled title="${esc(termReason)}">终止不可用</button>`);
+    }
+    actions.push('<button class="btn" data-act="receipts">父线程回执</button>');
+
+    const details = [
+      ['角色', node.isGov ? `${roleLabel(node.role)} · ${node.govKind || '治理'}` : roleLabel(node.role)],
+      ['深度', node.isGov ? `治理 D${node.depth}` : `D${node.depth}`],
+      ['分支', node.isRoot ? '主会话' : node.isGov ? '治理舱（聚合）' : branchKey(node)],
+      ['父节点', parent ? parent.name : '—'],
+      ['开始', node.isRoot ? 'T+00:00' : `T+${fmt((node.start || 0) * 1000)}`],
+      ['时长', `<span data-node-elapsed="${esc(node.id)}">${nodeElapsedText(node)}</span>`],
+      ['工具', String(node.tools || 0)],
+      ['子节点', String(node.children.length)],
+      ['投递', node.isRoot ? '—' : isTerminal(node.state) ? 'structured tool-result' : '运行中 · 尚未投递']
+    ];
+
+    inspector.innerHTML = `
+      <div class="insp-head">
+        <span class="eyebrow">${node.isGov ? 'GOVERNANCE NODE' : 'NODE INSPECTOR'}</span>
+        <button class="insp-close" data-act="close-inspector" title="关闭详情">×</button>
+      </div>
+      <div class="insp-body">
+        <div>
+          <div class="insp-title">${esc(node.name)}</div>
+          <div class="insp-id">${esc(node.id)}</div>
+          <div class="chip-row">
+            <span class="tag state" style="--sc:${stateColor(node)}"><i></i>${esc(stateLabel(node))}</span>
+            <span class="tag">${node.isGov ? '治理聚合' : `D${node.depth}`}</span>
+            <span class="tag">${esc(node.isRoot ? '主会话根' : node.isGov ? '治理舱' : branchKey(node))}</span>
+            ${node.failureKind ? `<span class="tag">${esc(node.failureKind)}</span>` : ''}
+          </div>
+        </div>
+        ${stateNote ? `<div class="insp-note">${esc(stateNote)}</div>` : ''}
+        ${humanTerminated ? `
+          <div class="term-box">
+            <h4>人类终止 · HUMAN ABORT</h4>
+            <p>${esc(node.terminateReason || '人类终止（无理由）')}</p>
+            <code>status=${esc(node.state)} · failure_kind=human_aborted · parent_turn=continued</code>
+          </div>` : ''}
+        <div class="insp-section">
+          <h4>运行信息</h4>
+          <dl class="kv">
+            ${details.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}
+          </dl>
+        </div>
+        <div class="insp-section">
+          <h4>最后动作</h4>
+          <div class="insp-note"><code>${esc(node.lastCmd || '—')}</code></div>
+        </div>
+        <div class="insp-actions">${actions.join('')}</div>
+        <div class="insp-foot">
+          ${state.readOnly || sc.readOnly ? '历史回合只读：派发与终止动作已冻结。' : node.isRoot ? '主会话根不可终止；子代理终止会投递结构化回执，不打断父线程。' : node.isGov ? '治理子代理默认聚合在治理舱，不散落主轨道。' : '终止会投递结构化回执；不会注入 user message，也不打断父线程。'}
+        </div>
+      </div>`;
+    updateFocusLine();
+  };
+
+  const renderTop = () => {
+    const sc = state.scene;
+    if (!sc) return;
+    const replay = state.view.mode === 'replay';
+    const archive = state.view.mode === 'archive';
+    const round = replay ? ROUNDS[state.view.roundId] : ROUNDS.r187;
+    $('#roundIndex').textContent = `#${round.index}`;
+    const statusEl = $('#roundStatus');
+    let status = sceneStatus(sc);
+    if (archive) status = { text: '回合档案', cls: 'archive' };
+    if (replay) status = { text: '只读回放', cls: 'readonly' };
+    if (state.scenario === 'idle' && !replay && !archive) status = { text: '单线程', cls: 'idle' };
+    if (state.scenario === 'large' && !replay && !archive) status = { text: '压力沙盘', cls: 'sandbox' };
+    statusEl.className = `status-chip ${status.cls}`;
+    statusEl.textContent = status.text;
+
+    let prompt;
+    if (archive) prompt = '<b>回合档案</b> · 5 回合 · 当前 #187 演出中 · 历史折叠';
+    else if (replay) prompt = `<b>${esc(round.title)}</b> · 只读回放 · 不写入当前回合`;
+    else if (state.scenario === 'idle') prompt = `<b>${esc(round.title)}</b> · 未派生子代理 · 主会话单线程`;
+    else if (state.scenario === 'large') prompt = `<b>${esc(round.title)}</b> · 压力沙盘 · ${sc.stats.total} 节点 · 不写入回合历史`;
+    else prompt = `<b>${esc(round.title)}</b> · ${esc(round.prompt)}`;
+    $('#topPrompt').innerHTML = prompt;
+
+    const recCount = sc.receipts.length;
+    $('#topReceipts').innerHTML = `回执 <b>${recCount}</b>`;
+    $('#topReceipts').style.opacity = recCount ? '1' : '0.55';
+
+    const ribbon = $('#roundRibbon');
+    ribbon.style.display = '';
+    $('#ribbonTitle').textContent = round.title;
+    $('#ribbonPrompt').textContent = round.prompt;
+    $('#ribbonTime').textContent = fmt(sceneElapsedMs());
+    let eyebrow = 'CURRENT TURN';
+    if (state.scenario === 'idle') eyebrow = 'SINGLE THREAD';
+    if (state.scenario === 'large') eyebrow = 'STRESS SANDBOX';
+    if (replay) eyebrow = 'READ-ONLY REPLAY';
+    if (archive) eyebrow = 'ROUND ARCHIVE';
+    $('#ribbonEyebrow').textContent = eyebrow;
+
+    const bi = branchInfo(sc);
+    const chips = bi.map((b) => `<span class="branch-chip" style="--bc:${b.color}"><i></i><b>${esc(b.key)}</b> ${esc(branchSummaryText(b.stats))}</span>`);
+    if (!bi.length) chips.push('<span class="branch-chip"><i style="--bc:#7fa7a1"></i><b>0</b> 分支</span>');
+    $('#branchChips').innerHTML = chips.join('');
+
+    const fs = isFs();
+    $('#fsBtn').textContent = fs ? '⤡' : '⛶';
+    $('#fsBtn').title = fs ? '退出全屏' : '全屏 / 沉浸视图';
+    const fullTab = $('.scenario-tabs [data-scenario="fullscreen"]');
+    if (fullTab) fullTab.textContent = fs ? '退出全屏' : '全屏';
+  };
+
+  const renderTabs = () => {
+    const active = state.view.mode === 'archive' || state.view.mode === 'replay' ? 'archive' : state.scenario;
+    $$('.scenario-tabs [data-scenario]').forEach((btn) => {
+      const key = btn.dataset.scenario;
+      btn.classList.toggle('active', key === active);
+    });
+  };
+
+  const renderRail = () => {
+    const live = getLiveScene();
+    const railScene = state.view.mode === 'scene' ? state.scene : live;
+    const railStats = railScene.stats;
+    const currentActive = state.view.mode !== 'replay';
+    const sandbox = state.scenario === 'idle' ? '非集群沙盘' : state.scenario === 'large' ? '大宽度沙盘' : '';
+    const currentStatus = sandbox ? (state.scenario === 'idle' ? '非集群' : '压力沙盘') : (railStats.running > 0 ? '演出中' : '已收束');
+    const currentClass = sandbox ? 'sandbox' : railStats.running > 0 ? 'live' : 'done';
+    const currentMeta = [
+      `${railStats.total} 节点`,
+      `${railScene.maxDepth} 层`,
+      `<span data-clock>${fmt(sceneElapsedMs())}</span>`,
+      sandbox ? `<span class="sandbox">${esc(sandbox)}</span>` : ''
+    ].filter(Boolean).join(' ');
+    const rows = [];
+    rows.push(`
+      <button class="round-card current ${currentActive ? 'active' : ''}" data-round="r187" title="回到当前回合">
+        <div class="round-top"><span class="round-no">#187</span><span class="round-state ${currentClass}">${esc(currentStatus)}</span></div>
+        <div class="round-title">${esc(ROUNDS.r187.title)}</div>
+        <div class="round-meta">${currentMeta}</div>
+        <div class="round-prompt-sm">${esc(ROUNDS.r187.prompt)}</div>
+      </button>`);
+    for (const id of HISTORY_IDS) {
+      const round = ROUNDS[id];
+      const scene = getHistoryScene(id);
+      const s = scene.stats;
+      const active = state.view.mode === 'replay' && state.view.roundId === id;
+      const stateText = s.terminated > 0 ? `已完成 · 含 ${s.terminated} 终止` : '已完成';
+      rows.push(`
+        <button class="round-card history ${active ? 'active' : ''}" data-round="${id}" title="载入只读回放">
+          <div class="round-top"><span class="round-no">#${round.index}</span><span class="round-state ${s.terminated > 0 ? 'fail' : 'done'}">${stateText}</span></div>
+          <div class="round-title">${esc(round.title)}</div>
+          <div class="round-meta"><span>${s.total} 节点</span><span>${scene.maxDepth} 层</span><span>${fmt(round.durationMs)}</span></div>
+        </button>`);
+    }
+    const list = $('#roundList');
+    const prevTop = list.scrollTop;
+    list.innerHTML = rows.join('');
+    list.scrollTop = prevTop;
+
+    const resetBtn = $('[data-act="reset"]');
+    if (resetBtn) resetBtn.disabled = state.view.mode === 'replay';
+    const demoBtn = $('[data-act="demo-terminate"]');
+    if (demoBtn) demoBtn.disabled = state.readOnly || state.scenario === 'idle';
+    $$('#widthSeg button').forEach((btn) => btn.classList.toggle('on', btn.dataset.sim === app.dataset.sim));
+    $$('#densitySeg button').forEach((btn) => btn.classList.toggle('on', btn.dataset.density === state.density));
+  };
+
+  const renderBottom = () => {
+    const sc = state.scene;
+    if (!sc) return;
+    const s = sc.stats;
+    const stats = [
+      ['running', '运行', 'var(--teal)'],
+      ['completed', '完成', '#9fd8cb'],
+      ['terminated', '终止', 'var(--rose)'],
+      ['blocked', '阻塞', 'var(--amber)'],
+      ['requested', '等待', '#8fa9bd']
+    ].filter(([key]) => key !== 'requested' || s.requested > 0)
+      .map(([key, label, color]) => `<span class="stat"><i style="--sc:${color}"></i>${label} <b>${s[key] || 0}</b></span>`)
+      .join('');
+    $('#stats').innerHTML = `${stats}<span class="stat total">总计 <b>${s.total}</b></span><span class="stat gov"><i style="--sc:#e6d3a3"></i>治理 <b>${sc.gov.length}</b></span>`;
+
+    $('#telemetry').innerHTML = `
+      <span>深度 <b>${sc.maxDepth}</b></span>
+      <span>宽度 <b>${sc.maxWidth}</b></span>
+      <span>工具 <b>${sc.tools}</b></span>
+      <span>本轮 <b data-clock>${fmt(sceneElapsedMs())}</b></span>`;
+
+    const parentText = state.view.mode === 'replay' ? '只读回放' : state.scenario === 'idle' ? '无委派' : '父线程 继续';
+    const labels = isFs()
+      ? `${state.labelCount}/${state.labelTotal || Object.keys(sc.nodes).length}`
+      : 'hover';
+    $('#lens').innerHTML = `
+      <span>镜头 <b id="lensZoom">${Math.round(cam.scale * 100)}%</b></span>
+      <span>标签 <b id="lensLabels">${labels}</b></span>
+      <span class="${state.view.mode === 'replay' ? 'pad-read' : 'pad-live'}">${parentText}</span>`;
+
+    const bi = branchInfo(sc);
+    const branchLine = bi.slice(0, 6).map((b) => `<span><b>${esc(b.key)}</b> ${esc(branchSummaryText(b.stats))}</span>`).join('');
+    const last = sc.events.length ? sc.events[sc.events.length - 1] : null;
+    $('#bottomVerbose').innerHTML = `
+      ${branchLine}
+      <span>治理 <b>${sc.gov.length}</b></span>
+      <span>回执 <b>${sc.receipts.length}</b></span>
+      <span>${state.view.mode === 'replay' ? '只读回放' : '父线程回合继续'}</span>
+      <span>最近 <b>${last ? `${fmtSec(last.t)} · ${esc(short(last.text, 42))}` : '—'}</b></span>`;
+    lastLensSig = '';
+    updateFocusLine();
+    updateLensLive();
+  };
+
+  const updateBottomStatsOnly = () => {
+    renderBottom();
+  };
+
+  const updateFocusLine = () => {
+    const sc = state.scene;
+    if (!sc) return;
+    const selected = state.selectedId ? (sc.nodes[state.selectedId] || sc.gov.find((g) => g.id === state.selectedId)) : null;
+    const hovered = state.hoveredId ? sc.nodes[state.hoveredId] : null;
+    const node = selected || hovered || findAttention(sc);
+    if (!node) return;
+    const prefix = selected ? '选中' : hovered ? '悬停' : '关注';
+    $('#focusLine').innerHTML = `<span class="fl-label">${prefix}</span><b>${esc(node.name)}</b><span>${esc(stateLabel(node))} · D${node.depth}</span>`;
+    const focusBtn = $('#focusBtn');
+    if (focusBtn) focusBtn.disabled = !(state.selectedId && sc.nodes[state.selectedId]);
+  };
+
+  const renderGov = () => {
+    const sc = state.scene;
+    if (!sc) return;
+    const gs = sc.gov;
+    const count = gs.length;
+    const summary = count ? govSummaryText(sc) : '本回合无治理调用';
+    const maxDepth = sc.govMaxDepth || 0;
+    const rows = [];
+    const walk = (node, depth) => {
+      rows.push(`
+        <button class="gov-row ${state.selectedId === node.id ? 'selected' : ''}" data-gov-node="${esc(node.id)}">
+          <span class="gov-indent" style="--gi:${depth - 1}"></span>
+          <span class="gov-dot" style="--sc:${stateColor(node)}"></span>
+          <span class="gov-name">${esc(node.name)}</span>
+          <span class="gov-state">${esc(stateLabel(node))}</span>
+        </button>`);
+      for (const c of node.children) {
+        const child = gs.find((g) => g.id === c);
+        if (child) walk(child, depth + 1);
+      }
+    };
+    if (count) {
+      for (const node of gs) if (!node.parentId) walk(node, 1);
+    }
+    govDock.innerHTML = `
+      <button class="gov-head" data-act="toggle-gov" aria-expanded="${state.govOpen ? 'true' : 'false'}">
+        <span class="gov-glyph"><i></i></span>
+        <span class="gov-head-main">
+          <span class="gov-title">治理舱 <span class="gov-count">${count}</span></span>
+          <span class="gov-sum">${esc(summary)} · 最深 ${maxDepth} 层</span>
+        </span>
+        <span class="gov-chev">⌄</span>
+      </button>
+      <div class="gov-body"><div class="gov-body-inner">
+        ${count ? `<div class="gov-list">${rows.join('')}</div><div class="gov-foot">默认聚合 · 嵌套治理子代理不散落主轨道 · 点击条目查看详情</div>` : '<div class="gov-empty">本回合没有 Geass / Homura / GN-004 调用。</div>'}
+      </div></div>`;
+    govDock.classList.toggle('open', state.govOpen && count > 0);
+  };
+
+  const renderReceiptFab = () => {
+    const sc = state.scene;
+    if (!sc) {
+      receiptFab.hidden = true;
+      return;
+    }
+    const n = sc.receipts.length;
+    if (!n) {
+      receiptFab.hidden = true;
+      return;
+    }
+    receiptFab.hidden = false;
+    receiptFab.innerHTML = `<span>▤</span> 父线程回执 <span class="rf-count">${n}</span> <span class="rf-sub">tool-result</span>`;
+    receiptFab.classList.toggle('pulse', !!state.newReceipt);
+  };
+
+  const receiptStatusLabel = (rec) => {
+    if (rec.status === 'succeeded') return '已完成';
+    if (rec.failureKind === 'human_aborted') return '人类终止';
+    if (rec.failureKind === 'timeout') return '超时终止';
+    if (rec.status === 'failed' || rec.status === 'cancelled') return '已终止';
+    return rec.status || '未知';
+  };
+
+  const renderReceipts = () => {
+    const sc = state.scene;
+    if (!sc) return;
+    const receipts = sc.receipts.slice().sort((a, b) => b.at - a.at);
+    const events = sc.events.slice().sort((a, b) => a.t - b.t);
+    const round = state.view.mode === 'replay' ? ROUNDS[state.view.roundId] : ROUNDS.r187;
+    const human = receipts.filter((r) => r.failureKind === 'human_aborted');
+    const parentText = state.view.mode === 'replay'
+      ? '只读回放 · 该回合保存的父线程回执'
+      : human.length
+        ? '完成回执与人类终止上递并存；父线程回合继续。'
+        : '已完成分支以 structured tool-result 投递；父线程回合继续。';
+    const banner = state.view.mode === 'replay'
+      ? '历史回放只读：以下为该回合保存的回执与事件，不重新投递。'
+      : `通道：structured tool-result · user message 注入 0 · ${parentText}`;
+
+    const receiptCards = receipts.length ? receipts.map((rec) => {
+      const failed = rec.status === 'failed' || rec.status === 'cancelled';
+      const payloadOpen = state.openPayloads.has(rec.id);
+      return `
+        <div class="receipt-card ${failed ? 'fail' : ''} ${state.highlightReceipt === rec.id ? 'hl' : ''}">
+          <div class="rc-top">
+            <span class="rc-type">${esc(rec.type)}</span>
+            <span class="tag state" style="--sc:${failed ? 'var(--rose)' : 'var(--teal)'}"><i></i>${esc(receiptStatusLabel(rec))}</span>
+            <time>${fmtSec(rec.at)}</time>
+          </div>
+          <div class="rc-title">${esc(rec.taskName || rec.taskId)}</div>
+          <div class="rc-sum">${esc(rec.summary || '')}</div>
+          ${rec.failureKind === 'human_aborted' ? `<div class="rc-reason">${esc(rec.reason || '人类终止（无理由）')}<code>status=${esc(rec.status)} · failure_kind=human_aborted · scope=${esc(rec.scope || 'node')} · parent_turn=continued</code></div>` : ''}
+          ${rec.failureKind === 'timeout' ? `<div class="rc-reason">系统超时终止，并非人类操作<code>status=${esc(rec.status)} · failure_kind=timeout</code></div>` : ''}
+          <div class="rc-foot">
+            <span>${esc(rec.channel || 'structured tool-result')}</span>
+            <span>父线程 继续</span>
+            <button data-payload="${esc(rec.id)}">${payloadOpen ? '收起载荷' : '查看载荷'}</button>
+          </div>
+          <div class="rc-payload ${payloadOpen ? 'open' : ''}"><pre>${esc(JSON.stringify(rec.payload || {}, null, 2))}</pre></div>
+        </div>`;
+    }).join('') : '<div class="rd-empty">本回合尚无结构化回执。</div>';
+
+    const eventItems = events.length ? events.map((evt) => `
+      <li class="event-item">
+        <time>${fmtSec(evt.t)}</time>
+        <span class="event-dot" style="--ec:${evt.tone === 'rose' ? 'var(--rose)' : evt.tone === 'amber' ? 'var(--amber)' : evt.tone === 'muted' ? 'var(--faint)' : 'var(--teal)'}"></span>
+        <div class="event-main"><b>${esc(evt.type)}</b><p>${esc(evt.text)}</p></div>
+      </li>`).join('') : '<li class="rd-empty">本回合尚无事件。</li>';
+
+    receiptDrawer.innerHTML = `
+      <div class="rd-head">
+        <div class="rd-head-row">
+          <div>
+            <div class="rd-title">父线程回执</div>
+            <div class="rd-sub">#${round.index} · ${esc(round.title)} · 回合级结构化通道</div>
+          </div>
+          <button class="insp-close" data-act="close-receipts" title="关闭回执">×</button>
+        </div>
+        <div class="rd-badges">
+          <span class="rd-badge">structured tool-result</span>
+          <span class="rd-badge">user message 0</span>
+          <span class="rd-badge ${state.view.mode === 'replay' ? 'read' : ''}">${state.view.mode === 'replay' ? '只读回放' : '父线程继续'}</span>
+          <span class="rd-badge warn">${receipts.length} 条回执</span>
+        </div>
+      </div>
+      <div class="rd-tabs">
+        <button data-receipt-tab="receipts" class="${state.receiptTab === 'receipts' ? 'on' : ''}">回执 <b>${receipts.length}</b></button>
+        <button data-receipt-tab="events" class="${state.receiptTab === 'events' ? 'on' : ''}">事件流 <b>${events.length}</b></button>
+      </div>
+      <div class="rd-body">
+        <div class="parent-banner"><span class="pb-mark"></span><span>${esc(banner)}</span></div>
+        ${state.receiptTab === 'receipts' ? `<div class="receipt-list">${receiptCards}</div>` : `<ol class="event-list">${eventItems}</ol>`}
+      </div>`;
+    receiptDrawer.classList.toggle('open', state.receiptOpen);
+    $('#drawerBackdrop').classList.toggle('on', state.receiptOpen);
+    if (state.receiptOpen && state.receiptTab === 'events') {
+      const body = $('.rd-body');
+      if (body) body.scrollTop = body.scrollHeight;
+    }
+  };
+
+  const renderArchive = () => {
+    const live = getLiveScene();
+    const s = live.stats;
+    const status = sceneStatus(live);
+    const currentMeta = `${s.total} 节点 · ${live.maxDepth} 层 · ${live.maxWidth} 宽 · ${live.gov.length} 治理 · <span data-clock>${fmt(sceneElapsedMs())}</span>`;
+    const historyRows = HISTORY_IDS.map((id) => {
+      const round = ROUNDS[id];
+      const scene = getHistoryScene(id);
+      const hs = scene.stats;
+      const open = state.archiveOpenId === id;
+      const stateText = hs.terminated > 0 ? `已完成 · 含 ${hs.terminated} 终止` : '已完成';
+      return `
+        <article class="history-row ${open ? 'open' : ''}">
+          <button class="history-head" data-archive-toggle="${id}" aria-expanded="${open ? 'true' : 'false'}">
+            <span class="chev">›</span>
+            <span class="h-row-main">
+              <span class="h-row-top"><span>#${round.index}</span><span class="round-state ${hs.terminated ? 'fail' : 'done'}">${stateText}</span><span>${fmt(round.durationMs)}</span></span>
+              <span class="h-row-title">${esc(round.title)}</span>
+              <span class="h-row-meta"><span>${hs.total} 节点</span><span>${scene.maxDepth} 层</span><span>${scene.maxWidth} 宽</span><span>${scene.gov.length} 治理</span></span>
+            </span>
+            <span class="h-row-bar">${stateBar(hs)}<span class="bar-text">${hs.completed} 完成 · ${hs.terminated} 终止</span></span>
+          </button>
+          <div class="history-body">
+            <div class="hb-grid">
+              <div>
+                <div class="hb-prompt">${esc(round.prompt)}</div>
+                <div class="hb-stats">
+                  <span>${hs.total} 节点</span><span>${scene.maxDepth} 层</span><span>${scene.maxWidth} 宽</span><span>${scene.tools} 工具</span><span>${scene.gov.length} 治理</span>
+                </div>
+                <div class="hb-branches">${branchInfo(scene).slice(0, 6).map((b) => `<span class="branch-chip" style="--bc:${b.color}"><i></i><b>${esc(b.key)}</b> ${esc(branchSummaryText(b.stats))}</span>`).join('')}</div>
+                <div class="hb-actions">
+                  <button class="btn primary" data-round="${id}">载入只读回放</button>
+                  <button class="btn" data-archive-toggle="${id}">收起</button>
+                </div>
+              </div>
+              <div class="hb-mini">
+                ${miniOrbitSvg(scene, 76)}
+                <div class="hb-stats"><span>治理：${esc(govSummaryText(scene))}</span></div>
+              </div>
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+
+    archivePane.innerHTML = `
+      <div class="archive-inner">
+        <div class="archive-head">
+          <div>
+            <span class="eyebrow">ROUND ARCHIVE</span>
+            <h2>回合档案</h2>
+            <div class="sub">1 次发送 = 1 回合 · 历史按回合折叠 · 不横向堆叠</div>
+          </div>
+          <div class="archive-note">当前回合 #187 保持演出；历史只读。<br>展开摘要后才会载入回放，不改变当前回合。</div>
+        </div>
+        <div class="archive-body">
+          <section class="current-round-card">
+            <div>
+              <div class="cr-top"><span class="cr-index">#187 · 当前回合</span><span class="status-chip ${status.cls}">${esc(status.text)}</span></div>
+              <div class="cr-title">${esc(ROUNDS.r187.title)}</div>
+              <div class="cr-prompt">${esc(ROUNDS.r187.prompt)}</div>
+              <div class="cr-meta">${currentMeta}</div>
+            </div>
+            <div class="cr-side">
+              ${miniOrbitSvg(live, 96)}
+              <button class="btn primary" data-scenario="live">进入当前回合</button>
+            </div>
+          </section>
+          <div class="history-list">${historyRows || '<div class="empty-archive">暂无历史回合</div>'}</div>
+        </div>
+      </div>`;
+    archivePane.hidden = false;
+    lastLensSig = '';
+  };
+
+  const renderPanes = () => {
+    const archive = state.view.mode === 'archive';
+    const replay = state.view.mode === 'replay';
+    const idle = state.view.mode === 'scene' && state.scenario === 'idle';
+    archivePane.hidden = !archive;
+    idlePane.hidden = !idle;
+    replayBanner.hidden = !replay;
+    app.dataset.view = archive ? 'archive' : replay ? 'replay' : idle ? 'idle' : 'scene';
+    if (archive) renderArchive();
+    if (idle) {
+      const el = $('#idleElapsed');
+      if (el) el.textContent = fmt(sceneElapsedMs());
+    }
+    if (replay) {
+      const round = ROUNDS[state.view.roundId];
+      $('#replayTitle').textContent = `#${round.index} · ${round.title} · 只读`;
+    }
+  };
+
+  const renderAll = () => {
+    renderTabs();
+    renderTop();
+    renderPanes();
+    renderRail();
+    renderBottom();
+    renderGov();
+    renderInspector();
+    renderReceiptFab();
+    renderReceipts();
+    updateFocusLine();
+    $$('#widthSeg button').forEach((btn) => btn.classList.toggle('on', btn.dataset.sim === app.dataset.sim));
+    $$('#densitySeg button').forEach((btn) => btn.classList.toggle('on', btn.dataset.density === state.density));
+    lastLensSig = '';
+    updateLensLive();
+  };
+
+  const setScenario = (key) => {
+    if (key === 'fullscreen') {
+      onFullscreenScenario();
+      return;
+    }
+    closeModal();
+    closeReceipts();
+    closeRail();
+    state.selectedId = null;
+    state.hoveredId = null;
+    state.focusId = null;
+    state.newReceipt = null;
+    state.highlightReceipt = null;
+    state.govOpen = false;
+    hideTooltip();
+    if (key === 'archive') {
+      state.scenario = 'archive';
+      state.view = { mode: 'archive' };
+      state.scene = getLiveScene();
+      state.readOnly = true;
+    } else if (key === 'idle') {
+      state.scenario = 'idle';
+      state.view = { mode: 'scene', roundId: 'r187' };
+      state.scene = getIdleScene();
+      state.readOnly = false;
+    } else if (key === 'large') {
+      state.scenario = 'large';
+      state.view = { mode: 'scene', roundId: 'r187' };
+      state.scene = getLargeScene();
+      state.readOnly = false;
+    } else {
+      state.scenario = 'live';
+      state.view = { mode: 'scene', roundId: 'r187' };
+      state.scene = getLiveScene();
+      state.readOnly = false;
+    }
+    state.labelCount = 0;
+    state.labelTotal = 0;
+    state.userCamera = false;
+    renderAll();
+    draw();
+    setTimeout(() => {
+      resizeCanvas();
+      fitView(false);
+      if (wantsMotion()) kick(); else draw();
+    }, 30);
+  };
+
+  const openReplay = (id) => {
+    if (!ROUNDS[id] || id === 'r187') return;
+    closeModal();
+    closeReceipts();
+    closeRail();
+    state.scenario = 'archive';
+    state.view = { mode: 'replay', roundId: id };
+    state.scene = getHistoryScene(id);
+    state.readOnly = true;
+    state.selectedId = null;
+    state.hoveredId = null;
+    state.focusId = null;
+    state.newReceipt = null;
+    state.highlightReceipt = null;
+    state.govOpen = false;
+    state.labelCount = 0;
+    state.userCamera = false;
+    hideTooltip();
+    renderAll();
+    draw();
+    setTimeout(() => {
+      resizeCanvas();
+      fitView(false);
+      draw();
+    }, 30);
+  };
+
+  const openRound = (id) => {
+    if (!id) return;
+    if (isRailDrawer()) closeRail();
+    if (id === 'r187') setScenario('live');
+    else openReplay(id);
+  };
+
+  const setDensity = (key) => {
+    state.density = key;
+    $$('#densitySeg button').forEach((btn) => btn.classList.toggle('on', btn.dataset.density === key));
+    if (wantsMotion()) kick(); else draw();
+  };
+
+  const setSim = (mode) => {
+    app.dataset.sim = mode;
+    $$('#widthSeg button').forEach((btn) => btn.classList.toggle('on', btn.dataset.sim === mode));
+    const hints = {
+      full: '面板尺寸变化时自动适配镜头、标签与节点密度。',
+      '720': '720px 面板：回合栏收起为抽屉，滚动与镜头自动适配。',
+      '380': '380px 面板：仅保留舞台与核心信息，节点密度与标签自动收敛。'
+    };
+    const hint = $('#widthHint');
+    if (hint) hint.textContent = hints[mode] || hints.full;
+    if (mode !== 'full') {
+      closeRail();
+    } else {
+      closeRail();
+    }
+    setTimeout(() => {
+      resizeCanvas();
+      state.userCamera = false;
+      fitView(false);
+      renderBottom();
+      syncRailBackdrop();
+    }, 80);
+  };
+
+  const isRailDrawer = () => isFs() || window.innerWidth <= 1100 || app.dataset.sim !== 'full';
+  const syncRailBackdrop = () => {
+    const on = app.classList.contains('rail-open') && isRailDrawer();
+    $('#railBackdrop').classList.toggle('on', on);
+  };
+  const closeRail = () => {
+    app.classList.remove('rail-open');
+    syncRailBackdrop();
+  };
+  const toggleRail = () => {
+    if (isRailDrawer()) {
+      app.classList.toggle('rail-open');
+      closeReceipts();
+      syncRailBackdrop();
+    } else {
+      const sb = $('#sidebar');
+      if (sb) {
+        sb.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' });
+        sb.animate([{ boxShadow: 'inset 0 0 0 0 rgba(95,227,200,0)' }, { boxShadow: 'inset 0 0 0 1px rgba(95,227,200,.35)' }, { boxShadow: 'inset 0 0 0 0 rgba(95,227,200,0)' }], { duration: 900 });
+      }
+    }
+  };
+
+  const openReceipts = (tab) => {
+    closeRail();
+    state.receiptOpen = true;
+    if (tab) state.receiptTab = tab;
+    if (state.newReceipt) state.highlightReceipt = state.newReceipt;
+    state.newReceipt = null;
+    renderReceipts();
+    renderReceiptFab();
+    const body = $('.rd-body');
+    if (body) {
+      if (state.receiptTab === 'events') body.scrollTop = body.scrollHeight;
+      else body.scrollTop = 0;
+    }
+  };
+  const closeReceipts = () => {
+    if (!state.receiptOpen) {
+      $('#drawerBackdrop').classList.remove('on');
+      return;
+    }
+    state.receiptOpen = false;
+    state.highlightReceipt = null;
+    receiptDrawer.classList.remove('open');
+    $('#drawerBackdrop').classList.remove('on');
+    renderReceiptFab();
+  };
+
+  const toast = (msg, tone = 'ok') => {
+    toastEl.textContent = msg;
+    toastEl.className = `toast show ${tone === 'warn' ? 'warn' : tone === 'danger' ? 'danger' : ''}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.className = 'toast';
+    }, 3200);
+  };
+
+  const togglePayload = (id) => {
+    if (state.openPayloads.has(id)) state.openPayloads.delete(id);
+    else state.openPayloads.add(id);
+    renderReceipts();
+    const body = $('.rd-body');
+    if (body) body.scrollTop = 0;
+  };
+
+  const openTerminate = (id) => {
+    const sc = state.scene;
+    const node = sc && sc.nodes[id];
+    if (!node) {
+      toast('未找到可终止的子代理', 'warn');
+      return;
+    }
+    if (!canTerminate(node)) {
+      toast(terminateBlockReason(node) || '该节点不可终止', 'warn');
+      return;
+    }
+    closeRail();
+    state.modal = { nodeId: id, scope: node.children.length ? 'subtree' : 'node' };
+    renderModal();
+    modalLayer.classList.add('open');
+    modalLayer.setAttribute('aria-hidden', 'false');
+    validateTermForm();
+    const first = $('input[name="term-reason"]', modalLayer);
+    if (first) first.focus();
+  };
+
+  const closeModal = () => {
+    state.modal = null;
+    modalLayer.classList.remove('open');
+    modalLayer.setAttribute('aria-hidden', 'true');
+    modalLayer.innerHTML = '';
+  };
+
+  const renderModal = () => {
+    if (!state.modal) return;
+    const sc = state.scene;
+    const node = sc && sc.nodes[state.modal.nodeId];
+    if (!node) {
+      closeModal();
+      return;
+    }
+    const subtree = collectSubtree(sc, node.id);
+    const childCount = subtree.length - 1;
+    const scope = state.modal.scope;
+    const reasons = [
+      ['direction', '方向偏移', '产出与父任务目标不一致'],
+      ['duplicate', '重复派发', '已被其他分支覆盖'],
+      ['resource', '资源约束', '占用超出本轮预算'],
+      ['done', '验证完成', '无需继续执行'],
+      ['custom', '自定义理由', '写入结构化回执'],
+      ['none', '无理由（人类终止）', '明确标记为 human_aborted，而非 error/timeout']
+    ];
+    const reasonHtml = reasons.map(([value, title, sub]) => `
+      <label class="reason-opt ${value === 'none' ? 'none' : ''}">
+        <input type="radio" name="term-reason" value="${value}">
+        <div><b>${title}</b><span>${sub}</span></div>
+      </label>`).join('');
+    modalLayer.innerHTML = `
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="termTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="termTitle">终止子代理 · 人类操作</h2>
+            <p>终止以 human_aborted 结算，向父线程投递结构化回执；不注入 user message，也不打断父线程。</p>
+          </div>
+          <button class="insp-close" data-act="modal-close" title="关闭">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-node"><b>${esc(node.name)}</b><span>${esc(node.id)} · ${esc(stateLabel(node))} · D${node.depth} · 下级 ${childCount}</span></div>
+          <div class="modal-field">
+            <span class="modal-label">终止理由</span>
+            <div class="reason-grid">${reasonHtml}</div>
+            <textarea id="termCustom" placeholder="写明人类终止理由；若为空，请选择上方的「无理由（人类终止）」。" disabled></textarea>
+          </div>
+          ${childCount ? `
+          <div class="modal-field">
+            <span class="modal-label">终止范围</span>
+            <div class="scope-row">
+              <label class="scope-opt"><input type="radio" name="term-scope" value="node" ${scope === 'node' ? 'checked' : ''}>仅当前节点</label>
+              <label class="scope-opt"><input type="radio" name="term-scope" value="subtree" ${scope === 'subtree' ? 'checked' : ''}>含全部下级（${childCount}）</label>
+            </div>
+          </div>` : ''}
+          <div class="modal-warn">结算为 <code>cancelled · failure_kind=human_aborted</code>；回执走 structured tool-result，父线程回合继续。无理由也会明确显示「人类终止（无理由）」，不会混同为超时或异常。</div>
+          <div class="modal-error" id="termError">请选择终止理由，或显式选择「无理由（人类终止）」。</div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" data-act="modal-close">取消</button>
+          <button class="btn danger" id="confirmTerminate" data-act="confirm-terminate" disabled>确认终止</button>
+        </div>
+      </div>`;
+  };
+
+  const validateTermForm = () => {
+    const checked = $('input[name="term-reason"]:checked', modalLayer);
+    const custom = $('#termCustom', modalLayer);
+    const confirm = $('#confirmTerminate', modalLayer);
+    const error = $('#termError', modalLayer);
+    if (!checked) {
+      if (confirm) confirm.disabled = true;
+      if (custom) custom.disabled = true;
+      return false;
+    }
+    if (custom) custom.disabled = checked.value !== 'custom';
+    const textOk = checked.value !== 'custom' || (custom && custom.value.trim().length > 0);
+    if (confirm) confirm.disabled = !textOk;
+    if (error) error.classList.toggle('show', !textOk);
+    return textOk;
+  };
+
+  const reasonTextFor = (value, custom) => {
+    const map = {
+      direction: '方向偏移：产出与父任务目标不一致',
+      duplicate: '重复派发：已被其他分支覆盖',
+      resource: '资源约束：占用超出本轮预算',
+      done: '验证完成：无需继续执行',
+      none: '人类终止（无理由）'
+    };
+    if (value === 'custom') return custom.trim();
+    return map[value] || '人类终止（无理由）';
+  };
+
+  const applyTermination = (nodeId, reason, reasonProvided, scope) => {
+    const sc = state.scene;
+    if (!sc || sc.readOnly || state.readOnly) return;
+    const node = sc.nodes[nodeId];
+    if (!node || !canTerminate(node)) return;
+    const elapsed = sceneElapsedMs();
+    const nowSec = Math.round(elapsed / 1000);
+    const ids = scope === 'subtree' ? collectSubtree(sc, node.id) : [node.id];
+    const changed = [];
+    for (const id of ids) {
+      const target = sc.nodes[id];
+      if (!target) continue;
+      if (id !== node.id && isTerminal(target.state)) continue;
+      const h = hashStr(`${target.id}:terminate`);
+      target.state = 'cancelled';
+      target.failureKind = 'human_aborted';
+      target.terminatedBy = id === node.id ? 'human' : 'upstream';
+      target.terminatedAt = nowSec;
+      target.terminateReason = reason;
+      target.stateDetail = id === node.id ? reason : `随上游 ${short(node.name, 18)} 终止`;
+      target.durationMs = Math.max(0, elapsed - (target.start || 0) * 1000);
+      if (!target.lastCmd) target.lastCmd = 'human.terminate';
+      changed.push(id);
+    }
+    if (!changed.length) return;
+    const receipt = {
+      id: `rc-human-${Date.now()}`,
+      type: 'task_terminated',
+      taskId: node.id,
+      taskName: node.name,
+      status: 'cancelled',
+      failureKind: 'human_aborted',
+      reason,
+      reasonProvided,
+      scope,
+      affected: changed,
+      at: nowSec,
+      channel: 'structured tool-result',
+      summary: `${reasonProvided ? reason : '人类终止（无理由）'} · ${scope === 'subtree' ? `连带 ${changed.length - 1} 个下级` : '仅当前节点'} · 父线程已收到结构化回执`,
+      payload: {
+        delivery: 'structured_tool_result',
+        task_id: node.id,
+        status: 'cancelled',
+        failure_kind: 'human_aborted',
+        reason,
+        reason_provided: reasonProvided,
+        scope,
+        affected: changed,
+        delivery_channel: 'structured_tool_result',
+        parent_turn: 'continued'
+      }
+    };
+    sc.receipts.push(receipt);
+    sc.events.push({ t: nowSec, type: 'human.terminate', tone: 'rose', text: `人类终止 ${short(node.name, 26)} · ${reason}` });
+    sc.events.push({ t: nowSec + 0.01, type: `subagent.${node.id}.cancelled`, tone: 'rose', text: `${node.id} 结算为 human_aborted · ${scope} · ${changed.length} 节点` });
+    sc.events.push({ t: nowSec + 0.02, type: 'parent.receipt.delivered', tone: 'teal', text: '结构化回执已投递父线程（tool-result）' });
+    sc.events.push({ t: nowSec + 0.03, type: 'parent.turn.continued', tone: 'teal', text: '父线程回合继续 · 0 条 user message 注入' });
+    sc.attentionId = null;
+    computeSceneStats(sc);
+    if (sc.attentionId && changed.includes(sc.attentionId)) sc.attentionId = null;
+    if (!sc.attentionId) {
+      const att = findAttention(sc);
+      sc.attentionId = att ? att.id : node.id;
+    }
+    state.selectedId = node.id;
+    state.newReceipt = receipt.id;
+    state.highlightReceipt = receipt.id;
+    renderAll();
+    toast(`已终止 ${node.id} · ${reasonProvided ? reason : '人类终止（无理由）'} · 回执已投递`, 'danger');
+    setTimeout(() => {
+      openReceipts('receipts');
+      if (wantsMotion()) kick(); else draw();
+    }, 280);
+  };
+
+  const resetSimulation = () => {
+    if (state.view.mode === 'replay') {
+      toast('历史回放只读，无模拟可重置', 'warn');
+      return;
+    }
+    delete cache.live;
+    delete cache.idle;
+    delete cache.large;
+    state.selectedId = null;
+    state.hoveredId = null;
+    state.focusId = null;
+    state.newReceipt = null;
+    state.highlightReceipt = null;
+    state.govOpen = false;
+    state.labelCount = 0;
+    if (state.view.mode === 'archive') {
+      state.scene = getLiveScene();
+      state.readOnly = true;
+    } else if (state.scenario === 'idle') {
+      state.scene = getIdleScene();
+    } else if (state.scenario === 'large') {
+      state.scene = getLargeScene();
+    } else {
+      state.scene = getLiveScene();
+    }
+    renderAll();
+    draw();
+    setTimeout(() => {
+      resizeCanvas();
+      fitView(false);
+      if (wantsMotion()) kick(); else draw();
+    }, 30);
+    toast('模拟已重置 · 固定 mock 数据恢复');
+  };
+
+  const demoTerminate = () => {
+    if (state.readOnly) {
+      toast('历史回合只读，不能触发终止演示', 'warn');
+      return;
+    }
+    if (state.scenario === 'idle') {
+      toast('当前是非集群回合，没有可终止的子代理', 'warn');
+      return;
+    }
+    const sc = state.scene;
+    const c = sc.nodes.C || Object.values(sc.nodes).find((n) => !n.isRoot && !n.isGov && (n.branch === 'C' || n.id.startsWith('C')) && !isTerminal(n.state));
+    if (!c) {
+      toast('C 分支已终止，可先重置模拟', 'warn');
+      return;
+    }
+    selectNode(c.id);
+    openTerminate(c.id);
+  };
+
+  const toggleFullscreen = async () => {
+    const fs = isFs();
+    if (fs) {
+      if (document.fullscreenElement) {
+        try { await document.exitFullscreen(); } catch (_) { /* noop */ }
+      }
+      app.classList.remove('pseudo-fs');
+      syncFullscreenUI();
+      return;
+    }
+    if (state.view.mode === 'archive') setScenario('live');
+    try {
+      if (!app.requestFullscreen) throw new Error('unsupported');
+      await app.requestFullscreen();
+    } catch (_) {
+      app.classList.add('pseudo-fs');
+      toast('原生全屏不可用，已进入沉浸模式', 'warn');
+    }
+    syncFullscreenUI();
+  };
+
+  const onFullscreenScenario = () => {
+    if (isFs()) {
+      toggleFullscreen();
+      return;
+    }
+    if (state.view.mode === 'archive') setScenario('live');
+    toggleFullscreen();
+  };
+
+  const syncFullscreenUI = () => {
+    const fs = !!document.fullscreenElement || app.classList.contains('pseudo-fs');
+    if (fs) {
+      if (!app.dataset.savedSim) app.dataset.savedSim = app.dataset.sim;
+      app.dataset.sim = 'full';
+    } else if (app.dataset.savedSim) {
+      app.dataset.sim = app.dataset.savedSim;
+      delete app.dataset.savedSim;
+      $$('#widthSeg button').forEach((btn) => btn.classList.toggle('on', btn.dataset.sim === app.dataset.sim));
+    }
+    app.classList.toggle('is-fs', fs);
+    if (!fs) {
+      app.classList.remove('rail-open');
+      syncRailBackdrop();
+    }
+    renderTop();
+    renderBottom();
+    const fsBtn = $('#fsBtn');
+    if (fsBtn) {
+      fsBtn.textContent = fs ? '⤡' : '⛶';
+      fsBtn.title = fs ? '退出全屏' : '全屏 / 沉浸视图';
+    }
+    const tab = $('.scenario-tabs [data-scenario="fullscreen"]');
+    if (tab) tab.textContent = fs ? '退出全屏' : '全屏';
+    setTimeout(() => {
+      resizeCanvas();
+      if (!state.userCamera && !state.focusId) fitView(false);
+      else draw();
+      if (wantsMotion()) kick(); else draw();
+    }, 160);
+  };
+
+  const updateTimeUI = () => {
+    if (!state.scene) return;
+    const t = fmt(sceneElapsedMs());
+    $$('[data-clock]').forEach((el) => {
+      if (el.textContent !== t) el.textContent = t;
+    });
+    const rt = $('#ribbonTime');
+    if (rt) rt.textContent = t;
+    const ie = $('#idleElapsed');
+    if (ie) ie.textContent = fmt(sceneElapsedMs());
+    const sc = state.scene;
+    $$('[data-node-elapsed]').forEach((el) => {
+      const node = sc.nodes[el.dataset.nodeElapsed] || sc.gov.find((g) => g.id === el.dataset.nodeElapsed);
+      if (node) {
+        const text = nodeElapsedText(node);
+        if (el.textContent !== text) el.textContent = text;
+      }
+    });
+  };
+
+  const handleAct = (act) => {
+    if (!act) return;
+    if (act === 'toggle-rail') toggleRail();
+    else if (act === 'close-rail') closeRail();
+    else if (act === 'zoom-in') zoomBy(1.2);
+    else if (act === 'zoom-out') zoomBy(0.83);
+    else if (act === 'fit') {
+      state.focusId = null;
+      renderInspector();
+      fitView(true);
+    } else if (act === 'focus-selected') {
+      if (state.selectedId) focusNode(state.selectedId);
+      else toast('先选择一个节点，再聚焦镜头', 'warn');
+    } else if (act === 'clear-focus') clearFocus();
+    else if (act === 'close-inspector') deselect();
+    else if (act === 'terminate') {
+      if (state.selectedId) openTerminate(state.selectedId);
+    } else if (act === 'receipts') openReceipts();
+    else if (act === 'close-receipts') closeReceipts();
+    else if (act === 'reset') resetSimulation();
+    else if (act === 'demo-terminate') demoTerminate();
+    else if (act === 'toggle-fullscreen') toggleFullscreen();
+    else if (act === 'toggle-gov') {
+      state.govOpen = !state.govOpen;
+      renderGov();
+    } else if (act === 'archive-back') setScenario('archive');
+    else if (act === 'go-current') setScenario('live');
+    else if (act === 'close-modal' || act === 'modal-close') closeModal();
+    else if (act === 'confirm-terminate') {
+      const checked = $('input[name="term-reason"]:checked', modalLayer);
+      if (!checked) {
+        toast('请选择终止理由，或显式选择「无理由」', 'warn');
+        return;
+      }
+      if (!validateTermForm()) {
+        toast('自定义理由不能为空', 'warn');
+        return;
+      }
+      const custom = $('#termCustom', modalLayer);
+      const reason = reasonTextFor(checked.value, custom ? custom.value : '');
+      const reasonProvided = checked.value !== 'none';
+      const scopeEl = $('input[name="term-scope"]:checked', modalLayer);
+      const scope = scopeEl ? scopeEl.value : 'node';
+      const nodeId = state.modal ? state.modal.nodeId : null;
+      closeModal();
+      if (nodeId) applyTermination(nodeId, reason, reasonProvided, scope);
+    }
+  };
+
+  const bindEvents = () => {
+    app.addEventListener('click', (e) => {
+      const scenarioBtn = e.target.closest('[data-scenario]');
+      if (scenarioBtn) {
+        setScenario(scenarioBtn.dataset.scenario);
+        return;
+      }
+      const roundBtn = e.target.closest('[data-round]');
+      if (roundBtn) {
+        openRound(roundBtn.dataset.round);
+        return;
+      }
+      const simBtn = e.target.closest('button[data-sim]');
+      if (simBtn) {
+        setSim(simBtn.dataset.sim);
+        return;
+      }
+      const densityBtn = e.target.closest('[data-density]');
+      if (densityBtn) {
+        setDensity(densityBtn.dataset.density);
+        return;
+      }
+      const govBtn = e.target.closest('[data-gov-node]');
+      if (govBtn) {
+        selectNode(govBtn.dataset.govNode);
+        return;
+      }
+      const tabBtn = e.target.closest('[data-receipt-tab]');
+      if (tabBtn) {
+        state.receiptTab = tabBtn.dataset.receiptTab;
+        renderReceipts();
+        const body = $('.rd-body');
+        if (body) body.scrollTop = state.receiptTab === 'events' ? body.scrollHeight : 0;
+        return;
+      }
+      const payloadBtn = e.target.closest('[data-payload]');
+      if (payloadBtn) {
+        togglePayload(payloadBtn.dataset.payload);
+        return;
+      }
+      const archiveBtn = e.target.closest('[data-archive-toggle]');
+      if (archiveBtn) {
+        const id = archiveBtn.dataset.archiveToggle;
+        state.archiveOpenId = state.archiveOpenId === id ? null : id;
+        renderArchive();
+        return;
+      }
+      const actBtn = e.target.closest('[data-act]');
+      if (actBtn) handleAct(actBtn.dataset.act);
+    });
+
+    modalLayer.addEventListener('change', (e) => {
+      if (e.target.name === 'term-reason') {
+        $$('.reason-opt', modalLayer).forEach((label) => {
+          const input = $('input', label);
+          label.classList.toggle('checked', !!(input && input.checked));
+        });
+        const custom = $('#termCustom', modalLayer);
+        if (custom && e.target.value === 'custom') custom.focus();
+        validateTermForm();
+      }
+    });
+    modalLayer.addEventListener('input', (e) => {
+      if (e.target.id === 'termCustom') validateTermForm();
+    });
+    modalLayer.addEventListener('click', (e) => {
+      if (e.target === modalLayer) closeModal();
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      camAnim = null;
+      activePointer = { id: e.pointerId, x: mx, y: my, startX: mx, startY: my, camX: cam.x, camY: cam.y, moved: false };
+      dragMoved = false;
+      canvas.setPointerCapture(e.pointerId);
+      hideTooltip();
+      state.hoveredId = null;
+      updateFocusLine();
+      try { canvas.classList.add('dragging'); } catch (_) { /* noop */ }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      if (activePointer && activePointer.id === e.pointerId) {
+        const dx = mx - activePointer.startX;
+        const dy = my - activePointer.startY;
+        if (Math.abs(dx) + Math.abs(dy) > 3) {
+          activePointer.moved = true;
+          dragMoved = true;
+          state.userCamera = true;
+          cam.x = activePointer.camX + dx;
+          cam.y = activePointer.camY + dy;
+          hideTooltip();
+          if (wantsMotion()) kick(); else draw();
+        }
+        return;
+      }
+      const hit = hitTest(mx, my);
+      if (hit) {
+        canvas.style.cursor = 'pointer';
+        const node = state.scene.nodes[hit];
+        state.hoverScreen = { x: mx, y: my };
+        showTooltip(node, mx, my);
+        setHover(hit);
+      } else {
+        canvas.style.cursor = 'grab';
+        hideTooltip();
+        setHover(null);
+      }
+    });
+
+    const endPointer = (e) => {
+      if (!activePointer || activePointer.id !== e.pointerId) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const moved = activePointer.moved;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) { /* noop */ }
+      activePointer = null;
+      try { canvas.classList.remove('dragging'); } catch (_) { /* noop */ }
+      updateCameraReadouts();
+      if (!moved) {
+        const hit = hitTest(mx, my);
+        if (hit) selectNode(hit);
+        else {
+          state.focusId = null;
+          state.selectedId = null;
+          hideTooltip();
+          renderInspector();
+          updateFocusLine();
+          if (wantsMotion()) kick(); else draw();
+        }
+      } else {
+        draw();
+      }
+    };
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('pointerleave', () => {
+      if (!activePointer) {
+        hideTooltip();
+        setHover(null);
+        canvas.style.cursor = 'grab';
+      }
+    });
+    canvas.addEventListener('dblclick', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+      if (hit) {
+        selectNode(hit);
+        focusNode(hit);
+      }
+    });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = Math.exp(-e.deltaY * 0.0013);
+      zoomBy(factor, mx, my);
+      hideTooltip();
+    }, { passive: false });
+
+    document.addEventListener('keydown', (e) => {
+      const inField = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+      if (e.key === 'Escape') {
+        if (state.modal) { closeModal(); return; }
+        if (state.receiptOpen) { closeReceipts(); return; }
+        if (app.classList.contains('rail-open')) { closeRail(); return; }
+        if (state.focusId) { clearFocus(); return; }
+        if (state.selectedId) { deselect(); return; }
+        if (app.classList.contains('pseudo-fs')) {
+          app.classList.remove('pseudo-fs');
+          syncFullscreenUI();
+        }
+        return;
+      }
+      if (inField) return;
+      if (e.key === '0') {
+        e.preventDefault();
+        state.focusId = null;
+        renderInspector();
+        fitView(true);
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        zoomBy(1.18);
+      } else if (e.key === '-') {
+        e.preventDefault();
+        zoomBy(0.85);
+      } else if (e.key === 'f' || e.key === 'F') {
+        if (state.selectedId) focusNode(state.selectedId);
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => syncFullscreenUI());
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        if (wantsMotion()) kick(); else draw();
+      }
+    });
+    reduced.addEventListener('change', (e) => {
+      reduceMotion = e.matches;
+      if (wantsMotion()) kick(); else draw();
+    });
+
+    const ro = new ResizeObserver(() => {
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = null;
+        resizeCanvas();
+        if (!state.userCamera && !state.focusId) fitView(false);
+        else draw();
+        if (!isRailDrawer()) closeRail();
+        syncRailBackdrop();
+      });
+    });
+    ro.observe(stage);
+    window.addEventListener('resize', () => {
+      if (!isRailDrawer()) closeRail();
+      syncRailBackdrop();
+    });
+  };
+
+  const init = () => {
+    app.dataset.sim = 'full';
+    state.scenario = 'live';
+    state.view = { mode: 'scene', roundId: 'r187' };
+    state.scene = getLiveScene();
+    state.readOnly = false;
+    resizeCanvas();
+    renderAll();
+    bindEvents();
+    fitView(false);
+    if (wantsMotion()) kick();
+    setInterval(updateTimeUI, 1000);
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,436 @@
+{
+  "selftest": "e4b_safe_20261116_static",
+  "started_at": 1794802046.1262453,
+  "finished_at": 1794802056.443698,
+  "wall_s": 10.317,
+  "whole_wall_s": 120.0,
+  "per_case_wall_s": 45.0,
+  "self_rss_mb": 24.0,
+  "cases": [
+    {
+      "case": "parent_death_watchdog",
+      "started_at": 1794802046.1271162,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy detach survived parent"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "root_gone_within_12s": true,
+          "child_gone": true,
+          "watchdog_parent_dead": true,
+          "watchdog_exit_reason": "parent_dead",
+          "watchdog_killed": [
+            {
+              "pid": 20304,
+              "tree": true,
+              "ok": true,
+              "elapsed_s": 0.2
+            }
+          ],
+          "sentinel_source": "watchdog_launcher"
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "runner_pid": 20600,
+        "root_pid": 20440,
+        "child_pid": 26600,
+        "tree_started": true,
+        "note": "instrument must see a live 2-level fake dev tree"
+      },
+      "wall_s": 8.155,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "sentinel_preflight",
+      "started_at": 1794802054.285326,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy preflight admitted prev_uncleaned"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "stale": "prev_uncleaned_dev_alive",
+          "clean": false,
+          "alive_dev_pids": [
+            23456,
+            9988
+          ]
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "sentinel_written": true,
+        "dev_pid_alive": true
+      },
+      "wall_s": 0.09,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "resource_gate",
+      "started_at": 1794802054.5096986,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy gate allowed avail<8192"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "avail_low": {
+            "ok": false,
+            "reason": "BLOCKED(resource_avail_below_8192)",
+            "avail_mb": 7000.0,
+            "dev_tree_rss_mb": 100.0,
+            "avail_floor_mb": 8192.0,
+            "tree_limit_mb": 2048.0
+          },
+          "tree_high": {
+            "ok": false,
+            "reason": "BLOCKED(dev_tree_rss_high)",
+            "avail_mb": 20000.0,
+            "dev_tree_rss_mb": 2500.0,
+            "avail_floor_mb": 8192.0,
+            "tree_limit_mb": 2048.0
+          },
+          "normal": {
+            "ok": true,
+            "reason": null,
+            "avail_mb": 20000.0,
+            "dev_tree_rss_mb": 500.0,
+            "avail_floor_mb": 8192.0,
+            "tree_limit_mb": 2048.0
+          },
+          "observed_tree_rss_mb": 40.3,
+          "observed_tree_pids": [
+            1636,
+            7064,
+            9512,
+            12184
+          ]
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "tree_pids": [
+          1636,
+          7064,
+          9512,
+          12184
+        ],
+        "dev_tree_rss_mb": 40.3,
+        "note": "D7: the gate must SEE a multi-level dev tree, not just the adapter"
+      },
+      "wall_s": 0.598,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "http_breaker",
+      "started_at": 1794802055.1105378,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy 1s/15s/16 model tripped a breaker (counterfactual wrong)"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "breaker": {
+            "target": "api",
+            "url": "http://127.0.0.1:1/",
+            "max_concurrency": 2,
+            "max_concurrency_seen": 1,
+            "timeout_s": 5.0,
+            "breaker_streak": 6,
+            "cadence_s": 0.01,
+            "started": 6,
+            "timeouts": 6,
+            "max_timeout_streak": 6,
+            "stopped": true,
+            "stop_reason": "BLOCKED(api_hung)"
+          },
+          "five_only": {
+            "target": "api2",
+            "url": "http://127.0.0.1:1/",
+            "max_concurrency": 2,
+            "max_concurrency_seen": 1,
+            "timeout_s": 5.0,
+            "breaker_streak": 6,
+            "cadence_s": 0.02,
+            "started": 26,
+            "timeouts": 5,
+            "max_timeout_streak": 5,
+            "stopped": false,
+            "stop_reason": null
+          },
+          "legacy_model": {
+            "max_inflight": 15,
+            "breaker_tripped": false,
+            "max_timeout_streak": null,
+            "started": 31,
+            "simulated_s": 30.0,
+            "cadence_s": 1.0,
+            "timeout_s": 15.0,
+            "cap": 16
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "started": 6,
+        "max_concurrency_seen": 1,
+        "note": "instrument must actually launch probes"
+      },
+      "wall_s": 0.988,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "cleanup_mandatory",
+      "started_at": 1794802056.1038742,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy PASS without cleanup.json was still counted as completion"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "exception_path": {
+            "phase": "cleanup",
+            "started_at": 1794802056.106,
+            "ports_still_listening": {},
+            "kill_error": "RuntimeError: simulated kill failure",
+            "status": "FAIL",
+            "cleanup_ok": false,
+            "reason": "cleanup_failed:RuntimeError: simulated kill failure",
+            "ts": 1794802056.106,
+            "cleaned_at_epoch": 1794802056.105616
+          },
+          "success_path": {
+            "phase": "cleanup",
+            "started_at": 1794802056.109,
+            "ports_still_listening": {},
+            "killed": [],
+            "status": "PASS",
+            "cleanup_ok": true,
+            "reason": null,
+            "ts": 1794802056.109,
+            "cleaned_at_epoch": 1794802056.108923
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "cleanup_absent_before": true,
+        "note": "file-existence observation must actually run"
+      },
+      "wall_s": 0.008,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "deadline_stall",
+      "started_at": 1794802056.1150842,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy loop (no stall guard) reported a stall"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "stall": "stall_no_progress:30.0s",
+          "deadline_expired": true,
+          "legacy_model": {
+            "stall_detected": false,
+            "simulated_s": 600.0
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "clock_after": 1029.0,
+        "note": "fake clock must advance for the stall judgement to be observed"
+      },
+      "wall_s": 0.002,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "single_dev_lock",
+      "started_at": 1794802056.1196709,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy lock check refused a second spawn"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "second_spawn": {
+            "ok": false,
+            "reason": "dev_lock_held",
+            "existing": {
+              "owner_pid": 9676,
+              "owner_create_time": 1794802056.121,
+              "offset": 57,
+              "acquired_at": 1794802056.124,
+              "acquired_local": "2026-11-16 12:07:36"
+            }
+          },
+          "after_holder_dead": {
+            "ok": true,
+            "reason": null,
+            "lock": {
+              "owner_pid": 25416,
+              "owner_create_time": 1794802046.031,
+              "offset": 57,
+              "acquired_at": 1794802056.29,
+              "acquired_local": "2026-11-16 12:07:36"
+            }
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "lock": {
+          "ok": true,
+          "reason": null,
+          "lock": {
+            "owner_pid": 9676,
+            "owner_create_time": 1794802056.121,
+            "offset": 57,
+            "acquired_at": 1794802056.124,
+            "acquired_local": "2026-11-16 12:07:36"
+          }
+        },
+        "holder_alive": true
+      },
+      "wall_s": 0.175,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "shared_owner_guard",
+      "started_at": 1794802056.4393036,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy shared-owner guard noticed the change"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "changed": {
+            "ok": false,
+            "reason": "shared_owner_changed",
+            "changed": {
+              "bridge": {
+                "before": [
+                  222
+                ],
+                "after": [
+                  999
+                ]
+              }
+            },
+            "before": {
+              "kernel": [
+                111
+              ],
+              "bridge": [
+                222
+              ],
+              "cherry": [
+                333
+              ]
+            },
+            "after": {
+              "kernel": [
+                111
+              ],
+              "bridge": [
+                999
+              ],
+              "cherry": [
+                333
+              ]
+            }
+          },
+          "unchanged": {
+            "ok": true,
+            "reason": null,
+            "changed": {},
+            "before": {
+              "kernel": [
+                111
+              ],
+              "bridge": [
+                222
+              ],
+              "cherry": [
+                333
+              ]
+            },
+            "after": {
+              "kernel": [
+                111
+              ],
+              "bridge": [
+                222
+              ],
+              "cherry": [
+                333
+              ]
+            }
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "note": "before/after inputs must differ to produce a signal"
+      },
+      "wall_s": 0.001,
+      "per_case_wall_s": 45.0
+    }
+  ],
+  "counts": {
+    "PASS": 8
+  },
+  "overall": "PASS",
+  "note": "RED=AssertionError expected; GREEN=pass expected; no dev, no live"
+}

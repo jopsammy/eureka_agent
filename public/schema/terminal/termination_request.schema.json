@@ -1,0 +1,369 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:terminal:termination-request:1.0.0",
+  "title": "TerminationRequest",
+  "description": "F701-a TX-1 契约草案（V2 待批，未冻结）。终止命令对象：客户端/系统请求停止，非 durable、非真相。约束：scope kind 与字段互斥（node 不带 root_id/ids；subtree 必带 root_id；set 必带 ids）；cascade 四字段必填（禁止隐式默认语义）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "session_id",
+    "scope",
+    "cascade",
+    "reason",
+    "requested_at",
+    "requester"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "#/definitions/schema_version"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 8,
+      "description": "客户端幂等标识；作为 idempotency_key 的首选来源。"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "根目标 session（scope=set 时亦必填，作为授权/归属锚点）。"
+    },
+    "scope": {
+      "type": "object",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "node"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "root_id"
+          ],
+          "properties": {
+            "kind": {
+              "const": "subtree"
+            },
+            "root_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "ids"
+          ],
+          "properties": {
+            "kind": {
+              "const": "set"
+            },
+            "ids": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "maxItems": 256,
+              "description": "V2 D1=A：set 目标数上限 256。"
+            }
+          }
+        }
+      ],
+      "description": "见 contract/scope_cascade_matrix.md §5.2。node 携带 root_id/ids = 非法（schema 直接拒绝）。"
+    },
+    "cascade": {
+      "$ref": "#/definitions/cascade_request"
+    },
+    "expected_fencing_token": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "乐观并发；不匹配 → TX_FENCED。"
+    },
+    "expected_state_seq": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "可选快照版本；不匹配 → TX_CONFLICT_SCOPE(conflict_scope=state_seq)。"
+    },
+    "deadline_ms": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 600000,
+      "description": "V2 D3=A：上限 600000ms；超上限 → TX_INVALID_SCOPE。"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "user_cancel",
+        "system"
+      ],
+      "description": "请求原因；不是 terminal reason（terminal reason 由核判定）。"
+    },
+    "requested_at": {
+      "$ref": "#/definitions/timestamp"
+    },
+    "requester": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "actor_id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "user",
+            "system",
+            "governance",
+            "subagent"
+          ]
+        },
+        "actor_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "client_meta": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "原样回显；不参与语义；不得承载第二真相。"
+    }
+  },
+  "definitions": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "契约 semver；草案 = 1.0.0。"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$",
+      "description": "RFC3339 UTC；毫秒可选。跨进程因果不得用 wall clock 比较，排序用 seq/fencing_token。"
+    },
+    "cascade_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy",
+        "ordering",
+        "on_missing",
+        "on_late_child"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string",
+          "enum": [
+            "none",
+            "all_in_scope"
+          ]
+        },
+        "ordering": {
+          "type": "string",
+          "enum": [
+            "independent",
+            "children_first"
+          ]
+        },
+        "on_missing": {
+          "type": "string",
+          "enum": [
+            "fail_closed"
+          ],
+          "description": "V2 D2=A：best_effort 关闭。保留为 x-reserved-values，需人类 V 批准 + MINOR 才可启用。",
+          "x-reserved-values": [
+            "best_effort"
+          ]
+        },
+        "on_late_child": {
+          "type": "string",
+          "enum": [
+            "report_only",
+            "inherit_and_block_parent_confirm"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "node 不得要求 all_in_scope（§5.3 非法组合）。",
+      "if": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "node"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "then": {
+        "properties": {
+          "cascade": {
+            "properties": {
+              "policy": {
+                "const": "none"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "set 不得配 inherit_and_block_parent_confirm（无父子关系，§5.3 非法组合）。",
+      "if": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "set"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "then": {
+        "properties": {
+          "cascade": {
+            "properties": {
+              "on_late_child": {
+                "const": "report_only"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "subtree + all_in_scope 必须 children_first（§5.3 非法组合）。",
+      "if": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "subtree"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "cascade": {
+            "properties": {
+              "policy": {
+                "const": "all_in_scope"
+              }
+            },
+            "required": [
+              "policy"
+            ]
+          }
+        },
+        "required": [
+          "scope",
+          "cascade"
+        ]
+      },
+      "then": {
+        "properties": {
+          "cascade": {
+            "properties": {
+              "ordering": {
+                "const": "children_first"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "subtree + report_only 会让 accepted 后新后代逃出停止范围（§5.2 默认 inherit）：只允许配 policy=none；要求 all_in_scope 时必须 inherit_and_block_parent_confirm。",
+      "if": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "subtree"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "cascade": {
+            "properties": {
+              "on_late_child": {
+                "const": "report_only"
+              }
+            },
+            "required": [
+              "on_late_child"
+            ]
+          }
+        },
+        "required": [
+          "scope",
+          "cascade"
+        ]
+      },
+      "then": {
+        "properties": {
+          "cascade": {
+            "properties": {
+              "policy": {
+                "const": "none"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "x-v2-decisions": {
+    "D1": "scope.kind=set ⇒ ids.maxItems = 256",
+    "D2": "cascade.on_missing enum 仅 fail_closed；best_effort = reserved（未启用）",
+    "D3": "deadline_ms maximum = 600000",
+    "D5": "全字段 required；可空字段显式 null",
+    "D7": "不新增成功码（错误/受理码集不变）"
+  }
+}

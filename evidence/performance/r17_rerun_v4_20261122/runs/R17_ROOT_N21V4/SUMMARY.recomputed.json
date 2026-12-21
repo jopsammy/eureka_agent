@@ -1,0 +1,89 @@
+{
+ "schema": "r17rerunv4.summary.recomputed.v1",
+ "generated_at": "2026-11-22T17:10:53",
+ "run": "R17_ROOT_N21V4",
+ "arm": "root",
+ "source_summary": "D:\\eureka_agent\\test_reports\\r17_rerun_v4_20261122\\runs\\R17_ROOT_N21V4\\SUMMARY.json",
+ "source_samples": "D:\\eureka_agent\\test_reports\\r17_rerun_v4_20261122\\runs\\R17_ROOT_N21V4\\samples.jsonl",
+ "recompute_reason": "Classifier defect (pre-fix v4_common.py:448 product_anomaly): the root arm only tested terminal_count != 1 and ignored verdict/selfcheck, so UNDECIDABLE sample(s) R17ROOTV4-S2-02-20261122T070808Z (selfcheck_failed, terminal_count=0) were labelled 'instrument-established product anomaly' and forced run-level FAIL. Fixed predicate requires verdict!=UNDECIDABLE + instrument self-check established + measured terminal count; with the old anomaly set removed, valid_n=7<21 and the budget is exhausted -> UNDECIDABLE(insufficient_valid_samples) per CONTRACT_V4 §6. Original verdict kept verbatim in SUMMARY.json/REPORT.md.",
+ "classifier_defect": {
+  "file": "test_reports/r17_rerun_v4_20261122/_harness/v4_common.py",
+  "function": "product_anomaly()",
+  "pre_fix_lines": "448-474",
+  "pre_fix_gap": "root arm returned True on terminal_count != 1 without checking verdict != UNDECIDABLE / selfcheck.ok",
+  "fix": "require instrument-established red: verdict!=UNDECIDABLE, selfcheck.ok is not False, PASS or explicit selfcheck.ok is True, measured integer terminal count, root max_node>=10",
+  "red_first": "test_reports/r17_rerun_v4_20261122/_harness/redfirst_v4.json -> product_anomaly block"
+ },
+ "old_verdict": "FAIL",
+ "new_verdict": "UNDECIDABLE(insufficient_valid_samples)",
+ "new_verdict_reason": "budget exhausted: valid_n=7 < 21 (attempts=39/60, segments=8/8, wall=3127.0s/3600s, stop_reason=None)",
+ "old_verdict_reason": "instrument-established product anomaly in 1 case(s)",
+ "budget_exhausted": true,
+ "budget_evidence": {
+  "attempts": 39,
+  "max_attempts": 60,
+  "segments_n": 8,
+  "max_segments": 8,
+  "elapsed_s": 3127.0,
+  "wall_budget_s": 3600,
+  "stop_reason": null
+ },
+ "valid_n": 7,
+ "valid_n_unchanged": true,
+ "valid_n_source": "sum(sample.valid) over samples.jsonl; the valid flags are NOT re-derived and samples.jsonl is byte-identical (sha256 asserted)",
+ "attempts": 39,
+ "invalid_n": 32,
+ "invalid_by_reason": {
+  "no_terminal_dom_flip_observed": 9,
+  "invalid(root_idle_before_gate)": 13,
+  "preflight_failed:bridge_healthy": 1,
+  "preflight_failed:kernel_api_200": 1,
+  "selfcheck_failed": 1,
+  "gate_not_reached_while_busy": 1,
+  "probe_total_wall_exceeded_100.0s": 6
+ },
+ "invalid_by_class": {
+  "invalid(dom_flip_missing)": 9,
+  "invalid(gate_not_reached)": 14,
+  "invalid(other:preflight_failed:bridge_healthy)": 1,
+  "invalid(other:preflight_failed:kernel_api_200)": 1,
+  "invalid(other:selfcheck_failed)": 1,
+  "invalid(wall_artifact)": 4,
+  "invalid(other:probe_total_wall_exceeded_100.0s)": 2
+ },
+ "product_anomaly_n_old": 1,
+ "product_anomaly_cases_old": [
+  "R17ROOTV4-S2-02-20261122T070808Z"
+ ],
+ "product_anomaly_n_recomputed": 0,
+ "product_anomaly_cases_recomputed": [],
+ "D_total_ms": {
+  "n": 7,
+  "p50": 763.4,
+  "p95": 845.9,
+  "max": 845.9,
+  "min": 679.6,
+  "mean": 762.5
+ },
+ "identity_ms": {
+  "n": 7,
+  "p50": 0.0,
+  "p95": 0.0,
+  "max": 0.0,
+  "min": 0.0,
+  "mean": 0.0
+ },
+ "identity_scope": [
+  "instrument_consistency(t_ui-t_stop)"
+ ],
+ "resources": {
+  "rss_peak_mb": 57.1,
+  "avail_min_mb": 7832.2,
+  "avail_start_mb": 11018.9,
+  "rss_start_mb": 33.6
+ },
+ "resources_note": "carried from SUMMARY.json (instrument-level, not in samples)",
+ "samples_sha256_before": "d1253f051f0bf0871a1eb610ef07ba684d3ffd245917e744f557944f7ed3855d",
+ "samples_sha256_after": "d1253f051f0bf0871a1eb610ef07ba684d3ffd245917e744f557944f7ed3855d",
+ "replay_rule": "global_stop verdict (if any) > instrument-established anomaly > valid_n>=21 > budget exhausted -> UNDECIDABLE (CONTRACT_V4 §6 four values)"
+}

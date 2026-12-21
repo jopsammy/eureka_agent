@@ -1,0 +1,305 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-header:v1",
+  "title": "Eureka anchor header declaration block (anchor-header/v1)",
+  "$comment": "@version 1.0.0 (f37 drift repair WP1, CH-DRIFT-1 draft). Header carrier for the document-level anchor declaration block: one markdown document carries exactly one fenced ```anchor-header block at its top (AH-POS is a tooling rule, not expressible here; position is AH-POSITION's duty, not schema's). Claims are structurally IDENTICAL to anchor/v1: same 14 required fields, same definitions, notary-derived fields (basis_key / content_hash / created_at / updated_at / closed_at / anchor root) rejected by additionalProperties:false. No summary/pointer field is added (human ruling 2: no abstract layer, header = block, single carrier). Structural contract only: never judges semantics (no SUPPORTED/closure truth), never checks scope membership (L-02 = H-04 registry duty), never checks evidence existence/hash (L-03). Claim definitions are copied verbatim from public/schema/anchor/anchor.schema.json (anchor/v1); any structural drift is a CH-DRIFT contract change, not an editorial edit. Draft lives here until CH-DRIFT-1 lands in public/ via s0601 + Geass + human.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "scope",
+    "claims"
+  ],
+  "properties": {
+    "schema": {
+      "const": "anchor-header/v1",
+      "$comment": "Fixed discriminator. A header block whose schema value is anything else (notably 'anchor/v1') is AH-SCHEMA."
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "$comment": "Format only. Grammar mirrors scopes.yaml scope_string_form: '<project>/<line>[/<phase>][@<environment>]' plus flat short forms and aliases (e.g. f34, s4-5, eureka/f34). The enumeration of valid scopes is NOT copied here; membership is L-02, decided by the H-04 registry.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*(@[A-Za-z0-9][A-Za-z0-9._-]*)?$"
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "$comment": "One document-level block carries all claims. maxItems is a termination guard for batch validators, not a semantic limit. Homura duty (not a schema constraint): 1 document = 1 anchor = 1 claim by default; multi-claim only for the same document family (same scope + same body_hash).",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/definitions/claim"
+      }
+    }
+  },
+  "definitions": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "$comment": "Canonical lowercase sha256 with prefix. Used by body_hash and evidence[].hash; the two are distinct hash semantics (see spec 5.2 hash table)."
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "checkpoint",
+            "task",
+            "document",
+            "artifact",
+            "other"
+          ],
+          "$comment": "Structural kind vocabulary from the H-04 document template. New kinds require a schema revision (adapters + predicate table entry)."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "actorRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "actor"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "agent",
+            "human",
+            "subagent",
+            "system"
+          ],
+          "$comment": "asserted_by = who says it. It does NOT decide authority (see claim.authority)."
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "ref",
+        "hash"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "report",
+            "event",
+            "test",
+            "decision",
+            "file",
+            "other"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "$comment": "Repo-relative path or event id. Self-reference (L-08) and existence (L-03) are validator duties."
+        },
+        "hash": {
+          "$ref": "#/definitions/sha256"
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "actor",
+        "decided_at"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "human",
+            "gn004",
+            "rule_engine",
+            "system_auto",
+            "none"
+          ],
+          "$comment": "Schema permits all five structurally. L-04 (validator) rejects closure claims with rule_engine / system_auto / none. kind=none means 'not yet decided': actor must still be a non-empty string (convention: 'none') and decided_at records the declaration timestamp."
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "validUntil": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dependency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "$comment": "Prefer 'sha256:<hex>' evidence dependency; a claim-id dependency is allowed for in-flight chains. Semantics of dependency invalidation belong to H-07."
+        }
+      },
+      "$comment": "At least one of seq/time/dependency must be present (anyOf below). Closure claims must not be permanently valid; L-05 re-checks this label-wise for closure claims so the validator can emit a precise rule name even when the field is absent (overlaps with L-01 required).",
+      "anyOf": [
+        {
+          "required": [
+            "seq"
+          ]
+        },
+        {
+          "required": [
+            "time"
+          ]
+        },
+        {
+          "required": [
+            "dependency"
+          ]
+        }
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "subject",
+        "claim_type",
+        "asserted_status",
+        "asserted_by",
+        "asserted_at",
+        "generation",
+        "supersedes",
+        "status",
+        "body_hash",
+        "evidence",
+        "authority",
+        "valid_until",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "$comment": "Stable identity across generations; separate from any display_ref."
+        },
+        "subject": {
+          "$ref": "#/definitions/subject"
+        },
+        "claim_type": {
+          "enum": [
+            "closure",
+            "evidence",
+            "coverage",
+            "counter",
+            "craft",
+            "custom"
+          ],
+          "$comment": "Finite vocabulary (spec 5.4). 'closure' is the class that triggers L-04/L-05."
+        },
+        "asserted_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "$comment": "Free text of the assertion (e.g. 已闭合 / 未闭合 / 当前不可判定). Schema does not judge whether the assertion is semantically true."
+        },
+        "asserted_by": {
+          "$ref": "#/definitions/actorRef"
+        },
+        "asserted_at": {
+          "type": "string",
+          "format": "date-time",
+          "$comment": "When the assertion was made (ISO-8601). Distinct from authority.decided_at (when it was certified). Required since human ruling P1-5=A (2026-10-30)."
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "$comment": "Correction generation. Monotonicity across documents is L-06 (validator), NOT expressed here."
+        },
+        "supersedes": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          ],
+          "$comment": "null for generation 1; otherwise the id of the claim being replaced. Target existence/validity is L-06."
+        },
+        "status": {
+          "enum": [
+            "declared",
+            "active",
+            "closed",
+            "reopened",
+            "superseded",
+            "retracted",
+            "archived",
+            "quarantined",
+            "unverified"
+          ],
+          "$comment": "Claim lifecycle vocabulary from spec 4.6 + I8. Illegal transitions are lifecycle/notary duties (H-07), not schema duties."
+        },
+        "body_hash": {
+          "$ref": "#/definitions/sha256",
+          "$comment": "sha256 of the document body with the whole declaration block (fence lines included) removed, LF-normalized, UTF-8. Editing the declaration block does not change it; editing the body does. Position-independent: moving the block between header/middle/tail does not change it (spec 2.3 P1)."
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/definitions/evidence"
+          },
+          "$comment": "May be empty: an empty evidence list can only ever be 'unbacked', never 'supported' (I8 / L-03 domain)."
+        },
+        "authority": {
+          "$ref": "#/definitions/authority"
+        },
+        "valid_until": {
+          "$ref": "#/definitions/validUntil"
+        },
+        "provenance": {
+          "enum": [
+            "declared",
+            "structured",
+            "heuristic",
+            "llm"
+          ],
+          "$comment": "declared = explicit block; structured = L1 adapter; heuristic = L2 pattern; llm = L3 proposal. heuristic/llm may only propose (never SUPPORTED) - enforced by H-06/H-02, not by schema."
+        }
+      }
+    }
+  }
+}

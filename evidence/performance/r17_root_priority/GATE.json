@@ -1,0 +1,98 @@
+{
+  "round": "R17-ROOT-PRIORITY",
+  "date": "2026-11-20",
+  "role": "R17-ROOT-PRIORITY new mid-layer (independent)",
+  "baseline": {
+    "source": "test_reports/r17_notify/ANALYSIS.json (clean2 n=9) + nf-007-c2 (n=1)",
+    "notify_gap_p50_n9": 748.9,
+    "notify_gap_nf007_n1": 638.1,
+    "D_total_p50_n9": 1002.5,
+    "D_total_nf007": 1016.9
+  },
+  "constraints": {
+    "no_public_kernel_bridge_changes": true,
+    "no_tree_layout_rewrite": true,
+    "shared_stack_not_restarted": true,
+    "offset_59_untouched": true,
+    "pid_tree_cleanup_only": true,
+    "resource_gate_6144_not_lowered": true,
+    "f40_single_entry": true
+  },
+  "verdicts": {
+    "attribute_S1_split": "PASS (main build/send = 2ms measured via new send_at anchor; 618ms is renderer-busy)",
+    "root_cause_correction": "PASS (sibling full-tree commit is block/registry-driven, NOT terminal-window-event: f02m.evt(sibling) 132139298 occurs AFTER commit 132138928-132139183)",
+    "attempted_lever_hold_150ms": "TESTED / NO GAIN / REVERTED (rp-003 notify_gap 631.0 vs nf-007 638.1; within noise; adds 150ms sibling flip latency)",
+    "notify_gap_under_100": "FAIL (best valid sample notify_gap 631.0; cluster-scope floor ~255ms dominated by non-cluster renderer-busy pre=236.6)",
+    "D_total_under_300": "FAIL (D_total 1016.8)",
+    "n_ge_21_paired": "NOT MET -> BLOCKED(resource_avail_low)",
+    "invariants_rp003": "PASS (terminal_count=1, root DOM flip true, ids unique, commit_seq present __r17commit=1, identity abs_err=0)",
+    "unit_tests": "PASS (terminalEventQueue.r17 4/4 after revert)",
+    "cleanup": "PASS (own PID tree stop; five ports FREE)"
+  },
+  "sampling": {
+    "attempted": 3,
+    "valid": 1,
+    "invalid_reasons": {"BLOCKED:resource_avail_low": 2},
+    "valid_samples": [
+      {"case_id": "rp-003-c2", "variant": "hold_150ms", "notify_gap": 631.0, "D_total": 1016.8, "A_main": 145.2, "B_render": 871.6, "render_ms": 240.6, "D_commit": 231.6, "D_DOM": 28.3}
+    ],
+    "n_paired": 0,
+    "target_n": 21,
+    "status": "PARTIAL / BLOCKED(resource_avail_low)"
+  },
+  "locate": {
+    "t_main": 1795172138687.0,
+    "record_send_atMs": [1795172138689, 1795172139020],
+    "main_build_send_ms": [2, 1],
+    "segments_rp003_ms": {
+      "pre_noncluster_renderer_busy": 236.6,
+      "sibling_full_tree_commit": 254.8,
+      "sibling_iso_to_root_recvAt_gap": 116.6,
+      "root_recvAt_to_render_start": 18.3,
+      "notify_gap": 631.0
+    },
+    "sibling_commit_driver": "block/registry synchronous writes in handleSubagentTerminal (updateOneBlock / subagentStateRegistry.settleFromEvidence); f02m.evt(sibling)=132139298 is AFTER sibling commit 132138928-132139183",
+    "cluster_scope_floor_notify_gap_ms": 255,
+    "chain_file_line": [
+      "cherry-studio-v1.9/src/main/services/agents/services/channels/sessionStreamIpc.ts:146-159 (R17P send_at anchor added; record push synchronous)",
+      "cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts:7935-7955 (confirmedAt -> await buildRootTerminalRecord -> emitTerminalRecord; build/send measured 2ms)",
+      "cherry-studio-v1.9/src/renderer/src/services/subagent/subagentTerminal.ts:97-114,358-394 (frame -> bridge + updateOneBlock + settleFromEvidence synchronous)",
+      "modules/模块12_集群树可视化/src/view/LabelLayer.tsx:432-449,700-729,757-830,939 (label re-solve/re-measure on fullscreen anomaly membership change)"
+    ]
+  },
+  "performance_iteration": {
+    "product_code_changed": true,
+    "kept_files": [
+      "cherry-studio-v1.9/src/main/services/agents/services/channels/sessionStreamIpc.ts (R17P send_at info log; read-only anchor)"
+    ],
+    "reverted_files": [
+      "cherry-studio-v1.9/src/renderer/src/services/subagent/terminalEventQueue.ts (hold window removed; back to R17-NOTIFY)",
+      "cherry-studio-v1.9/src/renderer/src/services/subagent/__tests__/terminalEventQueue.r17.test.ts (hold tests removed)"
+    ],
+    "per_round_gain_ms": [
+      {"round": "hold_150ms", "notify_gap": 631.0, "gain_vs_baseline_p50_ms": 117.9, "gain_vs_nf007_ms": 7.1, "kept": false, "reason": "within noise vs nf-007 + adds 150ms sibling flip latency"}
+    ],
+    "rollback": "renderer terminalEventQueue.ts restored to R17-NOTIFY; no env flag needed"
+  },
+  "resource": {
+    "hard_gate_mb": 6144,
+    "threshold_lowered": false,
+    "total_physical_mb": 28357,
+    "avail_observations_mb": {"rp001_min": 6132.6, "rp002_before": 5975, "rp003_before": 6697.6, "rp003_min": 6341.9},
+    "blocked_by": "external opencode sessions (~10 procs ~8.8GB)",
+    "time_walls": {"case_s": 112, "whole_s": 120, "step_s": 30, "stall_s": 30}
+  },
+  "residuals": [
+    "notify_gap<100 infeasible from cluster-tree scope: floor ~255ms set by non-cluster renderer-busy pre=236.6ms (stop-click aftermath), out of the minimal/no-rewrite boundary.",
+    "sibling full-tree commit (254.8ms) is block/registry-driven; terminal-event coalescing/hold cannot remove it (proven).",
+    "render_ms 240.6ms untouched (label_end->label_layout 135.1ms = DOM commit/layout).",
+    "n>=21 paired BLOCKED by resource_avail_low; gate not lowered.",
+    "gap 116.6ms (sibling iso_layout -> root recvAt) currently UNDECIDABLE (missing renderer long-task/paint anchor)."
+  ],
+  "ledger": {
+    "mid_layer_task_id": "null (human direct dispatch; not launched by task tool)",
+    "delegations": [
+      {"role": "L1 read-only S1 attribution", "subagent_type": "general", "task_id": "ses_e076f9207ffeJW1t54dQjU2ZgX", "second_location": "test_reports/r17_root_priority/REPORT.md §2", "status": "已完成"}
+    ]
+  }
+}

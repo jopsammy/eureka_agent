@@ -1,0 +1,28 @@
+{
+  "v": "eureka.f38b.w92.task2.consumers/1",
+  "question": "who reads checkpoints.jsonl / PublishResult, is disk null misread as 'unverified', is attestation read",
+  "key_fact": {
+    "checkpoint_row_verified_counted": "null (unknown placeholder; verify is a post-publish read-back)",
+    "attestation_sideband": "attestations.jsonl written by producer._publish after verify; authoritative verified/counted bool lives here and in PublishResult",
+    "disk_null_misread_in_production": false,
+    "attestation_read_in_production": false
+  },
+  "consumers": [
+    {"where": "modules/模块14_崔判官系统/cui/api.py:420 _restore_publisher", "reads": "seq/root/digest only", "reads_verified_counted": false, "misreads_null": false},
+    {"where": "modules/模块14_崔判官系统/cui/adapters/fs/storage.py:266 read_checkpoints", "reads": "raw rows (facade)", "reads_verified_counted": false, "misreads_null": false},
+    {"where": "modules/模块14_崔判官系统/cui/cli.py:206 / api.py:420 expose read_checkpoints", "reads": "raw rows", "reads_verified_counted": false, "misreads_null": false},
+    {"where": "modules/模块14_崔判官系统/oracles/executable.py:1197,1260 read_checkpoints", "reads": "seq/root/digest only", "reads_verified_counted": false, "misreads_null": false},
+    {"where": "modules/模块0_核适配层/u0_gb2_endpoints.py:714 build_checkpoint_view", "reads": "publisher.dag() seq/root/branch/coverage", "reads_verified_counted": false, "misreads_null": false},
+    {"where": "modules/模块0_核适配层/u0_governance_consumer.py / u0_anchor_index.py / u0_injection_formatter.py", "reads": "governance checkpoint_ref (anchor namespace, NOT cui checkpoint rows)", "reads_verified_counted": false, "misreads_null": false},
+    {"where": "cherry-studio-v1.9/src/renderer/src/hooks/useMessageOperations.ts", "reads": "UrslCheckpointRef {seq,root} for rollback; no verified/counted/attestation", "reads_verified_counted": false, "misreads_null": false},
+    {"where": "modules/模块14_崔判官系统/bench/f38b/consistency.py:605 _fp_proxy", "reads": "records.verified truthiness", "reads_verified_counted": true, "misreads_null": "LATENT (pre-W92: not verified -> counted as false-protection); FIXED to r.get('verified') is False"}
+  ],
+  "test_only_readers": [
+    "tests/test_f38b_w84_gap_closure.py (asserts null placeholder + attestation join)",
+    "tests/redteam_v2/rtv2_common.py:282 (harness; inject normalizes verified to bool first)",
+    "bench/f38b/inject.py:142-144, selfcheck.py:85 (records are inject-normalized booleans)"
+  ],
+  "conclusion": "Production consumers never interpret verified/counted (so disk null is not misread), but attestation is not read by any production consumer -> authoritative verify truth reaches downstream only via in-process PublishResult / producer.snapshot()['published']. The one latent null-trap (bench consistency _fp_proxy) is fixed in-branch.",
+  "fix": {"file": "modules/模块14_崔判官系统/bench/f38b/consistency.py", "line": 605, "change": "None (unknown placeholder) no longer counted as unverified; only explicit False counts"},
+  "ui_cherry_patch_required": false
+}

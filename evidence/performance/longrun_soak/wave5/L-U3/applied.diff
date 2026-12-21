@@ -1,0 +1,454 @@
+﻿diff --git a/test_reports/longrun_soak/wave5/L-U3/submission_store.py.orig "b/modules/\346\250\241\345\235\2273_\346\216\247\345\210\266\351\235\242\351\227\270\351\227\250/submission_store.py"
+index 6e84c98..c3906fa 100644
+--- a/test_reports/longrun_soak/wave5/L-U3/submission_store.py.orig
++++ "b/modules/\346\250\241\345\235\2273_\346\216\247\345\210\266\351\235\242\351\227\270\351\227\250/submission_store.py"
+@@ -14,7 +14,8 @@ import logging
+ import os
+ import threading
+ import uuid
+-from datetime import datetime
++from collections import OrderedDict
++from datetime import datetime, timedelta
+ from typing import Any, Dict, Iterable, List, Optional, Tuple
+ 
+ if os.name == "nt":
+@@ -70,6 +71,48 @@ _TERMINAL_EVENT_TYPES = frozenset(
+ _REPAIR_LOG_FILENAME = "submission_repairs.jsonl"
+ 
+ 
++def _env_flag(name: str, default: bool) -> bool:
++    """璇诲彇甯冨皵寮€鍏筹紱缂虹渷 / 绌轰覆鍥炶惤 default锛?/false/no/off 瑙嗕负鍏炽€?""
++    raw = os.environ.get(name)
++    if raw is None or not str(raw).strip():
++        return default
++    return str(raw).strip().lower() not in {"0", "false", "no", "off"}
++
++
++def _env_int(name: str, default: int) -> int:
++    raw = os.environ.get(name)
++    if raw is None or not str(raw).strip():
++        return default
++    try:
++        return int(str(raw).strip())
++    except (TypeError, ValueError):
++        _logger.warning("[WARN] %s=%r 闈炴硶锛屽洖钀介粯璁?%s", name, raw, default)
++        return default
++
++
++def _env_float(name: str, default: float) -> float:
++    raw = os.environ.get(name)
++    if raw is None or not str(raw).strip():
++        return default
++    try:
++        return float(str(raw).strip())
++    except (TypeError, ValueError):
++        _logger.warning("[WARN] %s=%r 闈炴硶锛屽洖钀介粯璁?%s", name, raw, default)
++        return default
++
++
++def _parse_iso(value: Any) -> Optional[datetime]:
++    if not value or not isinstance(value, str):
++        return None
++    try:
++        parsed = datetime.fromisoformat(value)
++    except (TypeError, ValueError):
++        return None
++    if parsed.tzinfo is None:
++        parsed = parsed.astimezone()
++    return parsed
++
++
+ class SubmissionStoreError(RuntimeError):
+     """浜嬪姟浜嬩欢涓嶅悎娉曘€佺増鏈啿绐佹垨璐︽湰鎹熷潖銆?""
+ 
+@@ -98,8 +141,26 @@ class SubmissionStore:
+         self._repairs: List[Dict[str, Any]] = []
+         self._repair_kinds: Dict[str, int] = {}
+         self._repair_log_error: Optional[str] = None
++        # Wave5 L-U3锛氫繚鐣?/ 璇风ず瓒呮椂 / 澧為噺灏捐锛堥粯璁ゅ惎鐢紝寮€鍏冲彲閫愰」鍥為€€鏃ц涓猴級銆?+        self._retention_enabled = _env_flag("EUREKA_SUBMISSION_RETENTION", True)
++        self._terminal_max = _env_int("EUREKA_SUBMISSION_TERMINAL_MAX", 2000)
++        self._terminal_ttl_s = _env_float("EUREKA_SUBMISSION_TERMINAL_TTL_S", 604800.0)
++        self._awaiting_ttl_s = _env_float("EUREKA_AWAITING_HUMAN_TTL_S", 86400.0)
++        self._incremental_tail = _env_flag("EUREKA_DURABLE_TAIL_INCREMENTAL", True)
++        # 娣樻卑绱㈠紩锛堜粎鏈€灏忓厓淇℃伅锛氬彂璧蜂細璇?/ 瀛愪細璇濓級锛岀敤浜庡凡娣樻卑 id 鍥為€€ durable 璇诲彇锛?+        # 鏈夌晫 FIFO锛岄槻姝㈢储寮曟湰韬棤鐣屽闀裤€?+        self._evicted_index: "OrderedDict[str, Dict[str, str]]" = OrderedDict()
++        self._evicted_index_cap = max(self._terminal_max, 1000)
++        self._awaiting_expired: Dict[str, str] = {}
++        self._evictions = 0
++        self._awaiting_expired_count = 0
++        # 澧為噺灏捐缂撳瓨锛氭寜 submission 鎶樺彔鎵€闇€浜嬩欢 + 鍏ㄥ眬宸叉秷璐瑰瓧鑺?offset銆?+        self._tail_events: Dict[str, List[Dict[str, Any]]] = {}
++        self._tail_offset = 0
++        self._durable_bytes_read = 0
+         self.load_report: Dict[str, Any] = {}
+         self._load()
++        self.sweep_retention()
+ 
+     @staticmethod
+     def content_hash(payload: Dict[str, Any]) -> str:
+@@ -267,16 +328,34 @@ class SubmissionStore:
+                 dispatch = current.get("dispatch") or {}
+                 if dispatch.get("child_session_id") == child_session_id:
+                     return json.loads(json.dumps(current, ensure_ascii=False))
++            # 宸叉窐姹扮粓鎬侊細鍥為€€ durable 鎶樺彔锛岄伩鍏嶅彫鍥炵己鍙ｃ€?+            for submission_id, meta in list(self._evicted_index.items()):
++                if meta.get("child_session_id") != child_session_id:
++                    continue
++                recovered = self._load_from_durable(submission_id)
++                if recovered is not None:
++                    return recovered
+         return None
+ 
+     def find_by_session_id(self, session_id: str) -> List[Dict[str, Any]]:
+-        """鎸夊彂璧蜂細璇濆垪鍑轰笂浜ゆ姇褰憋紙娓叉煋灞傝疆璇㈢敤锛屾寜鎻愪氦鏃堕棿鍗囧簭锛夈€?""
++        """鎸夊彂璧蜂細璇濆垪鍑轰笂浜ゆ姇褰憋紙娓叉煋灞傝疆璇㈢敤锛屾寜鎻愪氦鏃堕棿鍗囧簭锛夈€?+
++        Wave5 L-U3锛氬凡娣樻卑缁堟€?id 鍥為€€ durable 鎶樺彔锛屼笉鍥犲唴瀛樻窐姹拌€屼娇浼氳瘽鍒楄〃缂哄彛銆?+        """
+         with self._lock:
+             items = [
+                 json.loads(json.dumps(current, ensure_ascii=False))
+                 for current in self._projection.values()
+                 if current.get("session_id") == session_id
+             ]
++            seen = {item.get("submission_id") for item in items}
++            for submission_id, meta in list(self._evicted_index.items()):
++                if meta.get("session_id") != session_id or submission_id in seen:
++                    continue
++                recovered = self._load_from_durable(submission_id)
++                if recovered is not None:
++                    items.append(recovered)
++                    seen.add(submission_id)
+         items.sort(key=lambda c: str(c.get("updated_at") or ""))
+         return items
+ 
+@@ -317,10 +396,27 @@ class SubmissionStore:
+                     self._append("recovery_required", submission_id, {}, "madoka", current["version"])
+ 
+     def snapshot(self, submission_id: str) -> Dict[str, Any]:
+-        current = self._projection.get(submission_id)
+-        if current is None:
+-            raise SubmissionStoreError("鏈壘鍒颁笂浜よ褰曪細%s" % submission_id)
+-        return json.loads(json.dumps(current, ensure_ascii=False))
++        with self._lock:
++            current = self._projection.get(submission_id)
++            if current is None:
++                if submission_id in self._evicted_index:
++                    recovered = self._load_from_durable(submission_id)
++                    if recovered is not None:
++                        return recovered
++                raise SubmissionStoreError("鏈壘鍒颁笂浜よ褰曪細%s" % submission_id)
++            return json.loads(json.dumps(current, ensure_ascii=False))
++
++    def get(self, submission_id: str) -> Optional[Dict[str, Any]]:
++        """鎸?id 璇诲彇鎶曞奖锛涘凡娣樻卑 id 鍥為€€ durable 鎶樺彔锛堜笉浼€犵粓鎬侊級銆?+
++        Returns:
++            鎶曞奖/durable 鎶樺彔蹇収锛沝urable 浜︽棤璇?id 鏃惰繑鍥?None銆?+        """
++        with self._lock:
++            current = self._projection.get(submission_id)
++            if current is not None:
++                return json.loads(json.dumps(current, ensure_ascii=False))
++            return self._load_from_durable(submission_id)
+ 
+     def wait_terminal(self, submission_id: str, timeout: Optional[float] = None) -> Dict[str, Any]:
+         with self._changed:
+@@ -338,12 +434,15 @@ class SubmissionStore:
+ 
+     def _load(self) -> None:
+         if not os.path.isfile(self._events_path):
++            self._tail_offset = 0
+             self.load_report = self._build_load_report("", 0, 0)
+             return
+         if self._strict:
+             self._load_strict()
+         else:
+             self._load_tolerant()
++        # 杞藉叆瀹屾垚鍗宠涓哄凡娑堣垂鍒版枃浠舵湯灏撅紙澧為噺灏捐浠庢湯灏剧户缁級銆?+        self._tail_offset = os.path.getsize(self._events_path)
+ 
+     def _load_strict(self) -> None:
+         """鏃ц涓猴細浠讳綍鎹熷潖 / 搴忓垪 / 杩佺Щ寮傚父鐩存帴鎶涢敊锛坰trict=True 鎴栦汉宸ヨ瘖鏂敤锛夈€?""
+@@ -537,17 +636,15 @@ class SubmissionStore:
+         finally:
+             os.close(fd)
+ 
+-    def _durable_tail(self, submission_id: str) -> Tuple[int, Optional[str], List[Dict[str, Any]]]:
+-        """椤哄簭鎵处鏈紝鎶樺彔鍑鸿 submission 鐨勭鐩樼湡瀹炲熬閮?(version, status, events)銆?-
+-        鍧忚 / 闈炴硶浜嬩欢 / 鏈煡绫诲瀷鎸?tolerant 瑙勫垯鍚告敹锛堜笌 `_apply_event` 鍚屽彛寰勶級锛?-        涓嶄吉閫犵己澶变簨浠讹紱鏃犳枃浠?鈫?(0, None, [])銆?-        """
+-        if not os.path.isfile(self._events_path):
+-            return 0, None, []
+-        events: List[Dict[str, Any]] = []
++    def _read_raw(self) -> bytes:
++        """鏁磋璐︽湰锛堝叏閲忛噸寤鸿矾寰勶級锛涚疮璁¤鍙栧瓧鑺備緵澧為噺鏀剁泭鑷銆?""
+         with open(self._events_path, "rb") as handle:
+             raw = handle.read()
++        self._durable_bytes_read += len(raw)
++        return raw
++
++    @staticmethod
++    def _iter_events(raw: bytes) -> Iterable[Dict[str, Any]]:
+         for line in raw.decode("utf-8", errors="replace").splitlines():
+             if not line.strip():
+                 continue
+@@ -557,31 +654,258 @@ class SubmissionStore:
+                 continue
+             if not isinstance(event, dict):
+                 continue
+-            if str(event.get("submission_id") or "") != submission_id:
+-                continue
+             if not event.get("event_type") or not isinstance(event.get("sequence"), int):
+                 continue
+-            events.append(event)
+-        version = 0
+-        status: Optional[str] = None
++            yield event
++
++    def _fold_events(self, submission_id: str, events: Iterable[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
++        """鎶婃煇 submission 鐨勪簨浠舵姌鍙犱负鎶曞奖蹇収锛坱olerant锛屼笌瀹归敊鍥炴斁鍚屽彛寰勶級銆?+
++        涓?`_replay_submission` 涓€鑷达細鎸?seq 鍒嗙粍锛岀粓鎬佷紭鍏?/ 鍚岀被鍙栨渶鍚庡啓鍏ラ€夋潈濞佷簨浠讹紝
++        鍐嶆寜 seq 椤哄簭鍥炴斁鈥斺€斾繚璇?durable 鍥為€€璇诲彇涓庡唴瀛樻姇褰卞鍚屼竴璐︽湰缁欏嚭鍚屼竴缁堟€併€?+        鍙敤浜?durable 鍥為€€璇诲彇锛涗笉鍐欎慨澶嶆棩蹇椼€佷笉瑙︾娲诲姩鎶曞奖銆?+        """
++        by_sequence: Dict[int, List[Dict[str, Any]]] = {}
+         for event in events:
+-            sequence = int(event["sequence"])
++            if str(event.get("submission_id") or "") != submission_id:
++                continue
++            by_sequence.setdefault(int(event["sequence"]), []).append(event)
++        current: Optional[Dict[str, Any]] = None
++        for sequence in sorted(by_sequence):
++            candidates = by_sequence[sequence]
++            terminal = [
++                candidate for candidate in candidates
++                if candidate.get("event_type") in _TERMINAL_EVENT_TYPES
++            ]
++            pool = terminal or candidates
++            event = pool[-1]
+             event_type = event["event_type"]
+             if event_type not in _TRANSITIONS:
+-                if status is not None and sequence > version:
+-                    version = sequence
++                if current is not None and sequence > current["version"]:
++                    current["version"] = sequence
+                 continue
+-            previous, target = _TRANSITIONS[event_type]
+-            valid_previous = previous if isinstance(previous, tuple) else (previous,)
++            status = current["status"] if current is not None else None
++            version = current["version"] if current is not None else 0
+             if status in _TERMINAL:
+                 continue
++            previous, target = _TRANSITIONS[event_type]
++            valid_previous = previous if isinstance(previous, tuple) else (previous,)
+             if status not in valid_previous:
+-                if status is not None and sequence > version:
+-                    version = sequence
++                if current is not None and sequence > version:
++                    current["version"] = sequence
+                 continue
+-            status = target
+-            version = sequence
+-        return version, status, events
++            payload = event.get("payload") or {}
++            if current is None:
++                if "payload" not in payload or "content_hash" not in payload:
++                    continue
++                current = {
++                    "submission_id": submission_id,
++                    "payload": payload["payload"],
++                    "content_hash": payload["content_hash"],
++                    "session_id": str(payload.get("session_id") or ""),
++                    "wait": bool(payload.get("wait", False)),
++                }
++            current["status"] = target
++            current["version"] = sequence
++            current["updated_at"] = event.get("occurred_at") or ""
++            if event_type.startswith("human_"):
++                current["decision"] = {
++                    "value": payload.get("decision"),
++                    "rationale": payload.get("rationale", ""),
++                    "decision_id": payload.get("decision_id", ""),
++                }
++            if event_type == "dispatch_started":
++                current["dispatch"] = {
++                    "agent": payload.get("agent"),
++                    "child_session_id": payload.get("child_session_id"),
++                    "baseline": payload.get("baseline", {}),
++                }
++            if event_type in {"execution_succeeded", "execution_failed", "grant_issued"}:
++                current["execution"] = {
++                    "result": target,
++                    "evidence": payload.get("evidence", []),
++                    "error": payload.get("error", ""),
++                }
++                if payload.get("conclusion") is not None:
++                    current["execution"]["conclusion"] = payload["conclusion"]
++        return current
++
++    def _tail_result(
++        self, submission_id: str, events: List[Dict[str, Any]]
++    ) -> Tuple[int, Optional[str], List[Dict[str, Any]]]:
++        snapshot = self._fold_events(submission_id, events)
++        if snapshot is None:
++            return 0, None, events
++        return int(snapshot.get("version") or 0), snapshot.get("status"), events
++
++    def _durable_tail(self, submission_id: str) -> Tuple[int, Optional[str], List[Dict[str, Any]]]:
++        """鎶樺彔鍑鸿 submission 鐨勭鐩樼湡瀹炲熬閮?(version, status, events)銆?+
++        Wave5 L-U3锛氶粯璁ゅ閲忓熬璇烩€斺€旂紦瀛樺叏灞€宸叉秷璐瑰瓧鑺?offset + 鎸?submission 鎶樺彔浜嬩欢锛?+        浠呰鏂板瀛楄妭锛涚紦瀛樻湭鍛戒腑 / 鏂囦欢鎴柇 / 鍏抽棴寮€鍏虫椂鍥為€€鍏ㄩ噺閲嶅缓銆傚潖琛?/ 闈炴硶浜嬩欢 /
++        鏈煡绫诲瀷鎸?tolerant 瑙勫垯鍚告敹锛堜笌 `_apply_event` 鍚屽彛寰勶級锛屼笉浼€犵己澶变簨浠躲€?+        """
++        if not os.path.isfile(self._events_path):
++            self._tail_events.clear()
++            self._tail_offset = 0
++            return 0, None, []
++
++        size = os.path.getsize(self._events_path)
++        if not self._incremental_tail:
++            # 鍥為€€寮€鍏筹細閫愬瓧鑺傛棫琛屼负锛堟瘡娆″叏閲忔壂锛夛紝骞舵竻绌哄閲忕紦瀛樸€?+            events = [event for event in self._iter_events(self._read_raw())
++                      if str(event.get("submission_id") or "") == submission_id]
++            self._tail_events.clear()
++            self._tail_offset = size
++            return self._tail_result(submission_id, events)
++
++        if self._tail_offset > size:  # 璐︽湰琚埅鏂?/ 閲嶅啓锛氶噸寤?+            self._tail_events.clear()
++            self._tail_offset = 0
++
++        cached = self._tail_events.get(submission_id)
++        if cached is None:
++            # 缂撳瓨鏈懡涓細鏁磋涓€娆′负鏈 submission 閲嶅缓锛屽苟鎶婂凡鏈夌紦瀛樿ˉ鍒版枃浠舵湯灏俱€?+            old_offset = self._tail_offset
++            raw = self._read_raw()
++            target = [event for event in self._iter_events(raw)
++                      if str(event.get("submission_id") or "") == submission_id]
++            if old_offset < len(raw):
++                for event in self._iter_events(raw[old_offset:]):
++                    other = str(event.get("submission_id") or "")
++                    if other and other != submission_id and other in self._tail_events:
++                        self._tail_events[other].append(event)
++            self._tail_offset = size
++            self._tail_events[submission_id] = target
++            return self._tail_result(submission_id, target)
++
++        # 缂撳瓨鍛戒腑锛氬彧璇昏嚜涓婃 offset 璧风殑鏂板瀛楄妭锛堝彧娑堣垂鍒版渶鍚庝竴涓畬鏁磋锛夈€?+        if self._tail_offset < size:
++            with open(self._events_path, "rb") as handle:
++                handle.seek(self._tail_offset)
++                chunk = handle.read()
++            self._durable_bytes_read += len(chunk)
++            last_newline = chunk.rfind(b"\n")
++            if last_newline >= 0:
++                consumed = last_newline + 1
++                for event in self._iter_events(chunk[:consumed]):
++                    other = str(event.get("submission_id") or "")
++                    if other and other in self._tail_events:
++                        self._tail_events[other].append(event)
++                self._tail_offset += consumed
++        return self._tail_result(submission_id, cached)
++
++    def _load_from_durable(self, submission_id: str) -> Optional[Dict[str, Any]]:
++        """浠?durable 鎶樺彔鍑哄揩鐓э紱鏃犺 id 杩斿洖 None锛堜笉浼€犵粓鎬侊級銆?""
++        _version, _status, events = self._durable_tail(submission_id)
++        if not events:
++            return None
++        snapshot = self._fold_events(submission_id, events)
++        if snapshot is None:
++            return None
++        return json.loads(json.dumps(snapshot, ensure_ascii=False))
++
++    def _evict_one(self, submission_id: str) -> None:
++        current = self._projection.pop(submission_id, None)
++        if current is None:
++            return
++        dispatch = current.get("dispatch") or {}
++        self._evicted_index[submission_id] = {
++            "session_id": str(current.get("session_id") or ""),
++            "child_session_id": str(dispatch.get("child_session_id") or ""),
++        }
++        self._evicted_index.move_to_end(submission_id)
++        while len(self._evicted_index) > self._evicted_index_cap:
++            self._evicted_index.popitem(last=False)
++        self._tail_events.pop(submission_id, None)
++        self._evictions += 1
++
++    def _evict_terminal(self, now: datetime) -> List[str]:
++        terminal = [
++            (submission_id, current)
++            for submission_id, current in self._projection.items()
++            if current.get("status") in _TERMINAL
++        ]
++        evict_ids: List[str] = []
++        evicted_set = set()
++        if self._terminal_ttl_s > 0:
++            cutoff = now - timedelta(seconds=self._terminal_ttl_s)
++            for submission_id, current in terminal:
++                updated = _parse_iso(current.get("updated_at"))
++                if updated is not None and updated < cutoff:
++                    evict_ids.append(submission_id)
++                    evicted_set.add(submission_id)
++        remaining = [pair for pair in terminal if pair[0] not in evicted_set]
++        if self._terminal_max >= 0 and len(remaining) > self._terminal_max:
++            remaining.sort(key=lambda pair: _parse_iso(pair[1].get("updated_at")) or now)
++            overflow = len(remaining) - self._terminal_max
++            evict_ids.extend(pair[0] for pair in remaining[:overflow])
++        for submission_id in evict_ids:
++            self._evict_one(submission_id)
++        return evict_ids
++
++    def sweep_retention(self, now: Optional[datetime] = None) -> Dict[str, Any]:
++        """鎵ц淇濈暀娓呯悊锛歛waiting_human TTL 鏍囪锛堜笉鑷姩鎷掔粷锛? 缁堟€佸弻涓婇檺娣樻卑銆?+
++        - TTL 鍒版湡鍙啓鍐呴儴娲剧敓鏍囪 `awaiting_expired` + 鍛婅鏃ュ織 + 璁℃暟鍣紱涓嶆敼 status銆?+          涓嶈嚜鍔ㄦ嫆缁濓紝浜虹被瑁佸喅鍏ュ彛淇濇寔鍙敤銆?+        - 缁堟€佹窐姹板彧褰卞搷鍐呭瓨鎶曞奖锛坉urable 璐︽湰淇濈暀锛夛紝鍏堝埌锛堟椂闂?/ 鏁伴噺锛夊嵆娣樻卑銆?+        """
++        now = now or datetime.now().astimezone()
++        if now.tzinfo is None:
++            now = now.astimezone()
++        with self._lock:
++            newly_expired = 0
++            if self._awaiting_ttl_s > 0:
++                for submission_id, current in self._projection.items():
++                    if current.get("status") != "awaiting_human":
++                        continue
++                    updated = _parse_iso(current.get("updated_at"))
++                    if updated is None:
++                        continue
++                    if (now - updated).total_seconds() <= self._awaiting_ttl_s:
++                        continue
++                    if submission_id in self._awaiting_expired:
++                        continue
++                    self._awaiting_expired[submission_id] = now.isoformat()
++                    self._awaiting_expired_count += 1
++                    newly_expired += 1
++                    _logger.warning(
++                        "[WARN] submission awaiting_human 瓒呮椂锛?ss锛夋湭鑷姩鎷掔粷锛屾爣璁?stale: %s",
++                        self._awaiting_ttl_s, submission_id,
++                    )
++            evicted: List[str] = []
++            if self._retention_enabled:
++                evicted = self._evict_terminal(now)
++            return {
++                "awaiting_expired": newly_expired,
++                "evicted": evicted,
++                "projection_size": len(self._projection),
++            }
++
++    def retention_metrics(self) -> Dict[str, Any]:
++        """淇濈暀 / 瓒呮椂 / 澧為噺灏捐鐨勫彲瑙傛祴蹇収锛堟棩蹇?/ 璁℃暟鍣ㄥ嚭鍙ｏ紝涓嶅惈鍏紑瀛楁锛夈€?""
++        with self._lock:
++            terminal_count = sum(
++                1 for current in self._projection.values()
++                if current.get("status") in _TERMINAL
++            )
++            return {
++                "enabled": self._retention_enabled,
++                "terminal_max": self._terminal_max,
++                "terminal_ttl_s": self._terminal_ttl_s,
++                "awaiting_ttl_s": self._awaiting_ttl_s,
++                "incremental_tail": self._incremental_tail,
++                "projection_size": len(self._projection),
++                "terminal_count": terminal_count,
++                "evictions": self._evictions,
++                "awaiting_expired": self._awaiting_expired_count,
++                "awaiting_expired_ids": list(self._awaiting_expired),
++                "evicted_index_size": len(self._evicted_index),
++                "tail_cache_size": len(self._tail_events),
++                "tail_offset": self._tail_offset,
++                "durable_bytes_read": self._durable_bytes_read,
++            }
+ 
+     @staticmethod
+     def _accepted_content_hash(events: Iterable[Dict[str, Any]]) -> Optional[str]:
+@@ -633,6 +957,7 @@ class SubmissionStore:
+                 handle.flush()
+                 os.fsync(handle.fileno())
+             self._realign_projection(submission_id, list(durable_events) + [event])
++            self.sweep_retention()
+             wrote = True
+         if wrote:
+             self._changed.notify_all()

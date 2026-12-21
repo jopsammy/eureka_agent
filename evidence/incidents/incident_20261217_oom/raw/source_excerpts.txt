@@ -1,0 +1,484 @@
+=== SOURCE CODE EXCERPTS ===
+
+--- WindowService: D:\eureka_agent\cherry-studio-v1.9\src\main\services\WindowService.ts (lines=814) ---
+50:   private miniWindow: BrowserWindow | null = null
+51:   private isPinnedMiniWindow: boolean = false
+52:   //hacky-fix: store the focused status of mainWindow before miniWindow shows
+53:   //to restore the focus status when miniWindow hides
+54:   private wasMainWindowFocused: boolean = false
+55:   private lastRendererProcessCrashTime: number = 0
+56: 
+57:   public static getInstance(): WindowService {
+58:     if (!WindowService.instance) {
+160:       }
+161:     }
+162:   }
+163: 
+164:   private setupMainWindowMonitor(mainWindow: BrowserWindow) {
+165:     mainWindow.webContents.on('render-process-gone', (_, details) => {
+166:       logger.error(`Renderer process crashed with: ${JSON.stringify(details)}`)
+167:       const currentTime = Date.now()
+168:       const lastCrashTime = this.lastRendererProcessCrashTime
+169:       this.lastRendererProcessCrashTime = currentTime
+170:       if (currentTime - lastCrashTime > 60 * 1000) {
+171:         // 如果大于1分钟，则重启渲染进程
+172:         mainWindow.webContents.reload()
+173:       } else {
+174:         // 如果小于1分钟，则退出应用, 可能是连续crash，需要退出应用
+175:         app.exit(1)
+176:       }
+
+--- messages route: D:\eureka_agent\cherry-studio-v1.9\src\main\apiServer\routes\agents\handlers\messages.ts (lines=317) ---
+110:     registerAbortHandler((abortReason) => {
+111:       cleanup()
+112: 
+113:       if (responseEnded) return
+114: 
+115:       responseEnded = true
+116: 
+117:       if (abortReason === STREAM_TIMEOUT_REASON) {
+118:         logger.error('Streaming message timeout', { agentId, sessionId })
+119:         try {
+120:           res.write(
+121:             `data: ${JSON.stringify({
+122:               type: 'error',
+123:               error: {
+124:                 message: 'Stream timeout',
+125:                 type: 'timeout_error',
+126:                 code: 'stream_timeout'
+127:               }
+128:             })}\n\n`
+129:           )
+130:         } catch (writeError) {
+131:           logger.error('Error writing timeout to SSE stream', { error: writeError })
+132:         }
+133:       } else if (abortReason === 'Client disconnected') {
+134:         logger.info('Streaming client disconnected', { agentId, sessionId })
+135:       } else {
+136:         logger.warn('Streaming aborted', { agentId, sessionId, reason: abortReason })
+137:       }
+138: 
+139:       reader.cancel(abortReason ?? 'stream aborted').catch(() => {})
+140: 
+141:       if (!res.headersSent) {
+142:         res.setHeader('Content-Type', 'text/event-stream')
+143:         res.setHeader('Cache-Control', 'no-cache')
+144:         res.setHeader('Connection', 'keep-alive')
+145:       }
+146: 
+147:       if (!res.writableEnded) {
+148:         res.end()
+149:       }
+150:     })
+151: 
+152:     const handleDisconnect = () => {
+153:       if (abortController.signal.aborted) return
+154:       abortController.abort('Client disconnected')
+155:     }
+156: 
+157:     req.on('close', handleDisconnect)
+158:     req.on('aborted', handleDisconnect)
+159:     res.on('close', handleDisconnect)
+
+--- EurekaAgentService abort: D:\eureka_agent\cherry-studio-v1.9\src\main\services\agents\services\EurekaAgentService.ts (lines=13649) ---
+1906:     } catch (error) {
+1907:       const isAborted = abortController.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')
+1908: 
+1909:       if (isAborted) {
+1910:         // 用户取消：先通知核中断，再 emit cancelled（与 opencode 核语义对齐）
+1911:         logger.info('Eureka invocation aborted by client', { cherrySessionId: session.id, kernelSessionId })
+1912:         const requestedAt = new Date().toISOString()
+1913:         const frameId = `trm_${randomUUID()}`
+1914:         const idempotencyKey = `global-stop:${session.id}:${requestedAt}`
+1915:         // R17-FIX F1（2026-11-22）：busy 快照必须在 interrupt **之前**采集。interrupt 触发核级联后，
+1916:         // 已停止的会话不再出现在 busy 中；晚采（原先的惰性采集）会让 finalize 判「全静默」
+1917:         // → R-ALL-SILENT-NOOP → 缺 root record（B 类 root DOM 不 flip 的上游）。
+1918:         // 与 IPC abort 路径对齐（sessionStreamIpc.ts abort 前采集）；采集失败降级 null（不伪造）。
+1919:         let preBusy: Set<string> | null = null
+1920:         try {
+1921:           preBusy = new Set(await getKernelBusySessionIdsCoalesced())
+1922:         } catch {
+1923:           preBusy = null
+1924:         }
+1925:         let abortK: KTarget | undefined
+1926:         if (kernelSessionId) {
+1927:           abortK = await this.interruptKernelSession(kernelSessionId).catch((interruptError) => {
+1928:             logger.warn('Failed to interrupt kernel session', {
+1929:               kernelSessionId,
+1930:               error: interruptError instanceof Error ? interruptError.message : String(interruptError)
+1931:             })
+1932:             return undefined
+1933:           })
+1934:         }
+1935:         // f39 W2（spec §5.2.1）：全局停止 = root human 统一记录 + 后代 cascade；
+1936:         // 取消 UI 不等待（fire-and-forget），record/帧在 K_target 回填后发射。
+1937:         // F20 的「无 record + R-F20-1」只适用于空闲级联路径，本路径有 root record。
+1938:         void finalizeHumanGlobalStop({
+1939:           sessionId: session.id,
+1940:           kernelSessionId: kernelSessionId ?? null,
+1941:           preBusyKernelIds: preBusy,
+1942:           abortK,
+1943:           requestedAt,
+1944:           frameId,
+1945:           idempotencyKey
+1946:         }).catch((cascadeError) => {
+1947:           logger.warn('f39 W2 global stop finalize failed (cancel UI unaffected)', {
+1948:             cherrySessionId: session.id,
+1949:             error: cascadeError instanceof Error ? cascadeError.message : String(cascadeError)
+1950:           })
+1951:         })
+1952:         finishOnce({ type: 'cancelled', error: new Error('Request aborted by client') })
+1953:         return
+1954:       }
+
+--- EurekaAgentService watchdog tree-active: D:\eureka_agent\cherry-studio-v1.9\src\main\services\agents\services\EurekaAgentService.ts (lines=13649) ---
+2680:     const probeTreeAndDecideWait = async (
+2681:       stateKind: 'busy' | 'stalled' | 'reclaimed'
+2682:     ): Promise<'waited' | 'no-active' | 'settled'> => {
+2683:       const tree = await probeKernelTreeActivity(kernelSessionId)
+2684:       if (settled) return 'settled'
+2685:       if (!tree.active) {
+2686:         treeWaitStartedAt = null
+2687:         return 'no-active'
+2688:       }
+2689:       if (treeWaitStartedAt === null) treeWaitStartedAt = Date.now()
+2690:       const treeWaitMs = Date.now() - treeWaitStartedAt
+2691:       if (treeWaitMs >= TURN_WATCHDOG_TREE_MAX_WAIT_MS) {
+2692:         // P3（2026-12-12）：兜底上限到点 → 升级人类信号（非静默杀活簇）+ 继续等；
+2693:         // 重置计窗，下一兜底窗口再升级一次。绝不 fail-close 杀仍在推进的集群。
+2694:         emitUnknownEscalation('tree-wait-max', treeWaitMs, true, {
+2695:           activeDescendants: tree.activeKernelSessionIds.length,
+2696:           descendantCount: tree.descendantCount,
+2697:           source: tree.source,
+2698:           stateKind
+2699:         })
+2700:         lastEscalateAt = Date.now()
+2701:         treeWaitStartedAt = Date.now()
+2702:         unknownStartedAt = Date.now()
+2703:         armWatchdog()
+2704:         return 'waited'
+2705:       }
+2706:       // 父等待：树级活动 = 可观测正证据 ⇒ 不计 unknown、不递增 busyWindows，续等。
+2707:       unknownStartedAt = null
+2708:       unreachableRetries = 0
+2709:       logger.info(
+2710:         'Eureka turn watchdog: parent turn waiting on active subagents (tree-active), not counting toward fail-close',
+2711:         {
+2712:           kernelSessionId,
+2713:           stateKind,
+2714:           activeDescendants: tree.activeKernelSessionIds.length,
+2715:           descendantCount: tree.descendantCount,
+2716:           source: tree.source,
+2717:           treeWaitMs
+2718:         }
+2719:       )
+2720:       armWatchdog()
+2721:       return 'waited'
+
+--- EurekaAgentService C1 interrupted: D:\eureka_agent\cherry-studio-v1.9\src\main\services\agents\services\EurekaAgentService.ts (lines=13649) ---
+2756:       // C1（2026-12-15，canonical terminal_resumable 三态；2026-12-17 人类裁决「改 Cherry C1」）：
+2757:       //   interrupted(resumable=true)  -> 已中断·可续非运行态：reject（非成功结算），不 abort 核、
+2758:       //                                   不保持 pending / 不等待自动续跑（内核不自动续跑，需显式 resume）；
+2759:       //   interrupted(resumable=null)  -> 可续性不可判定，非运行态：同样 reject，不猜 true/false；
+2760:       //   interrupted(resumable=false) -> 永久不可续（用户显式 stop）⇒ reject（非成功结算），不 abort 核。
+2761:       if (state === 'interrupted-resumable' || state === 'interrupted-unknown') {
+2762:         const resumableLabel = state === 'interrupted-resumable' ? 'true' : 'null'
+2763:         logger.warn(
+2764:           `Eureka turn watchdog reconciled: interrupted(resumable=${resumableLabel}) -> non-running reject (NOT fail-close abort, NOT auto-resume wait)`,
+2765:           {
+2766:             kernelSessionId,
+2767:             state,
+2768:             terminalResumable: state === 'interrupted-resumable' ? true : null
+2769:           }
+2770:         )
+2771:         settleReject(
+2772:           new Error(
+2773:             state === 'interrupted-resumable'
+2774:               ? 'Eureka 回合已中断·可续（interrupted, resumable=true；非运行态，需显式 resume；内核不自动续跑，不按成功结算）'
+2775:               : 'Eureka 回合中断（interrupted, resumable=null；可续性不可判定，非运行态；不按成功结算）'
+2776:           )
+2777:         )
+2778:         return
+2779:       }
+2780:       if (state === 'interrupted-permanent') {
+2781:         logger.warn('Eureka turn watchdog reconciled: interrupted(resumable=false) permanent stop -> reject (no abort)', {
+2782:           kernelSessionId,
+2783:           terminalResumable: false
+2784:         })
+2785:         settleReject(
+2786:           new Error(detail.failedMessage ?? 'Eureka 回合被中断且不可续（interrupted, resumable=false/用户显式 stop），不按成功结算')
+2787:         )
+2788:         return
+2789:       }
+
+--- SessionMessageService cancel/mapping: D:\eureka_agent\cherry-studio-v1.9\src\main\services\agents\services\SessionMessageService.ts (lines=712) ---
+385:                 // 同样在 close 前补终态 abort——渲染层经适配器 abort 分支（ERROR chunk
+386:                 // AbortError → baseCallbacks 中止语义）收口，不得静默 close（同根因，
+387:                 // complete/cancelled 两条收口路径同构修复）。
+388:                 if (!terminalChunkSent) {
+389:                   try {
+390:                     terminalChunkSent = true
+391:                     controller.enqueue({ type: 'abort' } as unknown as TextStreamPart<Record<string, any>>)
+392:                     logger.info('F17 R5 M7 terminal synthesis', {
+393:                       type: 'abort',
+394:                       sessionId: session.id,
+431:                       })
+432:                   } else {
+433:                     resolveCompletion({})
+434:                   }
+435:                 } else {
+436:                   resolveCompletion({})
+437:                 }
+438:                 break
+439:               }
+440: 
+441:               default:
+442:                 logger.warn('Unknown event type from agent service:', {
+443:                   type: event.type
+444:                 })
+445:                 break
+446:             }
+447:           } catch (error) {
+448:             cleanup()
+449:             controller.error(error)
+450:             rejectCompletion(serializeError(error))
+451:           }
+452:         })
+453:       },
+454:       cancel: (reason) => {
+455:         // S3a 修复（2026-08-14）：流被取消（客户端断开/API server reader.cancel）时，
+
+--- start_dev: D:\eureka_agent\start_dev.py (lines=7789) ---
+5725:         log('收到中断，精确清理本实例自有子进程…', 'WARN')
+5726:         error = 'keyboard_interrupt'
+5727:     except BaseException as exc:  # noqa: BLE001 —— 必须清理后如实上报
+5728:         error = f'{type(exc).__name__}: {exc}'
+5729:         log(f'启动异常：{error}——精确清理本实例自有子进程', 'ERROR')
+5730:     finally:
+5731:         try:
+5732:             _cleanup_runtime(state)
+5733:         finally:
+5734:             state.stop_heartbeat()
+5735:             instance_lock.release()
+7780:         runtime.finish('fail', 'chatbox 首屏等待超时', ['probe:first-screen'],
+7781:                        error_code='renderer_interactive_timeout')
+7782:         return 1
+7783:     dev_rc = dev.wait()
+7784:     log('chatbox prebuilt 已退出（exit=%s）——统一清理本实例自有子进程' % dev_rc)
+7785:     return 0 if dev_rc in (0, None) else 1
+7786: 
+
+--- f34_hang_guard: D:\eureka_agent\modules\模块0_核适配层\f34_hang_guard.py (lines=4181) ---
+3531:         stop_reason = self._resource_stop_reason()
+3532:         if stop_reason:
+3533:             self._stop_requested = True
+3534:             self._stop_reason = "resource_guard:" + stop_reason
+3535:             self.emit(
+3536:                 {
+3537:                     "kind": "resource_guard_stop",
+3538:                     "action": "stop",
+3539:                     "reason": stop_reason,
+3540:                     "rssLimitMb": self.config.rss_limit_mb,
+3541:                     "minAvailMb": self.config.min_avail_mb,
+3542:                 }
+3543:             )
+3544:             self._write_heartbeat(at_ms, "stopped", {"stopReason": self._stop_reason})
+3545:             return Decision(kind="undecidable", reason=self._stop_reason)
+3713:             while not self._stop_requested:
+3714:                 if self.config.deadline_s and (self.now() - self._started_at_ms) >= self.config.deadline_s * 1000:
+3715:                     self._stop_reason = "deadline_s=%s" % self.config.deadline_s
+3716:                     break
+3717:                 if self.config.max_iterations and iterations >= self.config.max_iterations:
+3718:                     self._stop_reason = "max_iterations=%d" % self.config.max_iterations
+3719:                     break
+3720:                 try:
+3721:                     self.tick()
+3722:                 except KeyboardInterrupt:
+3723:                     raise
+3724:                 except Exception as exc:  # noqa: BLE001 —— 单 tick 可恢复错误不崩进程
+3725:                     self.stats["tick_errors"] += 1
+3726:                     error_key = "%s: %s" % (type(exc).__name__, exc)
+3727:                     allowed, suppressed = self._allow_degrade_event(
+3728:                         "tick_error", error_key, self.now()
+3729:                     )
+3730:                     if allowed:
+3731:                         self.log("tick error: %s: %s" % (type(exc).__name__, exc))
+3732:                         payload: Dict[str, Any] = {
+3733:                             "kind": "tick_error",
+3734:                             "errorType": type(exc).__name__,
+3735:                             "error": str(exc),
+3736:                             "note": "recoverable tick error swallowed; guard continues",
+3737:                         }
+3738:                         if suppressed:
+3739:                             payload["suppressedSinceLast"] = suppressed
+3740:                             payload["aggregated"] = True
+3741:                         self.emit(payload)
+3742:                     else:
+3743:                         self.stats["tick_error_events_suppressed"] += 1
+3744:                     try:
+3745:                         self._write_heartbeat(
+3746:                             self.now(),
+3747:                             "degraded",
+3748:                             {
+3749:                                 "lastTickError": "%s: %s" % (type(exc).__name__, exc)
+3750:                             },
+3751:                         )
+3752:                     except Exception:
+3753:                         pass
+3754:                 iterations += 1
+3755:                 if self._stop_requested:
+3756:                     break
+3757:                 self.clock.sleep(self.config.tick_ms / 1000.0)
+3758:         except KeyboardInterrupt:
+3759:             self._stop_reason = "keyboard_interrupt"
+3760:         finally:
+3761:             try:
+3762:                 self._persist_state()
+3763:             except Exception:
+3764:                 pass
+3765:             self._stop_stream()
+3766:             self._write_heartbeat(self.now(), "stopped", {"stopReason": self._stop_reason})
+3767:             self.emit(
+3768:                 {
+3769:                     "kind": "stopped",
+3770:                     "reason": self._stop_reason,
+3771:                     "iterations": iterations,
+3772:                     "stats": dict(self.stats),
+3773:                 }
+3774:             )
+3775:             self._release_pidfile()
+3776:         if self._stop_reason and self._stop_reason.startswith("resource_guard:"):
+3777:             return 5
+3778:         return 0
+
+--- AgentSessionMessages: D:\eureka_agent\cherry-studio-v1.9\src\renderer\src\pages\agents\components\AgentSessionMessages.tsx (lines=1756) ---
+332:   // Ensure messages are loaded when session changes (e.g. navigating from task logs)
+333:   //
+334:   // f14 SB5 / E39（公理 A4）：readOnly **不跳过数据管线**——子会话只读视图走与主会话
+335:   // 同一条数据通路（同样的核快照回填）；只读只影响「输入位缺席（父级不渲染输入栏）+
+336:   // 重试按钮隐藏 + useSession 拉取」。原 `if (readOnly) return` 已废除。
+337:   //
+338:   // F-L/F-M Batch 2（2026-08-30）：核为唯一权威持久层。打开视图时若主进程 relay
+339:   // 标记 dirty（离开期间有新事件且无人观看）或本地无缓存 → 先经核快照回填
+340:   // （loadAgentSessionMessagesThunk → AgentMessage_GetHistory → fetchKernelSessionMessages
+341:   // + kernelMessagesToPersisted），再清除 dirty；未脏有缓存则直接读 store（拓扑同构：
+342:   // 流式=bus 实时帧叠加，静止=核快照填充，组件不区分）。否则走既有 Cherry DB 加载。
+343:   // P3-1（S4.5 T9/F-N，2026-09-01）：订阅本 topic 消息计数标量——-1=无缓存键，
+344:   // >=0=有缓存（含空缓存）。他 topic 写入不再触发本 effect；整表 identity 订阅
+345:   // 是快照回填自激循环的 deps 缺陷（红锚：GetHistory 自激 50 次/分钟窗口）。
+346:   const sessionMessageCount = useAppSelector((state) => state.messages.messageIdsByTopic[sessionTopicId]?.length ?? -1)
+347:   // E19 修复③：topic 级「历史暂不可用」标记消费——unavailable 显式提示（失败
+348:   // 关闭分支），权威 REPLACE 成功自动清标记（自愈分支 a，newMessage.ts 既有路径）。
+349:   const historyState = useAppSelector((state) => state.messages.historyStateByTopic[sessionTopicId])
+350:   // f13 D-3a（2026-09-23）：挂载期无条件一次核快照对账。
+351:   // 红侧实证（evidence/B3/case6·case9）：原条件 `dirty || !hasCache` 漏了第三态
+352:   // 「本地有部分缓存且 dirty 已清」——reload 后核真值中未进本地缓存的消息永久缺席
+353:   // （5/20 到场、滚扫不补；R3 user prompt 选择性缺席）。首次对账每 (sessionId ×
+354:   // 挂载) 恰一次，不随 sessionMessageCount 变化自激（F-N 红锚 GetHistory ≤2 次/
+355:   // topic 分钟窗口不受影响——snapshotLoop.test.tsx 继续约束）。
+356:   const didInitialSyncRef = useRef(false)
+400:     const syncFromKernel = async () => {
+401:       try {
+402:         const dirtyRes = await window.api.agentSessionStream.isSessionDirty(sessionId)
+403:         const hasCache = sessionMessageCount >= 0
+404:         if (cancelled) return
+405:         // F19 E4 / 4.2（2026-10-05）：didInitialSync 上提为模块级 per-session 集
+406:         //（isInitialSynced，跨重挂载存活）——重挂载（无 dirty + 有缓存 + 本断面已
+407:         // 同步过）走本地 loadTopicMessagesThunk，不再无条件核快照重拉（「进子视图
+408:         // 重放两遍」体感抑制之一）。dirty / 无缓存 / 未同步 ⇒ 快照重拉（P3-3 边沿：
+409:         // 离开期间新事件由 relay 置脏 ⇒ 切回仍对账；数据完整性由「核为唯一权威
+410:         // 持久层」兜底）。进程重启集空 ⇒ 冷启动首挂载对账不变。
+411:         const hasSynced = didInitialSyncRef.current || isInitialSynced(sessionId)
+412:         // F21 R15 Lane F（C 案渲染侧）：丢帧疑云（上一断面离开时有活动流——无人订阅窗口
+413:         // 可能丢帧）⇒ 与 dirty 等价地强制核快照回补（m2 §三-放大环2 恒零回补之修）。
+414:         const frameGapSuspect = isFrameGapSuspect(sessionId)
+415:         // 2026-12-09 旧内容闪入新对话修复：本断面已同步过（hasSynced）且回合进行中 ⇒ 延迟核快照。
+416:         // 该窗口内核快照尚不含本回合，REPLACE 会把刚置入的乐观回合从 messageIdsByTopic 冲掉，
+417:         // 随后 coalesceTurnFragments 跨回合折叠（上一回合 assistant 无 askId + 新回合 assistant 带
+418:         // askId）⇒ 人类所见「旧内容闪入新对话」。以 hasSynced 为门、不误伤 mount 冷启/busy 回放
+419:         //（F20 RT D2 依赖 mount 快照）。回合收口（assistant 终态 / runIntent 收回）后自然放行。
+420:         const storeNow = store.getState().messages
+421:         const idsNow = storeNow.messageIdsByTopic[sessionTopicId] ?? []
+422:         const msgsNow = idsNow.map((id) => storeNow.entities[id]).filter((m): m is Message => !!m)
+423:         const turnInProgressNow = isAgentTurnInProgress(msgsNow, isRunIntentActive(sessionTopicId))
+424:         // 2026-12-10 第二通道收敛（变更档 20261210_模块8_回合重放与重复渲染修复.md §五）：
+425:         // 取数模式抽为纯函数。危险窗 = 冷启动 `!hasSynced ∧ turnInProgressNow`：修前仍 REPLACE，
+426:         // 核快照尚不含本回合 ⇒ 乐观回合被冲掉 ⇒ coalesce 折叠旧内容（旧内容闪入新对话）。
+427:         // 现改走 add-only 对账合并（runStallMerge，保留乐观回合、仍取核快照）。F20 RT D2 的
+428:         // mount busy replay 由「空 store ∧ 非进行中 ⇒ replace」保留（重启恢复 running 回合仍取快照）。
+429:         const snapshotMode = decideKernelSnapshotMode({
+430:           dirty: !!dirtyRes?.dirty,
+431:           hasCache,
+432:           hasSynced,
+433:           frameGapSuspect,
+434:           turnInProgress: turnInProgressNow
+435:         })
+436:         // F21 R18 J3（2026-10-12，变更档 20261012_模块8_R18委派卡丢帧链修复.md §2.3）：
+437:         // 机制终判观测（D4 §五-3 触发源 (a)/(b)/(c) 归属）——syncFromKernel 每次执行落一条
+438:         // 原因向量（renderer console.info 经 LoggerService；CDP 采集）。仅观测，零行为变更。
+439:         logger.info('[R18 J3] syncFromKernel reason vector', {
+440:           sessionId,
+441:           mode: snapshotMode,
+442:           branch: snapshotMode === 'replace' ? 'kernel-snapshot' : snapshotMode === 'merge' ? 'kernel-merge' : 'local-cache',
+443:           dirty: !!dirtyRes?.dirty,
+444:           hasCache,
+445:           hasSynced,
+446:           frameGapSuspect,
+447:           turnInProgress: turnInProgressNow,
+448:           sessionMessageCount
+449:         })
+450:         if (snapshotMode === 'merge') {
+451:           // 冷启动首挂载 + 回合进行中：add-only 对账合并（绝不 REPLACE、保留乐观回合、仍取核快照）。
+452:           // 不清 dirty / 不置 didInitialSync——回合收口后 turnInProgressNow 转 false 自然回落 replace。
+453:           if (!cancelled) setKernelReconcilePending(true)
+454:           try {
+455:             await dispatch(runStallMerge(sessionId))
+456:             logger.info('[R18 J3] cold-mount in-progress turn → reconcile-merge (preserve optimistic, no REPLACE)', {
+457:               sessionId
+458:             })
+459:           } finally {
+460:             if (!cancelled) setKernelReconcilePending(false)
+461:           }
+462:         } else if (snapshotMode === 'replace') {
+463:           // F21 R17 D5（2026-10-11）：标记语义收紧为「拉取**成功**才置位」——由
+464:           // runInitialSnapshotSyncOnce 承担（per-session 单飞 + mark-after-pull）。
+465:           // 修前「未拉先标（此处原 didInitialSyncRef/markInitialSynced 先行置位）+
+466:           // 取消吞噬（`if (cancelled) return` 位于 thunk 之前）」使会话被永久标记
+467:           // 已同步而核快照从未拉取（tab 冷挂载历史全缺且重入不恢复；R15V §八）。
+468:           // dirty 或无缓存或首挂载：核快照回填（覆盖本地缓存）。
+469:           // P3-2（F-N）：先清 dirty 再拉快照——消灭「clear 在飞、effect 重跑读
+470:           // dirty 仍 true」竞态窗口（含 cleanup 的 cancelled 守卫把后置 clear 整
+471:           // 体跳过的形态）；clear 后新到帧由 relay 重新置脏（P3-3 边沿），若引起
+472:           // 本 topic 计数真实变化则触发一次补偿拉取，计数稳定即收敛。
+473:           // F21 R15：疑云标记改由**成功落定后**清（失败保留待下挂载重试；拉取恰好
+474:           // 一次——单飞在途保证；无界循环护栏）。
+475:           // F21 R15 Lane E（A1+A3）：对账在飞窗置位（含 clearSessionDirty 前置小窗）——
+476:           // 收敛在 finally：不随 warm 重跑/cleanup 提前清零（否则「拉取在飞
+477:           // 期间 store 计数变化触发 effect 重跑」会把窗标记误清、细条/演出误撤）；
+478:           // 卸载后 setState 为 no-op，无需 cancelled 守卫。
+479:           if (!cancelled) setKernelReconcilePending(true)
+480:           try {
+481:             // F21 R17 D5：单飞共享在途——重跑/重挂载加入同一拉取（不重复 GetHistory）；
+482:             // 取消不再吞掉在途（本 await 以成功落定收口，成功即登记）。
+483:             await runInitialSnapshotSyncOnce(sessionId, async () => {
+484:               await window.api.agentSessionStream.clearSessionDirty(sessionId)
+485:               await dispatch(loadAgentSessionMessagesThunk(sessionId))
+486:             })
+487:             clearFrameGapSuspect(sessionId)
+488:             didInitialSyncRef.current = true
+489:           } finally {
+490:             setKernelReconcilePending(false)
+491:           }
+492:         } else {
+493:           void dispatch(loadTopicMessagesThunk(sessionTopicId))
+494:         }
+495:       } catch {
+496:         // dirty 查询失败（IPC 异常）：回退既有 Cherry DB 加载，不阻塞视图
+497:         if (!cancelled) void dispatch(loadTopicMessagesThunk(sessionTopicId))
+498:       }
+499:     }
+500:     void syncFromKernel()
+501:     return () => {
+502:       cancelled = true
+503:     }
+504:   }, [dispatch, readOnly, sessionId, sessionTopicId, sessionMessageCount])

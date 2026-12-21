@@ -1,0 +1,35 @@
+{
+  "instance": "dev-25 (offset 25)",
+  "cdp": "http://127.0.0.1:9358",
+  "date": "2026-11-02",
+  "selfcheck": {
+    "mode_tool_hits": 1,
+    "note": "querySelector 命中 > 0，观测动作发生"
+  },
+  "observed": {
+    "tier_before": "sage",
+    "clicks": 3,
+    "requests": [
+      "POST http://127.0.0.1:8770/api/governance/mode",
+      "POST http://127.0.0.1:8770/api/governance/mode",
+      "POST http://127.0.0.1:8770/api/governance/mode"
+    ],
+    "responses": [
+      404,
+      404,
+      404
+    ],
+    "tier_after_each": [
+      "sage",
+      "sage",
+      "sage"
+    ],
+    "final_tier": "sage"
+  },
+  "conclusions": {
+    "wiring": "green — UI 拨动 → 渲染层经 runtime.bridgeBaseURL 发 POST /api/governance/mode（tier id 透传）",
+    "failure_rollback": "green — 非 2xx 时档位回滚前档（sage 保持），显示态不写入假真实态",
+    "success_path": "blocked — 共享桥 8770 为旧码（未含新端点），重启共享桥需跨支线协同窗口"
+  },
+  "verdict": "部分达成：接线+失败回滚绿；成功路径当前不可判定"
+}

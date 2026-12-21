@@ -1,0 +1,166 @@
+{
+  "exp_id": "E2b",
+  "round": "E2b",
+  "supersedes_note": "不覆盖 E2（E2 保留 not_met 与 GN R2）；E2b 为 AR1/M4/AEP 修复后的新轮",
+  "hypothesis": "H1(W1/W2) A0 停止确证优于 pristine opencode；H2(W1/W2) 吞吐/队列优于；H3(W1) 内存不劣化；H4(W1) 隔离恢复不劣化",
+  "thresholds": "UNMEASURED",
+  "threshold_source_plan": "baseline 后派生：m1_ratio=1-max(0.05,max(CV,(p95-p50)/p50*0.5))；m2_ratio=1+max(0.10,CV(cps))；queue_bound=max(ceil(2*p50(qmax)),10)；mem_threshold[N]=max(0,base[N])+max(3σ/N,1.0)MB，keys==N_sweep；M4：affected≤base ∧ fc ∧ rb ∧ total_sessions 相等(4)",
+  "model_policy": {
+    "provider": "deepseek",
+    "model_id": "deepseek-flash",
+    "v4pro_hits_allowed": 0
+  },
+  "baseline": {
+    "kind": "pristine_opencode_npm",
+    "version": "1.19.0",
+    "binary_sha256": "bb731f311416df16691fa16763eb87657c4a5f5f3bcff5202718c416e8f7ab1a",
+    "dev_tree_dirty_lines": 39,
+    "dev_tree_used": false
+  },
+  "treatment": {
+    "build": "A1.2",
+    "changes": [
+      "AR1 streaming cancel",
+      "M4 equal seeds(4)",
+      "AEP scale_events counter"
+    ]
+  },
+  "load": {
+    "closed_loop": true,
+    "N_sweep": [
+      20,
+      50,
+      100
+    ],
+    "N_declared": 100,
+    "N_unlock": [
+      20
+    ],
+    "steady_ms": 5000,
+    "warmup_ms": 1000,
+    "drain_ms": 8000,
+    "W_ms": 200,
+    "N_50_steady_ms": 480000,
+    "N_100_steady_ms": 900000,
+    "approval_ref": "E2b-human-preauthorized-20261111（N=50 8min / N=100 15min 永久特批）",
+    "completion": "unified_v2：assistant 消息存在且到达终态才算完成轮；未完成入 incomplete 并计错误率；completed_turns/s 为主量（closed-loop 每轮新会话）"
+  },
+  "metrics": [
+    "A_main_kernel",
+    "throughput_queue",
+    "memory_per_session",
+    "crash_recovery",
+    "aep_scale_events",
+    "aep_migration",
+    "aep_oom",
+    "aep_split_brain",
+    "semantic_alignment"
+  ],
+  "workloads": {
+    "W1": {
+      "provider": "fake",
+      "purpose": "核架构",
+      "metrics": [
+        "M1",
+        "M2_effective",
+        "M3",
+        "M4",
+        "AEP"
+      ]
+    },
+    "W2": {
+      "provider": "real_deepseek_flash",
+      "purpose": "产品路径",
+      "metrics": [
+        "M1",
+        "M2_cps",
+        "SEM"
+      ]
+    },
+    "merge_across_workloads_allowed": false
+  },
+  "m4": {
+    "baseline_object": "unique_opencode_executor",
+    "treatment_object": "one_of_n_aep_shards",
+    "seed_count": 4,
+    "seed_per_shard": 2,
+    "total_sessions_must_equal": 4
+  },
+  "aep": {
+    "secondary_manifest": "e2b/obs/threshold_manifest.secondary_aep.json",
+    "checked_keys": [
+      "AEP-1",
+      "AEP-2",
+      "AEP-3",
+      "AEP-4",
+      "AEP-5",
+      "aep_scale_events",
+      "aep_migration",
+      "aep_oom",
+      "aep_split_brain"
+    ]
+  },
+  "samples": {
+    "n_min": 40,
+    "n_min_design": 40,
+    "M2_reps": 3,
+    "SEM_reps": 3,
+    "M1_samples": {
+      "W1": 20,
+      "W2": 10
+    }
+  },
+  "time_wall": {
+    "case": 120,
+    "whole": 300,
+    "step": 30,
+    "stall": 30,
+    "approved_overrun_s": {
+      "N50": 480,
+      "N100": 900
+    }
+  },
+  "evidence_root": "test_reports/f701_eureka_prokaryon/e2b",
+  "red_first_keys": [
+    "A_main_kernel",
+    "M1_additional",
+    "throughput_queue",
+    "memory_per_session",
+    "crash_recovery",
+    "aep_scale_events",
+    "aep_migration",
+    "aep_oom",
+    "aep_split_brain",
+    "semantic_alignment",
+    "AEP-1",
+    "AEP-2",
+    "AEP-3",
+    "AEP-4",
+    "AEP-5",
+    "honesty"
+  ],
+  "go_no_go": "E2b-VERDICT.result==met ∧ E2b-SEM==pass ∧ AEP==pass（G4/G5 派生成功）",
+  "stop_conditions": [
+    "stall 30s",
+    "RSS>1GB 或 avail<6144MB",
+    "429 连续 3 次",
+    "单案 > 该轮墙",
+    "AEP 任键 FAIL → 回退 fixed"
+  ],
+  "independence": {
+    "implementers": [
+      "A1.2"
+    ],
+    "analysis_owner": "E2B-ANALYSIS",
+    "gm_lead": "E2B-METER",
+    "verdict_owner": "E2B-VERDICT"
+  },
+  "non_goals": [
+    "不证明渲染层/跨层",
+    "不证明 8GB/100",
+    "不宣称世界级/可替代旧核/FULL",
+    "不跨 workload 合成倍数",
+    "N=50/100 未跑不得外推"
+  ],
+  "created_at": "2026-11-11T15:59:36+0800"
+}

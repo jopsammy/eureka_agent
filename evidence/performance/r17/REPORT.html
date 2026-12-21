@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R17-A3 交付报告（修正版）— W13 续接</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--bg:#fff;--panel:#f6f8fa;--border:#d0d7de;--accent:#0969da;--bad:#cf222e;--warn:#9a6700;--ok:#1a7f37;}
+  *{box-sizing:border-box;}
+  body{margin:0;padding:32px;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  main{max-width:1180px;margin:0 auto;}
+  h1{font-size:25px;line-height:1.3;border-bottom:2px solid var(--border);padding-bottom:12px;margin-top:0;}
+  h2{font-size:20px;margin-top:30px;border-bottom:1px solid var(--border);padding-bottom:6px;}
+  h3{font-size:16px;margin-top:20px;}
+  blockquote{margin:14px 0;padding:10px 16px;background:var(--panel);border-left:4px solid var(--accent);color:var(--muted);}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px;}
+  th,td{border:1px solid var(--border);padding:7px 9px;text-align:left;vertical-align:top;}
+  th{background:var(--panel);font-weight:600;}
+  tr:nth-child(even) td{background:#fbfcfd;}
+  code{font-family:Consolas,"Courier New",monospace;background:var(--panel);padding:1px 5px;border-radius:4px;font-size:12.5px;}
+  .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;}
+  .b-blocked{background:#ffebe9;color:var(--bad);}
+  .b-pass{background:#dafbe1;color:var(--ok);}
+  .b-und{background:#fff8c5;color:var(--warn);}
+  .b-approved{background:#dafbe1;color:var(--ok);}
+  .b-notadopted{background:#eaeef2;color:var(--muted);}
+  .b-p0{background:#ffebe9;color:var(--bad);}
+  .lede{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px 18px;}
+  .small{font-size:12.5px;color:var(--muted);}
+</style>
+</head>
+<body>
+<main>
+<h1>R17-A3 交付报告（修正版）— lease 接线 / commit mark 可测 / n≥21 仍被 R-PANEL 阻断</h1>
+<p class="small">叶：<strong>W13（交付修正，同一叶续接）</strong>。修正依据：<code>test_reports/r17/independent_review_a3.md</code>（GN-004 A3，<strong>输入，非通过凭据</strong>）。四锚已读（spec §9 / topology §11-12 / tasks §9-10 / checklist §8 + note §8）。纪律：G0 → popper-sword → popper-sword-coding；先布探针后判定；四值不降级。写面：REPORT.md/html、GATE.json、_harness/**、arms/ARMS.md。禁写 .trae/specs、产品、public、核、桥、current-note。<strong>G2=N/A。</strong></p>
+
+<h2>0. 首屏（结论先行）</h2>
+<table>
+<tr><th style="width:26%">项</th><th>结论</th></tr>
+<tr><td>产品 KPI <code>D_total</code></td><td><span class="badge b-blocked">BLOCKED(R-PANEL_DOM)</span>；且 W16 批次因 <span class="badge b-p0">HB-1</span>（未获批超墙）不作合规闭合证据</td></tr>
+<tr><td><strong>n 三列</strong></td><td><code>valid_full</code>=<strong>1</strong>（006，PASS_REJUDGED）；<code>operationalised</code>=<strong>1</strong>（p01，PASS_OPERATIONALISED，HB-1 污染）；<code>valid_d_total_only</code>=<strong>1</strong>（C0 007）；strict valid=<strong>0</strong></td></tr>
+<tr><td>C2 有效样本</td><td>006 <strong>757.0ms</strong>（A 378.6 + B 378.4；D_commit 106.2 / D_DOM 20.3）；p01 <strong>638.4ms</strong>（A 111.6 + B 526.8；D_commit 148.5 / D_DOM 29.0）</td></tr>
+<tr><td>C0</td><td>full-valid <strong>0</strong>；<strong>D_total-only=1</strong>（007=1076.3ms；A_main/B_render=null+reason=c0_no_root_record）</td></tr>
+<tr><td>paired</td><td><strong>full pair = 0</strong>；<strong>D_total-only pair = 1</strong>（007 vs 006，Δ=−319.3ms，n=1 无统计力）⇒ C2 增益 UNDECIDABLE</td></tr>
+<tr><td><code>&lt;300ms</code></td><td><span class="badge b-blocked">未达成 — 不判 PASS</span>（757.0/638.4 均 &gt;300；n 不足）</td></tr>
+<tr><td>段主导</td><td><strong>B_render 主导</strong>（378.4/526.8 vs A_main 378.6/111.6）</td></tr>
+<tr><td>物理剩余</td><td>距 300ms ~338–457ms</td></tr>
+<tr><td>A3 成果（三项）</td><td>① G-LEASE-WIRE（默认 30000 不变/env 180000 生效/lease_expired 0/fencing 34 passed）② 只读 commit mark（D_commit/D_DOM 可测、零副作用）③ 长窗配方（1 次 gate 638.4ms，受 HB-1 限制）</td></tr>
+<tr><td>硬阻断链</td><td><strong>R-PANEL（已证缺陷 + 主要使能因素）</strong> + <strong>R-ROOT-NOOP</strong>；本次 A3 未授权主进程行为改动</td></tr>
+<tr><td>流程事故</td><td><span class="badge b-p0">HB-1</span> W16 驱动批级墙 1180s（W12 285s），chunk 359.2/361.7/541.9s，未审批 → P0 候选</td></tr>
+<tr><td>GATE</td><td><span class="badge b-blocked">BLOCKED</span></td></tr>
+<tr><td>G-KPI / G-CHILD-STOP-KPI</td><td><span class="badge b-approved">approved</span> / <span class="badge b-notadopted">not adopted</span></td></tr>
+</table>
+<p class="lede"><strong>一句话：</strong>A3 解除 lease / commit mark 两个前置硬阻断并验证长窗配方可达 gate；但 n≥21 paired 仍被 <strong>R-PANEL</strong>（主进程 list 契约漂移 = 已证缺陷 + 主要使能因素，<strong>非已证唯一/充分</strong>：006 同窗 DOM=10 与 00:40–00:55 仍 379 行 fail-closed 并存）与 <strong>R-ROOT-NOOP</strong> 阻断；且 W16 批次因 <strong>HB-1 未获批超墙不得作合规闭合证据</strong>。故 <code>D_total=BLOCKED</code>、<code>&lt;300ms</code> 未达成、不判 PASS；n 已按三列分列（full=1/operationalised=1/d_total_only=1；full pair=0 / d_total_only pair=1）。</p>
+
+<h2>1. n 口径分列（三列，不得混算）</h2>
+<table>
+<tr><th>样本</th><th>arm</th><th>D_total</th><th>分解完整度</th><th>读时严格自检</th><th>标签</th><th>批次合规</th></tr>
+<tr><td>w12b1-006-c2</td><td>C2</td><td><strong>757.0</strong></td><td>full（t_main+t_ui_root+commit）</td><td>selfcheck_failed → post-hoc rejudge</td><td><strong>valid_full（PASS_REJUDGED）</strong></td><td>W12 合规（285s）</td></tr>
+<tr><td>w16-p01-c2</td><td>C2</td><td><strong>638.4</strong></td><td>partial（t_main+commit；t_ui_root=null→first_nonroot）</td><td>inner=UNDECIDABLE(no_terminal_dom_flip)</td><td><strong>operationalised（PASS_OPERATIONALISED）</strong></td><td><strong>W16 HB-1 污染（非合规闭合证据）</strong></td></tr>
+<tr><td>w12b1-007-c0</td><td>C0</td><td><strong>1076.3</strong></td><td>d_total_only（t_main=null；first_nonroot）</td><td>rejudged_valid_d_total=true</td><td><strong>valid_d_total_only（C0）</strong></td><td>W12 合规（285s）</td></tr>
+</table>
+<p>计数：<code>valid_full=1</code>；<code>operationalised=1</code>；<code>valid_d_total_only=1</code>；<strong>strict valid=0</strong>；C2 D_total 样本=2；C0 full=0 / d_total_only=1。paired：<strong>full=0 / D_total-only=1</strong>（Δ=−319.3ms，n=1）。<strong>不得</strong>据任一列宣称 n≥21 或 <code>&lt;300ms</code> 可达。</p>
+
+<h2>2. A3 成果（三项）</h2>
+<h3>2.1 G-LEASE-WIRE（默认不变 / env 生效）</h3>
+<p><code>session/server.py</code>：<code>_start_inline_gateway(..., lease_ttl_ms)</code>（:40）→ <code>WriteGateway(..., lease_ttl_ms=...)</code>（:45）→ 调用处（:62）；默认 30000 不变。实测：不设 env span=30000 / lease_expired=1；env=180000 span=<strong>180194ms</strong> / <strong>lease_expired=0</strong>；fencing 回归 <strong>34 passed</strong>。</p>
+<p><strong>红先证强度（如实）</strong>：<code>red_first_strength=formatted_string</code>——<code>probe_lease_ttl.py</code> 的 <code>assert</code> 计数 0、<code>raise AssertionError</code> 0，判定走 <code>span == expected</code>，defect_stack 是格式化字符串；判别力靠 default/extended 双跑。<strong>待改为真实 assert；不声称真实断言。</strong></p>
+<h3>2.2 只读 commit mark（零副作用）</h3>
+<p>落点：<code>terminalFacts.ts:323</code>（applied）/ <code>clusterTerminalFactsStore.ts:299</code>（notified）/ <code>ClusterTreeTrigger.tsx:1689</code>（committed）；mark 仅写 <code>globalThis.__r17commit</code>（无 setState/notify/持久化）。真样本 D_commit 148.5 / D_DOM 29.0（p01）。<strong>OBS-7 限制</strong>：p01 mark 取 root、t_ui 取 first_nonroot，本例同 commit 未致病，但存在潜在跨节点配对。</p>
+<h3>2.3 长窗配方（638.4ms；受 HB-1 限制）</h3>
+<p>root 3×2=6 孙 + 3 子 + root = 10；ping -n 70 保持 busy；t≈64.7s DOM 达 10，gate reached，D_total=638.4ms。<strong>限制：p01 所属 W16 批次违反批级墙（HB-1），不作合规闭合证据；数值仅可算术复算。</strong></p>
+
+<h2>3. 硬阻断链与流程事故</h2>
+<h3>3.1 R-PANEL（已证缺陷 + 主要使能因素，非已证唯一/充分）</h3>
+<ul>
+<li>已证缺陷：legacy <code>/session</code> 返回 <code>{sessions,next_cursor}</code>+<code>session_id</code>；主进程 <code>mapKernelSessionRecord:9634</code> / <code>parseKernelSessionListPayload:9659</code> / <code>listKernelSessionsLegacy:9695</code> / 拒绝 throw <code>:9701-9702</code> 只认 Array/{data}+r.id → fail-closed。</li>
+<li><strong>反例（并存）</strong>：006 同窗 00:47:39 产出 root human record（DOM=10），而 00:40–00:55 仍有 379 行 <code>payload shape invalid</code> ⇒ fail-closed 不是 DOM≥10 的必要条件。</li>
+<li>结论：parser 漂移 = 已证缺陷 + 主要使能因素；充分性 <strong>UNDECIDABLE</strong>（待「修 parser / 重启实例」对照实验）。</li>
+<li>W16 v2 <code>agents.db 11–16</code> → <strong>UNDECIDABLE</strong>（无持久转录；trace db_nodes=0/subtree=1 矛盾）。</li>
+<li>kernel 9–21 vs DOM 1–9（从未 ≥10）。</li>
+</ul>
+<h3>3.2 R-ROOT-NOOP（次因）</h3>
+<p><code>finalizeHumanGlobalStopInner</code>（:7796）活动快照判空 → no-op（:7849–7850）→ root record 偶发不产（C0 无 t_main；p01 t_ui_root=null）。精确竞态仅 n=1 → UNDECIDABLE。</p>
+<h3>3.3 HB-1 — 批级时间墙事故（硬阻断候选）</h3>
+<p><code>batch_driver_w16.py:152</code> 默认 <code>--whole-s=1180.0</code>（W12 <code>batch_driver_w12.py:174</code>=285.0）；实际 chunk <strong>359.2 / 361.7 / 541.9s</strong>（541.9 超 5min）；无审批。<strong>W16 批次（含 p01）不得作合规闭合证据；不重跑/不扩量；后续 ≤300s。</strong> 口径歧义（adapter 单案 vs driver chunk）须人类裁定。附：W16 v2 以「10 案批 0/10」停，非 W12「连续 4 次 non-valid」，与 HB-1 一并说明。</p>
+<blockquote>本次 A3 授权边界：仅 <code>server.py</code> additive + renderer 只读 commit mark。主进程行为改动 = 闸门包，未实施（spec R17-8）。</blockquote>
+
+<h2>4. 产品 KPI 测量（root-stop）</h2>
+<table>
+<tr><th>case</th><th>arm</th><th>gate</th><th>A_main</th><th>B_render</th><th>D_total</th><th>|Δ|</th><th>D_commit</th><th>D_DOM</th><th>标签</th></tr>
+<tr><td>w12b1-006-c2</td><td>C2</td><td>10/3/busy5</td><td>378.6</td><td>378.4</td><td><strong>757.0</strong></td><td>0.0</td><td>106.2</td><td>20.3</td><td>PASS_REJUDGED</td></tr>
+<tr><td>w16-p01-c2</td><td>C2</td><td>10/3/busy3</td><td>111.6</td><td>526.8</td><td><strong>638.4</strong></td><td>0.0</td><td>148.5</td><td>29.0</td><td>PASS_OPERATIONALISED（HB-1）</td></tr>
+<tr><td>w12b1-007-c0</td><td>C0</td><td>10/3/busy2</td><td>—</td><td>—</td><td><strong>1076.3</strong></td><td>—</td><td>—</td><td>—</td><td>C0 d_total_only</td></tr>
+</table>
+<p><code>&lt;300ms</code> 未达成；full pair=0 / d_total_only pair=1；C2 增益 UNDECIDABLE。gate 命中：W12 2/14（合规）、W16 v1 1/7、W16 v2 0/10（后两者 HB-1 污染）。</p>
+
+<h2>5. 每轮增益（V4a–V4e）</h2>
+<table>
+<tr><th>轮</th><th>lever</th><th>结果</th><th>保留/回滚</th></tr>
+<tr><td>V4a</td><td>root 总结下限 500→1800 字</td><td>首个 gate（006）；增益未证</td><td>保留（env 模板）</td></tr>
+<tr><td>V4b</td><td>scene switch</td><td>013/014 面板 1/3，无改善</td><td>env-gated 默认关</td></tr>
+<tr><td>V4c</td><td>kernel refresh</td><td>抖动 12–13→面板 1；负收益</td><td>回滚默认关</td></tr>
+<tr><td>V4d</td><td>_truth_terminal_wait ≤16s</td><td>修 selfcheck 假阴</td><td>保留（器械）</td></tr>
+<tr><td>V4e</td><td>poll_trace ≤240</td><td>定位 R-PANEL</td><td>保留（只读）</td></tr>
+</table>
+<p>累计增益 = 仅器械修复；无 ms 级产品优化。器械源 <code>stop_pilot_r17.py</code> 本轮已恢复（见 §12）。</p>
+
+<h2>6. 不变量（K26–K32 + 诚实限制）</h2>
+<table>
+<tr><th>判据</th><th>状态</th></tr>
+<tr><td>K26 默认不变</td><td><span class="badge b-pass">PASS</span>（不设 env span=30000）</td></tr>
+<tr><td>K27 env 生效</td><td><span class="badge b-pass">PASS</span>（span=180194ms，lease_expired=0）</td></tr>
+<tr><td>K28 fencing 未变</td><td><span class="badge b-pass">PASS</span>（34 passed）</td></tr>
+<tr><td>K29 commit mark 只读</td><td><span class="badge b-pass">PASS</span>（代码级 + 测试记录，未独立复跑）</td></tr>
+<tr><td>K30 n≥21</td><td><span class="badge b-blocked">BLOCKED</span></td></tr>
+<tr><td>K31 迭代增益</td><td><span class="badge b-pass">PASS</span></td></tr>
+<tr><td>K32 不伪造</td><td><span class="badge b-pass">PASS</span></td></tr>
+<tr><td>K12 红先证字面</td><td><span class="badge b-und">未满足（判别力成立）</span> formatted_string</td></tr>
+<tr><td>clean 池 sessions=0</td><td><span class="badge b-und">UNDECIDABLE(clean_pool_not_evidenced)</span></td></tr>
+<tr><td>root flip 恰好 1 次</td><td><span class="badge b-und">UNDECIDABLE</span></td></tr>
+</table>
+
+<h2>7. 闸门包 + HB-1</h2>
+<table>
+<tr><th>ID</th><th>状态</th><th>内容</th></tr>
+<tr><td>G-PANEL-LIST</td><td>pending</td><td>主进程列表解析 additive 兼容 {sessions,next_cursor}+session_id</td></tr>
+<tr><td>G-PANEL-REPARENT</td><td>pending</td><td>有界补锚 sweep</td></tr>
+<tr><td>G-ROOT-NOOP</td><td>pending</td><td>修 finalize 活动快照/判定</td></tr>
+<tr><td>G-DOM-LAG</td><td>pending</td><td>集群树读内存 registry 而非 ~60s flush DB</td></tr>
+<tr><td>G-DOM-FLIP-ANOMALY</td><td>candidate</td><td>e08 类终态不可见需 ≥3 复现</td></tr>
+<tr><td>G-KPI</td><td><span class="badge b-approved">approved</span></td><td>t_ui=min(root, first_nonroot) + root marker</td></tr>
+<tr><td>G-CHILD-STOP-KPI</td><td><span class="badge b-notadopted">not adopted</span></td><td>child-stop 不作 KPI</td></tr>
+<tr><td>HB-1</td><td><span class="badge b-p0">P0 candidate</span></td><td>W16 批级墙超限，未审批；人类裁定 A/B；后续 ≤300s</td></tr>
+</table>
+
+<h2>8. GN-004 A3 处置（逐条）</h2>
+<table>
+<tr><th>项</th><th>处置</th></tr>
+<tr><td>HB-1</td><td>已登记（P0 候选）；W16 不作合规；≤300s；人类裁定</td></tr>
+<tr><td>OBS-1</td><td>lease 红先证=formatted_string（待改真实 assert）</td></tr>
+<tr><td>OBS-2</td><td>env 影响面无测试隔离（已注明）</td></tr>
+<tr><td>OBS-3</td><td>n 三列统一</td></tr>
+<tr><td>OBS-4</td><td>PASS_REJUDGED / PASS_OPERATIONALISED</td></tr>
+<tr><td>OBS-5</td><td>R-PANEL 改为「已证缺陷+主要使能因素」；补 006 同窗 DOM=10</td></tr>
+<tr><td>OBS-6</td><td>agents.db 11–16 → UNDECIDABLE</td></tr>
+<tr><td>OBS-7</td><td>D_DOM 跨节点配对限制已登记</td></tr>
+<tr><td>OBS-8</td><td>台账/spec 回填归 lead；W13 actual_agent_id 当前不可判定</td></tr>
+<tr><td>OBS-9</td><td>file_line 错误撤回并更正（无漂移）</td></tr>
+<tr><td>OBS-10</td><td>clean 池 → UNDECIDABLE</td></tr>
+<tr><td>OBS-11</td><td>补 vitest.config.ts 到写面</td></tr>
+<tr><td>OBS-12</td><td>stop_pilot 源恢复 + 移除静默 pyc 回退</td></tr>
+<tr><td>OBS-13</td><td>006 post-hoc terminal → UNDECIDABLE</td></tr>
+<tr><td>OBS-14</td><td>W16 v2 止损口径与 HB-1 一并说明</td></tr>
+</table>
+
+<h2>9. 写面自检 + 器械恢复</h2>
+<table>
+<tr><th>项</th><th>结果</th></tr>
+<tr><td>public / 主进程行为 / event/lease.py 默认 / 桥 / current-note / .trae/specs</td><td>均<strong>未写</strong></td></tr>
+<tr><td>核（W10 授权）</td><td>session/server.py 仅传 lease_ttl_ms（默认 30000 不变）</td></tr>
+<tr><td>renderer（W11 授权）</td><td>只读 commit mark 4 文件 + __tests__ + <strong>vitest.config.ts</strong>（单行注册）</td></tr>
+<tr><td>本叶（W13 修正）</td><td>REPORT.md/html、GATE.json、_harness/stop_pilot_r17.py（恢复）、_harness/timing_decomp_r17.py（去 pyc 回退）、arms/ARMS.md（A3 索引）</td></tr>
+<tr><td>越界写</td><td><strong>无</strong></td></tr>
+</table>
+<h3>器械恢复（OBS-12）</h3>
+<ul>
+<li><code>stop_pilot_r17.py</code> 从 <code>.CORRUPT_20261120</code> 结构化恢复：CRLF→LF、去 BOM；5 个含破损中文字符串的 prompt 构建函数（<code>_gc</code>/<code>tree_prompt_parallel</code>/<code>tree_prompt_longwindow</code>/<code>tree_prompt_longwindow_v2</code>/<code>tree_prompt</code>）因引号/括号被 GBK 误解码吞掉、无法机械保真（3.13 无可用反编译器）→ 显式 <code>raise</code> 存根；其余函数（run/poll/selector/gate/heartbeat）原 ASCII 完整保留。</li>
+<li><strong>stop_pilot sha256 = <code>0661af3e17403689e263a6b69d19762d68d6a1dd4b4290f00af1cbfc806a3b22</code>；py_compile = OK。</strong></li>
+<li>归档 pyc（参考、不再静默加载）sha256 = <code>83ee14ce0b9fac29fd72a640409fc142bb10ae05cb921db65054920131567a8d</code>。</li>
+<li><code>timing_decomp_r17.py::_load_sp</code> 改为加载恢复源；源缺失 → 显式 <code>RuntimeError</code>（移除静默 pyc 回退）。sha256=<code>52d46c97f475c090875deebd13197429b4090bb8463ee38dc55e02e9ddd77a66</code>，py_compile OK。</li>
+<li>不重跑 live；不重跑同号。</li>
+</ul>
+<h3>file:line 更正（OBS-9）</h3>
+<p><strong>撤回</strong>上一版「40/45/62→36/41/58」错误映射。权威定标（read+grep+Python 三法一致）：当前源码即 A3 数据行号——<code>server.py:40/45/62</code>；<code>EurekaAgentService.ts:7849-7850</code>（no-op）、<code>:9634</code>（map）、<code>:9659</code>（parse）、<code>:9695</code>（legacy）、<code>:9701-9702</code>（throw）、<code>:9757</code>（v2）；commit mark <code>323/299/1689</code>。<strong>无漂移。</strong></p>
+
+<h2>10. 闭合声明边界</h2>
+<ul>
+<li>可宣称：R17-A3 组级交付（修正版）。</li>
+<li><strong>不可宣称</strong>：产品/全局/S5 闭合；D_total 未达 &lt;300ms、未判 PASS；D_total=BLOCKED(R-PANEL_DOM) 且 W16 受 HB-1 限制；GN-004 A3 为独立输入（HB-1 硬阻断候选）；G2 未过。</li>
+<li>GATE.gate=BLOCKED；BLOCKED/UNDECIDABLE 原样保留，不写成 PASS。</li>
+</ul>
+</main>
+</body>
+</html>

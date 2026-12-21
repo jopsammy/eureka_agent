@@ -1,0 +1,130 @@
+{
+  "id": "2026-12-17:波普尔之剑调查与内核HTTP连接关闭截断修复N-1",
+  "status": "未闭合",
+  "evidence_ref": ".trae/documents/20261217_模块i_内核HTTP连接关闭大响应截断修复.md + test_reports/popper_20261217/{http_bug.md,stability_stats.md,known_defects.md,verify.md} + current-note.md（2026-12-17 节）",
+  "handover_sections": {
+    "process": "本轮关键进展（2026-12-17，主线程提供事实清单 + Homura 只读复核证据）。一、波普尔之剑调查完成：三叶并行调查（HTTP 缺陷叶 A ses_d7c2b7ed2ffeAgCaV6oR1FW3cb / 统计判别叶 B ses_d7c2b4f8effed46XIJvmgOrAAd / 已知缺陷盘点叶 C ses_d7c2b2f88ffe1SJVA07A16LTAB）+ 独立复核叶 D ses_d7c1322f7ffeIpdVKv3PZqSlqS，独立复核对 C1/C2/C3 均确认；证据落 test_reports/popper_20261217/{http_bug.md,stability_stats.md,known_defects.md,verify.md}。核心结论：N-1（已证实确定性缺陷）——modules/模块i_EurekaProkaryon/session/http_api.py::_write_body_bounded 把协议层标志 self.close_connection 误当客户端断连探针，HTTP/1.1 Connection: close（urllib 默认）/HTTP/1.0 + 响应体 >65536B 时 body 为 0 字节，f34 guard 翻页 GET /session?limit=200 恒失败 → invalid prokaryon page → 永续 undecidable。内核确有真实偶发慢（13 个多通道证实 episode、239.3s、占 15:30–20:06 窗口 1.45%，另 3 个 probable）；与 cold/DB 锁强时间相关（22 次 cold ≥0.8s，max 4573ms，2 次 database locked），代码级根因未定；非上游 LLM API（708/708 HTTP 200；窗口内 486/486 200）；事件静默由 task/io 挂起解释；H5 机器资源竞争不可判定。已知缺陷残余/新增缺口：/healthz 仍同步调 port.counters()（20261120 根因未修）；f34_to_kernel=abnormal 成因未查；N-3 健康闸门 502 → 终止链 status:\"unknown\"/affectedCount 0 且恢复后无自动重试（无专门记录）；N-2/N-4 残余。二、就地修复 N-1（源码层）：变更档 .trae/documents/20261217_模块i_内核HTTP连接关闭大响应截断修复.md 由实施叶 ses_d7bf87e4dffeoeHyVLN0L6gEgt 先写、status=已完成；改 http_api.py（_write_body_bounded 删除 close_connection 误判；_handle_mcp_artifact 200 分支接写超时 + _write_body_bounded 分块写 + 成功后复位空闲超时）与 test_http_bounded_write.py（+R3/R4/keep-alive 对照）；红先证绿：RED 2 failed（body=0 vs Content-Length 2097197）→ GREEN 5 passed；相关回归 8 文件全绿（79 passed，另加本文件 5 passed）。三、未闭合/前置条件：共享内核 23336 未重启（重启会打断在飞支线 N5 ses_aswe4zb4cbqbeiztraiezuu 的 fetch_models.py 下载；root ses_k2wqv.../mid ses_q5amf... 在等 task）→ 已向人类请示重启窗口，未擅自动手；源码修复未在 live 生效。四、主线程已同步 current-note.md G2（status_now 前置段 + 新节）；Homura 仅只读复核证据/源码/测试输出并新增本状态锚点，不改产品代码、current-note.md、旧报告、public/**、既往锚点。",
+    "handover_status": "未闭合",
+    "final_result": {
+      "verification_conclusion": "源码层 N-1 修复完成 + 红先证绿 + 相关回归全绿；活栈未重启、live 未验证、f34 guard 仍运行旧码 ⇒ 按三值纪律只能记「未闭合」，不宣称全局闭合。独立复核 verify.md 确认 C1 确定性 HTTP 缺陷（raw socket + http.client + 源码 file:line + stdlib 语义）；C2 内核真实偶发慢存在性成立（13 confirmed / 239.3s / 1.45%，+3 probable；与 cold/DB 锁强时间相关，代码级根因未定；排除上游 LLM API 708/708 200；事件静默由 task/io 挂起解释；H5 不可判定）；C3 已知缺陷盘点成立（其中 N-1 为新增回归、N-3 为无专门记录的新缺口）。源码修复经本锚点只读核对：http_api.py:1403-1423 _write_body_bounded 已无 close_connection 预判（仅 docstring 说明其协议语义），保留 64KiB 分块 + flush；1425-1447 _send_json 异常处理语义未改；2297-2324 _handle_mcp_artifact 200 分支设置写超时、调用 _write_body_bounded、成功后复位空闲超时。测试：test_http_bounded_write.py:268/282/295 新增 R3/R4/keep-alive 对照；临时原始输出 red.txt 显示 2 failed（Content-Length=2097197，body b''），green.txt 显示 5 passed；相关回归 8 文件（http_keepalive_timeout 3 / mcp_api 5 / healthz_counters 2 / compat_opencode 21 / activation_handshake 4 / r3_list_start_wiring 19 / w6a_workspace_root_list_filter 18〔需 PYTHONPATH〕/ leafK_read_hotpath 7）合计 79 passed、EXIT=0。风险与边界：共享核 23336 未重启，N-1 修复未在 live 生效；重启将影响在飞支线，须人类/主线程裁决窗口。",
+      "artifact_list": [
+        ".trae/documents/20261217_模块i_内核HTTP连接关闭大响应截断修复.md",
+        "modules/模块i_EurekaProkaryon/session/http_api.py",
+        "modules/模块i_EurekaProkaryon/session/test_http_bounded_write.py",
+        "test_reports/popper_20261217/http_bug.md",
+        "test_reports/popper_20261217/stability_stats.md",
+        "test_reports/popper_20261217/known_defects.md",
+        "test_reports/popper_20261217/verify.md",
+        "current-note.md",
+        ".eureka/.anchors/state/2026-12-17_波普尔之剑调查与内核HTTP连接关闭截断修复N-1.json",
+        "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/red.txt",
+        "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/green.txt",
+        "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/reg_test_*.txt"
+      ],
+      "content_fingerprint": "b5cebfe6fd1b20d87342d12eb559c06d（MD5(变更档 bytes + 独立复核 verify.md bytes)，2026-12-17 实测）"
+    },
+    "progress": "调查完成（三叶 + 独立复核 C1/C2/C3 确认）→ N-1 源码修复 + 红先证绿 + 回归完成 → 主线程 G2 更新 current-note.md → Homura 落本状态锚点。当前处于「待人类裁决共享核 23336 重启窗口；重启前源码修复不在 live 生效，f34 guard 仍报 invalid prokaryon page / 永续 undecidable」；同时跟踪内核偶发慢（代码级根因未定）、N-3 终止链健康闸门 502 无恢复重试、/healthz 同步 counters、f34_to_kernel=abnormal 等未闭合项。",
+    "rationale": "本轮出现会改变缺陷登记、未闭合项与后续动作的关键进展：一个确定性回归缺陷（N-1）被独立证实并在源码层修复且有红先证绿证据；另有统计结论、已知缺陷复核与新缺口（N-3）需要进入状态面供后续断面读取。按 Homura 职责只写运行态状态锚点；按三值纪律，共享核未重启、live 验证未发生，不能写「已闭合」，只能记「未闭合」并逐项列明未闭合项/不可判定项与接续入口。",
+    "closed_items": [
+      "波普尔之剑调查完成：三叶并行（A ses_d7c2b7ed2ffeAgCaV6oR1FW3cb / B ses_d7c2b4f8effed46XIJvmgOrAAd / C ses_d7c2b2f88ffe1SJVA07A16LTAB）+ 独立复核叶 D ses_d7c1322f7ffeIpdVKv3PZqSlqS；四份证据报告落盘 test_reports/popper_20261217/{http_bug.md,stability_stats.md,known_defects.md,verify.md}",
+      "独立复核对 C1/C2/C3 均确认（verify.md）：C1 raw socket/http.client 复现 HTTP/1.1 Connection: close + limit=200（Content-Length 84534/body 0）与 HTTP/1.0 同症状、小响应 close 正常、keep-alive 完整；C2 多通道证实内核偶发慢 13 episode/239.3s/1.45%（+3 probable）、cold 22 轮 ≥0.8s max 4573ms、2 次 database locked、上游 LLM 486/486 HTTP 200（全日 708/708 200）、任务事件静默由 task/io 挂起解释；C3 已知缺陷盘点与文档/代码抽查一致、N-1 无既有记录、N-3 无专门记录",
+      "N-1 根因确认（源码 + stdlib 语义）：http_api.py _Handler.protocol_version=HTTP/1.1、_WIRE_CHUNK_BYTES=64*1024、_write_body_bounded 把协议标志 self.close_connection 误当客户端断开探针；urllib 默认发 Connection: close；测试盲区 = 既有 test_http_bounded_write.py 慢读客户端不带 Connection: close",
+      "N-1 源码修复完成：http_api.py _write_body_bounded（当前行 1403-1423）删除 close_connection 预判，保留 64KiB 分块 + flush 并更新 docstring；_handle_mcp_artifact 200 分支（当前行 2305-2324）写前设写超时、改用 _write_body_bounded、成功后复位空闲超时；未改 _send_json 异常处理语义",
+      "测试证据：test_http_bounded_write.py 新增 R3（第 268 行）/R4（282）/keep-alive 对照（295）；RED 2 failed（red.txt：status 200、Content-Length=2097197、body=b''、assert 0 == 2097197）→ GREEN 5 passed（green.txt）；相关回归 8 文件 79 passed、EXIT=0（keepalive 3 / mcp 5 / healthz 2 / compat 21 / activation 4 / r3 19 / w6a 18〔需 PYTHONPATH〕/ leafK 7）",
+      "变更档先行落盘并由实施叶填写结果：.trae/documents/20261217_模块i_内核HTTP连接关闭大响应截断修复.md（status=已完成；问题分析/方案/实现步骤/预期效果/实际修改/测试结果/经验教训/残余）",
+      "主线程已同步 current-note.md G2：status_now 前置段 + 「2026-12-17 · 内核 HTTP Connection: close 大响应截断修复（N-1）与有界写加固」节（current-note.md 2026-12-17 节；未改旧报告）",
+      "Homura 只读复核：实读四份 popper 证据 + 变更档 + current-note.md 2026-12-17 节；核对 http_api.py 当前实现行 1403-1423/1425-1447/2297-2324；核对临时 red/green/reg 输出；核对文件 mtime（http_api.py 20:46:13 / test_http_bounded_write.py 20:45:37 / 变更档 20:48:02 / current-note.md 20:49:21）；写面仅新增本状态锚点"
+    ],
+    "open_items": [
+      "① 未重启共享核 23336：N-1 源码修复未在 live 生效，f34 guard 仍因 >64KiB Connection: close 截断报 invalid prokaryon page / 永续 undecidable；重启会打断在飞支线 N5 ses_aswe4zb4cbqbeiztraiezuu 的 fetch_models.py 下载（root ses_k2wq.../mid ses_q5amf... 等在等 task）→ 已向人类请示重启窗口，未擅自动手（待人类/主线程裁决与跨支线协同）",
+      "② N-3（中，新增缺口）：健康闸门 502 → 终止链返回 status:\"unknown\" / affectedCount 0，桥恢复后无自动重试；既有 20261008 仅登记「非传输级失败不重试」为设计边界，无此类健康闸门 502 的专门记录；live 2026-12-17 19:23:34 日志可见 interrupt_retry_n:0，建议作为未闭合缺口评估恢复后幂等补发/暂停态重试策略",
+      "③ 已知缺陷残余（部分/根因未修）：/healthz 与 ExecutionService.healthz 仍同步调用 port.counters()（router.py:4759、execution.py:8163-8165、event_port.py:573-578 吞异常返回 {}），20261120 的 P0-B/P0-E 根因未修；健康端点并非「纯内存」",
+      "④ 内核真实偶发慢：13 confirmed episode（239.3s / 1.45%）+ 3 probable；与 cold/DB 锁强时间相关（22 次 cold ≥0.8s、max 4573ms、2 次 database locked），但没有受控复现/消融，代码级因果未定；H5 机器资源竞争仅有历史时点（17:55–17:57 avail < 6144MB）无连续采样，不可判定",
+      "⑤ f34_to_kernel=abnormal 成因仍未查（与此前 transport_health_audit 记录一致，live transportWired=true / transportState=disconnected_suspected / 0 terminate）；未以异常为已闭合",
+      "⑥ N-2/N-4：invalid prokaryon page 在 live 替代/掩盖 inventory_over_budget 且缺既有记录（N-1 现场形态）；2026-12-17 live /api/health 成功空窗 10–20s 的现时量化值为同族已知缺陷的新采样，非全新根因",
+      "⑦ _write_body_bounded 引入 commit 不可考：git 仓库当前 0 commit，仅注释/冻结快照旁证指向 2026-12-12 有界写事故修复；无法 git 追溯引入点",
+      "⑧ 未做重启后 live 复核：GET /session?limit=200（urllib Connection: close 客户端）完整 body、f34 guard invalid prokaryon page 消失、guard heartbeat 恢复等均在重启后方可验证"
+    ],
+    "undecided_items": [
+      "共享核 23336 重启窗口及重启后 live 验证（f34 guard 翻页恢复、invalid prokaryon page 消失）：当前不可判定（待人类裁决窗口，重启尚未发生）",
+      "内核偶发慢（13+3 episode）的代码级根因及与 cold/DB 锁的因果：当前不可判定（只读样本、强时间相关、未受控复现/消融）",
+      "H5 机器资源竞争是否导致内核慢：当前不可判定（缺贯穿窗口的连续 CPU/内存/磁盘采样）",
+      "是否修 /healthz 纯内存化、健康闸门策略与 N-3 恢复后自动重试：当前不可判定（待人类/主线程裁决，超出本次源码修复范围）",
+      "7 条 data 为空的 assistant 占位原因、provider 内部不可见重试：当前不可判定（统计报告已列残余，本次未定位）",
+      "是否对整个 f34/guardian/桥健康面做进一步收口：当前不可判定（待主线程/人类按优先级排期）"
+    ],
+    "next_steps": "回看入口：变更档 .trae/documents/20261217_模块i_内核HTTP连接关闭大响应截断修复.md；证据 test_reports/popper_20261217/{http_bug.md,stability_stats.md,known_defects.md,verify.md}；current-note.md 2026-12-17 节（主线程 G2）；本状态锚点。接续动作：1) 人类裁决共享核 23336 重启窗口（并按 §4.15 与在飞支线协同，避开 N5 fetch_models.py 下载/root-mid task 等待）；2) 重启后只读复核：用 urllib/Connection: close 客户端 GET /session?limit=200 读到完整 body，f34 guard 不再报 invalid prokaryon page / undecidable 收敛，并记录 live 证据；3) 若人类批准，再评估 /healthz 纯内存化、健康闸门与 N-3 恢复后重试方案，以及内核慢/DB 锁的受控复现；4) 复查 f34_to_kernel=abnormal 成因与已知缺陷残余；5) 将本次重启/live 验证结果追加新状态锚点，不静默宣称闭合。",
+    "fallback_points": [
+      "源码回退点：仅改动 modules/模块i_EurekaProkaryon/session/http_api.py 与 test_http_bounded_write.py；如需回退，恢复 _write_body_bounded 的 close_connection 检查与 _handle_mcp_artifact 200 分支原实现及测试文件（变更档记录前后形态与测试输出）",
+      "状态锚点回退点：本次仅新增 .eureka/.anchors/state/2026-12-17_波普尔之剑调查与内核HTTP连接关闭截断修复N-1.json；回退本次落账只需移除该文件，不影响既往锚点/current-note/证据报告",
+      "未触碰面：Homura 未改 public/**、modules/**、.trae/documents 既有变更档、test_reports/popper_20261217/*、current-note.md；无对应回退动作",
+      "重启异常回退：若人类批准重启后出现异常，按主线程/人类协调停止并回报，不擅自再杀进程；本次未重启/终止任何进程"
+    ],
+    "decision_basis": "Homura 只读复核（不采信口头自述，采信证据原文与源码/原始测试输出）：① 四份 popper 报告原文要点核对：http_bug.md §一/§三/§4；stability_stats.md §一/§三/§六/§九；known_defects.md §三 N-1/N-3 与 §五；verify.md C1/C2/C3 裁决与「仍未闭合的不确定项」；② 源码实读：http_api.py:1403-1423 当前 _write_body_bounded 不再含 if self.close_connection 预判（仅 docstring 解释协议语义）、1425-1447 _send_json 异常处理保持、2297-2324 _handle_mcp_artifact 200 分支设置写超时并调用 _write_body_bounded；test_http_bounded_write.py:268/282/295 存在 R3/R4/keep-alive 对照；③ 原始输出实读：C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/red.txt（2 failed，body=b'' vs Content-Length=2097197）、green.txt（5 passed）、reg_test_*.txt（8 文件合计 79 passed 全部 rc=0 摘要）；④ mtime 核对：http_api.py 20:46:13、test_http_bounded_write.py 20:45:37、变更档 20:48:02、current-note.md 20:49:21；⑤ current-note.md 2026-12-17 节现含主线程 G2 记录与本轮事实；⑥ 三值纪律：共享核未重启、live 未验证，故本状态锚点状态/handover_status=未闭合，不写已闭合；⑦ 写面纪律：Homura 仅新增 .eureka/.anchors/state/ 文件，未改产品代码、current-note.md、旧报告、public/** 或既往锚点；未打印/落盘任何密钥；未重启/终止任何进程。content_fingerprint 实算：MD5(变更档 bytes + verify.md bytes)=b5cebfe6fd1b20d87342d12eb559c06d。",
+    "excluded_alternatives": [
+      "写「已闭合」：否决——共享核未重启、N-1 修复未在 live 生效、live 验证未做，按三值纪律只能未闭合",
+      "把波普尔调查的全部发现都当作已闭合：否决——N-3、/healthz 同步 counters、f34_to_kernel=abnormal、内核偶发慢、N-2/N-4 仍为未闭合或不可判定项，须显式登记",
+      "由 Homura 重启共享核或终止进程：否决——不在治理写面职责内，且重启会影响在飞支线 N5/root/mid，必须由人类/主线程裁决窗口",
+      "改写 current-note.md 或旧报告/变更档：否决——current-note.md 写权归主线程且已 G2 同步；旧报告为证据快照；Homura 只写状态锚点",
+      "把 H5 资源竞争或内核慢根因写成已证实：否决——证据仅到强时间相关/历史时点，报告已明确不可判定，保持当前不可判定",
+      "改写既往状态锚点：否决——既往锚点为历史快照，本次独立新增文件",
+      "在锚点中写入真实密钥或无关叙事：否决——仅登记路径/计数/结论/未闭合项"
+    ],
+    "contract_version": "2.0.0",
+    "closure_criteria": {
+      "file_exists": [
+        ".trae/documents/20261217_模块i_内核HTTP连接关闭大响应截断修复.md",
+        "modules/模块i_EurekaProkaryon/session/http_api.py",
+        "modules/模块i_EurekaProkaryon/session/test_http_bounded_write.py",
+        "test_reports/popper_20261217/http_bug.md",
+        "test_reports/popper_20261217/stability_stats.md",
+        "test_reports/popper_20261217/known_defects.md",
+        "test_reports/popper_20261217/verify.md",
+        "current-note.md",
+        ".eureka/.anchors/state/2026-12-17_波普尔之剑调查与内核HTTP连接关闭截断修复N-1.json"
+      ],
+      "tests_passed": [
+        "已通过（离线 RED/GREEN 源侧证据）：RED 2 failed（red.txt：R3/R4 均 status 200、Content-Length=2097197、body=b''、assert 0 == 2097197）；GREEN 5 passed（green.txt，test_http_bounded_write.py，含 R1/R2/R3/R4/keep-alive 对照）",
+        "已通过（回归 8 文件，独立 pytest 进程）：http_keepalive_timeout 3 passed / mcp_api 5 passed / healthz_counters 2 passed / compat_opencode 21 passed / activation_handshake 4 passed / r3_list_start_wiring 19 passed / w6a_workspace_root_list_filter 18 passed（PYTHONPATH=D:\\eureka_agent）/ leafK_read_hotpath 7 passed；合计 79 passed，EXIT=0",
+        "未做/未闭合（非 PASS）：共享核 23336 未重启、源码修复未在 live 生效；重启后 GET /session?limit=200 （urllib Connection: close）与 f34 guard invalid prokaryon page 消失待活测验证；内核偶发慢/N-3/healthz counters 等未闭合"
+      ],
+      "review_records": [
+        "独立复核报告 test_reports/popper_20261217/verify.md（C1/C2/C3 均确认；另列发现的事实性问题与仍未闭合的不确定项）",
+        "调查证据 test_reports/popper_20261217/{http_bug.md,stability_stats.md,known_defects.md}（分别来自叶 A/B/C；未经 Homura 改写）",
+        "变更档 .trae/documents/20261217_模块i_内核HTTP连接关闭大响应截断修复.md（实施叶 ses_d7bf87e4dffeoeHyVLN0L6gEgt，status=已完成，含 RED/GREEN/回归/残余）",
+        "current-note.md 2026-12-17 节 + status_now 前置段（主线程 G2）",
+        "本状态锚点 .eureka/.anchors/state/2026-12-17_波普尔之剑调查与内核HTTP连接关闭截断修复N-1.json（Homura）"
+      ]
+    },
+    "evidence_refs": [
+      ".trae/documents/20261217_模块i_内核HTTP连接关闭大响应截断修复.md",
+      "test_reports/popper_20261217/http_bug.md",
+      "test_reports/popper_20261217/stability_stats.md",
+      "test_reports/popper_20261217/known_defects.md",
+      "test_reports/popper_20261217/verify.md",
+      "modules/模块i_EurekaProkaryon/session/http_api.py",
+      "modules/模块i_EurekaProkaryon/session/test_http_bounded_write.py",
+      "current-note.md",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/red.txt",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/green.txt",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/reg_test_activation_handshake.py.txt",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/reg_test_compat_opencode.py.txt",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/reg_test_healthz_counters.py.txt",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/reg_test_http_keepalive_timeout.py.txt",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/reg_test_leafK_read_hotpath.py.txt",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/reg_test_mcp_api.py.txt",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/reg_test_r3_list_start_wiring.py.txt",
+      "C:/Users/jopsa/AppData/Local/Temp/opencode/popper_impl/reg_test_w6a_workspace_root_list_filter.py.txt",
+      "task_id:leaf_http=ses_d7c2b7ed2ffeAgCaV6oR1FW3cb",
+      "task_id:leaf_stats=ses_d7c2b4f8effed46XIJvmgOrAAd",
+      "task_id:leaf_known_defects=ses_d7c2b2f88ffe1SJVA07A16LTAB",
+      "task_id:independent_review=ses_d7c1322f7ffeIpdVKv3PZqSlqS",
+      "task_id:implementer=ses_d7bf87e4dffeoeHyVLN0L6gEgt",
+      "in_flight:N5=ses_aswe4zb4cbqbeiztraiezuu",
+      "in_flight:root=ses_k2wqv4ykh6vmzbqhfwrs57py",
+      "in_flight:mid=ses_q5amfynv4rwheoixsiiewbmk"
+    ],
+    "dependency_notes": "本进展无 .eureka/specs 四锚任务（无 freeze/renew）。源码改动仅在 modules/模块i_EurekaProkaryon/session/{http_api.py,test_http_bounded_write.py}，与 .eureka/.anchors/state 状态锚点分属不同写面；主线程已按 G2 写 current-note.md，Homura 只读。前置依赖：① 共享核 23336 重启窗口需人类裁决并遵守 §4.15 跨支线协同（避免打断 N5 fetch_models.py 及 root/mid 在等 task）；② 重启前本修复只在源码与离线测试层生效，live 保持旧行为。未触碰 public/**、.trae/rules/**、根 AGENTS.md、生产配置、旧报告、既往状态锚点。并行说明：本锚点为该关键进展的独立状态快照，后续重启/live 验证应追加新状态锚点或更新本锚点对应状态（不静默覆盖历史）。"
+  },
+  "updated_at": "2026-12-17T20:53:30+08:00"
+}

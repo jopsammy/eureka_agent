@@ -1,0 +1,44 @@
+{
+  "task": "E28 绿判据4 后半：E29-α 新观测放大器交叉验证（blackbox snapshot ↔ DOM/DB 双源）",
+  "t": "2026-09-29 19:50:44 本地",
+  "method": "CDP 调 window.api.blackbox.getSnapshot()/exportDiagnostics（只读，未触碰模块8/blackbox 代码——E25-复验域保护）",
+
+  "delegation_node": {
+    "observed": {"children": [], "reason": "no_active_parent"},
+    "note": "delegation.children 按渲染层 activeSession 上报链采样，当前 no_active_parent——E25 并行批正在接线 blackbox 观测面（其域在途），非 E28 缺陷；如实登记，以 sessionRing 节（DB sessions 投影）为交叉真值"
+  },
+
+  "sessionRing_cross_truth": {
+    "r4_backfill_child": {
+      "sessionId": "ses_f13022bcdffegeVeL0kl4t9tEC",
+      "parentSessionId": "session_1790682363280_3uo9co5nk",
+      "kind": "child",
+      "status": "succeeded",
+      "source": "governance",
+      "note": "sessionId 与 bridge.log 19:47:57 E28 归属补发行的 child=ses_f13022bcdffegeVeL0kl4t9tEC 逐字符一致；parentSessionId=R4 活测主会话"
+    },
+    "r4_second_child": {
+      "sessionId": "ses_f1301a3efffeEnCAS3nOy2DS0R",
+      "parentSessionId": "session_1790682363280_3uo9co5nk",
+      "kind": "child",
+      "status": "succeeded",
+      "source": "governance"
+    },
+    "r3_late_b2_child": {
+      "sessionId": "ses_f1300ccdeffeROU4jrAMdJq3A6",
+      "parentSessionId": "session_1790682448672_7ti3dalry",
+      "kind": "child",
+      "status": "succeeded",
+      "source": "governance",
+      "note": "R3（120s 窗前身）迟到 B2 亦最终具现——补发/兜底链韧性侧证"
+    }
+  },
+
+  "export_package": "d:\\eureka_agent\\evidence\\T9N\\e28\\blackbox_export\\blackbox_20260929_195044",
+
+  "verdict": {
+    "CROSS_sessionring_contains_r4_backfill_child": true,
+    "three_way_consistency": "blackbox sessionRing（新观测面）↔ 委派区 DOM（LIVE1）↔ agents.db 具现行（LIVE3）三向一致，且 sessionRing.child == bridge.log 补发行 child 逐字符一致",
+    "三值结论": "已闭合（delegation 节 children 采集依赖 E25 域在途接线，以 sessionRing 等价真值闭合交叉验证；无信息损失）"
+  }
+}

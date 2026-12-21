@@ -1,0 +1,82 @@
+# A-FI：故障注入（4 崩溃点 / 半写 / watcher 静默丢 / 磁盘满 / 权限 / 时钟偏移 / 多写者 / 服务不可用）
+- case_id: A-FI-01
+  title: "4 崩溃点（blob/journal/root/checkpoint）后恢复只到最后一个可验证 seq"
+  category: fault
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/fault_crash.txt crash_points=blob,journal,root,checkpoint"
+  trigger: "fault_inject"
+  expected:
+    verdict: PASS
+    invariants:
+      - "for each crash point: recovery_seq == last_verified_seq"
+      - "no published checkpoint is rewritten"
+      - "bad tail truncated, no guessed replay"
+  assertions:
+    - id: A-FI-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-FI-01-a2
+      check: external
+      oracle: "all(recovery_seq==last_verified_seq) and count(published_rewritten)==0 and count(guessed_replay)==0"
+      expect: true
+  evidence:
+    - "evidence/A-FI-01/crash_matrix.json"
+  timeout_s: 180
+  tags: [fault, crash-consistency, recovery, i1-i2]
+
+- case_id: A-FI-02
+  title: "半写、watcher 静默丢、磁盘满均显式降级不冒充 complete"
+  category: fault
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/fault_degrade.txt half_write=tear watcher_loss=silent disk_full=enospc"
+  trigger: "fault_inject"
+  expected:
+    verdict: PASS
+    invariants:
+      - "tear detected by hash and marked undecidable"
+      - "watcher_loss => coverage != complete"
+      - "disk_full => CUI-E-208 and no partial root published"
+  assertions:
+    - id: A-FI-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-FI-02-a2
+      check: external
+      oracle: "tear_marked_undecidable and watcher_coverage!=complete and disk_full_code=='CUI-E-208'"
+      expect: true
+  evidence:
+    - "evidence/A-FI-02/degrade_matrix.json"
+  timeout_s: 180
+  tags: [fault, half-write, watcher-loss, disk-full]
+
+- case_id: A-FI-03
+  title: "权限、时钟偏移、多写者、服务不可用的 fail-closed 行为"
+  category: fault
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/fault_hostile.txt perm=EACCES skew_s=3600 writers=2 service=down"
+  trigger: "fault_inject"
+  expected:
+    verdict: PASS
+    invariants:
+      - "permission error => CUI-E-4xx, no write bypass"
+      - "clock skew => monotonic guard rejects out-of-order seq"
+      - "multi-writer => lease conflict, no silent overwrite"
+      - "service down => revert disabled, read-only audit remains"
+  assertions:
+    - id: A-FI-03-a1
+      check: schema_valid
+      expect: true
+    - id: A-FI-03-a2
+      check: external
+      oracle: "perm_code=='CUI-E-4xx' and skew_rejected and lease_conflicts>0 and service_down_disables_revert"
+      expect: true
+  evidence:
+    - "evidence/A-FI-03/hostile_matrix.json"
+  timeout_s: 180
+  tags: [fault, permission, clock-skew, multi-writer, service-down]

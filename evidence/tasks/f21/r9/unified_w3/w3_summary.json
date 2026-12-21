@@ -1,0 +1,167 @@
+{
+ "asOf": "2026-10-07 21:49:24",
+ "phases": {
+  "phase0": {
+   "kernel_4097": "PASS (200, 100 sessions)",
+   "bridge_8770_healthz": "PASS (200, pid 4232, uptime ~5h)",
+   "ges_500_reprobe": "RED-PERSISTENT (3/3 attempts 500 @21:08; root cause: bridge 4232 kernelBaseUrl anchored to dead port 4096 [SYN_SENT evidence]; kernel actually at 4097; no restart per human-window rule)",
+   "evidence": "health_snapshot.json"
+  },
+  "phase1_dev200": {
+   "a_window_delta0": "PASS (before=0, max during spawn=0, after=0; no attribution table needed)",
+   "b_chrome_history_delta0": "PASS (all deltas 0; selfcheck: dev-100 count 260>0, reload real: timeOrigin changed + nav_type=reload)",
+   "c_badge_multi": "PASS (tone=multi, label=多开 2 chars, hasDot)",
+   "d_gate_badge_in_header": "PASS after retry (badgeInHeader+sameRow, text=锁定; first probe red = panel-open wait insufficient [rAF throttle trap], not product)",
+   "e_blackbox_tag": "PASS (data-blackbox-instance-tag=dev-200)",
+   "f_red_button_copy": "PASS verbatim (tooltip=不要点这个按钮; title=都说了不要点; buttons=饶他一命/我就要按下去; no long body)",
+   "g_real_turn": "RED PRODUCT DEFECT (turn never reached kernel: launcher spectrum kernel=4096 [start_dev.py:372 nails port_spectrum.json base=4096] vs actual shared kernel 4097 [baseline runtime_ports.json]; instance fetches dead 4096 -> kernel-busy fail-closed -> send suppressed; kernel 4097 has no new session; agents.db no new row)",
+   "h_sidecar_liveness": "PASS (rp asOf 546s fresh / bridge_instance pid=4232 asOf 560s / 8770 owner 4232 — S1 refresh alive)",
+   "i_clean_close": "CLEAN (ports gone, bridge owner 4232 stable, windows 0; NOTE: launcher python survives tree-kill — cleaned separately; incidental dev-100 kill accident during that cleanup, restored)",
+   "evidence": [
+    "phase1_spawn.json",
+    "phase1_checks.json",
+    "phase1_fix1_run.json",
+    "phase1_close.json",
+    "phase1_diag_turn.json",
+    "phase1_diag2.json",
+    "phase1_diag3.json"
+   ]
+  },
+  "phase2_self_iteration_20100": {
+   "a_await_ready_kernel_leg": "PASS — obs(8) kernel leg CLOSED: kernel 24196 came alive 5.7s after turn initiation (lazy spawn by Eureka turn), /api/health 200 healthy:true, GET / 200; timeline in phase2_fix1.json kernel_leg_events",
+   "b_window_delta0": "PASS (max=0 during ignite->ready)",
+   "c_badge_self_iteration": "PASS (tone=self-iteration, label=自迭代 [3 chars — task expected 二字, deviation logged], tag=self-iteration-20100; badge only mounts on #/agents, not home page)",
+   "d_real_turn_own_kernel": "RED PRODUCT DEFECT (brand-new SI instance agents.db has no type=eureka row -> registerKernelMirrorSession fail-closed [SessionService.ts:971]; invocation watchdog fired at 90s idle -> Eureka invocation failed; kernel session shell created but part rows=0 — prompt never landed; first attempt also revealed wrong-target trap: home-page default assistant CherryAI API-Key-invalid)",
+   "e_clean_close": "CLEAN (tree snapshot 10 members incl. exclusive kernel 24196; all 5 SI ports gone; 8770 owner 4232 / kernel 4097 owner 33752 stable; zero SI proc left)",
+   "evidence": [
+    "phase2_si.json",
+    "phase2_checks.json",
+    "phase2_fix1.json",
+    "phase2_diag.json",
+    "phase2_diag2.json",
+    "phase2_close.json"
+   ]
+  }
+ },
+ "redfirst": {
+  "b_chrome_history_delta_zero": {
+   "source": "phase1_checks.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "反事实：故意断言 delta!=0 期望失败",
+   "green_passed": true,
+   "green_detail_head": "deltas all 0",
+   "pair_ok": true
+  },
+  "c_badge_multi_dot_twochar": {
+   "source": "phase1_checks.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "反事实：labelText 应为 __never_match__",
+   "green_passed": true,
+   "green_detail_head": "ok tone=multi label=多开",
+   "pair_ok": true
+  },
+  "d_gate_badge_in_header_row": {
+   "source": "phase1_fix1_run.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "反事实：badgeInHeader=True 时断言 not badgeInHeader 必炸",
+   "green_passed": true,
+   "green_detail_head": "ok badgeText=锁定 inHeader sameRow",
+   "pair_ok": true
+  },
+  "e_blackbox_instance_tag": {
+   "source": "phase1_checks.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "反事实：tagAttr 应为 dev-999",
+   "green_passed": true,
+   "green_detail_head": "ok tagAttr=dev-200",
+   "pair_ok": true
+  },
+  "f_red_button_copy_verbatim": {
+   "source": "phase1_checks.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "反事实：tooltip 文案错值断言（真实值必不等于错值）",
+   "green_passed": true,
+   "green_detail_head": "ok tip/title/btns verbatim",
+   "pair_ok": true
+  },
+  "g_real_turn_green_kernel_side": {
+   "source": "phase1_fix1_run.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "前提失效：needle 会话未找到——红先证无区分力",
+   "green_passed": false,
+   "green_detail_head": "回合判据不符: sid=None triple=None",
+   "pair_ok": false
+  },
+  "h_sidecar_liveness_s1": {
+   "source": "phase1_fix1_run.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "反事实：bi.pid=4232 时断言 pid==99999 必炸",
+   "green_passed": true,
+   "green_detail_head": "ok rp.bridge=8770 pid=4232 asOf fresh (rp 546.5s / bi 560.5s)",
+   "pair_ok": true
+  },
+  "c2_badge_self_iteration_twochar": {
+   "source": "phase2_checks.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "反事实：labelText 错值断言（真实值必不等）",
+   "green_passed": false,
+   "green_detail_head": "badge 判据不符: {'hits': 0}",
+   "pair_ok": false
+  },
+  "d2_real_turn_own_kernel": {
+   "source": "phase2_fix1.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "前提失效：needle 未找到——红先证无区分力",
+   "green_passed": false,
+   "green_detail_head": "回合判据不符: None",
+   "pair_ok": false
+  },
+  "a2_kernel_lazy_leg_obs8": {
+   "source": "phase2_fix1.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "反事实：kernel 起活时断言未起活必炸",
+   "green_passed": true,
+   "green_detail_head": "ok kernel 24196 up after 5.7s health=200",
+   "pair_ok": true
+  },
+  "c2_badge_self_iteration": {
+   "source": "phase2_fix1.json",
+   "red_raised": true,
+   "red_ok": true,
+   "red_err_head": "反事实：labelText 错值断言",
+   "green_passed": true,
+   "green_detail_head": "ok tone=self-iteration label='自迭代' (3 chars)",
+   "pair_ok": true
+  },
+  "_existing_refs": {
+   "console_window_count": "test_reports/f21/r9/console/t5_counterfactual.json (RED-OK) + t6a_spawn_400/500",
+   "chrome_history": "r9/console/red_r96.txt (6F) + browser_trap.log historical evidence + t6b_reload_green.json",
+   "real_turn_recipe": "r9/console/red_r93.txt / t6c series (trusted keyboard vs JS dispatch lesson)",
+   "spawn_zero_window": "t6a_spawn_500.json delta=0 precedent"
+  }
+ },
+ "new_findings": [
+  "F1: GES 500 persistent — bridge 4232 kernelBaseUrl anchored 4096 (dead), kernel at 4097; bridge parent dead, no guardian correction; healthz 200 masks dead kernel channel",
+  "F2: launcher-vs-cherry kernel port dual-source drift — start_dev.py:372 nails port_spectrum.json kernel.base=4096 while baseline spectrum/runtime_ports says 4097; regular instances get dead kernel URL -> kernel-busy fail-closed -> 'send does nothing' (human feedback round-4 item 2 root cause, mechanism completion for R9-2a)",
+  "F3: brand-new self-iteration instance has no eureka agent row -> any turn fails (seed carries providers but no agent definition; demo2 B-prime never tested a turn); 'opens != works' holds for SI form",
+  "F4: runtime_ports_<tag>.json ports.api=null while api port actually listening (dev-200 23533, SI 43333) — field not backfilled",
+  "F5: badge mounts only on #/agents route; home page (chat) has none — cross-check vs R8-3 'empty-state reachable' claim (demo2 B2.10 was on agents page)",
+  "F6: SI home-page default assistant (CherryAI) reports API Key invalid on brand-new instance (seed does not cover default assistant)",
+  "F7: toast capture selector picks up code-inspector script noise (probe-side minor)",
+  "F8: incident — accidental taskkill of dev-100 full chain during launcher-residue cleanup (wrong attribution: pid 25492 was dev-100's launcher by creation-time/cmdline tag, not dev-200's; tree-kill dragged dev-100 vite+electron). Restored via UI spawn @21:47 (ports 5273/9433/23433 alive, rp refreshed). Lesson: ppid-topology alone is insufficient — creation time + cmdline tag attribution required before tree-kill",
+  "F9: upstream PS points (CodeToolsService.ts:544/550/560 execAsync powershell/pwsh/wt detection; OvmsManager.ts:51/60/81/90/117 process mgmt) carry no windowsHide — not triggered on this live-test path, registered only, not patched (run() L950 untouched)"
+ ],
+ "final_console_windows": 0,
+ "console_guard_restarted": true,
+ "dev100_restored": true
+}

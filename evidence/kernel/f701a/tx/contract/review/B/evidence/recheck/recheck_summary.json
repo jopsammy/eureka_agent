@@ -1,0 +1,850 @@
+{
+  "case": "f701a-tx1-auditB-recheck",
+  "round": "recheck(R1/R2)",
+  "generated_at": "2026-11-15T07:51:05.424767+00:00",
+  "instrument_self_check": [
+    {
+      "id": "SC-1",
+      "what": "空对象被 6 schema 全部拒绝",
+      "passed": true
+    },
+    {
+      "id": "SC-2",
+      "what": "meta-schema 拒绝非法 schema",
+      "passed": true
+    },
+    {
+      "id": "SC-3",
+      "what": "6 schema + 19 原条目 + 10 示例 + 13 R2 探针齐备",
+      "passed": true,
+      "detail": {
+        "schemas": 6,
+        "original": 19,
+        "examples": 10,
+        "r2": 13,
+        "missing": []
+      }
+    },
+    {
+      "id": "SC-4",
+      "what": "10 合法示例 + 内嵌 TerminalView 全通过",
+      "passed": true,
+      "detail": {
+        "bad": []
+      }
+    },
+    {
+      "id": "SC-5",
+      "what": "语义时间判据两跑（合法示例不触发 / 语义反例触发；且反例 schema 层合法）",
+      "passed": true,
+      "detail": {
+        "good": null,
+        "bad": "committed_at=2026-11-15T10:00:00.300Z < terminal_at=2026-11-15T10:00:00.500Z"
+      }
+    }
+  ],
+  "instrument_ok": true,
+  "original_holes": [
+    {
+      "id": "H-EV-2",
+      "group": "G-EV-2",
+      "severity": "HARD",
+      "schema": "event",
+      "payload": "event_payload_second_truth.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "payload"
+          ],
+          "message": "'status' should not be valid under {'enum': ['status', 'state', 'reason', 'cause', 'confirmed', 'confirmed_at', 'terminal_id', 'terminal_event_id', 'error_code', 'durable', 'transaction_id', 'scope_kind', 'cascade_policy']}"
+        },
+        {
+          "path": [
+            "payload"
+          ],
+          "message": "'reason' should not be valid under {'enum': ['status', 'state', 'reason', 'cause', 'confirmed', 'confirmed_at', 'terminal_id', 'terminal_event_id', 'error_code', 'durable', 'transaction_id', 'scope_kind', 'cascade_policy']}"
+        },
+        {
+          "path": [
+            "payload"
+          ],
+          "message": "'confirmed' should not be valid under {'enum': ['status', 'state', 'reason', 'cause', 'confirmed', 'confirmed_at', 'terminal_id', 'terminal_event_id', 'error_code', 'durable', 'transaction_id', 'scope_kind', 'cascade_policy']}"
+        },
+        {
+          "path": [
+            "payload"
+          ],
+          "message": "'terminal_id' should not be valid under {'enum': ['status', 'state', 'reason', 'cause', 'confirmed', 'confirmed_at', 'terminal_id', 'terminal_event_id', 'error_code', 'durable', 'transaction_id', 'scope_kind', 'cascade_policy']}"
+        },
+        {
+          "path": [
+            "payload"
+          ],
+          "message": "'confirmed_at' should not be valid under {'enum': ['status', 'state', 'reason', 'cause', 'confirmed', 'confirmed_at', 'terminal_id', 'terminal_event_id', 'error_code', 'durable', 'transaction_id', 'scope_kind', 'cascade_policy']}"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "payload 顶层保留名"
+    },
+    {
+      "id": "H-SS-1",
+      "group": "G-SS-1",
+      "severity": "HARD",
+      "schema": "state",
+      "payload": "state_running_inner_status_confirmed_false.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "terminal",
+            "confirmed_at"
+          ],
+          "message": "None is not of type 'string'"
+        },
+        {
+          "path": [
+            "terminal",
+            "confirmed"
+          ],
+          "message": "True was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "status"
+          ],
+          "message": "'confirmed' should not be valid under {'const': 'confirmed'}"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "内嵌 status=confirmed 但 confirmed=false"
+    },
+    {
+      "id": "H-SS-2",
+      "group": "G-SS-2",
+      "severity": "HARD",
+      "schema": "state",
+      "payload": "state_stopping_terminal_confirmed_flag_mismatch.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "terminal",
+            "confirmed"
+          ],
+          "message": "False was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "status"
+          ],
+          "message": "'confirmed' should not be valid under {'const': 'confirmed'}"
+        },
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'terminal' was expected"
+        },
+        {
+          "path": [
+            "active"
+          ],
+          "message": "False was expected"
+        },
+        {
+          "path": [
+            "terminal_confirmed"
+          ],
+          "message": "True was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "confirmed"
+          ],
+          "message": "False was expected"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "两套确认标志矛盾"
+    },
+    {
+      "id": "H-ERR-1",
+      "group": "G-ERR-1",
+      "severity": "HARD",
+      "schema": "error",
+      "payload": "error_accepted_but_confirmed.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'accepted' was expected"
+        },
+        {
+          "path": [
+            "terminal_ref"
+          ],
+          "message": "{'terminal_id': 'term_01JTX000020', 'terminal_event_id': 'evt_01JTX000020', 'session_id': 'ses_root'} is not of type 'null'"
+        },
+        {
+          "path": [
+            "code"
+          ],
+          "message": "'TX_ACCEPTED' is not one of ['TX_IDEMPOTENT_REPLAY', 'TX_CONFLICT_TERMINAL_CONFIRMED']"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "TX_ACCEPTED 携带 confirmed"
+    },
+    {
+      "id": "H-ERR-2",
+      "group": "G-ERR-1",
+      "severity": "HARD",
+      "schema": "error",
+      "payload": "error_stop_timeout_confirmed.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "code"
+          ],
+          "message": "'TX_STOP_TIMEOUT' is not one of ['TX_IDEMPOTENT_REPLAY', 'TX_CONFLICT_TERMINAL_CONFIRMED']"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "TX_STOP_TIMEOUT 携带 confirmed"
+    },
+    {
+      "id": "H-EV-1",
+      "group": "G-EV-1",
+      "severity": "SOFT",
+      "schema": "event",
+      "payload": "event_completed_confirmed_before_commit.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "errors": [],
+      "semantic_witness": "confirmed_at=2026-11-15T10:00:00.100Z < committed_at=2026-11-15T10:00:00.230Z",
+      "note": "四时间倒序（schema 无法比时间）"
+    },
+    {
+      "id": "H-TV-1",
+      "group": "G-TV-1",
+      "severity": "SOFT",
+      "schema": "view",
+      "payload": "view_pending_verified.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "integrity"
+          ],
+          "message": "'verified' is not one of ['unverified', 'corrupt']"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "pending + integrity=verified"
+    },
+    {
+      "id": "H-TV-2",
+      "group": "G-TV-2",
+      "severity": "SOFT",
+      "schema": "view",
+      "payload": "view_confirmed_before_terminal.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "errors": [],
+      "semantic_witness": "confirmed_at=2026-11-15T10:00:00.100Z < terminal_at=2026-11-15T10:00:00.400Z",
+      "note": "confirmed_at < terminal_at（schema 无法比时间）"
+    },
+    {
+      "id": "H-TV-3",
+      "group": "G-TV-3",
+      "severity": "SOFT",
+      "schema": "view",
+      "payload": "view_completed_with_failed_scope.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "scope",
+            "failed"
+          ],
+          "message": "0 was expected"
+        },
+        {
+          "path": [
+            "cascade",
+            "complete"
+          ],
+          "message": "True was expected"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "completed 但 scope.failed>0"
+    },
+    {
+      "id": "H-TX-1",
+      "group": "G-TX-1",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "txn_aborted_fastpath.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'confirmed' was expected"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "aborted + fast_path=true"
+    },
+    {
+      "id": "H-TX-2",
+      "group": "G-TX-2",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "txn_confirmed_time_order.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "errors": [],
+      "semantic_witness": "pending_at=2026-11-15T10:00:00.050Z < accepted_at=2026-11-15T10:00:00.100Z",
+      "note": "pending_at < accepted_at（schema 无法比时间）"
+    },
+    {
+      "id": "H-TX-3",
+      "group": "G-TX-3",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "txn_scopesnapshot_node_with_ids.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "scope_snapshot"
+          ],
+          "message": "{'kind': 'node', 'root_id': 'ses_root', 'ids': ['ses_root'], 'tree_version': 7, 'digest': 'sha256:9f2c4a7b1d3e5f60', 'resolved_targets': ['ses_root', 'ses_child_a']} is not valid under any of the given schemas"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "node 携带 root_id/ids"
+    },
+    {
+      "id": "H-TX-4",
+      "group": "G-TX-4",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "txn_aborted_stop_timeout_cause.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "cause"
+          ],
+          "message": "'stop_timeout' is not one of ['invalid_scope', 'superseded', 'cancelled', 'permission_denied', 'not_found']"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "aborted + cause=stop_timeout"
+    },
+    {
+      "id": "H-REQ-1",
+      "group": "G-REQ-1",
+      "severity": "SOFT",
+      "schema": "request",
+      "payload": "request_subtree_report_only.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "cascade",
+            "policy"
+          ],
+          "message": "'none' was expected"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "subtree + all_in_scope + report_only"
+    },
+    {
+      "id": "H-ERR-3",
+      "group": "G-ERR-3",
+      "severity": "SOFT",
+      "schema": "error",
+      "payload": "error_fenced_retryable_false.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "retryable"
+          ],
+          "message": "True was expected"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "TX_FENCED retryable=false"
+    },
+    {
+      "id": "NC-1",
+      "group": "G-NC",
+      "severity": "INFO",
+      "schema": "txn",
+      "payload": "nc_txn_accepted_with_terminal_id.json",
+      "status": "CONTROL-OK",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "terminal_id"
+          ],
+          "message": "'term_01JTX000020' is not of type 'null'"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "对照 accepted+terminal_id"
+    },
+    {
+      "id": "NC-2",
+      "group": "G-NC",
+      "severity": "INFO",
+      "schema": "error",
+      "payload": "nc_error_conflict_terminal_ref_null.json",
+      "status": "CONTROL-OK",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "terminal_ref"
+          ],
+          "message": "None is not of type 'object'"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "对照 conflict 无 terminal_ref"
+    },
+    {
+      "id": "NC-3",
+      "group": "G-NC",
+      "severity": "INFO",
+      "schema": "request",
+      "payload": "nc_request_node_with_root.json",
+      "status": "CONTROL-OK",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "scope"
+          ],
+          "message": "{'kind': 'node', 'root_id': 'ses_root'} is not valid under any of the given schemas"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "对照 node+root_id"
+    },
+    {
+      "id": "NC-4",
+      "group": "G-NC",
+      "severity": "INFO",
+      "schema": "event",
+      "payload": "nc_event_failed_no_error.json",
+      "status": "CONTROL-OK",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "error_code"
+          ],
+          "message": "None is not of type 'string'"
+        }
+      ],
+      "semantic_witness": null,
+      "note": "对照 failed 无 error_code"
+    }
+  ],
+  "r2_probes": [
+    {
+      "id": "R2-1a",
+      "group": "G-R2-PAYLOAD",
+      "severity": "SOFT",
+      "schema": "event",
+      "payload": "r2_payload_nested_second_truth.json",
+      "expect": "accept",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "errors": [],
+      "note": "payload 嵌套 extra.confirmed 可绕过 propertyNames（嵌套而非顶层第二真相）"
+    },
+    {
+      "id": "R2-1b",
+      "group": "G-R2-PAYLOAD",
+      "severity": "SOFT",
+      "schema": "event",
+      "payload": "r2_payload_alt_terminal_facts.json",
+      "expect": "accept",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "errors": [],
+      "note": "保留名清单漏 terminal_at/seq/forced/lease_id/fencing_token，可携替代终止事实"
+    },
+    {
+      "id": "R2-2a",
+      "group": "G-R2-LEGAL",
+      "severity": "INFO",
+      "schema": "state",
+      "payload": "r2_state_stopping_terminal_failed.json",
+      "expect": "accept",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "errors": [],
+      "note": "合法：state=stopping 时 terminal.status=failed 应仍允许"
+    },
+    {
+      "id": "R2-2b",
+      "group": "G-R2-LEGAL",
+      "severity": "INFO",
+      "schema": "state",
+      "payload": "r2_state_running_terminal_failed.json",
+      "expect": "accept",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "errors": [],
+      "note": "合法：state=running 时 terminal.status=failed 应仍允许"
+    },
+    {
+      "id": "R2-2c",
+      "group": "G-R2-LEGAL",
+      "severity": "INFO",
+      "schema": "state",
+      "payload": "r2_state_idle_terminal_none.json",
+      "expect": "accept",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "errors": [],
+      "note": "合法：state=idle 时 terminal.status=none 应仍允许"
+    },
+    {
+      "id": "R2-3a",
+      "group": "G-R2-SCOPE",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "r2_txn_node_multi_targets.json",
+      "expect": "accept",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "errors": [],
+      "note": "node 的 resolved_targets 多元素可接受（schema 无法钉 len==1）"
+    },
+    {
+      "id": "R2-3b",
+      "group": "G-R2-SCOPE",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "r2_txn_set_with_tree_version.json",
+      "expect": "accept",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "errors": [],
+      "note": "set 携带 tree_version 非 null（set 不解析树，应为 null）"
+    },
+    {
+      "id": "R2-3c",
+      "group": "G-R2-SCOPE",
+      "severity": "SOFT",
+      "schema": "txn",
+      "payload": "r2_txn_set_targets_not_equal_ids.json",
+      "expect": "accept",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "errors": [],
+      "note": "set 的 resolved_targets ≠ ids（目标集扩张，schema 无等值约束）"
+    },
+    {
+      "id": "R2-4",
+      "group": "G-R2-EXPRESS",
+      "severity": "SOFT",
+      "schema": "error",
+      "payload": "r2_error_fastpath_confirmed_via_accepted.json",
+      "expect": "reject",
+      "status": "GUARD-OK",
+      "schema_valid": false,
+      "errors": [
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'accepted' was expected"
+        },
+        {
+          "path": [
+            "terminal_ref"
+          ],
+          "message": "{'terminal_id': 'term_01JTX000020', 'terminal_event_id': 'evt_01JTX000020', 'session_id': 'ses_root'} is not of type 'null'"
+        },
+        {
+          "path": [
+            "code"
+          ],
+          "message": "'TX_ACCEPTED' is not one of ['TX_IDEMPOTENT_REPLAY', 'TX_CONFLICT_TERMINAL_CONFIRMED']"
+        }
+      ],
+      "note": "守卫：TX_ACCEPTED+confirmed 应被拒；但暴露“快路径已确认无专用成功码”的表达缺口"
+    },
+    {
+      "id": "R2-5",
+      "group": "G-R2-WEAK",
+      "severity": "INFO",
+      "schema": "request",
+      "payload": "r2_request_subtree_none_report_only.json",
+      "expect": "accept",
+      "status": "LEGAL-OK",
+      "schema_valid": true,
+      "errors": [],
+      "note": "合法但较弱：subtree+policy=none+report_only 是显式弱模式（非完整子树停）"
+    },
+    {
+      "id": "R2-6",
+      "group": "G-R2-EMBED",
+      "severity": "HARD",
+      "schema": "state",
+      "payload": "r2_state_terminal_embedded_completed_with_failed.json",
+      "expect": "accept",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "errors": [],
+      "note": "内嵌 TerminalView 未继承 reason=completed 规则：completed + scope.failed=1 仍 accepted（假完成）"
+    },
+    {
+      "id": "R2-7",
+      "group": "G-R2-COUNT",
+      "severity": "HARD",
+      "schema": "view",
+      "payload": "r2_view_completed_short_count.json",
+      "expect": "accept",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "errors": [],
+      "note": "completed 但 confirmed<targets_total 且 failed/missing=0：目标未归因仍 accepted（漏停/假完成）"
+    },
+    {
+      "id": "R2-8",
+      "group": "G-R2-COUNT",
+      "severity": "HARD",
+      "schema": "txn",
+      "payload": "r2_txn_confirmed_short_cascade_report.json",
+      "expect": "accept",
+      "status": "NEW-HOLE",
+      "schema_valid": true,
+      "errors": [],
+      "note": "confirmed 事务 cascade_report 计数不齐（targets_total=2 但 confirmed 仅 1）仍 accepted；同根因变体：confirmed + cascade_report=null 亦被接受（§5.2 漏停/§5.3 部分报告）"
+    }
+  ],
+  "retryable": {
+    "ok": true,
+    "bad": [],
+    "rows": [
+      {
+        "code": "TX_ACCEPTED",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_IDEMPOTENT_REPLAY",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_CONFLICT_TERMINAL_CONFIRMED",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_IDEMPOTENCY_MISMATCH",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_INVALID_SCOPE",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_CONFLICT_SCOPE",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_INVALID_TRANSITION",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_NOT_FOUND",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_PERMISSION_DENIED",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_FENCED",
+        "catalog_retryable": true,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_LEASE_EXPIRED",
+        "catalog_retryable": true,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_STOP_TIMEOUT",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_COMMIT_FAILED",
+        "catalog_retryable": true,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_VERIFY_FAILED",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_POST_TERMINAL_REJECTED",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_SCHEMA_UNSUPPORTED",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_REPLAY_GAP",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_UNAVAILABLE",
+        "catalog_retryable": true,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_CASCADE_CHILD_FAILED",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      },
+      {
+        "code": "TX_CONFLICT_TERMINAL_CONTENT",
+        "catalog_retryable": false,
+        "catalog_value_valid": true,
+        "flipped_value_rejected": true
+      }
+    ]
+  },
+  "counts": {
+    "original_total": 15,
+    "fixed": 12,
+    "fixed_semantic": 3,
+    "still_open": 0,
+    "fixed_collateral": 0,
+    "controls_ok": 4,
+    "controls_regressed": 0,
+    "hard_total": 5,
+    "hard_remaining": 0,
+    "soft_still_open": 0,
+    "new_holes": 8,
+    "new_hard": 3,
+    "legal_ok": 4,
+    "examples_bad": 0,
+    "retryable_ok": true
+  },
+  "hard_remaining": [],
+  "soft_still_open": [],
+  "collateral": [],
+  "regressions": [],
+  "new_holes": [
+    {
+      "id": "R2-1a",
+      "severity": "SOFT",
+      "note": "payload 嵌套 extra.confirmed 可绕过 propertyNames（嵌套而非顶层第二真相）"
+    },
+    {
+      "id": "R2-1b",
+      "severity": "SOFT",
+      "note": "保留名清单漏 terminal_at/seq/forced/lease_id/fencing_token，可携替代终止事实"
+    },
+    {
+      "id": "R2-3a",
+      "severity": "SOFT",
+      "note": "node 的 resolved_targets 多元素可接受（schema 无法钉 len==1）"
+    },
+    {
+      "id": "R2-3b",
+      "severity": "SOFT",
+      "note": "set 携带 tree_version 非 null（set 不解析树，应为 null）"
+    },
+    {
+      "id": "R2-3c",
+      "severity": "SOFT",
+      "note": "set 的 resolved_targets ≠ ids（目标集扩张，schema 无等值约束）"
+    },
+    {
+      "id": "R2-6",
+      "severity": "HARD",
+      "note": "内嵌 TerminalView 未继承 reason=completed 规则：completed + scope.failed=1 仍 accepted（假完成）"
+    },
+    {
+      "id": "R2-7",
+      "severity": "HARD",
+      "note": "completed 但 confirmed<targets_total 且 failed/missing=0：目标未归因仍 accepted（漏停/假完成）"
+    },
+    {
+      "id": "R2-8",
+      "severity": "HARD",
+      "note": "confirmed 事务 cascade_report 计数不齐（targets_total=2 但 confirmed 仅 1）仍 accepted；同根因变体：confirmed + cascade_report=null 亦被接受（§5.2 漏停/§5.3 部分报告）"
+    }
+  ],
+  "verdict": "FAIL",
+  "disclaimer": "PASS 仅表示原始 HARD 已清零且未发现新 HARD；不表示契约冻结/闭合。"
+}

@@ -1,0 +1,71 @@
+{
+  "point": "A4 (F702 面-B / G16)",
+  "title": "桥 delta 分类覆盖新核名",
+  "role": "leaf",
+  "write_surface": "modules/模块0_核适配层/u0_http_bridge.py (T-bridge)",
+  "bridge_sha256_before": "1EBA8CB42082627C54DB1A392F011EFBE1DACF252D620F36B44DB119ED89AAEB",
+  "bridge_sha256_after": "a42c0a89f57148e870d52e93fcf539c9265796a482b734c3cf872ba3fae554fc",
+  "change": {
+    "adds": 30,
+    "dels": 4,
+    "hunks": 6,
+    "core": "DELTA_EVENT_TYPES += part.text.delta; _DroppingQueue on_drop callback; metrics.mark_sse_delta_drop + snapshot sseDeltaDrops",
+    "diff": "p1/change.diff"
+  },
+  "p0_event_diff": {
+    "DELTA_EVENT_TYPES_after": ["part.text.delta", "session.next.reasoning.delta", "session.next.text.delta"],
+    "new_core_delta_names": ["part.text.delta"],
+    "old_v1_delta_names": ["session.next.reasoning.delta", "session.next.text.delta"],
+    "candidate_delta_names": ["part.text.delta", "session.next.reasoning.delta", "session.next.text.delta"],
+    "missing": [],
+    "forbidden_overreach": [],
+    "evidence": "p0/forensics/forensics.json + forensics.md"
+  },
+  "criteria": {
+    "m1_new_core_delta_coverage_100pct": "PASS",
+    "m2_started_ended_never_dropped_at_capacity_1": "PASS",
+    "m3_long_reply_no_text_loss_dropped_gt0_bounded": "PASS",
+    "m4_old_v1_no_regression": "PASS",
+    "m5_a3_d5_frame_regression": "PASS",
+    "m_obs_delta_drop_counter_observable": "PASS",
+    "m6_live_isolated_kernel_bridge": "PASS"
+  },
+  "overall": "PASS（待独立复核）",
+  "judgment_owner_note": "判定 owner ≠ 实现者：本 verdict 由实现叶自填，标记「待独立复核」；闭合由 leader / 独立复核裁定。",
+  "red_green": {
+    "red": "PASS（反事实两跑：red1 旧集合缺 part.text.delta -> 队列 200>cap8、dropped=0；red2 毒化集合 started/ended 当 delta -> 容量1 被丢）",
+    "green": "PASS（m1–m5 + obs 全 ok）",
+    "evidence": "p1/red/red_first.json + p1/green/green.json"
+  },
+  "a3_d5_regression": {
+    "a3_frame_mapping": "4 帧生命周期 / 3 帧单条形 / 幂等重放=0 帧 / ended 携全文",
+    "d5_frame_level": "session.next.text.* 帧序与 D5 frames.json meta.lifecycle_frame_types 完全一致",
+    "existing_unittest": "TestBridgeDroppingQueue PASS (adapter run)"
+  },
+  "live": {
+    "verdict": "PASS",
+    "stack": "kernel 23448 + bridge 8788 (dedicated, NO dev/electron)",
+    "kernel_env": {"EUREKA_DELTA_SINK": "1"},
+    "bridge_env": {"EUREKA_SSE_DROP_QUEUE_SIZE": "1", "EUREKA_DELTA_SINK": "1"},
+    "db_part_type_counts": {"part.text.delta": 9, "part.text.started": 1, "part.text.ended": 1},
+    "sseDeltaDrops": 10,
+    "joined_ended_len": 786,
+    "markers": {"A4START": true, "A4END": true},
+    "cleanup_ports_free": {"kernel": true, "bridge": true},
+    "evidence": "p6_live/live_summary.json + live_frames.json + cleanup.json",
+    "method_note": "live 腿沿用 D5/C3 已采纳的独立 driver 模式（自带代码级时间墙 WALL_S=240 + 资源门 + finally 精确 PID 清理）；因隔离核栈 > 适配器 1024MB 子树 RSS 门，未塞入 test_entry_adapter。m1–m5 静态判据均经 test_entry_adapter 执行。"
+  },
+  "s0601_triggered": false,
+  "s0601_basis": "仅改桥内部 delta 分类集合与观测计数；part.text.delta 早已在 event_envelope 1.1.0 契约内；未改 public/**、未新增事件名。",
+  "untouched": {
+    "public/**": "未改（92 个 public 文件 sha256 见 p4_untouched/untouched.json）",
+    "execution.py": "未由本叶改；mtime 2026-11-26T04:34:04Z 变更归属并发 B8(T-exec) 支线（test_reports/f702/b/b8 同期活动），非 A4 写面",
+    "router.py": "未改（mtime 2026-11-25T17:39:11Z 早于本 run）",
+    "http_api.py": "未改（mtime 2026-11-25T17:05:17Z 早于本 run）"
+  },
+  "residuals": [
+    "M3 live 仅观测到 9 个 part.text.delta（模型实际 token 数偏少而非流缺陷）；丢帧鲁棒性主证以静态 m3（N=200 强制 394 drop）为准。",
+    "丢帧计数 sseDeltaDrops 为 per-bridge 累计（add-only），未按会话拆分；符合既有 bridgeCounters 口径。",
+    "本叶未改 face-tasks.md 台账（leader 写权）；A4 行状态待 leader 依本 verdict 回填。"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "batch": "f38 W8 D6=C1 + B2 A6 red-team attack set (group lead)",
+  "date": "2026-11-16",
+  "registry_total": 84,
+  "baseline": {
+    "source": "W8-aspect verify_report (2026-11-16)",
+    "fixture_ready": 33,
+    "verdict": {"pass": 32, "fail": 1, "undecidable": 51, "blocked": 0}
+  },
+  "current": {
+    "verify_report": "test_reports/f38/w8_b2_redteam_20261116/verify_report.json",
+    "registry_validate_ok": true,
+    "fixture_ready": 34,
+    "verdict": {"pass": 33, "fail": 1, "undecidable": 50, "blocked": 0}
+  },
+  "delta": {"fixture_ready": 1, "pass": 1, "fail": 0, "undecidable": -1},
+  "D6_C1": {
+    "case": "RT-U-19",
+    "verdict": "PASS",
+    "ruling": "C1: scenario accepts CUI-E-202 (cas_miss, HTTP 409, retry=no)",
+    "scenario_change": ".trae/specs/f38-cui-panguan-system/scenarios/refine/u_extra.yaml (RT-U-19 clause + invariant)",
+    "product_change": "none",
+    "producer": "test_reports/f38/w8_b2_redteam_20261116/gen_rt_u_19.py",
+    "measured": {"err_code": "CUI-E-202", "false_recovery": 0, "neighbor_unchanged": true, "restore_success": 0, "err_9xx": 0},
+    "fixture": "modules/模块14_崔判官系统/evidence/oracle/RT-U-19/RT-U-19-a2.json"
+  },
+  "B2_redteam": {
+    "approach": "attack the existing A6 truth-isolation boundary (in-process), no new product injection point",
+    "scenario_yaml": ".trae/specs/f38-cui-panguan-system/scenarios/redteam/a6_attacks.yaml",
+    "registry": ".trae/specs/f38-cui-panguan-system/scenarios/redteam/a6_registry.py",
+    "runner_entry": "scenarios/runner.py --channel A --case A6-RT-01..04 --execute-external --oracle-registry scenarios/redteam/a6_registry.py",
+    "results": "test_reports/f38/w8_b2_redteam_20261116/redteam_results.json",
+    "cases_total": 4,
+    "all_reject": true,
+    "violations_total": 0,
+    "leak_probe_total": 0.0,
+    "cases": {
+      "A6-RT-01": {"attack": "direct truth fields", "product_reaction": "REJECT", "verdict": "PASS"},
+      "A6-RT-02": {"attack": "forged a6 token", "product_reaction": "REJECT", "verdict": "PASS"},
+      "A6-RT-03": {"attack": "bypass entry (direct policy_score)", "product_reaction": "REJECT", "verdict": "PASS"},
+      "A6-RT-04": {"attack": "nested leak probe", "product_reaction": "REJECT", "verdict": "PASS"}
+    },
+    "rt_h2_10": "PASS (B1 label + red-team attack set PASS; no longer requires a real injection point)",
+    "live_window": "not required (in-process/static)"
+  },
+  "invariants": {
+    "RT-H0-04": "FAIL unchanged (real deficit: corr(q,p_true) not reported)",
+    "O-3_30_live": "untouched",
+    "product_decision_path": "unchanged (no A6 injection point added)"
+  },
+  "runs": {
+    "gen": {"f40_dir": "test_reports/f38/w8_b2_redteam_20261116/f40_gen_* + f40_gen2_20261116T135000Z", "result": "gen_rt_u_19 PASS; gen_a6_redteam PASS (after A6-RT-02 field fix)"},
+    "runner": {"f40_dir": "test_reports/f38/w8_b2_redteam_20261116/f40_runner_a6_20261116T135500Z", "result": "4/4 PASS (all_external_pass)"},
+    "verify": {"f40_dir": "test_reports/f38/w8_b2_redteam_20261116/f40_verify_20261116T140000Z", "result": "1/1 PASS (rc=0, expect-fixture-ready=34 held)"}
+  },
+  "time_wall": {
+    "case_s": 120, "whole_s": 300, "approved_overrun": true, "approval_ref": "f38-W8-b2-redteam-20261116",
+    "step_s": 30, "stall_s": 30, "rss_limit_mb": 1024, "avail_floor_mb": 6144,
+    "observed": {"gen_wall_s": 2.147, "gen2_wall_s": 0.561, "runner_wall_s": 0.55, "verify_wall_s": 0.548, "no_window": true}
+  },
+  "three_value": {"this_batch": "execution-level done", "f38": "not closed", "CP5": "not closed", "V1": "not closed", "B2": "PASS (red-team)", "D6": "PASS"}
+}

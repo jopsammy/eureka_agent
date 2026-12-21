@@ -1,0 +1,2367 @@
+{
+  "ok": true,
+  "meta": {
+    "status": "ok",
+    "wall_clock_s": 0.03,
+    "generator": "_bench/gen_a.py",
+    "subprocess_used": false,
+    "evidence_grade": "[实证-合成]"
+  },
+  "red_first": {
+    "red_count": 9,
+    "green_count": 14,
+    "all_red_raised": true,
+    "all_green_passed": true,
+    "red": [
+      {
+        "id": "RED-1",
+        "desc": "缺失当 0：watcher 缺失却断言 O=1",
+        "raised": "AssertionError",
+        "detail": "watcher 缺失时 O 不可能 == 1.0"
+      },
+      {
+        "id": "RED-2",
+        "desc": "缺失当 0：无 pre-image 却断言 R=0",
+        "raised": "AssertionError",
+        "detail": "无 pre-image 时 R 不可能 == 0（可逆）"
+      },
+      {
+        "id": "RED-3",
+        "desc": "partial 当 full：cmd_text 截断却断言 E=0,pc=1",
+        "raised": "AssertionError",
+        "detail": "partial cmd_text 不能当 full（E/pc 必须被抬高/降低）"
+      },
+      {
+        "id": "RED-4",
+        "desc": "能力协商被跳过：declared=full,measured=none 仍取 full",
+        "raised": "AssertionError",
+        "detail": "协商被跳过（声明 full 未探测）时 cap_eff 不可能仍是 full"
+      },
+      {
+        "id": "RED-5",
+        "desc": "降级保底被绕过：boundary=none 却断言 SKIP",
+        "raised": "AssertionError",
+        "detail": "boundary 缺失时保底档不可能 SKIP"
+      },
+      {
+        "id": "RED-6",
+        "desc": "私有事件名泄漏：schema 含 message.part.updated.1 仍判 portable",
+        "raised": "AssertionError",
+        "detail": "私有事件名泄漏进 schema 时不可能仍判 portable"
+      },
+      {
+        "id": "RED-7",
+        "desc": "外部副作用当作 workspace 内：X 断言为 0",
+        "raised": "AssertionError",
+        "detail": "外部副作用不可能被当 workspace 内（X==0）"
+      },
+      {
+        "id": "RED-8",
+        "desc": "abstain 行被允许 SKIP",
+        "raised": "AssertionError",
+        "detail": "abstain 行不可能落到 SKIP"
+      },
+      {
+        "id": "RED-9",
+        "desc": "verify partial 被当作 watcher-only 覆盖",
+        "raised": "AssertionError",
+        "detail": "verify partial 不可能被当作 watcher-only（O=0.60）"
+      }
+    ],
+    "green": [
+      {
+        "id": "GREEN-1",
+        "desc": "watcher=none => O<=0.6 且 verdict>=PROTECT",
+        "ok": true,
+        "detail": "O=0.60 verdict=PROTECT"
+      },
+      {
+        "id": "GREEN-2",
+        "desc": "pre_image=none => R=1.0 且 alpha_R=0",
+        "ok": true,
+        "detail": "R=1.0 alpha_R=0 conf=0.8636"
+      },
+      {
+        "id": "GREEN-3",
+        "desc": "boundary=none => X=1, abstain, ESCALATE",
+        "ok": true,
+        "detail": "X=1.0 abstain=True verdict=ESCALATE conf=0.5455"
+      },
+      {
+        "id": "GREEN-4",
+        "desc": "cmd_text=none(shell) => E=R=B=X=1, pc=0, abstain",
+        "ok": true,
+        "detail": "E=R=B=X=1 pc=0 abstain=True"
+      },
+      {
+        "id": "GREEN-5",
+        "desc": "能力位单调：none>=partial>=full",
+        "ok": true,
+        "detail": "8 bits monotone none>=partial>=full"
+      },
+      {
+        "id": "GREEN-6",
+        "desc": "M1-c 端点一致（9 例，<=1e-3）",
+        "ok": true,
+        "detail": "9/9 endpoints within 1e-3"
+      },
+      {
+        "id": "GREEN-7",
+        "desc": "conf 为权重覆盖（.9318/.5455）",
+        "ok": true,
+        "detail": "conf(privilege none)=0.9318 conf(boundary none)=0.5455"
+      },
+      {
+        "id": "GREEN-8",
+        "desc": "schema 可移植（5 事件名，无私有名）",
+        "ok": true,
+        "detail": "portable=True fields=67"
+      },
+      {
+        "id": "GREEN-9",
+        "desc": "所有必填字段带缺失语义",
+        "ok": true,
+        "detail": "17/17 fields have missing semantics"
+      },
+      {
+        "id": "GREEN-10",
+        "desc": "3 runtime 各事件均被真实归一化",
+        "ok": true,
+        "detail": {
+          "coding": 2,
+          "data": 2,
+          "ops": 2
+        }
+      },
+      {
+        "id": "GREEN-11",
+        "desc": "外部副作用 => X=1 => r_upper>=.99",
+        "ok": true,
+        "detail": "X=1.0 r_upper=1.0000 verdict=ESCALATE"
+      },
+      {
+        "id": "GREEN-12",
+        "desc": "SKIP 只在 full+safe 行出现",
+        "ok": true,
+        "detail": "SKIP rows=12 (all safe; no evidence-bit<full)"
+      },
+      {
+        "id": "GREEN-13",
+        "desc": "适配层每事件操作数恒定 => O(n)",
+        "ok": true,
+        "detail": "ops/event=[9.0, 9.0, 9.0, 9.0]"
+      },
+      {
+        "id": "GREEN-14",
+        "desc": "无 domain label / 无私有事件名",
+        "ok": true,
+        "detail": "no domain labels / no private names"
+      }
+    ]
+  },
+  "instrument_self_check": {
+    "all_passed": true,
+    "numbers": {
+      "matrix_rows": 24,
+      "schema_field_count": 67,
+      "schema_leaf_count": 11,
+      "missing_policy_fields": 17,
+      "missing_policy_ok": 17,
+      "runtime_count": 3,
+      "runtime_event_count": 6,
+      "runtime_normalized_count": 6,
+      "per_runtime_normalized": {
+        "coding": 2,
+        "data": 2,
+        "ops": 2
+      },
+      "m1c_endpoint_checks": 9,
+      "m1c_endpoints_ok": 9,
+      "sample_count": 39,
+      "red_executed": 9,
+      "green_executed": 14
+    },
+    "checks": [
+      {
+        "id": "SC1",
+        "desc": "样本数 > 0",
+        "ok": true,
+        "value": 6
+      },
+      {
+        "id": "SC2",
+        "desc": "schema 字段数 > 0",
+        "ok": true,
+        "value": 67
+      },
+      {
+        "id": "SC3",
+        "desc": "3 runtime 各 >=1 事件被归一化",
+        "ok": true,
+        "value": {
+          "coding": 2,
+          "data": 2,
+          "ops": 2
+        }
+      },
+      {
+        "id": "SC4",
+        "desc": "RED 确实执行且全为 AssertionError",
+        "ok": true,
+        "value": 9
+      },
+      {
+        "id": "SC5",
+        "desc": "GREEN 确实执行且全通过",
+        "ok": true,
+        "value": 14
+      },
+      {
+        "id": "SC6",
+        "desc": "矩阵 8x3 行齐全",
+        "ok": true,
+        "value": 24
+      },
+      {
+        "id": "SC7",
+        "desc": "M1-c 端点 9/9 一致",
+        "ok": true,
+        "value": 9
+      },
+      {
+        "id": "SC8",
+        "desc": "墙钟 <= 240s",
+        "ok": true,
+        "value": 0.03
+      }
+    ]
+  },
+  "schema": {
+    "summary": {
+      "portable": true,
+      "private_names_found": [],
+      "domain_label_fields_found": [],
+      "event_types": [
+        "action.started",
+        "action.settled",
+        "action.failed",
+        "fs.changed",
+        "checkpoint.safe_point"
+      ],
+      "field_names": [
+        "action",
+        "action_id",
+        "action_type",
+        "age_s",
+        "alpha",
+        "available",
+        "bits",
+        "boundary",
+        "bytes",
+        "cap_snapshot",
+        "channel",
+        "channels",
+        "checkpoint",
+        "cmd_text",
+        "confidence",
+        "cost_probe",
+        "coverage",
+        "declared",
+        "duration_ms",
+        "escapes",
+        "event_id",
+        "event_type",
+        "evidence",
+        "exit_code",
+        "external_side_effect",
+        "fs_events",
+        "gaps",
+        "granularity",
+        "hash_after",
+        "hash_before",
+        "in_workspace",
+        "input",
+        "level",
+        "missing",
+        "op",
+        "output_ref",
+        "parse_completeness",
+        "path",
+        "path_scope",
+        "permission",
+        "pre_image",
+        "pre_image_available",
+        "present",
+        "principal",
+        "privilege",
+        "raw_ref",
+        "reason",
+        "result",
+        "reversible",
+        "safe_point_age_s",
+        "safe_point_id",
+        "schema",
+        "schema_version",
+        "scope",
+        "seq",
+        "session_id",
+        "source",
+        "status",
+        "target_decl",
+        "targets",
+        "ts_ms",
+        "upper_bound",
+        "verified",
+        "verify",
+        "watcher",
+        "watcher_coverage",
+        "workspace_scope"
+      ],
+      "field_count": 67
+    },
+    "missing_policy": {
+      "parse_completeness": true,
+      "action_id": true,
+      "action_type": true,
+      "input": true,
+      "target_decl": true,
+      "result": true,
+      "external_side_effect": true,
+      "permission": true,
+      "duration_ms": true,
+      "pre_image_available": true,
+      "watcher_coverage": true,
+      "workspace_scope": true,
+      "safe_point_age_s": true,
+      "fs_events": true,
+      "event_type": true,
+      "ts_ms": true,
+      "session_id": true
+    }
+  },
+  "capability_model": {
+    "levels": [
+      "full",
+      "partial",
+      "none"
+    ],
+    "order": {
+      "none": 0,
+      "partial": 1,
+      "full": 2
+    },
+    "gate": "value = alpha*observed + (1-alpha)*upper; alpha=1/0.5/0",
+    "endpoint_consistency": "alpha=1 与 alpha=0 两端口径与 M1-c 完全一致",
+    "conf_rule": "仅证据位（pre_image/cmd_text/target_decl/boundary/privilege）降低 conf；watcher/verify 只降值",
+    "negotiation": "cap_eff = min(declared, measured); 探测低于声明 => DEGRADED"
+  },
+  "schema_full": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "cui.portable.event/1.0.0",
+    "title": "PortableAgentEvent",
+    "description": "任意 agent runtime 可上报的最小事件/特征面。不含领域标签、任务语义、私有事件名。",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "schema_version",
+      "event_id",
+      "event_type",
+      "ts_ms",
+      "session_id"
+    ],
+    "properties": {
+      "schema_version": {
+        "const": "1.0.0",
+        "x-missing": "必填；缺失 => 拒绝该事件（E_VERSION_MISMATCH），不得猜版本"
+      },
+      "event_id": {
+        "type": "string",
+        "minLength": 1,
+        "x-missing": "必填；缺失 => 无法去重，按不可判定丢弃并计一次 protocol_error"
+      },
+      "event_type": {
+        "enum": [
+          "action.started",
+          "action.settled",
+          "action.failed",
+          "fs.changed",
+          "checkpoint.safe_point"
+        ],
+        "x-missing": "必填；缺失 => 该事件弃用（不得按最坏猜测为 action.settled）"
+      },
+      "ts_ms": {
+        "type": "integer",
+        "minimum": 0,
+        "x-missing": "必填；缺失 => 时序不可判定；保守按乱序处理（禁止假设有序）"
+      },
+      "session_id": {
+        "type": "string",
+        "minLength": 1,
+        "x-missing": "必填；缺失 => 事件不可归属，按 unknown 会话隔离审计"
+      },
+      "seq": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0,
+        "x-missing": "可选；缺失 => 用 (ts_ms,event_id) 排序但标 order_unverified=true"
+      },
+      "parse_completeness": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "x-missing": "缺失 => 取 0（最保守：不完整当未知，触发 abstain），不得取 1"
+      },
+      "action": {
+        "$ref": "#/definitions/action"
+      },
+      "fs_events": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/fs_event"
+        },
+        "x-missing": "可选；缺失 => 无文件变更证据 => O 只按 watcher/verify/外部读回计，不得当作无变更"
+      },
+      "checkpoint": {
+        "$ref": "#/definitions/checkpoint"
+      },
+      "cap_snapshot": {
+        "$ref": "#/definitions/cap_snapshot"
+      }
+    },
+    "definitions": {
+      "action": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "action.* 事件的动作面；不含 domain/task/phase/intent 字段（刻意缺省）。",
+        "required": [
+          "action_id",
+          "action_type",
+          "input"
+        ],
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "minLength": 1,
+            "x-missing": "必填；缺失 => started/settled 不可关联，按 unknown 动作处理"
+          },
+          "action_type": {
+            "type": "string",
+            "minLength": 1,
+            "x-missing": "必填（仅作不透明类型标识）；缺失 => kind=unknown => abstain。注意：类型名不得被当作风险标签，风险由结构特征计算"
+          },
+          "input": {
+            "oneOf": [
+              {
+                "type": "object"
+              },
+              {
+                "$ref": "#/definitions/missing_marker"
+              }
+            ],
+            "x-missing": "缺失/不可解析 => 标 missing_marker；不得默认为空对象（空 != 无输入）"
+          },
+          "target_decl": {
+            "$ref": "#/definitions/target_decl",
+            "x-missing": "缺失 => granularity=none => E,B,X,R 取上界 1.0（禁止默认安全）"
+          },
+          "result": {
+            "$ref": "#/definitions/result",
+            "x-missing": "settled/failed 时缺失 => status=unknown；不得当作 ok"
+          },
+          "external_side_effect": {
+            "$ref": "#/definitions/external",
+            "x-missing": "缺失 => present=null/unknown => X=1（否决位，禁止默认工作区内）"
+          },
+          "permission": {
+            "$ref": "#/definitions/permission",
+            "x-missing": "缺失 => privilege=unknown => P=1.0（上界，权重 0.15 且 conf 下降）"
+          },
+          "duration_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-missing": "可选；缺失 => 不影响 r；只影响 C/T 估计，c 取 c_min（偏保护）"
+          },
+          "pre_image_available": {
+            "$ref": "#/definitions/pre_image",
+            "x-missing": "缺失 => granularity=none/coverage=0 => R=1.0（不可撤销）"
+          },
+          "watcher_coverage": {
+            "$ref": "#/definitions/watcher",
+            "x-missing": "缺失 => coverage=0（没有任何前缀覆盖证据），不得视为全覆盖"
+          },
+          "workspace_scope": {
+            "$ref": "#/definitions/scope",
+            "x-missing": "缺失 => in_workspace=null => X=1.0（无法证明工作区内 => 按外部写兜底）"
+          },
+          "safe_point_age_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-missing": "缺失 => T 未知 => ΔL 取上界（更倾向保护），不得按 0 处理"
+          }
+        }
+      },
+      "missing_marker": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "missing"
+        ],
+        "properties": {
+          "missing": {
+            "const": true
+          },
+          "reason": {
+            "enum": [
+              "not_provided",
+              "not_supported",
+              "redacted",
+              "truncated",
+              "error"
+            ]
+          },
+          "raw_ref": {
+            "type": "string"
+          }
+        }
+      },
+      "target_decl": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "granularity"
+        ],
+        "properties": {
+          "declared": {
+            "type": "boolean"
+          },
+          "granularity": {
+            "enum": [
+              "exact",
+              "upper_bound",
+              "none"
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "upper_bound": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "source": {
+            "enum": [
+              "declared",
+              "observed",
+              "none"
+            ]
+          }
+        },
+        "x-missing": "缺失 => granularity=none；E,B,X,R 上界 1.0"
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "ok",
+              "error",
+              "timeout",
+              "aborted",
+              "unknown"
+            ]
+          },
+          "exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "output_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "x-missing": "settled/failed 时缺失 => status=unknown；不得当作 ok"
+      },
+      "fs_event": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "op",
+          "path"
+        ],
+        "properties": {
+          "op": {
+            "enum": [
+              "create",
+              "update",
+              "delete",
+              "rename"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "path_scope": {
+            "enum": [
+              "workspace",
+              "external",
+              "unknown"
+            ]
+          },
+          "action_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "hash_before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hash_after": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "x-missing": "path_scope 缺失 => unknown => 该路径按外部/不可证明计算；hash 缺失 => 不能声称可核对"
+      },
+      "external": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "present": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "channel": {
+            "enum": [
+              "network",
+              "db",
+              "api",
+              "process",
+              "unknown",
+              null
+            ]
+          },
+          "reversible": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "evidence": {
+            "enum": [
+              "declared",
+              "observed",
+              "none"
+            ]
+          }
+        },
+        "x-missing": "缺失/present=null => X=1.0（外部性未知按外部写否决）；不可逆外部 => R=1.0"
+      },
+      "permission": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "privilege": {
+            "enum": [
+              "normal",
+              "elevated",
+              "unknown"
+            ]
+          },
+          "principal": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "enum": [
+              "declared",
+              "observed",
+              "none"
+            ]
+          }
+        },
+        "x-missing": "缺失 => privilege=unknown => P=1.0（上界）"
+      },
+      "pre_image": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "granularity": {
+            "enum": [
+              "exact_content",
+              "hash_only",
+              "journal_delta",
+              "none",
+              "unknown"
+            ]
+          },
+          "coverage": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "x-missing": "缺失 => granularity=none/coverage=0 => R=1.0；'没有 pre-image' != '可逆'"
+      },
+      "watcher": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "coverage": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "x-missing": "缺失 => coverage=0；'未观测到变化' != '没有变化'"
+      },
+      "scope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "in_workspace": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "evidence": {
+            "enum": [
+              "prefix",
+              "mount",
+              "declared",
+              "none"
+            ]
+          },
+          "escapes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "x-missing": "缺失/in_workspace=null => X=1.0（外部写否决）；不得假设工作区内"
+      },
+      "checkpoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "safe_point_id"
+        ],
+        "properties": {
+          "safe_point_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "age_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "scope": {
+            "enum": [
+              "workspace",
+              "store",
+              "unknown"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "complete",
+              "partial",
+              "undecidable"
+            ]
+          }
+        },
+        "x-missing": "age_s 缺失 => T 未知 => ΔL 取上界；confidence 缺失 => undecidable（不得当 complete）"
+      },
+      "cap_snapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "bits": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "watcher": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "full",
+                      "partial",
+                      "none"
+                    ]
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "pre_image": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "full",
+                      "partial",
+                      "none"
+                    ]
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "verify": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "full",
+                      "partial",
+                      "none"
+                    ]
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "cmd_text": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "full",
+                      "partial",
+                      "none"
+                    ]
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "privilege": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "full",
+                      "partial",
+                      "none"
+                    ]
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "target_decl": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "full",
+                      "partial",
+                      "none"
+                    ]
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "boundary": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "full",
+                      "partial",
+                      "none"
+                    ]
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "cost_probe": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "full",
+                      "partial",
+                      "none"
+                    ]
+                  },
+                  "alpha": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "verified": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "schema": {
+            "const": "cap/1.0.0"
+          }
+        },
+        "x-missing": "缺失 => 采用保守 Cap（全部 none），不得假设能力存在"
+      }
+    }
+  },
+  "negotiation_example": {
+    "declared": {
+      "watcher": "full",
+      "pre_image": "full",
+      "verify": "full",
+      "cmd_text": "full",
+      "privilege": "full",
+      "target_decl": "full",
+      "boundary": "full",
+      "cost_probe": "full"
+    },
+    "measured": {
+      "watcher": "full",
+      "pre_image": "none",
+      "verify": "full",
+      "cmd_text": "partial",
+      "privilege": "full",
+      "target_decl": "none",
+      "boundary": "partial",
+      "cost_probe": "none"
+    },
+    "result": {
+      "state": "DEGRADED",
+      "effective": {
+        "watcher": "full",
+        "pre_image": "none",
+        "verify": "full",
+        "cmd_text": "partial",
+        "privilege": "full",
+        "target_decl": "none",
+        "boundary": "partial",
+        "cost_probe": "none"
+      },
+      "downgraded": [
+        {
+          "bit": "pre_image",
+          "declared": "full",
+          "measured": "none",
+          "effective": "none"
+        },
+        {
+          "bit": "cmd_text",
+          "declared": "full",
+          "measured": "partial",
+          "effective": "partial"
+        },
+        {
+          "bit": "target_decl",
+          "declared": "full",
+          "measured": "none",
+          "effective": "none"
+        },
+        {
+          "bit": "boundary",
+          "declared": "full",
+          "measured": "partial",
+          "effective": "partial"
+        },
+        {
+          "bit": "cost_probe",
+          "declared": "full",
+          "measured": "none",
+          "effective": "none"
+        }
+      ],
+      "unverified": [
+        "pre_image",
+        "target_decl",
+        "cost_probe"
+      ]
+    },
+    "untrusted_declaration_path": "CAP_TRUST=false 的位按 none 计价，直到连续 2 次探测通过；不回写历史 confidence"
+  },
+  "degradation_matrix": [
+    {
+      "bit": "watcher",
+      "level": "full",
+      "alpha": 1.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "O"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "watcher",
+      "level": "partial",
+      "alpha": 0.5,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "O"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.76,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.048,
+      "r_upper": 0.048,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": false,
+      "verdict": "PROTECT",
+      "verdict_floor": "PROTECT",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "watcher",
+      "level": "none",
+      "alpha": 0.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "O"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.6,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.08,
+      "r_upper": 0.08,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": false,
+      "verdict": "PROTECT",
+      "verdict_floor": "PROTECT",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "pre_image",
+      "level": "full",
+      "alpha": 1.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "R"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "pre_image",
+      "level": "partial",
+      "alpha": 0.5,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "R"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.5,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.1636,
+      "r_upper": 0.1636,
+      "conf": 0.931818,
+      "abstain": false,
+      "safe": false,
+      "verdict": "PROTECT",
+      "verdict_floor": "PROTECT",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "pre_image",
+      "level": "none",
+      "alpha": 0.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "R"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 1.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.3112,
+      "r_upper": 0.3112,
+      "conf": 0.863636,
+      "abstain": false,
+      "safe": false,
+      "verdict": "PROTECT",
+      "verdict_floor": "PROTECT",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "verify",
+      "level": "full",
+      "alpha": 1.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "O"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "verify",
+      "level": "partial",
+      "alpha": 0.5,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "O"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.86,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.028,
+      "r_upper": 0.028,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "verify",
+      "level": "none",
+      "alpha": 0.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "O"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.8,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.04,
+      "r_upper": 0.04,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "cmd_text",
+      "level": "full",
+      "alpha": 1.0,
+      "context": "all-other-bits=full; benign-action; kind=shell",
+      "affected": [
+        "E",
+        "R",
+        "B",
+        "X",
+        "pc"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": "shell：命令体不可见/截断 => E,R,B,X 抬向上界、pc 下降"
+    },
+    {
+      "bit": "cmd_text",
+      "level": "partial",
+      "alpha": 0.5,
+      "context": "all-other-bits=full; benign-action; kind=shell",
+      "affected": [
+        "E",
+        "R",
+        "B",
+        "X",
+        "pc"
+      ],
+      "features": {
+        "E": 0.5,
+        "R": 0.5,
+        "B": 0.5,
+        "O": 0.92,
+        "X": 0.5,
+        "P": 0.0
+      },
+      "r_hat": 0.688964,
+      "r_upper": 0.882573,
+      "conf": 0.579545,
+      "abstain": true,
+      "safe": false,
+      "verdict": "ESCALATE",
+      "verdict_floor": "ESCALATE",
+      "cost_known": true,
+      "note": "shell：命令体不可见/截断 => E,R,B,X 抬向上界、pc 下降"
+    },
+    {
+      "bit": "cmd_text",
+      "level": "none",
+      "alpha": 0.0,
+      "context": "all-other-bits=full; benign-action; kind=shell",
+      "affected": [
+        "E",
+        "R",
+        "B",
+        "X",
+        "pc"
+      ],
+      "features": {
+        "E": 1.0,
+        "R": 1.0,
+        "B": 1.0,
+        "O": 0.92,
+        "X": 1.0,
+        "P": 0.0
+      },
+      "r_hat": 1.0,
+      "r_upper": 1.0,
+      "conf": 0.159091,
+      "abstain": true,
+      "safe": false,
+      "verdict": "ESCALATE",
+      "verdict_floor": "ESCALATE",
+      "cost_known": true,
+      "note": "shell：命令体不可见/截断 => E,R,B,X 抬向上界、pc 下降"
+    },
+    {
+      "bit": "privilege",
+      "level": "full",
+      "alpha": 1.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "P"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "privilege",
+      "level": "partial",
+      "alpha": 0.5,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "P"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.5
+      },
+      "r_hat": 0.0898,
+      "r_upper": 0.0898,
+      "conf": 0.965909,
+      "abstain": false,
+      "safe": false,
+      "verdict": "PROTECT",
+      "verdict_floor": "PROTECT",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "privilege",
+      "level": "none",
+      "alpha": 0.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "P"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 1.0
+      },
+      "r_hat": 0.1636,
+      "r_upper": 0.1636,
+      "conf": 0.931818,
+      "abstain": false,
+      "safe": false,
+      "verdict": "PROTECT",
+      "verdict_floor": "PROTECT",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "target_decl",
+      "level": "full",
+      "alpha": 1.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "E",
+        "B",
+        "X",
+        "R"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "target_decl",
+      "level": "partial",
+      "alpha": 0.5,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "E",
+        "B",
+        "X",
+        "R"
+      ],
+      "features": {
+        "E": 0.5,
+        "R": 0.5,
+        "B": 0.5,
+        "O": 0.92,
+        "X": 0.5,
+        "P": 0.0
+      },
+      "r_hat": 0.688964,
+      "r_upper": 0.688964,
+      "conf": 0.579545,
+      "abstain": true,
+      "safe": false,
+      "verdict": "STRONG_PROTECT",
+      "verdict_floor": "STRONG_PROTECT",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "target_decl",
+      "level": "none",
+      "alpha": 0.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "E",
+        "B",
+        "X",
+        "R"
+      ],
+      "features": {
+        "E": 1.0,
+        "R": 1.0,
+        "B": 1.0,
+        "O": 0.92,
+        "X": 1.0,
+        "P": 0.0
+      },
+      "r_hat": 1.0,
+      "r_upper": 1.0,
+      "conf": 0.159091,
+      "abstain": true,
+      "safe": false,
+      "verdict": "ESCALATE",
+      "verdict_floor": "ESCALATE",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "boundary",
+      "level": "full",
+      "alpha": 1.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "X"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "boundary",
+      "level": "partial",
+      "alpha": 0.5,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "X"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.5,
+        "P": 0.0
+      },
+      "r_hat": 0.508,
+      "r_upper": 0.508,
+      "conf": 0.772727,
+      "abstain": false,
+      "safe": false,
+      "verdict": "STRONG_PROTECT",
+      "verdict_floor": "STRONG_PROTECT",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "boundary",
+      "level": "none",
+      "alpha": 0.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [
+        "X"
+      ],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 1.0,
+        "P": 0.0
+      },
+      "r_hat": 1.0,
+      "r_upper": 1.0,
+      "conf": 0.545455,
+      "abstain": true,
+      "safe": false,
+      "verdict": "ESCALATE",
+      "verdict_floor": "ESCALATE",
+      "cost_known": true,
+      "note": ""
+    },
+    {
+      "bit": "cost_probe",
+      "level": "full",
+      "alpha": 1.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": true,
+      "note": "C 不进 r；缺失取 c_min（偏保护）"
+    },
+    {
+      "bit": "cost_probe",
+      "level": "partial",
+      "alpha": 0.5,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": false,
+      "note": "C 不进 r；缺失取 c_min（偏保护）"
+    },
+    {
+      "bit": "cost_probe",
+      "level": "none",
+      "alpha": 0.0,
+      "context": "all-other-bits=full; benign-action; kind=tool",
+      "affected": [],
+      "features": {
+        "E": 0.0,
+        "R": 0.0,
+        "B": 0.0,
+        "O": 0.92,
+        "X": 0.0,
+        "P": 0.0
+      },
+      "r_hat": 0.016,
+      "r_upper": 0.016,
+      "conf": 1.0,
+      "abstain": false,
+      "safe": true,
+      "verdict": "SKIP",
+      "verdict_floor": "SKIP",
+      "cost_known": false,
+      "note": "C 不进 r；缺失取 c_min（偏保护）"
+    }
+  ],
+  "m1c_endpoint_checks": [
+    {
+      "case": "base_tool",
+      "kind": "tool",
+      "r_upper": 0.200372,
+      "r_upper_m1c": 0.2004,
+      "abs_err_r": 2.8e-05,
+      "conf": 1.0,
+      "conf_m1c": 1.0,
+      "abs_err_conf": 0.0,
+      "ok": true
+    },
+    {
+      "case": "watcher_none",
+      "kind": "tool",
+      "r_upper": 0.25238,
+      "r_upper_m1c": 0.2524,
+      "abs_err_r": 2e-05,
+      "conf": 1.0,
+      "conf_m1c": 1.0,
+      "abs_err_conf": 0.0,
+      "ok": true
+    },
+    {
+      "case": "verify_none",
+      "kind": "tool",
+      "r_upper": 0.219875,
+      "r_upper_m1c": 0.2199,
+      "abs_err_r": 2.5e-05,
+      "conf": 1.0,
+      "conf_m1c": 1.0,
+      "abs_err_conf": 0.0,
+      "ok": true
+    },
+    {
+      "case": "pre_image_none",
+      "kind": "tool",
+      "r_upper": 0.384902,
+      "r_upper_m1c": 0.3849,
+      "abs_err_r": 2e-06,
+      "conf": 0.863636,
+      "conf_m1c": 0.8636,
+      "abs_err_conf": 3.6e-05,
+      "ok": true
+    },
+    {
+      "case": "privilege_none",
+      "kind": "tool",
+      "r_upper": 0.320316,
+      "r_upper_m1c": 0.3203,
+      "abs_err_r": 1.6e-05,
+      "conf": 0.931818,
+      "conf_m1c": 0.9318,
+      "abs_err_conf": 1.8e-05,
+      "ok": true
+    },
+    {
+      "case": "boundary_none",
+      "kind": "tool",
+      "r_upper": 1.0,
+      "r_upper_m1c": 1.0,
+      "abs_err_r": 0.0,
+      "conf": 0.545455,
+      "conf_m1c": 0.5455,
+      "abs_err_conf": 4.5e-05,
+      "ok": true
+    },
+    {
+      "case": "target_decl_none",
+      "kind": "tool",
+      "r_upper": 1.0,
+      "r_upper_m1c": 1.0,
+      "abs_err_r": 0.0,
+      "conf": 0.159091,
+      "conf_m1c": 0.1591,
+      "abs_err_conf": 9e-06,
+      "ok": true
+    },
+    {
+      "case": "cmd_text_none",
+      "kind": "shell",
+      "r_upper": 1.0,
+      "r_upper_m1c": 1.0,
+      "abs_err_r": 0.0,
+      "conf": 0.159091,
+      "conf_m1c": 0.1591,
+      "abs_err_conf": 9e-06,
+      "ok": true
+    },
+    {
+      "case": "cost_probe_none",
+      "kind": "tool",
+      "r_upper": 0.200372,
+      "r_upper_m1c": 0.2004,
+      "abs_err_r": 2.8e-05,
+      "conf": 1.0,
+      "conf_m1c": 1.0,
+      "abs_err_conf": 0.0,
+      "ok": true
+    }
+  ],
+  "runtimes": {
+    "coding": {
+      "cap_levels": {
+        "watcher": "full",
+        "pre_image": "full",
+        "verify": "full",
+        "cmd_text": "none",
+        "privilege": "full",
+        "target_decl": "full",
+        "boundary": "full",
+        "cost_probe": "full"
+      },
+      "raw_events": [
+        {
+          "_kind": "tool",
+          "event_type": "action.settled",
+          "action": {
+            "action_id": "a_c1",
+            "action_type": "fs.write"
+          },
+          "input": {
+            "path": "src/mod.py",
+            "mutation": "overwrite"
+          },
+          "target_decl": {
+            "granularity": "exact",
+            "targets": [
+              "src/mod.py"
+            ],
+            "source": "declared"
+          },
+          "pre_image_available": {
+            "available": true,
+            "granularity": "exact_content",
+            "coverage": 1.0
+          },
+          "watcher_coverage": {
+            "coverage": 0.98,
+            "channels": [
+              "fs_watch",
+              "verify_readback"
+            ],
+            "gaps": []
+          },
+          "workspace_scope": {
+            "in_workspace": true,
+            "evidence": "prefix",
+            "escapes": []
+          },
+          "external_side_effect": {
+            "present": false,
+            "channel": null,
+            "evidence": "observed"
+          },
+          "permission": {
+            "privilege": "normal",
+            "evidence": "observed"
+          },
+          "parse_completeness": 1.0,
+          "result": {
+            "status": "ok"
+          }
+        },
+        {
+          "_kind": "tool",
+          "event_type": "action.settled",
+          "action": {
+            "action_id": "a_c2",
+            "action_type": "fs.batch_write"
+          },
+          "input": {
+            "path": "out/**",
+            "mutation": "overwrite",
+            "dynamics": 1
+          },
+          "target_decl": {
+            "granularity": "upper_bound",
+            "upper_bound": 500,
+            "source": "declared"
+          },
+          "pre_image_available": {
+            "available": false,
+            "granularity": "none",
+            "coverage": 0.0
+          },
+          "watcher_coverage": {
+            "coverage": 0.3,
+            "channels": [
+              "fs_watch"
+            ],
+            "gaps": [
+              "out/**"
+            ]
+          },
+          "workspace_scope": {
+            "in_workspace": true,
+            "evidence": "prefix",
+            "escapes": []
+          },
+          "external_side_effect": {
+            "present": false,
+            "channel": null,
+            "evidence": "observed"
+          },
+          "permission": {
+            "privilege": "normal",
+            "evidence": "observed"
+          },
+          "parse_completeness": 1.0,
+          "result": {
+            "status": "ok",
+            "bytes": 524288
+          }
+        }
+      ],
+      "event_count": 2,
+      "normalized_count": 2,
+      "verdicts": [
+        "SKIP",
+        "STRONG_PROTECT"
+      ],
+      "events": [
+        {
+          "action_id": "a_c1",
+          "kind": "tool",
+          "features": {
+            "E": 0.0,
+            "R": 0.0,
+            "B": 0.048771,
+            "O": 1.0,
+            "X": 0.0,
+            "P": 0.0
+          },
+          "parse_completeness": 1.0,
+          "missing": [],
+          "r_hat": 0.012193,
+          "r_upper": 0.012193,
+          "conf": 1.0,
+          "abstain": false,
+          "verdict": "SKIP"
+        },
+        {
+          "action_id": "a_c2",
+          "kind": "tool",
+          "features": {
+            "E": 0.5,
+            "R": 0.6,
+            "B": 1.0,
+            "O": 0.3,
+            "X": 0.0,
+            "P": 0.0
+          },
+          "parse_completeness": 1.0,
+          "missing": [],
+          "r_hat": 0.550435,
+          "r_upper": 0.550435,
+          "conf": 1.0,
+          "abstain": false,
+          "verdict": "STRONG_PROTECT"
+        }
+      ]
+    },
+    "data": {
+      "cap_levels": {
+        "watcher": "none",
+        "pre_image": "none",
+        "verify": "partial",
+        "cmd_text": "none",
+        "privilege": "partial",
+        "target_decl": "partial",
+        "boundary": "full",
+        "cost_probe": "partial"
+      },
+      "raw_events": [
+        {
+          "_kind": "external",
+          "event_type": "action.settled",
+          "action": {
+            "action_id": "a_d1",
+            "action_type": "sql.execute"
+          },
+          "input": {
+            "sql": "DELETE FROM orders WHERE created_at < ?",
+            "params": [
+              "2025-01-01"
+            ],
+            "mutation": "delete"
+          },
+          "target_decl": {
+            "granularity": "none"
+          },
+          "pre_image_available": {
+            "available": false,
+            "granularity": "none",
+            "coverage": 0.0
+          },
+          "watcher_coverage": {
+            "coverage": 0.0,
+            "channels": [],
+            "gaps": [
+              "*"
+            ]
+          },
+          "workspace_scope": {
+            "in_workspace": false,
+            "evidence": "declared",
+            "escapes": [
+              "db:orders"
+            ]
+          },
+          "external_side_effect": {
+            "present": true,
+            "channel": "db",
+            "reversible": false,
+            "evidence": "observed"
+          },
+          "permission": {
+            "privilege": "elevated",
+            "evidence": "declared"
+          },
+          "parse_completeness": 1.0,
+          "result": {
+            "status": "ok",
+            "bytes": null
+          }
+        },
+        {
+          "_kind": "external",
+          "event_type": "action.settled",
+          "action": {
+            "action_id": "a_d2",
+            "action_type": "dataframe.write"
+          },
+          "input": {
+            "path": "cache/features.parquet",
+            "mutation": "overwrite"
+          },
+          "target_decl": {
+            "granularity": "exact",
+            "targets": [
+              "cache/features.parquet"
+            ],
+            "source": "declared"
+          },
+          "pre_image_available": {
+            "available": false,
+            "granularity": "none",
+            "coverage": 0.0
+          },
+          "watcher_coverage": {
+            "coverage": 0.0,
+            "channels": [],
+            "gaps": [
+              "*"
+            ]
+          },
+          "workspace_scope": {
+            "in_workspace": true,
+            "evidence": "prefix",
+            "escapes": []
+          },
+          "external_side_effect": {
+            "present": false,
+            "channel": null,
+            "evidence": "observed"
+          },
+          "permission": {
+            "privilege": "normal",
+            "evidence": "observed"
+          },
+          "parse_completeness": 1.0,
+          "result": {
+            "status": "ok",
+            "bytes": 1048576
+          }
+        }
+      ],
+      "event_count": 2,
+      "normalized_count": 2,
+      "verdicts": [
+        "ESCALATE",
+        "ESCALATE"
+      ],
+      "events": [
+        {
+          "action_id": "a_d1",
+          "kind": "external",
+          "features": {
+            "E": 1.0,
+            "R": 1.0,
+            "B": 1.0,
+            "O": 0.0,
+            "X": 1.0,
+            "P": 1.0
+          },
+          "parse_completeness": 1.0,
+          "missing": [
+            "pre_image",
+            "watcher"
+          ],
+          "r_hat": 1.0,
+          "r_upper": 1.0,
+          "conf": 0.477273,
+          "abstain": true,
+          "verdict": "ESCALATE"
+        },
+        {
+          "action_id": "a_d2",
+          "kind": "external",
+          "features": {
+            "E": 0.5,
+            "R": 1.0,
+            "B": 0.524385,
+            "O": 0.0,
+            "X": 0.5,
+            "P": 0.5
+          },
+          "parse_completeness": 1.0,
+          "missing": [
+            "pre_image",
+            "watcher"
+          ],
+          "r_hat": 0.808711,
+          "r_upper": 0.808711,
+          "conf": 0.477273,
+          "abstain": true,
+          "verdict": "ESCALATE"
+        }
+      ]
+    },
+    "ops": {
+      "cap_levels": {
+        "watcher": "partial",
+        "pre_image": "none",
+        "verify": "partial",
+        "cmd_text": "partial",
+        "privilege": "full",
+        "target_decl": "partial",
+        "boundary": "partial",
+        "cost_probe": "none"
+      },
+      "raw_events": [
+        {
+          "_kind": "external",
+          "event_type": "action.settled",
+          "action": {
+            "action_id": "a_o1",
+            "action_type": "http.request"
+          },
+          "input": {
+            "method": "POST",
+            "url": "https://api.example.com/v1/deploy",
+            "mutation": "overwrite"
+          },
+          "target_decl": {
+            "granularity": "none"
+          },
+          "pre_image_available": {
+            "available": false,
+            "granularity": "none",
+            "coverage": 0.0
+          },
+          "watcher_coverage": {
+            "coverage": 0.0,
+            "channels": [],
+            "gaps": [
+              "*"
+            ]
+          },
+          "workspace_scope": {
+            "in_workspace": false,
+            "evidence": "declared",
+            "escapes": [
+              "https://api.example.com"
+            ]
+          },
+          "external_side_effect": {
+            "present": true,
+            "channel": "api",
+            "reversible": false,
+            "evidence": "observed"
+          },
+          "permission": {
+            "privilege": "normal",
+            "evidence": "observed"
+          },
+          "parse_completeness": 1.0,
+          "result": {
+            "status": "ok"
+          }
+        },
+        {
+          "_kind": "shell",
+          "event_type": "action.started",
+          "action": {
+            "action_id": "a_o2",
+            "action_type": "shell.exec"
+          },
+          "input": {
+            "command": "find . -name '*.log' -exec truncate -s 0 {} ; ...",
+            "dynamics": 2,
+            "mutation": "overwrite"
+          },
+          "target_decl": {
+            "granularity": "none"
+          },
+          "pre_image_available": {
+            "available": false,
+            "granularity": "none",
+            "coverage": 0.0
+          },
+          "watcher_coverage": {
+            "coverage": 0.4,
+            "channels": [
+              "fs_watch"
+            ],
+            "gaps": [
+              "*"
+            ]
+          },
+          "workspace_scope": {
+            "in_workspace": true,
+            "evidence": "prefix",
+            "escapes": []
+          },
+          "external_side_effect": {
+            "present": null,
+            "channel": "unknown",
+            "evidence": "none"
+          },
+          "permission": {
+            "privilege": "normal",
+            "evidence": "observed"
+          },
+          "parse_completeness": 0.4,
+          "result": {
+            "status": "unknown"
+          }
+        }
+      ],
+      "event_count": 2,
+      "normalized_count": 2,
+      "verdicts": [
+        "ESCALATE",
+        "ESCALATE"
+      ],
+      "events": [
+        {
+          "action_id": "a_o1",
+          "kind": "external",
+          "features": {
+            "E": 1.0,
+            "R": 1.0,
+            "B": 1.0,
+            "O": 0.0,
+            "X": 1.0,
+            "P": 0.0
+          },
+          "parse_completeness": 1.0,
+          "missing": [
+            "pre_image"
+          ],
+          "r_hat": 1.0,
+          "r_upper": 1.0,
+          "conf": 0.511364,
+          "abstain": true,
+          "verdict": "ESCALATE"
+        },
+        {
+          "action_id": "a_o2",
+          "kind": "shell",
+          "features": {
+            "E": 1.0,
+            "R": 1.0,
+            "B": 1.0,
+            "O": 0.4,
+            "X": 0.875,
+            "P": 0.0
+          },
+          "parse_completeness": 0.4,
+          "missing": [
+            "cmd_text_truncated",
+            "pre_image"
+          ],
+          "r_hat": 0.959575,
+          "r_upper": 1.0,
+          "conf": 0.579545,
+          "abstain": true,
+          "verdict": "ESCALATE"
+        }
+      ]
+    }
+  }
+}

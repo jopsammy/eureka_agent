@@ -1,0 +1,34 @@
+=== RED idle http queue_depth (PRE-FIX) ===
+cmd: D:\miniconda3\python.exe -m pytest D:\eureka_agent\modules\模块i_EurekaProkaryon\event\test_gateway.py -k idle_counters_via_http -q -p no:cacheprovider
+cwd: D:\eureka_agent
+rc=1 elapsed=1.2s avail_MB=14010
+
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_idle_counters_via_http_queue_depth_zero _________________
+
+gateway = <模块i_EurekaProkaryon.event.gateway.WriteGateway object at 0x00000270D62BF0E0>
+
+    def test_idle_counters_via_http_queue_depth_zero(gateway):
+        """空闲且**经 HTTP** ``GET /internal/counters`` 读：``queue_depth == 0``。
+    
+        回归「读 counters 的请求自身计 depth」自诱导 bug：修复前 ``_serve`` 对**每个**
+        请求 enter/exit，读请求把 depth 顶到 1 ⇒ 健康体经 HTTP 定读恒 ≥1（guardian 的
+        ``lag>max 且 depth>0 ⇒ half_dead`` gate 因而恒成立、idle-flap 不收敛）。收窄后
+        仅 append/terminal 在途计 depth，空闲读得 0。
+        """
+        with time_wall("idle-http-depth"):
+            status, body = _request(gateway.write_url, "GET", COUNTERS_PATH)
+            assert status == 200, body
+>           assert body["queue_depth"] == 0, (
+                f"空闲经 HTTP 读 queue_depth 应为 0（读请求不得自计 depth），实际={body['queue_depth']!r}"
+            )
+E           AssertionError: 空闲经 HTTP 读 queue_depth 应为 0（读请求不得自计 depth），实际=1
+E           assert 1 == 0
+
+modules\模块i_EurekaProkaryon\event\test_gateway.py:505: AssertionError
+=========================== short test summary info ===========================
+FAILED modules\模块i_EurekaProkaryon\event\test_gateway.py::test_idle_counters_via_http_queue_depth_zero
+1 failed, 18 deselected in 0.31s
+
+--- RED idle http queue_depth (PRE-FIX) END rc=1 elapsed=1.2s ---

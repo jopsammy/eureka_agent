@@ -1,0 +1,307 @@
+# f42 TUI MDLT · session_view W3 transcript (deterministic replay)
+# Playwright-free, offline: each case drives the real eureka-tui.exe through a
+# headless ConPTY against a self-contained replay bridge (harness/replay_server.py
+# + recipes/scenarios/svb_*.json). No shared kernel/bridge touched.
+#
+# Every case carries three assertion families:
+#   functional (state/result) + display (where/what) + feedback (summary row/
+#   color/glyph/style). SV-035 (edit unified/split diff) is NOT implemented in
+#   this wave and is intentionally NOT faked here (reported as GAP by the leaf).
+cases:
+  # ---- SV-006 / SV-001: user turn left bar (U+258E) in user color ----
+  - id: "svb.user_bar_color"
+    domain: "session_view"
+    semantic_ids: ["SV-006", "SV-001"]
+    priority: "P0"
+    replay: "scenarios/svb_user_assistant.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "BODYONE"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "\u258e", screen: final}
+      - {type: attr_is, text: "\u258e", attr: fg, value: "256:2", screen: final}
+      - {type: contains_at, text: "go", screen: final}
+      - {type: contains_at, text: "BODYONE", screen: final}
+      - {type: ordered, texts: ["go", "BODYONE"], screen: final}
+
+  # ---- SV-018: assistant markdown streaming (heading + fenced code) ----
+  - id: "svb.assistant_markdown"
+    domain: "session_view"
+    semantic_ids: ["SV-018"]
+    priority: "P0"
+    replay: "scenarios/svb_markdown.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "CODEBODY"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "HEADONE", screen: final}
+      - {type: contains_at, text: "BODYMD", screen: final}
+      - {type: contains_at, text: "CODEBODY", screen: final}
+      - {type: ordered, texts: ["HEADONE", "BODYMD", "CODEBODY"], screen: final}
+      - {type: not_contains, text: "## HEADONE", screen: final}
+
+  # ---- SV-019 / SV-020: reasoning stream + incremental delta append ----
+  - id: "svb.reasoning_stream"
+    domain: "session_view"
+    semantic_ids: ["SV-019", "SV-020"]
+    priority: "P0"
+    replay: "scenarios/svb_reasoning.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "THNK1THNK2"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "THNK1THNK2", screen: final}
+      - {type: contains_at, text: "BODYINC", screen: final}
+      - {type: ordered, texts: ["THNK1THNK2", "BODYINC"], screen: final}
+      - {type: not_contains, text: "THNK1THNK1", screen: final}
+
+  # ---- SV-020 (2nd): delta-only text accumulates into one part ----
+  - id: "svb.delta_incremental"
+    domain: "session_view"
+    semantic_ids: ["SV-020"]
+    priority: "P0"
+    replay: "scenarios/svb_incremental.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "INCREMENT"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "INCREMENT", screen: final}
+      - {type: contains_count, text: "INCREMENT", min: 1, max: 1, screen: final}
+      - {type: not_contains, text: "INCREMENTINCREMENT", screen: final}
+
+  # ---- SV-014: summary row "▣ · model · duration" (muted/grey) ----
+  - id: "svb.summary_line"
+    domain: "session_view"
+    semantic_ids: ["SV-014"]
+    priority: "P0"
+    replay: "scenarios/svb_summary.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "WORKDONE"}, timeout_ms: 9000}
+      - {type: wait, ms: 700}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "\u25a3", screen: final}
+      - {type: contains_at, text: "deepseek-flash", screen: final}
+      - {type: line_regex, regex: "\u25a3.*deepseek-flash.*\\d+\\.\\d+s", screen: final}
+      - {type: attr_is, text: "\u25a3", attr: fg, value: "256:8", screen: final}
+      - {type: contains_at, text: "WORKDONE", screen: final}
+
+  # ---- SV-015 / SV-014: interrupt → summary row carries "interrupted" ----
+  - id: "svb.interrupt_esc_meta"
+    domain: "session_view"
+    semantic_ids: ["SV-015", "SV-014"]
+    priority: "P0"
+    replay: "scenarios/svb_interrupt_meta.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "STREAMX"}, timeout_ms: 9000}
+      - {type: wait, ms: 150}
+      - {type: send_key, key: "Esc"}
+      - {type: wait, ms: 120}
+      - {type: observe, label: armed}
+      - {type: send_key, key: "Esc"}
+      - {type: wait, ms: 3200}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "\u518d\u6309 Esc \u4e2d\u65ad", screen: armed}
+      - {type: contains_at, text: "STREAMX", screen: final}
+      - {type: line_regex, regex: "\u25a3.*interrupted", screen: final}
+      - {type: contains_at, text: "\u25a0 interrupted", screen: final}
+      - {type: attr_is, text: "\u25a3", attr: fg, value: "256:8", screen: final}
+      - {type: not_contains, text: "STREAMY", screen: final}
+      - {type: not_contains, text: "STREAMZ", screen: final}
+
+  # ---- SV-015 (2nd): Ctrl-C interrupt also appends the summary marker ----
+  - id: "svb.interrupt_ctrlc_meta"
+    domain: "session_view"
+    semantic_ids: ["SV-015"]
+    priority: "P1"
+    replay: "scenarios/svb_interrupt_meta.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "STREAMX"}, timeout_ms: 9000}
+      - {type: wait, ms: 150}
+      - {type: send_key, key: "Ctrl-C"}
+      - {type: wait, ms: 3200}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "STREAMX", screen: final}
+      - {type: line_regex, regex: "\u25a3.*interrupted", screen: final}
+      - {type: contains_at, text: "\u25a0 interrupted", screen: final}
+      - {type: not_contains, text: "STREAMY", screen: final}
+
+  # ---- SV-016: session.error renders a ▌ red left-border block ----
+  - id: "svb.error_border"
+    domain: "session_view"
+    semantic_ids: ["SV-016"]
+    priority: "P0"
+    replay: "scenarios/svb_error.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "BOOMERR"}, timeout_ms: 9000}
+      - {type: wait, ms: 600}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "\u258c", screen: final}
+      - {type: attr_is, text: "\u258c", attr: fg, value: "256:1", screen: final}
+      - {type: line_regex, regex: "\u258c.*BOOMERR", screen: final}
+      - {type: contains_at, text: "BOOMERR", screen: final}
+      # footer ⚠ color is not attr-checked: it sits after CJK footer spans and
+      # find() returns the CONT-stripped text index while attr_at() reads the
+      # grid column (wide-char offset) -> presence is asserted, color is not.
+      - {type: contains_at, text: "\u26a0", screen: final}
+
+  # ---- SV-016 (2nd): error also surfaces the footer ⚠ banner, no modal ----
+  - id: "svb.error_footer"
+    domain: "session_view"
+    semantic_ids: ["SV-016"]
+    priority: "P1"
+    replay: "scenarios/svb_error.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "BOOMERR"}, timeout_ms: 9000}
+      - {type: wait, ms: 700}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "\u26a0 BOOMERR", screen: final}
+      - {type: contains_at, text: "PARTIAL", screen: final}
+      - {type: not_contains, text: "Enter/Esc \u5173\u95ed", screen: final}
+
+  # ---- SV-023 / SV-024 / SV-025: tool icon dispatch + pending ~ ----
+  - id: "svb.tool_icons_pending"
+    domain: "session_view"
+    semantic_ids: ["SV-023", "SV-024", "SV-025"]
+    priority: "P0"
+    replay: "scenarios/svb_tools_pending.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "PENDMARK"}, timeout_ms: 9000}
+      - {type: wait, ms: 600}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "bash", screen: final}
+      - {type: contains_at, text: "$", screen: final}
+      - {type: contains_at, text: "write", screen: final}
+      - {type: contains_at, text: "\u270d", screen: final}
+      - {type: contains_at, text: "read", screen: final}
+      - {type: contains_at, text: "\u25a4", screen: final}
+      - {type: contains_at, text: "grep", screen: final}
+      - {type: contains_at, text: "\u2315", screen: final}
+      - {type: contains_at, text: "glob", screen: final}
+      - {type: contains_at, text: "\u2317", screen: final}
+      - {type: contains_at, text: "task", screen: final}
+      - {type: contains_at, text: "\u26d3", screen: final}
+      - {type: contains_at, text: "weirdname", screen: final}
+      - {type: contains_at, text: "\u2699", screen: final}
+      - {type: line_regex, regex: "~ bash running", screen: final}
+      - {type: line_regex, regex: "\u2699 ~ weirdname running", screen: final}
+
+  # ---- SV-023 / SV-025: done ✓ with output, error ✗, still-pending ~ ----
+  - id: "svb.tool_resolve_glyphs"
+    domain: "session_view"
+    semantic_ids: ["SV-023", "SV-025"]
+    priority: "P0"
+    replay: "scenarios/svb_tools_resolve.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "RESOLVED"}, timeout_ms: 9000}
+      - {type: wait, ms: 600}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "\u2713", screen: final}
+      - {type: contains_at, text: "OKOUT", screen: final}
+      - {type: contains_at, text: "\u2717", screen: final}
+      - {type: contains_at, text: "BADOUT", screen: final}
+      - {type: line_regex, regex: "bash done", screen: final}
+      - {type: line_regex, regex: "read error", screen: final}
+      - {type: line_regex, regex: "~ write running", screen: final}
+      - {type: contains_at, text: "weirdname", screen: final}
+
+  # ---- SV-024 (2nd): one inline tool row (icon+glyph+name) + output below ----
+  - id: "svb.tool_inline_bash"
+    domain: "session_view"
+    semantic_ids: ["SV-024"]
+    priority: "P1"
+    replay: "scenarios/svb_tool_inline.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "INLINEMARK"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: line_regex, regex: "\\$ .*bash done", screen: final}
+      - {type: contains_at, text: "ONE", screen: final}
+      - {type: contains_at, text: "INLINEMARK", screen: final}
+
+  # ---- SV-013: unknown part (part.snapshot) must NOT render a placeholder ----
+  - id: "svb.unknown_part_guard"
+    domain: "session_view"
+    semantic_ids: ["SV-013"]
+    priority: "P0"
+    replay: "scenarios/svb_unknown_part.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "SECONDOK"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "SEENOK", screen: final}
+      - {type: contains_at, text: "SECONDOK", screen: final}
+      - {type: ordered, texts: ["SEENOK", "SECONDOK"], screen: final}
+      - {type: not_contains, text: "NOISE", screen: final}
+      - {type: not_contains, text: "[part.snapshot]", screen: final}
+      - {type: not_contains, text: "part.snapshot", screen: final}
+
+  # ---- SV-013 / SV-001: parts render in part order inside the transcript ----
+  - id: "svb.part_order"
+    domain: "session_view"
+    semantic_ids: ["SV-013", "SV-001"]
+    priority: "P1"
+    replay: "scenarios/svb_part_order.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "SECOND"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: ordered, texts: ["FIRST", "THINK", "SECOND"], screen: final}
+      - {type: contains_at, text: "FIRST", screen: final}
+      - {type: contains_at, text: "SECOND", screen: final}
+      - {type: line_regex, regex: "\u00b7 THINK", screen: final}

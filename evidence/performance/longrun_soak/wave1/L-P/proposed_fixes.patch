@@ -1,0 +1,119 @@
+L-P 低风险缺陷修复提案（proposed_fixes.patch）
+
+> 状态：**未应用（NOT APPLIED）**。
+> 原因：本叶写边界 = `test_reports/longrun_soak/wave1/L-P/**` + `.trae/documents/**`；
+> `modules/模块i_EurekaProkaryon/**`（尤其 `session/router.py`、`event/gateway.py`、
+> `event/store.py`）是并行波次的共享面（L-B 亦触及后端），按 CAMPAIGN §0 写面与
+> AGENTS §4.15 跨支线协同纪律，本叶不单方落盘模块代码。以下为可直接套用的最小 diff
+> 与预期效果，交由中层 / 修复支线（取得授权 + 变更档 + RED→GREEN）执行。
+> 详细判据见同目录 `RED_GREEN_design.md`。
+
+================================================================
+D3：`_readmodel_catch_up` 缺账本签名门 → list/state/message 每次 >50ms 全量 catch_up
+================================================================
+文件: modules/模块i_EurekaProkaryon/session/router.py
+根因: `_readmodel_catch_up()`（~1457）只做 50ms 时间节流，**无「账本 MAX(rowid) 未变
+      则跳过」门控**；`/session?limit=1`（`_readmodel_list_sessions`）、`/session/{id}`
+      （`readmodel_state`）、`/session/{id}/message`（`_readmodel_messages`）全部经它。
+      实测 list: 180ms@11k → 2.3s@99k（线性）。而 status_snapshot 已有签名门 → 暖态 ~10ms。
+修复: 复用已存在的 `MAX(rowid)` 廉价信号，在 `_readmodel_catch_up` 内加同样的跳过门
+      （新增**独立**只读连接，避免与 status_snapshot 的 `_status_sig_conn` 跨线程共用）。
+
+--- a/session/router.py   (__init__，约在 self._readmodel_last_error 之后)
++++ b/session/router.py
+         self._readmodel_last_error: str | None = None
++        self._rm_last_sig: int | None = None
++        self._rm_sig_conn = None
++        self._rm_sig_db: str | None = None
+
+--- a/session/router.py   (在 _status_ledger_signature 之后新增 helper)
++++ b/session/router.py
++    def _readmodel_ledger_sig(self) -> int | None:
++        """账本前进信号（MAX(rowid)，O(1) 量级）；供 _readmodel_catch_up 门控。
++        调用方必须持有 self._readmodel_lock（该连接单线程使用）。失败 → None（退回正常 catch_up）。"""
++        db_path = self._readmodel_db_path()
++        if not db_path:
++            return None
++        try:
++            if self._rm_sig_conn is None or self._rm_sig_db != db_path:
++                self._rm_sig_conn = self._open_readmodel_readonly(db_path)
++                self._rm_sig_db = db_path
++            row = self._rm_sig_conn.execute(
++                "SELECT COALESCE(MAX(rowid),0) FROM event").fetchone()
++            return int(row[0]) if row is not None else None
++        except Exception:
++            return None
+
+--- a/session/router.py   (_readmodel_catch_up 内部)
++++ b/session/router.py
+         projector, _query = rm
+         now = time.monotonic()
+         with self._readmodel_lock:
++            sig = self._readmodel_ledger_sig()
++            if sig is not None and self._rm_last_sig is not None and self._rm_last_sig == sig:
++                return rm   # 账本无新增：跳过全量 catch_up（派生面语义不变，等价于节流）
+             if (now - self._readmodel_last_catchup) < self._readmodel_min_interval_s:
+                 return rm
+             self._readmodel_last_catchup = now
+             started = time.perf_counter()
+             try:
+                 result = projector.catch_up()
+             except Exception as exc:
+                 ...
+                 return rm
+             self._readmodel_last_ms = (time.perf_counter() - started) * 1000.0
++            if sig is not None:
++                self._rm_last_sig = sig
+             self._readmodel_catchup_rounds += 1
+
+预期效果:
+  - 账本无新增时，list/state/message 跳过 O(N) 全扫：100k list 2.3s → ~10ms（见 RED_GREEN）。
+  - **不解决 1M 冷态**：`_rm_last_sig` 首轮为空，首调仍全量 catch_up（D1 决定 1M 冷态）。
+  - 风险: MAX(rowid) 仅在 event 无删除时单调（H13 已验证 append-only）；失败/None 退回原路径。
+  - 复算: 跑 `session/test_session_status_scale.py` + `session/test_session_healthz` 保持绿；
+    新增 D3 用例（RED_GREEN_design.md）。
+
+================================================================
+D2：`/healthz` → `gateway.counters()` → `store.count_events()` = 全表 COUNT(*)，O(N)
+================================================================
+文件: modules/模块i_EurekaProkaryon/event/gateway.py (~287) + event/store.py
+根因: `router.healthz()`（~2438）调 `self.port.counters()`；`gateway.counters()`
+      `events_appended_total = int(self.store.count_events())`；`count_events()` =
+      `SELECT COUNT(*) FROM event`（store.py:858-868）。**每次健康探针一次全表扫描**。
+      实测 COUNT(*): 0.01ms@11k → 21ms@1M；healthz p50 4ms@11k → 197ms@1M（含 pool/gateway
+      快照等其余开销；COUNT 为已确认的 O(N) 分项）。
+修复: 改为 O(1) 运行期计数（append-only 无删除，单点维护）。
+      - store.__init__（_assert_ready 之后）：`self._event_count = int(self._conn.execute(
+          "SELECT COUNT(*) FROM event").fetchone()[0])`（**仅启动一次**）。
+      - append() 在 `conn.commit()`（step 9，约 646 行）之后、`return {...deduped: False}`
+        之前：`self._event_count += 1`（deduped 早退分支不增，正确）。
+      - 新增 `def count_events_cached(self) -> int: return int(self._event_count)`。
+      - gateway.counters：`"events_appended_total": int(self.store.count_events_cached())`。
+      （terminal() 的 event 写入经 append()，单一插入路径 → 计数不漂移：已核 `INSERT INTO event`
+       生产仅 store.py:576 一处。）
+预期效果: healthz O(N) → O(1)；1M healthz 的 COUNT 分项 21ms → ~0。
+风险: 进程外直写 event 表会使计数滞后（正常路径不存在）；如需绝对权威仍可保留
+      `count_events()` 供运维按需调用。
+备选（不改 append 热路径）: 在 gateway 侧对 `count_events()` 结果做 5s TTL 缓存
+      （O(N) 降到 1 次/5s），但非 O(1)，1M 仍周期性 21ms；推荐主案。
+
+================================================================
+D1：`catch_up` 全量全扫 + 全量物化（增量投影）—— 设计级，非本叶强改
+================================================================
+根因: projector.catch_up → `_apply_batch(self._source.iter_events())`（projector.py:534）；
+      `iter_events` 恒扫**全部** event（含已投影）；`validated = [_validate_event(e) for e
+      in events]`（projector.py:542）**先全量物化**再单事务 apply。
+实测: cold 411ms/24MB@11k → 5255ms/128MB@99k；**1M cold 在 950MB 看门狗处 75.18s 内
+      未完成（abort）**；materialize-only（不含 apply）1M 亦 >950MB——证明 `validated`
+      全量物化为 1M 内存主因。
+方向（需 s0601 契约评估，因 readmodel_contract「同一事务」）:
+  1) 只读未投影事件（用 event_aggregate_seq_uidx 连接 rm_watermark）:
+       SELECT e.* FROM event e
+         LEFT JOIN rm_watermark w ON e.aggregate_id = w.aggregate_id
+        WHERE e.seq > COALESCE(w.projected_seq, -1)
+        ORDER BY e.aggregate_id, e.seq LIMIT ?
+     → 空账本增量 = 0 行（no-op O(1)）；有新增 = O(新增) 而非 O(全部)。
+  2) 分块 apply（每块单独事务，块内幂等；或块读在写锁外 + 单 tx 分块），
+     把内存上界钉在块大小；需与「投影须同一事务」的契约条款对齐（可能 s0601 MINOR/说明）。
+量化目标: 1M 稳态 no-op catch_up < 1s 且 RSS 增量 < 50MB；冷态（真 backlog）按块耗时线性、
+      RSS 恒定（不随事件总数增长）。

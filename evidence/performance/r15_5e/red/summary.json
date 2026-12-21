@@ -1,0 +1,120 @@
+{
+  "meta": {
+    "task": "R15.5e M1 leaf — A_clean pre-F3 red baseline",
+    "arm": "clean",
+    "offset": 65,
+    "tag": "dev-65",
+    "date": "2026-11-18",
+    "model": "deepseek:deepseek-flash",
+    "instrument": {"EUREKA_F02_INSTRUMENT": "on", "EUREKA_F02R9B_INSTRUMENT": "0"},
+    "entry": "test_reports/_harness/test_entry_adapter.py (via run_r155c.py)",
+    "self_closed": false,
+    "note": "M1 只交数据，不做 F3/绿测判定"
+  },
+  "time_wall": {
+    "steps": [
+      {"step": "1 provision", "s": 1.6, "exit": 0, "log": "test_reports/r15_5e/_step1_provision.log"},
+      {"step": "2 start", "s": 156.0, "exit": 0, "readiness_at_s": 155.5, "log": "test_reports/r15_5e/_step2_start.log"},
+      {"step": "3 preflight-only", "s": 2.1, "exit": 0, "log": "test_reports/r15_5e/_step3_preflight.log"},
+      {"step": "4 cases c01-c03", "s": 215.2, "exit": 0, "batch_elapsed_s": 213.1, "log": "test_reports/r15_5e/_step4_cases1-3.log"},
+      {"step": "5 cases c04-c06", "s": 145.5, "exit": 0, "batch_elapsed_s": 142.9, "log": "test_reports/r15_5e/_step5_cases4-6.log"},
+      {"step": "6a stop (restart A)", "s": 16.4, "exit": 0, "log": "test_reports/r15_5e/_step6a_stop_restart.log"},
+      {"step": "6b start (restart B)", "s": 66.5, "exit": -1, "readiness_at_s": 66.2, "note": "operator pipeline cut by Select-Object -First (stdout EPIPE); instance verified healthy by 6c", "log": "test_reports/r15_5e/_step6b_start_restart.log"},
+      {"step": "6c preflight-only (restart B)", "s": null, "note": "not timed separately (same command as 6b; approx 2s)", "verdict": "PREFLIGHT_OK", "log": "test_reports/r15_5e/_step6c_preflight_restart.log"},
+      {"step": "6d cases c07-c08", "s": 145.4, "exit": 0, "batch_elapsed_s": 143.5, "log": "test_reports/r15_5e/_step6d_cases7-8.log"},
+      {"step": "6e cases c09-c10", "s": 90.1, "exit": 0, "batch_elapsed_s": 87.5, "log": "test_reports/r15_5e/_step6e_cases9-10.log"},
+      {"step": "7 aggregate", "s": 0.3, "exit": 0, "log": "test_reports/r15_5e/_step7_aggregate.log"},
+      {"step": "8 stop (final)", "s": 17.1, "exit": 0, "log": "test_reports/r15_5e/_step8_stop_final.log"}
+    ],
+    "verdict": "NO_WALL_VIOLATION",
+    "detail": "单案最大 wall 76.2s (<=120s)；--cases 批最大 213.1s (<=215s)；无同号 retry"
+  },
+  "validity": {
+    "n_valid": 6,
+    "n_attempted": 10,
+    "per_batch": [
+      {"batch": "c01-c03", "attempted": 3, "valid": 2, "valid_cases": ["c01", "c03"]},
+      {"batch": "c04-c06", "attempted": 3, "valid": 2, "valid_cases": ["c04", "c05"]},
+      {"batch": "c07-c08", "attempted": 2, "valid": 1, "valid_cases": ["c07"]},
+      {"batch": "c09-c10", "attempted": 2, "valid": 1, "valid_cases": ["c09"]}
+    ],
+    "instance_split": {
+      "instance_A": {"cases": ["c01", "c02", "c03", "c04", "c05", "c06"], "count": 6},
+      "instance_B": {"cases": ["c07", "c08", "c09", "c10"], "count": 4},
+      "note": "A 达每实例 <=6 例上限后 stop+restart（不 provision、不重置 arm），再跑 B"
+    }
+  },
+  "samples": [
+    {"case": "c01", "valid": true, "D_DOM": 190.4, "D_total": 446.4, "D_commit": 148.8, "A_main": 103.9, "B_render": 342.5, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "f40": "PASS", "f40_avail": 7495.8, "avail_mb_min": 7072.5},
+    {"case": "c02", "valid": false, "D_DOM": null, "D_total": null, "D_commit": null, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "D_DOM_null_reason": "sample_not_ok:UNDECIDABLE:ui_anchor_zero_no_render_defect_claim", "sample_status": "UNDECIDABLE", "f40": "PASS", "f40_avail": 7250.7, "avail_mb_min": 6859.2},
+    {"case": "c03", "valid": true, "D_DOM": 169.2, "D_total": 434.6, "D_commit": 125.7, "A_main": 134.0, "B_render": 300.6, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "f40": "PASS", "f40_avail": 6958.2, "avail_mb_min": 6383.2},
+    {"case": "c04", "valid": true, "D_DOM": 162.1, "D_total": 410.7, "D_commit": 124.2, "A_main": 122.9, "B_render": 287.8, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "f40": "PASS", "f40_avail": 6556.3, "avail_mb_min": 6397.8},
+    {"case": "c05", "valid": true, "D_DOM": 239.5, "D_total": 674.5, "D_commit": 203.7, "A_main": 165.1, "B_render": 509.4, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "f40": "PASS", "f40_avail": 6808.4, "avail_mb_min": 6245.6},
+    {"case": "c06", "valid": false, "D_DOM": null, "D_total": null, "D_commit": null, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "D_DOM_null_reason": "not_measured:f40_BLOCKED:resource_avail_low", "sample_status": null, "f40": "BLOCKED", "f40_reason": "resource_avail_low", "f40_avail": 6634.6, "avail_mb_min": 5992.7},
+    {"case": "c07", "valid": true, "D_DOM": 137.7, "D_total": 410.4, "D_commit": 142.3, "A_main": 127.5, "B_render": 282.9, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "f40": "PASS", "f40_avail": 7270.9, "avail_mb_min": 6625.3},
+    {"case": "c08", "valid": false, "D_DOM": null, "D_total": null, "D_commit": null, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "D_DOM_null_reason": "sample_not_ok:UNDECIDABLE:ui_anchor_zero_no_render_defect_claim", "sample_status": "UNDECIDABLE", "f40": "PASS", "f40_avail": 6766.6, "avail_mb_min": 6458.1},
+    {"case": "c09", "valid": true, "D_DOM": 130.1, "D_total": 346.8, "D_commit": 109.2, "A_main": 104.4, "B_render": 242.4, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "f40": "PASS", "f40_avail": 6572.7, "avail_mb_min": 6418.2},
+    {"case": "c10", "valid": false, "D_DOM": null, "D_total": null, "D_commit": null, "post_idle": null, "post_idle_null_reason": "f02r9b_instrument_off", "D_DOM_null_reason": "not_measured:f40_BLOCKED:resource_avail_low", "sample_status": null, "f40": "BLOCKED", "f40_reason": "resource_avail_low", "f40_avail": 6684.4, "avail_mb_min": 6086.7}
+  ],
+  "percentiles_valid6": {
+    "method": "linear-interpolation percentile (redfirst_r155c.percentile)",
+    "D_DOM": {"values": [190.4, 169.2, 162.1, 239.5, 137.7, 130.1], "p50": 165.65, "p95": 227.22, "min": 130.1, "max": 239.5},
+    "D_commit": {"values": [148.8, 125.7, 124.2, 203.7, 142.3, 109.2], "p50": 134.0, "p95": 189.97},
+    "D_total": {"values": [446.4, 434.6, 410.7, 674.5, 410.4, 346.8], "p50": 422.65, "p95": 617.48},
+    "post_idle": {"n": 0, "p50": null, "p95": null, "null_reason": "f02r9b_instrument_off"}
+  },
+  "contract_assert_eval": {
+    "rule": "CONTRACT.md §4 pre_fix_red.assert: D_DOM p50 > 100",
+    "observed_p50": 165.65,
+    "assert_result": "satisfied (165.65 > 100)",
+    "harness_own_verdict_string": "UNDECIDABLE_AMBIGUOUS_BAND",
+    "harness_own_reason": "p50_outside_clean_band_and_below_product",
+    "disambiguation": "harness 的 verdict 是其 r15_5c 遗留 clean-band 分类器（[36,100]=污染/仪器, >=300=产品）；与 CONTRACT §4 的 red 断言不是同一判据。两者并列记录，不互相替代；最终红线判定归上层。"
+  },
+  "instrument_selfcheck_valid6": {
+    "per_case": [
+      {"case": "c01", "dom_hits": 1, "needle_found": 2, "port_owner_in_self_tree": true, "stages_n": 0, "raw_bytes": 279208, "five_components_complete": true},
+      {"case": "c03", "dom_hits": 1, "needle_found": 2, "port_owner_in_self_tree": true, "stages_n": 0, "raw_bytes": 486498, "five_components_complete": true},
+      {"case": "c04", "dom_hits": 1, "needle_found": 2, "port_owner_in_self_tree": true, "stages_n": 0, "raw_bytes": 598333, "five_components_complete": true},
+      {"case": "c05", "dom_hits": 1, "needle_found": 2, "port_owner_in_self_tree": true, "stages_n": 0, "raw_bytes": 866433, "five_components_complete": true},
+      {"case": "c07", "dom_hits": 1, "needle_found": 2, "port_owner_in_self_tree": true, "stages_n": 0, "raw_bytes": 282608, "five_components_complete": true},
+      {"case": "c09", "dom_hits": 1, "needle_found": 2, "port_owner_in_self_tree": true, "stages_n": 0, "raw_bytes": 537910, "five_components_complete": true}
+    ],
+    "verdict": "6/6 PASS",
+    "note": "stages_n=0 属 clean 臂（EUREKA_F02R9B_INSTRUMENT=0）的设计缺失；按 README §5(1)-6 的 valid 规则以五分量齐替代，自检不因此判假"
+  },
+  "resources": {
+    "preflight_1": {"avail_mb": 7467, "self_rss_mb": 46.9, "verdict": "PASS", "avail_target_ok": false},
+    "preflight_2_restart": {"avail_mb": 6610, "self_rss_mb": 47.2, "verdict": "PASS"},
+    "avail_floor_mb": 6144,
+    "valid_case_avail_mb_min_range": [6245.6, 7072.5],
+    "blocked_cases": [
+      {"case": "c06", "avail_mb_min": 5992.7, "reason": "resource_avail_low"},
+      {"case": "c10", "avail_mb_min": 6086.7, "reason": "resource_avail_low"}
+    ],
+    "self_rss_max_mb": 47.2
+  },
+  "cleanup": {
+    "verdict": "PASS",
+    "instance_ports_free": {"5239": true, "9398": true, "23398": true, "8775": true, "23335": true},
+    "shared_surface_owners_before": {"8770": [28480], "23336": [9712], "23333": [19856], "4096": []},
+    "shared_surface_owners_after": {"8770": [28480], "23336": [9712], "23333": [19856], "4096": []},
+    "shared_surface_unchanged": true,
+    "residue": [],
+    "avail_mb_after": 8373,
+    "kill_scope": "仅自起 PID 树 (taskkill /PID <pid> /T /F)；桥/核经 --stop"
+  },
+  "observations_not_conclusions": [
+    "渲染层消费的是 src（cherry electron.vite.config.ts:157 alias → modules/模块12_集群树可视化/src/index.ts），不是 dist/index.js；本轮测量对应的是当前 src（末日修改 2026-11-18 12:33），dist mtime 2026-11-16 21:38 不构成本轮测量污染（候选观察，非缺陷判定）。",
+    "c02/c08 的 dom_hits=0 属既有已知形态（r15_5c c05、r15_5d c06 同形），按纪律记 UNDECIDABLE 不判渲染缺陷。",
+    "c06/c10 的 BLOCKED 由设备级 avail 瞬时下穿 6144 触发（5992.7 / 6086.7），非产品行为。"
+  ],
+  "evidence_paths": {
+    "arm_root": "test_reports/r15_5e/arms/clean",
+    "aggregate": "test_reports/r15_5e/arms/clean/aggregate.json",
+    "preflight": "test_reports/r15_5e/arms/clean/preflight.json",
+    "cleanup": "test_reports/r15_5e/arms/clean/cleanup.json",
+    "per_case": "test_reports/r15_5e/arms/clean/cases/cNN/{case.json,instrument.json}",
+    "f40_nine": "test_reports/r15_5e/arms/clean/f40/cNN/01_probe_r155c.py/*"
+  }
+}

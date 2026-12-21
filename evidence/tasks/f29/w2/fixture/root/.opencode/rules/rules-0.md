@@ -1,0 +1,3 @@
+# opencode demo rules
+
+<!-- fixture -->

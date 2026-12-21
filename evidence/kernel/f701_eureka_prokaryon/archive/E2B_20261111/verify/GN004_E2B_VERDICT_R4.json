@@ -1,0 +1,123 @@
+{
+  "schema": "gn004.e2b_review_r4/1",
+  "reviewer": "GN-004",
+  "review_object": "F701 / E2b — shard capacity fix + like-for-like (R4): new evidence + fix only; N=20 not re-run",
+  "reviewed_at": "2026-11-11",
+  "evidence_modified": false,
+  "verdict": "警示放行",
+  "verdict_en": "CAUTION-PASS",
+  "scope": "Limited-scope capacity evidence (N=50/100 capacity points + blocking shard-down fix), W1=fake kernel arch, W2=real deepseek-flash. Does NOT approve V5 and does NOT claim FULL.",
+  "value_direction": {
+    "status": "PASS",
+    "conditions": ["SC-1"],
+    "note": "Spec Why = limited-scope architecture-performance evidence. Report keeps ratios denominator-flagged/lower-bound, keeps 4 Tier B UNDECIDABLE, and states explicit not-claimed boundaries. Only residual drift risk is fig8 geometry (SOFT-R4-1); no speedup/extensibility claim in text."
+  },
+  "hard": [],
+  "soft": [
+    {
+      "id": "SOFT-R4-1",
+      "level": "SOFT",
+      "conditions": ["SC-2", "EC-3", "EC-6"],
+      "finding": "CHARTS_NOTES.md says 'fig2 / fig8 取消跨 N 连线', but make_e2b_charts.py fig8() still connects N=50->N=100 points with lines: L587 ax.plot(xa, base, 'o--'), L588 ax.plot(xa, fixed, 's-'), L610 ax.plot(xs_b, cps_b, '^-'), L626/629 n_shards '--'. Text says 'NOT a scaling curve' but figure geometry is still a curve, and the notes claim is false for fig8. fig2 was fixed to marker-only (L235-236/267-268); fig8 was not. (Unresolved R3 SOFT-R3-3.)",
+      "evidence": [
+        "e2b/report/CHARTS_NOTES.md L3",
+        "e2b/report/make_e2b_charts.py L587-588, L610, L626, L629",
+        "e2b/report/make_e2b_charts.py L235-236, L267-268 (fig2 marker-only)",
+        "e2b/report/charts/fig8_scale_capacity.png (existence)",
+        "e2b/verify/GN004_E2B_VERDICT_R3.json SOFT-R3-3"
+      ],
+      "impact": "'No extensibility curve' holds in text/tables but not in fig8 geometry; a screenshot of fig8 can be read as an N-scaling curve, and CHARTS_NOTES misstates that lines were removed.",
+      "action": "Make fig8 marker-only / guide-only, or amend CHARTS_NOTES to match the actual geometry; keep STALL/UNDECIDABLE markers and footnote."
+    },
+    {
+      "id": "SOFT-R4-2",
+      "level": "SOFT",
+      "conditions": ["EC-3", "EC-6", "SC-3"],
+      "finding": "Tier A baseline turns_failed=0 is true, but evidence.detail.outcomes.aborted is large (w1_n50_base 88, w1_n100_base 192, w2_n50_base 94, w2_n100_base 97) and is not disclosed in report/stats. Presenting turns_failed=0 alone understates that the baseline collapse is partly due to aborted attempts. (Partially unresolved R3 SOFT-R3-2.)",
+      "evidence": [
+        "e2b/scale_lfl/lfl_w1_n50_base/M2LOOP.baseline.json evidence.detail.outcomes {aborted:88, completed:12}",
+        "e2b/scale_lfl/lfl_w1_n100_base/M2LOOP.baseline.json outcomes {aborted:192, completed:5}",
+        "e2b/scale_lfl/lfl_w2_n50_base/M2LOOP.baseline.json outcomes {aborted:94, completed:7}",
+        "e2b/scale_lfl/lfl_w2_n100_base/M2LOOP.baseline.json outcomes {aborted:97, completed:1}",
+        "e2b/report/E2B_REPORT.md 3.4 / 3.5 (turns_failed baseline = 0, no aborted counts)",
+        "e2b/stats/e2b_stats.json CAPACITY_FIX_LFL.tier_a (no aborted field)"
+      ],
+      "impact": "Conclusion (baseline collapsed, ratio is lower-bound artefact) is conservative and unchanged; but the method disclosure omits baseline aborted/failure rates, which are the mechanism of the collapse.",
+      "action": "Add baseline outcomes.aborted (or failure rate) to the Tier A table/stats, with the same 'denominator flagged' framing."
+    }
+  ],
+  "observations": [
+    {
+      "id": "OBS-R4-a",
+      "conditions": ["EC-3", "SC-2"],
+      "finding": "Baseline cells write shard_capacity.json/case_meta n_shards=5/8, but arm_state.pids.shards is empty. Baseline is a pristine single executor by design (baseline_adapter.py L346-362 min_shards=max_shards=1). Three-place consistency holds only for A0 fixed/AEP arms; baseline 'shards' is a formula projection, not real shard processes.",
+      "impact": "Not a fake shard for A0; only a reporting nuance. Recommend a footnote on baseline rows."
+    },
+    {
+      "id": "OBS-R4-b",
+      "conditions": ["EC-3"],
+      "finding": "aep_fixed_n50 time_wall uses approved_overrun=true, human_approved=false, case_timeout 240s, approval_ref=E2b-human-preauthorized-20261111. This is a compliant overrun approval (<=300s path), not the '--human-approved' flag used by M2LOOP cases.",
+      "impact": "No violation (actual 11.913s); only summary wording should distinguish overrun approval."
+    },
+    {
+      "id": "OBS-R4-c",
+      "conditions": ["EC-3"],
+      "finding": "Generation order is still report(19:08:15) < selfcheck(19:12:54) < stats(19:13:43) < charts(19:13:48). Report section 9 claims numbers come from final e2b_stats.json; provenance is not provable by mtime (inherited R3 OBS-R3-4, D-T5 risk). Recomputed values match.",
+      "impact": "Stale-artifact risk only; values verified by independent recomputation."
+    },
+    {
+      "id": "OBS-R4-d",
+      "conditions": ["EC-3"],
+      "finding": "Tier B table lists w2_n50_fixed_b under 'warmup 15000 ms', but its cmd.json is --warmup-ms 10000. The unit is UNDECIDABLE and enters no conclusion.",
+      "impact": "Method-label mismatch only; no numeric effect."
+    },
+    {
+      "id": "OBS-R4-e",
+      "conditions": ["EC-3"],
+      "finding": "Standalone aep_scale_events.json records scale_events_total=1 (fixture snapshot) while AEP.fixed.json aep_scale_events check records 4 (after later sweep/attempts). Different observation points; the check includes counter_matches_stream consistency gate.",
+      "impact": "No contradiction, but traceability would benefit from a one-line note."
+    }
+  ],
+  "resolved": [
+    {
+      "id": "SOFT-R3-1",
+      "status": "resolved",
+      "note": "Whole e2b/scale/** marked SUPERSEDED_WINDOW_MISMATCH; Tier A 8 cmd.json verified identical steady 45000 / warmup 1000 / drain 8000 / poll 200 / max-api 3000."
+    },
+    {
+      "id": "SOFT-R3-2",
+      "status": "partial",
+      "note": "Shard-down composition now split into blocking (0) vs transient 409 (67) and client_10048 labelled D-T2; baseline outcomes.aborted still undisclosed -> residual SOFT-R4-2."
+    },
+    {
+      "id": "SOFT-R3-3",
+      "status": "unresolved",
+      "note": "fig2 fixed (markers only); fig8 still draws connecting lines -> SOFT-R4-1."
+    }
+  ],
+  "undecidable": [
+    "Tier B 4 units remain UNDECIDABLE (wall_stall:no-progress): scale_lfl2/{w2_n50_fixed, w2_n50_fixed_b, w1_n50_base, w1_n100_base}. No cps imputed; no A0-vs-baseline Tier B ratio.",
+    "Baseline shard process count is not applicable/undecidable by design (single executor); shard_capacity values on baseline rows are projections."
+  ],
+  "unverified": [
+    "e2b_selfcheck.py / e2b_lfl_redproof.py red-first 2/2 not re-run (unique-entry adapter discipline); verified read-only that selfcheck covers CAPACITY_FIX_LFL/Tier A/B/failure_composition/plateau/figure existence.",
+    "PNG pixels not visually inspected; fig8 line geometry determined from make_e2b_charts.py source (plot 'o--'/'s-'/'^-'), not pixels.",
+    "Provider throttling vs local socket vs shard-down split cannot be fully separated without provider-side logs; only observable error composition is reported.",
+    "Whether report/charts consumed the FINAL e2b_stats.json is not provable from mtime (report 19:08 < stats 19:13); recomputed values match.",
+    "AEP scale_events increment path between fixture snapshot (1) and check time (4) not replayed event-by-event.",
+    "N=20 not re-run (verdict.json 16:40:06; treatment_v2 M2LOOP 16:27-16:28; new runs 18:08+); N=20 prior conclusions not re-adjudicated.",
+    "Inherited from R2/R3: M1 full-n per-sample not reproducible (5 recorded); SEM baseline reuse of E2; Cliff's delta at n=3 is direction-only."
+  ],
+  "notes": [
+    "HARD: none. No fabricated evidence, no fake shard/lease (real shard PIDs+ports, real gateway lease/fencing via AEP-5/split-brain), no gate PASS claimed for N>20, no N=20 rewrite, no bypassed closure signal.",
+    "Capacity fix real: run_case.py --n-shards auto -> max(2,min(16,ceil(N/16)+1)); target 16; N=50 -> 5 shards/80, N=100 -> 8 shards/128; covers_n=true; three-place consistent (shard_capacity.json == case_meta.shard_capacity == arm_state pids/ports) for all A0 fixed and AEP arms.",
+    "blocking SHARD_DOWN=0 is supported under its stated semantics (no case aborted; all PASS, in_flight_at_end=0). Raw evidence still contains 67 transient 409 EUREKA_SHARD_DOWN, disclosed in report/stats. Prev round: 166/200 (N=50) and 175/200 (N=100), detail total 341.",
+    "Tier A recomputed cps: 0.266667 / 17.977778 / 0.111111 / 17.533333 / 0.155556 / 8.8 / 0.022222 / 9.066667; turns 12/809/5/789/7/396/1/408; turns_failed 0/78/0/209/0/73/0/260.",
+    "Tier B recomputed cps: 37.133333 (1671 turns) / 35.622222 (1603) / 15.466667 (696); warmup_ready_all=true for all three measured. Plateau W1 -4.1% is framed as observation, not scaling.",
+    "Failure composition independently re-derived from evidence.detail.errors and matches stats exactly: Tier A 38/354/322/5; Tier B 29/270/224/12; total 67/624/546/17; blocking 0.",
+    "AEP 9/9 is a fresh run at 5 shards (harness_timing 1794392114141, PIDs distinct from Tier A); AEP-4 min=max=5; aep_oom 5 shards; split-brain lease-held/stale-write present.",
+    "Time walls: all M2LOOP cases case_timeout 480/900, human_approved=true, approval_ref=E2b-human-preauthorized-20261111, wall_violation=false; max actual 83.321s (old tree), new round max 70.526s; AEP 240s overrun-approved, actual 11.913s.",
+    "Claim boundary scan (report/stats/verify): world-class/SOTA/FULL/replace-old-core/unbounded/extensibility only inside explicit Not-claimed/caveat sentences; real provider model = deepseek-flash; v4-pro hits = 0.",
+    "Verdict is CAUTION-PASS, not BLOCK: evidence is real and independently recomputable; residual SOFT-R4-1/2 must reach the human before V5 quoting. This review does NOT approve V5 and does NOT claim FULL."
+  ]
+}

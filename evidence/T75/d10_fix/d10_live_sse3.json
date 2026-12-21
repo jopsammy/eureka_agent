@@ -1,0 +1,24 @@
+{
+ "ts": "2026-09-24 21:09:35",
+ "probe": "probe_sse3.py 终验（per-stream 去重版桥，pid 见 21:07:58 启动日志）",
+ "note": "probe 进程在 100s 窗口尾部因核流静默 httpx.ReadTimeout 退出（SSE 无心跳间隙），以下为 stdout 实捕完整序列；会话 ses_f2c77dd66ffehSxvmELU3dM5Vk（echo D10-V4-FINAL-START-FRAME）",
+ "kernel_raw_sequence": [
+  {"status": "pending",   "input": {}},
+  {"status": "running",   "input": {"command": "echo D10-V4-FINAL-START-FRAME"}},
+  {"status": "running",   "input": {"command": "echo D10-V4-FINAL-START-FRAME"}},
+  {"status": "running",   "input": {"command": "echo D10-V4-FINAL-START-FRAME"}},
+  {"status": "completed", "input": {"command": "echo D10-V4-FINAL-START-FRAME"}}
+ ],
+ "bridge_mapped_sequence": [
+  {"type": "session.next.tool.called",  "input": {}},
+  {"type": "session.next.tool.called",  "input": {"command": "echo D10-V4-FINAL-START-FRAME"}},
+  {"type": "session.next.tool.success", "input": {"command": "echo D10-V4-FINAL-START-FRAME"}}
+ ],
+ "verdict": {
+  "running_called_forwarded_exactly_once": true,
+  "pending_empty_called_passthrough": true,
+  "success_with_input": true,
+  "per_stream_dual_subscriber": "probe 流与 cherry 常连流独立收到（全局去重版下 probe 被 cherry 抢发吞掉，per-stream 版恢复）",
+  "cherry_start_frame_inference": "traceAggregator.ts called 分支（:136-154）：input.command 非空 -> bashCommands.set + emitTerminal(command, stream=stdout, 无 chunk/exit_code) = 面板 $ cmd 开始帧；本探测会话非面板视图会话，GUI 目验留主线程/人类活测"
+ }
+}

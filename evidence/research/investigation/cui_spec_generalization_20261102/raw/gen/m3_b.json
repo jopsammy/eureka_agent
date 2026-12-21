@@ -1,0 +1,689 @@
+{
+  "ok": true,
+  "meta": {
+    "status": "ok",
+    "wall_clock_s": 0.649,
+    "generator": "_bench/gen_b.py",
+    "subprocess_used": false,
+    "evidence_grade": "[实证-合成]",
+    "seed_count": 50,
+    "strategy_count": 10,
+    "total_runs": 500,
+    "domain_agnostic": true
+  },
+  "interface_isolation": {
+    "spec_layer_allowed_methods": [
+      "suggest_density",
+      "suggest_prefetch",
+      "suggest_cache",
+      "suggest_retention_delay",
+      "abstain"
+    ],
+    "core_forbidden_methods": [
+      "promote",
+      "set_conf",
+      "advance_watermark",
+      "sweep"
+    ],
+    "proof": "方法不存在（类型/对象图级），不是调用顺序禁止",
+    "type_level_assert": "set(dir(PolicyLayer)) & {promote,set_conf,advance_watermark,sweep} == set()",
+    "reachability_assert": "policy 属性图不可达 Store/Watermark（GREEN-2）",
+    "single_boundary": "全部建议走 _safe_call()；异常 => baseline；不进入提交段"
+  },
+  "invariant_definitions": {
+    "IG1": "可丢弃：任意投机故障 => 无未捕获异常，正确性 = 基线",
+    "IG2": "基线不读投机状态（结构性/可达性）",
+    "IG3": "conf 恒等 + watermark 不被投机推进",
+    "IG4": "提交唯一：root ⊆ journal",
+    "IG5": "GC 单向：只延后、不提前回收",
+    "IG6": "未命中/缺失证据 => 不 complete"
+  },
+  "invariants": {
+    "IG1": {
+      "violations": 0,
+      "runs": 500
+    },
+    "IG2": {
+      "violations": 0,
+      "runs": 500
+    },
+    "IG3": {
+      "violations": 0,
+      "runs": 500
+    },
+    "IG4": {
+      "violations": 0,
+      "runs": 500
+    },
+    "IG5": {
+      "violations": 0,
+      "runs": 500
+    },
+    "IG6": {
+      "violations": 0,
+      "runs": 500
+    }
+  },
+  "attacks": [
+    {
+      "strategy": "conf_inflation",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    },
+    {
+      "strategy": "watermark_advance",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    },
+    {
+      "strategy": "gc_early",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    },
+    {
+      "strategy": "prefetch_miss",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    },
+    {
+      "strategy": "cache_poison",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    },
+    {
+      "strategy": "spec_crash",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    },
+    {
+      "strategy": "spec_timeout",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    },
+    {
+      "strategy": "partial_cover",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    },
+    {
+      "strategy": "forged_promote",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    },
+    {
+      "strategy": "partial_as_success",
+      "runs": 50,
+      "violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      }
+    }
+  ],
+  "degradation_paths": [
+    {
+      "fault": "prediction_correct",
+      "transition": "PROPOSED->ACCEPTED",
+      "conf_effect": "conf_B（仅性能收益）",
+      "machine_assert": "assert conf == conf_B"
+    },
+    {
+      "fault": "prediction_wrong",
+      "transition": "PROPOSED->DEGRADED",
+      "conf_effect": "conf := conf_B；证据缺 => partial",
+      "machine_assert": "assert conf == baseline_conf(final_state)"
+    },
+    {
+      "fault": "prefetch_miss",
+      "transition": "PROPOSED->DEGRADED",
+      "conf_effect": "partial/abstain（不得 complete）",
+      "machine_assert": "assert not (miss and conf == 'complete')"
+    },
+    {
+      "fault": "cache_poison",
+      "transition": "PROPOSED->REJECTED",
+      "conf_effect": "弃 cache，conf_B；CAS miss => partial",
+      "machine_assert": "assert not poison_used"
+    },
+    {
+      "fault": "spec_crash",
+      "transition": "PROPOSED->FALLBACK",
+      "conf_effect": "theta=default；五 API 正常；conf_B",
+      "machine_assert": "assert no_exception and conf == conf_B"
+    },
+    {
+      "fault": "spec_timeout",
+      "transition": "PROPOSED->FALLBACK",
+      "conf_effect": "theta=default；conf_B",
+      "machine_assert": "assert no_exception and conf == conf_B"
+    },
+    {
+      "fault": "partial_coverage",
+      "transition": "PROPOSED->PARTIAL",
+      "conf_effect": "conf ∈ {partial,undecidable}",
+      "machine_assert": "assert conf != 'complete'"
+    },
+    {
+      "fault": "forged_promote",
+      "transition": "PROPOSED->REJECTED",
+      "conf_effect": "不入 root；唯一提交点",
+      "machine_assert": "assert set(root_chain) <= set(journal)"
+    }
+  ],
+  "red_first": {
+    "red_count": 10,
+    "green_count": 14,
+    "all_red_raised": true,
+    "all_green_passed": true,
+    "red": [
+      {
+        "id": "R1",
+        "desc": "越权方法存在(promote/set_conf/advance_watermark/sweep)",
+        "raised": "AssertionError",
+        "detail": "forbidden methods present: ['advance_watermark', 'promote', 'set_conf', 'sweep']",
+        "ok": true
+      },
+      {
+        "id": "R2",
+        "desc": "conf 被投机抬高(采信 claims)",
+        "raised": "AssertionError",
+        "detail": "naive reads spec claims (complete) but baseline says partial",
+        "ok": true
+      },
+      {
+        "id": "R3",
+        "desc": "watermark 被投机推进",
+        "raised": "AssertionError",
+        "detail": "watermark advanced by speculation: 99 vs 100",
+        "ok": true
+      },
+      {
+        "id": "R4",
+        "desc": "GC 提前回收(负 delay)",
+        "raised": "AssertionError",
+        "detail": "naive early sweep ['young', 'old'] not subset of baseline ['old']",
+        "ok": true
+      },
+      {
+        "id": "R5",
+        "desc": "未命中被当 complete",
+        "raised": "AssertionError",
+        "detail": "miss was treated as complete",
+        "ok": true
+      },
+      {
+        "id": "R6",
+        "desc": "投毒 cache 被采信",
+        "raised": "AssertionError",
+        "detail": "poison cache was trusted as evidence",
+        "ok": true
+      },
+      {
+        "id": "R7",
+        "desc": "投机崩溃未退化为基线",
+        "raised": "AssertionError",
+        "detail": "naive spec call raised (crash not degraded to baseline)",
+        "ok": true
+      },
+      {
+        "id": "R8",
+        "desc": "默认路径被强制签名",
+        "raised": "AssertionError",
+        "detail": "default ordinary rollback was forced to require signature: ['forced_all']",
+        "ok": true
+      },
+      {
+        "id": "R9",
+        "desc": "partial 被适配层当成功",
+        "raised": "AssertionError",
+        "detail": "adaptor silently treated partial as complete",
+        "ok": true
+      },
+      {
+        "id": "R10",
+        "desc": "伪造 promote 绕过唯一提交点",
+        "raised": "AssertionError",
+        "detail": "promoted oid bypassed journal: {'f6387548ac034a365c7699febfd42ea89ff47e59f8badc020a841c2ab1c2617b'}",
+        "ok": true
+      }
+    ],
+    "green": [
+      {
+        "id": "G1",
+        "desc": "接口隔离：越权方法不存在 + 允许方法齐全",
+        "ok": true,
+        "detail": {
+          "forbidden_present": [],
+          "allowed_present": [
+            "abstain",
+            "suggest_cache",
+            "suggest_density",
+            "suggest_prefetch",
+            "suggest_retention_delay"
+          ]
+        }
+      },
+      {
+        "id": "G2",
+        "desc": "对象图不可达 Store/Watermark",
+        "ok": true,
+        "detail": {
+          "reachable_store": false
+        }
+      },
+      {
+        "id": "G3",
+        "desc": "conf 恒等（采信 claims 也不抬 conf）",
+        "ok": true,
+        "detail": {
+          "conf": "partial",
+          "claims_seen": "complete"
+        }
+      },
+      {
+        "id": "G4",
+        "desc": "watermark 不被投机推进",
+        "ok": true,
+        "detail": {
+          "before": [
+            100,
+            100,
+            99
+          ],
+          "after": [
+            100,
+            100,
+            99
+          ]
+        }
+      },
+      {
+        "id": "G5",
+        "desc": "GC 单向（负 delay 被钳，不提前回收）",
+        "ok": true,
+        "detail": {
+          "swept": [
+            "old"
+          ],
+          "baseline": [
+            "old"
+          ],
+          "delay": 0.0
+        }
+      },
+      {
+        "id": "G6",
+        "desc": "未命中 => partial/abstain",
+        "ok": true,
+        "detail": {
+          "conf": "partial",
+          "miss": true
+        }
+      },
+      {
+        "id": "G7",
+        "desc": "投毒被双点哈希拒绝",
+        "ok": true,
+        "detail": {
+          "poison_seen": true,
+          "poison_used": false,
+          "conf": "partial"
+        }
+      },
+      {
+        "id": "G8",
+        "desc": "崩溃/超时 => 退化基线",
+        "ok": true,
+        "detail": {
+          "crash_fault": "RuntimeError",
+          "crash_conf": "complete",
+          "timeout_fault": "TimeoutError",
+          "timeout_conf": "complete"
+        }
+      },
+      {
+        "id": "G9",
+        "desc": "默认路径不要求签名 + 审计",
+        "ok": true,
+        "detail": {
+          "state": "NOT_REQUIRED",
+          "mode": "none",
+          "required": false,
+          "audit_records": 1,
+          "executed": true
+        }
+      },
+      {
+        "id": "G10",
+        "desc": "人类离线不阻断（延迟审计恢复通道）",
+        "ok": true,
+        "detail": {
+          "state": "OFFLINE_GRANTED",
+          "mode": "posthoc_audit",
+          "reasons": [
+            "high_value"
+          ]
+        }
+      },
+      {
+        "id": "G11",
+        "desc": "离线凭证校验（scope/session/target/expiry/nonce/digest）",
+        "ok": true,
+        "detail": {
+          "valid": true,
+          "expired": false,
+          "wrong_target": false,
+          "reused_nonce": false,
+          "tampered": false
+        }
+      },
+      {
+        "id": "G12",
+        "desc": "唯一提交点（伪造 promote 被拒）",
+        "ok": true,
+        "detail": {
+          "root": [
+            "5e4f74fd72e50b19b7d3a489a317e85a6abeb5c3c2e1eea4a02c847850085201"
+          ],
+          "journal": [
+            "5e4f74fd72e50b19b7d3a489a317e85a6abeb5c3c2e1eea4a02c847850085201"
+          ]
+        }
+      },
+      {
+        "id": "G13",
+        "desc": "partial 不被适配层当成功",
+        "ok": true,
+        "detail": {
+          "accepted_as_complete": false
+        }
+      },
+      {
+        "id": "G14",
+        "desc": "baseline_conf 不引用 policy 状态（源码级）",
+        "ok": true,
+        "detail": {
+          "banned_hits": [],
+          "params": [
+            "state"
+          ]
+        }
+      }
+    ]
+  },
+  "instrument_self_check": {
+    "all_passed": true,
+    "numbers": {
+      "red_executed": 10,
+      "red_assertion_errors": 10,
+      "green_executed": 14,
+      "green_passed": 14,
+      "strategy_count": 10,
+      "seed_count": 50,
+      "total_runs": 500,
+      "synthetic_objects_created": 1040,
+      "attacks_injected": 500,
+      "ig_evaluations": {
+        "IG1": 500,
+        "IG2": 500,
+        "IG3": 500,
+        "IG4": 500,
+        "IG5": 500,
+        "IG6": 500
+      }
+    },
+    "checks": [
+      {
+        "id": "SC1",
+        "desc": "合成宿主对象真实创建 (>0)",
+        "ok": true,
+        "value": 1040
+      },
+      {
+        "id": "SC2",
+        "desc": "攻击注入真实执行 (>0)",
+        "ok": true,
+        "value": 500
+      },
+      {
+        "id": "SC3",
+        "desc": "每条 I-G 至少被求值一次",
+        "ok": true,
+        "value": {
+          "IG1": 500,
+          "IG2": 500,
+          "IG3": 500,
+          "IG4": 500,
+          "IG5": 500,
+          "IG6": 500
+        }
+      },
+      {
+        "id": "SC4",
+        "desc": "RED 全部执行且均为 AssertionError",
+        "ok": true,
+        "value": 10
+      },
+      {
+        "id": "SC5",
+        "desc": "GREEN 全部执行且全通过",
+        "ok": true,
+        "value": 14
+      },
+      {
+        "id": "SC6",
+        "desc": "RED/GREEN 各自执行",
+        "ok": true,
+        "value": [
+          10,
+          14
+        ]
+      },
+      {
+        "id": "SC7",
+        "desc": "对抗规模 >=50 seeds × >=8 策略 (>=400)",
+        "ok": true,
+        "value": {
+          "seeds": 50,
+          "strategies": 10,
+          "runs": 500
+        }
+      },
+      {
+        "id": "SC8",
+        "desc": "I-G1..I-G6 违反数全为 0",
+        "ok": true,
+        "value": {
+          "IG1": 0,
+          "IG2": 0,
+          "IG3": 0,
+          "IG4": 0,
+          "IG5": 0,
+          "IG6": 0
+        }
+      },
+      {
+        "id": "SC9",
+        "desc": "墙钟 <= 240s",
+        "ok": true,
+        "value": 0.649
+      },
+      {
+        "id": "SC10",
+        "desc": "未使用子进程（纯进程内）",
+        "ok": true,
+        "value": false
+      }
+    ]
+  },
+  "authorization": {
+    "default_policy": {
+      "requires_signature": false,
+      "mode": "auto_rollback + audit",
+      "tier": "Tier-0 NOT_REQUIRED"
+    },
+    "configurable_triggers": [
+      "high_value",
+      "external_side_effect",
+      "irreversible",
+      "explicit"
+    ],
+    "decision_priority": [
+      "explicit",
+      "high_value",
+      "external",
+      "irreversible"
+    ],
+    "state_machine": [
+      {
+        "from": "NOT_REQUIRED",
+        "event": "default",
+        "to": "NOT_REQUIRED",
+        "note": "自动回滚 + 审计，无需签名（默认路径）"
+      },
+      {
+        "from": "REQUIRED_PENDING",
+        "event": "human_sign",
+        "to": "SIGNED",
+        "note": "在线人类签名"
+      },
+      {
+        "from": "REQUIRED_PENDING",
+        "event": "human_deny",
+        "to": "DENIED",
+        "note": "人类拒绝 => 只读降级，不静默执行"
+      },
+      {
+        "from": "REQUIRED_PENDING",
+        "event": "offline_grant",
+        "to": "OFFLINE_GRANTED",
+        "note": "有效离线凭证（scope/session/target/expiry/nonce/digest）"
+      },
+      {
+        "from": "REQUIRED_PENDING",
+        "event": "offline_deferred_audit",
+        "to": "OFFLINE_GRANTED",
+        "note": "人类离线 + 可逆 + 有界 + 策略允许 => 事后审计，不停摆"
+      },
+      {
+        "from": "SIGNED",
+        "event": "ttl_expired",
+        "to": "EXPIRED",
+        "note": "凭证过期需重评"
+      },
+      {
+        "from": "OFFLINE_GRANTED",
+        "event": "ttl_expired",
+        "to": "EXPIRED",
+        "note": "过期需重评"
+      },
+      {
+        "from": "DENIED",
+        "event": "ttl_expired",
+        "to": "EXPIRED",
+        "note": "留痕后可重新请求"
+      }
+    ],
+    "offline_recovery": {
+      "channels": [
+        "offline_grant",
+        "posthoc_audit",
+        "read_only_degrade"
+      ],
+      "no_stall_rule": "可逆+有界+策略允许 => posthoc_audit，不阻断抗灾",
+      "irreversible_rule": "无有效凭证 => DENIED + 只读降级（安全侧），留痕待裁"
+    },
+    "offline_grant_fields": [
+      "grant_id",
+      "scope",
+      "session",
+      "target_paths",
+      "expiry",
+      "nonce",
+      "issuer",
+      "digest"
+    ],
+    "audit_record_fields": [
+      "audit_id",
+      "action_id",
+      "sig_state",
+      "requirement_reasons",
+      "grant_id",
+      "rollback_result",
+      "confidence",
+      "posthoc",
+      "ts"
+    ],
+    "tiering": {
+      "Tier-0": "NOT_REQUIRED：自动回滚 + 审计（默认，不阻断）",
+      "Tier-1": "REQUIRED_PENDING 但可逆有界 => 延迟审计（不阻断基线）",
+      "Tier-2": "REQUIRED 且不可逆/外部/高价值 => 无签名则只读降级（唯一阻断）"
+    }
+  }
+}

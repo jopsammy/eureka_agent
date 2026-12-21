@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-09-29T15:35:00",
+  "purpose": "E27 通道B 红绿对比 + pre_delete phase 判定摘要（该 phase 的 live_advisory.json/u6_card_dom.json 被探针固定文件名覆盖为 post_delete 版，本文件从终端原始输出转录补录；post_delete 完整 JSON 见同目录 *_post_delete.json）",
+  "red_side": {
+    "channel_b_red_input": {
+      "source": "note/00 §七 表第 5 行（.trae/documents/f13-infra-sweep/note/00_支线总纲与进度.md:204）",
+      "content": "E22 失败：agent 自陈无法发起\"无族\"裁决——根因=仓外工具层 zod enum 缺 advisory（OB-33）",
+      "human_live_test_date": "2026-09-29（人类第二轮活测）",
+      "note": "改前红 = 模型经工具层入口构造 advisory 信封被 zod enum 三值拒绝，信封到不了桥侧——与 pytest 侧腿5红（enum 缺 advisory）同根因"
+    }
+  },
+  "pre_delete_phase": {
+    "when": "2026-09-29 15:31-15:33（全局副本删除前·双源并存）",
+    "verdict": {
+      "a_tools_report_contains_governance_submit": true,
+      "a_tools_report_contains_governance_query": true,
+      "b_model_can_initiate_advisory_tool_call": true,
+      "c_dom_advisory_unbound_present": true,
+      "c_dom_badge_text_present": true,
+      "c_unbound_entry_fields": true,
+      "d_record_terminal": true,
+      "E27_LIVE_PASS": true
+    },
+    "terminal_exit_code": 0
+  },
+  "post_delete_phase": {
+    "when": "2026-09-29 15:28-15:30（全局副本删除后·核全新启动）",
+    "evidence": ["live_advisory_post_delete.json", "u6_card_dom_post_delete.json", "tools_report_post_delete.json"],
+    "verdict": {
+      "a_tools_report_contains_governance_submit": true,
+      "a_tools_report_contains_governance_query": true,
+      "b_model_can_initiate_advisory_tool_call": true,
+      "c_dom_advisory_unbound_present": true,
+      "c_dom_badge_text_present": true,
+      "c_unbound_entry_fields": true,
+      "d_record_terminal": true,
+      "E27_LIVE_PASS": true
+    }
+  },
+  "green_evidence_chain_post_delete": {
+    "entry_point": "核会话用户消息（模型经 governance_submit 工具构造信封——前次假闭合未覆盖入口）",
+    "tool_call_observed": "SSE tool-call 事件 toolName=governance_submit（zod 入参接受=红点反转）",
+    "envelope_at_bridge": "live_advisory_post_delete.json reply.payload 完整信封（submission_type=advisory, 无 bind_agent, 无 skip_human_review, excluded_alternatives 五条）",
+    "ledger_independent_source": "ledger_e27_transactions.json——advisory-E27-tool-adapter-e2e-livetest-20260929 与 adv-e27-advisory-tool-adaptation-e2e-livetest-20* 均走完 accepted→question_asked→human_approved→record_finalized 四事件链（对账收口分支c）",
+    "dom": "u6_card_dom_post_delete.json——data-submission-kind 含 advisory-unbound + 徽标文本「咨询·无绑定」",
+    "terminal_state": "execution_succeeded（record_finalized，无 subagent 拉起）"
+  },
+  "variable_contrast_conclusion": "删除全局副本前后两 phase 判定完全一致（变因对照手法#7）——核工具加载不依赖仓外源，E30 判据④「删全局副本后治理上交仍可用」闭合",
+  "hanging_txn_cleanup": "hanging_txn_closure.json——观测工艺失败轮 1 条 awaiting_human 补收口 rejected；其余事务均终态，零悬挂"
+}

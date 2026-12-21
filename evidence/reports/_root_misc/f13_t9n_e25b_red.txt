@@ -1,0 +1,68 @@
+===== f13 T9-N5 批 E25b · 模块8 埋点 P0-B 红先证（埋点缺席断言 · 改前红） =====
+时间：2026-09-29 19:10-19:13（活测 + 导出取证窗）
+环境：dev 5173=200 / CDP 9333（主页面 #/agents）/ blackbox 挂点在场（navPresent=true, bbNodes=1）
+被测产物：模块8 dist sha256=C478B430D93CA52E7E5366257CB0CE1D9D7C47D605B4909FBE9DD12D7B0534E5
+          （= T9-N3 E25 修复态原指纹，md5=df35e4c16f703e234f2f77004c4a809e，与导出包
+          meta.distMd5.idePanel 三点一致——被测身份自证）
+模块10 dist md5=8c51b832ccf38cc2e2db3743fb655f0f（= E29-α 观测面产物）
+
+----- 断言（绿判据前置） -----
+A1 真实导出包 rendererProbe 应含 revealRequests（reveal 请求计数，活测后 ≥1）
+A2 真实导出包 rendererProbe 应含 treeNodesLoaded（树已加载节点数，>0）
+A3 真实导出包 rendererProbe 应含 editorOpenCount（编辑器打开计数，≥1）
+（设计源：20260929_模块10_blackbox导出覆盖度荟萃与补面设计.md §2.3 P0-B :155
+  「revealRequests / treeNodesLoaded / editorOpenCount / lastRevealPathTail / lastRevealSource」）
+
+----- 实测（改前红） -----
+证据源 = 真实导出包 d:\eureka_agent\evidence\T9N\e25\export\blackbox_20260929_191048\snapshot.json
+（活测 PASS 后 exportDiagnostics 导出；reveal 活测已真实发生：反斜杠 md 链接点击 →
+ 树节点 posix 归一 + selected=true + inView=true + editorPathMatch=true + ideMonaco=true）
+
+rendererProbe 键集（11 键，排序）：
+  [asOfMs, blankSuspected, elDelayP50Ms, elDelayP99Ms, hydratedAtMs, lineState,
+   longTaskCount, longTaskMaxMs, pulseAgeMs, reportAgeMs, visibility]
+
+revealRequests   = undefined  ← 红（A1 失败）
+treeNodesLoaded  = undefined  ← 红（A2 失败）
+editorOpenCount  = undefined  ← 红（A3 失败）
+lastRevealPathTail / lastRevealSource = undefined（同批缺席）
+
+----- 红归因锚（三件套） -----
+① 缺陷栈/实测输出：
+   rendererProbe 实测键集快照（上）+ 三指标 undefined；快照 schemaVersion=1.3.0，
+   rendererProbe.pulseAgeMs=972 / longTaskCount=322（观测面本身工作正常——红非观测面死）。
+② 系统侧证据（契约 file:line——「缺席」的根因是契约无字段位，非实现漏写）：
+   - public/schema/blackbox/snapshot.schema.json:176-197——rendererProbe 节
+     additionalProperties:false，字段表固定 14 键，无三指标。
+   - public/schema/blackbox/ipc.schema.json:44——blackbox:renderReport 的
+     request.report = $ref snapshot.schema.json#/properties/rendererProbe——渲染层→主进程
+     唯一活跃数据通道的合法载荷同被钉死。
+   - modules/模块10_黑盒真相感知/src/collector/orchestrator.ts:663——快照组装
+     rendererProbe={...report} 原样展开：合法上报帧不含三指标 → 快照节必然缺席。
+③ 状态快照（本批白名单与通道现状）：
+   - 允许写面 = 模块8 src/dist、模块10 src、cherry 渲染层 blackboxHost.ts、
+     test_reports/f13_t9n_e25b_*、evidence/T9N/e25/**、本变更档。
+   - 禁动面 = public/**（契约，须 s0601 + 人类授权）；cherry 主进程 + preload（E28-修并行域，
+     含 M8TruthSource 真身 src/main/services/blackbox/index.ts:160）。
+   - 渲染层→主进程通道穷举：renderReport（payload $ref 钉死）/ panelVisibility（{open:boolean}
+     钉死）/ idePanel IPC（主进程 handler 域禁动）/ touch_unit（仅 lastActivityAtMs 且 M8 cell
+     组装不经 N2）/ exportDiagnostics 响应（只读 exportPath）——全部无三指标位。
+
+归因论证：本红的触发路径 = 契约层无字段位（②）× 白名单禁 public/主进程（③）；
+三件套共同排除「实现层漏写」的解释——任何合规实现在当前契约下都必然产出同样缺席。
+因此本红在本批白名单内【不可转绿】= 结构性阻断实证，非可修复缺陷的普通红。
+
+----- 处置 -----
+按任务纪律（复验失败只登记不回修 / 埋点出口属价值取舍）登记阻断，不落无出口的埋点代码，
+升级主线程裁决。选择题（详见变更档 20260929_模块8_E25复验与模块8埋点.md §1.4）：
+  A（推荐）s0601 MINOR 扩 rendererProbe 三指标字段——渲染层链路主进程零改动，E28 域无涉
+  B 等 E28 收敛后主进程侧 M8TruthSource 扩展（时序受 E28 制约）
+  C 埋点只进模块8 套件断言、放弃导出承载（观测价值弱化，不推荐）
+
+----- 附：可转绿条件（方案 A 落地时） -----
+模块8 埋点（requestJump 收口 idePanelStore.ts:292-299 计数 + lastRevealSource/pathTail、
+IdeFileTree trees 节点计数、IdeEditorPane:134-149 打开计数）→ 模块10 rendererReporter 可选
+dep（类型定义在模块10 内，遵守模块10 AGENTS.md §3.2 模块10↔模块8 零依赖边）→
+blackboxHost.ts（反向 allowlist 唯一渲染层文件）import 模块8 计数器并注入 →
+orchestrator 零改（{...report} 自动展开）→ 导出包三指标真值（revealRequests≥1 /
+treeNodesLoaded>0 / editorOpenCount≥1）。零轮询（事件驱动计数、随 1Hz 上报帧采样）。

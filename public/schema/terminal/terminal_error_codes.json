@@ -1,0 +1,179 @@
+{
+  "schema_version": "1.1.0",
+  "codes": [
+    {
+      "code": "TX_ACCEPTED",
+      "http": 202,
+      "retryable": false,
+      "is_success": true,
+      "meaning": "已 durable 受理，未终止",
+      "consumer_action": "轮询/订阅 /state；不得当终止"
+    },
+    {
+      "code": "TX_IDEMPOTENT_REPLAY",
+      "http": 200,
+      "retryable": false,
+      "is_success": true,
+      "meaning": "同 idempotency_key + 同 payload 回放既有事务",
+      "consumer_action": "使用返回事务的当前状态；不得新建事务/不得新增事件"
+    },
+    {
+      "code": "TX_CONFLICT_TERMINAL_CONFIRMED",
+      "http": 409,
+      "retryable": false,
+      "meaning": "该 session 已有 confirmed terminal",
+      "consumer_action": "读既有 terminal_ref；不得重写/覆盖"
+    },
+    {
+      "code": "TX_IDEMPOTENCY_MISMATCH",
+      "http": 409,
+      "retryable": false,
+      "meaning": "同 key 不同 payload",
+      "consumer_action": "修正请求；不得静默覆盖或复用 key"
+    },
+    {
+      "code": "TX_INVALID_SCOPE",
+      "http": 400,
+      "retryable": false,
+      "meaning": "scope/cascade 非法（含非法组合、deadline 超上限）",
+      "consumer_action": "修正请求；不得扩大范围重试"
+    },
+    {
+      "code": "TX_CONFLICT_SCOPE",
+      "http": 409,
+      "retryable": false,
+      "meaning": "目标集/树版本/state_seq 与预期冲突",
+      "consumer_action": "按 conflict_scope 重新解析；不得静默改目标"
+    },
+    {
+      "code": "TX_INVALID_TRANSITION",
+      "http": 409,
+      "retryable": false,
+      "meaning": "非法状态转移（含终态再转移、pending 回退）",
+      "consumer_action": "停止；上报；新需求用新事务"
+    },
+    {
+      "code": "TX_NOT_FOUND",
+      "http": 404,
+      "retryable": false,
+      "meaning": "目标 session 不存在",
+      "consumer_action": "fail-closed；不得伪造 terminal"
+    },
+    {
+      "code": "TX_PERMISSION_DENIED",
+      "http": 403,
+      "retryable": false,
+      "meaning": "请求者无目标治理权",
+      "consumer_action": "停止；上报；不得部分执行"
+    },
+    {
+      "code": "TX_FENCED",
+      "http": 409,
+      "retryable": true,
+      "meaning": "fencing token 过期/不匹配",
+      "consumer_action": "重新取 lease/token 后重试"
+    },
+    {
+      "code": "TX_LEASE_EXPIRED",
+      "http": 409,
+      "retryable": true,
+      "meaning": "lease 已过期",
+      "consumer_action": "恢复/接管；旧 holder 不得重试写入"
+    },
+    {
+      "code": "TX_STOP_TIMEOUT",
+      "http": 409,
+      "retryable": false,
+      "meaning": "执行未在截止内静止",
+      "consumer_action": "标 unavailable；升级人工；不得假定已停"
+    },
+    {
+      "code": "TX_COMMIT_FAILED",
+      "http": 500,
+      "retryable": true,
+      "meaning": "terminal 提交失败",
+      "consumer_action": "有界重试；重试前先查 terminal 防重复"
+    },
+    {
+      "code": "TX_VERIFY_FAILED",
+      "http": 500,
+      "retryable": false,
+      "meaning": "可见性/完整性校验失败",
+      "consumer_action": "标 unavailable；升级；恢复 adopt，不报成功"
+    },
+    {
+      "code": "TX_POST_TERMINAL_REJECTED",
+      "http": 409,
+      "retryable": false,
+      "meaning": "terminal 之后追加执行事件",
+      "consumer_action": "拒绝并审计；事件计数不变"
+    },
+    {
+      "code": "TX_SCHEMA_UNSUPPORTED",
+      "http": 415,
+      "retryable": false,
+      "meaning": "未知 MAJOR schema_version",
+      "consumer_action": "升级契约；不得按旧解释继续"
+    },
+    {
+      "code": "TX_REPLAY_GAP",
+      "http": 409,
+      "retryable": false,
+      "meaning": "replay 序列有空洞",
+      "consumer_action": "从 0/快照重建；不得跳洞"
+    },
+    {
+      "code": "TX_UNAVAILABLE",
+      "http": 503,
+      "retryable": true,
+      "meaning": "无法判定（未知错误/解析失败/依赖不可读）",
+      "consumer_action": "有界重试；UI 显示不确定态"
+    },
+    {
+      "code": "TX_CASCADE_CHILD_FAILED",
+      "http": 409,
+      "retryable": false,
+      "meaning": "cascade 子目标失败/超时",
+      "consumer_action": "父事务 failed(cascade_child_failed)；报告 partial"
+    },
+    {
+      "code": "TX_CONFLICT_TERMINAL_CONTENT",
+      "http": 409,
+      "retryable": false,
+      "meaning": "既有 terminal 内容 hash 与本次不一致",
+      "consumer_action": "完整性事故；停止写入；升级"
+    },
+    {
+      "code": "model_http_429",
+      "http": 429,
+      "retryable": true,
+      "is_success": false,
+      "meaning": "provider 限流（HTTP 429 / MiniMax base_resp 1002），请求被限速",
+      "consumer_action": "按退避重试；不得无间隔连打"
+    },
+    {
+      "code": "model_content_filtered",
+      "http": 200,
+      "retryable": false,
+      "is_success": false,
+      "meaning": "provider 安全策略拦截内容（finish_reason=content_filter / 敏感标记 / base_resp 1026,1027）",
+      "consumer_action": "修改 prompt/内容后重试；告警人类；不得当成功"
+    },
+    {
+      "code": "model_generation_interrupted",
+      "http": 200,
+      "retryable": true,
+      "is_success": false,
+      "meaning": "provider 生成被中断（finish_reason=insufficient_system_resource / aborted）",
+      "consumer_action": "可重试；持久失败则显式失败并告警"
+    },
+    {
+      "code": "model_provider_error",
+      "http": 200,
+      "retryable": false,
+      "is_success": false,
+      "meaning": "provider 业务错误（MiniMax HTTP200 + base_resp.status_code!=0，详见 error_details）",
+      "consumer_action": "按 error_details.base_resp 排查（认证/余额/参数等）；显式失败；不得静默成功"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+--- a/modules/模块0_核适配层/kernel_guardian.py
++++ b/modules/模块0_核适配层/kernel_guardian.py
+@@ -7,8 +7,33 @@
+             if lag is None:
+                 lag = body.get("event_append_lag_ms")
+         if isinstance(lag, (int, float)) and lag > _write_lag_ms_max():
+-            return False, "event_append_lag_ms_exceeded"
++            # `event_append_lag_ms` = now - last_append_at_ms（gateway.py:281-285），
++            # 是「距上次落账的空闲时长」，**不是**写平面 backlog 滞后——空闲越久它越大。
++            # 真正的在途写积压 = `counters.queue_depth`（gateway.py:288，enter/exit
++            # 括住每次请求处理）。故 lag 超限时以 queue_depth 为 gate：
++            #   - depth > 0      ⇒ 存在在途写积压 = 真实写平面卡死，仍判 half_dead；
++            #   - depth == 0     ⇒ 空闲（无在途写），不判写滞后，继续 truth_db 检查；
++            #   - depth 缺失/None/非合法 int（无法判定是否有在途写）⇒ 保守判 False，
++            #     不掩盖潜在真实写故障。
++            depth = self._extract_queue_depth(body)
++            if not (isinstance(depth, int) and not isinstance(depth, bool)):
++                return False, "event_append_lag_ms_exceeded"
++            if depth > 0:
++                return False, "event_append_lag_ms_exceeded"
+         ok, reason = truth_db_writable(self.effective_truth_db)
+         if not ok:
+             return False, reason
+         return True, None
++
++    @staticmethod
++    def _extract_queue_depth(body: Optional[dict]) -> Any:
++        """取在途写积压深度：先看 ``body['counters']``，回退看 ``body`` 顶层。"""
++        if not isinstance(body, dict):
++            return None
++        counters = body.get("counters")
++        if isinstance(counters, dict):
++            depth = counters.get("queue_depth")
++            if depth is not None:
++                return depth
++        return body.get("queue_depth")
++
+
+==============================================================================
+
+--- a/modules/模块0_核适配层/test_kernel_guardian_prokaryon.py
++++ b/modules/模块0_核适配层/test_kernel_guardian_prokaryon.py
+@@ -1,20 +1,87 @@
+ def test_half_dead_event_append_lag_exceeded(tmp_path, monkeypatch):
++    """lag 超限且存在在途写积压（queue_depth>0）⇒ 真实写平面卡死，仍判 half_dead。"""
+     db = tmp_path / "truth.db"
+     strategy = kg.build_strategy(kg.BACKEND_PROKARYON, truth_db=str(db))
+     body = {"ok": True, "ready": True,
+-            "counters": {"event_append_lag_ms": 40000}}
++            "counters": {"event_append_lag_ms": 40000, "queue_depth": 3}}
+     ok, reason = strategy.write_plane_ok(body)
+     assert ok is False and reason == "event_append_lag_ms_exceeded"
+-    # None（尚未 append）不得当作超限；恰等于上限通过
++    # None（尚未 append）不得当作超限；恰等于上限通过（即便有积压）
+     assert strategy.write_plane_ok(
+         {"ok": True, "ready": True,
+-         "counters": {"event_append_lag_ms": None}})[0] is True
++         "counters": {"event_append_lag_ms": None, "queue_depth": 5}})[0] is True
+     assert strategy.write_plane_ok(
+         {"ok": True, "ready": True,
+-         "counters": {"event_append_lag_ms": 30000}})[0] is True
+-    # env 阈值可覆盖
++         "counters": {"event_append_lag_ms": 30000, "queue_depth": 5}})[0] is True
++    # env 阈值可覆盖（仍在途积压才判）
+     monkeypatch.setenv("EUREKA_KERNEL_WRITE_LAG_MS_MAX", "100")
+     ok2, reason2 = strategy.write_plane_ok(
+         {"ok": True, "ready": True,
+-         "counters": {"event_append_lag_ms": 101}})
++         "counters": {"event_append_lag_ms": 101, "queue_depth": 2}})
+     assert (ok2, reason2) == (False, "event_append_lag_ms_exceeded")
++
++
++def test_idle_lag_no_backlog_not_half_dead(tmp_path):
++    """idle-flap 修复核心：lag 超限但 queue_depth==0（空闲无在途写）⇒ 不判写滞后。"""
++    db = tmp_path / "truth.db"
++    strategy = kg.build_strategy(kg.BACKEND_PROKARYON, truth_db=str(db))
++    body = {"ok": True, "ready": True,
++            "counters": {"event_append_lag_ms": 40000, "queue_depth": 0}}
++    assert strategy.write_plane_ok(body) == (True, None)
++
++
++def test_backlog_lag_still_half_dead(tmp_path):
++    """lag 超限且 queue_depth>0（真实在途积压）⇒ 仍检出写平面卡死。"""
++    db = tmp_path / "truth.db"
++    strategy = kg.build_strategy(kg.BACKEND_PROKARYON, truth_db=str(db))
++    body = {"ok": True, "ready": True,
++            "counters": {"event_append_lag_ms": 40000, "queue_depth": 3}}
++    assert strategy.write_plane_ok(body) == (
++        False, "event_append_lag_ms_exceeded")
++
++
++def test_lag_queue_depth_boundaries(tmp_path, monkeypatch):
++    """边界矩阵：lag 空闲 vs 积压、None、==上限、缺失/布尔保守、顶层回退。"""
++    db = tmp_path / "truth.db"
++    strategy = kg.build_strategy(kg.BACKEND_PROKARYON, truth_db=str(db))
++    # 60000 / depth=0 → 空闲，通过
++    assert strategy.write_plane_ok(
++        {"counters": {"event_append_lag_ms": 60000,
++                      "queue_depth": 0}})[0] is True
++    # lag=None → 通过（不论 depth）
++    assert strategy.write_plane_ok(
++        {"counters": {"event_append_lag_ms": None,
++                      "queue_depth": 9}})[0] is True
++    # lag==max(30000) 且 depth>0 → == 不超限，通过
++    assert strategy.write_plane_ok(
++        {"counters": {"event_append_lag_ms": 30000,
++                      "queue_depth": 3}})[0] is True
++    # queue_depth 缺失 + lag>max → 保守判 False（不掩盖潜在真实写故障）
++    assert strategy.write_plane_ok(
++        {"counters": {"event_append_lag_ms": 40000}}) == (
++            False, "event_append_lag_ms_exceeded")
++    # queue_depth 为布尔（非合法 int）→ 视为无法判定 → 保守 False
++    assert strategy.write_plane_ok(
++        {"counters": {"event_append_lag_ms": 40000,
++                      "queue_depth": False}}) == (
++            False, "event_append_lag_ms_exceeded")
++    # counters 无 depth 时回退顶层：depth=0 → 空闲通过
++    assert strategy.write_plane_ok(
++        {"counters": {"event_append_lag_ms": 40000},
++         "queue_depth": 0})[0] is True
++    # 顶层 queue_depth>0 → 积压判死
++    assert strategy.write_plane_ok(
++        {"event_append_lag_ms": 40000, "queue_depth": 4}) == (
++            False, "event_append_lag_ms_exceeded")
++    # env 阈值覆盖：depth>0 且 lag>阈值 → False
++    monkeypatch.setenv("EUREKA_KERNEL_WRITE_LAG_MS_MAX", "100")
++    assert strategy.write_plane_ok(
++        {"counters": {"event_append_lag_ms": 101,
++                      "queue_depth": 1}}) == (
++            False, "event_append_lag_ms_exceeded")
++    # env 阈值覆盖：depth=0 且 lag>阈值 → 空闲通过
++    assert strategy.write_plane_ok(
++        {"counters": {"event_append_lag_ms": 101,
++                      "queue_depth": 0}})[0] is True
++
++

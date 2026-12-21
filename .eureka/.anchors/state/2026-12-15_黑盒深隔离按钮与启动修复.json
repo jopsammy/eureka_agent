@@ -1,0 +1,149 @@
+{
+  "id": "2026-12-15:黑盒深隔离按钮与启动修复",
+  "status": "未闭合",
+  "evidence_ref": ".trae/documents/20261215_模块0_黑盒深隔离按钮与启动修复.md",
+  "handover_sections": {
+    "process": "人类 2026-12-15 追加指令：「检查 blackbox 深隔离实例（self-iteration）按钮和启动功能是否正常 → 查实异常并修复」。实施顺序：① 主线程查实四类根因并落变更档 `.trae/documents/20261215_模块0_黑盒深隔离按钮与启动修复.md`，分派渲染叶 / 主进程与启动叶 / 独立验证叶；② 渲染叶修 `SelfIterationTrigger.tsx`（`prod = import.meta.env.PROD` seam，门控 `if (!(dev || prod) || !panelOpen) return null` 位于 hooks 之后）+ `SelfIterationTrigger.f21e5.test.tsx`（prod 可见+点火链路用例 + 反事实：dev=prod=false / prod=true 但 panelOpen=false 零渲染；RED 1 failed/12 passed → GREEN 13/13）；③ 主进程/启动叶修 `EurekaInstanceLauncher.ts`（`INSTANCE_STATE_ENV_KEYS` 扩为 76 键覆盖 guardian_config 44 键 + full 隔离键，不含 TARGET/RENDERER/MADOKA_ENABLED；`buildSelfIterationSpawnEnv` 删三键 + `EUREKA_ISOLATION='full'`；`buildRegularSpawnEnv` 保留三键不回归上一轮 prebuilt chatbox 多开）、`start_dev.py`（`main()` 解析 args 后立即对 `--self-iteration` 设 `EUREKA_SELF_ITERATION=1` 先于一切 `_rp` 使用；`_startup_and_wait` 先 resolve_self_iteration 再 resolve_isolation，SI 非 full 时 WARN 并强制 full）、新建 `EurekaInstanceLauncher.siSpawn.test.ts`（4 用例；RED 4 failed → GREEN 4/4）；④ 独立验证叶（只读源码、独立输出、经 `test_entry_adapter.py` 重跑 9 测试文件 129 passed/0 failed、独立复核 RED 非恒真、独立 `electron-vite build` rc=0/21.5s 重建 `out/` 并 grep 实读、真实 SI spawn offset 20000 全栈实测 + 精确清理）；⑤ 主线程更新 `current-note.md`（2026-12-15 SI 节 + status_now 前置段，保留并发写者锚点系统段）；⑥ 主线程点名 Homura 落本状态锚点。",
+    "handover_status": "未闭合",
+    "final_result": {
+      "verification_conclusion": "program-level 实现完成 + 独立验证 A/B/C PASS；真实 SI spawn 功能面实测通过但正式判定 **BLOCKED（资源门）**（人类 GUI 活测未发生，按三值纪律记「未闭合」）：独立验证报告（不采信实施方自述）：A 独立代码复核 PASS（无功能缺陷，五处改动与自报一致；76 键消毒表完整覆盖 guardian_config 44 键、三键不在共用表；列 R1–R5 五条非阻塞风险）；B 经 `test_entry_adapter.py` 重跑 9 测试文件全 rc=0，合计 129 passed / 0 failed（renderer-browser：SelfIterationTrigger.f21e5 13 + SpawnInstanceButton.f21e4 13 + f21r4b 3；main：siSpawn 4 + f21e5 16 + prebuilt 14 + r8 24 + f21e4 25 + f21r4b 17）；实施叶 RED 证据独立复核与旧行为吻合、非恒真（renderer RED `Tests 1 failed | 12 passed`；main RED `Tests 4 failed (4)` 精确命中三键泄漏/隔离泄漏/源码结构/解析顺序）；C 独立构建 `electron-vite build` rc=0 / 21.5s，`out/main/index.js` mtime 16:09:44、新 chunk `AgentPage-BI3yUTPW.js` mtime 16:09:56，实读门控 `dev=false prod=true` 与 `if (!(dev || prod) || !panelOpen) return null`、`out/main/index.js` 含 76 键/三键删除/`EUREKA_ISOLATION = \"full\"`/regular 保留三键；D 真实 SI spawn（offset 20000）：私有 kernel 43336（PID 43864 owned/reused=false）、私有 bridge 28770（PID 35960 dedicated）、vite 25173/cdp 29333/api 43333 LISTENING、XDG 四根 + userData + `.anchors` 落 `.eureka-self-iteration/self-iteration-20000/`、truth DB 独立、guard 路径 44 项全在 `instances/self-iteration-20000/`，~71s 达 `phase=ports_ready/status=degraded`（warnings：f34_e guard absent / HSG 15s 未就绪，非功能失败），父 cmd_detach rc=0/71.03s（<120s 预算 <180s awaitReady 窗）；共享核 23336 PID 42128 / 共享桥 8770 PID 34016 / dev-default GUI 全程未受影响（反事实隔离成立）；清理 rc=0、SI 端口全不监听、自有残留 0、共享 PID 不变。**正式 D=BLOCKED 唯一原因**：运行中 55.1s avail 跌至 5848.8MB < 6144MB（基线并发 load：5×opencode ≈4.8GB + dev-default GUI + SI 全栈 ≈3.0GB，基线 avail≈9.0GB，距所需 ≥9.24GB 差 ~260MB），按 §4.16 立即停手、不伪造 PASS。",
+      "artifact_list": [
+        ".trae/documents/20261215_模块0_黑盒深隔离按钮与启动修复.md",
+        "test_reports/spawn_fix_20261215_si/verify/INDEPENDENT_VERIFICATION_REPORT_SI.md",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/SelfIterationTrigger.tsx",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/SelfIterationTrigger.f21e5.test.tsx",
+        "cherry-studio-v1.9/src/main/services/EurekaInstanceLauncher.ts",
+        "cherry-studio-v1.9/src/main/services/__tests__/EurekaInstanceLauncher.f21e5.test.ts",
+        "cherry-studio-v1.9/src/main/services/__tests__/EurekaInstanceLauncher.siSpawn.test.ts",
+        "start_dev.py",
+        "cherry-studio-v1.9/out/renderer/assets/AgentPage-BI3yUTPW.js",
+        "cherry-studio-v1.9/out/main/index.js",
+        "test_reports/spawn_fix_20261215_si/verify/build_out.log",
+        "test_reports/spawn_fix_20261215_si/verify/build_gate_snippet.txt",
+        "test_reports/spawn_fix_20261215_si/verify/build_launcher_snippet.txt",
+        "test_reports/spawn_fix_20261215_si/verify/guard_keys_check.json",
+        "test_reports/spawn_fix_20261215_si/verify/real_si_spawn/preflight.json",
+        "test_reports/spawn_fix_20261215_si/verify/real_si_spawn/real_spawn_summary.json",
+        "test_reports/spawn_fix_20261215_si/verify/real_si_spawn/post_cleanup_check.json",
+        "current-note.md",
+        ".eureka/.anchors/state/2026-12-15_黑盒深隔离按钮与启动修复.json"
+      ],
+      "content_fingerprint": "d08c661bc4b296105ad203c61cf2d896"
+    },
+    "progress": "变更档落盘 + 渲染/主进程与启动两叶修复 + 独立验证（A 代码复核 / B 重跑 129 passed / C 独立构建 / D 真实 SI spawn offset 20000 功能面通过但资源门 BLOCKED + 精确清理）+ 主线程更新 current-note（G2）+ Homura 落本状态锚点完成；当前处于「待人类重启 Cherry GUI 活测签收 + 待正式 SI spawn PASS（资源门重跑）或人类接受 BLOCKED+功能证据 + 残余裁决」；状态三值 = 未闭合。",
+    "rationale": "人类追加指令要求检查并修复 Blackbox 深隔离（self-iteration）按钮与启动功能。已证实根因四处：① `SelfIterationTrigger.tsx` dev-only 门控在生产 prebuilt（DEV=false/PROD=true）恒隐藏；② SI 子实例 spawn env 继承父 prebuilt-chatbox 的 `EUREKA_TARGET=chatbox` / `EUREKA_RENDERER=prebuilt` / `EUREKA_MADOKA_ENABLED=0`，导致 `start_dev.py --self-iteration` 误入 `_startup_chatbox`，跳过独立核/桥/HSG 并可能假就绪；③ `--self-iteration` flag 未在 early main 设 `EUREKA_SELF_ITERATION=1`，`--status --json` 实测旧输出 `tag=dev-default offset=0`；④ SI 缺 `EUREKA_ISOLATION=full` 回落共享核 23336/共享 truth DB，且消毒表缺 full/guard 键导致 per-instance env 串染。修复采用最小安全条件（prod seam 门控；SI 删三键 + 强制 full；regular 保留三键不回归上一轮多开；early main env；共用消毒表 76 键覆盖），替代方案（仅改渲染 / 强制 target=full / shared 跑 SI）已否决。独立验证叶不采信实施方自述：A/B/C 全 PASS，D 功能面全项实测通过但正式判定 BLOCKED（avail 5848.8MB < 6144 按 §4.16 停手，不伪造 PASS）。主线程已更新 current-note 并保留并发写者 status_now 锚点系统段，未覆盖。按三值纪律：人类 GUI 活测签收未发生 + 正式 SI spawn D=BLOCKED（资源门）+ 残余未收 ⇒ status/handover_status=未闭合，不得宣称全局闭合。content_fingerprint = MD5(变更档 + 独立验证报告 字节串接) = d08c661bc4b296105ad203c61cf2d896（实测计算，防漂移/假闭合）。锚点落点 = 当前工程仓 `.eureka/.anchors/state/2026-12-15_黑盒深隔离按钮与启动修复.json`；Homura 仅写运行态状态，不改 current-note.md、不改写既往锚点。",
+    "closed_items": [
+      "根因定位（已证实）：① SelfIterationTrigger dev-only 门控；② SI spawn env 继承父 prebuilt-chatbox 三键致误入 _startup_chatbox；③ --self-iteration flag 未在 early main 设 EUREKA_SELF_ITERATION=1（旧 `--status --json` 实测 dev-default/0）；④ SI 缺 EUREKA_ISOLATION=full + 消毒表缺 full/guard 键；变更档第一章记录（Blackbox 面板本体经源码确认无 dev 门控）",
+      "渲染修复：`SelfIterationTrigger.tsx` 增 `prod = import.meta.env.PROD` seam，门控 `if (!(dev || prod) || !panelOpen) return null`（hooks 之后）；`SelfIterationTrigger.f21e5.test.tsx` 增 prod 可见+点火链路用例与反事实用例（dev=false prod=false / dev=false prod 缺省 / prod=true panelOpen=false 零渲染）；RED 1 failed/12 passed → GREEN 13/13",
+      "主进程修复：`EurekaInstanceLauncher.ts` `INSTANCE_STATE_ENV_KEYS` 扩为 76 键（完整覆盖 guardian_config 44 键 + full 隔离/守护键；不含 TARGET/RENDERER/MADOKA_ENABLED）；`buildSelfIterationSpawnEnv` 额外删三键 + `EUREKA_ISOLATION='full'`；`buildRegularSpawnEnv` 删 76 键但保留三键（上一轮 prebuilt chatbox 多开非回归）；新建 `EurekaInstanceLauncher.siSpawn.test.ts` 4 用例（SI env/regular env/start_dev 源码结构×2），RED 4 failed → GREEN 4/4；既有 f21e5 16/prebuilt 14/r8 24/f21e4 25/f21r4b 17 全绿",
+      "启动修复：`start_dev.py` `main()` 解析 args 后立即对 --self-iteration 设 EUREKA_SELF_ITERATION=1（早于 cmd_status/cmd_stop/cmd_detach/run_foreground 的 tag/offset/lock/state 计算）；`_startup_and_wait` 先 resolve_self_iteration 再 resolve_isolation，SI 非 full 时 WARN 并强制 isolation='full'；ast.parse 通过",
+      "独立验证（verify leaf，只读源码/独立输出）：A 代码复核 PASS（无功能缺陷，5 条非阻塞风险 R1–R5）；B 经 `test_entry_adapter.py` 重跑 9 测试文件全 rc=0，合计 129 passed / 0 failed；实施叶 RED 证据独立复核与旧行为吻合、非恒真；C 独立 `electron-vite build` rc=0 / 21.5s，out/main/index.js 16:09:44、新 chunk `AgentPage-BI3yUTPW.js` 16:09:56，实读门控与 launcher 语义",
+      "真实 SI spawn（verify leaf 探针，offset 20000，预检四口空闲、avail 9063MB）：私有 kernel 43336(PID 43864 owned)/私有 bridge 28770(PID 35960 dedicated)/vite 25173/cdp 29333/api 43333 LISTENING；XDG/userData/anchors/truth DB/guard 路径独立；~71s `phase=ports_ready/status=degraded`（warnings f34_e guard absent / HSG 15s 未就绪）；父 detach rc=0/71.03s；共享核 23336(42128)/桥 8770(34016)/dev-default GUI 全程不变；清理 rc=0、SI 端口全不监听、自有残留 0、未触碰共享/人类 GUI",
+      "主线程已更新 current-note.md（2026-12-15 SI 节 + status_now 前置段；保留并发写者锚点系统段，未覆盖）；本状态锚点为 Homura 落账（未代写 current-note、未改写既往锚点）",
+      "task_id 台账：组 lead（续接）`ses_d87877525ffe1FNssfZwMv8CUt`｜渲染叶 `ses_d8749e285ffeSlWmtCkStWxw20`｜主进程/启动叶 `ses_d87494b28ffebfNLO78a3ZhbE7`｜独立验证叶 `ses_d8744a045ffeKAytJIqovZ1iGL`"
+    ],
+    "open_items": [
+      "① 人类 GUI 活测未签收：当前 GUI 15:25 启动早于 16:09 重建，需重启 Cherry 加载新 out/ → Blackbox 面板暗红藏钮在 prebuilt 生产可见 → 点击确认 → 观察新 SI 窗口以深隔离全栈拉起（独立核/桥/XDG/anchors，不与 dev-default 抢 23336/8770）",
+      "② 正式 SI spawn PASS 需 avail ≥~9.5GB 时重跑 `verify/real_si_spawn/real_spawn.py`，或由人类裁决接受「BLOCKED(资源)+功能就绪证据」；本轮因运行中 avail 5848.8MB < 6144 按 §4.16 停手标 BLOCKED，不伪造 PASS",
+      "③ SI 新窗口默认 UI 仍 chatbox 首页（fresh store madokaEnabled=false，full target 不强制；点 eureka 后正常 engage）——产品语义是否要求 SI 自动进入 eureka 待人类裁决（本轮不改默认）",
+      "④ `EurekaTuiLauncher.ts` 的 `TUI_SANITIZE_ENV_KEYS` 为旧消毒表镜像，未同步新增 76 键（不在本批写面，后续由负责方同步）",
+      "⑤ `computeSelfIterationPorts` 预览 kernel 字段仍显旧口径（4096+offset；实际 full 隔离核口 23336+offset），仅预览显示面不一致，不影响 spawn/awaitReady（本轮不改）",
+      "⑥ `cmd_detach` 父等待预算 120s vs 本次 SI dev 冷启动 71s——极慢机/冷缓存 >120s 可能被父杀（既有契约，未改）",
+      "⑦ `EurekaInstanceLauncher.siSpawn.test.ts` 的 start_dev 项为源码文本结构断言（非执行语义），运行期由真实 spawn 佐证；建议后续补真实 --stop 寻址集成断言；`EurekaInstanceLauncher.ts` 头部旧注释仍含「打包普通多开撞锁缺口已登记不做」等旧表述（仅注释）"
+    ],
+    "undecided_items": [
+      "人类重启 Cherry 后的 GUI 活测结果（藏钮可见/点击确认/新 SI 窗口深隔离全栈）：当前不可判定（尚未执行，人类终验未发生）",
+      "正式 SI spawn D=PASS（资源门重跑）或人类接受 BLOCKED+功能证据：当前不可判定（待人类裁决/环境余量满足）",
+      "SI 新窗口默认 UI 是否自动进入 eureka（产品语义）：当前不可判定（待人类裁决）",
+      "残余处置（TUI_SANITIZE_ENV_KEYS 76 键同步、computeSelfIterationPorts 预览口径、120s vs 71s 慢机风险、siSpawn 结构断言、头部注释）：当前不可判定（待人类/主线程裁决是否继续收口）"
+    ],
+    "next_steps": "回看入口：变更档 `.trae/documents/20261215_模块0_黑盒深隔离按钮与启动修复.md`（根因/方案/第四章最终结果/残余/台账）；独立验证报告 `test_reports/spawn_fix_20261215_si/verify/INDEPENDENT_VERIFICATION_REPORT_SI.md`（A–D 节 + 残余）；证据目录 `test_reports/spawn_fix_20261215_si/verify/`（adapter 摘要 / build_out.log / guard_keys_check.json / real_si_spawn/）；current-note.md 2026-12-15 SI 节（主线程 G2）；同时段既有状态锚点（多开按钮恢复 / 委派条红队 / 委派运行条 UX / 锚点全链路修复）保留为历史。接续动作：1) 人类重启 Cherry 加载新 out/（16:09 后），打开 Blackbox 面板确认暗红藏钮在 prebuilt 可见 → 点击「我就要按下去」→ 确认新窗口以 self-iteration 深隔离拉起；异常回传 `test_reports/start_dev_self-iteration-20000.log` 与 app 日志；2) 如需正式 SI spawn PASS，在 avail ≥9.5GB 时重跑 `verify/real_si_spawn/real_spawn.py`，否则人类裁决接受 BLOCKED+功能证据；3) 对残余逐条裁「接受 / 继续收口」（优先建议：TUI_SANITIZE_ENV_KEYS 同步 76 键；SI 默认 UI 语义明确）。",
+    "fallback_points": [
+      "代码/文档回退点：本批涉及文件见变更档 frontmatter related_files 与 §第四章回滚方案；失败时还原 `SelfIterationTrigger.tsx`/`EurekaInstanceLauncher.ts`/`start_dev.py` 与测试改动、重跑对应测试并重建 `out/`（无 public 契约变更）",
+      "本次状态锚点为新增文件 `.eureka/.anchors/state/2026-12-15_黑盒深隔离按钮与启动修复.json`；回退本次锚点写入只需移除该文件，不影响既有锚点",
+      "构建面回退：`out/` 已由独立验证叶以同源码重建（16:09:44/16:09:56，chunk `AgentPage-BI3yUTPW.js`）；如需回退须重新构建而非手改 out/ 产物；`out_before.json`/`out_after.json` 留证"
+    ],
+    "decision_basis": "人类 2026-12-15 追加指令触发本次检查与修复；四处根因由代码路径、构建产物实读与旧状态实测（`--status --json` tag=dev-default/offset=0）证实，并由独立验证叶只读复核；修复采用最小安全条件（prod seam、SI 三键删除+强制 full、regular 保留三键、early main env、76 键共用消毒），替代方案已否决；独立验证 A/B/C PASS + D 功能面实测通过但资源门 BLOCKED。三值纪律：人类 GUI 活测签收未发生 + 正式 D=BLOCKED（资源门）+ 多项残余未收 ⇒ 只能记「未闭合」，不得写「已闭合」、不得把功能证据冒充正式 PASS。写面纪律：Homura 仅写运行态状态文件 `.eureka/.anchors/state/2026-12-15_黑盒深隔离按钮与启动修复.json`；未改 current-note.md（主线程已写 G2，保留并发写者锚点系统段）、未改写既往锚点、未碰 public/、未碰业务代码。content_fingerprint = MD5(变更档 + 独立验证报告 字节串接) = d08c661bc4b296105ad203c61cf2d896。",
+    "excluded_alternatives": [
+      "写「已闭合」：否决——人类 GUI 活测未签收 + 正式 SI spawn D=BLOCKED（资源门）+ 残余未收，按三值纪律不得宣称全局闭合",
+      "把 D 的功能面实测写成 PASS：否决——运行中 avail 5848.8MB < 6144MB，按 §4.16 停手，报告明确 BLOCKED，不得伪造 PASS",
+      "由 Homura 执行人类 GUI 活测或重跑 SI spawn：否决——不在治理写面职责内，且人类活测未授权执行",
+      "代写 current-note.md 或覆盖其 status_now 锚点系统段：否决——current-note 写权归主线程且已由主线程完成，并发写者段须保留",
+      "改写既往 2026-12-15 状态锚点：否决——既往锚点为历史快照，本次为独立新增文件"
+    ],
+    "contract_version": "2.0.0",
+    "closure_criteria": {
+      "file_exists": [
+        ".trae/documents/20261215_模块0_黑盒深隔离按钮与启动修复.md",
+        "test_reports/spawn_fix_20261215_si/verify/INDEPENDENT_VERIFICATION_REPORT_SI.md",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/SelfIterationTrigger.tsx",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/SelfIterationTrigger.f21e5.test.tsx",
+        "cherry-studio-v1.9/src/main/services/EurekaInstanceLauncher.ts",
+        "cherry-studio-v1.9/src/main/services/__tests__/EurekaInstanceLauncher.f21e5.test.ts",
+        "cherry-studio-v1.9/src/main/services/__tests__/EurekaInstanceLauncher.siSpawn.test.ts",
+        "start_dev.py",
+        "cherry-studio-v1.9/out/renderer/assets/AgentPage-BI3yUTPW.js",
+        "cherry-studio-v1.9/out/main/index.js",
+        "test_reports/spawn_fix_20261215_si/verify/build_out.log",
+        "test_reports/spawn_fix_20261215_si/verify/guard_keys_check.json",
+        "test_reports/spawn_fix_20261215_si/verify/real_si_spawn/real_spawn_summary.json",
+        "test_reports/spawn_fix_20261215_si/verify/real_si_spawn/post_cleanup_check.json",
+        "current-note.md",
+        ".eureka/.anchors/state/2026-12-15_黑盒深隔离按钮与启动修复.json"
+      ],
+      "tests_passed": [
+        "已通过（独立验证叶，经 test_entry_adapter.py 唯一入口）：9 测试文件全 rc=0，合计 129 passed / 0 failed（renderer-browser：SelfIterationTrigger.f21e5 13 + SpawnInstanceButton.f21e4 13 + f21r4b 3；main：siSpawn 4 + f21e5 16 + prebuilt 14 + r8 24 + f21e4 25 + f21r4b 17）",
+        "已通过（红先证，独立复核）：renderer RED 1 failed/12 passed；main siSpawn RED 4 failed/0 passed；失败点与旧缺陷精确吻合、非恒真",
+        "已通过（独立构建）：electron-vite build rc=0 / 21.5s；out/main/index.js 16:09:44、AgentPage-BI3yUTPW.js 16:09:56；实读门控与 launcher 语义",
+        "已通过（真实 SI spawn 功能面）：offset 20000 私有 kernel 43336/bridge 28770/vite 25173/cdp 29333/api 43333、独立数据面、~71s ports_ready、共享与 dev-default 零干扰、清理残留 0",
+        "BLOCKED（资源门，非 PASS）：运行中 avail 5848.8MB < 6144MB，按 §4.16 停手；需 avail ≥~9.5GB 重跑或人类裁决接受 BLOCKED+功能证据",
+        "待补（闭合前置）：人类重启 Cherry 加载新 out/ 的 GUI 活测签收（藏钮可见/点击确认/新 SI 窗口深隔离拉起）"
+      ],
+      "review_records": [
+        "独立验证报告 test_reports/spawn_fix_20261215_si/verify/INDEPENDENT_VERIFICATION_REPORT_SI.md（A 代码复核 / B 重跑 129 passed / C 构建 / D 真实 SI spawn + 残余；task_id ses_d8744a045ffeKAytJIqovZ1iGL）",
+        "变更档 .trae/documents/20261215_模块0_黑盒深隔离按钮与启动修复.md（第一章根因、第四章最终结果与残余、task_id 台账）",
+        "current-note.md 2026-12-15 SI 节（主线程 G2 · status_now）",
+        "本状态锚点 .eureka/.anchors/state/2026-12-15_黑盒深隔离按钮与启动修复.json"
+      ]
+    },
+    "evidence_refs": [
+      ".trae/documents/20261215_模块0_黑盒深隔离按钮与启动修复.md",
+      "test_reports/spawn_fix_20261215_si/verify/INDEPENDENT_VERIFICATION_REPORT_SI.md",
+      "test_reports/spawn_fix_20261215_si/verify/adapter_main_summary.json",
+      "test_reports/spawn_fix_20261215_si/verify/adapter_renderer_summary.json",
+      "test_reports/spawn_fix_20261215_si/verify/renderer_selfiteration_out.txt",
+      "test_reports/spawn_fix_20261215_si/verify/renderer_spawn_f21e4_out.txt",
+      "test_reports/spawn_fix_20261215_si/verify/renderer_spawn_f21r4b_out.txt",
+      "test_reports/spawn_fix_20261215_si/verify/main_siSpawn_out.txt",
+      "test_reports/spawn_fix_20261215_si/verify/main_f21e5_out.txt",
+      "test_reports/spawn_fix_20261215_si/verify/main_prebuilt_out.txt",
+      "test_reports/spawn_fix_20261215_si/verify/main_r8_out.txt",
+      "test_reports/spawn_fix_20261215_si/verify/main_f21e4_out.txt",
+      "test_reports/spawn_fix_20261215_si/verify/main_f21r4b_out.txt",
+      "test_reports/spawn_fix_20261215_si/verify/build_out.log",
+      "test_reports/spawn_fix_20261215_si/verify/out_before.json",
+      "test_reports/spawn_fix_20261215_si/verify/out_after.json",
+      "test_reports/spawn_fix_20261215_si/verify/build_gate_snippet.txt",
+      "test_reports/spawn_fix_20261215_si/verify/build_launcher_snippet.txt",
+      "test_reports/spawn_fix_20261215_si/verify/guard_keys_check.json",
+      "test_reports/spawn_fix_20261215_si/verify/real_si_spawn/preflight.json",
+      "test_reports/spawn_fix_20261215_si/verify/real_si_spawn/real_spawn_summary.json",
+      "test_reports/spawn_fix_20261215_si/verify/real_si_spawn/post_cleanup_check.json",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/SelfIterationTrigger.tsx",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/SelfIterationTrigger.f21e5.test.tsx",
+      "cherry-studio-v1.9/src/main/services/EurekaInstanceLauncher.ts",
+      "cherry-studio-v1.9/src/main/services/__tests__/EurekaInstanceLauncher.f21e5.test.ts",
+      "cherry-studio-v1.9/src/main/services/__tests__/EurekaInstanceLauncher.siSpawn.test.ts",
+      "start_dev.py",
+      "cherry-studio-v1.9/out/renderer/assets/AgentPage-BI3yUTPW.js",
+      "cherry-studio-v1.9/out/main/index.js",
+      "current-note.md",
+      "task_id:group-lead=ses_d87877525ffe1FNssfZwMv8CUt",
+      "task_id:renderer=ses_d8749e285ffeSlWmtCkStWxw20",
+      "task_id:main=ses_d87494b28ffebfNLO78a3ZhbE7",
+      "task_id:verify=ses_d8744a045ffeKAytJIqovZ1iGL"
+    ],
+    "dependency_notes": "依赖人类 2026-12-15 追加指令「检查 blackbox 深隔离实例按钮和启动功能是否正常 → 查实异常并修复」；本批写面：cherry 渲染/主进程（SelfIterationTrigger.tsx、EurekaInstanceLauncher.ts 及测试）、根级 start_dev.py、cherry out/ 重建、`test_reports/spawn_fix_20261215_si/**`；无 public/** 契约变更、无 s0601。闭合前置依赖：① 人类重启 Cherry（16:09 后新 out/）执行 GUI 活测并签收；② 正式 SI spawn PASS 需 avail ≥~9.5GB 重跑 或 人类裁决接受 BLOCKED+功能证据；③ 残余处置（SI 默认 UI 语义、TUI_SANITIZE_ENV_KEYS 76 键、computeSelfIterationPorts 预览、120s/71s 慢机、siSpawn 结构断言、头部注释）由人类/主线程裁决。并行/说明：本批与 2026-12-15 其他进展（锚点全链路修复 / 多开按钮恢复 / 委派条等）并行，写面不重叠；主线程 current-note 更新保留了并发写者 status_now 锚点系统段；本锚点为该进展独立状态快照，不改写既往锚点。"
+  },
+  "updated_at": "2026-12-15T16:22:47+08:00"
+}

@@ -1,0 +1,122 @@
+# f42 TUI MDLT · session_view W3 P1 — implemented & observable subset
+# Calibrated 2026-11-26 (W3 P1 leaf). Deterministic replay source =
+# harness/replay_server.py + recipes/scenarios/svc_*.json (plus existing
+# scenarios/reasoning.json and scenarios/sva_many_lines.json).
+#
+# Discipline: only the IMPLEMENTED + OBSERVABLE portion of each P1 item is
+# asserted here. The unimplemented remainder of SV-021/028/043/052 and every
+# other P1 gap is registered in ../session_view_gaps.json — no fake green.
+#
+# Source of truth for "implemented": modules/模块16_TUI终端面/src (read-only):
+#   transcript.rs:642-647  reasoning rendered as "· <text>" (no Thinking header)
+#   transcript.rs:648-673  every tool -> generic "{icon} {glyph} {name} {state}"
+#                          + 2-space-indented multi-line output (no per-tool block)
+#   layout.rs:1070-1083    Home/End on empty composer -> scroll_to_top / jump_bottom
+cases:
+  # ---------- SV-021 (partial): reasoning body renders with the "· " prefix ----------
+  - id: "sv.p1.reasoning_prefix"
+    domain: "session_view"
+    semantic_ids: ["SV-021"]
+    priority: "P1"
+    replay: "scenarios/reasoning.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "THINK1THINK2"}, timeout_ms: 9000}
+      - {type: wait, ms: 700}
+      - {type: observe, label: final}
+    assertions:
+      # 功能: reasoning body rendered and coalesced (cumulative settle, not duplicated)
+      - {type: contains_at, text: "THINK1THINK2", screen: final}
+      - {type: contains_count, text: "THINK1THINK2", min: 1, max: 1, screen: final}
+      # 显示: reasoning line carries the implemented "·" prefix
+      - {type: line_regex, regex: "·\\s*THINK1THINK2", screen: final}
+      # 显示: reasoning precedes the following assistant body part
+      - {type: ordered, texts: ["THINK1THINK2", "BODY"], screen: final}
+      # 反馈: turn settles to idle
+      - {type: line_regex, regex: "idle", screen: final}
+
+  # ---------- SV-028 (partial): bash tool block header + indented output ----------
+  - id: "sv.p1.bash_block"
+    domain: "session_view"
+    semantic_ids: ["SV-028"]
+    priority: "P1"
+    replay: "scenarios/svc_bash_block.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "bash done"}, timeout_ms: 9000}
+      - {type: wait, ms: 400}
+      - {type: observe, label: final}
+    assertions:
+      # 功能: bash tool header carries name + terminal done state
+      - {type: contains_at, text: "bash done", screen: final}
+      # 显示: output body rendered as separate lines, after the header, in order
+      - {type: ordered, texts: ["bash done", "line-one", "line-two", "line-three"], screen: final}
+      - {type: contains_at, text: "line-one", screen: final}
+      - {type: contains_at, text: "line-three", screen: final}
+      # 反馈: bash $ icon + success ✓ glyph (not the running ~ glyph)
+      - {type: line_regex, regex: "\\$ .*bash done", screen: final}
+      - {type: contains_at, text: "✓", screen: final}
+      - {type: not_contains, text: "~ bash", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  # ---------- SV-043 (partial): generic tool multi-line indented output ----------
+  - id: "sv.p1.generic_multiline"
+    domain: "session_view"
+    semantic_ids: ["SV-043"]
+    priority: "P1"
+    replay: "scenarios/svc_generic_multiline.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "mytool done"}, timeout_ms: 9000}
+      - {type: wait, ms: 400}
+      - {type: observe, label: final}
+    assertions:
+      # 功能: unknown tool falls back to generic render with name + done state
+      - {type: contains_at, text: "mytool done", screen: final}
+      # 显示: all output lines present, in order, each on its own row (not one inline row)
+      - {type: ordered, texts: ["mytool done", "G1", "G2", "G3"], screen: final}
+      - {type: contains_at, text: "G1", screen: final}
+      - {type: contains_at, text: "G3", screen: final}
+      # 反馈: success ✓ glyph
+      - {type: contains_at, text: "✓", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  # ---------- SV-052 (partial): Home/End jump to first / last message ----------
+  - id: "sv.p1.jump_first_last"
+    domain: "session_view"
+    semantic_ids: ["SV-052"]
+    priority: "P1"
+    replay: "scenarios/sva_many_lines.json"
+    cols: 120
+    rows: 24
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "R40"}, timeout_ms: 12000}
+      - {type: wait, ms: 300}
+      - {type: observe, label: follow}
+      - {type: send_key, key: Home, settle_ms: 350}
+      - {type: observe, label: top}
+      - {type: send_key, key: End, settle_ms: 350}
+      - {type: observe, label: bottom}
+    assertions:
+      # baseline: follow pins to newest content
+      - {type: line_regex, regex: "FOLLOW", screen: follow}
+      - {type: contains_at, text: "R40", screen: follow}
+      # Home on empty composer -> scroll_to_top (oldest content, MANUAL)
+      - {type: line_regex, regex: "MANUAL", screen: top}
+      - {type: contains_at, text: "R01", screen: top}
+      - {type: not_contains, text: "R40", screen: top}
+      # End on empty composer -> jump_bottom (newest content, FOLLOW)
+      - {type: line_regex, regex: "FOLLOW", screen: bottom}
+      - {type: contains_at, text: "R40", screen: bottom}
+      - {type: not_contains, text: "R01", screen: bottom}

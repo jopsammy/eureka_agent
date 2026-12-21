@@ -1,0 +1,600 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:session:session-lifecycle:2.0.0",
+  "title": "SessionLifecycle",
+  "description": "模块17 会话状态机四正交轴投影（权威定义）。lifecycle（会话 run 骨架）/ liveness（进度子轴，仅 running 有意义）/ suspend_kind（合法等待种类，仅 suspended 有意义）/ transport（链路轴，与 lifecycle 正交、永不产生或改变 lifecycle）。本对象 = 单一 reducer 的纯函数投影（事件账本为唯一真相），供 rm_session / 状态 API / UI 消费；任何非投影器进程不得直接写轴。definitions.session_status_payload / session_terminal_payload 冻结两类事件的语义载荷。2.0.0（2026-12-13 裁决 V3/V4：session.terminal 载荷新增必填 run_id；终态按 (session_id, run_id) 恰一次，旧 run 迟到 terminal 不得锁存新 run；rm_terminal 唯一键升为 (session_id, run_id)；rm_session 与 rm_terminal 按 run_id 对齐。MAJOR：必填字段/终态键变）。1.0.2（2026-12-13 裁决 A：session.status(status=idle) ⇒ lifecycle=starting；status=busy ⇒ lifecycle=running；state 派生 starting→idle 自洽，消除 running+state=idle 缝隙）。1.0.1（2026-12-13 裁决纠正：session.status.status 沿用 busy|idle，busy 派生 lifecycle=running；running 仅只读别名，不属 canonical enum）。1.0.0 首轮冻结（同日，人类显式授权直拉 Geass 落盘）。",
+  "$comment": "@version 2.0.0（2026-12-13 MAJOR 裁决 V3/V4：session.terminal 载荷新增必填 run_id；终态按 (session_id, run_id) 恰一次；旧 run 迟到 terminal 不得锁存新 run；rm_terminal 唯一键 (session_id, run_id)；rm_session/rm_terminal 按 run_id 对齐。依据 = 人类裁决「红队 6 漏洞全修；V3/V4 走 s0601/Geass 契约」+ 设计档 §六-2「(session_id, run_id, terminal_seq) 幂等」+ 红队 RT-V3/V4）。1.0.2（2026-12-13 PATCH 裁决 A：session.status(status=idle) ⇒ lifecycle=starting；busy ⇒ running；state 派生 starting→idle 自洽）。1.0.1（2026-12-13 PATCH 裁决纠正：session.status.status 枚举 running|idle → busy|idle；running 仅只读别名）。1.0.0 首轮冻结（2026-12-13，人类显式授权「正式契约、全面授权、直接 Geass 落盘」；设计依据 = .trae/documents/20261213_模块17_会话状态机四轴reducer设计.md §三/§四/§九）。本契约只新增/纠正，不改既有契约语义。与 terminal/terminal_event（TX-1 已冻结终态真相）并存：本契约冻结的是模块17 四轴语义与事件语义载荷，不重定义 TX-1 的交易/确认字段。",
+  "version": "2.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "session_id",
+    "run_id",
+    "lifecycle",
+    "liveness",
+    "suspend_kind",
+    "transport",
+    "terminal_locked",
+    "terminal_resumable"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0",
+      "description": "契约版本；与 $id / version 同步。"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "会话标识。事件信封场景通常由 aggregate_id 承载，本投影显式携带以便独立消费。"
+    },
+    "run_id": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "run 级单调计数。resume（interrupted,resumable=true）开新 run = run_id+1；同 run 内终态恰一次。"
+    },
+    "lifecycle": {
+      "$ref": "#/definitions/lifecycle"
+    },
+    "liveness": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/liveness"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "进度子轴。仅 lifecycle=running 有意义且必须非空；其余 lifecycle 必须 null。"
+    },
+    "suspend_kind": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/suspend_kind"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "合法等待种类。仅 liveness=suspended 有意义且必须非空；其余情况必须 null。"
+    },
+    "transport": {
+      "$ref": "#/definitions/transport",
+      "description": "链路轴，与 lifecycle 正交；链路异常只改本轴，永不产生或改变 lifecycle。"
+    },
+    "terminal_locked": {
+      "type": "boolean",
+      "description": "终态单调锁存标志。lifecycle ∈ {completed,failed,interrupted} ⇔ true；reducer 对 status 更新加 terminal_locked=0 守卫。"
+    },
+    "terminal_resumable": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "仅 lifecycle=interrupted 为 true|false（true=传输断/半成品/超时/P3 续跑；false=用户显式 stop，永久不续跑）；completed/failed/starting/running 必须 null。"
+    }
+  },
+  "definitions": {
+    "lifecycle": {
+      "title": "lifecycle",
+      "type": "string",
+      "enum": [
+        "starting",
+        "running",
+        "completed",
+        "failed",
+        "interrupted"
+      ],
+      "description": "会话 run 生命周期骨架（不含 suspended/stalled）。starting=已创建未进入 turn；running=turn 执行中；completed=真完成（末轮有实质最终答复且无未收口 tool）；failed=真实异常（必带 error_code）；interrupted=可续/不可续中断。"
+    },
+    "liveness": {
+      "title": "liveness",
+      "type": "string",
+      "enum": [
+        "active",
+        "suspended",
+        "stalled"
+      ],
+      "description": "进度子轴。active=有进展；suspended=合法等待（有明确外部结束源）；stalled=真无进展（非 suspend 且超 V1 墙，即将收口为 interrupted）。"
+    },
+    "suspend_kind": {
+      "title": "suspend_kind",
+      "type": "string",
+      "enum": [
+        "task",
+        "question",
+        "io",
+        "phase"
+      ],
+      "description": "合法等待的是谁：task=同步等子叶；question=等人；io=外部 IO；phase=其它阶段等待。"
+    },
+    "transport": {
+      "title": "transport",
+      "type": "string",
+      "enum": [
+        "normal",
+        "reconnecting",
+        "abnormal",
+        "disconnected_confirmed"
+      ],
+      "description": "链路轴（非会话生命周期）。normal=正常；reconnecting=重连中；abnormal=异常未确认；disconnected_confirmed=已确认断开。"
+    },
+    "session_status_payload": {
+      "title": "session.status data",
+      "description": "session.status 事件语义载荷。status=busy|idle（沿用原始 status 字段；busy 派生 lifecycle=running，idle 派生 lifecycle=starting；running 仅只读别名、非 canonical，消费者可自行归一化，写者不得发射）。liveness 可选（仅 status=busy / lifecycle=running 有意义）；suspend_kind 当且仅当 liveness=suspended。事件信封的 aggregate_id 通常即 session_id，故核心载荷不重复携带。已知扩展：reclaim 路径的 session.status(idle, lease_expired) 可携带 lease_expired=true（implementation extension，不得承载第二真相）。",
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "busy",
+            "idle"
+          ],
+          "description": "busy=turn 进入/执行中（派生 lifecycle=running）；idle=turn 结束/等下一句（派生 lifecycle=starting；state 派生 idle；不等于 terminal）。running 为只读别名，不属 canonical enum：消费者可接受并归一化为 busy，写者不得发射。"
+        },
+        "liveness": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/liveness"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "可选。仅 status=busy（lifecycle=running）时可非空；status=idle 时必须缺省或 null。"
+        },
+        "suspend_kind": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/suspend_kind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "当且仅当 liveness=suspended 时必带非空；其余必须缺省或 null。"
+        }
+      },
+      "allOf": [
+        {
+          "description": "status=idle ⇒ lifecycle=starting，且不得携带非空 liveness/suspend_kind（非 running 无进度子轴）。",
+          "if": {
+            "properties": {
+              "status": {
+                "const": "idle"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "liveness": {
+                "type": "null"
+              },
+              "suspend_kind": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "description": "liveness=suspended ⇒ status=busy（lifecycle=running）且必带 suspend_kind。",
+          "if": {
+            "properties": {
+              "liveness": {
+                "const": "suspended"
+              }
+            },
+            "required": [
+              "liveness"
+            ]
+          },
+          "then": {
+            "properties": {
+              "status": {
+                "const": "busy"
+              },
+              "suspend_kind": {
+                "$ref": "#/definitions/suspend_kind"
+              }
+            },
+            "required": [
+              "suspend_kind"
+            ]
+          }
+        },
+        {
+          "description": "suspend_kind 非空 ⇒ liveness=suspended（禁止 active/stalled 携带等待种类）。",
+          "if": {
+            "properties": {
+              "suspend_kind": {
+                "$ref": "#/definitions/suspend_kind"
+              }
+            },
+            "required": [
+              "suspend_kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "liveness": {
+                "const": "suspended"
+              }
+            },
+            "required": [
+              "liveness"
+            ]
+          }
+        }
+      ]
+    },
+    "session_terminal_payload": {
+      "title": "session.terminal data",
+      "description": "session.terminal 事件语义载荷（每 (session_id, run_id) 恰一次，唯一终态产生者）。run_id 标识该终态所属 run，与 rm_session.run_id / rm_terminal.run_id 对齐；reason ∈ {completed,failed,interrupted}；resumable 仅 interrupted 必带 true|false；error_code 仅 failed 必带非空；final_message_id 标识该 run 的最终消息（可 null）。事件信封/落库层字段（如 session_id / terminal_seq / fencing_token / interrupt_id）属信封契约，可与本语义载荷共存；额外字段不得承载与本定义冲突的第二真相。run 维去重/旧 run 隔离见 x-terminal-run-dedup。",
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "run_id",
+        "reason",
+        "final_message_id"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "该终态所属 run（与 rm_session.run_id / rm_terminal.run_id 对齐）。终态按 (session_id, run_id) 恰一次；旧 run 的迟到 terminal 不得锁存新 run。"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "failed",
+            "interrupted"
+          ],
+          "description": "终态原因。"
+        },
+        "resumable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "仅 interrupted 必带 true|false；completed/failed 必须缺省或 null。true=传输断/半成品/超时/P3 续跑；false=用户显式 stop，永久不续跑。"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "仅 failed 必带非空错误码（如 resource=安全阀 V3）；completed/interrupted 必须缺省或 null。"
+        },
+        "final_message_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^msg_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "该 run 最终消息 id；无最终消息时为 null。id 形态与 prokaryon/event_envelope 的 session_terminal_data.final_message_id 保持一致。"
+        }
+      },
+      "allOf": [
+        {
+          "description": "interrupted 必带 resumable=true|false；completed/failed 若携带 resumable 必须为 null。",
+          "if": {
+            "properties": {
+              "reason": {
+                "const": "interrupted"
+              }
+            },
+            "required": [
+              "reason"
+            ]
+          },
+          "then": {
+            "properties": {
+              "resumable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "resumable"
+            ]
+          },
+          "else": {
+            "properties": {
+              "resumable": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "description": "failed 必带非空 error_code；completed/interrupted 若携带 error_code 必须为 null。",
+          "if": {
+            "properties": {
+              "reason": {
+                "const": "failed"
+              }
+            },
+            "required": [
+              "reason"
+            ]
+          },
+          "then": {
+            "properties": {
+              "error_code": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "error_code"
+            ]
+          },
+          "else": {
+            "properties": {
+              "error_code": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "description": "liveness 仅在 lifecycle=running 有意义：running ⇒ liveness ∈ {active,suspended,stalled}；非 running ⇒ null。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "running"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "liveness": {
+            "$ref": "#/definitions/liveness"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "liveness": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "description": "suspend_kind 仅在 liveness=suspended 有意义：suspended ⇒ 必带 suspend_kind；非 suspended ⇒ null。",
+      "if": {
+        "properties": {
+          "liveness": {
+            "const": "suspended"
+          }
+        },
+        "required": [
+          "liveness"
+        ]
+      },
+      "then": {
+        "properties": {
+          "suspend_kind": {
+            "$ref": "#/definitions/suspend_kind"
+          }
+        },
+        "required": [
+          "suspend_kind"
+        ]
+      },
+      "else": {
+        "properties": {
+          "suspend_kind": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "description": "终态单调锁存：lifecycle ∈ {completed,failed,interrupted} ⇔ terminal_locked=true；非终态 ⇒ false。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "enum": [
+              "completed",
+              "failed",
+              "interrupted"
+            ]
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "terminal_locked": {
+            "const": true
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "terminal_locked": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "description": "terminal_resumable 仅 lifecycle=interrupted 有意义：interrupted ⇒ true|false（必带）；completed/failed/starting/running ⇒ null。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "interrupted"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "terminal_resumable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "terminal_resumable"
+        ]
+      },
+      "else": {
+        "properties": {
+          "terminal_resumable": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "x-axis-domains": {
+    "lifecycle": {
+      "values": [
+        "starting",
+        "running",
+        "completed",
+        "failed",
+        "interrupted"
+      ],
+      "terminal_values": [
+        "completed",
+        "failed",
+        "interrupted"
+      ],
+      "meaning": "会话 run 的生命周期骨架；starting=待命（session.status(status=idle) 投影；state 派生 idle）；running=执行中（session.status(status=busy) 投影；state 派生 busy）；单向不可逆（终端单调锁存）。"
+    },
+    "liveness": {
+      "values": [
+        "active",
+        "suspended",
+        "stalled"
+      ],
+      "applicable_to": "lifecycle=running",
+      "meaning": "进度子轴；suspended=合法等待，stalled=真无进展，二者均非终态。"
+    },
+    "suspend_kind": {
+      "values": [
+        "task",
+        "question",
+        "io",
+        "phase"
+      ],
+      "applicable_to": "liveness=suspended",
+      "meaning": "合法等待的是谁；suspended(task) + 活子叶 = 合法等待，不是卡死。"
+    },
+    "transport": {
+      "values": [
+        "normal",
+        "reconnecting",
+        "abnormal",
+        "disconnected_confirmed"
+      ],
+      "orthogonal_to": "lifecycle",
+      "meaning": "链路轴；永不产生或改变 lifecycle。"
+    }
+  },
+  "x-event-payloads": {
+    "session.status": "#/definitions/session_status_payload",
+    "session.terminal": "#/definitions/session_terminal_payload"
+  },
+  "x-status-aliases": {
+    "running": {
+      "alias_of": "busy",
+      "writable": false,
+      "note": "只读别名：消费者可接受并归一化为 busy；写者不得发射。canonical status 枚举 = busy|idle。"
+    }
+  },
+  "x-status-lifecycle-map": {
+    "busy": "running",
+    "idle": "starting"
+  },
+  "x-status-lifecycle-map-note": "session.status.status 到 lifecycle 轴的 reducer 映射：busy ⇒ running；idle ⇒ starting（turn 结束/等下一句，回待命）；禁止 idle→running（否则产生 running+state=idle 缝隙）。",
+  "x-terminal-run-dedup": {
+    "run_key": [
+      "session_id",
+      "run_id"
+    ],
+    "idempotency_key": [
+      "session_id",
+      "run_id",
+      "terminal_seq"
+    ],
+    "rule": "每 (session_id, run_id) 恰一次终态；重复/迟到按 (session_id, run_id, terminal_seq) 幂等丢弃；旧 run 的迟到 terminal（run_id != 当前 run）不得改写/锁存新 run 的 lifecycle/terminal_locked/terminal_resumable。",
+    "session_id_source": "事件信封 aggregate_id（或载荷 session_id）；terminal_seq 由信封/账本提供。",
+    "rm_terminal_unique_key": [
+      "session_id",
+      "run_id"
+    ],
+    "rm_session_alignment": "rm_session.run_id = 当前 run；terminal_locked / terminal_resumable 仅作用于该 run；rm_terminal 可保留历史 run 行。",
+    "legacy_compat": "legacy session.terminal 事件缺失 run_id 时按 run=0 归一后再校验；新事件必须显式带 run_id。",
+    "source_findings": [
+      "RT-V3",
+      "RT-V4"
+    ]
+  },
+  "x-transitions": [
+    "created → starting",
+    "starting --session.status(status=busy ⇒ lifecycle=running)--> running",
+    "starting --session.status(status=idle)--> starting",
+    "running|running(suspended)|running(stalled) --session.status(status=idle)--> starting",
+    "running --session.status(liveness=suspended, suspend_kind=task|question|io|phase)--> running(suspended)",
+    "running(suspended) --session.status(liveness=active)--> running(active)",
+    "running(active) --session.status(liveness=stalled)--> running(stalled) --safety(V1/V2)--> terminal(interrupted,resumable=true)",
+    "running|running(suspended) --session.terminal(run_id=当前 run)--> terminal(LATCHED)",
+    "旧 run 迟到 --session.terminal(run_id != 当前 run)--> DISCARDED（只入 rm_terminal 历史行，不改新 run）",
+    "terminal(interrupted,resumable=true,run=N) --resume(new run, run_id=N+1)--> starting→running",
+    "terminal(completed|failed) / terminal(interrupted,resumable=false) --> 永久终态（不复活）"
+  ],
+  "x-invariants": [
+    "status↔lifecycle：session.status(status=busy) ⇒ lifecycle=running；session.status(status=idle) ⇒ lifecycle=starting；state 派生 starting→idle / running→busy；禁止 running+state=idle。",
+    "run 维终态恰一次：每 (session_id, run_id) 恰一次终态；重复/迟到按 (session_id, run_id, terminal_seq) 幂等丢弃；旧 run 迟到 terminal 不得改写/锁存新 run。",
+    "run 维隔离：session.terminal.run_id 必须等于当前 run_id 才能锁存；run_id != 当前 run 的终态只入 rm_terminal 历史行，不改 rm_session.lifecycle/terminal_locked/terminal_resumable；rm_session.run_id 与 rm_terminal.run_id 对齐。",
+    "终端单调锁存：lifecycle ∈ {completed,failed,interrupted} 一旦写入，永不被任何后续 session.status 回退（reducer 加 terminal_locked=0 守卫）。",
+    "传输永不产生终端：transport 轴独立；链路异常只改 transport，绝不动 lifecycle。",
+    "suspended ≠ stalled ≠ 终端：合法等待不是僵死；真无进展（非 suspend 且超 V1 墙）→ stalled → interrupted(resumable=true)，不是 failed。",
+    "completed = 真完成：仅当模型产出实质最终答复 / 工具链正常终结；reasoning-only stop → interrupted(resumable=true)，不是 completed。",
+    "瞬态 ≠ 硬失败：model_stream_interrupted / TX_UNAVAILABLE / provider 流断 → interrupted(resumable=true)；只有真实异常（代码抛错 / 资源阀 V3 / 工具崩溃）才 failed。",
+    "restart 孤儿：硬杀/重启后 running 无 terminal → reconcile append interrupted(resumable=true)，由 P3 续跑。",
+    "恢复 = 事件产生者：reconcile / reclaim / 安全阀 / watchdog 只 append 事件，绝不直接写 sess.state / pool / rm_session；内存与 pool 一律从同一投影派生。"
+  ],
+  "x-rm-session-columns": {
+    "note": "rm_session 持久化列映射见同目录 rm_session_columns.schema.json；rm_terminal 的 run 维唯一键见同目录 rm_terminal_columns.schema.json；transport 不落 rm_session（设计 §九 列清单不含），属链路运行期轴。"
+  }
+}

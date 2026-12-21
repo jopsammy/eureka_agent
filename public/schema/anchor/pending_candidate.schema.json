@@ -1,0 +1,228 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-pending-candidate:v1",
+  "title": "Eureka anchor PendingCandidate (pending-candidate/v1) — merged into public/schema/anchor/ family; semantically independent",
+  "$comment": "@version 1.0.0 | source: .trae/specs/f37-anchor-discovery/spec.md §13.2.4 | 已落位（landed 2026-11-13）in public/schema/anchor/ | 授权链：人类裁决 2026-11-13（1B 落位路径 / 2A 枚举冻结 / 3A content_oid 可空 / 4A O-7 四项全纳入 / Readiness.not_ready.shard_id 可选）+ s0601 草案 + 人类批准 + Geass 写入；本批因 governance 通道不可达经人类显式授权直拉 Geass（仅本批，不泛化） | 并入现有 anchor 族，仍保持语义独立。IDEMPOTENCY KEY FORMULA (documented here because draft-07 cannot express string construction): idempotency_key = sha256(anchor_id|body_hash|extractor_version|claim_type|generation|scope_id) when anchor_id exists, else sha256(content_oid|extractor_version|claim_type|scope_id). `path` is deliberately ABSENT from the key — rename must NOT create a second formalization (VERIFY B6-1). The rename-invariance is exercised as an oracle case in this directory, not by the schema. `closure_relevant` may be null: the discoverer may only write null, the closure preflight writes the boolean (VERIFY B6-2); consumers must treat null as false and must never reference a pending candidate at closure time. Queue-full behaviour is structural: pending_reason=queue_full ⇒ state MUST be escalated (explicit, never a silent drop; VERIFY B6-3 / HD-2+HB-6 resolution). Discovery only produces candidates: no PendingCandidate may affect closure before Homura formalization (C-AD-5).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "candidate_id",
+    "idempotency_key",
+    "path",
+    "claim_type",
+    "scope",
+    "body_hash",
+    "content_oid",
+    "generation",
+    "provenance",
+    "origin",
+    "pending_reason",
+    "state",
+    "age_s",
+    "retry_count",
+    "next_retry_at",
+    "closure_relevant",
+    "batch_key",
+    "hard_ttl_at"
+  ],
+  "properties": {
+    "candidate_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    },
+    "idempotency_key": {
+      "$ref": "#/definitions/sha256",
+      "$comment": "见顶层 $comment 公式；不含 path。同 anchor/generation 的 rename 必须复用同一 key。"
+    },
+    "anchor_id": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/anchorId"
+        }
+      ],
+      "$comment": "可选。未知必须 null（不得编造）；为 null 时幂等键退化为 content_oid 公式。"
+    },
+    "path": {
+      "$ref": "#/definitions/repoPath",
+      "$comment": "可迁移元数据；不参与幂等键。"
+    },
+    "claim_type": {
+      "enum": [
+        "closure",
+        "evidence",
+        "coverage",
+        "counter",
+        "craft",
+        "custom"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*(@[A-Za-z0-9][A-Za-z0-9._-]*)?$",
+      "$comment": "格式同 anchor/v1 scope；成员资格归 registry。"
+    },
+    "body_hash": {
+      "$ref": "#/definitions/sha256"
+    },
+    "content_oid": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      ],
+      "$comment": "[裁决 3A：content_oid 可空] 允许 null（内容不可达），但此时 anchor_id 必须存在以维持可判身份——该交叉规则由消费方判，schema 不表达。"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "provenance": {
+      "enum": [
+        "declared",
+        "structured",
+        "heuristic",
+        "llm"
+      ],
+      "$comment": "沿用 anchor/v1 provenance 四值（不扩）。"
+    },
+    "origin": {
+      "enum": [
+        "declared",
+        "imported",
+        "inferred",
+        "legacy",
+        "unknown"
+      ],
+      "$comment": "独立字段（Q6）。与 provenance 正交：provenance 说抽取层级，origin 说来源形态。"
+    },
+    "pending_reason": {
+      "enum": [
+        "homura_unavailable",
+        "queue_full",
+        "awaiting_human",
+        "preflight_pending",
+        "other"
+      ],
+      "$comment": "2A 冻结（人类 2026-11-13 裁决）：spec §13.2.4 显式给出 queue_full，其余按草案补全冻结；新增值走 MINOR/s0601，非法值拒绝。"
+    },
+    "state": {
+      "enum": [
+        "pending",
+        "escalated",
+        "formalized",
+        "expired",
+        "dropped"
+      ],
+      "$comment": "2A 冻结（人类 2026-11-13 裁决）：spec 显式提到 ESCALATED，其余候选生命周期值按草案冻结；新增值走 MINOR/s0601，非法值拒绝。"
+    },
+    "age_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "retry_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "next_retry_at": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        }
+      ]
+    },
+    "closure_relevant": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        }
+      ],
+      "$comment": "发现器只能写 null；由闭合 preflight 写入布尔（候选 (anchor_id,generation) ∈ 本次闭合 required_anchor_ids）。preflight 未跑 ⇒ 消费方按 false 处理。"
+    },
+    "supersedes": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/anchorId"
+        }
+      ]
+    },
+    "batch_key": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      ],
+      "$comment": "批次归并键；未归批为 null。"
+    },
+    "hard_ttl_at": {
+      "type": "string",
+      "format": "date-time",
+      "$comment": "硬 TTL：到期必须显式 expired/dropped，不得静默丢。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "pending_reason": {
+            "const": "queue_full"
+          }
+        },
+        "required": [
+          "pending_reason"
+        ]
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "escalated"
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "repoPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^[^/\\\\](?:[^\\\\]*[^/\\\\])?$"
+    },
+    "anchorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    }
+  }
+}

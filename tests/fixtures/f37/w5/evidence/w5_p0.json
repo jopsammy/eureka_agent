@@ -1,0 +1,161 @@
+{
+  "batch": "f37 / B7 重构 / W5 P0",
+  "generated_at": "2026-10-29",
+  "owner": "W5 group lead (general; 主线程直接执行，无派叶)",
+  "status": "P0 交付完成；B7 未闭合（本批不含 W3B 接线 / live）",
+  "write_surface": [
+    "modules/模块0_核适配层/u0_bridge_standalone.py",
+    "modules/模块0_核适配层/u0_log_rotation.py",
+    "modules/模块0_核适配层/test_u0_b7_guard_healthz.py",
+    "modules/模块0_核适配层/test_u0_b7_guard_logic.py",
+    "modules/模块0_核适配层/test_u0_b7_guard_telemetry.py",
+    "modules/模块0_核适配层/test_u0_log_rotation.py",
+    "test_reports/f37/w5/**"
+  ],
+  "forbidden_touched": {
+    "u0_http_bridge.py": false,
+    "u0_governance_consumer.py": false,
+    "u1_*": false,
+    "u2_*": false,
+    "public/**": false,
+    ".anchors/**": false,
+    "f37 四锚": false
+  },
+  "test_command": "python -m pytest modules/模块0_核适配层/test_u0_bridge_standalone.py modules/模块0_核适配层/test_u0_b7_guard_healthz.py modules/模块0_核适配层/test_u0_b7_guard_logic.py modules/模块0_核适配层/test_u0_b7_guard_telemetry.py modules/模块0_核适配层/test_u0_log_rotation.py -q",
+  "test_result": {
+    "rc": 0,
+    "passed": 66,
+    "failed": 0,
+    "subtests_passed": 16,
+    "wall_s": 24.69,
+    "note": "既有 test_u0_bridge_standalone.py（含 S5 真进程冒烟）零回归；新增 53 测试 + 16 subtests"
+  },
+  "second_run_new_only": {
+    "rc": 0,
+    "passed": 53,
+    "subtests_passed": 16,
+    "wall_s": 0.83
+  },
+  "red_first": [
+    {
+      "id": "W5-01-C1",
+      "criterion": "healthz.b7 fixture 双通过/双拒绝（判据非恒真）",
+      "red": "with assertRaises(AssertionError): assertFalse(accepts(valid_full))",
+      "green": "accepts(valid_full) is True; accepts(invalid_missing_watermark) is False",
+      "carrier": "test_u0_b7_guard_healthz.py::test_c1_red_first_fixture_discriminates"
+    },
+    {
+      "id": "W5-01-C2",
+      "criterion": "add-only 缺席 ⇒ 缺省投影，不得当失败/当一致",
+      "red": "assertRaises(AssertionError): projection.present == True; projection.integrity == 'ok'",
+      "green": "projection == {present:false, integrity:'off', stale:false}",
+      "carrier": "test_u0_b7_guard_healthz.py::test_c2_add_only_absent_defaults"
+    },
+    {
+      "id": "W5-01-C3/C4",
+      "criterion": "queueDepth 域 / stale 派生规则有区分力",
+      "red": "queueDepth=2 期望通过 → AssertionError；stale 场景期望不 stale → AssertionError",
+      "green": "queueDepth=2 拒绝；pid=0/state=failed/integrity=failed ⇒ stale=true；degraded 不 stale",
+      "carrier": "test_u0_b7_guard_healthz.py::test_c3_units_and_ranges / test_c4_stale_transport_rule"
+    },
+    {
+      "id": "W5-02-G2",
+      "criterion": "guard 只重启 worker、桥 PID 受保护",
+      "red": "assertEqual(report.action,'restart') for bridge-pid case → AssertionError",
+      "green": "worker 4242 被精确停 + spawn 5000；bridge 9999 不进入 kill/spawn 列表",
+      "carrier": "test_u0_b7_guard_logic.py::test_g2_restarts_only_worker_exact_pid / test_g2_refuses_bridge_pid"
+    },
+    {
+      "id": "W5-02-G3",
+      "criterion": "miss 门槛 / 指数退避 / 预算耗尽只告警",
+      "red": "退避期内期望 restart → AssertionError；degraded 期望 stale → AssertionError",
+      "green": "首拍 wait、次拍 restart；退避期内 wait；预算耗尽 alert；CPU 95 重启 / CPU 60 仅告警",
+      "carrier": "test_u0_b7_guard_logic.py::test_g3_*"
+    },
+    {
+      "id": "W5-02-G5",
+      "criterion": "tick 有界（无循环/睡眠）",
+      "red": "若 tick 含 while/sleep，静态断言必红（当前源码不含 → 绿）",
+      "green": "inspect.getsource(tick_b7_guard) 无 'while '/'time.sleep'",
+      "carrier": "test_u0_b7_guard_logic.py::test_g5_tick_is_bounded"
+    },
+    {
+      "id": "W5-03-L1/L2",
+      "criterion": "maxBytes 轮转 + 归档不删 + 行数守恒",
+      "red": "未达上限期望 rotated=True → AssertionError；归档期望为空 → AssertionError",
+      "green": "12 行跨活动/备份/归档合计 12 行；归档清单非空；活动+备份 <= 1+backupCount",
+      "carrier": "test_u0_log_rotation.py::test_l1_no_rotation_under_limit / test_l2_rotation_keeps_lines_and_archives_oldest"
+    },
+    {
+      "id": "W5-03-L3",
+      "criterion": "B7 日志独立（不回流 bridge.log）",
+      "red": "assertTrue(logger.propagate) → AssertionError",
+      "green": "b7-only-line 仅出现在 b7.log；bridge.log 无该行；propagate=False；handler 幂等 1 个",
+      "carrier": "test_u0_log_rotation.py::test_l3_b7_logger_independent"
+    },
+    {
+      "id": "W5-04-T1/T3",
+      "criterion": "trips 行形状有区分力；保留策略禁止裁业务表",
+      "red": "非法 trips 行期望通过 → AssertionError；pruneTables=['reconcile'] 当合法 → AssertionError",
+      "green": "合法 fixtures 通过、非法拒绝；policy 只允许 ['telemetry']、oldest_first、失败降级",
+      "carrier": "test_u0_b7_guard_telemetry.py::test_t1_red_first_discriminates / test_t3_policy_rejects_business_table_prune"
+    }
+  ],
+  "self_checks": [
+    {
+      "type": "file",
+      "item": "healthz 契约语料真实存在且命中 >0",
+      "evidence": "fixtures/healthz_b7_*.json 共 10 个；test_self_check_fixture_corpus_present 断言 >=8 且逐份 json.load 成功"
+    },
+    {
+      "type": "file",
+      "item": "trips 契约语料存在",
+      "evidence": "fixtures/trips_*.json 共 6 个；test_self_check_fixture_corpus_present 断言 >=4"
+    },
+    {
+      "type": "file",
+      "item": "轮转写动作确实发生（非空跑）",
+      "evidence": "test_self_check_files_actually_written：活动文件 size>0 且 archive/ 至少 1 份归档"
+    },
+    {
+      "type": "process",
+      "item": "进程类自检：真实 PID 活 → 精确杀 → 真死（无窗）",
+      "evidence": "test_g4_real_spawn_has_no_window_and_is_stoppable：Popen(CREATE_NO_WINDOW|BELOW_NORMAL) 返回 pid>0；pid_alive=True；stop_pid=True；轮询 15s 内 pid_alive=False"
+    },
+    {
+      "type": "process",
+      "item": "既有 S5 真进程链零回归（guard → 桥 → 精确杀 → 重起 → stop）",
+      "evidence": "test_u0_bridge_standalone.py 全绿（24.69s 全量运行内）"
+    },
+    {
+      "type": "static",
+      "item": "guard tick 无循环/睡眠；轮转模块不 spawn（无可见窗）",
+      "evidence": "test_g5_tick_is_bounded + test_l5_module_spawns_no_process"
+    },
+    {
+      "type": "resource",
+      "item": "资源护栏（无 dev；单测 <5min；内存充足）",
+      "evidence": "全套 24.69s；spawn 前 avail≈17.79GB（>6144MB）；未启 dev；无长循环"
+    },
+    {
+      "type": "scope",
+      "item": "写面未越界",
+      "evidence": "本批仅改 u0_bridge_standalone.py / 新建 u0_log_rotation.py / 4 个 test_u0_* / test_reports/f37/w5/**；u0_http_bridge.py 零改动（只读查证）"
+    }
+  ],
+  "open_items": [
+    "B7 未闭合（本批不宣称）。",
+    "W3B-05/W3B-06 桥接线未落地：需求单 test_reports/f37/w5/w3b_requirements.md；须由 W3B 单写者实施。",
+    "真实 worker 生命周期重启（B-B3 活测）待 W3A b7_worker.py 落地后于 P1/P2 SI 窗口执行；本批仅证明 guard 逻辑与精确进程控制。",
+    "trips/telemetry 投影到 W3A 实现（W3A-04）后进行；本批只冻结契约与 fixture。",
+    "rules-6 变更档（.trae/documents/）不在本批授权写面内，需主线程/W5 后续批次代写留痕。",
+    "tasks.md 台账行（W5-01..05）与 status 回填需主线程执行（f37 四锚不由工作流直改）。",
+    "EUREKA_B7_DIR 解析名 / trips 单写者需 W3-0 冻结后确认（w3b_requirements.md §6）。"
+  ],
+  "leaf_delegation": {
+    "dispatched": false,
+    "max_concurrency": 1,
+    "task_id": null,
+    "note": "P0 单线程直接执行；未派叶，无 task_id 可回填"
+  }
+}

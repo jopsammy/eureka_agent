@@ -1,0 +1,52 @@
+# f42 TUI MDLT · dialog recipe
+# NOTE (7I-3, 2026-11-27): the old `dg.permission_question_blocked` (former Phase2 gate) was
+# retired. Permission/authorization semantics are CUT from the product (not deferred) and
+# question is a real governance chain — both are covered by current-semantic cases:
+#   permission  -> dialog_w7_permissionless.yaml (counter-proof: legacy frame => no UI/receipt)
+#   question    -> dialog_w8_question_governance.yaml (real submit->U6->SSE->reply->status)
+cases:
+  - id: "dg.err_toast"
+    domain: "dialog"
+    semantic_ids: ["DG-070", "SH-056"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "hi", enter: true}
+      - {type: wait, until: {contains: "建会话失败"}, timeout_ms: 12000}
+      - {type: observe, label: err}
+    assertions:
+      - {type: contains_at, text: "提示", screen: err}
+      - {type: contains_at, text: "建会话失败", screen: err}
+
+  - id: "dg.new_session"
+    domain: "dialog"
+    semantic_ids: ["DG-098"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/new"}
+      - {type: send_key, key: Enter}
+      # Product no longer toasts on /new (app.rs:1007-1023 resets state, no toast).
+      # Observable: still on clean Home (hint row present), no toast, no retired notice.
+      - {type: wait, ms: 500}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "输入消息开始", screen: home}
+      - {type: not_contains, text: "已回到", screen: home}
+      - {type: not_contains, text: "提示", screen: home}
+
+  - id: "dg.sessions_list"
+    domain: "dialog"
+    semantic_ids: ["DG-090", "DG-092"]
+    priority: "P0"
+    bridge: "real"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "/sessions"}
+      - {type: send_key, key: Enter}
+      - {type: wait, until: {contains: "Enter/Esc 关闭"}, timeout_ms: 8000}
+      - {type: observe, label: list}
+    assertions:
+      - {type: contains_at, text: "Enter/Esc 关闭", screen: list}
+      - {type: not_contains, text: "命令:", screen: list}

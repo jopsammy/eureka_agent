@@ -1,0 +1,435 @@
+{
+  "schema": "e2.verdict/1",
+  "owner": "E2-VERDICT",
+  "owner_independence": {
+    "implementers": ["A1.x"],
+    "analysis_owner": "E2-ANALYSIS",
+    "gm_lead": "E2-METER",
+    "assertion": "E2-VERDICT ∉ {A1.x, E2-ANALYSIS, E2-METER}",
+    "satisfied": true,
+    "note": "本文件由 E2-VERDICT 机械生成；E2-REPORT 只产 stats/报告，不再自产自判。修正执行者 E2-FIX-1 只做口径修正与复算，不作结论裁定。"
+  },
+  "computed_at": "2026-11-11",
+  "exp_id": "E2",
+  "prereg": "e2/prereg/E2_prereg.json",
+  "prereg_amendments": ["e2/prereg/E2_prereg_amendment_1.json"],
+  "threshold_manifest": "e2/threshold_manifest.json",
+  "stats_inputs": [
+    "e2/stats/e2_stats.json (v1 原始；W1:M2 单元被判据量错配，见 corrections)",
+    "e2/stats/e2_w1m2_recompute.json (W1:M2 按 effective_events_per_s 重算)",
+    "e2/stats/e2_stats_corrected.json (纠正覆盖层；verdict 的 M2 取值口径)"
+  ],
+  "corrections_applied": {
+    "hard_1": "W1:M2 判据量由 completed_sessions_per_s 更正为 effective_events_per_s（GN-004 HARD-1）；原 175.5x 已撤回。",
+    "hard_2": "预注册 per_session_cap / completed<=N / N==四分类 与 closed_loop=true 互斥 → 对该实验形态 voided（GN-004 HARD-2）；替代判据 = completed_turns_per_s + turns 分区。修订发生在数据之后（D-T1），未放松任何阈值。",
+    "amendment": "e2/prereg/E2_prereg_amendment_1.json"
+  },
+  "result": "not_met",
+  "result_decisive": {
+    "cell": "W2:M1",
+    "status": "FAIL",
+    "observed_ratio": 4.190721649484536,
+    "threshold_ratio": 0.882049,
+    "detail": "W2（real deepseek-flash）M1 真实主 turn 中断时延 485.0 ms → 2032.5 ms（4.19× 劣化），直接证伪 H1 在该 workload 的方向"
+  },
+  "result_rule": "result = 'met' ⟺ 全部已测单元 PASS ∧ SEM pass ∧ AEP pass ∧ G1–G3 pass；本轮 W2:M1 FAIL ⇒ 'not_met'（无需引用任何未测项）",
+  "G_ROUND_GO": false,
+  "G_ROUND_GO_rule": "G-ROUND-GO = (result == 'met') AND (semantic_gate == 'pass') AND (aep_gate == 'pass')",
+  "semantic_gate": "pass",
+  "aep_gate": "undecidable",
+  "gates": {
+    "G1": {
+      "pass": true,
+      "formula": "prereg.mtime < baseline.start（W1 与 W2 各自判定）",
+      "evidence": {
+        "W1": {
+          "prereg_mtime": "2026-11-11T04:12:33.712621+00:00",
+          "baseline_start": "2026-11-11T04:41:01.388000+00:00",
+          "prereg_lt_baseline_start": true
+        },
+        "W2": {
+          "prereg_mtime": "2026-11-11T04:12:33.712621+00:00",
+          "baseline_start": "2026-11-11T04:45:32.335000+00:00",
+          "prereg_lt_baseline_start": true
+        },
+        "source": "e2/stats/e2_stats.json#timing"
+      }
+    },
+    "G2": {
+      "pass": true,
+      "formula": "baseline.end < manifest_primary.mtime",
+      "evidence": {
+        "W1": {
+          "baseline_end": "2026-11-11T04:53:09.305000+00:00",
+          "manifest_mtime": "2026-11-11T04:53:23.339258+00:00",
+          "baseline_end_lt_manifest": true
+        },
+        "W2": {
+          "baseline_end": "2026-11-11T04:47:38.389000+00:00",
+          "manifest_mtime": "2026-11-11T04:53:23.339258+00:00",
+          "baseline_end_lt_manifest": true
+        },
+        "source": "e2/stats/e2_stats.json#timing"
+      }
+    },
+    "G3": {
+      "pass": true,
+      "formula": "manifest_primary.mtime < treatment_fixed.start",
+      "evidence": {
+        "W1": {
+          "manifest_mtime": "2026-11-11T04:53:23.339258+00:00",
+          "fixed_start": "2026-11-11T04:53:44.654000+00:00",
+          "manifest_lt_fixed_start": true
+        },
+        "W2": {
+          "manifest_mtime": "2026-11-11T04:53:23.339258+00:00",
+          "fixed_start": "2026-11-11T04:54:40.740000+00:00",
+          "manifest_lt_fixed_start": true
+        },
+        "source": "e2/stats/e2_stats.json#timing"
+      }
+    },
+    "G4": {
+      "status": "UNDECIDABLE",
+      "pass": null,
+      "reason": "secondary_aep 未派生（aep_scale_events undecidable）：manifest_secondary_aep 文件在证据树中不存在，G4（fixed.end < manifest_secondary_aep.mtime）无法机判",
+      "evidence": {
+        "W1": {
+          "fixed_end": "2026-11-11T04:58:35.335000+00:00",
+          "manifest_secondary_aep_mtime": null,
+          "check": null
+        },
+        "aep_scale_events": {
+          "fixed": "UNDECIDABLE",
+          "adaptive": "UNDECIDABLE",
+          "reason": "thrash_threshold_absent_manifest"
+        },
+        "source": "e2/stats/e2_stats.json#timing / #aep"
+      }
+    },
+    "G5": {
+      "status": "UNDECIDABLE",
+      "pass": null,
+      "reason": "secondary_aep 未派生（aep_scale_events undecidable）：manifest_secondary_aep 缺失，G5（manifest_secondary_aep.mtime < adaptive.start）无法机判",
+      "evidence": {
+        "manifest_secondary_aep_mtime": null,
+        "adaptive_start": "2026-11-11T04:59:13.212000+00:00",
+        "check": null,
+        "source": "e2/stats/e2_stats.json#timing"
+      }
+    }
+  },
+  "per_metric": {
+    "W1": {
+      "provider": "fake",
+      "purpose": "core microbench（只证核架构；非语义/容量代理）",
+      "M1": {
+        "metric": "A_main_kernel",
+        "status": "PASS",
+        "n_pairs": 1,
+        "p50_base_ms": 551.5,
+        "p50_treat_ms": 26.5,
+        "ratio": 0.04805077062556664,
+        "threshold_ratio": 0.882049,
+        "ci95": [0.03250085528566541, 0.10783302627401098],
+        "cliffs_delta": 1.0,
+        "additional_ok": true,
+        "evidence": "e2/treatment/fake_M1/M1.fixed.json"
+      },
+      "M2": {
+        "metric": "throughput_queue",
+        "unit": "effective_events_per_s",
+        "status": "PASS",
+        "baseline_values": [24.2, 24.2, 24.4],
+        "treatment_values": [144.0, 154.2, 123.0],
+        "mean_base": 24.266666666666666,
+        "mean_treat": 140.4,
+        "ratio": 5.7857142857142865,
+        "decimal_ratio": "5.785714285714285714285714285",
+        "headline_ratio": "5.78",
+        "threshold_ratio": 1.1,
+        "ci95": [5.040983606557378, 6.37190082644628],
+        "mean_diff_ci95": [98.6, 130.0],
+        "cliffs_delta": 1.0,
+        "cliffs_pairs": 9,
+        "queue_depth_max_treat": 17,
+        "queue_bound": 40,
+        "auxiliary": {
+          "unit": "completed_turns_per_s",
+          "baseline_values": [0.2, 0.2, 0.4],
+          "treatment_values": [48.0, 51.4, 41.0],
+          "note": "核处理轮次/秒；W1 下不参与判定（design §3.3）；closed-loop 下 1 turn = 1 个新建会话"
+        },
+        "retracted": {
+          "metric_used": "completed_sessions_per_s",
+          "ratio_was": 175.5,
+          "reason": "GN-004 HARD-1 判据量错配",
+          "retained_as_record": true
+        },
+        "evidence": [
+          "e2/baseline/fake_loop_v2_r{1,2,3}/M2LOOP.baseline.json",
+          "e2/treatment/fake_loop_r{1,2,3}/M2LOOP.fixed.json",
+          "e2/stats/e2_w1m2_recompute.json"
+        ]
+      },
+      "M3": {
+        "metric": "memory_per_session",
+        "status": "PASS",
+        "claim": "不劣化（非改善）",
+        "per_n": [
+          {"N": 1, "treatment_mb_per_session": 2.9140625, "threshold_mb": 8.0864, "pass": true},
+          {"N": 10, "treatment_mb_per_session": 0.56796875, "threshold_mb": 1.3109, "pass": true},
+          {"N": 20, "treatment_mb_per_session": 0.28046875, "threshold_mb": 1.2298, "pass": true},
+          {"N": 50, "treatment_mb_per_session": 0.112890625, "threshold_mb": 1.1404, "pass": true},
+          {"N": 100, "treatment_mb_per_session": 0.058046875, "threshold_mb": 1.0, "pass": true}
+        ],
+        "threshold_source": "e2/threshold_manifest.json#metrics.memory_per_session.mem_threshold",
+        "evidence_self_judgement_caveat": "M3 证据文件内的 mem_threshold=1024.0 为 plumbing 占位值（近恒真，D-T1），不作闭合信号；判定以 manifest 真门限为准。",
+        "n50_n100_closure": "NOT_CLOSED（N=20 解锁门要求 AEP pass；本轮 AEP UNDECIDABLE）",
+        "evidence": [
+          "e2/baseline/M3.baseline.merged.json",
+          "e2/treatment/fake_M3a/M3.fixed.json",
+          "e2/treatment/fake_M3b/M3.fixed.json"
+        ]
+      },
+      "M4": {
+        "metric": "crash_recovery",
+        "status": "BLOCKED(seed_mismatch)",
+        "components": {
+          "affected_ratio_base": 1.0,
+          "affected_ratio_treat": 0.5,
+          "fail_closed": true,
+          "recovery_bounded": true,
+          "total_sessions_base": 2,
+          "total_sessions_treat": 4,
+          "equal_denominator": false
+        },
+        "reason": "预注册 M4_pass 含合取项 total_sessions_base == total_sessions_treat；实测 2 ≠ 4 ⇒ 等分母失效，0.5 vs 1.0 不可解释",
+        "must_not_claim": "不得称受影响会话减少",
+        "evidence": [
+          "e2/baseline/fake_M4_v2/M4.baseline.json",
+          "e2/treatment/fake_M4/M4.fixed.json",
+          "e2/baseline/fake_M4_v2/m4_seed_sessions.json",
+          "e2/treatment/fake_M4/m4_seed_sessions.json"
+        ]
+      },
+      "AEP": {
+        "status": "UNDECIDABLE",
+        "invariants_pass": "8/9",
+        "undecidable_keys": ["aep_scale_events"],
+        "reason": "thrash_threshold_absent_manifest（两臂同因）",
+        "gate_gn": false
+      }
+    },
+    "W2": {
+      "provider": "real",
+      "model_id": "deepseek-flash",
+      "purpose": "end-to-end（产品路径）",
+      "M1": {
+        "metric": "A_main_kernel",
+        "status": "FAIL",
+        "n_pairs": 1,
+        "p50_base_ms": 485.0,
+        "p50_treat_ms": 2032.5,
+        "ratio": 4.190721649484536,
+        "threshold_ratio": 0.882049,
+        "ci95": [3.985533190336985, 4.349602228284458],
+        "cliffs_delta": -1.0,
+        "interpretation": "4.19× 劣化 ⇒ H1 在 W2 被证伪（E2 的决定性失败项）",
+        "evidence": "e2/treatment/real_M1/M1.fixed.json"
+      },
+      "M2": {
+        "metric": "throughput_queue",
+        "unit": "completed_turns_per_s",
+        "unit_note": "closed-loop 每 turn 新建会话 ⇒「完成轮次/秒」，不是「完成会话/秒」；数值与比值不变",
+        "status": "PASS",
+        "baseline_values": [1.2, 1.2, 1.2],
+        "treatment_values": [26.4, 24.4, 25.6],
+        "mean_base": 1.2,
+        "mean_treat": 25.46666666666667,
+        "ratio": 21.222222222222225,
+        "threshold_ratio": 1.1,
+        "ci95": [20.33333333333333, 21.999999999999996],
+        "cliffs_delta": 1.0,
+        "queue_depth_max_treat": 20,
+        "queue_bound": 40,
+        "completed_turns": {"baseline": [6, 6, 6], "treatment": [132, 122, 128]},
+        "workload_equivalence": "R6_CONFIRMED（per-turn prompt_tokens 不等价：2886/206/214/201 vs 35/43/741/38）⇒ 比值只作时延/吞吐观测，不作容量解读",
+        "evidence": [
+          "e2/baseline/real_loop_v2_r{1,2,3}/M2LOOP.baseline.json",
+          "e2/treatment/real_loop_r{1,2,3}/M2LOOP.fixed.json"
+        ]
+      },
+      "M3": {
+        "metric": "memory_per_session",
+        "status": "UNMEASURED",
+        "note": "W2 不测 M3（prereg.metrics_by_workload.unmeasured_declared）"
+      },
+      "M4": {
+        "metric": "crash_recovery",
+        "status": "UNMEASURED",
+        "note": "W2 不测 M4"
+      },
+      "SEM": {
+        "status": "PASS",
+        "reps": 3,
+        "interpretation": "无未登记偏离（6 维中仅 seq_gapless_equal 真实相等；其余 5 维为 registered deviation）",
+        "evidence": ["e2/sem_compare_r1.json", "e2/sem_compare_r2.json", "e2/sem_compare_r3.json"]
+      },
+      "M2_completion_partition": {
+        "rule": "turns_closed = completed_turns + aborted + failed + incomplete == billable_calls；incomplete := in_flight_at_end 且入 error_rate",
+        "all_reps_closed": true,
+        "n_reps_checked": 12,
+        "source": "e2/stats/e2_w1m2_recompute.json#HARD2_partition"
+      }
+    }
+  },
+  "n_scale": {
+    "N_measured": 20,
+    "N_sweep_declared": [1, 10, 20, 50, 100],
+    "N_declared": 100,
+    "N_50": "NOT_RUN",
+    "N_100": "NOT_RUN",
+    "n20_unlock_gate_satisfied": false,
+    "note": "N=50/100 吞吐/负载未跑（超墙需该轮 human-approved）；不推算比值。M3 内存另有 N=1/10/20/50/100 实测，但解锁门未满足，N=50/100 不进入闭合主张。"
+  },
+  "limitations": [
+    {
+      "id": "L1",
+      "kind": "correction_record",
+      "title": "HARD-1 修正记录：W1:M2 判据量错配",
+      "detail": "v1 用 completed_sessions_per_s 判 W1:M2 得 175.5×（已撤回）；按 design §3.1/§3.3/H2 改为 effective_events_per_s 重算 = 5.7857×（≈5.78×），CI [5.041, 6.372]，δ=+1.0，qmax 17≤40。方向/PASS 不变；未重跑 DUT、未改证据。",
+      "evidence": ["e2/stats/e2_w1m2_recompute.json", "e2/report/E2_CORRECTIONS.md"]
+    },
+    {
+      "id": "L2",
+      "kind": "correction_record",
+      "title": "HARD-2 修正记录：预注册硬断言与 closed-loop 互斥（voided，D-T1）",
+      "detail": "closed-loop 下 completed_sessions 实为 completed turns（12/12 rep 与 completed_turns 恒等）；per_session_cap=1 / assert_completed_sessions_le_N / N==四分类 对该实验形态 voided，不是数据违规。替代判据：completed_turns_per_s（主）+ turns 分区（turns_closed==billable_calls，incomplete 入错误率），12/12 rep 闭合。修订发生在数据之后 ⇒ 未放松任何阈值。",
+      "evidence": ["e2/prereg/E2_prereg_amendment_1.json", "e2/stats/e2_w1m2_recompute.json#HARD2_partition"]
+    },
+    {
+      "id": "L3",
+      "kind": "sample_size",
+      "title": "n=3 reps / 样本下限未满足",
+      "detail": "M2 每臂 3 reps；M1 每臂 1 rep（披露 5 条样本）；threshold_manifest 自记 samples_n=20 < samples_n_min=40，real M1 n=10。按 prereg min_n_for_p_value=6 不报 p；不声称统计显著性；且不以小样本判绿（结论为 not_met，不依赖小样本）。",
+      "evidence": ["e2/threshold_manifest.json", "e2/stats/e2_stats.json#cells"]
+    },
+    {
+      "id": "L4",
+      "kind": "proxy_boundary",
+      "title": "fake 非语义代理",
+      "detail": "W1 全部指标为 fake provider 口径（baseline f701-fake/fake-1 vs treatment legacy-loop，装置标识不同已披露），只证核架构，不承载语义/容量/产品路径结论；not_semantic_proxy=true。",
+      "evidence": ["e2/verify/GN004_E2_VERDICT.json#soft[9]", "e2/stats/e2_stats.json#deviations"]
+    },
+    {
+      "id": "L5",
+      "kind": "blocked",
+      "title": "W1:M4 BLOCKED(seed_mismatch)",
+      "detail": "baseline total_sessions=2（1 shard×2）vs treatment=4（2 shard×2），违反预注册等分母规则；affected_ratio 0.5 vs 1.0 不可解释，不得宣称受影响会话减少。",
+      "evidence": ["e2/stats/e2_stats.json#M4"]
+    },
+    {
+      "id": "L6",
+      "kind": "gate_undecidable",
+      "title": "AEP UNDECIDABLE 与 G4/G5 UNDECIDABLE",
+      "detail": "aep_scale_events 两臂均 UNDECIDABLE（thrash_threshold_absent_manifest）；manifest_secondary_aep 缺失使 G4/G5 无法机判。aep_gate ≠ pass ⇒ G-ROUND-GO=false。",
+      "evidence": ["e2/stats/e2_stats.json#aep", "e2/stats/e2_stats.json#timing"]
+    },
+    {
+      "id": "L7",
+      "kind": "open_item",
+      "title": "未处置的 GN-004 SOFT（如实保留）",
+      "detail": "SOFT-1 workload_scoped_thresholds 未实现（单一 primary manifest 混用两 workload；W2:M1 FAIL 方向不受影响）；SOFT-6 M2/M4 red-first 未实现（不得当作已红先证）；SOFT-7 无 arm_order.json（块内随机不可机判）；SOFT-9 treatment.build_fingerprint=null；SOFT-11 clean baseline 文档计数不一致；SOFT-13 1536MB RSS 例外未入运行证据（实测未越阈）。以上均未改写证据，作为 open item 保留。",
+      "evidence": ["e2/verify/GN004_E2_VERDICT.json#soft"]
+    },
+    {
+      "id": "L8",
+      "kind": "reporting",
+      "title": "图 1/2/4 未按 v2 重绘",
+      "detail": "三张图的 W1:M2 坐标轴/点仍承载 v1 的 completed_sessions_per_s 口径；读数须以 E2_REPORT_v2.md §5 与 e2_w1m2_recompute.json 为准。重绘不改变任何结论，本轮未执行。",
+      "evidence": ["e2/report/E2_REPORT_v2.md#7"]
+    }
+  ],
+  "evidence_unchanged": {
+    "policy": "E2-FIX-1 未写入 e2/baseline/**、e2/treatment/**、e2/threshold_manifest.json、e2/E2_BENCHMARK_DESIGN.md、e2/prereg/E2_prereg.json；e2/stats/e2_stats.json 原样保留（纠正走覆盖层）。",
+    "files": {
+      "e2/threshold_manifest.json": {
+        "bytes": 2963,
+        "sha256": "b7e73eb5b400905adbdd71cfa8e52bdc1c60eb032da2d537b72882dfb62ec0a7"
+      },
+      "e2/E2_BENCHMARK_DESIGN.md": {
+        "bytes": 40361,
+        "sha256": "69ba0a4d0573468b660e3f96450a77a8edf5a78321f344d378d7bf477ae6b6ef"
+      },
+      "e2/prereg/E2_prereg.json": {
+        "bytes": 32517,
+        "sha256": "5096945042eb41efd0c732a574c41477a6cd136d4f129e35d1287075ccfab43f"
+      },
+      "e2/stats/e2_stats.json": {
+        "bytes": 101417,
+        "sha256": "94308441207f04b235cc500399589ff2a2304fc06218c018373ab459a827c64c"
+      },
+      "e2/baseline/fake_loop_v2_r1/M2LOOP.baseline.json": {
+        "bytes": 9040,
+        "sha256": "3d3ec9ef8d69672dc8add4ea7afc5d5afc4232b4883a177d757a45de41b7d2a8"
+      },
+      "e2/treatment/fake_loop_r1/M2LOOP.fixed.json": {
+        "bytes": 9042,
+        "sha256": "058d2067378dea7bebe23d6dddbb11ff51eaebb55b5b6c827fc5a76d028076db"
+      },
+      "e2/treatment/fake_M1/M1.fixed.json": {
+        "bytes": 6262,
+        "sha256": "e0c4f070ed0955e71b1ae228ee90f9147c6feab90f4bb880a5ef3eecbdaf78df"
+      },
+      "e2/baseline/fake_M4_v2/M4.baseline.json": {
+        "bytes": 6971,
+        "sha256": "51d092484d7b30187671588f4329ca0d308c422e00c25fbbfa03a241190831ad"
+      },
+      "e2/treatment/fake_M4/M4.fixed.json": {
+        "bytes": 7396,
+        "sha256": "6f5fd20a5abbfc19420ebea3ce4e533c277a78086b5cb507e6bd3d38fc1cafb6"
+      },
+      "e2/treatment/aep_fixed/AEP.fixed.json": {
+        "bytes": 10457,
+        "sha256": "abee20a40c5bc817fdd4d9ad3b1183364f3a9d4abe7fe5184012c6b9869e1451"
+      },
+      "e2/verify/GN004_E2_REVIEW.md": {
+        "bytes": 23034,
+        "sha256": "10c0f47b71569afab8d071c0915b290fefe7b1ead31b66e1baffd7a592f1c0c0"
+      },
+      "e2/verify/GN004_E2_VERDICT.json": {
+        "bytes": 12661,
+        "sha256": "ba06fdff39adf982f9330bf50a290b161d34958403d00f2349619ce940201f6a"
+      }
+    }
+  },
+  "old_verdicts_untouched": {
+    "policy": "run_0 / run_e0b / run_e0c / run_e1 的 verdict.json 在本轮零写入；下列 sha256 由 e2/verdict_selfcheck.py 每次复核",
+    "run_0": {
+      "path": "test_reports/f701_eureka_prokaryon/run_0/verdict.json",
+      "bytes": 17244,
+      "sha256": "d75b7917cb1a93a8e87ccfda35423db5e43b1d74e1ff97d6063ad22c7313d41c"
+    },
+    "run_e0b": {
+      "path": "test_reports/f701_eureka_prokaryon/run_e0b/verdict.json",
+      "bytes": 14174,
+      "sha256": "192935638dc5bf58bfb0d1f842a5d484155eac38852a6c6a2a775981856fd642"
+    },
+    "run_e0c": {
+      "path": "test_reports/f701_eureka_prokaryon/run_e0c/verdict.json",
+      "bytes": 29714,
+      "sha256": "dbab1130a8d8b0d589ab11b74d03963b0ba9ed6d353426181fbd6487c3cff427"
+    },
+    "run_e1": {
+      "path": "test_reports/f701_eureka_prokaryon/run_e1/verdict.json",
+      "bytes": 27757,
+      "sha256": "4c263920cd5a44bdab41bba51e4a91986c2f4ef8e8f92dbf33ccfe00b67e6510"
+    }
+  },
+  "reproduce": {
+    "recompute": "python e2/stats/e2_w1m2_recompute.py  -> RESULT: PASS, exit 0",
+    "selfcheck": "python e2/verdict_selfcheck.py  -> exit 0",
+    "red_first": "python e2/verdict_selfcheck.py --negative-test  -> every mutation must AssertionError"
+  }
+}

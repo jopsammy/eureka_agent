@@ -1,0 +1,686 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:terminal:terminal-transaction:1.0.0",
+  "title": "TerminalTransaction",
+  "description": "F701-a TX-1 契约草案（V2 待批，未冻结）。终止事务控制记录（durable，控制面 aggregate terminal_txn:<id>）。不属于 session 执行流，不计入 post-terminal。全字段 required；可空字段必须显式 null（禁止省略）。状态机见 state_machine.md / state_machine.json。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-order-invariants": [
+    "accepted_at",
+    "pending_at",
+    "terminal_at",
+    "committed_at",
+    "confirmed_at"
+  ],
+  "x-numeric-invariants": [
+    "scope_snapshot.kind=node ⇒ len(resolved_targets) == 1",
+    "scope_snapshot.kind=subtree ⇒ resolved_targets[0] == root_id",
+    "scope_snapshot.kind=set ⇒ set(resolved_targets) == set(ids)",
+    "cascade_report != null ⇒ len(confirmed)+len(failed)+len(missing) == targets_total",
+    "state=confirmed ∧ cascade.policy=all_in_scope ⇒ cascade_report.failed 与 .missing 均为空"
+  ],
+  "required": [
+    "schema_version",
+    "transaction_id",
+    "idempotency_key",
+    "request_id",
+    "session_id",
+    "scope_snapshot",
+    "cascade",
+    "state",
+    "cause",
+    "accepted_at",
+    "pending_at",
+    "terminal_at",
+    "committed_at",
+    "confirmed_at",
+    "finished_at",
+    "terminal_event_id",
+    "terminal_id",
+    "fencing_token_at_accept",
+    "lease_id",
+    "deadline_at",
+    "attempts",
+    "last_error",
+    "cascade_report",
+    "fast_path",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "#/definitions/schema_version"
+    },
+    "transaction_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "root_id",
+        "ids",
+        "tree_version",
+        "digest",
+        "resolved_targets"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "node",
+            "subtree",
+            "set"
+          ]
+        },
+        "root_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ids": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "tree_version": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{8,64}$"
+        },
+        "resolved_targets": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "accepted 时快照的精确目标集；后续不得静默扩张/收缩（越界/漏停判据）。"
+        }
+      },
+      "oneOf": [
+        {
+          "description": "node：不得带 root_id/ids（与 TerminationRequest.scope 互斥规则一致）；单目标。",
+          "properties": {
+            "kind": {
+              "const": "node"
+            },
+            "root_id": {
+              "type": "null"
+            },
+            "ids": {
+              "type": "null"
+            },
+            "resolved_targets": {
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "subtree：root_id 必填；必须记录解析时 tree_version；不得带 ids。",
+          "properties": {
+            "kind": {
+              "const": "subtree"
+            },
+            "root_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ids": {
+              "type": "null"
+            },
+            "tree_version": {
+              "type": "integer"
+            }
+          }
+        },
+        {
+          "description": "set：ids 必填；不得带 root_id；无树版本语义（tree_version 必须 null）。",
+          "properties": {
+            "kind": {
+              "const": "set"
+            },
+            "ids": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 256
+            },
+            "root_id": {
+              "type": "null"
+            },
+            "tree_version": {
+              "type": "null"
+            },
+            "resolved_targets": {
+              "maxItems": 256
+            }
+          }
+        }
+      ]
+    },
+    "cascade": {
+      "$ref": "#/definitions/cascade"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "terminal_pending",
+        "confirmed",
+        "aborted",
+        "failed"
+      ]
+    },
+    "cause": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "invalid_scope",
+        "superseded",
+        "cancelled",
+        "permission_denied",
+        "not_found",
+        "stop_timeout",
+        "commit_error",
+        "verify_error",
+        "cascade_child_failed",
+        "lease_lost",
+        null
+      ]
+    },
+    "accepted_at": {
+      "$ref": "#/definitions/timestamp"
+    },
+    "pending_at": {
+      "$ref": "#/definitions/timestamp_nullable"
+    },
+    "terminal_at": {
+      "$ref": "#/definitions/timestamp_nullable"
+    },
+    "committed_at": {
+      "$ref": "#/definitions/timestamp_nullable"
+    },
+    "confirmed_at": {
+      "$ref": "#/definitions/timestamp_nullable"
+    },
+    "finished_at": {
+      "$ref": "#/definitions/timestamp_nullable"
+    },
+    "terminal_event_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "terminal_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "fencing_token_at_accept": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lease_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "deadline_at": {
+      "$ref": "#/definitions/timestamp_nullable"
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "last_error": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^TX_[A-Z_]+$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cascade_report": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "targets_total",
+            "confirmed",
+            "failed",
+            "missing",
+            "late_targets"
+          ],
+          "properties": {
+            "targets_total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "confirmed": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "failed": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "late_targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      ],
+      "description": "部分报告：不得只报总数而隐藏失败/缺失目标。"
+    },
+    "fast_path": {
+      "type": "boolean",
+      "description": "accepted→confirmed 原子快路径；为 true 时 pending_at 必须非空（同事务内记录）。"
+    },
+    "created_at": {
+      "$ref": "#/definitions/timestamp"
+    },
+    "updated_at": {
+      "$ref": "#/definitions/timestamp"
+    }
+  },
+  "definitions": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+    },
+    "timestamp_nullable": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+    },
+    "cascade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy",
+        "ordering",
+        "on_missing",
+        "on_late_child"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string",
+          "enum": [
+            "none",
+            "all_in_scope"
+          ]
+        },
+        "ordering": {
+          "type": "string",
+          "enum": [
+            "independent",
+            "children_first"
+          ]
+        },
+        "on_missing": {
+          "type": "string",
+          "enum": [
+            "fail_closed"
+          ],
+          "description": "V2 D2=A：best_effort 关闭（x-reserved-values）。",
+          "x-reserved-values": [
+            "best_effort"
+          ]
+        },
+        "on_late_child": {
+          "type": "string",
+          "enum": [
+            "report_only",
+            "inherit_and_block_parent_confirm"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "accepted：尚未进入 pending/commit，任何终态时间与 terminal 引用必须为 null。",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "accepted"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "pending_at": {
+            "type": "null"
+          },
+          "terminal_at": {
+            "type": "null"
+          },
+          "committed_at": {
+            "type": "null"
+          },
+          "confirmed_at": {
+            "type": "null"
+          },
+          "finished_at": {
+            "type": "null"
+          },
+          "terminal_event_id": {
+            "type": "null"
+          },
+          "terminal_id": {
+            "type": "null"
+          },
+          "cause": {
+            "type": "null"
+          },
+          "last_error": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "description": "terminal_pending：必须有 pending_at；不得有 confirmed/terminal 引用。",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "terminal_pending"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "pending_at": {
+            "type": "string"
+          },
+          "confirmed_at": {
+            "type": "null"
+          },
+          "finished_at": {
+            "type": "null"
+          },
+          "terminal_event_id": {
+            "type": "null"
+          },
+          "terminal_id": {
+            "type": "null"
+          },
+          "cause": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "description": "confirmed：terminal 事实必须齐备（terminal/event/committed/confirmed/finished 全非空）。",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "confirmed"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "pending_at": {
+            "type": "string"
+          },
+          "terminal_at": {
+            "type": "string"
+          },
+          "committed_at": {
+            "type": "string"
+          },
+          "confirmed_at": {
+            "type": "string"
+          },
+          "finished_at": {
+            "type": "string"
+          },
+          "terminal_event_id": {
+            "type": "string"
+          },
+          "terminal_id": {
+            "type": "string"
+          },
+          "cause": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "description": "aborted：未产生 terminal；必须有 cause 与 finished_at；cause 收窄为“未产生 terminal”类。",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "aborted"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "confirmed_at": {
+            "type": "null"
+          },
+          "finished_at": {
+            "type": "string"
+          },
+          "terminal_event_id": {
+            "type": "null"
+          },
+          "terminal_id": {
+            "type": "null"
+          },
+          "cause": {
+            "enum": [
+              "invalid_scope",
+              "superseded",
+              "cancelled",
+              "permission_denied",
+              "not_found"
+            ]
+          }
+        },
+        "required": [
+          "cause"
+        ]
+      }
+    },
+    {
+      "description": "failed：fail-closed；必须有 cause/last_error/finished_at，不得有 confirmed/terminal 引用；cause 收窄为“提交/校验/超时”类。",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "confirmed_at": {
+            "type": "null"
+          },
+          "finished_at": {
+            "type": "string"
+          },
+          "terminal_event_id": {
+            "type": "null"
+          },
+          "terminal_id": {
+            "type": "null"
+          },
+          "last_error": {
+            "type": "object"
+          },
+          "cause": {
+            "enum": [
+              "stop_timeout",
+              "commit_error",
+              "verify_error",
+              "cascade_child_failed",
+              "lease_lost"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "description": "all_in_scope ∧ confirmed ⇒ cascade_report 必须存在（部分报告不得缺失，防漏停被隐藏）。",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "confirmed"
+          },
+          "cascade": {
+            "properties": {
+              "policy": {
+                "const": "all_in_scope"
+              }
+            },
+            "required": [
+              "policy"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "cascade"
+        ]
+      },
+      "then": {
+        "properties": {
+          "cascade_report": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "description": "fast_path=true ⇔ accepted→confirmed 原子快路径：必须 state=confirmed 且记录 pending_at（即使同毫秒）。",
+      "if": {
+        "properties": {
+          "fast_path": {
+            "const": true
+          }
+        },
+        "required": [
+          "fast_path"
+        ]
+      },
+      "then": {
+        "properties": {
+          "pending_at": {
+            "type": "string"
+          },
+          "state": {
+            "const": "confirmed"
+          }
+        }
+      }
+    }
+  ],
+  "x-v2-decisions": {
+    "D2": "cascade.on_missing enum 仅 fail_closed",
+    "D5": "全字段 required；可空字段显式 null",
+    "D1": "kind=set ⇒ ids/resolved_targets ≤ 256"
+  }
+}

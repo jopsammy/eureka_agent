@@ -1,0 +1,3 @@
+# notes
+
+opencode fixture reference

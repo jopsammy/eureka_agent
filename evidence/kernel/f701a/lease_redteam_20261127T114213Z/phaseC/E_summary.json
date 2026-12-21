@@ -1,0 +1,59 @@
+{
+  "leaf": "Phase C Leaf E",
+  "scope": ["C3 regression (B1/B2/B4)", "C4-router"],
+  "frozen_sha_expected": "3EAFE81D6575AF3D10A16C73C246EB9217702F513C354A4B2216EAA7DD301059",
+  "C1": {
+    "verdict": "PASS",
+    "prod_sha": "3EAFE81D6575AF3D10A16C73C246EB9217702F513C354A4B2216EAA7DD301059",
+    "frozen_sha": "3EAFE81D6575AF3D10A16C73C246EB9217702F513C354A4B2216EAA7DD301059",
+    "evidence": "phaseC/C1_frozen_E.json, phaseC/E_frozen/sha256.txt"
+  },
+  "C3_B1": {
+    "verdict": "PASS",
+    "model": ["deepseek-flash", "deepseek-flash"],
+    "terminal": "completed",
+    "lease_expired": 0,
+    "lease_span_ms": 41250,
+    "long_wall_s": 41.55,
+    "neg_control": "PASS (short turn completed 1.04s)",
+    "evidence": "phaseC/C3_B1/"
+  },
+  "C4_router": {
+    "verdict": "FAIL (not aggregated)",
+    "aggregated": false,
+    "missing_keys": ["lease_renew_failures_total", "lease_heartbeat_lock_timeouts_total", "lease_lost_total"],
+    "root_cause": "GET :23554/healthz served by RouterService.healthz; lease_* counters only on per-shard ExecutionService.healthz (:23561)",
+    "residual_recorded": true,
+    "evidence": "phaseC/C4_router/"
+  },
+  "C3_B2": {
+    "verdict": "PASS",
+    "closure": "visible fail-closed idle/lease_expired (no silent)",
+    "suspend_at_s": 5.02,
+    "resume_at_s": 39.02,
+    "closure_at_s": 39.057,
+    "terminal_reason": null,
+    "terminal_count": 0,
+    "idle_reclaim_count": 1,
+    "lease_lost_total": 0,
+    "neg_control": "PASS (suspend 1s -> completed 45.098s, no reclaim)",
+    "evidence": "phaseC/C3_B2/main, phaseC/C3_B2/neg_control"
+  },
+  "C3_B4": {
+    "verdict": "FAIL",
+    "trials": 2,
+    "per_trial": [
+      {"terminal_count": 0, "final_state": "idle", "idle_reclaim": 1, "inv1": true, "inv2": false, "inv3": true},
+      {"terminal_count": 0, "final_state": "idle", "idle_reclaim": 1, "inv1": true, "inv2": false, "inv3": true}
+    ],
+    "violated_invariant": "inv2: final must have exactly one terminal; observed 0",
+    "lease_lost_total_cumulative": [1, 2],
+    "probe_evidence": ["lease.renew_failed EUREKA_FENCING_STALE (remaining -1093/-3097ms)", "lease.lost", "terminal.fallback_failed err=lease"],
+    "representative_seq": ["0 session.created", "1 message.user", "2 session.status busy", "3 session.status idle/lease_expired"],
+    "neg_control": "PASS (pass all -> completed, terminal_count=1, no reclaim)",
+    "evidence": "phaseC/C3_B4/main, phaseC/C3_B4/neg_control"
+  },
+  "resources": {"avail_before_mb": 13275, "avail_after_mb": 13162},
+  "cleanup": "own kernel/shard/fake killed by recorded PID; no listener on 23554/23561-23564",
+  "notes": "No production source modified (prod execution.py sha unchanged across all arms). Did not self-close."
+}

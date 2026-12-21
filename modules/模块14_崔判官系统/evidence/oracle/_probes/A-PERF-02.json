@@ -1,0 +1,115 @@
+{
+  "case_id": "A-PERF-02",
+  "assertion_id": "A-PERF-02-a2",
+  "status": "undecidable",
+  "passed": null,
+  "pair_ok": null,
+  "reason": "required_clause_unmeasurable:550k_not_authorized",
+  "detail": "RTO-SINGLE p95=1.0766000050352886 ms (n=24, verified=True, threshold=10.0, pass=True); RTO-FULL p50=254.61550000181887 ms (n=20, delta=100, threshold=500.0, pass=True); 550k not run; gate constants={'GATE_550K_SECONDS': 600.0, 'GATE_550K_MERGE_MB': 150.0, 'GATE_550K_RSS_MB': 1024.0}; process rss before/after=30.816/36.238 MB",
+  "green": {
+    "passed": null,
+    "detail": ""
+  },
+  "red": {
+    "passed": null,
+    "detail": ""
+  },
+  "selfcheck": {
+    "observation_occurred": true,
+    "witness": {
+      "functions": [
+        "tests.test_cui_anti_disaster.AntiDisasterTests.test_a_rto",
+        "cui.api.create_runtime",
+        "cui.root.tree.RootTree.get",
+        "cui.core.runtime.WorkspaceRuntime.rollback"
+      ],
+      "counts": {
+        "rto_single_n": 24,
+        "rto_full_n": 20,
+        "k550_runs": 0,
+        "rto_harness_error": 0
+      }
+    }
+  },
+  "evidence": {
+    "rto_harness": "tests/test_cui_anti_disaster.py::test_a_rto",
+    "rto_single_p50_ms": 0.8356000034837052,
+    "rto_single_p95_ms": 1.0766000050352886,
+    "rto_single_n": 24,
+    "rto_single_verified": true,
+    "rto_single_threshold_p95_ms": 10.0,
+    "rto_single_pass": true,
+    "rto_full_p50_ms": 254.61550000181887,
+    "rto_full_n": 20,
+    "rto_full_delta": 100,
+    "rto_full_threshold_p50_ms": 500.0,
+    "rto_full_pass": true,
+    "rto_k": 7,
+    "rto_evidence_written": true,
+    "rto_harness_error": null,
+    "rss_before_mb": 30.816,
+    "rss_after_mb": 36.238,
+    "550k": "not_run (unauthorized by W6 contract; no 550k/raw-run execution in this batch)",
+    "gate_constants": {
+      "GATE_550K_SECONDS": 600.0,
+      "GATE_550K_MERGE_MB": 150.0,
+      "GATE_550K_RSS_MB": 1024.0
+    },
+    "k550_harness_tokens": {
+      "550k_mentions_in_py": 45,
+      "K550_mentions_in_py": 4
+    },
+    "api_rto_ms": "null (cui/api.py keeps RTO/SA unmeasured; FC27 honesty)",
+    "clause_status": [
+      {
+        "clause": "RTO-SINGLE<=10",
+        "status": "measured_true",
+        "value": {
+          "metric": "p95_ms",
+          "observed": 1.0766000050352886,
+          "n": 24,
+          "bytes_verified": true
+        }
+      },
+      {
+        "clause": "RTO-FULL<=500",
+        "status": "measured_true",
+        "value": {
+          "metric": "p50_ms",
+          "observed": 254.61550000181887,
+          "n": 20,
+          "delta": 100
+        }
+      },
+      {
+        "clause": "K550-TIME<=600",
+        "status": "unmeasurable",
+        "value": {
+          "reason": "550k not authorized by W6 contract"
+        }
+      },
+      {
+        "clause": "K550-MEM<=150",
+        "status": "unmeasurable",
+        "value": {
+          "reason": "550k not authorized by W6 contract"
+        }
+      },
+      {
+        "clause": "max(rss)<=1024MB",
+        "status": "unmeasurable",
+        "value": {
+          "reason": "requires 550k sampling window; process rss here is not the 550k sample"
+        }
+      }
+    ]
+  },
+  "missing_clauses": [
+    "K550-TIME<=600",
+    "K550-MEM<=150",
+    "max(rss)<=1024MB"
+  ],
+  "probe_only": true,
+  "generated_by": "f38_w6.L1.gen_l1",
+  "generated_at": "2026-11-12T19:58:58Z"
+}

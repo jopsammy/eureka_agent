@@ -1,0 +1,158 @@
+{
+  "batch": "T9-N6a / E29-β（blackbox 导出补面 P1+P2）",
+  "ts": "2026-09-29",
+  "method": "6 项反馈作回放样本 + 15 类覆盖度复算；判据=「仅靠新包能否定根因」",
+  "new_package": "evidence/T9N/e29/beta/new_export/blackbox_20260929_210159",
+  "live_context": {
+    "kernel_sse_observed": false,
+    "note": "真实 dev：CDP ensureReady 拉起核(4096 pid 34276)；watchRoots(['d:\\eureka_agent\\public'])；发 3 次真实提示词（均产生真实回合：step.ended tokens=183/5、session.status busy→idle）"
+  },
+  "item_matrix": [
+    {
+      "no": 1,
+      "ob": "OB-29",
+      "title": "新建会话误报「会话映射缺失」",
+      "judge": "不能定根因",
+      "evidence_new_pkg": "sessionRing 行被 .filter(agentSessionId) 过滤 → 新会话（agent_session_id 空）根本不入包；rendererProbe.activeSessionId/messageCount 契约位在但未接线（值缺席）；banner 状态非导出面",
+      "missing": "渲染层 banner 存在性 DOM 指标 + activeSessionId 接线（P0-B/N6b）",
+      "cross_source": "无对应独立源（表现层）"
+    },
+    {
+      "no": 2,
+      "ob": "OB-30",
+      "title": "第二轮指令 203s 静默后批量补账",
+      "judge": "不能定根因",
+      "evidence_new_pkg": "turnTrace.turns=[] （结构性空）；eventTail 四字段有真值（firstSeq=0/dropped=0/suppressed=56/aggregated=29）仅能解释「静默后 burst」的 seq 洞形态，不能区分候选 (a) 主进程/渲染层事件循环阻塞 vs (b) prompt 未送达内核",
+      "missing": "P1-A turnTrace 的上游事件源缺失：核 4096 /event 原始流只发 V1 事件模型（message.updated/message.part.updated/session.status/session.idle），**不含 session.next.prompt.admitted / session.next.prompted**；U0 适配层 _map_v1_event 未合成「内核收到提示」事件 → 以这两个类型为键的 trackTurn 永不触发",
+      "cross_source": "新包 turnTrace 空 ↔ 核 /event 原始流无 prompt 事件（kernel_turn_probe.json）；双向一致，非导出链缺陷",
+      "remediation": "① U0（模块0）从 V1 事件合成 prompt-admitted/prompted（如 message.updated role=user→admitted；session.status busy→prompted），或 ② blackbox trackTurn 增加 V1 等价信号键；③ 主进程/渲染层 EL 阻塞指标（rendererProbe.longTaskCount 仅渲染层）"
+    },
+    {
+      "no": 3,
+      "ob": "OB-31",
+      "title": "E21 reveal 失效（树不定位）",
+      "judge": "不能定根因",
+      "evidence_new_pkg": "rendererProbe 的 revealRequests/treeNodesLoaded/editorOpenCount/lastRevealPathTail/lastRevealSource 为 1.4.0 契约位，**本批只写契约、埋点实现在 T9-N6b**；实测导出 rendererProbe 键集不含这五项（未接线）",
+      "missing": "P0-B 三指标埋点（模块8/renderer，N6b 域）",
+      "cross_source": "—"
+    },
+    {
+      "no": 4,
+      "ob": "OB-32",
+      "title": "裁决卡滞留/切会话仍显示/无法最小化",
+      "judge": "不能定根因",
+      "evidence_new_pkg": "governance.pendingList（E29-α 明细）在场（本次 pendingCount=0/pendingList=[]）；但无「卡是否渲染/归属哪会话/是否最小化」的卡态面",
+      "missing": "渲染层 U6 卡态 DOM 指标（badge/dot/hidden 状态、channel_session_id 归属）",
+      "cross_source": "账本 submission_events.jsonl 可作待裁决明细源（非卡态）"
+    },
+    {
+      "no": 5,
+      "ob": "OB-33",
+      "title": "E22 advisory 失败（工具层 enum 缺 advisory）",
+      "judge": "不能定根因",
+      "evidence_new_pkg": "无对应观测面",
+      "missing": "工具层调用记录（结构性边界：隐私 #9 排除内容层）；属仓外/工具层，非黑盒观测域",
+      "cross_source": "—"
+    },
+    {
+      "no": 6,
+      "ob": "OB-34",
+      "title": "委派区缺失（agent 记锚点后委派区无条目）",
+      "judge": "部分",
+      "evidence_new_pkg": "delegation 节（E29-α）在场：本次 children=[]/reason=no_active_parent；sessionRing 双 id 空间并排；但口径限「active 主会话之子会话」",
+      "missing": "委派事件（subagent-start）明细 / bridge.log 归属键关联 / 口径扩至全量（设计档未闭合项4）",
+      "cross_source": "agents.db sessions 表：总 555 行，200 行 parent_session_id 非空（历史子会话），均未入包（口径限 active 父）→ 新包读数 ↔ agents.db 一致；定根因需 bridge.log 三方并行"
+    }
+  ],
+  "item_tally": {
+    "能定根因": 0,
+    "部分": 1,
+    "不能": 5,
+    "target": "能定根因 类别 ≥5",
+    "target_met": false
+  },
+  "class_recalc": {
+    "method": "设计档 §1.4 十五类；判「仅靠新包能否定根因」",
+    "covered_by_alpha_beta": {
+      "C4_配置绑定漂移": {
+        "verdict": "部分",
+        "live": "N5 detail apiPort=23333/apiHost=127.0.0.1 实测在场；WCH detail desiredRoots/rootsDiff 实测在场（watchRoots 后）",
+        "gap": "vite fs.allow 拒绝行仍需日志"
+      },
+      "C5_进程级崩溃": {
+        "verdict": "部分",
+        "live": "P2-A 环形落盘已实现（userData/blackbox_ring，30s×10），本次未在崩溃窗口核验",
+        "gap": "崩溃现场活证"
+      },
+      "C6_事件通路静默": {
+        "verdict": "部分",
+        "live": "P1-B 四字段真值；turnTrace 结构性空",
+        "gap": "turnTrace 上游事件（见 item#2）"
+      },
+      "C7_治理链": {
+        "verdict": "部分",
+        "live": "pendingList 在场（本次空）",
+        "gap": "非 active 待裁决/执行错误明细"
+      },
+      "C9_委派": {
+        "verdict": "部分",
+        "live": "delegation 节在场（本次空）",
+        "gap": "委派事件明细+归属键"
+      },
+      "C10_表现层↔核同步": {
+        "verdict": "部分",
+        "live": "rendererProbe 真值（pulseAgeMs=512/lineState=continuous/longTaskCount=20/blankSuspected=false）",
+        "gap": "账实一致的 DOM 对账面"
+      },
+      "C13_IDE渲染": {
+        "verdict": "部分",
+        "live": "moduleMatrix.M8=ACTIVE + rendererProbe",
+        "gap": "P0-B reveal 三指标（N6b）"
+      }
+    },
+    "strict_rootcause_classes": [
+      "(none fully)"
+    ],
+    "partial_classes": [
+      "C4",
+      "C5",
+      "C6",
+      "C7",
+      "C9",
+      "C10",
+      "C13"
+    ],
+    "cannot_classes": [
+      "C1",
+      "C2",
+      "C3",
+      "C8",
+      "C11",
+      "C12",
+      "C14",
+      "C15"
+    ],
+    "target_met": false
+  },
+  "gap_summary": {
+    "target": "能定根因 类别 ≥5（设计档 §四；C6/C7/C9/C10/C13）",
+    "actual": "能定根因 = 0（部分 = 7 类；不能 = 8 类）",
+    "gap_drivers": [
+      "① 隐私口径 #9 结构性排除内容层（C1/C11/C12 与 C13 内容面永不可覆盖——设计边界，非本批缺陷）",
+      "② P0-B 三指标（revealRequests 等）本批仅落契约、埋点实现在 N6b → C13 观测面未闭合",
+      "③ P1-A turnTrace 上游事件源缺失（核 V1 模型无 prompt.admitted/prompted）→ C6 未闭合（本批最大假闭合风险点）",
+      "④ P2-C 端点探活扩面未落地（需 session-id 参数化）→ C15 未闭合"
+    ],
+    "remediation": [
+      "N6b：接线 P0-B 三指标 + 渲染层上报节流标定（见 change doc 未闭合项）",
+      "新立项（模块0/U0 或 blackbox）：合成 prompt-admitted/prompted 事件，恢复 turnTrace 真值",
+      "C15：端点扩面改运行时 session-id 参数化探针（非静态 registry http 探针）"
+    ]
+  },
+  "_correction": {
+    "by": "T9-N6c（2026-09-29）",
+    "note": "本档（v1）的 6 项判定基于 new_export/blackbox_20260929_210159，其时 turnTrace 结构性空。T9-N6c 已定根因并最小修复（V1 等价信号派生），复跑重判见 replay_matrix.json（v2）。v1 的 item_matrix 原文保留不改。",
+    "root_cause_corrected": "B-E29β-2 原表述「内核不发 prompt 事件」更正为「内核 legacy prompt 路径不发（session.next.prompt.admitted/prompted 仅由 SessionV2 core 发布，core/src/session/input.ts:55/225）；本管道消费 legacy /event 且用 legacy POST /session/:id/prompt_async（u0_kernel_adapter.py:782/393），故该两 type 永不出现，trackTurn 恒不触发」。",
+    "probe_correction": "主线程「前探针订阅错端点(应为 /api/event)」的纠偏**不成立**（三端对照 kernel_v2_probe.json）。"
+  }
+}

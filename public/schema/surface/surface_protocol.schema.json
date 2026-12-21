@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.local/schema/surface/surface_protocol.schema.json",
+  "title": "Eureka TUI surface backport protocol (frame payload)",
+  "description": "权威公共契约 v1.0.0（2026-11-26 经 Geass 落盘；人类授权 + s0601）。模块16 TUI 表面后端口协议的逐帧载荷。传输形态：UTF-8 JSON，一行一帧（'\\n' 分隔）；本 schema 校验单条解码结果。消息类为闭合 allowlist（8 值）。'decision' 命名空间（decision, decision.*）在本 schema 中不存在，须作为未知类拒绝。裁决禁传：后端口不承载任何裁决权限——任何父、任何子都无法经由此面产生裁决。权威归属此处（Authority belongs here）：public/schema/ 为单一真相源（AGENTS.md §4.12）；模块内部不得存第二份权威副本（module-internal code must not hold a second authoritative copy）。",
+  "type": "object",
+  "required": ["type"],
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "description": "Message class. Closed allowlist.",
+      "type": "string",
+      "enum": [
+        "surface.spawn",
+        "surface.attach",
+        "surface.navigate",
+        "surface.resize",
+        "surface.observe",
+        "surface.close",
+        "surface.state",
+        "surface.human_notice"
+      ]
+    },
+    "surface_id": {
+      "description": "Originating surface id (child or parent).",
+      "type": "string",
+      "minLength": 1
+    },
+    "parent_id": {
+      "description": "Parent surface id when the sender is a child surface.",
+      "type": ["string", "null"]
+    },
+    "payload": {
+      "description": "Class-specific payload. Carries NO decision authority: if it is an object, reserved decision-authority property names are forbidden (propertyNames.not.enum, mirroring public/schema/terminal/terminal_event.schema.json). Applies only to object instances; other JSON types are unaffected.",
+      "type": ["object", "array", "string", "number", "boolean", "null"],
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "decision",
+            "decision.permission",
+            "permission",
+            "permission_id",
+            "allow",
+            "deny",
+            "ec7",
+            "ec7_option",
+            "arbitration",
+            "reply",
+            "reject",
+            "approved",
+            "human_decision"
+          ]
+        }
+      }
+    }
+  },
+  "x-forbidden-class-namespaces": ["decision", "decision.*"],
+  "x-class-direction": {
+    "surface.spawn": "parent->child",
+    "surface.attach": "parent->child",
+    "surface.navigate": "parent->child",
+    "surface.resize": "parent->child",
+    "surface.observe": "parent->child",
+    "surface.close": "parent->child",
+    "surface.state": "child->parent",
+    "surface.human_notice": "notification-only (never a decision)"
+  },
+  "x-version": "1.0.0"
+}

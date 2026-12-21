@@ -1,0 +1,36 @@
+{
+  "point": "E2",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "长回复/工具轮提示词",
+      "expr": "ctx[\"injected\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "delta_sink 增量投影",
+      "expr": "ctx[\"delta_sink_active\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "首可见提前 p50≈424.5ms",
+      "expr": "ctx[\"first_visible_p50_ms\"] <= 424.5",
+      "expect": true
+    },
+    {
+      "ring": "短回复≈0",
+      "expr": "abs(ctx[\"short_reply_delta_ms\"]) <= 5",
+      "expect": true
+    },
+    {
+      "ring": "增量丢弃（RED 反事实）",
+      "expr": "ctx[\"delta_dropped\"] == True",
+      "expect": false
+    }
+  ]
+}

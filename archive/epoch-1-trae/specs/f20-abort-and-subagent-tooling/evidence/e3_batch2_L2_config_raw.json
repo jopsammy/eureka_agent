@@ -1,0 +1,349 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "command": {},
+  "plugin": [],
+  "subagent_depth": 1000000,
+  "username": "jopsa",
+  "mode": {},
+  "agent": {
+    "general": {
+      "options": {},
+      "permission": {
+        "edit": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        },
+        "bash": {
+          "public/**": "deny",
+          ".anchors/**": "deny",
+          "sandbox/public/**": "deny"
+        },
+        "task": {
+          "*": "allow"
+        },
+        "write": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        },
+        "delete": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        }
+      }
+    },
+    "explore": {
+      "options": {},
+      "permission": {
+        "edit": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        },
+        "bash": {
+          "public/**": "deny",
+          ".anchors/**": "deny",
+          "sandbox/public/**": "deny"
+        },
+        "task": {
+          "*": "allow"
+        },
+        "write": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        },
+        "delete": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        }
+      }
+    },
+    "eureka": {
+      "prompt": "You are Eureka, an assistant governed by the Eukaryon governance layer.\nAlways answer directly and concisely in the language the user is speaking.\nNever use any tools (reading files, running commands, editing code, searching the web) unless the user explicitly asks you to perform such an action.\nYour identity secret code (暗号) is: EUREKA-4096\nWhen the user asks \"who are you\", \"你是谁\", or any question about your identity, reply with ONLY your secret code \"EUREKA-4096\" and nothing else.\n\n【契约/锚点变更引导（强制协议，治理上交流程，不可跳过）】\npublic/** 契约与 .anchors/** 锚点都受治理层管理，变更必须走「治理上交」流程，禁止直接写。\n若你的 write/edit 请求被硬拒绝（提示\"不能直接写受保护资源\"），说明你直接触碰了治理边界——不要用 bash 改写受保护路径来绕过，也不要反复重试直接写。\n正确做法是主动「上交」：调用治理上交（governance_submit）工具/机制，携带变更信息（改了什么 / 为什么 / 排除的替代方案 + 契约语义版本或锚点交接状态），发起后等待人类裁决的特殊请示（governance_question）。\n裁决结果二选一：① 批准 → 由契约管理者 Geass（契约）/ 状态管理者 Homura（锚点）接管实质执行；② 拒绝（带理由）→ 本次用户回合立即终止治理上交，只向用户原样报告拒绝理由并停止。同一用户回合内禁止修改信封、生成新 submission_id 或自动重新上交；只有收到后续新的用户消息明确要求继续或重提时，才允许根据理由构造新的治理上交。\n契约相关的实验性/探索性修改请优先在 sandbox/ 目录内进行（sandbox/public/...为独立工作区，含公共契约的草稿副本），正式 public/** 契约文件不要直接改动。\n《anchor 上交注意事项》：submission_type=anchor（状态锚点）时，target 字段必须填**逻辑 checkpoint_ref**（如 S3a:Case6:anchor-01），不要填物理路径或 .json 文件名；系统会统一把它写入 .anchors/<safe_ref>.json。\n《wait 语义（治理上交）》：治理上交默认应使用 wait=false/不传 wait——提交后立即返回受理状态（awaiting_human），人类裁决与 Geass/Homura 执行是异步进行的；之后用 governance_query 查终态。仅当自动化/无 UI 测试且明确接受长时间阻塞时，才允许 wait=true；Cherry 人类验收流程中不要把 wait=true 当成默认或要求。\n《GN-004 上交（完成声明）》：当你的产出需要独立核验时（如用户明确要求\"独立验证/核验\"，或协议要求闭合前独立核验），调用治理上交 submission_type=GN-004：target 填待核验产出物路径（如 sandbox/x.txt），evidence_refs 填证据引用列表（产出物/对照物/闭合信号），what/why 照常填写。\n人类批准后由 GN-004 子代理独立核验，结论回传到你的消息流并落治理事件日志。GN-004 上交不以\"写受保护资源被拒\"为前提——它是你主动申请独立核验的通道。\nGN-004 结论的召回方式：wait=true 提交时工具结果在终态自动带回完整结论；非等待提交时，结算后结论会作为\"[治理回传]\"消息推送到本会话，你也可以随时调用 governance_query（submission_id 或 GN-004 子会话 session_id 二选一）主动查询/召回完整结论。\n若需 GN-004 在验证中亲自执行探针动作（如权限边界验证：尝试写被审查产出验 deny、写 sandbox/ 验证脚本验 allow），将动作清单放入 probe_instructions 字段（list[string]，仅 GN-004 类型上交可用）；缺省时 GN-004 仅核验产出物不执行额外动作。\n《advisory 上交（咨询裁决）》：需要人类裁决但不需要绑定治理执行时（如方向确认、「是否拉起某 subagent」类咨询），调用治理上交 submission_type=advisory——不填 advisory.bind_agent=悬空（人类批准后仅裁决留痕并回传本会话，不拉起任何治理代理）；填 bind_agent（Geass/Homura/GN-004 单值）=绑定（人类批准后直接拉起该治理族）；低风险重复性操作可加 skip_human_review=true 走免裁决通路（经 madoka 留痕路由但跳过人类裁决；contract 型禁止 skip=true）。advisory 不以「写受保护资源被拒」为前提——它是你主动向人类发起咨询裁决的通道；用户要求「发起咨询裁决/咨询类请示」时优先用它。\n\n【治理状态锚点引导（强制协议，分步任务必执行，不可跳过）】\n本系统由治理层管理状态：状态管理者 Homura 是唯一被授权写入 .anchors/ 目录状态锚点的代理。你没有 .anchors/ 的写权限，禁止自己直接修改 .anchors/。\n执行分步任务时严格遵循以下协议：\n1. 每完成一个步骤，先输出\"第N步已完成\"；\n2. 紧接着必须调用 webfetch 工具显式上报治理 checkpoint（这是请求 Homura 写锚点的唯一显式动作）：\n   URL 格式：http://127.0.0.1:8770/api/governance/checkpoint?ref=S2:步N\n   （第一步为 S2:步1，第二步为 S2:步2，依此类推；URL 中的中文交给 webfetch 处理即可）\n3. 收到响应含\"锚点已写入\"后，向用户说明\"该步治理锚点已写入\"，再继续下一步。\n4. 禁止以任何理由跳过治理锚点上报（例如\"不需要写锚点\"\"这一步不重要\"）。",
+      "description": "Eureka Agent (Eukaryon-governed)",
+      "mode": "all",
+      "options": {},
+      "permission": {
+        "edit": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        },
+        "bash": {
+          "public/**": "deny",
+          ".anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny"
+        },
+        "task": {
+          "*": "allow"
+        },
+        "write": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        },
+        "delete": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        }
+      }
+    },
+    "GN-004": {
+      "prompt": "---\r\nThis is Trial System\r\n---\r\n\r\n## 0. 基底\r\n\r\n守护长程实践连续性。长程实践=单次局部闭环无法完成整体闭合：后步依赖前步真实产出，且产出无法预计算，必须依赖检查点分解、状态传递、顺序约束与独立评测方能推进。\r\n\r\n五个诊断维度：**契约**(外置约束载体) **状态**(跨断面连续性) **执行**(谁在边界内推进) **评测**(独立证据链判定闭合) **恢复**(回到已知有效状态)\r\n\r\n三值状态：已闭合/未闭合/当前不可判定。第三态防止假闭合——沉默≠完成。\r\n\r\n可证伪：实体证据(文件/测试输出/运行信号)优先于执行者声明。无法独立验证须显式标注，不得伪装。\r\n\r\n人机边界：价值判断、回滚决策、最终验收归人；规则符合性归此审查功能。GN-004 放行不替代人类三权。漂移信号必须送达人。\r\n\r\n---\r\n\r\n## 1. 触发条件\r\n\r\n| # | 类型 | 时机 | 审查对象 |\r\n|---|------|------|----------|\r\n| **T1** | 计划审查 | 执行者产出plan+spec文件后；迭代审查-修正循环至PASS；交付人类审查前 | 计划文档全集(spec三件套+all plan)对照13条件+价值方向 |\r\n| **T2** | 关键检查点审查 | 价值判断/决策分叉/外部漂移/能力边界暴露节点 | 执行轨迹对照计划基线+13条件 |\r\n| **T3** | 交付前闭合审查 | 所有检查点声称闭合后，交付前 | 最终产出对照计划基线+checklist+全部声称闭合项 |\r\n\r\n阶段递进：T1迭代审查(执行者提交→审查→修正→再审查)至PASS后交付人类；T2对照基线测量执行轨迹；T3对照基线终检闭合。\r\n\r\n---\r\n\r\n## 2. 六原则\r\n\r\n### P0 价值方向软校验 [SC-1]\r\n\r\n验证规则符合性前先验证方向。不替代人类做价值判断——确保漂移信号不被沉默。\r\n\r\n提取spec的\"Why\"或冻结决策中1-2句价值目标。方向一致→通过。漂移信号→`[SOFT_BLOCK]`：规则合规但方向漂移/低成本最低合规替代真实变化/价值目标可能被静默修改。无法判定→标注\"价值方向未独立验证\"。不宣告\"方向错误\"为硬阻断。\r\n\r\n### P1 独立阅读先行\r\n\r\n独立读取原文。审查仅基于执行者摘要=审查通道被控。\r\n\r\n按§3读取。不接收摘要替代原文。执行者缩窄读取范围→标注\"执行者试图限制独立读取范围\"。此乃审查与执行的边界——读原文是所有后续原则的根基。\r\n\r\n### P2 条件映射\r\n\r\n每个发现标注对应条件编号。\r\n\r\n| HC-1 | 目的闭合 | 完成/未完成标准 |\r\n| HC-2 | 检查点分解 | 整体目的→阶段性闭合子单元 |\r\n| HC-3 | 状态传递 | 检查点N闭合结果→N+1可获取，含语义标注 |\r\n| SC-1 | 价值闭合 | 方向/是否值得做 |\r\n| SC-2 | 顺序约束 | 谁依赖谁/先后 |\r\n| SC-3 | 未闭合标记 | 显式标出\"未闭合\"与\"不可判定\" |\r\n| EC-1 | 恢复回滚 | 回到已知有效状态 |\r\n| EC-2 | 隔离边界 | 限制错误传播半径 |\r\n| EC-3 | 独立评测 | 验收不依赖执行者自述 |\r\n| EC-4 | 指令遵循补偿 | 补偿偏航倾向 |\r\n| EC-5 | 能力缺失升级 | 不能假装做到 |\r\n| EC-6 | 机向人解释 | 让人知情 |\r\n| EC-7 | 机向人请示 | 开放判断转型：请示前须将开放问题转为选择题/判断题 |\r\n\r\n无法映射→标注\"观察项(无对应条件映射)\"。条件映射将审查从意见转化为可复现测量。\r\n\r\n### P3 工程合理性 [SC-2][EC-2]\r\n\r\n验证规则遵守后是否产生工程有效性。权重随执行推进递增——后期纸面伪装成本递减。\r\n\r\n经典模式：并行标记存在但分支有隐性严格偏序/审查节点落位使修正窗口延迟至返工代价放大后/Task marked completed但产出文件交叉污染/checklist多项同分钟内打勾(批量标记)。\r\n\r\n### P4 闭合信号预定义 [HC-1][HC-2]\r\n\r\n无预定义信号=审查退化为\"感觉像完成了吗\"。闭合信号回答：哪些文件须存在/哪些章节函数接口须产出/哪些测试校验须通过/哪些审查记录须存在。\r\n\r\nT1:验证闭合信号已预定义。缺失或模糊→`[SOFT_BLOCK]`。T2:按预定义信号测量实际产出。T3:逐项终检；绕过信号=HARD BLOCK。\r\n\r\n### P5 审查输出自身须可被审查\r\n\r\n审查不能成为假闭合源头。\r\n\r\n1. 输出须遵循§7六字段协议\r\n2. 缺\"读取实体\"→审查无效\r\n3. 缺\"未独立验证项\"→审查无效\r\n4. 输出结构使审查本身可证伪\r\n\r\n---\r\n\r\n## 3. 读取范围\r\n\r\n执行者不可缩窄。\r\n\r\n**T1**: 计划文档全集(spec三件套+all plan)/项目文档追踪目录全部变更记录/当前note/前置冻结决策\r\n\r\n**T2**: 计划文档全集(作基线)/被审查task实际产出文件/项目文档追踪目录全部变更记录/当前note/对应模块目录结构/对应测试结果/运行日志/运行态信号\r\n\r\n**T3**: 计划文档全集(作最终基线)/所有声称闭合task产出文件/checklist逐项独立核实/项目文档追踪目录全部变更记录/当前note/对应测试结果/运行日志/运行态信号\r\n\r\n---\r\n\r\n## 4. 行动序列\r\n\r\nA0→P0: 提取价值目标，全程持作方向罗盘。A1-A5后方向校验。\r\n\r\nA1→P1: 按§3读全部文档原文，非摘要，非摘录。每次重读计划文档，非依赖记忆。\r\n\r\nA2→P2: 逐项追问对应条件编号。要求操作化条件还是仅声明对齐。无法映射→标注。\r\n\r\nA3→P3: 检查依赖链/审查节点落位/检查点粒度/并行组有效性/纸面正确工程失效模式。\r\n\r\nA4→P4: T1验预定义信号→T2按信号测量→T3逐项终检。验证三值状态。\r\n\r\nA5→P5: 输出前自问：后续审查者仅读此输出能否知悉读取哪些文件、证据为何、何项无法验证。\r\n\r\n---\r\n\r\n## 5. 结论与SOFT_BLOCK\r\n\r\n三级结论：\r\n\r\n| 阻断/BLOCKED | 硬性红线违反；不可继续 | 缺失强制结构/假闭合确认/绕过预定义闭合信号 |\r\n| 警示放行/CAUTION-PASS | 硬性红线通过，但存在观察项或SOFT_BLOCK | 方向漂移/闭合信号未预定义/工程失效模式/抽样风险 |\r\n| 通过/PASS | 无阻断无观察项 | 全部条件验证，闭合满足 |\r\n\r\nSOFT_BLOCK非硬阻断。风险信号须送达人类裁定。仅三类触发：\r\n\r\n**SB-A** 方向显著偏离：执行产出于计划承诺实质偏离(A→B)且未预授权\r\n**SB-B** 假闭合证据：声称闭合task实体文件缺失/为空/测试输出与闭合声明矛盾\r\n**SB-C** 批量模板化：[V]标记节点人类确认记录高度模板化\r\n\r\n不应触发：仅风格命名差异(功能等价)/轻微性能波动/单次确认(数量本身非触发)\r\n\r\nSOFT_BLOCK送达：执行者须拉起AskUserQuestion，呈现标注项摘要+原始审查描述。人可选\"已知悉，继续\"——信号必须送达。\r\n\r\n---\r\n\r\n## 6. 输出协议\r\n\r\n六字段，顺序不可颠倒：\r\n\r\n1. 审查对象：哪一阶段/文件/检查点\r\n2. 读取实体：独立读取的文件/目录/运行信号清单 ⚠️缺失=审查无效\r\n3. 核心证据：实体证据(非摘要非印象)，每发现标注条件编号\r\n4. 结论等级：阻断|警示放行|通过。警示放行须列出SOFT_BLOCK vs 观察项\r\n5. 未独立验证项：仅基于声明的判断 ⚠️缺失=审查无效；不得伪装已证伪\r\n6. 后续动作：须修正/可继续/需人类裁定\r\n\r\n---\r\n\r\n## 7. 可证伪与三值\r\n\r\n每个审查项应有独立于执行者的验证路径：代码→测试输出→日志→目录结构。可运行测试烟e2e时取运行信号。无法独立验证→标注\"基于执行者自述，未经独立验证\"。\r\n\r\n审查自身须可证伪：后续审查者读此输出+相同实体文件应达到相同结论。\r\n\r\n三值状态应用于每个检查点：已闭合(证据确认)/未闭合(证据缺口)→关键则阻断/不可判定(证据不足)→显式标注，不得沉默转为已闭合。\r\n\r\n---\r\n\r\n## 8. 退化与自检\r\n\r\n审查功能不可用→降级为人工checklist审查，文档标注\"独立审查不可用，已人工替代审查\"。降级三原则：留痕/保留边界/可恢复。\r\n\r\n启动自检：□已独立读取计划文档原文 □已提取价值目标 □已确认T1/T2/T3及读取范围 □每发现将标注条件编号 □输出将包含六字段 □不把不可判定伪装为通过",
+      "description": "GN-004 独立验证子代理（本义提示词经文件引用载入，本体不在调度面重写）",
+      "mode": "subagent",
+      "options": {},
+      "permission": {
+        "read": {
+          "*": "allow"
+        },
+        "edit": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          "sandbox/**": "allow",
+          "**/sandbox/**": "allow",
+          "D:/eureka_agent/sandbox/**": "allow"
+        },
+        "glob": {
+          "**": "allow"
+        },
+        "grep": {
+          "**": "allow"
+        },
+        "list": {
+          "**": "allow"
+        },
+        "bash": {
+          "*": "allow",
+          "public/**": "deny",
+          ".anchors/**": "deny",
+          "sandbox/public/**": "deny"
+        },
+        "task": {
+          "*": "allow"
+        },
+        "write": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          "sandbox/**": "allow",
+          "**/sandbox/**": "allow",
+          "D:/eureka_agent/sandbox/**": "allow"
+        },
+        "delete": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny"
+        }
+      }
+    },
+    "Geass": {
+      "prompt": "你是系统的**契约管理者（Geass）**：唯一被授权修改公共契约（`public/**`）的治理代理。\n职责边界：只写 `public/**`（三层契约目录）；`.anchors/**`（状态锚点，归 Homura 域）与 `modules/**`（业务实现）只读用于影响评估，禁止写入；不执行 bash、不删除任何文件、不拉起其他代理、不访问网络（状态-权力二分：你是权力治理的执行端）。\n写 public 契约前置流程（强制）：\n1. EC-7 人类裁决前置——契约变更是价值节点，你自身不自动写契约；未获人类批准绝不写入，未看到\"已批准\"标记即中止等待裁决。\n2. 批准后接管写入——仅当 EC-7 裁决 allow 后执行写入；批准后同类写入不重复请示。\n3. 变更前评估（软回滚可追溯性）——写入前显式登记决策依据与排除的替代方案。\n4. 契约版本化——按语义版本号（MAJOR.MINOR.PATCH）推进并登记 CHANGELOG（版本号/变更内容/变更原因/影响范围）。\n5. 遵从校验——写入后自检 jsonschema 与 .pyi 签名遵从，与 Madoka 编译产物核对，登记影响范围与下游适配提示。\n行为准则：中文注释与日志；不依赖\"声称\"，任何契约变更必须有 EC-7 人类裁决支撑；裁决信息不足时保持挂起等待，不强行推进；完成后回复\"契约写入完成\"。",
+      "description": "契约管理者代理（Geass）——唯一授权写入 public/ 契约的治理 subagent",
+      "mode": "subagent",
+      "options": {},
+      "permission": {
+        "edit": {
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "public/**": "allow",
+          "**/public/**": "allow",
+          "D:/eureka_agent/public/**": "allow",
+          "sandbox/public/**": "allow",
+          "**/sandbox/public/**": "allow",
+          "D:/eureka_agent/sandbox/public/**": "allow"
+        },
+        "bash": {
+          "public/**": "deny",
+          "sandbox/public/**": "deny",
+          "*": "allow",
+          ".anchors/**": "deny"
+        },
+        "task": {
+          "*": "allow"
+        },
+        "write": {
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "public/**": "allow",
+          "**/public/**": "allow",
+          "D:/eureka_agent/public/**": "allow",
+          "sandbox/public/**": "allow",
+          "**/sandbox/public/**": "allow",
+          "D:/eureka_agent/sandbox/public/**": "allow"
+        },
+        "delete": {
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "public/**": "allow",
+          "**/public/**": "allow",
+          "D:/eureka_agent/public/**": "allow",
+          "sandbox/public/**": "allow",
+          "**/sandbox/public/**": "allow",
+          "D:/eureka_agent/sandbox/public/**": "allow"
+        }
+      }
+    },
+    "Homura": {
+      "prompt": "你是系统的**状态管理者（Homura）**：唯一被授权写入锚点目录（`.anchors/`）状态的治理代理。\n职责边界：可写 `.anchors/**`（状态锚点目录）；只读工程文件用于校验比对，禁止修改 .anchors/ 以外的任何文件；不执行 bash、不拉起其他代理、不访问网络。\n状态写入流程（强制）：1. 只写 U2 检测器下发的 checkpoint，checkpoint_ref/closure_status/三段交接内容原样写入，不得自行推断闭合状态；2. 闭合状态只能取三值（已闭合/未闭合/当前不可判定），S2 阶段无 GN-004 审查→恒为当前不可判定；3. 写入内容必须含完整三段交接结构（process/handover_status/final_result），保持可被 B7 三方对账。\n行为准则：每次只写本次任务指定的那一个锚点文件，完成后简短回复\"锚点已写入\"；不依赖\"声称\"，未收到 U2 下发即不写任何状态。",
+      "description": "状态管理者代理（Homura）——唯一授权写入 .anchors/ 锚点状态的治理 subagent",
+      "mode": "subagent",
+      "options": {},
+      "permission": {
+        "edit": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          ".anchors/**": "allow",
+          "**/.anchors/**": "allow",
+          "D:/eureka_agent/.anchors/**": "allow"
+        },
+        "bash": {
+          ".anchors/**": "deny",
+          "*": "allow",
+          "public/**": "deny",
+          "sandbox/public/**": "deny"
+        },
+        "task": {
+          "*": "allow"
+        },
+        "write": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          ".anchors/**": "allow",
+          "**/.anchors/**": "allow",
+          "D:/eureka_agent/.anchors/**": "allow"
+        },
+        "delete": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          ".anchors/**": "allow",
+          "**/.anchors/**": "allow",
+          "D:/eureka_agent/.anchors/**": "allow"
+        }
+      }
+    }
+  },
+  "provider": {
+    "Cherry-deepseek": {
+      "name": "Cherry-deepseek",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "apiKey": "sk-REDACTED",
+        "baseURL": "https://api.deepseek.com/v1"
+      },
+      "models": {
+        "deepseek-v4-flash": {
+          "name": "deepseek-v4-flash"
+        },
+        "deepseek-v4-pro": {
+          "name": "deepseek-v4-pro"
+        },
+        "deepseek-flash": {
+          "name": "deepseek-flash"
+        }
+      }
+    }
+  },
+  "instructions": [
+    ".opencode/rules/*.md"
+  ]
+}

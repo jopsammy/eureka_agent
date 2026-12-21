@@ -1,0 +1,277 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:signal:v1",
+  "title": "Eureka anchor signal envelope (signal/v1)",
+  "$comment": "@version 1.0.0 (CH-HSG-2). Two delivery modes: push (boundary-triggered constellation card) and pull (anchor_view(kind, scope, depth)). Invariant I9: EVERY card carries template-generated meaning + action (zero-context actionability) - required unconditionally here, which is strictly stronger than 'non-ok only'. Invariant I10: omitted critical clusters must be stated as '还有 K 个' via remaining. root is the H-07a Merkle root and is passed through, never recomputed here. View graph bodies are projection-specific: counters are pinned, extra nodes/edges/legend are additive-tolerant.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "kind"
+  ],
+  "properties": {
+    "schema": {
+      "const": "signal/v1"
+    },
+    "kind": {
+      "enum": [
+        "push",
+        "pull"
+      ]
+    },
+    "boundary": {
+      "enum": [
+        "session_start",
+        "session_resume",
+        "pre_closure",
+        "pre_high_risk"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "attention",
+        "blocker"
+      ]
+    },
+    "cards": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/definitions/card"
+      }
+    },
+    "remaining": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "root": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "view": {
+      "enum": [
+        "constellation",
+        "task",
+        "evidence",
+        "time",
+        "responsibility"
+      ]
+    },
+    "depth": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "scope": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "graph": {
+      "$ref": "#/definitions/view_graph"
+    },
+    "budget": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "push"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "boundary",
+          "at",
+          "ok",
+          "status",
+          "cards",
+          "remaining",
+          "root"
+        ]
+      },
+      "else": {
+        "required": [
+          "view",
+          "depth",
+          "graph"
+        ]
+      }
+    }
+  ],
+  "definitions": {
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "meaning",
+        "action"
+      ],
+      "properties": {
+        "cluster_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "warn",
+            "info"
+          ]
+        },
+        "anchors": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "I": {
+          "type": "string"
+        },
+        "V": {
+          "type": "string"
+        },
+        "C": {
+          "type": "string"
+        },
+        "S": {
+          "type": "string"
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "string"
+          }
+        },
+        "boundary": {
+          "enum": [
+            "session_start",
+            "session_resume",
+            "pre_closure",
+            "pre_high_risk"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "remaining": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_clusters": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "root": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "view_graph": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "node_count",
+        "edge_count",
+        "counts_by_kind",
+        "omitted",
+        "ok"
+      ],
+      "properties": {
+        "node_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "edge_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counts_by_kind": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array"
+        },
+        "edges": {
+          "type": "array"
+        },
+        "legend": {
+          "type": "object"
+        },
+        "scope": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "root": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "proof_ref": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "task": "E23 新建会话误报两态分离（f13 T9-N2 批）",
+  "ts": "2026-09-29 15:46:21",
+  "process_evidence": {
+    "port_5173_vite_dev": { "pid": 17828, "name": "node", "start": "2026-09-29 15:25:18" },
+    "port_9333_cdp": { "pid": 24160, "name": "electron", "start": "2026-09-29 15:25:26" },
+    "port_23333_api_server": { "pid": 24160, "name": "electron", "start": "2026-09-29 15:25:26" },
+    "fix_code_mtime": { "file": "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts", "mtime": "2026-09-29 15:41:32" },
+    "verdict": "dev main 进程（electron pid 24160，15:25:26 启动）早于修复码落盘（15:41:32）→ 运行中 dev 未加载 E23 修复码；15:46:21 复探进程启动时间未变（无自动重启）"
+  },
+  "cdp_env_probe": {
+    "source": "test_reports/f13_t9n_e23_live.py env（只读，零 UI 操作）",
+    "page_url": "http://127.0.0.1:5173/#/agents",
+    "banner_present_now": false,
+    "has_store_exposed": false,
+    "note": "window.store 未暴露（E27 时点先例已不复现）→ 活测脚本 redux 观测面自动降级为 DOM-only 判据"
+  },
+  "channel_b_registration": {
+    "status": "未跑（完整活测）",
+    "reason": "dev main 进程为改码前旧码；任务禁重启 dev/杀进程；旧码下新建会话必然返回 mapping-missing 并显 banner，活测将产出假红。探针脚本内置新旧码 fail-closed 闸门（BLOCKED_MAIN_OLD_CODE）防误执行。",
+    "impact": "主进程行为面已由红→绿链 + main 套件回归（1378 passed/8 skipped）闭合；renderer 侧 confirmed-empty→banner 缺席已由既有 e19Banner 测试钉死（E26 域未触碰）。残留：真实 dev 全链路（新会话→IPC→无 banner）未活测，各分段有独立覆盖，整体风险低但形式缺口在册。",
+    "resume_entry": "dev 重启（main 进程换新）后执行：python d:\\eureka_agent\\test_reports\\f13_t9n_e23_live.py full → 产出 evidence/T9N/e23/live_new_session_dom.json"
+  },
+  "test_summaries": {
+    "red": "test_reports/f13_t9n_e23_red.txt —— 8 tests | 1 failed：E23 新会话用例 expected confirmed-empty, received unavailable/mapping-missing（断言失败型真红）",
+    "green": "test_reports/f13_t9n_e23_green.txt —— 8 passed (8)",
+    "regression_main": "test_reports/f13_t9n_e23_regression_main.txt —— 117 files, 1378 passed | 8 skipped（基线 1376+8，增量+2=本批新增用例，零劣化）"
+  }
+}

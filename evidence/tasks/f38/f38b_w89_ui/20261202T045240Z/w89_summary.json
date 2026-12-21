@@ -1,0 +1,62 @@
+{
+  "run": "f38b_w89_ui",
+  "ts": "2026-12-02T04:52:40Z",
+  "offset": 230,
+  "isolation": "full",
+  "env_injections": {
+    "NO_PROXY": "*",
+    "no_proxy": "*",
+    "EUREKA_MADOKA_STATE_PATH": "<run>/madoka_state.json",
+    "EUREKA_MADOKA_AUDIT_PATH": "<run>/madoka_state_events.jsonl"
+  },
+  "blockers": {
+    "network": {
+      "attribution": "environment",
+      "root_cause": "Windows registry system proxy http://127.0.0.1:7890 set but dead; Python urllib (model_runner) falls back to registry proxy -> URLError WinError 10061 -> model_network_error (http_status=null, ~2027ms).",
+      "evidence": ["proxy_probe.out.txt", "net_probe2.out.txt", "no_proxy_test", "provider_live_probe.out.txt"],
+      "fix": "NO_PROXY=*/no_proxy=* injected into private-stack launch env; kernel workers inherit.",
+      "rerun_result": "PASS for kernel/bridge path: session.terminal cause=run_completed reason=completed; no model_network_error",
+      "residual": "Electron main (Chromium net stack) ignores NO_PROXY on Windows -> net::ERR_PROXY_CONNECTION_FAILED; needs cross-branch --no-proxy-server patch"
+    },
+    "madoka_inactive": {
+      "attribution": "environment (same dead system proxy) + W88b anchor misread",
+      "root_cause": "data-madoka-switch is presence anchor; enabled state is data-madoka-state. UI renderer showed eureka after real click, but main eureka:set-madoka-enabled -> bridge fetch failed (dead system proxy) -> bridge stayed chatbox rev1 -> undo correctly 503 madoka_inactive.",
+      "evidence": ["ui_probe2.json", "app.2026-12-02.log (madoka enable sync failed: fetch failed)", "bridge GET /api/madoka/state rev1 chatbox"],
+      "fix_verify": "bridge POST /api/madoka/state (X-Eureka-Mode-Token, UI channel) -> eureka rev2; undo returns 200 structured receipt/blocked (no 503)",
+      "patch": "same Chromium no-proxy switch (cross-branch)"
+    },
+    "checkpoint_panel": {
+      "attribution": "UI session/message visibility (not 404/permission/flag)",
+      "root_cause": "panel = per-message menubar item MessageMenubar.tsx:574-577 + dialog :978-987, gated by runtime.bridgeBaseURL (:331-332). W88b had no UI session/message (session created via bridge API) -> menubar absent.",
+      "evidence": ["ui_menubar.json", "ui_open_undo_menu.json", "gui_checkpoint_dialog.png"],
+      "verify": "real UI session + user message -> .menubar.show present; dropdown -> 撤销 -> checkpoint scope visible -> click -> [data-eureka-undo-dialog=checkpoint] present & visible"
+    }
+  },
+  "rerun_four_values": {
+    "write_success": "PASS (sandbox/undo_turn_e2e/f38_w89_b/probe.txt = W89_BRIDGE2_131701; probe2.txt = W89_BRIDGE2B_131820)",
+    "checkpoint_produced_and_ui_visible": "PRODUCED PASS (checkpoints seq1 turn:...:1, seq2 turn:...:2); UI PANEL REACHABLE PASS; UI list = N/A (panel is manual seq/root input)",
+    "undo_executable_frontend_consistent": "UNDECIDABLE/PARTIAL: endpoint 200 no 503; 1-turn=no_previous_turn, 2-turn=no_safe_checkpoint (coverage partial). Applied rollback not achieved; front-end receipt submit not clicked",
+    "no_error_or_crash": "PASS (kernel terminal completed; no dialog/crash; UI main proxy errors are environment)"
+  },
+  "turn_start": {
+    "produced": true,
+    "count": 1,
+    "decision_rule": "turn_start",
+    "pre_exec": true,
+    "durable_seq": 1,
+    "session_id": "ses_fnbwl7zybahsw5ctvfq3na2n"
+  },
+  "session": {
+    "sid": "ses_fnbwl7zybahsw5ctvfq3na2n",
+    "terminal_cause": "run_completed",
+    "terminal_reason": "completed",
+    "error_code": null
+  },
+  "cleanup": {
+    "stop_rc": 0,
+    "ports_free": [5403, 9563, 23563, 23564, 23566, 9000, 9009],
+    "ports_released": true,
+    "shared_madoka_untouched": {"enabled": false, "phase": "chatbox", "revision": 221, "updated_at": "2026-12-02T11:50:24.994578+08:00"}
+  },
+  "verdict": "not_closed: blocker-1 kernel path fixed+verified; blocker-2 gate correct/transport env; blocker-3 panel reachable when message exists; undo applied rollback residual"
+}

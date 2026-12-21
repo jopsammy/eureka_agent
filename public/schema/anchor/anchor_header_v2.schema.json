@@ -1,0 +1,335 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-header:v2",
+  "title": "Eureka anchor header declaration block (anchor-header/v2)",
+  "$comment": "@version 1.0.0 | landed in public/schema/anchor/ on 2026-11-19 via s0601 package test_reports/f37/hsg/full_authorization/contract_v2/ + human explicit authorization (user 2026-11-19 direct authorization: direct Geass landing) -> Geass write -> CHANGELOG. Parallel format to anchor-header/v1; v1 file, its $id and bytes are frozen and untouched. v1 -> v2 is a NEW parallel format (MAJOR semantic of the header carrier), NOT an in-place MINOR widening of v1. Claims are structurally IDENTICAL to v1 14-required-field claims; the ONLY additive claim-level field is optional `relations[]` (maxItems 8). Dual-read is mandatory: extractor / validator / producer / UI read v1 and v2; v1 documents project relations=[]; only v2 may carry relations. Mechanical names are preserved: `evidence` stays `evidence` and `claim_type=evidence` stays `evidence` (UI may render them as 来源/支撑). relations is claim->claim structure only; it is NOT evidence/source, NOT free-text notes, NOT derived edges. `supersedes` remains the authoritative generation-correction field; a projection may derive one supersedes edge from it and relations[] MUST NOT duplicate that edge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "scope",
+    "claims"
+  ],
+  "properties": {
+    "schema": {
+      "const": "anchor-header/v2",
+      "$comment": "Fixed discriminator for the v2 carrier. A v1 document carries 'anchor-header/v1' and is read by the v1 schema; a v1 document can never carry relations[]."
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "$comment": "Same format as v1. Membership remains an L-02 / H-04 registry duty, not a schema duty.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*(@[A-Za-z0-9][A-Za-z0-9._-]*)?$"
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/definitions/claim"
+      },
+      "$comment": "Same termination guard as v1 (1024). 1 document = 1 anchor = 1 claim by default (Homura duty, not schema)."
+    }
+  },
+  "definitions": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "$comment": "Identical to v1. body_hash and evidence[].hash keep distinct semantics."
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "checkpoint",
+            "task",
+            "document",
+            "artifact",
+            "other"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "actorRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "actor"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "agent",
+            "human",
+            "subagent",
+            "system"
+          ]
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "ref",
+        "hash"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "report",
+            "event",
+            "test",
+            "decision",
+            "file",
+            "other"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "hash": {
+          "$ref": "#/definitions/sha256"
+        }
+      },
+      "$comment": "Mechanical name `evidence` is PRESERVED in v2 (per latest audit recommendation); only the UI display label may say 来源. Do NOT rename to `sources` in v2."
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "actor",
+        "decided_at"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "human",
+            "gn004",
+            "rule_engine",
+            "system_auto",
+            "none"
+          ]
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "validUntil": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dependency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "seq"
+          ]
+        },
+        {
+          "required": [
+            "time"
+          ]
+        },
+        {
+          "required": [
+            "dependency"
+          ]
+        }
+      ]
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "target"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "supersedes",
+            "refines",
+            "depends_on",
+            "supports",
+            "contradicts",
+            "implements"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "target_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unresolved": {
+          "type": "boolean"
+        }
+      },
+      "$comment": "Structurally identical to anchor_relations.schema.json (urn:eureka:anchor-relation:v2); anti-drift is enforced by the contract test. additionalProperties:false rejects note/text/source/evidence/part_of/at_time/owned_by/shares_source. Self-reference (target == enclosing claim.id) is a validator duty, not expressible here."
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "subject",
+        "claim_type",
+        "asserted_status",
+        "asserted_by",
+        "asserted_at",
+        "generation",
+        "supersedes",
+        "status",
+        "body_hash",
+        "evidence",
+        "authority",
+        "valid_until",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+        },
+        "subject": {
+          "$ref": "#/definitions/subject"
+        },
+        "claim_type": {
+          "enum": [
+            "closure",
+            "evidence",
+            "coverage",
+            "counter",
+            "craft",
+            "custom"
+          ],
+          "$comment": "PRESERVED verbatim from v1, including claim_type=evidence (UI label may say 支撑). No rename in v2."
+        },
+        "asserted_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "asserted_by": {
+          "$ref": "#/definitions/actorRef"
+        },
+        "asserted_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "supersedes": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          ],
+          "$comment": "Authoritative generation-correction field (unchanged). A derived supersedes edge may be projected from it; relations[] MUST NOT duplicate that edge. Self-supersedes remains a no-op / validator concern, not silently rewritten here."
+        },
+        "status": {
+          "enum": [
+            "declared",
+            "active",
+            "closed",
+            "reopened",
+            "superseded",
+            "retracted",
+            "archived",
+            "quarantined",
+            "unverified"
+          ]
+        },
+        "body_hash": {
+          "$ref": "#/definitions/sha256",
+          "$comment": "Unchanged semantics: sha256 of the body with the whole declaration block removed, LF-normalized UTF-8. Editing only the declaration block (including adding relations) does NOT change body_hash. Editing body bytes does."
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/definitions/evidence"
+          }
+        },
+        "authority": {
+          "$ref": "#/definitions/authority"
+        },
+        "valid_until": {
+          "$ref": "#/definitions/validUntil"
+        },
+        "provenance": {
+          "enum": [
+            "declared",
+            "structured",
+            "heuristic",
+            "llm"
+          ]
+        },
+        "relations": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/definitions/relation"
+          },
+          "$comment": "v2-only OPTIONAL claim-level field. maxItems 8. Derived edges (part_of/at_time/cluster/shares_source/owned_by), free-text notes, sources/evidence refs are NOT allowed here (additionalProperties:false on each item enforces this). Omitted == [] (no relations). A v1 document can never carry this field."
+        }
+      }
+    }
+  }
+}

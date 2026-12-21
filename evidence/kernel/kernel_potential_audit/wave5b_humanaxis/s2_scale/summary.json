@@ -1,0 +1,99 @@
+{
+  "stack": "S2 (prokaryon @24097 + eureka/Madoka ON; start_dev --self-iteration; prokaryon private truth DB)",
+  "model": "deepseek-flash",
+  "generated_at": "2026-11-19 12:06:13",
+  "ui_same_as_s1": true,
+  "H1": {
+    "n": 0,
+    "status": "BLOCKED(ui_precondition_agent_model_unbound)",
+    "p50_ms": null,
+    "p95_ms": null,
+    "reason": "renderer chat pane renders nothing for assistant turns: header says 'Eureka Agent 未绑定模型 / 请在设置→服务商（Provider）中配置模型'; body stays 671 chars; no .message-assistant node mounted for any sampled turn",
+    "observed_but_uncounted_n": 2,
+    "observed_uncounted_p50_ms": 1757.7,
+    "s1_p50_ms": 1914.4
+  },
+  "H2": {
+    "n": 0,
+    "status": "BLOCKED(ui_precondition_agent_model_unbound)",
+    "p50_ms": null,
+    "p95_ms": null,
+    "observed_but_uncounted_n": 17,
+    "observed_uncounted_p50_ms": 1788.0,
+    "s1_p50_ms": 2165.0
+  },
+  "H4": {
+    "target_n": 5,
+    "valid_n": 5,
+    "status": "OK",
+    "definition": "click visible stop (inputbar-scoped lucide-circle-pause rect centre, CDP mouse) -> termination visible (stop gone + text tail stable)",
+    "d_total_ms": [
+      902.8,
+      1068.9,
+      1095.6,
+      1038.9,
+      1140.4
+    ],
+    "d_total_p50_ms": 1068.9,
+    "d_total_p95_ms": 1131.4,
+    "min_ms": 902.8,
+    "max_ms": 1140.4,
+    "s1_p50_ms": 1602.0,
+    "delta_vs_s1_ms": -533.1,
+    "kernel_side_confirmation": {
+      "sessions": 5,
+      "all_terminal_reason": "interrupted",
+      "row_delta": "user +1, assistant +0 (aborted before assistant commit)"
+    },
+    "caveat": "assistant text never rendered in this stack (same unbound-model precondition), so the 'text tail stable' leg is vacuously true; the stop control itself was the real inputbar lucide-circle-pause and all 5 kernel sessions ended terminal_reason=interrupted"
+  },
+  "kernel_internal_aux": {
+    "note": "not the UI endpoint; measured from prokaryon truth DB message timestamps for 3 completed 'OK' turns",
+    "turn_ms": [
+      855,
+      867,
+      681
+    ],
+    "p50_ms": 855.0,
+    "brief_ref_range_ms": [
+      690,
+      950
+    ],
+    "delta_p50_vs_950ms": -95.0
+  },
+  "invalid_reason_dist": {
+    "h1h2": {
+      "BLOCKED(ui_precondition_agent_model_unbound)": 17
+    },
+    "h4": {
+      "OK": 5
+    }
+  },
+  "cells": {
+    "h1h2": {
+      "status": "BLOCKED",
+      "files": [
+        "s2_h1h2_r100_11.json",
+        "s2_h1h2_r200_10.json"
+      ]
+    },
+    "h4": {
+      "status": "PASS",
+      "files": [
+        "s2_h4_r0_5.json"
+      ]
+    }
+  },
+  "notes": [
+    "Same UI/method/model/cadence as S1; only the kernel differs (prokaryon vs legacy opencode).",
+    "Instrument bugs found and fixed mid-run: (a) GET /session returns rows with session_id (not id) -> kernel_sessions now accepts both; (b) prokaryon POST /session requires {agent,model{provider,model_id}} -> preflight body fixed.",
+    "H1/H2 blocked by a renderer precondition, not by kernel slowness: the kernel completed 'OK' turns in 681-867 ms while the chat pane showed 'Eureka Agent 未绑定模型' and mounted no assistant nodes.",
+    "H4 click proof: inputbar-scoped lucide-circle-pause at real rect centre via CDP; 5/5 kernel sessions terminal_reason=interrupted.",
+    "BLOCKED/UNDECIDABLE are not product red/green."
+  ],
+  "inputs": [
+    "s2_h1h2_r100_11.json",
+    "s2_h1h2_r200_10.json",
+    "s2_h4_r0_5.json"
+  ]
+}

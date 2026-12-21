@@ -1,0 +1,434 @@
+{
+  "phase": "K6c experimental/research-report source-class gap scan",
+  "as_of": "2026-12-08",
+  "scanner": "K6c (leaf)",
+  "source_class_scope": "实验/研究报告：test_reports/**/REPORT*.md、.trae/specs/f38-b-cui-strategy-search/execution/E*/**、f38-cui-panguan-system / f35-ux-soundscape / f9-blackbox / f42-tui-* 的实验结论。旧 41 只认正式 [V]/变更档，实验结论里的方向性决策可能被漏。",
+  "judgment_criterion": "抽取改变方向/目标/架构/边界的实验结论（等价于『决策』：否证某路线、锁定默认策略/架构、修正度量口径、收窄/放开 claim 边界）。纯状态数字、例行验收 PASS、纯缺陷清单不计。",
+  "inputs": {
+    "old_41": "test_reports/promo_research/q3_decisions/decisions_final.json (tier=关键, 41)",
+    "k5_final": "test_reports/promo_research/key_audit/KEY_DECISIONS_FINAL.json",
+    "k6a_root_notes": "test_reports/promo_research/key_audit/k6a/decisions_k6a.json"
+  },
+  "sources_scanned": [
+    {".trae/specs/f38-b-cui-strategy-search/execution/E5-E15": "CUI 策略搜索 W45–W100 实验/收口报告", "has_decisions": true},
+    {"test_reports/kernel_potential_audit/final/REPORT.md": "核潜力审计 v1.3（G20 / B4 / 人类轴心）", "has_decisions": true},
+    {"test_reports/f38_model_timeout_probe/REPORT.md": "model_timeout 事故取证（2026-12-07）", "has_decisions": "partial"},
+    {"test_reports/f42/mdlt/FINAL_REPORT.md": "TUI MDLT 最终报告（状态证据，非新决策）", "has_decisions": false},
+    {"test_reports/f35/verify_independent_v4/SUMMARY.md": "音景 V4 独立复核（佐证 K3-SND-03）", "has_decisions": false},
+    {"test_reports/promo_research/q1_highlights,q2_scale,q3_decisions": "宣发研究/决策统计（41 的来源）", "has_decisions": "not scanned as source; used as baseline"}
+  ],
+  "entries": [
+    {
+      "id": "K6C-01",
+      "date": "2026-12-01",
+      "area": "CUI-实验/Tier 分层与稀疏判决",
+      "decision": "W63 的 E[p]≈0.476『不稀疏』不是信号概率不能稀疏的证据，而是 union 信号集被 Tier-2 高频自纠信号灌满的产物。仅保留 Tier-1（S2 校验/命令失败 + S6 public 被拒）后基率 6.8%、E[p]=0.0638，对全部 d∈{1,2,3,5,10} 稀疏成立；但『稀疏≠受保护』——要覆盖必须把预算抬到结构密度，同密度下 q̂ 驱动的 top-q 预算从不严格优于结构间距表。判决：Tier-1 稀疏成立，但 ℱ₁ 在本信号集下被结构表支配。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E12/F1_SIGNAL_TIER_W65.md",
+        "line": "14-17",
+        "quote": "Tier-1 基率 6.8%（W_win）/1.1%（H1），E[p]=0.0638 < 1.2/(d+1) 对全部 d∈{1,2,3,5,10} 成立 ⇒ 信号概率打点不稀疏对 Tier-1 不成立（Tier-1 是稀疏的）。但稀疏 ≠ 受保护…q̂ 驱动的 top-q 预算 从不严格优于 结构间距表 ⇒ ℱ₁ 在本信号集下被结构表支配 成立。"
+      },
+      "why_key": "确立了『稀疏性』与『结构支配』两条独立结论；是 W67/W70/W72 全部后续判决的地基，直接决定第一代是否默认启用 q。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-02",
+      "date": "2026-12-01",
+      "area": "CUI-实验/度量口径",
+      "decision": "W_win=整会话末端粗窗口下 E[p]=0.4760 ≈ base_rate 0.4757，即此窗口下校准的 ℱ₁ 不稀疏（诚实的否证）；稀疏随窗口收窄上升；产品级稀疏性=当前不可判定（需更细 checkpoint-window close + 产品核步计数器），不得把该 E[p] 当产品稀疏承诺。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E12/F1_CORE_EVAL_W63.md",
+        "line": "17,121-125",
+        "quote": "在 W_win=整会话末端 粗窗口下，E[p]=0.4760 ≈ base_rate=0.4757，即此窗口下校准的 ℱ₁ 不稀疏（诚实的否证）…产品级稀疏性 = 当前不可判定…不得把这里的 E[p] 当作产品稀疏承诺。"
+      },
+      "why_key": "实验直接否证『粗窗口稀疏』并锁定三值边界，防止把窗口宽度伪影当产品稀疏；是窗口口径决策。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-03",
+      "date": "2026-12-01",
+      "area": "CUI-实验/结块度与 q 重判",
+      "decision": "真实 Tier-1 信号统计上『结块』是过度分散（散点尖峰，Fano 2.045），不是 W58-B3 的连续簇聚 cluster-D（top-10% 会话仅占 21.5% 事件 vs cluster-D ~77%）；fano-only 匹配 cluster-D 是假匹配。据此 q 重判为 R-a（结构间距表，q 不值得，N_ev≥1e4 不可达）；并修冷启动先验 p0=0.064（原 p=0.5 不稀疏）。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E12/F1_CLUSTERING_W67.md",
+        "line": "14-20,115",
+        "quote": "真实 Tier-1 信号在统计上结块（过度分散），但不是 W58-B3 里那种连续成块（cluster-D），而是散点/弱结块…top-10% 事件会话仅占 21.5% 事件 vs cluster-D 参考 ~77%…判决：structural_table (R-a)：q 不值得，走结构间距表…冷启动 p@0 从 0.5 → 0.064。"
+      },
+      "why_key": "用真实数据判定风险形状（散点非簇聚）并据此把 q 打回结构表——这是第一代策略边界的直接裁决依据。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-04",
+      "date": "2026-12-01",
+      "area": "CUI-实验/折叠+加权假设否证",
+      "decision": "『折叠+加权』不优于整类排除：Y 基率 41–47% 紧贴 Z 47.6%，远离 X 6.8%；27 组无一组稀疏；AUC 不升反降（0.599–0.643 < X 0.667）；结构支配不变且更强。根因：Tier-2 是散点非连续簇聚，折叠压不动由广度决定的基率；决定稀疏的是信号稀有度，不是折叠。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E12/F1_FOLD_WEIGHT_W70.md",
+        "line": "14,127-134",
+        "quote": "折叠+加权并不优于整类排除…27 组无一组稀疏…AUC 不升反降（0.599–0.643 < X 的 0.667）…决定稀疏的是信号稀有度（W65 §5），不是折叠。"
+      },
+      "why_key": "直接否证人类『折叠让信号稀疏 / 略高权重』的工程直觉，阻止一条错误的产品化路线。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-05",
+      "date": "2026-12-01",
+      "area": "CUI-实验/规模律",
+      "decision": "规模律：覆盖目标恒不翻转（结构=1.0 最优）、CVaR 恒不持续翻转（尾部主导，结构最优），只有期望损失翻转——q̂ 在线学习在 N*≈2–3e3 起稳定优于结构，优势经『地板→饱和』跃迁升至约 20% 的过离散天花板后不再增长。约 20% 由 hazard 双峰分离度决定，非规模；规模只决定何时点亮。R-cap 假设被推翻。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E14/SCALE_LAW_W72A.md",
+        "line": "120-124,141",
+        "quote": "覆盖目标恒不翻转（结构最优）；CVaR 恒不持续翻转…只有期望损失翻转——q̂ 在线学习在 N*≈2–3×10³ 起稳定优于结构，优势经地板→饱和跃迁升至 ≈20% 的过离散天花板后不再增长。约 20% 的量级由 hazard 双峰分离度决定，非规模。"
+      },
+      "why_key": "划定 q 的价值只在特定目标（期望损失）且饱和，防止把覆盖/CVaR 也当成 q 可赢的场。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-06",
+      "date": "2026-12-01",
+      "area": "CUI-实验/瓶颈归因与信号层 v2",
+      "decision": "主要瓶颈不是『信号选得不够多』也不是『强度表示不够花』，而是『标签/窗口语义 + 结构表天花板』。信号剪枝：S2/S6 保留（真损失前兆），S3/S5/S4 降级为量/终态而非损失前兆；新增信号 dur_anom 预测力最强、deny→retry 提升最大但仅 16 例、edit_anom 触价值量边界需人类裁决。四种强度表示在有界 H=3 上 rate≈fold≈Hawkes、survival 弱；全部表示×目标都被结构表严格支配。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E14/SIGNAL_LAYER_V2_W72B.md",
+        "line": "15-16,100",
+        "quote": "主要瓶颈不是信号选得不够多，也不是强度表示不够花，而是标签/窗口语义 + 结构表天花板…S3/S5 该降级为量/终态而非损失前兆…工具时长异常（dur_anom）预测力最强…四种表示在两种目标、全部 d 上都被结构表严格支配。"
+      },
+      "why_key": "重排优化优先级（先改标签/窗口，不是堆信号/换表示），并给出信号层 v2 剪枝与新增结论。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-07",
+      "date": "2026-12-01",
+      "area": "CUI-实验/目标函数语义",
+      "decision": "『最大间隔覆盖』可能是循环定义（结构表恒优由定义带来）；用不同目标函数做对照：覆盖在 d 处饱和，对超出 d 的巨大缺口完全无感（覆盖 DP 尾部盲）；『oracle 是目标特定的』本身是核心结论——不存在跨目标单一最优，须由人类凭语义感受裁决目标，不得为让 F1(q) 更优而硬塞目标。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E14/OBJECTIVES_W72D.md",
+        "line": "3,43",
+        "quote": "最大间隔覆盖 可能是循环定义（结构表恒优是由定义带来的）。用不同目标函数构筑多组实验…覆盖在 d 处饱和…对超出 d 的巨大缺口完全无感…oracle 是目标特定的 本身就是本实验的核心结论之一。"
+      },
+      "why_key": "把目标函数从『默认正确』降级为『需人类裁决的循环定义风险』，改变评测口径的合法性前提。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-08",
+      "date": "2026-12-01",
+      "area": "CUI-实验/线程架构对比",
+      "decision": "五架构对比：忙循环学习线程使决策吞吐降到约 43%（『砍半』复现）；B3 双线程无锁环 + B4 独立进程绕过 GIL。选定 B4 独立进程学习为运行面架构（与 K3-CUI-09『架构 B4 独立进程』一致）。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E14/THREAD_ARCH_W72E.md",
+        "line": "20,36",
+        "quote": "B4 独立进程学习（multiprocessing）…绕过 GIL：学习在另一核真并行…比值 B1/B0 0.4344…忙循环使决策吞吐降到 ≈43%（砍半 复现）。"
+      },
+      "why_key": "为 B4 独立进程架构提供定量依据（忙循环砍半）；但架构决策本身已被 K3-CUI-09 记录。",
+      "in_41": false,
+      "in_K5": "partial(K3-CUI-09 记 B4 独立进程)",
+      "in_k6a": false,
+      "gap": false,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-09",
+      "date": "2026-12-02",
+      "area": "CUI-实验/硬化与标定",
+      "decision": "S6 public-deny 结构化检出从 0/2 修到 2/2（用 prokaryon error_code + 前序 tool.call call-state 回填 target）；生产消费方不误读盘上 verified/counted=null；STALE_MAX 推荐 max(60, h·(r+2))（s≥r·h 零假降级 + 2 心跳余量）。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E15/HARDENING_W92.md",
+        "line": "92,116",
+        "quote": "OLD structured 检出：0/2 NEW structured 检出：2/2（basis=error_code，target 回填 public/…）…保留 max(60, h·(r+2))。依据：s ≥ r·h 才零假降级。"
+      },
+      "why_key": "修正信号检测真实覆盖率与陈旧容忍公式，决定 S6 是否可用与假降级率。",
+      "in_41": false,
+      "in_K5": "partial(K3-CUI-09 提及 W92 产品化)",
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-10",
+      "date": "2026-12-02",
+      "area": "CUI-实验/p99 漂移复验",
+      "decision": "干净窗口复验：三块 whole p99 稳定在 2.17–3.30ms，未复现 W93 的『首三 0.76 → 末三 3.64』跨块单调抬升；W93 首三低值是异常低点，跨块抬升归因环境/尾部布置伪影。p99 漂移结论由 UNDECIDABLE(env) 收敛为『非单调漂移』。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E15/P99_CLEAN_W95.md",
+        "line": "42",
+        "quote": "三块 whole p99 稳定在 2.17–3.30ms；未复现 W93 的首三 0.76 → 末三 3.64 跨块单调抬升。W93 首三的低值…在本环境里是异常低点。"
+      },
+      "why_key": "关闭一个 p99 尾部漂移悬案，避免把环境伪影当性能退化继续追。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-11",
+      "date": "2026-12-02",
+      "area": "CUI-实验/评估器修正（度量口径 bug）",
+      "decision": "W96/W97 的 O5 评估器只读概率打点层 checkpoints.jsonl，漏计强制固定点层 F 的 turn_start；修正后 n=30 重算，30/30 会话各多出 1 个真实固定点，但覆盖率真正变化仅 1 个会话，其余变动来自预算 k+1 的密度重排伪影；两档 CI 修正后仍跨 0（公平口径增益 mean +9.93%，CI[-10.09,+29.29]，所需 n≈113）。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E15/O5_EVAL_FIX_W98.md",
+        "line": "13",
+        "quote": "W96/W97 的 O5 评估器只读概率打点层 checkpoints.jsonl，漏掉了强制固定点层 F 的 turn_start…两档 CI 修正后仍跨 0（公平口径 α=1/β=1 增益 mean +9.93%，CI [−10.09, +29.29]，所需 n≈113）。"
+      },
+      "why_key": "修正 O5 评测基准口径，并明确『修正后数字大变多为预算伪影』；直接约束真实数据价值 claim。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-12",
+      "date": "2026-11-28",
+      "area": "CUI-实验/第一代策略决策单",
+      "decision": "W58/W59 决策单：第一代默认不把 q 放进去——散点风险/未知分布走 q-blind R-a（N_ev≥1e4 学不动、κ/ρ 擦 10% 线）；仅当风险可观测结块（连续簇聚）且小 d 时条件性启用 R-b（q̂-DP@窗粒度，N_ev 窗级 1e1），大 d（≥10≈1/ρ−1）一律回 S-DP。产品按价值档分 2 档（1x→S-DP；≥1.5x→S-DP_value，R-c 与 q 正交可先行落地）。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E10/DECISION_SHEET_W58.md",
+        "line": "11,24",
+        "quote": "第一代默认不把 q 放进去——散点风险（及现实未知分布）走 q-blind R-a…仅当风险可观测地结块（连续簇聚）且小 d 时条件性启用 R-b…大 d（≥10≈1/ρ−1）一律回 S-DP。产品按价值档分 2 档。"
+      },
+      "why_key": "这是 W58–W72 实验弧的『结论向决策』落点：K5 只记了 +43.6pp 翻转量级，未记『默认不放 q / R-a 默认 / 价值 2 档』这条策略裁决。",
+      "in_41": false,
+      "in_K5": "partial(K3-EXP-W58 仅记翻转量级，R-a/不默认/价值档未记)",
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-13",
+      "date": "2026-11-27",
+      "area": "CUI-实验/计划忠诚复核",
+      "decision": "W45 计划忠诚复核：『数据+器械已备好、可直接进入策略搜索』前提不成立（coverage 画布仅 20 窗/10 会话/94 写步，15 窗被静默丢弃，混入 s2k3 稀疏臂点）；H-eq 强形式被同密度对照直接反驳——放置是当前最大杠杆（窗首 .8298 vs 随机 .5532 vs 窗尾 .1064），q/S4 在现标签下不可识别。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E5/PLAN_AUDIT_W45.md",
+        "line": "12-14",
+        "quote": "计划的分阶段迭代逻辑本身仍成立，但数据+器械已备好、可直接进入策略搜索这一前提不成立…H-eq 的强形式被同密度对照直接反驳…放置是当前最大杠杆…q/S4 在现标签下不可识别。"
+      },
+      "why_key": "推翻『器械就绪可进搜索』的前置，并把杠杆定位到放置而非 q；K5 只记了度量纠偏（丢失量 L），未记放置杠杆/H-eq 反驳这一面。",
+      "in_41": false,
+      "in_K5": "partial(K3-EXP-W45 仅记度量口径)",
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-14",
+      "date": "2026-11-27",
+      "area": "CUI-实验/等预算对照",
+      "decision": "W48 等预算对照推翻表面收益归因：同密度下 q-adaptive 表面 +13.4pp/+20.5pp，但可归因于 q̂ 排序本身仅 +2.0pp（CI 重叠不显著），其余来自放置结构（+11.4pp）与『每窗保底 1 点』分配规则（+7.1pp）；d=6 时 uniform 已到 0.98 天花板，q-adaptive 反而更差。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E6/EQUAL_BUDGET_W48.md",
+        "line": "16",
+        "quote": "只有 +2.0pp 归因于 q̂ 排序本身（CI 重叠，不显著），+11.4pp 来自打点落在危险步前一步的放置结构，+7.1pp 来自每窗保底 1 点的分配规则…q̂ 自适应没有买到可归因于 q 的额外保护。"
+      },
+      "why_key": "已被 K5 以 experiment_advancing 收录（K3-EXP-W48），作为源类别已覆盖示例。",
+      "in_41": false,
+      "in_K5": true,
+      "in_k6a": false,
+      "gap": false,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-15",
+      "date": "2026-11-27",
+      "area": "CUI-实验/画布规模可辨识性",
+      "decision": "W53 画布规模决定可辨识性：n=19 的 +5~7pp 是抽样膨胀；n=400 稳定约 +1.75pp、n=1600 约 +1.5pp（低于 +3pp 实用阈）；判 1.5pp 需 ≥63 真实会话，且只在能观测到风险（r*≈0.56）时可提取，而真 trace 目前 0 风险字段。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E7/SCALE_W53.md",
+        "line": "9",
+        "quote": "W51 的 +5.32pp(bytes) / +7.09pp(graded) 是 ~19 点小画布的膨胀…放大画布上效应仍然真但只有 ~+1.5pp…且只在能观测到风险（r*≈0.56）时才可提取——而真实 trace 目前 0 个风险字段。"
+      },
+      "why_key": "已被 K5 收录（K3-EXP-W53），作为源类别已覆盖示例。",
+      "in_41": false,
+      "in_K5": true,
+      "in_k6a": false,
+      "gap": false,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-16",
+      "date": "2026-11-28",
+      "area": "CUI-实验/结块世界价值反转",
+      "decision": "W58 高 CV 结块世界的条件价值（救回 q）：CV 7.04、n=1600、d=3 时机会 +43.6pp/兑现 +37.4pp；CV 阈值≈2.28；50x 不足够必须『集中』；q 只在风险可观测结块且小 d 时有价值。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E10/DECISION_SHEET_W58.md",
+        "line": "11-17",
+        "quote": "仅当风险可观测地结块（连续簇聚）且小 d 时条件性启用 R-b…簇聚 33.2–33.8%…散点 7.7–13.1%…散点 ≥10^4（步/窗都学不动）。"
+      },
+      "why_key": "已被 K5 收录（K3-EXP-W58 +43.6pp），作为源类别已覆盖示例（与 K6C-12 的策略裁决互补）。",
+      "in_41": false,
+      "in_K5": true,
+      "in_k6a": false,
+      "gap": false,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-17",
+      "date": "2026-11-28",
+      "area": "CUI-实验/证书收紧与前提纠错",
+      "decision": "W59 证书收紧 + 前提纠错：旧界 H=1−P_SDP 太松（max 差 72.12pp），新界 H_tight 收紧到 1.683pp；κ/ρ 沿 d 结构恒平 ⇒ 原判据『κ/ρ 随 d 单调』是前提错误，可判单调轴应为『风险成块度』。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E10/H_TIGHT_W59.md",
+        "line": "1-10",
+        "quote": "旧界 H=1−P_SDP 太松（max差72.12pp），新界 H_tight 收紧到 1.683pp；κ/ρ 沿 d 结构恒平 ⇒ 原判据 κ/ρ随d单调 是前提错误，可判单调轴应为风险成块度。"
+      },
+      "why_key": "已被 K5 收录（K3-EXP-W59），作为源类别已覆盖示例。",
+      "in_41": false,
+      "in_K5": true,
+      "in_k6a": false,
+      "gap": false,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-18",
+      "date": "2026-11-28",
+      "area": "CUI-实验/收敛与 claim 上限",
+      "decision": "W61 收敛报告：claim 上限固定 model-conditional，不得称产品可用/九成/causal/技术全绿；六个名字不许混称；不许外推边界写死（产品核步≠bench 核步、n≠128 缩放不可判定、真实世界 CV 未知、d 三套单位无映射、潜伏灾难不在 bench 覆盖、外部副作用不可回滚）。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E11/GROUP_CONTRACT_W61.md",
+        "line": "1-20",
+        "quote": "claim 上限固定 model-conditional，不得称产品可用/九成/causal/技术全绿；六个名字不许混称；不许外推边界写死。"
+      },
+      "why_key": "已被 K5 收录（K3-EXP-W61，claim 边界），作为源类别已覆盖示例。",
+      "in_41": false,
+      "in_K5": true,
+      "in_k6a": false,
+      "gap": false,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-19",
+      "date": "2026-12-02",
+      "area": "CUI-实验/运行面 vs 研究面收口",
+      "decision": "W100 最终收口：运行面无阻断缺口（回退/告警/手册/看护齐备）；研究面（真实数据价值量级）按人类 2026-12-02 裁决『不可穷尽、认可该量级不存在』收口；X* 逼近度真实 n=30 方向正、不显著、效应量≈+10%，人类裁决不追；不硬撑显著性。",
+      "evidence": {
+        "path": ".trae/specs/f38-b-cui-strategy-search/execution/E15/CLOSEOUT_W100.md",
+        "line": "4,38,64",
+        "quote": "研究面（真实数据价值量级）按人类 2026-12-02 裁决不可穷尽、认可该量级不存在 收口…真实 n=30 方向正、不显著、效应量≈+10%（人类裁决：不追）…研究面按人类裁决以方向为正、量级不可穷尽 收口，不硬撑显著性。"
+      },
+      "why_key": "已被 K5 收录（K3-CUI-09 裁决『研究面不可穷尽、认可该量级不存在』），作为源类别已覆盖示例。",
+      "in_41": false,
+      "in_K5": true,
+      "in_k6a": false,
+      "gap": false,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-20",
+      "date": "2026-11-19",
+      "area": "核性能审计/claim 撤回与 P0 契约错配",
+      "decision": "核潜力审计 v1.3 两项结论级修正：① B4 不是『终止/停止』而是自然回合完成，跨窗不可比，旧核 2239.7ms 是 18:32 窗口历史值，『终态 −65.7%』作废/撤回；② 新增 P0 G20 契约错配——新核 SSE 发 part.text/message.assistant，桥 DELTA_EVENT_TYPES 与主进程 TYPE_MAPPERS 只认 session.next.text.*，致渲染层 assistant block=unknown、.message-assistant=0，新核人类可见文本实时到达率为 0（不是慢）。",
+      "evidence": {
+        "path": "test_reports/kernel_potential_audit/final/REPORT.md",
+        "line": "3,6,10",
+        "quote": "B4 不是终止/停止，是自然回合完成…跨窗不可比，终态 −65.7% 作废/撤回…新增 P0 G20：新核人类可见文本实时到达率为 0（不是慢）。"
+      },
+      "why_key": "实验报告直接作废一条已宣称的性能数字，并揭出使新核 UI 不可用的 P0 契约错配；改变性能口径与修复优先级，但 41/K5 均无记录。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-21",
+      "date": "2026-11-19",
+      "area": "核性能审计/人类轴心与三值纪律",
+      "decision": "核内更快（同窗 0.69–0.95s vs 旧核 0.92–1.18s，约 25%），但人类可见文本在新核不可达（G20）。S2 新核 H1/H2=BLOCKED(renderer_event_contract_mismatch)，n=0，不得写 0；旧核 UI 人类可见约 1.9s（H1 1914ms/H2 2165ms）；2.24s 是窗口历史值已降级；H4 新旧属不同实例/判据，UNDECIDABLE 不得说谁错。",
+      "evidence": {
+        "path": "test_reports/kernel_potential_audit/final/REPORT.md",
+        "line": "9,23",
+        "quote": "同窗核内旧核 0.92s vs 新核 0.69s ≈25%（待 UI 确认）…S2 H1/H2 = BLOCKED(renderer_event_contract_mismatch)，n=0 不得写 0；H4 = 点击停止→可见，与 F34 不同实例。"
+      },
+      "why_key": "给出『核内快 ≠ 人类可见快』的定量三值口径，防止把 BLOCKED/历史值当产品性能结论。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K6C-22",
+      "date": "2026-12-07",
+      "area": "核模型调用/瞬态失败取证",
+      "decision": "model_timeout 事故取证：事故时点代码对『零输出瞬态模型失败』无重试（已证实，冻结副本行为+真值库时序双证据）；根因推断为单连接瞬态传输失败而非 provider 全局不可用（同窗口另一会话成功证伪全局不可用）；21.06s 不等于应用配置总时限（默认 60s），『等于 Windows TCP 超时』为推断。驱动后续加 retry。",
+      "evidence": {
+        "path": "test_reports/f38_model_timeout_probe/REPORT.md",
+        "line": "14-16",
+        "quote": "事故时点代码对零输出瞬态模型失败无重试（已证实…）；事故根因是单连接瞬态传输失败（而非 provider 全局不可用）…推断…21.06s 不是应用配置的总时限（默认 60s…）。"
+      },
+      "why_key": "实验取证直接定位『无重试』结构性缺口并改变模型调用重试策略；属实验结论驱动的架构修正，41/K5 无记录。",
+      "in_41": false,
+      "in_K5": false,
+      "in_k6a": false,
+      "gap": true,
+      "tier_k6c": "重要",
+      "confidence": "medium"
+    }
+  ],
+  "summary": {
+    "entries_total": 22,
+    "gap_true": 15,
+    "gap_false_covered_or_partial": 7,
+    "new_key_by_tier_k6c": {"关键": 8, "重要": 7, "常规": 0},
+    "new_key_gap_ids": ["K6C-01","K6C-03","K6C-04","K6C-05","K6C-06","K6C-11","K6C-12","K6C-20"],
+    "important_gap_ids": ["K6C-02","K6C-07","K6C-09","K6C-10","K6C-13","K6C-21","K6C-22"],
+    "partial_gap_ids": ["K6C-09","K6C-13"],
+    "covered_example_ids": ["K6C-08","K6C-14","K6C-15","K6C-16","K6C-17","K6C-18","K6C-19"],
+    "domain_distribution_gap": {
+      "CUI-实验(E12-E15, W58/W63/W65/W67/W70/W72)": 12,
+      "核性能/契约审计(G20/B4/人类轴心)": 2,
+      "核模型调用事故取证": 1
+    },
+    "note": "K5 已捕获 CUI 实验的量级（W45/W48/W53/W55/W58/W59/W61 七条 experiment_advancing），但漏掉①这些实验的『结论向策略决策』（R-a 默认、第一代不放 q、价值 2 档）与②后续 W62–W100 整段实验弧（Tier 分层、结块形状重判、折叠否证、规模律、瓶颈归因、O5 评估器修正、p99 复验）。这是本源类别最硬的遗漏。"
+  }
+}

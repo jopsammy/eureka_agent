@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>R16.6 — D_total 攻坚与 D_DOM 根因补刀（续跑）</title>
+<style>
+body{font-family:Segoe UI,Microsoft YaHei,system-ui,sans-serif;margin:0;padding:24px;background:#0f1115;color:#e6e8ee;line-height:1.55}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:24px 0 10px;border-bottom:1px solid #2a2f3a;padding-bottom:4px}
+.kpi{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}
+.card{background:#171b23;border:1px solid #2a2f3a;border-radius:10px;padding:14px 18px;min-width:210px}
+.card .v{font-size:23px;font-weight:700;margin-top:6px}
+.bad{color:#ff7b72}.warn{color:#e3b341}.ok{color:#3fb950}.muted{color:#8b949e}
+table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #2a2f3a;padding:6px 9px;text-align:left;font-size:13px}th{background:#171b23}
+code{background:#171b23;padding:1px 5px;border-radius:4px}pre{background:#171b23;border:1px solid #2a2f3a;border-radius:8px;padding:10px;overflow:auto;font-size:12.5px}
+</style></head><body>
+<h1>R16.6 — D_total 攻坚与 D_DOM 根因补刀（续跑后）</h1>
+<div class="muted">group lead 报告 · 2026-11-19 16:12 (+08:00) · 不是 R17、不是产品闭合</div>
+<div class="kpi">
+ <div class="card"><div class="muted">可信 D_total（代表树·产品 KPI）</div><div class="v bad">NOT MEASURED</div><div class="muted">null · attempted 5 / valid 0</div></div>
+ <div class="card"><div class="muted">状态</div><div class="v warn">UNDECIDABLE</div><div class="muted">代表树 anchor=0</div></div>
+ <div class="card"><div class="muted">代表树规模</div><div class="v ok">12 nodes / 6 labels</div><div class="muted">H-T 门 PASS</div></div>
+ <div class="card"><div class="muted">micro 2-node pilot</div><div class="v muted">599.9 / 417.2</div><div class="muted">OFF/ON p50 · 非产品基线</div></div>
+ <div class="card"><div class="muted">C2 delta / paint</div><div class="v muted">null / UNDECIDABLE</div><div class="muted">未取得 paired</div></div>
+ <div class="card"><div class="muted">R17</div><div class="v bad">NO_GO</div><div class="muted">先闭合 U5</div></div>
+</div>
+
+<h2>1. 一句话</h2>
+<p>器械就绪、代表树可渲染到 12/6、micro pilot 跑通；但「既有代表树 root 注入后新 child 在 UI 锚定」这一跳未闭合（kernel child 已 busy，UI 15s 内 anchor=0），因此 <b>没有代表树样本，产品 KPI 不可判定</b>。不写 PASS。</p>
+
+<h2>2. micro 2-node pilot（仅器械，非产品结论）</h2>
+<table><tr><th>臂</th><th>attempted</th><th>valid</th><th>D_total p50</th><th>D_DOM_MO p50</th><th>A_main p50</th><th>B_render p50</th><th>D_commit p50</th></tr>
+<tr><td>C0-OFF</td><td>10</td><td>7</td><td>599.9</td><td>259.5</td><td>123.3</td><td>412.9</td><td>177.9</td></tr>
+<tr><td>C0-ON</td><td>11</td><td>7</td><td>417.2</td><td>181.1</td><td>110.1</td><td>345.3</td><td>180.1</td></tr></table>
+<p class="muted">identity max abs err = 0.0ms；node=2/label=1；observer p50 差 −182.7ms &gt;15ms ⇒ OFF 为基线（与暖机混淆，不作因果）；ON 的 post-MO gap ≈ 227.6ms 仅器械观察。</p>
+
+<h2>3. 代表树（H-T）：门 PASS，测量链未闭合</h2>
+<table>
+<tr><th>项</th><th>值</th></tr>
+<tr><td>fixture</td><td><code>fixture/rep_tree_trim</code>（12 sessions 真实子树）</td></tr>
+<tr><td>root</td><td><code>session_1793630831973_zltz278vw</code> · 6 个 depth-1 分支 · depth 3</td></tr>
+<tr><td>db sha256</td><td><code>a6f1ae48…e80443</code></td></tr>
+<tr><td>实测</td><td class="ok">node_count=12 / label_count=6（全屏）/ gate PASS</td></tr>
+<tr><td>注入</td><td>kernel child <code>ses_np6tpe4dpa4tyxdi3532obpy</code> busy</td></tr>
+<tr><td>失败</td><td class="bad">UI 15s 内无该 child 节点（ui_anchor_zero）→ t_commit/t_ui=null</td></tr>
+</table>
+
+<h2>4. 批次状态</h2>
+<table><tr><th>批次</th><th>attempted/valid</th><th>状态</th></tr>
+<tr><td>B1a C0-OFF/C0-ON</td><td>5 / 0</td><td>BLOCKED(representative_tree_anchor_ui_zero)</td></tr>
+<tr><td>B1b</td><td>0 / 0</td><td>UNDECIDABLE</td></tr>
+<tr><td>B1c</td><td>—</td><td>仅 micro pilot 可分层</td></tr>
+<tr><td>B1d PAINT-IND</td><td>0 / 0</td><td>NOT_RUN</td></tr>
+<tr><td>B1e C2 vs C0</td><td>0 / 0</td><td>NOT_RUN</td></tr>
+<tr><td>B1f INSTR</td><td>0 / 0</td><td>NOT_RUN</td></tr>
+<tr><td>C0 storm</td><td>0 / 0</td><td>NOT_RUN</td></tr></table>
+
+<h2>5. 崩溃恢复</h2>
+<p>15 个零填充文件隔离到 <code>partial_crash/**</code>；<code>c08</code> 标 invalid/crash 且不计分母；<b>未把零填充改写成 0</b>；micro 共 14 valid（8 崩溃前 + 6 本轮）。</p>
+
+<h2>6. 人类裁决（H-U5）</h2>
+<table><tr><th>选项</th><th>含义</th></tr>
+<tr><td><b>A（推荐）</b></td><td>排查既有 root 注入后的 child 可见性/出现时延（镜像登记、回合场景过滤、全屏场景切换）；加 anchor 预算与诊断，不改产品</td></tr>
+<tr><td>B</td><td>改用新 root + 现场生成多级子代理的代表树（非预置 fixture；setup 更慢、树型不完全可控）</td></tr>
+<tr><td>C</td><td>用 2-node pilot 当基线并声明外推边界（与 H-T 冲突，不建议）</td></tr></table>
+
+<h2>7. 清理与纪律</h2>
+<ul>
+<li>共享 kernel 23336 / bridge 8770 在本轮开始时 DOWN，未由 R16.6 启动（TSL）。</li>
+<li>R16.6 专用栈已停：5242/9402/23402/8780/23341 全 FREE，residue=[]。</li>
+<li>F40 唯一入口；时间墙/资源门/finally 清场；红先证 + 器械自检 + 四值；BLOCKED/UNDECIDABLE 未写 PASS。</li>
+<li>未写 public/ 主进程/桥/核/current-note；未改产品默认值（nplus ON）。</li>
+</ul>
+</body></html>

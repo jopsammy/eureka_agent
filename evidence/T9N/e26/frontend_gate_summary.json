@@ -1,0 +1,41 @@
+{
+  "skill": "s0402-frontend-triple-gate (E26 适配契约)",
+  "task": "f13 T9-N2 批 E26：U6 裁决卡不盯会话 + 无法最小化",
+  "timestamp": "2026-09-29 16:05:00",
+  "stack_note": "本任务栈为 Electron+React+vitest（非 Streamlit/Playwright 三重闸原生栈），按任务契约映射：Test1=vitest（红先证+绿+双套件回归），Test2=通道B活测（CDP 真 DOM），Test3=无独立 Mock 套件",
+  "tests": {
+    "test1_unit_vitest": {
+      "status": "PASS",
+      "red_first": {
+        "file": "test_reports/f13_t9n_e26_red.txt",
+        "result": "E26-1/E26-3/E26-4 改前红（全局钉显 + 无 hide 控件）；E26-2 无戳兼容改前绿（预期）"
+      },
+      "green_targeted": {
+        "file": "test_reports/f13_t9n_e26_green_center.txt",
+        "result": "U6AdjudicationCenter.test.tsx 15/15 passed（renderer-browser project）"
+      },
+      "regression_renderer": {
+        "file": "test_reports/f13_t9n_e26_regression_renderer.txt",
+        "result": "3418 passed + 6 failed；基线 3412p+6f → +6 全为本批新增用例（4 组件 + 2 store），6 failed 与既有集一致（AgentSessionMessages.historyPaging×5 + u6Signal.recovery×1）——零劣化"
+      },
+      "regression_browser": {
+        "file": "test_reports/f13_t9n_e26_regression_browser.txt",
+        "result": "195 passed / 28 files 全绿；基线 191p → +4 为本批新增 E26 组件用例——零劣化"
+      }
+    },
+    "test2_live_cdp": {
+      "status": "PASS",
+      "script": "test_reports/f13_t9n_e26_live.py",
+      "evidence": "evidence/T9N/e26/live_e26.json",
+      "result": "E26_LIVE_PASS=true（9/9 判据：B 视角 A 卡不出现 / 切回 A 恢复 dot / bar 开 / hidden 收起仅把手 / hidden 期间 B 零占位 / 切回 A 仍 hidden（键控记忆）/ restore 恢复 dot / store 频道戳核对 / 收口退场）",
+      "instrument_check_I7": "所有 DOM 断言附 scope 容器命中数（u6-adjudication-center count 恒 ≤1——无双渲染面误判）"
+    },
+    "test3_mock_regression": {
+      "status": "MISSING_ENTRY",
+      "note": "本工程无独立前端 Mock 回归套件（Mock 机制由 vitest 内 vi.mock 承载，已含于 Test1）；如实记录入口缺失，不以等价证据冒充"
+    }
+  },
+  "verdict": "PASSED（Test1/Test2 通过，Test3 入口缺失如实登记——本栈无独立 Mock 套件，非跳关）",
+  "three_value_state": "已闭合",
+  "rerun_entry": "cd cherry-studio-v1.9; node node_modules/vitest/vitest.mjs run <target> --project renderer-browser; python test_reports/f13_t9n_e26_live.py"
+}

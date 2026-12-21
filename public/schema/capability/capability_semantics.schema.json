@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:capability-semantics:1.0.0",
+  "title": "能力语义投影契约（eureka capability semantics projection / v1）",
+  "description": "f28 能力融汇的公共数据契约：模块3（控制面闸门）是能力语义的权威源，模块0（核适配层）只读取本契约形状的投影文档，不再 import 模块3 内部实现。载荷 = schemaVersion + semanticVersion + keySource + count + capabilities[12]；每项含 capability / idempotency / requiresTarget / eurekaSemantic。语义唯一权威 = modules/模块3_控制面闸门/capability_semantics.py；本文件只钉结构与边界，不复制语义值、不枚举 capability id（防双源漂移）。",
+  "$comment": "@version 1.0.0（2026-11-04 首发，经 s0601；送审包 = test_reports/f28/i4_contract_20261104/**；人类 2026-11-04 裁「B 改 public 契约 + s0601」）。两轴版本：schemaVersion = 本契约结构版本（const 1.0.0）；semanticVersion = 模块3 语义表内容版本（当前 1.1.0，新增能力/改分类升 MINOR）。capability 集合权威源 = modules/模块3_控制面闸门/capability_keys.py:CAPABILITIES；本契约以 minItems/maxItems=12 钉当前受控规模，capability id 的集合等值由生产者→消费者契约测试机判（不写死 id 清单）。count 必须等于 capabilities.length（JSON Schema draft-07 无法表达跨字段等值，由消费者语义守卫机判）。能力顺序 = 生产者受控顺序（capability_keys.CAPABILITIES）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "semanticVersion", "keySource", "count", "capabilities"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "投影契约结构版本（本文件版本）；与 semanticVersion 正交。消费者只接受本契约支持的版本。"
+    },
+    "semanticVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "模块3 能力语义表内容版本（= capability_semantics.SEMANTIC_VERSION，当前 1.1.0）。新增能力 / 改变幂等分类 / 改变语义口径时由生产者升版；本契约不复制该值。"
+    },
+    "keySource": {
+      "type": "string",
+      "minLength": 1,
+      "description": "幂等键派生的唯一权威指针（不透明标识；当前 = 模块3_控制面闸门.capability_keys.idempotency_key）。消费者只做非空校验与透传，不解析、不拼串。"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "capabilities 项数（冗余自证字段）。必须等于 capabilities.length；该跨字段等值由消费者语义守卫机判（draft-07 不支持跨字段比较）。"
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/CapabilitySemantic" },
+      "description": "受控能力语义表（当前 12 项，顺序 = 生产者受控顺序）。新增 / 删除能力须走 s0601 MINOR 并同步升 schemaVersion（本契约以 minItems/maxItems 钉规模）；capability id 的集合等值由契约测试对 capability_keys.CAPABILITIES 机判。"
+    }
+  },
+  "definitions": {
+    "CapabilitySemantic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "idempotency", "requiresTarget", "eurekaSemantic"],
+      "properties": {
+        "capability": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9]*)*$",
+          "description": "能力 id（小写点分；如 revert / title.update / session.delete）。受控集合权威 = capability_keys.CAPABILITIES；本契约只校验形态。"
+        },
+        "idempotency": {
+          "type": "string",
+          "enum": ["natural", "convergent", "replay", "creative", "terminal", "local"],
+          "description": "幂等分类：natural 自然幂等 / convergent 收敛幂等 / replay 账本回放幂等 / creative 创造型（须 requestID）/ terminal 终态幂等 / local 本地能力。合法值 = capability_semantics.IDEMPOTENCY_KINDS。"
+        },
+        "requiresTarget": {
+          "type": "boolean",
+          "description": "该能力派生幂等键时是否至少需要一个 target 段（= capability_keys._TARGET_REQUIRED 的投影）。"
+        },
+        "eurekaSemantic": {
+          "type": "string",
+          "minLength": 1,
+          "description": "该能力的 eureka 语义（会话主权 / 压缩点边界 / 分叉主权 / 删除终态等）的人类可读说明；权威源 = capability_semantics.CapabilitySemantic.eureka_semantic。"
+        }
+      }
+    }
+  }
+}

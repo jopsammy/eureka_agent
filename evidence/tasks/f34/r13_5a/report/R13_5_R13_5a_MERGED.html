@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R13.5 + R13.5a 合并报告</title>
+<style>
+  :root{--bg:#0e1117;--card:#161b22;--fg:#e6edf3;--muted:#8b949e;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--line:#30363d;--accent:#58a6ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.65 -apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif}
+  header{padding:30px 32px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#111827,var(--bg))}
+  h1{margin:0 0 6px;font-size:23px}
+  .sub{color:var(--muted)}
+  main{max-width:1200px;margin:0 auto;padding:8px 24px 64px}
+  h2{margin:28px 0 10px;font-size:17px;border-left:3px solid var(--accent);padding-left:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);margin:2px}
+  .ok{color:var(--ok);border-color:#238636;background:#0d2412}
+  .warn{color:var(--warn);border-color:#9e6a03;background:#2a1f06}
+  .bad{color:var(--bad);border-color:#8e1519;background:#2a0d0f}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#1c2431;color:#c9d1d9;font-weight:600}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  code{background:#1f2630;padding:1px 5px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px}
+  .bar{height:14px;border-radius:7px;background:#1f2630;overflow:hidden;display:flex;margin:8px 0}
+  .b1{background:#58a6ff}.b2{background:#d29922}.b3{background:#3fb950}.b4{background:#a371f7}
+  ul,ol{margin:6px 0 6px 18px}
+  .small{font-size:12.5px;color:var(--muted)}
+  .kv{display:grid;grid-template-columns:180px 1fr;gap:6px 14px}
+  .kv b{color:#c9d1d9}
+  .warnbox{border-left:3px solid var(--warn);padding:6px 12px;background:#2a1f06;border-radius:6px;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>R13.5 + R13.5a 合并报告（整体汇报）</h1>
+  <div class="sub">2026-11-13 · R13.5 原报告保留不动 · R13.5a 为 152ms 追加归因</div>
+  <div style="margin-top:10px">
+    <span class="pill ok">R13.5 A0-wiring PASS</span>
+    <span class="pill ok">B-old n=21 PASS</span>
+    <span class="pill ok">B-new n=21 完成</span>
+    <span class="pill warn">N++ SKIPPED(condition)</span>
+    <span class="pill ok">R13.5a ATTRIBUTED（时间戳级）</span>
+    <span class="pill warn">GN-004 CAUTION-PASS</span>
+  </div>
+</header>
+<main>
+
+<div class="card">
+  <div class="kv">
+    <b>R13.5</b><div>把「B_render 303ms 未归属 / F701 接线 / H8」收成可用账本；F701 <b>PASS</b>（修复后），B-old/B-new n=21 完成，N++ 条件不成立 SKIPPED。</div>
+    <b>R13.5a</b><div>解释 `A_main_kernel` 23ms vs `A_main` 183ms：<b><code>A_main_kernel</code> 是 <code>A_main</code> 的子区间</b>；152ms = amk 前 75.2ms + amk 后 67.0ms（p50）；<b>帧构建+发射仅 1ms</b>。</div>
+    <b>结论</b><div>不是核慢、不是帧路径、不是测量坏；是<b>指标口径需要更正 + 停机链两段真实产品耗时（位置级；机制未闭合）</b>。</div>
+  </div>
+</div>
+
+<div class="warnbox small"><b>口径纪律（GN-004 MF2/MF3/MF6）</b>：p50 分量不可相加（表中相加 164.0 ≠ 151.6）；75.2/67.0 是「amk 窗口前/后」，不是「核前/核后」；「0ms 未归属」不可证伪，正确表述是「时间戳划分完整 + 因果残差 UNDECIDABLE」。</div>
+
+<h2>1. 152ms 归因（R13.5a 核心，B-new n=21）</h2>
+<div class="bar">
+  <div class="b1" style="width:3.3%"></div><div class="b2" style="width:41.5%"></div><div class="b3" style="width:44.1%"></div><div class="b4" style="width:11.1%"></div>
+</div>
+<div class="small">蓝 ipc/resolve/预派发 · 黄 治理 preflight 63ms · 绿 idle 后 confirm 尾 67ms · 紫 其余 · <b>帧构建+发射 1ms</b></div>
+<table>
+<thead><tr><th>段</th><th>p50</th><th>p95</th><th>归属</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>ipc / resolve</td><td class="num">5.0 / 1.0</td><td class="num">7.1 / 1.0</td><td>—</td><td>F02R9</td></tr>
+<tr style="background:#2a1f06"><td><b>治理 preflight</b></td><td class="num"><b>63.0</b></td><td class="num"><b>113.0</b></td><td><b>R14-A（位置）</b></td><td>新核 63 vs 旧核 7；机制=待验假设</td></tr>
+<tr><td>pre_dispatch</td><td class="num">3.0</td><td class="num">62.0</td><td>—</td><td><code>t_interrupt_request − stop_start</code></td></tr>
+<tr><td><b>A_main_kernel</b></td><td class="num"><b>23.0</b></td><td class="num"><b>39.0</b></td><td>指标本身（子区间）</td><td>bridge <code>kernel_timing</code>；21/21 配对</td></tr>
+<tr style="background:#0d2412"><td><b>idle 后主进程 confirm 尾</b></td><td class="num"><b>67.0</b></td><td class="num"><b>1174.0</b></td><td><b>R14-B（位置）</b></td><td><code>stop_end − t_idle_confirmed</code>；机制 UNDECIDABLE</td></tr>
+<tr><td>帧构建+发射</td><td class="num">1.0</td><td class="num">2.0</td><td>不改</td><td><code>emitted − stop_end</code>；F20 atMs 校验 21/21</td></tr>
+<tr><td><b>A_main</b></td><td class="num"><b>183.0</b></td><td class="num"><b>1360.8</b></td><td>—</td><td><code>t_frame_emit − t_decide</code></td></tr>
+<tr><td><b>152 = A_main − A_main_kernel</b></td><td class="num"><b>151.6</b></td><td class="num"><b>1333.8</b></td><td>—</td><td>逐样本差的中位数；amk 前 75.2 / amk 后 67.0</td></tr>
+</tbody>
+</table>
+<p class="small">A_main 的核前后：<code>t_decide→t_kernel</code> 83.5；<code>t_kernel→t_frame_emit</code> 88.0。（t_kernel 在 amk 窗口内，故 152 的 75.2/67.0 不能用“核前/核后”。）</p>
+
+<h2>2. 新核 vs 旧核（同语义，分列不混算）</h2>
+<table>
+<thead><tr><th>段 p50</th><th>B-old</th><th>B-new</th><th>Δ</th></tr></thead>
+<tbody>
+<tr><td>resolved→preflight</td><td class="num">7.0</td><td class="num">63.0</td><td class="num"><b>+56.0</b></td></tr>
+<tr><td>stop_start→stop_end</td><td class="num">111.0</td><td class="num">103.0</td><td class="num">−8.0（p95 163→1207）</td></tr>
+<tr><td>stop_end→emitted</td><td class="num">1.0</td><td class="num">1.0</td><td class="num">0</td></tr>
+<tr><td><b>A_main</b></td><td class="num"><b>131.9</b></td><td class="num"><b>183.0</b></td><td class="num"><b>+51.1</b></td></tr>
+<tr><td>A_main_kernel</td><td class="num">null（旧桥无）</td><td class="num">23.0</td><td class="num">不可跨核比</td></tr>
+</tbody>
+</table>
+<p class="small">两臂 <code>short=true</code> 21/21。跨核 A_main 差几乎全在治理 preflight。preflight 子腿：核 busy <code>/session/status</code> 约 7–33ms，但窗口内仍有 ~59ms（p50，max 145ms）无可观测腿空档 ⇒「关键腿」是待验假设。臂不平衡（旧 7×3 vs 新 21×1），旧臂无 bridge access log。</p>
+
+<h2>3. H4 / H7 / H8</h2>
+<table>
+<thead><tr><th>H</th><th>判定</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>H4 测量/定义</td><td><span class="pill ok">CONFIRMED（对矛盾）</span></td><td>子区间 21/21；帧 join 21/21；clock skew 已测（p50 −0.7 / max abs 19.3）。器械健康，是口径错。</td></tr>
+<tr><td>H7 接线</td><td><span class="pill ok">PASS</span></td><td>新核在路径、指标在读数（旧核 404 来自 P13 声明，本卡未重放）。</td></tr>
+<tr><td>H8 旧核队列/帧突发</td><td><span class="pill bad">对 152ms 证伪（限定）</span></td><td>frame→store 2.3ms、帧构建 1ms、1 frame/child；不否定「poll 机制总体」。</td></tr>
+</tbody>
+</table>
+<p><b>H4 优先</b>：先改口径，再判产品；纠正后产品目标 = preflight（位置 63）+ post-idle confirm（位置 67/1.17s）；<b>机制均未闭合</b>。</p>
+
+<h2>4. 未归属 / R14</h2>
+<div class="card">
+  <ul>
+    <li><b>时间戳划分完整</b>（帧 join ≤1ms）。</li>
+    <li><b>30ms 门结构性不可触发</b>（8 段和是恒等式）⇒ 因果残差 = preflight 子腿（~59ms 不可观测窗口）+ post_idle_confirm 机制 = <span class="pill warn">UNDECIDABLE</span>。</li>
+  </ul>
+  <ol>
+    <li><b>先改口径</b>：六阶段账本；<code>A_main_kernel</code> 更名「bridge idle-confirm span」；禁 p50 相加。</li>
+    <li><b>R14-A</b>：先插桩 preflight 子腿，再改 <code>/session/status</code>/coalescing（目标 63→~10–15ms）。</li>
+    <li><b>R14-B</b>：先开 mirror/SSE 插桩，再定 confirm 对齐/事件化（目标 p95 1.2s→~100ms 量级）。</li>
+    <li><b>不做</b>：不为 152ms 优化帧/渲染（但 B_render 188.9 / D_total 392.2 仍大，属另一主题）；不改 N++ 默认。</li>
+  </ol>
+</div>
+
+<h2>5. 双通道 / 器械 / 安全</h2>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>通道 A（机械化）</td><td>R13.5 各臂 PASS / 如实 BLOCKED；R13.5a 时间戳划分 ≤1ms；红先证 <b>6/6</b></td></tr>
+<tr><td>通道 B（MDLT）</td><td>P13 B-old/B-new n=21 实机；R13.5a 只读复用，不新起栈</td></tr>
+<tr><td>F40 唯一入口</td><td><code>r13_5a/f40/r13_5a_entry/summary.json</code> = PASS 1/1（build_summary/key_scan 已纳入该 case）</td></tr>
+<tr><td>安全</td><td>未碰共享 4096/8770/23333；key 只读注入、未打印/落盘；R13.5a 零产品改动</td></tr>
+</tbody>
+</table>
+
+<h2>6. 结论与 GN-004</h2>
+<ol>
+  <li>R13.5 的「主/桥帧路径 152ms」叙述不成立——帧构建+发射 1ms。</li>
+  <li>152ms 的真实构成（位置级）：治理 preflight 63ms + idle 后主进程 confirm 尾 67ms（p95 1.17s）+ 零星 ipc/resolve/预派发。</li>
+  <li>R14 打这两段；<b>先插桩机制</b>；不要据 <code>A_main − A_main_kernel</code> 优化 renderer / 不改 N++ 默认。</li>
+  <li>残余：顺序非随机、未新起 live 臂、机制未拆。<b>GN-004 = CAUTION-PASS</b>（session <code>ses_e2aeb4cb2ffeIRqsVDcofUAYn4</code>），MF1–MF10 已修正；<b>ATTRIBUTED = 时间戳级</b>，不是「停机链已解释完」。</li>
+</ol>
+
+<p class="small">文件索引：R13.5 — <code>test_reports/f34/r13_5/**</code>（原报告保留）；R13.5a — <code>test_reports/f34/r13_5a/**</code>；本报告 — <code>test_reports/f34/r13_5a/report/R13_5_R13_5a_MERGED.{md,html}</code></p>
+
+</main>
+</body>
+</html>

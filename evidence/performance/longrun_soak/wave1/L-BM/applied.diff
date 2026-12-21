@@ -1,0 +1,237 @@
+--- u0_http_bridge.py.orig
++++ modules\模块0_核适配层\u0_http_bridge.py
+@@ -4521,6 +4521,10 @@
+ # TTL 窗口内死亡时桥会供出陈旧 200-empty（核不可达被消费侧误判 confirmed-empty）。
+ _message_cache: dict = {}  # session_id -> {"cached_at_ms": int, "data": list}
+ _MESSAGE_CACHE_TTL = 5.0  # 秒
++# soak L-BM（2026-12-05）：键容量上限。旧实现只做读时 TTL 判定、从不删除键，
++# `_message_cache` 随历史会话数无界累积（每个键还持有消息列表）。写路径 sweep：
++# 先删过期键，再按写入时刻 FIFO 淘汰超上限的旧键，保证驻留键有界。
++_BP8_MESSAGE_CACHE_MAX = 512
+ 
+ # BP-8 8c（F701-a W14）：缓存年龄审计（有界、只读观测；**不作真值判断**）。
+ # `cached_at_ms` 必须是**实际缓存写入时刻**（time.time() at write），不是请求起始
+@@ -4544,6 +4548,39 @@
+         "data_count": data_count,
+         "observed_at_ms": int(time.time() * 1000),
+     })
++
++
++def _bp8_message_cache_sweep() -> int:
++    """清理 `_message_cache` 过期键并按上限 FIFO 淘汰；返回清理数量。
++
++    soak L-BM：真正的 TTL 淘汰 + 有界容量。仅在写路径调用（_put），避免热读路径
++    每次全表扫描；过期在读路径仍由 `_bp8_message_cache_get` 判定命中。
++    """
++    removed = 0
++    ttl_ms = int(_MESSAGE_CACHE_TTL * 1000)
++    now_ms = int(time.time() * 1000)
++    expired = [
++        sid for sid, entry in _message_cache.items()
++        if not isinstance(entry, dict)
++        or not isinstance(entry.get("cached_at_ms"), int)
++        or isinstance(entry.get("cached_at_ms"), bool)
++        or (now_ms - int(entry.get("cached_at_ms"))) >= ttl_ms
++        or not entry.get("data")
++    ]
++    for sid in expired:
++        if _message_cache.pop(sid, None) is not None:
++            removed += 1
++    overflow = len(_message_cache) - int(_BP8_MESSAGE_CACHE_MAX)
++    if overflow > 0:
++        oldest = sorted(
++            _message_cache.items(),
++            key=lambda kv: kv[1].get("cached_at_ms", 0)
++            if isinstance(kv[1], dict) else 0,
++        )
++        for sid, _entry in oldest[:overflow]:
++            if _message_cache.pop(sid, None) is not None:
++                removed += 1
++    return removed
+ 
+ 
+ def _bp8_message_cache_get(session_id: str) -> Optional[list]:
+@@ -4568,6 +4605,8 @@
+         _bp8_cache_audit_record("miss", session_id, cached_at_ms=cached_at_ms,
+                                 age_ms=age_ms,
+                                 data_count=len(data) if isinstance(data, list) else None)
++        # soak L-BM：过期/空值命中即删除，杜绝“只判不删”的键无界累积。
++        _message_cache.pop(session_id, None)
+         return None
+     _bp8_cache_audit_record("hit", session_id, cached_at_ms=cached_at_ms,
+                             age_ms=age_ms,
+@@ -4582,6 +4621,8 @@
+     _bp8_cache_audit_record("write", session_id, cached_at_ms=cached_at_ms,
+                             age_ms=0,
+                             data_count=len(data) if isinstance(data, list) else None)
++    # soak L-BM：写后 sweep（过期淘汰 + 容量上限 FIFO），保证驻留键有界。
++    _bp8_message_cache_sweep()
+     return cached_at_ms
+ 
+ 
+
+--- controller.py.orig
++++ modules\模块i_EurekaProkaryon\aep\controller.py
+@@ -19,6 +19,12 @@
+ ERR_LEASE_HELD = "EUREKA_LEASE_HELD"
+ ERR_FENCING_STALE = "EUREKA_FENCING_STALE"
+ ERR_SHARD_DOWN = "EUREKA_SHARD_DOWN"
++
++# soak L-BM（2026-12-05）：控制器内存结构容量上限。旧实现只 append、从不裁剪，
++# `_released_tokens`（每会话 token 列表）与 `_migrations`（每唯一迁移一条）随运行
++# 无界增长。此处保留近期窗口，超出按插入顺序淘汰最旧条目。
++_RELEASED_TOKENS_MAX = 256
++_MIGRATIONS_MAX = 1024
+ 
+ 
+ class AepError(Exception):
+@@ -156,7 +162,7 @@
+                                          shard_id=shard, fencing_token=int(fencing_token))
+         except Exception as exc:
+             raise _wrap(exc, session_id) from exc
+-        self._released_tokens.setdefault(session_id, []).append(int(fencing_token))
++        self._remember_released_token(session_id, int(fencing_token))
+         return LeaseView.of(released)
+ 
+     def lease(self, session_id: str) -> LeaseView | None:
+@@ -242,7 +248,7 @@
+                            details={"expected_token": expected,
+                                     "actual_token": int(new_lease.fencing_token)},
+                            session_id=session_id)
+-        self._released_tokens.setdefault(session_id, []).append(holder_token)
++        self._remember_released_token(session_id, holder_token)
+ 
+         result = {
+             "session_id": session_id,
+@@ -254,7 +260,7 @@
+             "next_expected_seq": int(seq_watermark) + 1,
+             "idempotent": False,
+         }
+-        self._migrations[key] = {k: v for k, v in result.items() if k != "idempotent"}
++        self._remember_migration(key, result)
+         self.migrations_total += 1
+         if self.pool is not None:
+             self.pool.record_migration()
+@@ -269,6 +275,22 @@
+         except Exception:
+             return False
+ 
++    def _remember_released_token(self, session_id: str, token: int) -> None:
++        """记录已释放 token，保留每会话最近 `_RELEASED_TOKENS_MAX` 个（soak L-BM 有界）。"""
++        tokens = self._released_tokens.setdefault(session_id, [])
++        tokens.append(int(token))
++        overflow = len(tokens) - int(_RELEASED_TOKENS_MAX)
++        if overflow > 0:
++            del tokens[:overflow]
++
++    def _remember_migration(self, key: tuple, result: dict) -> None:
++        """记录迁移结果用于幂等回放，超出 `_MIGRATIONS_MAX` 按插入顺序淘汰最旧（soak L-BM）。"""
++        self._migrations[key] = {k: v for k, v in result.items() if k != "idempotent"}
++        overflow = len(self._migrations) - int(_MIGRATIONS_MAX)
++        if overflow > 0:
++            for stale_key in list(self._migrations.keys())[:overflow]:
++                self._migrations.pop(stale_key, None)
++
+     def released_tokens(self, session_id: str) -> list[int]:
+         return list(self._released_tokens.get(session_id, []))
+ 
+
+--- pool.py.orig
++++ modules\模块i_EurekaProkaryon\aep\pool.py
+@@ -359,6 +359,12 @@
+         }
+ 
+ 
++# soak L-BM（2026-12-05）：`_scale_events` 保留窗口上限。旧实现只 append 从不裁剪，
++# 长期扩缩容下无限增长。保留最近 N 条供观测；累计总数/方向数改用独立单调计数器，
++# 不因窗口裁剪而失真（健康检查 counters 语义保持「累计总数」）。
++_SCALE_EVENTS_MAX = 512
++
++
+ class Pool:
+     def __init__(self, config: PoolConfig | None = None, *, manage_processes: bool = True,
+                  shard_ids: Iterable[str] | None = None, gateway_url: str | None = None,
+@@ -384,6 +390,9 @@
+         self._last_direction = 0
+         self._thrash_total = 0
+         self._scale_events: list[dict] = []
++        # soak L-BM：累计单调计数器（不随保留窗口裁剪变化）。
++        self._scale_events_seen = 0
++        self._directional_events_seen = 0
+         self.migrations_total = 0
+         # Job Object（Windows）：持句柄，核死亡即杀全部 shard（根因修复）。
+         # 非 Windows / ctypes 失败 -> None（spawn 照常，仅缺 OS 级兜底）。
+@@ -1074,13 +1083,13 @@
+     @property
+     def scale_events_total(self) -> int:
+         with self._lock:
+-            return len(self._scale_events)
++            # soak L-BM：改用累计单调计数器，不因保留窗口裁剪而失真。
++            return int(self._scale_events_seen)
+ 
+     @property
+     def directional_events_total(self) -> int:
+         with self._lock:
+-            return sum(1 for event in self._scale_events
+-                       if int(event.get("from_n", 0)) != int(event.get("to_n", 0)))
++            return int(self._directional_events_seen)
+ 
+     def _record_scale(self, previous: int, current: int, reason: str,
+                       cooldown_hit: bool, migration_count: int) -> None:
+@@ -1100,6 +1109,13 @@
+             "migration_count": int(migration_count),
+             "changed": bool(direction != 0),
+         })
++        # soak L-BM：累计计数 + 保留窗口裁剪（保留最近 _SCALE_EVENTS_MAX 条）。
++        self._scale_events_seen += 1
++        if direction != 0:
++            self._directional_events_seen += 1
++        overflow = len(self._scale_events) - int(_SCALE_EVENTS_MAX)
++        if overflow > 0:
++            del self._scale_events[:overflow]
+ 
+     def decide(self, stats: PoolStats) -> Decision:
+         config = self.config
+
+--- forest.ts.orig
++++ modules\模块12_集群树可视化\src\domain\forest.ts
+@@ -83,6 +83,11 @@
+ 
+ /** 契约常量（冻结）：下向可见、上向不可见、旁系不可见。 */
+ export const FOREST_VISIBILITY: Visibility = { downward: true, upward: false, sibling: false }
++
++/** soak L-BM（2026-12-05）：审计日志保留上限。旧实现只 push、仅 clear() 释放，
++ * 长寿命实例在两次 clear 之间随鉴权/观测断言调用单调增长；此处保留最近 N 条。
++ * 保持模块私有（不导出）以不改变 domain barrel 导出面（dist parity）。 */
++const AUDIT_MAX = 1000
+ 
+ interface InternalNode {
+   id: string
+@@ -321,7 +326,7 @@
+ 
+   assertCanControl(actor: string, target: string): void {
+     const allowed = this.canControl(actor, target)
+-    this.audit.push({ actor, target, action: 'control', allowed })
++    this.recordAudit({ actor, target, action: 'control', allowed })
+     if (!allowed) {
+       throw new SubagentTreeError(`越权控制被拒：actor=${actor} 非 target=${target} 的祖先（§5.5 fail-loud）`)
+     }
+@@ -329,9 +334,17 @@
+ 
+   assertCanObserve(actor: string, target: string): void {
+     const allowed = this.canObserve(actor, target)
+-    this.audit.push({ actor, target, action: 'observe', allowed })
++    this.recordAudit({ actor, target, action: 'observe', allowed })
+     if (!allowed) {
+       throw new SubagentTreeError(`越权查阅被拒：actor=${actor} 非 target=${target} 的祖先（§5.5 fail-loud）`)
++    }
++  }
++
++  private recordAudit(entry: AuditEntry): void {
++    this.audit.push(entry)
++    const overflow = this.audit.length - AUDIT_MAX
++    if (overflow > 0) {
++      this.audit.splice(0, overflow)
+     }
+   }
+ 

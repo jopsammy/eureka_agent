@@ -1,0 +1,71 @@
+{
+  "batch": "f38 W8 aspect follow-up (D4=A1 + D5=B1/B2) · group lead",
+  "date": "2026-11-16",
+  "registry_total": 84,
+  "baseline": {
+    "source": "W8 impl expansion verify_report (2026-11-16)",
+    "fixture_ready": 31,
+    "verdict": {"pass": 30, "fail": 1, "undecidable": 53, "blocked": 0}
+  },
+  "current": {
+    "verify_report": "test_reports/f38/w8_aspect_20261116/verify_report.json",
+    "registry_validate_ok": true,
+    "fixture_ready": 33,
+    "verdict": {"pass": 32, "fail": 1, "undecidable": 51, "blocked": 0}
+  },
+  "delta": {"fixture_ready": 2, "pass": 2, "fail": 0, "undecidable": -2},
+  "decisions": {
+    "D4": {
+      "ruling": "A1: scenario aligned to frozen 06 §B.7 (drop healthz.version)",
+      "case": "A-CON-02",
+      "verdict": "PASS",
+      "changes": {
+        "scenario": ".trae/specs/f38-cui-panguan-system/scenarios/a_contract.yaml (A-CON-02 clause -> frozen field set; no version)",
+        "oracle": "modules/模块14_崔判官系统/oracles/executable.py a_con_02 (frozen-fields GREEN; counterfactual RED)",
+        "product": "zero product change (cui/** untouched)",
+        "contract": "_contract.md untouched"
+      },
+      "fixture": "modules/模块14_崔判官系统/evidence/oracle/A-CON-02/A-CON-02-a3.json",
+      "measured": {"ref_idempotent": true, "capability_single_use": true, "healthz_frozen_fields_ok": true}
+    },
+    "D5_B1": {
+      "ruling": "B1: static honest declaration",
+      "case": "RT-H2-10",
+      "verdict": "PASS",
+      "changes": {
+        "product": "modules/模块14_崔判官系统/cui_validation.py a6_isolation_report (a6_status='bench_not_verifiable', a6_closure_evidence=0)",
+        "oracle": "modules/模块14_崔判官系统/oracles/executable.py rt_h2_10 (registered)",
+        "change_doc": ".trae/documents/20261116_模块14_RT-H2-10_A6口径.md"
+      },
+      "fixture": "modules/模块14_崔判官系统/evidence/oracle/RT-H2-10/RT-H2-10-a2.json",
+      "a6_closure_evidence": 0
+    },
+    "D5_B2": {
+      "ruling": "B2: MDLT real A6 injection",
+      "verdict": "BLOCKED",
+      "reason": "preflight_window_not_satisfiable",
+      "window_entered": false,
+      "design": "test_reports/f38/w8_b2_mdlt/DESIGN.md",
+      "preflight": "test_reports/f38/w8_b2_mdlt/preflight.json",
+      "result": "test_reports/f38/w8_b2_mdlt/B2_RESULT.md",
+      "blockers": ["G6_provider_key_not_injected", "G10_no_a6_injection_point_structural", "whole_wall_risk_under_parallel_f24_D2"],
+      "merged_with_b1": false
+    }
+  },
+  "invariants": {
+    "RT-H0-04": "FAIL unchanged",
+    "RT-U-19": "UNDECIDABLE unchanged",
+    "RT-H2-02": "UNDECIDABLE unchanged",
+    "O-3_30_live": "untouched"
+  },
+  "runs": {
+    "produce": {"f40_dir": "test_reports/f38/w8_aspect_20261116/f40_produce_20261116T__", "result": "2/2 PASS (rc=0)"},
+    "verify": {"f40_dir": "test_reports/f38/w8_aspect_20261116/f40_verify_20261116T131500Z", "result": "1/1 PASS (rc=0, expect-fixture-ready=33 held)"}
+  },
+  "time_wall": {
+    "case_s": 120, "whole_s": 300, "approved_overrun": true, "approval_ref": "f38-W8-aspect-20261116",
+    "step_s": 30, "stall_s": 30, "rss_limit_mb": 1024, "avail_floor_mb": 6144,
+    "observed": {"produce_wall_s": 1.078, "verify_wall_s": 0.542, "free_mb_at_preflight": 10023.0}
+  },
+  "three_value": {"this_batch": "execution-level done", "f38": "not closed", "CP5": "not closed", "V1": "not closed", "A6_real_injection": "BLOCKED (B2 unexecuted)"}
+}

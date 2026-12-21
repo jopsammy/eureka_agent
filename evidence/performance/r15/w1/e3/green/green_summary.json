@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-11-18T02:31:00Z",
+  "bridge_case": {
+    "tests": 4,
+    "passed": 4,
+    "source": "f40/green_bridge/green_bridge/stderr.log",
+    "self_check": {
+      "case": "F1",
+      "fetchCalls": 2,
+      "freshRequests": 1,
+      "freshBypasses": 1,
+      "cacheHitsAfterFresh": 0,
+      "firstBody": ["ses_busy"],
+      "freshBody": []
+    },
+    "counters_exposed": {
+      "readCoalesceFreshRequests": 1,
+      "readCoalesceFreshBypasses": 1,
+      "readCoalesceCacheHits_after_fresh": 0
+    }
+  },
+  "cherry_case": {
+    "tests": 7,
+    "passed": 7,
+    "source": "logs_green_cherry2/vitest.stdout.log",
+    "self_check": [
+      {
+        "case": "F1",
+        "fetchCalls": 2,
+        "urls": [
+          "http://127.0.0.1:8770/api/session/status",
+          "http://127.0.0.1:8770/api/session/status?fresh=1"
+        ],
+        "freshFlagPresent": true
+      },
+      {
+        "case": "F3",
+        "mirrorBefore": ["ses_x"],
+        "mirrorAfterTerminal": [],
+        "freshFetch": "http://127.0.0.1:8770/api/session/status?fresh=1",
+        "result": "busy"
+      }
+    ]
+  },
+  "red": {
+    "bridge": {"tests": 4, "failed": 3, "errors": 1, "primary": "AssertionError: Lists differ: ['ses_busy'] != []"},
+    "cherry": {"tests": 7, "failed": 6, "passed": 1, "passed_is_control": "F6 non-stop path unchanged"}
+  },
+  "adapter": {
+    "entry": "test_reports/_harness/test_entry_adapter.py",
+    "all_cases_exit_natural": true,
+    "orphans": []
+  }
+}

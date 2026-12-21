@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- f42 T0-R（2026-12-01）：module16 TUI 独立终端窗口入口（仿 traceWindow.html 先例）。
+         极简全高布局，xterm 挂载到 #terminal；数据/输入/尺寸经 preload window.api.eurekaTui 接线。 -->
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        background: #fdf6e3;
+        overflow: hidden;
+      }
+      #terminal {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      /* Windows WCO（无原生白色标题栏）：为原生最小化/最大化/关闭控制区预留顶部高度，
+         条带底色与 TUI 一致（#fdf6e3），消除上方白条/白边。顶部条带铺 -webkit-app-region:drag
+         以保留窗口拖动能力（终端已下移，不侵入交互区）。 */
+      body.wco #terminal {
+        height: calc(100% - env(titlebar-area-height, 32px));
+        margin-top: env(titlebar-area-height, 32px);
+      }
+      body.wco::before {
+        content: '';
+        position: fixed;
+        top: 0;
+        left: env(titlebar-area-x, 0px);
+        width: env(titlebar-area-width, calc(100% - 138px));
+        height: env(titlebar-area-height, 32px);
+        -webkit-app-region: drag;
+        z-index: 10;
+      }
+      /* xterm.css 默认把滚动视口背景写死为 #000（DOM 渲染层透明/未覆盖缝隙会露出），
+         对齐 eureka-tui 底色 Solarized Light #fdf6e3，消除右/下滚动条槽与逐行亚像素接缝的深色。 */
+      .xterm .xterm-viewport {
+        background-color: #fdf6e3 !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="terminal"></div>
+    <script type="module" src="/src/tuiTerminal/main.ts"></script>
+  </body>
+</html>

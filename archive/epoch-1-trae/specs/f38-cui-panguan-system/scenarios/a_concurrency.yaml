@@ -1,0 +1,54 @@
+# A-CONC：并发（单/多写者 / 锁/租约 / 并发 checkpoint / 并发 rollback / GC 与写并发）
+- case_id: A-CONC-01
+  title: "单写者互斥与多写者租约：无静默覆盖"
+  category: concurrency
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/conc_writers.txt writers=1,2 lock=lease"
+  trigger: "concurrency_run"
+  expected:
+    verdict: PASS
+    invariants:
+      - "single-writer: count(lost_update) == 0"
+      - "multi-writer: lease_conflicts > 0 and count(silent_overwrite) == 0"
+      - "root version vector strictly increases"
+  assertions:
+    - id: A-CONC-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-CONC-01-a2
+      check: external
+      oracle: "lost_update==0 and lease_conflicts>0 and silent_overwrite==0 and version_vector_strictly_increasing"
+      expect: true
+  evidence:
+    - "evidence/A-CONC-01/writer_matrix.json"
+  timeout_s: 180
+  tags: [concurrency, multi-writer, lease, lock]
+
+- case_id: A-CONC-02
+  title: "并发 checkpoint / 并发 rollback / GC 与写并发的一致性"
+  category: concurrency
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/conc_ops.txt checkpoint_threads=4 rollback_threads=4 gc_during_write=true"
+  trigger: "concurrency_run"
+  expected:
+    verdict: PASS
+    invariants:
+      - "count(published_root_regression) == 0"
+      - "count(rollback_conflict_unreported) == 0"
+      - "GC does not delete blobs referenced by any live root (grace respected)"
+  assertions:
+    - id: A-CONC-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-CONC-02-a2
+      check: external
+      oracle: "root_regression==0 and unreported_conflict==0 and gc_premature_delete==0"
+      expect: true
+  evidence:
+    - "evidence/A-CONC-02/concurrent_ops.json"
+  timeout_s: 180
+  tags: [concurrency, checkpoint, rollback, gc, grace]

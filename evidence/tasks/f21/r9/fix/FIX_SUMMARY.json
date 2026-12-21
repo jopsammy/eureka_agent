@@ -1,0 +1,127 @@
+{
+  "batch": "F21 R9-2β 修复批",
+  "at": "2026-10-07 16:10",
+  "fixes": {
+    "F1_touch_self_flood": {
+      "root_cause": "python -m 双模块实例（__main__ vs 规范名）：u1/u2/u3/u6 惰性导入产生第二实例，其 _BRIDGE_PID=None → 桥进程内每治理 touch 自发 HTTP POST（实测 3160 自连 8770 达 7.4/s 含 SYN_SENT）",
+      "fix": "env EUREKA_BRIDGE_OWNER_PID 进程级守卫 + builtins _EUREKA_BRIDGE_TOUCH_HOOK 直投服务实例注册表 + 单 worker 1s 合并",
+      "file": "modules/模块0_核适配层/u0_http_bridge.py"
+    },
+    "F2_touch_endpoint_throttle": "每 unitId 1s 滑窗 5/s，超限 202+droppedTotal",
+    "F3_log_downgrade_async": "healthz 与 /api/blackbox/* 请求行降 DEBUG；FileHandler→_AsyncLogWriter（8192 drop-oldest + 0.2s 批量）",
+    "F4_gov_off_sse_loop": "feed_kernel_event 移出 SSE 读循环（队列 4096 + 单消费线程，溢出丢弃计数）",
+    "F5_debug_points_removed": "u0_governance_consumer.py ×2 + u0_kernel_adapter.py ×1（每事件线程 POST 7777/7778 摘除）",
+    "F6_guardian_poll": "SHARED_POLL_INTERVAL_S 1.0→5.0（bridge_guardian.py）",
+    "F7_gate_timeout": "GATE_QUERY_TIMEOUT_MS 1000→3500（gateState.ts，标定 2406ms×1.46；禁用缓存替代）",
+    "F8_plugin_preseed": "OpenCodeKernelManager.preseedKernelPluginDeps（vendored=.opencode/node_modules/@opencode-ai/plugin@1.18.18，checkDirty 短路，fail-loud throw）",
+    "F9_blackbox_env_fallback": "bridgeRuntimeParams.ts sidecar 缺席→env EUREKA_BRIDGE_BASE_URL 回退（fail-closed 保持）",
+    "G1_G3_no_window": "start_dev dev Popen + bridge_guardian make_spawn_fn 补 creationflags=_NO_WINDOW；全链审计 6 处 subprocess 全带旗标",
+    "G4_bridge_barrier": "start_dev wait_bridge_health_barrier（60s/2s，失败 ERROR 显式标注）"
+  },
+  "red_green": {
+    "python_bridge": "test_u0_bridge_overload.py 9 用例：RED 9/9（red_bridge.txt）→ GREEN 9/9 ×4 连跑（green_bridge.txt）",
+    "python_startdev": "test_start_dev_r95.py 7 用例：RED 4F+3E（red_startdev.txt）→ GREEN 7/7（green_startdev.txt）",
+    "ts_three": "gateState.r92b + bridgeRuntimeParams.r92b + OpenCodeKernelManager.r92b 共 10 用例：RED 6 败（red_main.txt）→ GREEN 10/10（green_main.txt）"
+  },
+  "regression": {
+    "bridge_python": "test_u0_http_bridge+blackbox+identity 86/89（3 败=TestBridgeEc7AskGate 既有，presnap 差分同败 diff_ec7_presnap.txt/diff_ec7_fixed.txt）",
+    "governance": "28/28",
+    "timing": "16/16",
+    "guardian": "8/8（regress_guardian.txt）",
+    "cherry_main_full": "1713 passed/4 failed/8 skipped（regress_main_full.txt；2=旧1s契约已连带改造，2=既有 diff_ocm_sess_presnap.txt）",
+    "gate_all": "47/47（green_gate_all.txt）",
+    "typecheck_node": "rc=0（typecheck_node.txt）"
+  },
+  "bridge_restart_verification": {
+    "note": "桥在验证前已被守护自愈一次（15:44 → 34824 旧代码）；kill 34824 → dev-100 守护(28348) 以新代码自愈 pid=4232 @16:07:44",
+    "healthz_pid_rotated": true,
+    "touch_throttle_live": {
+      "posted": 15,
+      "ok200": 5,
+      "throttled202": 10,
+      "droppedTotal": 10
+    },
+    "log_downgrade_live": "新桥运行期 healthz/touch INFO 行=0（guardian 每秒探活零日志）；业务行 INFO 正常（正控）",
+    "healthz_latency_ms": {
+      "samples": [
+        69,
+        18.1,
+        20.5,
+        19.8,
+        20.1,
+        21.3,
+        20,
+        19.8,
+        21.8,
+        21.4
+      ],
+      "avg": 25.2,
+      "max": 69,
+      "prefix_ref": "101~338 (inv H4)"
+    },
+    "self_dial_gone": "pid 4232 → 8770 client sockets = 0（旧桥 3160 实测 7.4/s 自连）",
+    "runtime_ports": "无桥 pid 字段、bridge=8770 未变 → 未改",
+    "kernel_dependent_completed": {
+      "kernel_revived_at": "~16:11 (human/manual restart; health 200)",
+      "session_status_latency_ms": {
+        "samples": [
+          6.0,
+          23.2,
+          31.4,
+          36.6,
+          28.6,
+          30.9,
+          32.8,
+          4.2,
+          5.8,
+          9.8
+        ],
+        "max": 36.6,
+        "criterion": "<1000ms",
+        "verdict": "PASS",
+        "prefix_ref": "645~2406ms (inv H4)"
+      },
+      "sse_passthrough": {
+        "window_s": 20,
+        "frames": 245,
+        "firstType": "message.updated",
+        "verdict": "RECOVERED (inv period: 1 frame/110s)"
+      },
+      "dev100_ges_reconnect": "16:11:01.330/332 GlobalEventStream connected (INFO) + bridge-side GET /api/event 200 same-ms; 16:12:36+ DEBUG event-dropped lines = frames flowing (evidence: start_dev_dev-100.log + instances/dev-100/logs/bridge.log)",
+      "evidence": [
+        "bridge_restart_post_kernelup.json",
+        "sse_frames_kernelup.json"
+      ]
+    },
+    "kernel_death_incident": {
+      "what": "shared kernel 4096 (pid 8412) died ~15:11-16:06 (external event, not this batch - zero kills except bridge)",
+      "resolution": "revived by human/manual before 16:11; all kernel-dependent verifications then completed"
+    }
+  },
+  "evidence_files": [
+    "red_bridge.txt",
+    "red_startdev.txt",
+    "red_main.txt",
+    "green_bridge.txt",
+    "green_startdev.txt",
+    "green_main.txt",
+    "green_gate_all.txt",
+    "regress_bridge_main.txt",
+    "regress_gov.txt",
+    "regress_timing.txt",
+    "regress_guardian.txt",
+    "regress_main_full.txt",
+    "diff_ec7_presnap.txt",
+    "diff_ec7_fixed.txt",
+    "diff_ocm_sess_presnap.txt",
+    "typecheck_node.txt",
+    "bridge_restart_pre.json",
+    "bridge_restart_post.json",
+    "healthz_latency_post.json",
+    "presnap/*"
+  ],
+  "change_docs": [
+    ".trae/documents/20261007_模块0_桥过载与实例可用性修复.md",
+    ".trae/documents/20261007_模块0_R9拉起黑框与桥就绪屏障.md"
+  ]
+}

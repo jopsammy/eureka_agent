@@ -1,0 +1,41 @@
+{
+  "leaf": "L-D1",
+  "wave": "Wave 2a",
+  "date": "2026-12-05",
+  "db_scale_events": 99000,
+  "db_scale_aggregates": 1100,
+  "note": "before = L-P measured on same 100k truth.db (direct_100000.json / materialize_100000.json); after = this leaf bench_after.json on an isolated copy with rm_* DROPped (truly cold). Both in-process, no shared stack touched.",
+  "phases": {
+    "cold_catch_up": {
+      "before": {"ms": 5255.4, "applied": 99000, "peak_rss_delta_mb": 128.0, "peak_rss_mb": 150.0, "mechanism": "iter_events full scan + full materialize + single tx apply"},
+      "after":  {"ms": 4457.638, "applied": 99000, "peak_rss_delta_mb": 7.87, "process_rss_mb": 32.6, "mechanism": "incremental SQL + streaming single-tx apply"}
+    },
+    "noop_same_projector": {
+      "before": {"ms": 2486.5, "applied": 0, "skipped_out_of_order": 99000, "mechanism": "re-scan all, apply_locked skips all"},
+      "after":  {"ms": 0.738, "applied": 0, "skipped_out_of_order": 0, "mechanism": "MAX(rowid) unchanged -> O(1) short-circuit"}
+    },
+    "noop_fresh_projector_already_projected": {
+      "before": {"ms": 2486.5, "applied": 0, "skipped_out_of_order": 99000, "mechanism": "full scan + full re-apply(reject)"},
+      "after":  {"ms": 61.943, "applied": 0, "skipped_out_of_order": 0, "peak_rss_delta_mb": 1.99, "mechanism": "LEFT JOIN returns 0 rows (SQL-side)"}
+    },
+    "incremental_1000_new": {
+      "before": {"ms_est_from_scan": "~2500+", "applied": 1000, "skipped_out_of_order": 99000, "mechanism": "re-reads all 99k, applies 1k new + rejects 99k old"},
+      "after":  {"ms": 77.117, "applied": 1000, "skipped_out_of_order": 0, "peak_rss_delta_mb": 1.61, "mechanism": "reads only the 1000 unprojected"}
+    },
+    "materialize_only": {
+      "before": {"count": 99000, "materialize_ms": 1512.1, "peak_rss_mb": 146.1, "mechanism": "validated=[...] full list"},
+      "after":  {"materialize_ms": 0, "mechanism": "no full materialization (streaming)"}
+    },
+    "max_rowid_signal": {"before": {"ms": 0.222}, "after": {"ms": 0.015}}
+  },
+  "memory_projection_1m": {
+    "before": "materialize-only aborted @950.9MB (1M events, >1GB gate) per L-P materialize_1000000",
+    "after": "100k cold peak RSS delta 7.87MB; streaming apply holds O(page=2000 events); bounded independent of total (proved by test_ld1_streaming_memory_is_bounded: 120k events peak <20MB)"
+  },
+  "green_targets": {
+    "noop_steady_state_lt_1s_rss_lt_50mb": "PASS (0.738ms / 0.0MB)",
+    "incremental_only_new": "PASS (applied=1000, skipped=0)",
+    "cold_rss_bounded_not_scaling_with_total": "PASS (delta 7.87MB @100k; streaming unit proof @120k <20MB)",
+    "existing_tests_green": "PASS (test_readmodel 22 + d3 3 + ld1 6 = 31 passed)"
+  }
+}

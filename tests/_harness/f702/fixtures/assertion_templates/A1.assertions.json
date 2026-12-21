@@ -1,0 +1,41 @@
+{
+  "point": "A1",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "prompt 注入",
+      "expr": "ctx[\"injected\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "agent→tool→terminal",
+      "expr": "ctx[\"terminal_events\"] >= 21",
+      "expect": true
+    },
+    {
+      "ring": "SSE 复用无新端口速率",
+      "expr": "ctx[\"sse_new_port_rate\"] == 0",
+      "expect": 0
+    },
+    {
+      "ring": "delivery 21/21",
+      "expr": "ctx[\"delivery_count\"] == 21",
+      "expect": 21
+    },
+    {
+      "ring": "store 21/21 terminal 可见",
+      "expr": "ctx[\"terminal_visible\"] == 21",
+      "expect": 21
+    },
+    {
+      "ring": "断流检测（RED 反事实）",
+      "expr": "ctx[\"stream_breaks\"] > 0",
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+- 2026-10-07 22:41:56 [prep] P4 器械准备完成（六件+红先证 13/13+GREEN 10 组）；live 冒烟因 P3 live 在飞（d_d_seq ZB33AON 等）按纪律推迟 → P4 首日补；详见 B2P4_PREP_STATUS.md
+
+- 2026-10-07 23:07~23:23 [P4执行轮] 竞争门三连检 rc=3（他路 start_dev 多开：4 dev 树 + 内存带 5823~6663MB）——**live 全链（smoke/seq/dual/comfort/recon/ablation-verify）按『宁可推迟不抢机器』推迟**；证据 = gate_blocked_evidence.json（含四树父链归属）。候选口段全空（busy_ports=[]）；阻塞 = 他路 dev 进程 x21（非本会话任何脚本）。
+- 2026-10-07 23:10~ [P4执行轮·非 live 全收] redfirst 复证 13/13 RED + GREEN 全组；smooth 槽位落位=保留（patch_smooth_slot.py；矩阵已更）；P1~P3 五卷宗 frozen 复算入档 runs_prelim/（含轮首剥离 kept-p95 + 冻结一致性 0 mismatch ×2 新跑）；prelim 判据：单调 PASS（22 dumps 负字符差=0）、滞后界 PASS（lag p95 ≤252.5ms）、lane 跳跃 0、密度=当前不可判定（内容混叠）、主判据 prelim 红（stripped p95 80~590ms）。
+- 2026-10-07 23:24 [P4执行轮·回归] combo 97/6 · thunk 61/3 · browser 3 · tc web 0 / node 0（全绿）。
+- 2026-10-07 23:24 [P4执行轮·终检] 竞争门第四次 rc=3：内存已回（7400MB>6144）——唯一余因 = 他路 dev 进程 x21（4 棵 start_dev 树）；live 维持推迟。
+- 2026-10-08 00:01 [P4 live 续轮·仍阻塞] 轮询静机窗口：5 检全 rc=3（23:25/23:34/23:43/23:53/00:01；他路 dev 树潮汐 21→6→6→11→6；内存 ≥6755；候选口全空）——live 全链维持挂起，待预约静机窗口一次跑完（清单见 B2P4_STATUS §5）。
+- 2026-10-08 02:50:59 [smoke] 竞争门未过：['同机编排/dev 进程 x1']——推迟（P4 首日/错峰）
+- 2026-10-08 02:57:30 [seq] P4SMK 开始（slot=0 arm=A mode=stock rounds=2 off=False）
+- 2026-10-08 03:02:28 [seq] P4SMK 守卫 OK
+- 2026-10-08 03:02:28 [seq] P4SMK 全部完成：attempts=1 valid=[1]
+- 2026-10-08 03:02:28 [smoke] P4SMK rc=0 -> smoke_report.json
+- 2026-10-08 03:02:28 [seq] P4A1 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 03:12:00 [seq] P4A1 守卫 OK
+- 2026-10-08 03:12:00 [seq] P4A1 全部完成：attempts=1 valid=[0]
+- 2026-10-08 03:12:00 [seq] P4O1 开始（slot=0 arm=A mode=long rounds=8 off=True）
+- 2026-10-08 03:28:15 [seq] P4O1 守卫 OK
+- 2026-10-08 03:28:15 [seq] P4O1 全部完成：attempts=1 valid=[6]
+- 2026-10-08 03:28:15 [seq] P4X1 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 03:45:29 [seq] P4X1 守卫 OK
+- 2026-10-08 03:45:29 [seq] P4X1 全部完成：attempts=1 valid=[2]
+- 2026-10-08 03:45:29 [dual] P4D mode=solo 开始 rounds=4
+- 2026-10-08 04:09:50 [dual] P4D mode=solo 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4D_solo.json
+- 2026-10-08 04:09:50 [dual] P4D mode=parallel 开始 rounds=4
+- 2026-10-08 04:25:22 [dual] P4D mode=parallel 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4D_parallel.json
+- 2026-10-08 04:46:58 [seq] P4A2 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 04:49:36 [seq] P4A2 ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-08 04:49:45 [seq] P4A2 守卫 OK
+- 2026-10-08 04:49:45 [seq] P4O2 开始（slot=0 arm=A mode=long rounds=8 off=True）
+- 2026-10-08 04:52:22 [seq] P4O2 ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-08 04:52:31 [seq] P4O2 守卫 OK
+- 2026-10-08 04:52:31 [seq] P4X2 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 04:55:05 [seq] P4X2 ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-08 04:55:14 [seq] P4X2 守卫 OK
+- 2026-10-08 04:55:14 [dual] P4E mode=solo 开始 rounds=4
+- 2026-10-08 04:57:57 [dual] P4E mode=solo 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4E_solo.json
+- 2026-10-08 04:57:57 [dual] P4E mode=parallel 开始 rounds=4
+- 2026-10-08 05:00:42 [dual] P4E mode=parallel 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4E_parallel.json
+- 2026-10-08 05:04:23 [seq] P4A2 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 05:09:31 [seq] P4A2 runtime-timeout
+- 2026-10-08 05:09:39 [seq] P4A2 守卫 OK
+- 2026-10-08 05:10:56 [seq] P4A2 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 05:20:48 [seq] P4A2 守卫 OK
+- 2026-10-08 05:20:48 [seq] P4A2 全部完成：attempts=1 valid=[0]
+- 2026-10-08 05:36:18 [seq] P4A3 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 05:44:40 [seq] P4A3 守卫 OK
+- 2026-10-08 05:44:40 [seq] P4A3 全部完成：attempts=1 valid=[3]
+- 2026-10-08 05:44:40 [seq] P4O3 开始（slot=0 arm=A mode=long rounds=8 off=True）
+- 2026-10-08 05:47:12 [seq] P4O3 ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-08 05:47:21 [seq] P4O3 守卫 OK
+- 2026-10-08 05:47:21 [seq] P4X3 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 05:49:54 [seq] P4X3 ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-08 05:50:03 [seq] P4X3 守卫 OK
+- 2026-10-08 05:50:03 [dual] P4F mode=solo 开始 rounds=4
+- 2026-10-08 05:52:44 [dual] P4F mode=solo 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4F_solo.json
+- 2026-10-08 05:52:45 [dual] P4F mode=parallel 开始 rounds=4
+- 2026-10-08 05:57:54 [dual] P4F mode=parallel 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4F_parallel.json
+- 2026-10-08 06:03:22 [seq] P4O3 开始（slot=0 arm=A mode=long rounds=8 off=True）
+- 2026-10-08 06:08:29 [seq] P4O3 runtime-timeout
+- 2026-10-08 06:08:38 [seq] P4O3 守卫 OK
+- 2026-10-08 06:08:38 [seq] P4X3 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 06:13:46 [seq] P4X3 runtime-timeout
+- 2026-10-08 06:13:54 [seq] P4X3 守卫 OK
+- 2026-10-08 06:13:54 [dual] P4F mode=solo 开始 rounds=4
+- 2026-10-08 06:19:10 [dual] P4F mode=solo 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4F_solo.json
+- 2026-10-08 06:19:10 [dual] P4F mode=parallel 开始 rounds=4
+- 2026-10-08 06:24:34 [dual] P4F mode=parallel 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4F_parallel.json
+- 2026-10-08 06:34:16 [seq] P4O3 开始（slot=0 arm=A mode=long rounds=8 off=True）
+- 2026-10-08 06:54:21 [seq] P4O3 守卫 OK
+- 2026-10-08 06:54:21 [seq] P4O3 全部完成：attempts=1 valid=[5]
+- 2026-10-08 06:54:22 [seq] P4X3 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 07:04:20 [seq] P4X3 守卫 OK
+- 2026-10-08 07:04:20 [seq] P4X3 全部完成：attempts=1 valid=[1]
+- 2026-10-08 07:04:21 [dual] P4F mode=solo 开始 rounds=4
+- 2026-10-08 07:17:09 [dual] P4F mode=solo 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4F_solo.json
+- 2026-10-08 07:17:09 [dual] P4F mode=parallel 开始 rounds=4
+- 2026-10-08 07:27:30 [dual] P4F mode=parallel 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4F_parallel.json
+- 2026-10-08 08:02:02 [seq] P4X3 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 08:47:29 [seq] P4X3 守卫 OK
+- 2026-10-08 08:47:29 [seq] P4X3 全部完成：attempts=1 valid=[2]
+- 2026-10-08 08:47:29 [dual] P4F mode=solo 开始 rounds=8
+- 2026-10-08 09:00:19 [dual] P4F mode=solo 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4F_solo.json
+- 2026-10-08 09:00:19 [dual] P4F mode=parallel 开始 rounds=8
+- 2026-10-08 09:23:56 [dual] P4F mode=parallel 完成 guard=OK -> D:\eureka_agent\test_reports\f17_r4\d\r6\b2\p4\runs\_dual\dual_P4F_parallel.json
+- 2026-10-08 15:05:38 [seq] P4X3 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 15:24:18 [seq] P4X3 守卫 VIOLATION:[{"port": "23334", "before": [], "after": ["13952"]}, {"port": "5173", "before": [], "after": ["21276"]}, {"port": "8770", "before": [], "after": ["24156"]}, {"port": "9333", "before": [], "after": ["13952"]}]
+- 2026-10-08 15:24:18 [seq] P4X3 全部完成：attempts=1 valid=[2]

@@ -1,0 +1,68 @@
+{
+  "round": "R17-CLEAN",
+  "date": "2026-11-20",
+  "role": "R17-CLEAN new mid-layer (independent; not old R17 lead, not TREE-FIX)",
+  "recipe": "test_reports/r17_clean/RECIPE.md",
+  "receipt_frozen": {"offset": 77, "userData": "userData-77", "kernelData": "kernel-data-77", "bridge": 8788, "kernel": 23349, "provision_each_start": true, "no_fallback_8781_23342": true},
+  "verdicts": {
+    "harness_oscillation_fix": "PASS (predicate-level red-first; end-to-end live NOT proven this round)",
+    "harness_oscillation_fix_red_first": "PASS (red_raised=true, green_passed=true, pair_ok=true; oscillation/one-shot/node9/node0 rejected; GN-004 mutation test caught legacy regression)",
+    "legacy_default_preserved": "PASS (R17_GATE_STABLE_POLLS default 1; R17_SUPPRESS_REFRESH_AFTER_BIG default 0 -> other arms unaffected)",
+    "recipe_frozen": "PASS",
+    "bringup_instruments": "PASS (kernel+bridge+dev READY; ports up; reconcile 20000/10)",
+    "readiness_gate": "BLOCKED(resource_avail_low:5745)",
+    "tree_gate_3_stable_samples": "BLOCKED(resource_avail_low)",
+    "r17_sampling_n_ge_21_paired": "BLOCKED(resource_avail_low)",
+    "D_total_kpi_under_300ms": "UNDECIDABLE (no live valid sample; NOT a product FAIL/PASS)",
+    "physical_remaining": "UNDECIDABLE (no live valid sample this round; historical values cited only as reference, not as this round measurement)",
+    "invariants_terminal_flip_exactlyonce": "UNDECIDABLE (no live sample reached injection)",
+    "cleanup": "PASS (residue=[]; own ports free; shared/offset-59 untouched)",
+    "write_surface": "PASS (no public//kernel/bridge/product/current-note writes)"
+  },
+  "harness_fix": {
+    "files": [
+      "test_reports/r17/_harness/build_tree_r17.py (added advance_stable_streak / stable_gate_ok + red_first extension)",
+      "test_reports/r17/_harness/stop_pilot_r17.py (opt-in GATE_STABLE_POLLS streak + SUPPRESS_REFRESH_AFTER_BIG trigger on seen_node_ge_min)"
+    ],
+    "change_doc": ".trae/documents/20261120_模块0_R17-CLEAN振荡修复.md",
+    "scope": "test domain only; product renderer/main untouched; legacy defaults preserved",
+    "red_first_evidence": "test_reports/r17_clean/evidence/redfirst_stable_gate.json",
+    "claim_precision": "Suppresses the probe's self-disturbing close->open re-fetch after node>=10 is seen (covers label<2 phase); this is the mechanism for node=1<->10. Live end-to-end stability not proven (no live sample this round)."
+  },
+  "sampling": {
+    "n_attempted": 0, "n_valid": 0, "n_invalid": 0, "n_paired": 0,
+    "D_total_ms": null, "A_main_ms": null, "B_render_ms": null, "D_commit_ms": null, "D_DOM_ms": null, "under_300ms": null,
+    "reason": "BLOCKED(resource_avail_low): with offset-77 stack up, avail stably 5546-5668MB (<6144), 34/34 1.5s windows <6144; no injection possible under hard gate"
+  },
+  "resource": {
+    "hard_gate_mb": 6144, "threshold_lowered": false,
+    "stable_with_stack": {"samples": 37, "min": 5546.4, "median": 5593.9, "max": 5667.7, "windows_below": "34/34", "frac_below": 1.0},
+    "raw_series_persisted": {"with_stack": false, "post_stop": true},
+    "evidence": "test_reports/r17_clean/evidence/resource_stability.json"
+  },
+  "residuals": [
+    "System lacks headroom for a 3rd concurrent dev stack under the 6144-with-stack gate (offset-59 + offset-71 other-branch stacks + ~6GB opencode sessions). Re-dispatch needs others to free memory (RERUN3 residual: avail>=8192MB stable) or an exclusive window.",
+    "With-stack avail raw series was not persisted (only aggregates) -> the 34/34 1.5s-window count is not independently recomputable from artifacts (GN-004 OBS). Next run must persist the raw series.",
+    "build_tree_r17.py:48 CHERRY_DB still hard-coded base DB -> db_nodes=0 in-case; use R17_PANEL_REFRESH=kernel; independent reconciliation must use per-offset DB (carried from TREE-FIX).",
+    "Live end-to-end stability of the fix not proven (no live sample); predicate-level red-first + GN-004 mutation test only.",
+    "D_total / <300ms / physical remaining: UNDECIDABLE this round (no live valid sample)."
+  ],
+  "write_surface_check": {
+    "wrote": [
+      "test_reports/r17_clean/**",
+      "test_reports/r17/_harness/{build_tree_r17.py,stop_pilot_r17.py} (opt-in; legacy default)",
+      ".trae/documents/20261120_模块0_R17-CLEAN振荡修复.md (rules-6 change doc)",
+      "test_reports/r17/REPORT.md (R17-CLEAN pointer section) + test_reports/r17/GATE.json (r17_clean_pointer key)",
+      "test_reports/r17/GATE.json.bak_r17clean_20261120_165134 (append-only pre-edit backup; declared per GN-004 N1)",
+      ".trae/specs/r17-dtotal-under-300/{tasks.md,note.md} (R17-CLEAN sections)"
+    ],
+    "not_wrote": ["public/**", "kernel source", "bridge source", "cherry renderer/main (product)", "current-note.md", "offset-59", "shared kernel/bridge (23336/8770/8779/23333)"],
+    "shared_surfaces_untouched": true
+  },
+  "ledger": {
+    "this_mid_layer_task_id": "assigned by launcher; NOT visible to this thread (honest: no self-id). No subagent task_id used for live (single device-window closure).",
+    "delegations_live": "none (single device-window closure; live PID handoff to subagent is fragile and resources blocked)",
+    "gn004_observation_task_id": "ses_e08105b98ffeySz5F3mTuf2mzi"
+  },
+  "observer_side_effects": "GN-004's closed-loop verify ran py_compile, writing test_reports/r17/_harness/__pycache__/*.pyc at 16:53:11 (observer action, not this delivery); not removed."
+}

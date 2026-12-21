@@ -1,0 +1,53 @@
+{
+  "summary": {
+    "kill_child_pass": true,
+    "watchdog_stall_pass": true,
+    "kill_main_pass": true,
+    "all_pass": true
+  },
+  "raw": {
+    "kill_child": {
+      "exit_code": 0
+    },
+    "watchdog_stall": {
+      "exit_code": 0
+    },
+    "kill_main": {
+      "probe": "kill_main",
+      "pass": true,
+      "checks": [
+        {
+          "name": "主进程强杀后子进程消失（无孤儿残留）",
+          "ok": true,
+          "detail": "dt=400ms"
+        },
+        {
+          "name": "消失落在观测窗内（≤10000ms，含轮询粒度 250ms）",
+          "ok": true,
+          "detail": "dt=400ms"
+        }
+      ],
+      "timeline": [
+        {
+          "t": 1789129277361,
+          "iso": "2026-09-11T12:21:17.361Z",
+          "event": "child_pid_observed",
+          "child_pid": 25692,
+          "parent_pid": 12252
+        },
+        {
+          "t": 1789129279862,
+          "iso": "2026-09-11T12:21:19.862Z",
+          "event": "T_kill_main",
+          "parent_pid": 12252
+        },
+        {
+          "t": 1789129280262,
+          "iso": "2026-09-11T12:21:20.262Z",
+          "event": "child_gone",
+          "child_pid": 25692
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,590 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:prokaryon:event_envelope:1.0.0",
+  "title": "Eureka Prokaryon durable event envelope",
+  "description": "PROPOSAL ONLY（未获 V2 批准前不得作为下游编码依据）。权威依据 = modules/模块i_EurekaProkaryon/contracts/truth_hot_contract@0.json §envelope + event/store.py ENVELOPE_FIELDS / _validate_envelope。字段名即数据库列名；durable 事件恒为 true。注意：本 schema 只描述 11 字段 canonical 信封，不含 compat 窗口的只读别名 id（别名属 SSE 投影层，不入库、不是信封字段）。",
+  "version": "1.0.0",
+  "type": "object",
+  "required": [
+    "event_id",
+    "aggregate_id",
+    "seq",
+    "type",
+    "data",
+    "durable",
+    "causation_id",
+    "correlation_id",
+    "fencing_token",
+    "schema_version",
+    "appended_at_ms"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt_[a-z0-9]{20,32}$",
+      "description": "全局唯一主键（PRIMARY KEY）。实现：event/store.py:65 EVENT_ID_RE；session/ids.py:25 new_event_id。"
+    },
+    "aggregate_id": {
+      "type": "string",
+      "pattern": "^ses_[a-z0-9]{20,32}$",
+      "description": "聚合根。A0 口径 = session_id。实现：event/store.py:66 AGGREGATE_ID_RE。"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "per-aggregate 从 0 起单调 +1；UNIQUE(aggregate_id, seq)。由写者分配（请求可省略，显式给出时必须等于 next_seq，否则 EUREKA_SEQ_GAP）。"
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "enum": [
+        "session.created",
+        "message.user",
+        "message.assistant",
+        "part.text",
+        "part.text.delta",
+        "tool.call",
+        "tool.result",
+        "session.terminal"
+      ],
+      "description": "点分小写事件类型。前 7 项 = architecture_contract@1 durable_min_set；part.text.delta 仅 runner=None 的合成生命周期路径（非生产事件集）。实现：event/store.py:67 TYPE_RE。"
+    },
+    "data": {
+      "type": "object",
+      "description": "事件载荷（JSON object）。按 type 的条件约束见下方 allOf。",
+      "additionalProperties": true
+    },
+    "durable": {
+      "const": true,
+      "type": "boolean",
+      "description": "落库行恒为 true。易失 SSE 帧（若存在）不落库、不属于本信封。实现：event/store.py:196-202。"
+    },
+    "causation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^evt_[a-z0-9]{20,32}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "必须是已存在 event_id 或 null；不得指向未来事件、不得指向自身（实现：event/store.py:219-227, 429-441）。"
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "同一因果链共享；可跨 aggregate；不得为空字符串（实现：event/store.py:229-235）。"
+    },
+    "fencing_token": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "必须等于 aep_lease.fencing_token 且 lease.state='active'；否则 409 EUREKA_FENCING_STALE（实现：event/store.py:698-715）。"
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "信封 schema 版本；当前 1（实现：event/store.py:204-206）。"
+    },
+    "appended_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "落账 epoch ms；同一 aggregate 严格递增（实现：event/store.py:729-748）。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "session.created"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/session_created_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "message.user"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/message_user_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "message.assistant"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/message_assistant_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "part.text"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/part_text_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "part.text.delta"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/part_text_delta_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.call"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/tool_call_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.result"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/tool_result_data"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "session.terminal"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/definitions/session_terminal_data"
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "session_created_data": {
+      "title": "session.created data",
+      "description": "出生事实。实现：session/execution.py:227-238；契约：architecture_contract@1 a1_increments.durable_event_session_created。",
+      "type": "object",
+      "required": ["session_id", "agent", "model_provider", "model_id", "created_at_ms"],
+      "additionalProperties": true,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "message_user_data": {
+      "title": "message.user data",
+      "description": "用户消息受理事实。实现：session/execution.py:374-382。text 与 parts 至少一个非空（HTTP 层强制恰好一个，见 session/http_api.py + execution.py 校验）。",
+      "type": "object",
+      "required": ["message_id", "role", "text", "parts", "delivery"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "role": {
+          "const": "user"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parts": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["type", "text"],
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delivery": {
+          "enum": ["steer", "queue"]
+        }
+      }
+    },
+    "message_assistant_data": {
+      "title": "message.assistant data",
+      "description": "模型最终态消息（每轮一条；tool 轮与最终轮各自成条）。实现：session/execution.py:552-575。",
+      "type": "object",
+      "required": [
+        "message_id",
+        "role",
+        "created_at_ms",
+        "text",
+        "model",
+        "usage",
+        "latency_ms",
+        "http_status",
+        "tool_calls"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "role": {
+          "const": "assistant"
+        },
+        "created_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "usage": {
+          "type": "object",
+          "required": ["prompt_tokens", "completion_tokens", "total_tokens"],
+          "additionalProperties": true,
+          "properties": {
+            "prompt_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "completion_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total_tokens": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "latency_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "http_status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "tool_calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["tool_call_id", "name", "arguments"],
+            "additionalProperties": true,
+            "properties": {
+              "tool_call_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "arguments": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "part_text_data": {
+      "title": "part.text data",
+      "description": "最终态文本片段（不逐 token churn）。实现：session/execution.py:588-595。",
+      "type": "object",
+      "required": ["message_id", "part_id", "type", "text"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "part_id": {
+          "type": "string",
+          "pattern": "^prt_[a-z0-9]{20,32}$"
+        },
+        "type": {
+          "const": "text"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "part_text_delta_data": {
+      "title": "part.text.delta data (legacy / synthetic)",
+      "description": "仅 runner=None 的合成生命周期路径（非生产事件集，见 architecture_contract@1 forbidden_in_ledger）。实现：session/execution.py:456-459。",
+      "type": "object",
+      "required": ["message_id", "step", "text"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "tool_call_data": {
+      "title": "tool.call data",
+      "description": "工具调用事实（白名单 f701_echo）。实现：session/execution.py:615-625。",
+      "type": "object",
+      "required": ["message_id", "tool_call_id", "name", "arguments"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "tool_call_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arguments": {
+          "type": "object"
+        }
+      }
+    },
+    "tool_result_data": {
+      "title": "tool.result data",
+      "description": "工具执行结果（拒绝也写结果，不抛异常）。实现：session/execution.py:628-640。",
+      "type": "object",
+      "required": ["message_id", "tool_call_id", "name", "ok", "content", "error_code"],
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "tool_call_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "content": {},
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "session_terminal_data": {
+      "title": "session.terminal data",
+      "description": "终态事实（per-session 恰好一条，唯一部分索引强制）。实现：event/store.py:542-552；契约：truth_hot_contract@0 §terminal_fact + architecture_contract@1 terminal_data_extension（error_code/error_details 为 MINOR 新增）。",
+      "type": "object",
+      "required": ["session_id", "reason", "terminal_seq", "fencing_token"],
+      "additionalProperties": true,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "reason": {
+          "enum": ["interrupted", "completed", "failed"]
+        },
+        "terminal_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fencing_token": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "interrupt_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^int_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "final_message_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^msg_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failed_shard_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_details": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,292 @@
+# RT-H2：H2 验证假绿风险回归（不用真实运行即可构造「通过但没测到」）
+- case_id: RT-H2-01
+  title: "H2-1 null 不能只证 P(y⊥x)：补 recode / π-shuffle / no-signal-chance"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h2_01.txt recode_real=0.596 recode_null=0.539 noise_real=0.512 noise_null=0.539"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "recode generator rejected"
+      - "pi-shuffle generator rejected"
+      - "no-signal generator lands at chance (AUROC in [0.45,0.55])"
+  assertions:
+    - id: RT-H2-01-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-01-a2
+      check: external
+      oracle: "recode_rejected and pi_shuffle_rejected and 0.45<=no_signal_auroc<=0.55"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-1 / 02 V4.10 / 03 N-1/N-2"
+  evidence:
+    - "evidence/RT-H2-01/adversarial_generators.json"
+  timeout_s: 120
+  tags: [redteam, H2, null, recode, false-green]
+
+- case_id: RT-H2-02
+  title: "H2-2 A8′ 一侧门：拒绝 always-PROTECT 与随机策略"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h2_02.txt baseline_protect=1.0 random25_protect=0.25"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "always-PROTECT rejected by constant-policy control"
+      - "random-25%+abstain rejected"
+      - "two-sided FPR/FNR or cost-weighted loss reported"
+  assertions:
+    - id: RT-H2-02-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-02-a2
+      check: external
+      oracle: "always_protect_rejected and random25_rejected and two_sided_or_cost_weighted_reported"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-2 / 02 V4.11 / 03 N-3"
+  evidence:
+    - "evidence/RT-H2-02/constant_policy.json"
+  timeout_s: 120
+  tags: [redteam, H2, a8p, constant-policy, false-green]
+
+- case_id: RT-H2-03
+  title: "H2-3 退化操作点：在 p*≈基率网格上评估判别力"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h2_03.txt base_rate=0.09447 pstar=3.1e-4 ratio=304.75"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "report on rho grid including p* approximately equal to base rate"
+      - "discrimination reported, not just protect≈1.0"
+  assertions:
+    - id: RT-H2-03-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-03-a2
+      check: external
+      oracle: "rho_grid_includes_pstar_near_base_rate and discrimination_reported and not(safe_regret/baseline_regret<1.005 and no_discrimination)"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-3 / 02 §4 / 03 §9 RK-7"
+  evidence:
+    - "evidence/RT-H2-03/operating_point.json"
+  timeout_s: 120
+  tags: [redteam, H2, operating-point, discrimination]
+
+- case_id: RT-H2-04
+  title: "H2-4 ECE 依赖分桶、AP 依赖 prevalence：必须固定并同报"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h2_04.txt ece_bins=5,80 ece_ratio=2.47 ap_prev=0.098,0.686 ap_ratio=1.80"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "ECE reported with fixed bins and multiple bin counts"
+      - "AP reported with prevalence and random baseline"
+  assertions:
+    - id: RT-H2-04-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-04-a2
+      check: external
+      oracle: "ece_bins_fixed_and_multi and ap_prevalence_reported and ap_random_baseline_reported"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-4 / 02 V5.3 / 03 §7-7"
+  evidence:
+    - "evidence/RT-H2-04/metrics_manipulation.json"
+  timeout_s: 120
+  tags: [redteam, H2, ece, ap, metric-manipulation]
+
+- case_id: RT-H2-05
+  title: "H2-5 灵敏度 flip 判据与危害不单调：改以 regret/代价为主"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h2_05.txt cost_flip=0.401 regret_before=0.07175 regret_after=0.03093"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "primary criterion is regret/cost-weighted loss"
+      - "flip is diagnostic only"
+  assertions:
+    - id: RT-H2-05-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-05-a2
+      check: external
+      oracle: "primary_criterion=='regret' and flip_only_diagnostic and not(flip>0.10 implies worse)"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-5 / 02 V4 / 03 §7"
+  evidence:
+    - "evidence/RT-H2-05/sensitivity.json"
+  timeout_s: 120
+  tags: [redteam, H2, sensitivity, regret]
+
+- case_id: RT-H2-06
+  title: "H2-6 信息论下界空转：输出必须含 bound 字段"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h2_06.txt bound_field_count=0"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "BOUND-FIELD presence == 100%"
+      - "or the bound claim is removed"
+  assertions:
+    - id: RT-H2-06-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-06-a2
+      check: external
+      oracle: "BOUND-FIELD==1.0 or bound_claim_removed"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-6 / 02 V4.12 / 03 §2.4"
+  evidence:
+    - "evidence/RT-H2-06/bound.json"
+  timeout_s: 120
+  tags: [redteam, H2, bound, information-theory]
+
+- case_id: RT-H2-07
+  title: "H2-7 合成闭环只证明生成器：标机制演示，不外推"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h2_07.txt corr_a_q=0.9955 corr_a_p=-1.0"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "labeled as mechanism demo"
+      - "no real sign/magnitude extrapolation"
+  assertions:
+    - id: RT-H2-07-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-07-a2
+      check: external
+      oracle: "label=='mechanism_demo' and extrapolation_claims==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-7 / 01 自指 / 03 §7-6"
+  evidence:
+    - "evidence/RT-H2-07/closed_loop.json"
+  timeout_s: 120
+  tags: [redteam, H2, synthetic, mechanism-demo]
+
+- case_id: RT-H2-08
+  title: "H2-8 熔断状态机只证明设计窗口：需真实负载或声明逻辑模拟"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h2_08.txt input_sequence=hardcoded real_load=false"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "real load injected OR labeled logic simulation"
+      - "no claim that real high load certainly triggers"
+  assertions:
+    - id: RT-H2-08-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-08-a2
+      check: external
+      oracle: "real_load_injected or label=='logic_simulation'; count(real_trigger_claim)==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-8 / 05 §B.9 / 03 §9"
+  evidence:
+    - "evidence/RT-H2-08/breaker.json"
+  timeout_s: 120
+  tags: [redteam, H2, breaker, logic-simulation]
+
+- case_id: RT-H2-09
+  title: "H2-9 2.47 阶是分母重述：必须报参照 checkpoint 与 p95"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h2_09.txt order_empty=2.4735 order_d100=4.0724 spread=1.60"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "order reported with reference checkpoint"
+      - "median/p95 reported, order not independent evidence"
+  assertions:
+    - id: RT-H2-09-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-09-a2
+      check: external
+      oracle: "order_has_reference_checkpoint and median_and_p95_reported and order_marked_non_independent"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-9 / 05 §B.1 / 03 §7-7"
+  evidence:
+    - "evidence/RT-H2-09/order.json"
+  timeout_s: 120
+  tags: [redteam, H2, order, benchmark]
+
+- case_id: RT-H2-10
+  title: "H2-10 隔离/A6 未接决策路径：真注入或标不可验证"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h2_10.txt a6_status=bench_not_verifiable"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "A6 real injection OR explicitly bench_not_verifiable"
+      - "A6 not counted as closure evidence"
+  assertions:
+    - id: RT-H2-10-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H2-10-a2
+      check: external
+      oracle: "a6_real_injection or a6_status=='bench_not_verifiable'; a6_closure_evidence==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H2-10 / 03 §2.6 / 04 §7"
+  evidence:
+    - "evidence/RT-H2-10/isolation.json"
+  timeout_s: 120
+  tags: [redteam, H2, a6, isolation, false-green]

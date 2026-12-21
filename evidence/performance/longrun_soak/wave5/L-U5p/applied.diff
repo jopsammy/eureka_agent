@@ -1,0 +1,499 @@
+--- a/modules/模块0_核适配层/u0_subagent_state.py
++++ b/modules/模块0_核适配层/u0_subagent_state.py
+@@ -20,7 +20,9 @@
+ 
+ import json
+ import os
++import threading
+ import time
++from collections import OrderedDict
+ from typing import Any, Callable, Dict, List, Optional, Set
+ 
+ __all__ = [
+@@ -34,6 +36,8 @@
+     "DERIVED_PROJECTIONS",
+     "STATE_VERSION",
+     "DEFAULT_STALE_MAX_AGE_MS",
++    "DEFAULT_SUBAGENT_TERMINAL_MAX",
++    "DEFAULT_SUBAGENT_TERMINAL_TTL_S",
+     "is_legal_transition",
+     "assert_legal_transition",
+     "is_terminal_state",
+@@ -61,10 +65,46 @@
+     "reconcile_terminal",
+     "reconcile_stale",
+     "forget_session",
++    # ---- U5p 终态淘汰 / 周期清理（Wave 5） ----
++    "evict_terminal",
++    "periodic_maintenance",
+ ]
+ 
+ STATE_VERSION = 1
+ DEFAULT_STALE_MAX_AGE_MS = 30 * 60 * 1000
++
++# U5p（Wave 5）终态淘汰默认值——冻结策略见 test_reports/longrun_soak/GOVERNANCE_POLICY.md §3
++DEFAULT_SUBAGENT_TERMINAL_MAX = 2000
++DEFAULT_SUBAGENT_TERMINAL_TTL_S = 86400
++
++
++def _env_flag(name: str, default: bool = True) -> bool:
++    raw = os.environ.get(name)
++    if raw is None:
++        return default
++    return str(raw).strip().lower() not in ("0", "false", "off", "no", "")
++
++
++def _env_int(name: str, default: int) -> int:
++    raw = os.environ.get(name)
++    if raw is None or str(raw).strip() == "":
++        return default
++    try:
++        return int(str(raw).strip())
++    except (TypeError, ValueError):
++        return default
++
++
++def _env_eviction_enabled() -> bool:
++    return _env_flag("EUREKA_SUBAGENT_EVICTION", True)
++
++
++def _env_terminal_max() -> int:
++    return _env_int("EUREKA_SUBAGENT_TERMINAL_MAX", DEFAULT_SUBAGENT_TERMINAL_MAX)
++
++
++def _env_terminal_ttl_ms() -> int:
++    return int(_env_int("EUREKA_SUBAGENT_TERMINAL_TTL_S", DEFAULT_SUBAGENT_TERMINAL_TTL_S)) * 1000
+ 
+ SUBAGENT_STATES: List[str] = [
+     "requested",
+@@ -322,86 +362,124 @@
+ # ---------------------------------------------------------------------------
+ 
+ class SubagentStateRegistry:
++    """状态注册表（状态权威 + 订阅 + 残留卫生 + U5p 终态淘汰）。
++
++    U5p（Wave 5）：终态记录按 LRU + 时间/数量双上限保留；**非终态永不淘汰**；
++    淘汰后 `get()` 返回 `unknown`/`archived` tombstone，**绝不复活为 requested**。
++    线程安全：SSE ingest 线程与桥周期看护线程并发读写，故读写/淘汰以 RLock 原子化。
++    """
++
+     def __init__(self, now: Optional[Callable[[], int]] = None,
+-                 max_age_ms: int = DEFAULT_STALE_MAX_AGE_MS) -> None:
++                 max_age_ms: int = DEFAULT_STALE_MAX_AGE_MS,
++                 terminal_max: Optional[int] = None,
++                 terminal_ttl_ms: Optional[int] = None,
++                 eviction_enabled: Optional[bool] = None) -> None:
+         self._records: Dict[str, Dict[str, Any]] = {}
+         self._listeners: List[Callable[[Dict[str, Any]], None]] = []
+         self._now = now or (lambda: 0)
+         self._max_age_ms = max_age_ms
++        # U5p 终态淘汰配置（缺省读 env；显式入参优先，供测试/调用方覆盖）
++        self.eviction_enabled = _env_eviction_enabled() if eviction_enabled is None else bool(eviction_enabled)
++        self.terminal_max = _env_terminal_max() if terminal_max is None else int(terminal_max)
++        self.terminal_ttl_ms = _env_terminal_ttl_ms() if terminal_ttl_ms is None else int(terminal_ttl_ms)
++        # 终态 LRU 序（sid -> None，OrderedDict 保持插入/访问序）与有界归档墓碑
++        self._terminal_order: "OrderedDict[str, None]" = OrderedDict()
++        self._archived: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
++        self._lock = threading.RLock()
+ 
+     def get(self, session_id: str) -> Dict[str, Any]:
+-        rec = self._records.get(session_id)
+-        if rec is not None:
+-            return rec
+-        return {"sessionId": session_id, "state": "requested", "stateVersion": STATE_VERSION, "asOf": self._now()}
++        with self._lock:
++            rec = self._records.get(session_id)
++            if rec is not None:
++                if is_terminal_state(rec.get("state")) and session_id in self._terminal_order:
++                    self._terminal_order.move_to_end(session_id)  # LRU：访问刷新近期性
++                return rec
++            tomb = self._archived.get(session_id)
++            if tomb is not None:
++                self._archived.move_to_end(session_id)
++                return dict(tomb)  # 副本，防外部改写墓碑
++            return {"sessionId": session_id, "state": "requested", "stateVersion": STATE_VERSION,
++                    "asOf": self._now()}
+ 
+     def project(self, session_id: str) -> Dict[str, Any]:
+-        rec = self.get(session_id)
+-        proj = derive_projections(rec["state"])
+-        proj.update(
+-            {
+-                "state": rec["state"],
+-                "failureKind": rec.get("failureKind"),
+-                "stale": is_stale(rec, self._now(), self._max_age_ms),
+-            }
+-        )
+-        return proj
++        with self._lock:
++            rec = self.get(session_id)
++            proj = derive_projections(rec["state"])
++            proj.update(
++                {
++                    "state": rec["state"],
++                    "failureKind": rec.get("failureKind"),
++                    "stale": is_stale(rec, self._now(), self._max_age_ms),
++                    "archived": bool(rec.get("archived")),
++                }
++            )
++            if rec.get("priorState") is not None:
++                proj["priorState"] = rec.get("priorState")
++            return proj
+ 
+     def apply(self, session_id: str, to: str, failure_kind: Optional[str] = None,
+               at: Optional[int] = None, evidence: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+-        cur = self.get(session_id)
+-        if cur["state"] == to and cur.get("failureKind") == failure_kind:
+-            return cur
+-        evidence_kind = evidence.get("kind") if isinstance(evidence, dict) else None
+-        assert_legal_transition(cur["state"], to, failure_kind, evidence_kind)
+-        timestamp = at if at is not None else self._now()
+-        nxt = {
+-            "sessionId": session_id,
+-            "state": to,
+-            "failureKind": failure_kind if to == "failed" else None,
+-            "stateVersion": STATE_VERSION,
+-            "asOf": timestamp,
+-        }
+-        if isinstance(evidence, dict):
+-            audit_entry = dict(evidence)
+-            audit_entry["priorState"] = cur["state"]
+-            audit_entry["at"] = timestamp
+-            nxt["lastEvidence"] = audit_entry
+-            nxt["audit"] = (list(cur.get("audit") or []) + [audit_entry])[-16:]
+-        self._records[session_id] = nxt
+-        for listener in self._listeners:
+-            try:
+-                listener(nxt)
+-            except Exception:  # noqa: BLE001 —— 订阅者隔离
+-                pass
+-        return nxt
++        with self._lock:
++            cur = self.get(session_id)
++            if cur["state"] == to and cur.get("failureKind") == failure_kind:
++                return cur
++            evidence_kind = evidence.get("kind") if isinstance(evidence, dict) else None
++            assert_legal_transition(cur["state"], to, failure_kind, evidence_kind)
++            timestamp = at if at is not None else self._now()
++            nxt = {
++                "sessionId": session_id,
++                "state": to,
++                "failureKind": failure_kind if to == "failed" else None,
++                "stateVersion": STATE_VERSION,
++                "asOf": timestamp,
++            }
++            if isinstance(evidence, dict):
++                audit_entry = dict(evidence)
++                audit_entry["priorState"] = cur["state"]
++                audit_entry["at"] = timestamp
++                nxt["lastEvidence"] = audit_entry
++                nxt["audit"] = (list(cur.get("audit") or []) + [audit_entry])[-16:]
++            self._records[session_id] = nxt
++            if is_terminal_state(to):
++                # 终态：记录进入 LRU 序 + 记录终态时刻（TTL 基准），并按数量上限淘汰
++                nxt["terminalAt"] = timestamp
++                self._terminal_order[session_id] = None
++                self._terminal_order.move_to_end(session_id)
++                self._evict_count_locked(timestamp)
++            for listener in self._listeners:
++                try:
++                    listener(nxt)
++                except Exception:  # noqa: BLE001 —— 订阅者隔离
++                    pass
++            return nxt
+ 
+     def drive_to(self, session_id: str, to: str, failure_kind: Optional[str] = None,
+                  at: Optional[int] = None, evidence: Optional[Dict[str, Any]] = None,
+                  allow_terminal_noop: bool = False) -> Dict[str, Any]:
+-        cur = self.get(session_id)
+-        if cur["state"] == to:
+-            return cur
+-        if is_terminal_state(cur["state"]):
+-            if cur["state"] == "unknown" and to in ("succeeded", "failed", "cancelled"):
+-                pass
+-            elif to == "failed" and evidence:
+-                return self.apply(session_id, "failed", failure_kind, at, evidence)
+-            elif to == "failed" and cur["state"] != "failed" and not allow_terminal_noop:
+-                raise SubagentStateError(
+-                    "终态重置缺少证据：%s → failed（须 action_receipt / cancel_reason）" % cur["state"]
+-                )
+-            else:
++        with self._lock:
++            cur = self.get(session_id)
++            if cur["state"] == to:
+                 return cur
+-        path = shortest_transition_path(cur["state"], to, failure_kind)
+-        if not path:
+-            raise SubagentStateError("drive_to: 从 %s 无可达 %s 的合法路径" % (cur["state"], to))
+-        last = cur
+-        for idx, step_state in enumerate(path):
+-            is_last = idx == len(path) - 1
+-            last = self.apply(session_id, step_state, failure_kind if is_last else None, at,
+-                               evidence if is_last else None)
+-        return last
++            if is_terminal_state(cur["state"]):
++                if cur["state"] == "unknown" and to in ("succeeded", "failed", "cancelled"):
++                    pass
++                elif to == "failed" and evidence:
++                    return self.apply(session_id, "failed", failure_kind, at, evidence)
++                elif to == "failed" and cur["state"] != "failed" and not allow_terminal_noop:
++                    raise SubagentStateError(
++                        "终态重置缺少证据：%s → failed（须 action_receipt / cancel_reason）" % cur["state"]
++                    )
++                else:
++                    return cur
++            path = shortest_transition_path(cur["state"], to, failure_kind)
++            if not path:
++                raise SubagentStateError("drive_to: 从 %s 无可达 %s 的合法路径" % (cur["state"], to))
++            last = cur
++            for idx, step_state in enumerate(path):
++                is_last = idx == len(path) - 1
++                last = self.apply(session_id, step_state, failure_kind if is_last else None, at,
++                                   evidence if is_last else None)
++            return last
+ 
+     def spawn(self, session_id: str, at: Optional[int] = None) -> Dict[str, Any]:
+         return self.drive_to(session_id, "spawning", at=at)
+@@ -415,12 +493,13 @@
+     def reconcile_terminal(self, session_id: str, failure_kind: str,
+                            evidence: Dict[str, Any], at: Optional[int] = None) -> Dict[str, Any]:
+         """终态重置入口：仅 main action receipt / late cancel_reason 证据。"""
+-        cur = self.get(session_id)
+-        if cur["state"] == "failed" and cur.get("failureKind") == failure_kind:
+-            return cur
+-        if is_terminal_state(cur["state"]):
+-            return self.apply(session_id, "failed", failure_kind, at, evidence)
+-        return self.drive_to(session_id, "failed", failure_kind, at, evidence)
++        with self._lock:
++            cur = self.get(session_id)
++            if cur["state"] == "failed" and cur.get("failureKind") == failure_kind:
++                return cur
++            if is_terminal_state(cur["state"]):
++                return self.apply(session_id, "failed", failure_kind, at, evidence)
++            return self.drive_to(session_id, "failed", failure_kind, at, evidence)
+ 
+     def ingest_kernel_event(self, session_id: str, event: Any, at: Optional[int] = None) -> None:
+         mapped = map_kernel_event(event)
+@@ -447,20 +526,90 @@
+         return derive_projections(self.get(session_id)["state"])["isRunning"]
+ 
+     def running_ids(self) -> List[str]:
+-        return [sid for sid, rec in self._records.items() if derive_projections(rec["state"])["isRunning"]]
++        with self._lock:
++            return [sid for sid, rec in self._records.items() if derive_projections(rec["state"])["isRunning"]]
+ 
+     def reconcile(self, at: Optional[int] = None) -> List[str]:
+-        now = at if at is not None else self._now()
+-        swept: List[str] = []
+-        for sid in list(self._records.keys()):
+-            rec = self.get(sid)
+-            if not is_terminal_state(rec["state"]) and is_stale(rec, now, self._max_age_ms):
+-                self.apply(sid, "unknown", None, now)
+-                swept.append(sid)
+-        return swept
++        with self._lock:
++            now = at if at is not None else self._now()
++            swept: List[str] = []
++            for sid in list(self._records.keys()):
++                rec = self.get(sid)
++                if not is_terminal_state(rec["state"]) and is_stale(rec, now, self._max_age_ms):
++                    self.apply(sid, "unknown", None, now)
++                    swept.append(sid)
++            return swept
++
++    # ---- U5p：终态淘汰（LRU + 时间/数量双上限） --------------------------------
++
++    def _evict_count_locked(self, now: int) -> int:
++        """数量上限淘汰（调用方须持锁）：超出 terminal_max 时淘汰最早进入终态者。"""
++        if not self.eviction_enabled or self.terminal_max <= 0:
++            return 0
++        removed = 0
++        while len(self._terminal_order) > self.terminal_max:
++            old_sid, _ = self._terminal_order.popitem(last=False)
++            old_rec = self._records.pop(old_sid, None)
++            if old_rec is not None:
++                self._archive_locked(old_sid, old_rec, now, "count", already_removed=True)
++                removed += 1
++        return removed
++
++    def _archive_locked(self, session_id: str, rec: Dict[str, Any], now: int, reason: str,
++                        already_removed: bool = False) -> None:
++        """把终态记录转入有界归档 tombstone（调用方须持锁）。"""
++        if not already_removed:
++            self._records.pop(session_id, None)
++            self._terminal_order.pop(session_id, None)
++        tomb = {
++            "sessionId": session_id,
++            "state": "unknown",          # 契约内终态；不新增 public schema 枚举
++            "stateVersion": STATE_VERSION,
++            "asOf": now,
++            "archived": True,
++            "archivedAt": now,
++            "priorState": rec.get("state"),
++            "reason": "evicted_" + reason,
++        }
++        self._archived[session_id] = tomb
++        self._archived.move_to_end(session_id)
++        # 墓碑本身同受数量上限约束（防 long-run 无界增长）；保留窗内仍不复活
++        if self.terminal_max > 0:
++            while len(self._archived) > self.terminal_max:
++                self._archived.popitem(last=False)
++
++    def evict_terminal(self, at: Optional[int] = None) -> int:
++        """终态淘汰入口：TTL 超时 + 数量上限；非终态不动；返回淘汰条数。"""
++        with self._lock:
++            if not self.eviction_enabled:
++                return 0
++            now = at if at is not None else self._now()
++            removed = 0
++            if self.terminal_ttl_ms > 0:
++                for sid in list(self._records.keys()):
++                    rec = self._records.get(sid)
++                    if rec is None or not is_terminal_state(rec.get("state")):
++                        continue
++                    terminal_at = int(rec.get("terminalAt", rec.get("asOf", 0)))
++                    if now - terminal_at > self.terminal_ttl_ms:
++                        self._archive_locked(sid, rec, now, "ttl")
++                        removed += 1
++            removed += self._evict_count_locked(now)
++            return removed
++
++    def terminal_count(self) -> int:
++        with self._lock:
++            return len(self._terminal_order)
++
++    def is_archived(self, session_id: str) -> bool:
++        with self._lock:
++            return session_id in self._archived
+ 
+     def remove(self, session_id: str) -> None:
+-        self._records.pop(session_id, None)
++        with self._lock:
++            self._records.pop(session_id, None)
++            self._terminal_order.pop(session_id, None)
++            self._archived.pop(session_id, None)
+ 
+     def subscribe(self, listener: Callable[[Dict[str, Any]], None]) -> Callable[[], None]:
+         self._listeners.append(listener)
+@@ -474,10 +623,14 @@
+         return _off
+ 
+     def size(self) -> int:
+-        return len(self._records)
++        with self._lock:
++            return len(self._records)
+ 
+     def clear(self) -> None:
+-        self._records.clear()
++        with self._lock:
++            self._records.clear()
++            self._terminal_order.clear()
++            self._archived.clear()
+ 
+ 
+ def _contract_path() -> str:
+@@ -562,3 +715,19 @@
+ def forget_session(session_id: str) -> None:
+     """会话删除显式清理（**写面**）。"""
+     _PRODUCTION_REGISTRY.remove(session_id)
++
++
++def evict_terminal(at: Optional[int] = None) -> int:
++    """终态淘汰生产入口（U5p）：LRU + 时间/数量双上限；非终态不动；返回淘汰条数。"""
++    return _PRODUCTION_REGISTRY.evict_terminal(at)
++
++
++def periodic_maintenance(at: Optional[int] = None) -> Dict[str, int]:
++    """桥既有周期看护入口（U5p）：残留对账（陈旧非终态→unknown）+ 终态淘汰。
++
++    由 `u0_http_bridge._bridge_periodic_tick` 在**既有**周期看护线程内调用，
++    **不新增定时器/线程**；异常由桥侧 `_bridge_subagent_maintenance` 有界捕获。
++    """
++    swept = reconcile_stale(at)
++    evicted = evict_terminal(at)
++    return {"swept": len(swept), "evicted": evicted}
+--- a/modules/模块0_核适配层/u0_http_bridge.py
++++ b/modules/模块0_核适配层/u0_http_bridge.py
+@@ -11077,32 +11077,63 @@
+         logger.warning("[WARN] 桥实例归属件清理失败: %s", exc)
+ 
+ 
+-def _sidecar_kernel_reconciler(bridge_port: int, interval_s: float = 60.0) -> None:
+-    """F21 Wave3 F1：周期对账 sidecar.kernelBaseUrl 与当前核锚——重锚后刷新 sidecar。
++def _sidecar_kernel_reconcile_once(bridge_port: int) -> None:
++    """F21 Wave3 F1：单次对账 sidecar.kernelBaseUrl 与当前核锚（从周期线程体提取，供复用/测试）。
+ 
+     窗口标定：60s = 核迁口为罕见事件（单机日级），sidecar.kernelBaseUrl 是
+     诊断/消费参考字段（非寻址权威），分钟级一致性足够；对账为一次文件读 +
+     条件重写（写仅发生在锚漂移后一次），稳态零写。
+     """
++    sc = None
++    path = resolve_sidecar_path()
++    try:
++        with open(path, "r", encoding="utf-8") as f:
++            sc = json.load(f)
++    except (OSError, ValueError):
++        return
++    if not isinstance(sc, dict) or sc.get("ready") is not True:
++        return
++    current = getattr(_kernel_cfg, "KERNEL_BASE_URL", None)
++    if current and sc.get("kernelBaseUrl") != current:
++        write_bridge_instance_sidecar(bridge_port)
++        logger.info("[INFO] sidecar 核锚对账刷新：%s -> %s",
++                    sc.get("kernelBaseUrl"), current)
++
++
++# U5p（Wave 5）：子会话周期维护异常计数（有界捕获的观测面；不上抛、不重试）
++_SUBAGENT_MAINT_ERR = [0]
++
++
++def _bridge_subagent_maintenance() -> None:
++    """U5p：子会话残留对账 + 终态淘汰（接既有周期看护；异常有界捕获不拖垮桥）。"""
++    try:
++        _subagent_state.periodic_maintenance()
++    except Exception as exc:  # noqa: BLE001 —— 观测面维护绝不上抛/重试
++        _SUBAGENT_MAINT_ERR[0] += 1
++        logger.warning("[WARN] 子会话周期清理异常（有界捕获，桥周期看护继续）: %s: %s",
++                       type(exc).__name__, exc)
++
++
++def _bridge_periodic_tick(bridge_port: int) -> None:
++    """既有周期看护单次 tick：① sidecar 核锚对账 ② U5p 子会话对账/终态淘汰。
++
++    两子步各自独立有界捕获——任一异常都不逸出、不拖垮周期看护线程。
++    """
++    try:
++        _sidecar_kernel_reconcile_once(bridge_port)
++    except Exception:  # noqa: BLE001 —— 对账线程永不退出（观测面，不承载正确性）
++        pass
++    _bridge_subagent_maintenance()
++
++
++def _sidecar_kernel_reconciler(bridge_port: int, interval_s: float = 60.0) -> None:
++    """既有周期看护：每 interval_s 执行一次 tick（sidecar 对账 + 子会话淘汰/对账）。
++
++    复用本线程承载 U5p 周期维护，**不新增任何定时器/线程**。
++    """
+     while True:
+         time.sleep(interval_s)
+-        try:
+-            sc = None
+-            path = resolve_sidecar_path()
+-            try:
+-                with open(path, "r", encoding="utf-8") as f:
+-                    sc = json.load(f)
+-            except (OSError, ValueError):
+-                continue
+-            if not isinstance(sc, dict) or sc.get("ready") is not True:
+-                continue
+-            current = getattr(_kernel_cfg, "KERNEL_BASE_URL", None)
+-            if current and sc.get("kernelBaseUrl") != current:
+-                write_bridge_instance_sidecar(bridge_port)
+-                logger.info("[INFO] sidecar 核锚对账刷新：%s -> %s",
+-                            sc.get("kernelBaseUrl"), current)
+-        except Exception:  # noqa: BLE001 —— 对账线程永不退出（观测面，不承载正确性）
+-            pass
++        _bridge_periodic_tick(bridge_port)
+ 
+ 
+ # ---- F21 R9-3：错口自杀哨（双保险） --------------------------------------------

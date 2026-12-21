@@ -1,0 +1,31 @@
+{
+  "point": "C4b",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 达预算前",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "多会话并发注入",
+      "expr": "ctx[\"concurrent_sessions\"] > 1",
+      "expect": true
+    },
+    {
+      "ring": "http_api 入口 503 + Retry-After",
+      "expr": "ctx[\"overload_status\"] == 503 and ctx[\"retry_after_present\"]",
+      "expect": true
+    },
+    {
+      "ring": "上限被放行（RED 反事实）",
+      "expr": "ctx[\"overload_status\"] == 200",
+      "expect": false
+    },
+    {
+      "ring": "A1 复用/游标不回归",
+      "expr": "ctx[\"reuse_intact\"] and ctx[\"cursor_intact\"]",
+      "expect": true
+    }
+  ]
+}

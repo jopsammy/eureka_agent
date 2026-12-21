@@ -1,0 +1,455 @@
+{
+  "round": "E0c",
+  "experiment": "f701_eureka_prokaryon / E0c primary (M1-M4 mechanical), post-manifest treatment arms",
+  "owner": "E0C-VERDICT",
+  "owner_note": "independent verifier; NOT A0/A1 implementer, NOT E0C-ANALYSIS, NOT E0C-METER (G-M lead)",
+  "owner_independence": {
+    "implementers": [
+      "A0-REWORK(A1)",
+      "E0C-HARNESS"
+    ],
+    "analysis_owner": "E0C-ANALYSIS",
+    "gm_lead": "E0C-METER",
+    "owner_not_in": true
+  },
+  "manifest_backlink": {
+    "primary": "run_e0c/threshold_manifest.json",
+    "primary_manifest_id": "f701_e0c_primary@1",
+    "manifest_version_note": "v2 per manifest.mtime_gate.note (derived_from reduced to baseline-only; treatment re-run after manifest). manifest_id string itself was NOT bumped to @2 — registered as a cosmetic inconsistency, thresholds are unchanged.",
+    "flat_mirror": "run_e0c/threshold_manifest.flat.json",
+    "flat_mirror_note": "value-identical to v2 (m1 0.9 / m2 1.2 / queue 40 / mem 8.811,1.2777,1.1002) but its file mtime (16:13:27.837Z) predates v2; not regenerated. Authority is threshold_manifest.json only.",
+    "baseline_reference": "run_e0c/baseline_reference.json",
+    "prereg": "prereg_e0c/E0c_prereg.json",
+    "authority_note": "All thresholds read ONLY from threshold_manifest.json (m1_ratio 0.9 / require p50<=368.1ms; m2_ratio 1.2 / require cps>=0.6; queue_bound 40; mem_threshold 8.811/1.2777/1.1002). Nothing was re-derived by this verifier.",
+    "derivation_note": "manifest v2 derived_from = real_base_r*/M2LOOP.baseline.json + m4_base/M4.baseline.json only (baseline-only, no treatment/M4-fixed). M1/M3 remain E0b reuse (same A1 code) per manifest.derivation_rule.note."
+  },
+  "inputs": [
+    "run_e0c/threshold_manifest.json (v2 authority)",
+    "run_e0c/threshold_manifest.flat.json (value-identical mirror, stale mtime)",
+    "run_e0c/baseline_reference.json (provenance cross-check)",
+    "run_e0c/real_base_r1/M2LOOP.baseline.json (M2 baseline rep 1)",
+    "run_e0c/real_base_r2/M2LOOP.baseline.json (M2 baseline rep 2)",
+    "run_e0c/post_real_fixed_r1/M2LOOP.fixed.json (M2 treatment rep 1, post-manifest)",
+    "run_e0c/post_real_fixed_r2/M2LOOP.fixed.json (M2 treatment rep 2, post-manifest)",
+    "run_e0c/post_real_adaptive_r1/M2LOOP.adaptive.json (adaptive reference, post-manifest, not judged)",
+    "run_e0c/m4_base/M4.baseline.json (M4 baseline)",
+    "run_e0c/post_m4_fixed/M4.fixed.json (M4 treatment, post-manifest)",
+    "run_e0b/m1m3/base/M1.baseline.json (M1 baseline, E0b reuse per manifest)",
+    "run_e0b/m1m3/a0/M1.fixed.json (M1 treatment, E0b reuse per manifest)",
+    "run_e0b/m1m3/base/M3.baseline.json (M3 baseline, E0b reuse per manifest)",
+    "run_e0b/m1m3/a0/M3.fixed.json (M3 treatment, E0b reuse per manifest)",
+    "run_e0b/baseline_reference.json (M1/M3 provenance backlink)",
+    "run_e0c/post_fake_fixed_r1/M2LOOP.fixed.json (auxiliary fake-provider analog, not judged)",
+    "run_e0c/sem_compare_real.json (semantic gate, registered separately, NOT judged)",
+    "run_e0c/aep_fixed/AEP.fixed.json (AEP gate, registered separately, NOT judged)",
+    "run_e0c/aep_adaptive/AEP.adaptive.json (AEP gate, registered separately, NOT judged)",
+    "run_0/verdict.json (old E0 verdict; sha256 registered only, NOT merged)",
+    "run_e0b/verdict.json (old E0b verdict; sha256 registered only, NOT merged)"
+  ],
+  "superseded_inputs": [
+    {
+      "path": "run_e0c/real_fixed_r1/M2LOOP.fixed.json",
+      "reason": "superseded_by_post_manifest",
+      "note": "pre-manifest M2 treatment (cps 23.0). Retained on disk; NOT a judgement input."
+    },
+    {
+      "path": "run_e0c/real_fixed_r2/M2LOOP.fixed.json",
+      "reason": "superseded_by_post_manifest",
+      "note": "pre-manifest M2 treatment (cps 22.0). Retained on disk; NOT a judgement input."
+    },
+    {
+      "path": "run_e0c/real_adaptive_r1/M2LOOP.adaptive.json",
+      "reason": "superseded_by_post_manifest",
+      "note": "pre-manifest adaptive reference (cps 21.4). Adaptive is reference-only; still superseded for provenance."
+    },
+    {
+      "path": "run_e0c/m4_fixed/M4.fixed.json",
+      "reason": "superseded_by_post_manifest",
+      "note": "pre-manifest M4 treatment (recovery 22ms). Retained on disk; NOT a judgement input."
+    }
+  ],
+  "inputs_judged": [
+    "M1",
+    "M2",
+    "M3",
+    "M4"
+  ],
+  "scope": [
+    "M1",
+    "M2",
+    "M3",
+    "M4"
+  ],
+  "scope_basis": "N=20 real (deepseek-flash). M2/M4 judged from post-manifest reruns; M1/M3 reused from E0b (same A1 code) per manifest.",
+  "model_policy": {
+    "provider": "deepseek",
+    "model_id": "deepseek-flash",
+    "rule": "AGENTS.md v47: real-provider tests must use deepseek-flash; other models are not admissible evidence.",
+    "baseline_log": {
+      "verified": true,
+      "path": "run_e0c/real_base_r1/baseline_root/data/opencode/log/opencode.log",
+      "stream_hits": 20,
+      "runtime_hits": 20,
+      "distinct_model_ids": [
+        "deepseek-flash"
+      ],
+      "distinct_provider_ids": [
+        "deepseek"
+      ],
+      "evidence": "20 lines 'stream providerID=deepseek modelID=deepseek-flash' + 20 lines 'llm runtime selected llm.provider=deepseek llm.model=deepseek-flash'; no other modelID/providerID occurs in the file."
+    },
+    "a0_events": {
+      "verified": true,
+      "path": "run_e0c/real_fixed_r1/events_dump.json",
+      "assistant_rows": 120,
+      "rows_with_model_deepseek_flash": 120,
+      "post_path": "run_e0c/post_real_fixed_r1/events_dump.json",
+      "post_assistant_rows": 123,
+      "post_rows_with_model_deepseek_flash": 123,
+      "raw_escaped_literal_count": 120,
+      "raw_unescaped_literal_count": 0,
+      "grep_note": "The raw file stores the row inside a JSON string, so quotes are escaped: a literal search for \"model\":\"deepseek-flash\" over raw bytes returns 0, while the escaped form \\\"model\\\":\\\"deepseek-flash\\\" and the decoded data_head both return 120. Counts above are from decoded data_head of type=message.assistant rows.",
+      "sample_row": "{\"created_at_ms\":1794326976726,\"http_status\":200,\"latency_ms\":739,\"message_id\":\"msg_cainhqfucvhq4bjqbxit3zhm\",\"model\":\"deepseek-flash\",\"role\":\"assistant\",\"text\":\"OK\",...}"
+    },
+    "treatment_case_meta": {
+      "verified": true,
+      "note": "post_real_fixed_r1/r2 and post_real_adaptive_r1 case_meta.json all report provider=real provider_model=deepseek-flash status=PASS"
+    },
+    "correction_vs_previous_round": {
+      "previous_claim": "A0 message.assistant.data.model unverifiable (0 hits)",
+      "status": "RETRACTED — previous round was a false negative",
+      "root_cause": "Previous scan (a) grepped the raw escaped bytes for the unescaped substring (escaped row text never matches) and (b) inspected real_base_r1 / run_e0b m1m3/a0 / m4_base dumps, none of which are the A0 treatment dump — baseline dumps contain 0 message.assistant rows because baseline emits the '.1' envelope event types. The A0 treatment dump (real_fixed_r*) does contain 120/120 assistant rows with model=deepseek-flash.",
+      "measured_now": "real_fixed_r1 120/120; post_real_fixed_r1 123/123; post_real_fixed_r2 120/120; post_real_adaptive_r1 121/121"
+    }
+  },
+  "per_metric": {
+    "M1": {
+      "metric": "A_main_kernel (p50 latency)",
+      "arm_judged": "fixed",
+      "raw": {
+        "p50_fixed_ms": 31.5,
+        "p50_base_ms": 409.0,
+        "ratio": 0.07701711491442542787286063570,
+        "p50_fixed_source": "run_e0b/m1m3/a0/M1.fixed.json",
+        "p50_base_source": "run_e0b/m1m3/base/M1.baseline.json",
+        "reuse": "reused from E0b per manifest (same A1 code); no M1 probe in E0c"
+      },
+      "threshold": {
+        "m1_ratio": 0.9,
+        "require_treat_p50_ms_le": 368.1,
+        "derivation": "409.0 * 0.9 = 368.10",
+        "source": "run_e0c/threshold_manifest.json#/metrics/A_main_kernel (v2)"
+      },
+      "computation": "p50_fixed/p50_base = 31.5/409.0 = 0.0770171149 <= 0.9 (31.5 <= 368.1)",
+      "pass": true,
+      "fail_component": null
+    },
+    "M2": {
+      "metric": "throughput_queue (completed_sessions_per_s + queue depth)",
+      "arm_judged": "fixed (post-manifest)",
+      "raw": {
+        "cps_fixed": 22.4,
+        "cps_fixed_reps": [
+          22.4,
+          22.4
+        ],
+        "cps_base": 0.5,
+        "cps_base_reps": [
+          0.6,
+          0.4
+        ],
+        "ratio": 44.8,
+        "queue_depth_max_fixed": 20,
+        "queue_depth_max_fixed_reps": [
+          20,
+          20
+        ],
+        "queue_bound": 40,
+        "queue_bounded": true,
+        "capped_fixed": false,
+        "turns_failed_fixed": 0,
+        "in_flight_at_end_fixed": 0,
+        "completed_sessions_fixed": [
+          112,
+          112
+        ],
+        "window_share_fixed": [
+          0.821248,
+          0.809932
+        ]
+      },
+      "threshold": {
+        "m2_ratio": 1.2,
+        "require_treat_cps_ge": 0.6,
+        "queue_bound": 40,
+        "source": "run_e0c/threshold_manifest.json#/metrics/throughput_queue (v2)"
+      },
+      "computation": "cps_fixed/cps_base = 22.4/0.5 = 44.8 >= 1.2 AND cps_fixed 22.4 >= 0.6 AND queue_depth_max_fixed 20 <= 40",
+      "pass": true,
+      "caveat": "queue_depth_max_fixed=20 equals N=20 (local in-flight watermark, queue_depth_max_local); uncapped, drains to in_flight_at_end=0.",
+      "fail_component": null
+    },
+    "M3": {
+      "metric": "memory_per_session",
+      "arm_judged": "fixed",
+      "raw": {
+        "mem_fixed_mb_per_session": {
+          "1": 2.6953125,
+          "10": 0.548046875,
+          "100": 0.056640625
+        },
+        "mem_base_mb_per_session": {
+          "1": 0.734375,
+          "10": 0.277734375,
+          "100": 0.10017578125
+        },
+        "mem_fixed_source": "run_e0b/m1m3/a0/M3.fixed.json",
+        "reuse": "reused from E0b per manifest (same A1 code); no M3 probe in E0c"
+      },
+      "threshold": {
+        "mem_threshold": {
+          "1": 8.811,
+          "10": 1.2777,
+          "100": 1.1002
+        },
+        "source": "run_e0c/threshold_manifest.json#/metrics/memory_per_session (R4)"
+      },
+      "computation": "2.6953125<=8.811 AND 0.548046875<=1.2777 AND 0.056640625<=1.1002",
+      "pass": true,
+      "caveat": "Treatment M3 file is status=PASS with all instrument selfchecks OK. Baseline M3 file is status=UNDECIDABLE (instrument_selfcheck_not_established: rss_readable_for_all_tree_pids) and is used only as provenance for baseline_mem; M3_pass is an absolute comparison, so the baseline instrument caveat does not change the result.",
+      "fail_component": null
+    },
+    "M4": {
+      "metric": "crash_recovery",
+      "arm_judged": "fixed (post-manifest)",
+      "raw": {
+        "affected_ratio_fixed": 1.0,
+        "affected_ratio_base": 1.0,
+        "affected_sessions_fixed": 2,
+        "sessions_total_fixed": 4,
+        "affected_sessions_base": 2,
+        "sessions_total_base": 2,
+        "fail_closed_fixed": true,
+        "recovery_bounded_fixed": true,
+        "recovery_elapsed_ms_fixed": 24,
+        "recovery_deadline_ms_fixed": 30000,
+        "fail_closed_http_status_fixed": 409,
+        "fail_closed_code_fixed": "EUREKA_SHARD_DOWN",
+        "recovery_terminal_reason_fixed": "completed",
+        "recovery_actor": "surviving shard-2 (executor_pid 9820) drove both affected sessions to durable terminal",
+        "kill_target": "shard-1 (one_of_n_aep_shards)"
+      },
+      "threshold": {
+        "affected_ratio_base": 1.0,
+        "fail_closed_required": true,
+        "recovery_bounded_required": true,
+        "source": "run_e0c/threshold_manifest.json#/metrics/crash_recovery (v2)"
+      },
+      "computation": "affected_fixed 1.0 <= affected_base 1.0 AND fail_closed true AND recovery_bounded true => true",
+      "pass": true,
+      "caveat": "fixture_limited (declared in manifest): affected_ratio is self-normalized per arm (2/2 baseline vs 2/4 treatment), so both read 1.0 and the '<= base' arm is satisfied by equality. fail_closed and recovery_bounded are genuinely measured and qualitatively differ from baseline (409 EUREKA_SHARD_DOWN + surviving-shard recovery to durable 'completed' vs 503 EUREKA_NOT_READY + executor_down). M4 source_fingerprint (726f0799...) is the A1 build fingerprint shared with E0b A0, so it identifies the code, not the evidence file; evidence-file identity is carried by path + sha256 in evidence_sha256.",
+      "fail_component": null
+    }
+  },
+  "result": "met",
+  "primary_ok": true,
+  "result_reason": "All four mechanical criteria pass: M1 31.5/409.0=0.0770 <= 0.9 (31.5 <= 368.1ms); M2 22.4/0.5=44.8 >= 1.2 with cps 22.4 >= 0.6 and queue 20 <= 40; M3 2.6953<=8.811 / 0.5480<=1.2777 / 0.0566<=1.1002; M4 1.0<=1.0 with fail_closed and recovery_bounded. Per the stated rule (result=met iff all M1-M4 pass) the result is met. The timing gate now HOLDS on the post-manifest reruns (baseline.end 16:09:23.103Z < manifest 16:22:59.095Z < post_fixed.start 16:22:59.404Z, plus manifest < post_adaptive.start 16:23:41.150Z), so primary_ok=true and the met is certifiable as pre-registered — subject to the stated 0.309s fixed-arm margin and the N=20 scope.",
+  "result_scope_note": "result is a pure function of M1-M4. semantic_gate and aep_gate are independent gates and are NOT folded into result. prereg go_no_go additionally requires E0c-SEM pass and AEP gate pass: SEM is partial and AEP is undecidable, so the overall E0c go/no-go remains NO-GO even though the mechanical verdict is met.",
+  "certification": {
+    "timing_gate_ok": true,
+    "primary_ok": true,
+    "certifiable_as_preregistered": true,
+    "result_if_timing_gate_enforced": "met",
+    "note": "Manifest v2 declares derived_from = baseline only, and the judged treatment arms (M2 post_real_fixed_r1/r2, M4 post_m4_fixed) were re-run AFTER the manifest. Ordering holds at ms precision: baseline.end 1794326963103 < manifest 1794327779095 < post_fixed.start 1794327779404 (margin 309 ms) and manifest < post_adaptive.start 1794327821150 (margin 42055 ms)."
+  },
+  "timing_gate": {
+    "requirement": "baseline.end < manifest.mtime < post_fixed.start  AND  manifest.mtime < post_adaptive.start",
+    "baseline_start_ms": 1794326903631,
+    "baseline_start_iso": "2026-11-10T16:08:23.631Z",
+    "baseline_end_ms": 1794326963103,
+    "baseline_end_iso": "2026-11-10T16:09:23.103Z",
+    "manifest_mtime_ms": 1794327779095,
+    "manifest_mtime_iso": "2026-11-10T16:22:59.095Z",
+    "manifest_mtime_declared_ms": 1794327779095,
+    "post_fixed_start_ms": 1794327779404,
+    "post_fixed_start_iso": "2026-11-10T16:22:59.404Z",
+    "post_fixed_end_ms": 1794327810776,
+    "post_fixed_end_iso": "2026-11-10T16:23:30.776Z",
+    "post_adaptive_start_ms": 1794327821150,
+    "post_adaptive_start_iso": "2026-11-10T16:23:41.150Z",
+    "baseline_end_lt_manifest": true,
+    "manifest_lt_post_fixed_start": true,
+    "manifest_lt_post_adaptive_start": true,
+    "manifest_to_post_fixed_margin_ms": 309,
+    "manifest_to_post_adaptive_margin_ms": 42055,
+    "primary_ok": true,
+    "violation": null,
+    "resolution_limit": "time_wall.json has SECOND granularity: manifest (16:22:59.095Z) and post_real_fixed_r1 started_at (16:22:59Z) fall in the same second, so time_wall alone cannot prove strict ordering for the fixed arm. The ms-precision ordering above comes from case_meta.json started_ms (adapter-written, same filesystem clock as the manifest mtime). Adaptive ordering is unambiguous at both granularities (16:23:41 vs 16:22:59).",
+    "basis": {
+      "baseline_start": "min(started_ms) over consumed baseline cases: real_base_r1 1794326903631 (case_meta.json; time_wall 16:08:23Z)",
+      "baseline_end": "max(finished_ms) over consumed baseline cases: real_base_r2 1794326963103 (time_wall 16:09:24Z)",
+      "manifest_mtime": "actual mtime of run_e0c/threshold_manifest.json = 1794327779095 ms (equals embedded mtime_gate.manifest_mtime_ms)",
+      "post_fixed_start": "min(started_ms) over judged post-manifest fixed cases: post_real_fixed_r1 1794327779404, post_real_fixed_r2 1794327794817",
+      "post_adaptive_start": "post_real_adaptive_r1 started_ms 1794327821150",
+      "time_wall_crosscheck": "time_wall.json: baseline real_base_r1 16:08:23-16:08:53, real_base_r2 16:08:54-16:09:24; post_real_fixed_r1 16:22:59-16:23:14, post_real_fixed_r2 16:23:14-16:23:30; post_real_adaptive_r1 16:23:41-16:23:57. No contradiction with the ms ordering; fixed-arm tie at second granularity is resolved by case_meta ms."
+    }
+  },
+  "semantic_gate": {
+    "status": "partial",
+    "source": "run_e0c/sem_compare_real.json",
+    "merged_into_result": false,
+    "mode": "cross_arm (real baseline vs real fixed, 3 prompts each)",
+    "fields": {
+      "text_equal": true,
+      "text_normalized_equal": true,
+      "tool_sequence_equal": true,
+      "seq_gapless_equal": true,
+      "terminal_equal": false,
+      "event_types_equal": false
+    },
+    "equivalent_on": [
+      "text_equal",
+      "text_normalized_equal",
+      "tool_sequence_equal",
+      "seq_gapless_equal"
+    ],
+    "differs_on": [
+      "terminal_equal",
+      "event_types_equal"
+    ],
+    "direction": "differences favour A0",
+    "interpretation": "Answer text is identical on all 3 prompts (OK / 4 / ECHO), tool sequences identical (both empty), seq gapless on both arms. terminal_equal=false because baseline has no durable terminal (count=0, direction=baseline_lacks_durable_terminal) while treatment has exactly one durable 'completed' terminal; event_types_equal=false is the envelope difference (baseline message.updated.1/message.part.updated.1/session.created.1/session.updated.1 vs treatment session.created/message.user/message.assistant/part.text/session.terminal, intersection empty). Both differences are in A0's favour (durable terminal added; explicit event vocabulary), not a behavioural regression.",
+    "why_not_pass": "Two fields are false; declaring pass would require an equivalence definition that silently excludes the durable-terminal addition and the envelope change.",
+    "why_not_blocked": "No prompt diverged in text or tool behaviour; seq gapless held on all 3 prompts for both arms."
+  },
+  "aep_gate": {
+    "status": "undecidable",
+    "merged_into_result": false,
+    "sources": [
+      "run_e0c/aep_fixed/AEP.fixed.json",
+      "run_e0c/aep_adaptive/AEP.adaptive.json"
+    ],
+    "fixed_status": "UNDECIDABLE",
+    "adaptive_status": "UNDECIDABLE",
+    "judgement": "undecidable",
+    "undecidable_keys": [
+      "AEP-3",
+      "aep_oom",
+      "aep_scale_events",
+      "aep_split_brain"
+    ],
+    "pass_keys": [
+      "AEP-1",
+      "AEP-2",
+      "AEP-4",
+      "AEP-5",
+      "aep_migration"
+    ],
+    "selfcheck_summary": "All applicable selfchecks OK on both arms (instance_offset, instance_http_port, instance_not_shared_kernel, aep_endpoints_readable); mutation_authorized is N/A by design. Undecidable is a coverage gap, not an instrument failure.",
+    "reason": "undecidable_keys=['AEP-3', 'aep_scale_events', 'aep_oom', 'aep_split_brain'] selfcheck_failed=[]",
+    "note": "AEP probes are not re-run post-manifest; they are the same-code E0c AEP bundle and are registered as an independent gate only."
+  },
+  "n_scale": {
+    "N_measured": 20,
+    "N_measured_source": "threshold_manifest.samples_n=20; M2LOOP value.n=20 on all judged real cases (baseline and post-manifest fixed)",
+    "N_50": "not run",
+    "N_50_reason": "manifest.n_scale: baseline at N>=50 produced 0 completed sessions in the E0b measurement; this round's cost/time window was not extended.",
+    "N_100": "not run",
+    "N_100_reason": "manifest.n_scale: N=100 projected to exceed the wall; per AGENTS v47 discipline N must not be silently lowered, an overrun authorization would be required.",
+    "sample_sufficiency": "DECLARED SHORTFALL: manifest.samples_n=20 while samples_n_min=40 and samples_n_min_design=40 (prereg.samples.n_min=40). M2 uses 2 reps x 5s as prereg allows, but the declared minimum sample count is not met; registered only (does not enter the M1-M4 formula)."
+  },
+  "auxiliary_registration": {
+    "note": "Fake-provider arms are registered for context ONLY; never a basis for a real judgement.",
+    "post_real_adaptive_r1": {
+      "cps": 22.0,
+      "queue_depth_max": 20,
+      "completed_sessions": 110,
+      "status": "PASS",
+      "file": "run_e0c/post_real_adaptive_r1/M2LOOP.adaptive.json",
+      "role": "adaptive reference (post-manifest), not judged",
+      "comparison": "22.0 vs fixed 22.4 -> fixed marginally ahead; both far above baseline 0.5"
+    },
+    "post_fake_fixed_r1": {
+      "cps": 46.2,
+      "queue_depth_max": 15,
+      "completed_sessions": 231,
+      "status": "PASS",
+      "file": "run_e0c/post_fake_fixed_r1/M2LOOP.fixed.json",
+      "role": "fake-provider harness analog, not judged",
+      "note": "PASSes the same rule; fake baseline remains FAIL (0 completed) from the pre-manifest fake arms, so no fake cps ratio is computed."
+    }
+  },
+  "superseded_evidence_sha256": {
+    "run_e0c/real_fixed_r1/M2LOOP.fixed.json": "9f6f50a2ab422129ae7bb146aea0e937dc9a1c686ad6bacae3036565135beff7",
+    "run_e0c/real_fixed_r2/M2LOOP.fixed.json": "b241d9bb820fa6f4cc128e0fb3f8d0c907d90d77c8107a30c7283fb166f3606d",
+    "run_e0c/real_adaptive_r1/M2LOOP.adaptive.json": "d3abe6365835c850eb59a45b57afece3dca060b827d819cbe9c2aa3bf430def5",
+    "run_e0c/m4_fixed/M4.fixed.json": "8bac4de887cd25b4e2c098f439557845d28ca706d2553bab70a3ce250c0878c6"
+  },
+  "old_verdicts_untouched": {
+    "run_0": {
+      "path": "run_0/verdict.json",
+      "sha256": "d75b7917cb1a93a8e87ccfda35423db5e43b1d74e1ff97d6063ad22c7313d41c",
+      "bytes": 17244,
+      "untouched": true,
+      "result_in_old_file": "not_met"
+    },
+    "run_e0b": {
+      "path": "run_e0b/verdict.json",
+      "sha256": "192935638dc5bf58bfb0d1f842a5d484155eac38852a6c6a2a775981856fd642",
+      "bytes": 14174,
+      "untouched": true,
+      "result_in_old_file": "met"
+    }
+  },
+  "evidence_unchanged": true,
+  "evidence_sha256": {
+    "run_e0c/threshold_manifest.json": "bbd7786c923e65025613b570c17def12741e211e765dedd1b738adb8e623ddca",
+    "run_e0c/threshold_manifest.flat.json": "c1dcb1226fde86ff1c369114776f425bae39bbae4ca386419382d58cf371ec9e",
+    "run_e0c/baseline_reference.json": "5362e0bc8600610d6802840181502d0bcea5183a388bb5421f03c9f12aa60632",
+    "run_e0c/real_base_r1/M2LOOP.baseline.json": "64a08ca4dab181e0ee22a5051436d01ec2590f48200398f36fc2b0c6c92c214e",
+    "run_e0c/real_base_r2/M2LOOP.baseline.json": "a889fbd25bc2631575a339b778d617aca91d15a697c74eeb0db83b69204c586b",
+    "run_e0c/post_real_fixed_r1/M2LOOP.fixed.json": "6e75bd6a62c59a33fe351e309b3fbb045d494e1847563750aee2bf9c73b6bc26",
+    "run_e0c/post_real_fixed_r2/M2LOOP.fixed.json": "12d90409083bbbcebe58cae45e4b960af2440f467b1680b8b9a22a23cff5c9a5",
+    "run_e0c/post_real_adaptive_r1/M2LOOP.adaptive.json": "2744b1322b9807e0fa711933d94f27cd1aba44fa6f94a79feb9d678593fcbfbd",
+    "run_e0c/post_fake_fixed_r1/M2LOOP.fixed.json": "3a97c645813f0629ed473e1c505caf693db7178195f7a0cfa957041b381ea4ae",
+    "run_e0c/m4_base/M4.baseline.json": "674453e4c71a2f04ad40e4fc001ab56e4dd5a8f936c8161818f7455a5509dac1",
+    "run_e0c/post_m4_fixed/M4.fixed.json": "a3796db7e8457ecaec8fe9b10e664cda88ff7a76a005ed41886cc88513911ee8",
+    "run_e0b/m1m3/base/M1.baseline.json": "b1ca5c1ea89f8663f796e439d43dc1c31838d1d3e75b56dad70ef104d2cacd30",
+    "run_e0b/m1m3/base/M3.baseline.json": "525db3396456814dee308e6f686dda2ed94f465ad3f22b771798d21fde868420",
+    "run_e0b/m1m3/a0/M1.fixed.json": "fb630b42de955060b919d51b0cc5133e52f60a989b9de98af49e8b99328c03bf",
+    "run_e0b/m1m3/a0/M3.fixed.json": "e6e9160c4d1fafa3e1133970227b65660af24d8c48835de7af2834f5ecdd9fe5",
+    "run_e0b/baseline_reference.json": "4b371928ec120b0262bcaf279fdd57bd3edd9b59dbdb933dc2d05f2b7be91d0e",
+    "run_e0b/threshold_manifest.json": "de897b1b09348ee7556517ffc42f750e113e82c9316768d032919bc4e8aa2865",
+    "run_e0c/sem_compare_real.json": "9d0143837937222d408bf46d9089bd36859719421537d2e5e889590dda2e1b61",
+    "run_e0c/aep_fixed/AEP.fixed.json": "1466a599577776b1f6062700b43495b83e77383ad84b03b72e53ca87757722d0",
+    "run_e0c/aep_adaptive/AEP.adaptive.json": "adfe8b9ef4464bc7da2bff58f7580686db989ed823098af4025e7ee807b67663"
+  },
+  "red_green": {
+    "side_by_side": true,
+    "basis": "test_reports/f701_eureka_prokaryon/metrics/redfirst.py + metrics/probe_manifest.json#/red_first (shared 16-key red-first harness inherited from E0/E0b); this verdict does not re-run redfirst and carries the shared harness result per metric."
+  },
+  "notes": [
+    "[result scope] result=met is the mechanical M1-M4 outcome only. It does NOT imply E0c go/no-go: prereg requires E0c-SEM pass AND AEP gate pass as well, and those are partial/undecidable.",
+    "[timing gate HOLDS, thin margin] baseline.end 16:09:23.103Z < manifest 16:22:59.095Z < post_fixed.start 16:22:59.404Z (309 ms) and manifest < post_adaptive.start 16:23:41.150Z (42.055 s). primary_ok=true. Caveat: time_wall.json is second-granular, so the fixed arm ties at second resolution (both 16:22:59) and the ordering is established by case_meta.json ms values; a 309 ms margin is thin, and if a future audit requires second-granular proof only, the adaptive arm remains unambiguous but the fixed arm does not.",
+    "[correction] Previous round's model-evidence finding is RETRACTED. The A0 treatment dump does contain message.assistant rows with model=deepseek-flash: real_fixed_r1 120/120 (post_real_fixed_r1 123/123). The earlier 0-hit result came from searching raw escaped bytes for the unescaped substring and from inspecting baseline/a0 dumps that contain no message.assistant rows at all. Baseline log now measured directly: 20 'stream providerID=deepseek modelID=deepseek-flash' + 20 'llm.runtime ... deepseek-flash' hits, and no other model/provider appears.",
+    "[superseded] Pre-manifest real_fixed_r1/r2, real_adaptive_r1 and m4_fixed are registered as superseded_by_post_manifest and excluded from judgement; their sha256 are frozen in superseded_evidence_sha256 to prove they were not rewritten. Superseded values (cps 23.0/22.0, m4 recovery 22 ms) are consistent with the post values and would not change any pass/fail.",
+    "[M1/M3 provenance] M1 and M3 are E0b artifacts reused under manifest.derivation_rule (same A1 code), not re-measured in E0c.",
+    "[M3 baseline caliber] run_e0b/m1m3/base/M3.baseline.json status=UNDECIDABLE (rss_readable_for_all_tree_pids); used only as baseline_mem provenance. M3_pass compares treatment values to absolute thresholds, so the result is unaffected.",
+    "[M4 fixture_limited] affected_ratio self-normalized per arm (2/2 vs 2/4 both 1.0); '<=base' satisfied by equality. fail_closed (409 EUREKA_SHARD_DOWN) and recovery_bounded (24 ms of 30000 ms deadline, survivors drive both sessions to durable 'completed') are genuinely measured.",
+    "[M2 caliber] Both real baseline files status=PASS. cps_base = mean(0.6,0.4) = 0.5; cps_fixed = mean(22.4,22.4) = 22.4; both treatment reps uncapped, turns_failed=0, in_flight_at_end=0.",
+    "[manifest cosmetics] manifest_id still reads f701_e0c_primary@1 although mtime_gate.note says v2; the flat mirror was not regenerated (mtime 16:13:27.837Z) though its values are identical to v2. Neither affects the judged thresholds.",
+    "[SEM/AEP not merged] semantic_gate (partial) and aep_gate (undecidable) are recorded as independent gates only; no SEM/AEP value appears in per_metric, so result remains a pure function of M1-M4.",
+    "[old verdicts] run_0/verdict.json (not_met) and run_e0b/verdict.json (met) are byte-identical to their pre-existing sha256.",
+    "[declared sample shortfall] samples_n=20 < samples_n_min=40 (design) — registered in n_scale.sample_sufficiency; not folded into the mechanical formula.",
+    "[no analysis basis] No E0C-ANALYSIS conclusion consumed; every judged number is read from the raw run JSON in inputs and independently recomputed with Decimal in verdict_selfcheck.py."
+  ],
+  "differences_and_open_items": [
+    "vs previous round: timing gate FAIL -> HOLD (primary_ok false -> true); treatment evidence moved from real_fixed_r*/m4_fixed to post_real_fixed_r*/post_m4_fixed; M2 fixed cps 22.5 -> 22.4 (ratio 45 -> 44.8); M4 recovery elapsed 22 ms -> 24 ms; result unchanged (met).",
+    "vs previous round: model-evidence finding retracted (0 hits was a false negative caused by escaped-quote search + wrong dump selection); measured now 120/120 and 123/123.",
+    "OPEN: fixed-arm manifest-to-start margin is only 309 ms and time_wall is second-granular (tie at 16:22:59); ordering relies on case_meta ms. If second-granular evidence alone is required, only the adaptive arm is provably post-manifest.",
+    "OPEN: SEM = partial (terminal_equal/event_types_equal false, both favouring A0); the equivalence definition should state whether the durable-terminal addition and envelope change are in-scope.",
+    "OPEN: AEP = undecidable on 4 keys (AEP-3, aep_oom, aep_scale_events, aep_split_brain) and was not re-run post-manifest.",
+    "OPEN: N=50/N=100 not measured; M1/M3 are E0b reuse rather than E0c re-measurement; samples_n=20 < samples_n_min=40.",
+    "OPEN: manifest_id not bumped to @2 and flat mirror not regenerated (values identical) — cosmetic only."
+  ]
+}

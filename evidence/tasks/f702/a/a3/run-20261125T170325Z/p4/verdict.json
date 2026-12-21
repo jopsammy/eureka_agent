@@ -1,0 +1,55 @@
+{
+  "point": "A3 / G20",
+  "role": "leaf-implementer (T-bridge unique writer)",
+  "judge": "implementation-view; pending independent review; NOT self-closing",
+  "run": "test_reports/f702/a/a3/run-20261125T170325Z",
+  "write_surface": "modules/模块0_核适配层/u0_http_bridge.py",
+  "sha256_before": "55C17AFDC86455520AEF394D956C86399D5AF8DE7F94C750E7A51B3082962478",
+  "sha256_after": "33FFFFECC6509D87F4B34A4430537D2FB32971E05C792EBDBD5889B59BF1D3A9",
+  "diff": {"added_lines": 162, "removed_lines": 0, "file": "before/diff.patch"},
+  "changed_regions": {
+    "_DURABLE_TEXT_EVENT_TYPES + _is_durable_text_event": "2914-2926",
+    "class _DurableTextMapper": "2929-3072",
+    "_stream_events wire (mapper init)": "8334",
+    "_stream_events wire (map+enqueue)": "8469-8472"
+  },
+  "acceptance": {
+    "1_frame_mapping": {"verdict": "PASS", "level": "mechanism", "evidence": "p1/green/green.json c1"},
+    "2_idempotent": {"verdict": "PASS", "level": "mechanism", "evidence": "p1/green/green.json c2 (first_n=4,replay_n=0)"},
+    "3_dual_form_exclusive": {"verdict": "PASS", "level": "mechanism", "evidence": "p1/green/green.json c3"},
+    "4_ended_carries_text_no_loss": {"verdict": "PASS", "level": "mechanism", "evidence": "p1/green/green.json c4 (abcdef/FullText)"},
+    "5_contract_envelope_1_1_0": {"verdict": "PASS", "level": "mechanism", "evidence": "p1/green/green.json c7 (schema_id 1.1.0)"},
+    "queue_terminal_not_dropped": {"verdict": "PASS", "level": "mechanism", "evidence": "p1/green/green.json c5"},
+    "live_leg_ui_text_reachable_F1_H1H2": {"verdict": "BLOCKED", "reason": "kernel_window"}
+  },
+  "red_first": {
+    "red1_ablation_no_mapping": {"session_next_text_frames": 0, "defect_reproduced": true},
+    "red2_naive_no_mutex": {"ended_frames": 2, "defect_reproduced": true},
+    "green": "c1..c7 all ok",
+    "evidence": "p1/red/red_first.json"
+  },
+  "idempotency": {
+    "state_bucket": "(session_id, message_id, part_id)",
+    "event_key": "('seq',seq) | ('id',event_id) [+ ('idx',index) for delta]",
+    "dedup_site": "_DurableTextMapper.map() entry -> state['seen']",
+    "ended_closes_part": true
+  },
+  "s0601_required": false,
+  "regression": {
+    "compat_reconcile": "PASS",
+    "r15_native_terminal": "PASS",
+    "terminal_projection": "PASS",
+    "terminal_routes": "FAIL(test_green_no_bridge_aggregation_or_aep 0!=1) -> PRE-EXISTING (before/after identical; p2_regression/AB_before.txt,AB_after.txt); concurrent http_api/execution edits by W2/W3 leaves"
+  },
+  "decisions": {
+    "single_part_text_form": "started+delta(full)+ended(full) — delta required by D5 render chain (mapTextEnd no text; ChannelMessageHandler text-end uses currentBlockText from text-delta)",
+    "message_assistant": "NOT mapped separately (text duplicates co-emitted part.text; avoid double-send)"
+  },
+  "residuals": [
+    "A4 delta classification (out of A3 scope)",
+    "C5 fresh linkage (out of A3 scope)",
+    "D5 mapTextEnd ignores ended.text (main-process consumer; out of A3, needs coordination)",
+    "live leg BLOCKED(kernel_window)"
+  ],
+  "untouched_evidence": "p4/untouched_files.json"
+}

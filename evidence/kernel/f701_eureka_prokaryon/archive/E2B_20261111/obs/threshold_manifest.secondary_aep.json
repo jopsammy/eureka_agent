@@ -1,0 +1,79 @@
+{
+  "aep_migration": {
+    "formula": "ceil(max(5,1)*(1+0.25)+1.0) = 8",
+    "observed_fixed": {
+      "check_reason": "",
+      "check_status": "PASS",
+      "migrations_total": 5
+    },
+    "relative_threshold": 8
+  },
+  "aep_oom": {
+    "boolean_invariants": true,
+    "invariants": [
+      "min_shards <= n_current <= max_shards",
+      "min_shards <= n_target <= max_shards",
+      "every shard has an integer pid"
+    ]
+  },
+  "aep_scale_events": {
+    "formula": "ceil(max(4,1)*(1+0.25)+1.0) = 6",
+    "observed_fixed": {
+      "check_reason": "",
+      "check_status": "PASS",
+      "scale_events_total": 4,
+      "stream_events": 4,
+      "thrash": 0
+    },
+    "relative_threshold": 6,
+    "thrash_max": 1
+  },
+  "aep_split_brain": {
+    "boolean_invariants": true,
+    "invariants": [
+      "max_active_executor_per_session <= 1",
+      "dual_active sessions == 0"
+    ]
+  },
+  "derivation_notes": [],
+  "kind": "secondary_aep_derived_from_fixed",
+  "manifest_id": "f701_secondary_aep@726f07992916",
+  "noise_rule": {
+    "abs_noise": 1.0,
+    "formula": "relative_threshold = ceil(max(observed_fixed, 1) * (1 + margin) + abs_noise)",
+    "margin": 0.25,
+    "thrash_formula": "thrash_max = observed_thrash_fixed + 1"
+  },
+  "probe_compat": {
+    "keys": [
+      "thrash_max",
+      "scale_thrash_max",
+      "scale_events_max"
+    ],
+    "reader": "probe_aep.check_scale_events → probe_lib.manifest_value",
+    "resolution": "顶层键优先；aep_scale_events.thrash_max 为同值嵌套投影",
+    "semantics": "thrash <= thrash_max（不放宽判据）"
+  },
+  "run": "e2b",
+  "scale_events_max": 6,
+  "scope": "secondary_aep",
+  "source_fingerprint": "726f0799291677433a88686faf2618713502fab6b980ca58e1d477907df555cb",
+  "source_fingerprint_detail": {
+    "fixed_json": "D:\\eureka_agent\\test_reports\\f701_eureka_prokaryon\\e2b\\obs\\runs\\aep_fixed\\AEP.fixed.json",
+    "fixed_json_sha256": "2dc65aeb67517ac474020f28783ae461bf908f1bd3884582cfb5e01dea989e6c",
+    "fixed_result_source_fingerprint": "726f0799291677433a88686faf2618713502fab6b980ca58e1d477907df555cb"
+  },
+  "thrash_max": 1,
+  "timing": {
+    "adaptive_start_ms": null,
+    "fixed_end_ms": 1794384712030,
+    "fixed_json_mtime_ms": 1794384712030,
+    "manifest_file_mtime_ms": 1794384732360,
+    "manifest_mtime_ms": 1794384732361
+  },
+  "timing_assertions": {
+    "fixed_end_before_manifest": true,
+    "manifest_before_adaptive_start": null,
+    "ok": true
+  }
+}

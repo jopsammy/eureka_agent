@@ -1,0 +1,429 @@
+{
+ "campaign": "R13.5a",
+ "question": "解释 A_main_kernel 23ms 与 F34 A_main 183ms 的 152ms 矛盾",
+ "verdict": "ATTRIBUTED_DEFINITION_MISMATCH_PLUS_REAL_STOP_CHAIN",
+ "verdict_scope": "timestamp-level attribution complete (frame join <=1ms); causal mechanism for the preflight 59ms window and post_idle_confirm is UNDECIDABLE",
+ "gn004": {
+  "campaign": "R13.5a",
+  "review": {
+   "type": "GN-004 independent review",
+   "channel": "task tool subagent_type=GN-004 (governance_submit unreachable: no local governance service listening)",
+   "task_id": "ses_e2aeb4cb2ffeIRqsVDcofUAYn4",
+   "verdict": "CAUTION-PASS",
+   "summary": "Three core claims independently reproduced: (a) A_main_kernel is a strict sub-interval of A_main, same turn/session, 21/21; (b) the 8-segment p50 numbers recompute (183.0 / 151.6 / preflight 63 / amk 23 / post_idle 67 / frame 1); (c) frame build+emit = 1ms. Therefore 'A_main - A_main_kernel is not the frame path' and '152ms is not frame build/emit' hold. But the deliverables had one factual misstatement (clock_skew_ms said null), a p50-sum fallacy, a t_kernel mislabel, a weak preflight-mechanism claim, an unannotated PAIRING_FLAW string, an unfalsifiable 0ms-unattributed gate, a too-broad frame-pairing statement, red-first gaps, and two artefacts outside the F40 entry."
+  },
+  "must_fix": [
+   {
+    "id": "MF1",
+    "item": "clock_skew_ms wrongly said null",
+    "status": "FIXED",
+    "detail": "measured: b_new p50 -0.7ms / max abs 19.3ms; b_old p50 0.6ms / max abs 9.0ms; docs corrected; ipc bias note added"
+   },
+   {
+    "id": "MF2",
+    "item": "p50-sum fallacy",
+    "status": "FIXED",
+    "detail": "removed '152 = 5+1+63+...' additive equation; state per-sample median (151.6) vs p50 components (not additive, sum 164)"
+   },
+   {
+    "id": "MF3",
+    "item": "t_kernel before/after mislabel",
+    "status": "FIXED",
+    "detail": "renamed to gap_before_amk / gap_after_amk (75.2 = decide->interrupt_request; 67.0 = idle_confirmed->stop_end); added true A_main t_kernel split (83.5 / 88.0)"
+   },
+   {
+    "id": "MF4",
+    "item": "preflight critical-leg overclaim",
+    "status": "FIXED",
+    "detail": "downgraded to HYPOTHESIS; bridge log shows a 59ms (p50, max 145ms) unobservable window; R14-A must instrument intra-preflight sub-legs first"
+   },
+   {
+    "id": "MF5",
+    "item": "unannotated PAIRING_FLAW in pairing_audit.json",
+    "status": "FIXED",
+    "detail": "rewrote amk_pairing to separate the USED per-case side-channel population (paired 21/21) from the UNUSED idle driver (disjoint sample ids); legacy string annotated"
+   },
+   {
+    "id": "MF6",
+    "item": "0ms unattributed is an identity / 30ms gate never triggers",
+    "status": "FIXED",
+    "detail": "rewrote to 'timestamp partition complete (recon == emitted-t_frame_emit <=1ms)'; causal residual = preflight sub-leg + post_idle mechanism = UNDECIDABLE"
+   },
+   {
+    "id": "MF7",
+    "item": "frame-pairing statement too broad",
+    "status": "FIXED",
+    "detail": "limited to F02R9 emitted == F20 atMs 21/21; noted frame_id null and sample 21 negative stream_to_store (renderer-layer, not A_main)"
+   },
+   {
+    "id": "MF8",
+    "item": "red-first gap on carrier pairing; C near-tautological",
+    "status": "FIXED",
+    "detail": "added F (out-of-window/none-session rejection); C now exercises the metric path (None + reason when frame missing)"
+   },
+   {
+    "id": "MF9",
+    "item": "build_summary/key_scan outside F40 entry",
+    "status": "FIXED",
+    "detail": "both are now steps inside r13_5a_entry.py (single F40 case)"
+   },
+   {
+    "id": "MF10",
+    "item": "hardcoded 6.7ms driver p50",
+    "status": "FIXED",
+    "detail": "read from pairing_audit.amk_own_population instead of a literal"
+   }
+  ],
+  "not_independently_verified": [
+   "H7's 'old kernel 404 for the same session' (from P13 A0-wiring; R13.5a must not start the old stack)",
+   "the truth-DB read path for t_kernel (only raw value consistency was checked)",
+   "bridge access-log vs main-process clock same-source (both Date.now, precision not separately calibrated)",
+   "the intra-preflight 59ms window and the post_idle_confirm mechanism (no internal instrumentation)"
+  ],
+  "r14_adequacy": {
+   "do_not_optimize_frame_path": "supported for this 152ms only; renderer B_render 188.9 / D_total 392.2 remain larger",
+   "fix_metric_semantics_first": "supported, but must absorb MF1/MF2/MF3 in the new 6-stage ledger",
+   "preflight_and_post_idle": "location supported; mechanism NOT supported -> instrument sub-legs before changing implementation"
+  }
+ },
+ "primary_source": {
+  "note": "P13 live raw reused read-only (same-day independent stacks); no shared surface (4096/8770/23333) started or touched.",
+  "b_old": "r13_5/raw/b_old (old kernel 4096/bridge 8770, n=21, F02R9 on)",
+  "b_new": "r13_5/raw/b_new_p13 + r13_5/f40/<case>/kernel_sidechannel.json (prokaryon 23336/bridge 8771, n=21, F02R9 on)"
+ },
+ "arms": {
+  "b_old": {
+   "n_ok": 21,
+   "cycles_complete_6": 21,
+   "max_recon_abs_err": 1.0,
+   "A_main": {
+    "n": 21,
+    "p50": 131.9,
+    "p95": 184.2,
+    "min": 89.9,
+    "max": 214.2
+   },
+   "segments": {
+    "ipc_decide_to_enter": {
+     "n": 21,
+     "p50": 5.2,
+     "p95": 18.4,
+     "min": 0.7,
+     "max": 18.4
+    },
+    "enter_to_resolved": {
+     "n": 21,
+     "p50": 1.0,
+     "p95": 2.0,
+     "min": 0,
+     "max": 2
+    },
+    "resolved_to_preflight": {
+     "n": 21,
+     "p50": 7.0,
+     "p95": 9.0,
+     "min": 4,
+     "max": 12
+    },
+    "preflight_to_stop_start": {
+     "n": 21,
+     "p50": 1.0,
+     "p95": 1.0,
+     "min": 0,
+     "max": 1
+    },
+    "stop_start_to_stop_end": {
+     "n": 21,
+     "p50": 111.0,
+     "p95": 163.0,
+     "min": 81,
+     "max": 194
+    },
+    "stop_end_to_emitted": {
+     "n": 21,
+     "p50": 1.0,
+     "p95": 4.0,
+     "min": 0,
+     "max": 6
+    }
+   },
+   "s2e_pre_abort": {
+    "n": 21,
+    "p50": 38.0,
+    "p95": 65.0,
+    "min": 21.0,
+    "max": 97.0
+   },
+   "s2e_post_abort": {
+    "n": 21,
+    "p50": 80.0,
+    "p95": 98.0,
+    "min": 55.0,
+    "max": 100.0
+   },
+   "A_main_kernel": null,
+   "A_main_kernel_note": "old bridge has no kernel_timing metric"
+  },
+  "b_new": {
+   "n_ok": 21,
+   "cycles_complete_6": 21,
+   "max_recon_abs_err": 1.0,
+   "A_main": {
+    "n": 21,
+    "p50": 183.0,
+    "p95": 1360.8,
+    "min": 52.7,
+    "max": 1368.4
+   },
+   "A_main_kernel": {
+    "n": 21,
+    "p50": 23.0,
+    "p95": 39.1,
+    "min": 12.5,
+    "max": 47.9
+   },
+   "A_main_kernel_bridge": {
+    "n": 21,
+    "p50": 23.0,
+    "p95": 39.0,
+    "min": 13,
+    "max": 47
+   },
+   "gap_A_minus_amk": {
+    "n": 21,
+    "p50": 151.6,
+    "p95": 1333.8,
+    "min": 35.7,
+    "max": 1354.4
+   },
+   "gap_before_amk": {
+    "n": 21,
+    "p50": 75.2,
+    "p95": 120.4,
+    "min": 19.7,
+    "max": 158.8
+   },
+   "gap_after_amk": {
+    "n": 21,
+    "p50": 67.0,
+    "p95": 1175.0,
+    "min": 10,
+    "max": 1235
+   },
+   "amain_split_t_kernel": {
+    "decide_to_t_kernel": {
+     "n": 21,
+     "p50": 83.5,
+     "p95": 127.4,
+     "min": 23.7,
+     "max": 166.8
+    },
+    "t_kernel_to_frame": {
+     "n": 21,
+     "p50": 88.0,
+     "p95": 1197.0,
+     "min": 23.0,
+     "max": 1241.0
+    }
+   },
+   "components": {
+    "ipc": {
+     "n": 21,
+     "p50": 5.0,
+     "p95": 7.1,
+     "min": 1.3,
+     "max": 15.6
+    },
+    "resolve": {
+     "n": 21,
+     "p50": 1.0,
+     "p95": 1.0,
+     "min": 0,
+     "max": 2
+    },
+    "preflight": {
+     "n": 21,
+     "p50": 63.0,
+     "p95": 113.0,
+     "min": 6,
+     "max": 152
+    },
+    "preflight_to_stop_start": {
+     "n": 21,
+     "p50": 1.0,
+     "p95": 1.0,
+     "min": 0,
+     "max": 1
+    },
+    "pre_dispatch": {
+     "n": 21,
+     "p50": 3.0,
+     "p95": 62.0,
+     "min": 2,
+     "max": 76
+    },
+    "a_main_kernel_bridge": {
+     "n": 21,
+     "p50": 23.0,
+     "p95": 39.0,
+     "min": 13,
+     "max": 47
+    },
+    "post_idle_confirm": {
+     "n": 21,
+     "p50": 67.0,
+     "p95": 1174.0,
+     "min": 10,
+     "max": 1234
+    },
+    "frame_build_emit": {
+     "n": 21,
+     "p50": 1.0,
+     "p95": 2.0,
+     "min": 0,
+     "max": 2
+    }
+   },
+   "sub_legs_preflight": {
+    "r2p": {
+     "n": 21,
+     "p50": 63.0,
+     "p95": 113.0,
+     "min": 6,
+     "max": 152
+    },
+    "gov_last_to_preflight": {
+     "n": 21,
+     "p50": 59.0,
+     "p95": 109.0,
+     "min": 0,
+     "max": 145
+    },
+    "status_last_to_preflight": {
+     "n": 21,
+     "p50": 1.0,
+     "p95": 2.0,
+     "min": 0,
+     "max": 3
+    },
+    "reading": "HYPOTHESIS (not proven): governance status fetch is fast and the kernel busy-truth GET /session/status is the likely critical leg; the bridge log also shows a 59ms (p50, max 145ms) window with no observable leg (readChildOriginKind / loop / concurrency) -> R14-A must instrument intra-preflight sub-legs before acting on the mechanism."
+   },
+   "clock_skew_ms": {
+    "b_new": {
+     "n": 21,
+     "p50": -0.7,
+     "p95": 0.9,
+     "min": -5.3,
+     "max": 19.3,
+     "max_abs": 19.3
+    },
+    "b_old": {
+     "n": 21,
+     "p50": 0.6,
+     "p95": 6.6,
+     "min": -2.7,
+     "max": 9.0,
+     "max_abs": 9.0
+    }
+   }
+  }
+ },
+ "definition_mismatch_proof": {
+  "amk_is_sub_interval_of_A_main": "PAIRED 21/21 (t_interrupt_request..t_idle_confirmed inside stop_start..stop_end, same child session)",
+  "used_population": "per-case side-channel A_main_kernel stamped on each b_new_p13 row (active interrupt during the 21 stop chains)",
+  "used_population_pairing": "paired: 21 cases x 1 OK sample; each row carries its own case side-channel; same child/turn (final_ledger pair_ok 21/21)",
+  "unused_driver_population": {
+   "source": "raw/b_new/r13_5_b_new_amk_*.jsonl",
+   "n_sample_ids": 21,
+   "sample_id_overlap_with_probe_rows": 0,
+   "note": "post-terminal IDLE interrupt driver (p50 6.7ms); NOT the population used by the P13 gap. sample_id_overlap=0 means it must never be subtracted from the probe rows; it is recorded only as the second A_main_kernel flavour."
+  },
+  "amk_driver_population_p50_ms": 6.7,
+  "amk_active_sidechannel_p50_ms": 23.0,
+  "note": "two A_main_kernel populations exist: active-turn interrupt (23ms, used in P13 gap) vs post-terminal idle interrupt (driver, 6.7ms, disjoint sample ids). Both are bridge-side abort->idle confirms, not the kernel's whole span."
+ },
+ "frame_pairing": {
+  "audit": {
+   "n_ok": 21,
+   "pick_anchor_counts": {
+    "t_decide": 21
+   },
+   "frame_emit_gt_ui": [],
+   "frame_emit_le_decide": [],
+   "kernel_to_frame_negative_gt5ms": [],
+   "stream_to_store_negative_gt5ms": [
+    "p13_b_new_p13_21:0"
+   ],
+   "record_src_counts": {
+    "no_terminal_record_table:prokaryon_truth_db": 21
+   },
+   "frame_id_nonnull": 0
+  },
+  "scope_note": "the 21/21 exact statement covers F02R9 `emitted` == F20 `atMs` only; frame_id is null (no terminal record table on prokaryon) and sample 21 has a negative stream_to_store mark (renderer-layer, earlier turn) that does not affect A_main"
+ },
+ "redfirst": {
+  "all_ok": true,
+  "n_checks": 6,
+  "checks": [
+   {
+    "name": "A_definition_pairing_amk_is_not_paired_baseline",
+    "red_ok": true,
+    "green_ok": true
+   },
+   {
+    "name": "B_frame_delay_200ms_must_break_join",
+    "red_ok": true,
+    "green_ok": true
+   },
+   {
+    "name": "C_missing_frame_yields_null_not_zero",
+    "red_ok": true,
+    "green_ok": true
+   },
+   {
+    "name": "D_wrong_child_frame_not_joinable",
+    "red_ok": true,
+    "green_ok": true
+   },
+   {
+    "name": "E_dropped_stage_makes_cycle_incomplete",
+    "red_ok": true,
+    "green_ok": true
+   },
+   {
+    "name": "F_pairing_window_session_must_reject_out_of_window",
+    "red_ok": true,
+    "green_ok": true
+   }
+  ]
+ },
+ "unattributed_ms": {
+  "per_sample_max_recon_abs_err": {
+   "b_old": 1.0,
+   "b_new": 1.0
+  },
+  "over_30ms_triggered": false,
+  "gate_note": "IMPORTANT: the 8-component sum telescopes to (emitted - t_decide), so recon_abs_err == |emitted - t_frame_emit|; the 30ms gate is structurally non-triggerable. The correct claim is: TIMESTAMP PARTITION COMPLETE (frame join <=1ms), not '0ms causal residual'.",
+  "causal_residual": "preflight sub-leg mechanism (59ms window unobservable) and post_idle_confirm mechanism (mirror/SSE) = UNDECIDABLE"
+ },
+ "hypotheses": {
+  "H1_frame_path": "FALSIFIED for the 152ms (frame_to_stream 2.3ms; frame build+emit 1ms)",
+  "H4_measurement_definition": "CONFIRMED (category error): A_main_kernel is a strict sub-interval; A_main-A_main_kernel is not a post-kernel frame path",
+  "H7_wiring": "PASS (A_main_kernel recorded; prokaryon in path); not the cause of the gap",
+  "H8_kernel_queue_frame_burst": "FALSIFIED for the 152ms; tail is main-process post-idle-confirm (mirror) lag, not frame burst",
+  "H2_commit": "unchanged by this analysis (store->commit 136.2 p50 in B-new; separate)",
+  "H3_H9_post_commit": "unchanged; matches D_DOM 40.3 p50 / 312.9 p95"
+ },
+ "r14": {
+  "primary": "Fix the metric semantics (report the 6-stage stop-chain ledger; do not call A_main-A_main_kernel 'frame path'), then target governance preflight (resolved->preflight 63ms vs 7ms old) and post-idle-confirm confirm lag (67ms p50 / 1174ms p95).",
+  "do_not": "Do not optimize the renderer frame path for the 152ms (frame build+emit 1ms); do not change N++ default; do not treat A_main_kernel as kernel total."
+ },
+ "limitations": [
+  "Arms are sequential blocks (not randomized order); b_new spans two independent stack lifetimes (cases 1-7 run A, 8-21 run B) and b_old is a separate old-kernel stack, so the within-sample decomposition is order-insensitive but a strict randomized order was not run.",
+  "No fresh live arm was executed for R13.5a: the decisive n=21 live raw for both arms already exists (produced via F40 in P13); starting the shared 8770/4096 for a fresh B-old is forbidden by the task boundary.",
+  "clock_skew_ms IS measured in the probe raw (b_new p50 -0.7ms / max abs 19.3ms; b_old p50 0.6ms / max abs 9.0ms). It can bias ipc_decide_to_enter by up to ~19ms on the worst sample; the p50 conclusions are unaffected.",
+  "renderer-layer segments are not fully re-validated: sample 21 has a negative stream_to_store mark (earlier turn) and frame_id is null; this does not affect A_main.",
+  "post_idle_confirm mechanism (in-process mirror vs SSE propagation) and the intra-preflight sub-leg (59ms unobservable window) were not instrumented -> mechanism UNDECIDABLE; R14 must instrument before acting on the mechanism.",
+  "B-old vs B-new independence is not balanced: 7 cases x 3 turns (old) vs 21 cases x 1 turn (new); the old arm has no same-schema bridge access log for the preflight sub-leg."
+ ]
+}

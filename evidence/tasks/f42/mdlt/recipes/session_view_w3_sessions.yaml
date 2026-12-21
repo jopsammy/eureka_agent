@@ -1,0 +1,383 @@
+# f42 TUI MDLT · session_view W3 (sessions / switch / cluster / scroll / routing)
+# Deterministic replay source = harness/replay_server.py + recipes/scenarios/sva_*.json
+# dead bridge (127.0.0.1:1) for pure UI/isolation. No shared kernel/bridge touched.
+# Calibrated 2026-11-26 (W3 leaf). Assertions use semantic expectations, not faked values.
+cases:
+  # ---------- scroll / follow (SV-003 / SV-047 / SV-048 / SV-049 / SV-055) ----------
+  - id: "sv.pageup_manual"
+    domain: "session_view"
+    semantic_ids: ["SV-049"]
+    priority: "P0"
+    replay: "scenarios/sva_many_lines.json"
+    cols: 120
+    rows: 24
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "R40"}, timeout_ms: 12000}
+      - {type: wait, ms: 400}
+      - {type: observe, label: follow}
+      - {type: send_key, key: PageUp, settle_ms: 350}
+      - {type: observe, label: pageup}
+    assertions:
+      - {type: line_regex, regex: "FOLLOW", screen: follow}
+      - {type: line_regex, regex: "MANUAL", screen: pageup}
+      - {type: not_contains, text: "FOLLOW", screen: pageup}
+
+  - id: "sv.pagedown_follow"
+    domain: "session_view"
+    semantic_ids: ["SV-049", "SV-047"]
+    priority: "P0"
+    replay: "scenarios/sva_many_lines.json"
+    cols: 120
+    rows: 24
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "R40"}, timeout_ms: 12000}
+      - {type: wait, ms: 300}
+      - {type: send_key, key: PageUp, settle_ms: 300}
+      - {type: send_key, key: PageDown, settle_ms: 350}
+      - {type: observe, label: back}
+    assertions:
+      - {type: line_regex, regex: "FOLLOW", screen: back}
+      - {type: contains_at, text: "R40", screen: back}
+
+  - id: "sv.stream_pin_bottom"
+    domain: "session_view"
+    semantic_ids: ["SV-003", "SV-047", "SV-048"]
+    priority: "P0"
+    replay: "scenarios/sva_many_lines.json"
+    cols: 120
+    rows: 24
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {regex: "streaming"}, timeout_ms: 8000}
+      - {type: observe, label: busy}
+      - {type: wait, until: {contains: "R40"}, timeout_ms: 12000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: line_regex, regex: "streaming", screen: busy}
+      - {type: contains_at, text: "R40", screen: final}
+      - {type: not_contains, text: "R01", screen: final}
+      - {type: line_regex, regex: "FOLLOW", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+      - {type: contains_at, text: "ses_ml", screen: final}
+
+  - id: "sv.submit_jumps_bottom"
+    domain: "session_view"
+    semantic_ids: ["SV-048"]
+    priority: "P0"
+    replay: "scenarios/sva_many_lines.json"
+    cols: 120
+    rows: 24
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "R40"}, timeout_ms: 12000}
+      - {type: wait, ms: 300}
+      - {type: send_mouse, kind: wheel, direction: up, count: 2, settle_ms: 350}
+      - {type: observe, label: manual}
+      - {type: send_text, text: "again", enter: true}
+      - {type: wait, ms: 600}
+      - {type: observe, label: after}
+    assertions:
+      # channel B for F5: submitting while MANUAL snaps the viewport to the tail.
+      - {type: line_regex, regex: "MANUAL", screen: manual}
+      - {type: line_regex, regex: "FOLLOW", screen: after}
+      - {type: not_contains, text: "MANUAL", screen: after}
+      - {type: contains_at, text: "again", screen: after}
+      - {type: contains_at, text: "R40", screen: after}
+
+  - id: "sv.wheel_fixed_speed"
+    domain: "session_view"
+    semantic_ids: ["SV-055"]
+    priority: "P0"
+    replay: "scenarios/sva_many_lines.json"
+    cols: 120
+    rows: 24
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "R40"}, timeout_ms: 12000}
+      - {type: wait, ms: 300}
+      - {type: send_mouse, kind: wheel, direction: up, count: 1, settle_ms: 350}
+      - {type: observe, label: wheel}
+    assertions:
+      - {type: line_regex, regex: "MANUAL", screen: wheel}
+      - {type: not_contains, text: "FOLLOW", screen: wheel}
+
+  - id: "sv.click_no_action"
+    domain: "session_view"
+    semantic_ids: ["SV-060"]
+    priority: "P0"
+    replay: "scenarios/sva_many_lines.json"
+    cols: 120
+    rows: 24
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "R40"}, timeout_ms: 12000}
+      - {type: wait, ms: 400}
+      - {type: send_mouse, kind: click, x: 20, y: 8, settle_ms: 300}
+      - {type: observe, label: after_click}
+    assertions:
+      - {type: line_regex, regex: "idle", screen: after_click}
+      - {type: contains_at, text: "FOLLOW", screen: after_click}
+      - {type: not_contains, text: "会话列表", screen: after_click}
+      - {type: not_contains, text: "已切换到", screen: after_click}
+
+  # ---------- switch reset / no-leak (SV-048 / SV-003) ----------
+  - id: "sv.switch_reset_bottom"
+    domain: "session_view"
+    semantic_ids: ["SV-048", "SV-003"]
+    priority: "P0"
+    replay: "scenarios/sva_switch_reset.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "OLDLINE1"}, timeout_ms: 9000}
+      - {type: observe, label: mid}
+      - {type: send_text, text: "/switch ses_b", enter: true}
+      - {type: wait, ms: 300}
+      - {type: send_key, key: "Esc"}
+      - {type: wait, ms: 3300}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "OLDLINE1", screen: mid}
+      - {type: not_contains, text: "OLDLINE1", screen: final}
+      - {type: not_contains, text: "OLDLINE2", screen: final}
+      - {type: contains_at, text: "ses_b", screen: final}
+      - {type: line_regex, regex: "FOLLOW", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  # ---------- empty selected session blank (SV-072) ----------
+  - id: "sv.empty_selected_blank"
+    domain: "session_view"
+    semantic_ids: ["SV-072"]
+    priority: "P0"
+    replay: "scenarios/sva_sessions_seed.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "/switch ses_child", enter: true}
+      - {type: wait, ms: 350}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: observe, label: blank}
+    assertions:
+      - {type: contains_at, text: "eureka-tui", screen: blank}
+      - {type: contains_at, text: "eureka-tui · ses_child", screen: blank}
+      - {type: contains_at, text: "ses_child", screen: blank}
+      - {type: not_contains, text: "输入消息开始", screen: blank}
+      - {type: line_regex, regex: "idle", screen: blank}
+
+  # ---------- sessions list + missing/out-of-range switch (SV-070) ----------
+  - id: "sv.sessions_list_missing"
+    domain: "session_view"
+    semantic_ids: ["SV-070"]
+    priority: "P0"
+    replay: "scenarios/sva_sessions_seed.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "/sessions", enter: true}
+      - {type: wait, ms: 400}
+      - {type: observe, label: list}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: send_text, text: "/switch ghost", enter: true}
+      - {type: wait, ms: 400}
+      - {type: observe, label: err}
+    assertions:
+      - {type: contains_at, text: "会话列表", screen: list}
+      - {type: contains_at, text: "父会话", screen: list}
+      - {type: contains_at, text: "子会话", screen: list}
+      - {type: contains_at, text: "会话不存在", screen: err}
+      - {type: contains_at, text: "ghost", screen: err}
+      - {type: contains_at, text: "输入消息开始", screen: err}
+      - {type: not_contains, text: "会话列表", screen: err}
+      - {type: line_regex, regex: "idle", screen: err}
+
+  - id: "sv.switch_number_oob"
+    domain: "session_view"
+    semantic_ids: ["SV-070"]
+    priority: "P0"
+    replay: "scenarios/sva_sessions_seed.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "/switch 9", enter: true}
+      - {type: wait, ms: 400}
+      - {type: observe, label: err}
+    assertions:
+      - {type: contains_at, text: "会话不存在", screen: err}
+      - {type: contains_at, text: "9", screen: err}
+      - {type: contains_at, text: "输入消息开始", screen: err}
+      - {type: line_regex, regex: "idle", screen: err}
+
+  # ---------- switch + current highlight + follow (SV-048/003) ----------
+  # NOTE (2026-11-27 f42 7H-2): the old case used "/switch 1" assuming #1 == 父会话.
+  # The live cluster/sidebar order is 其他会话 / 父会话 / 子会话, so n=1 resolves to
+  # 其他会话 (ses_other2), not 父会话. To test the intended target deterministically we
+  # switch by id (ses_parent); the sidebar then renders the TITLE "父会话" with the
+  # "▸" current marker (layout.rs:324-334) and the footer shows the id ses_parent.
+  - id: "sv.sessions_switch_number"
+    domain: "session_view"
+    semantic_ids: ["SV-048", "SV-003"]
+    priority: "P0"
+    replay: "scenarios/sva_sessions_seed.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "/sessions", enter: true}
+      - {type: wait, ms: 400}
+      - {type: observe, label: list}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: send_text, text: "/switch ses_parent", enter: true}
+      - {type: wait, ms: 400}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: observe, label: switched}
+      - {type: send_text, text: "/sessions", enter: true}
+      - {type: wait, ms: 500}
+      - {type: observe, label: list2}
+    assertions:
+      - {type: contains_at, text: "会话列表", screen: list}
+      - {type: contains_at, text: "父会话", screen: list}
+      - {type: contains_at, text: "▸ 父会话", screen: switched}
+      - {type: contains_at, text: "ses_parent", screen: switched}
+      - {type: contains_at, text: "子会话", screen: switched}
+      - {type: line_regex, regex: "FOLLOW", screen: switched}
+      - {type: line_regex, regex: "idle", screen: switched}
+      - {type: contains_at, text: "会话列表", screen: list2}
+      - {type: contains_at, text: "父会话", screen: list2}
+      - {type: contains_at, text: "(当前)", screen: list2}
+
+  # ---------- cluster tree: indent (child right of parent) + highlight moves ----------
+  - id: "sv.cluster_indent_highlight"
+    domain: "session_view"
+    semantic_ids: []
+    priority: "P1"
+    replay: "scenarios/sva_sessions_seed.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "/switch ses_parent", enter: true}
+      - {type: wait, ms: 300}
+      - {type: send_key, key: "Esc", settle_ms: 250}
+      - {type: observe, label: at_parent}
+      - {type: send_text, text: "/switch ses_child", enter: true}
+      - {type: wait, ms: 300}
+      - {type: send_key, key: "Esc", settle_ms: 250}
+      - {type: send_text, text: "/switch ses_child", enter: true}
+      - {type: wait, ms: 300}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: observe, label: at_child}
+    assertions:
+      - {type: contains_at, text: "▸ 父会话", screen: at_parent}
+      - {type: contains_at, text: "▸", screen: at_child}
+      - {type: not_contains, text: "▸ 父会话", screen: at_child}
+      - {type: contains_at, text: "父会话", screen: at_child}
+      - {type: contains_at, text: "子会话", screen: at_child}
+      - {type: contains_at, text: "其他会话", screen: at_child}
+      - {type: contains_at, text: "父会话", row: 2, col: 83, screen: at_child}
+      - {type: contains_at, text: "子会话", row: 3, col: 85, screen: at_child}
+      - {type: not_contains, text: "删除", screen: at_child}
+      - {type: line_regex, regex: "idle", screen: at_child}
+
+  # ---------- long title truncation in sidebar ----------
+  - id: "sv.long_title_truncate"
+    domain: "session_view"
+    semantic_ids: []
+    priority: "P1"
+    replay: "scenarios/sva_long_title.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 5600}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "…", screen: home}
+      - {type: contains_at, text: "ThisIsAVeryLong", screen: home}
+      - {type: not_contains, text: "ThisIsAVeryLongSessionTitleThatExceedsTheSidebarInnerWidthForSure", screen: home}
+
+  # ---------- bridge down: ○ 未连接 + empty list ----------
+  - id: "sv.bridge_down_empty"
+    domain: "session_view"
+    semantic_ids: []
+    priority: "P1"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      # Observe the empty state only AFTER the startup "文件索引就绪" toast has
+      # expired (<=5s lifetime): the toast occupies the hint/footer band. Bounded
+      # wait, never an unbounded poll.
+      - {type: wait, ms: 800}
+      - {type: wait, until: {not_contains: "文件索引就绪"}, timeout_ms: 6000}
+      - {type: observe, label: home}
+      - {type: send_text, text: "/sessions", enter: true}
+      - {type: wait, until: {contains: "会话列表"}, timeout_ms: 6000}
+      - {type: observe, label: list}
+    assertions:
+      - {type: line_regex, regex: "未连接", screen: home}
+      - {type: contains_at, text: "（无会话）", screen: home}
+      - {type: contains_at, text: "会话列表", screen: list}
+      - {type: contains_at, text: "尚无会话", screen: list}
+
+  # ---------- session error surface: footer ⚠ + error block ----------
+  - id: "sv.error_footer"
+    domain: "session_view"
+    semantic_ids: []
+    priority: "P1"
+    replay: "scenarios/sva_error.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "BOOMERR"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "BOOMERR", screen: final}
+      - {type: contains_at, text: "会话错误", screen: final}
+      - {type: contains_at, text: "⚠", screen: final}
+      - {type: contains_at, text: "PARTIAL", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  # ---------- /new returns Home ----------
+  - id: "sv.new_home"
+    domain: "session_view"
+    semantic_ids: []
+    priority: "P1"
+    replay: "scenarios/sva_sessions_seed.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "/switch ses_parent", enter: true}
+      - {type: wait, ms: 300}
+      - {type: send_key, key: "Esc", settle_ms: 250}
+      - {type: send_text, text: "/new", enter: true}
+      - {type: wait, ms: 400}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "输入消息开始", screen: home}
+      - {type: not_contains, text: "▸ 父会话", screen: home}
+      - {type: line_regex, regex: "idle", screen: home}

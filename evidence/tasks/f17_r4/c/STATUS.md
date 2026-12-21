@@ -1,0 +1,32 @@
+- 2026-10-06 03:53:58 [seq] 序列启动 tags=XG1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 03:53:58 [seq] run XG1 开始（reset 种子 + launch）
+- 2026-10-06 03:56:14 [seq] run XG1 完成 rc=1 json=MISSING
+- 2026-10-06 03:56:50 [seq] 序列完毕：{'XG1': 1}
+- 2026-10-06 03:58:44 [seq] 序列启动 tags=XG1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 03:58:44 [seq] run XG1 开始（reset 种子 + launch）
+- 2026-10-06 04:00:59 [seq] run XG1 完成 rc=2 json=MISSING
+- 2026-10-06 04:01:35 [seq] 序列完毕：{'XG1': 2}
+- 2026-10-06 04:06:12 [seq] 序列启动 tags=XG1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 04:06:12 [seq] run XG1 开始（reset 种子 + launch）
+- 2026-10-06 04:15:21 [seq] run XG1 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=2
+- 2026-10-06 04:15:57 [seq] 序列完毕：{'XG1': 0}
+- 2026-10-06 04:21:59 [seq] 序列启动 tags=XG2 XA1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 04:21:59 [seq] run XG2 开始（reset 种子 + launch）
+- 2026-10-06 04:29:34 [seq] run XG2 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=2
+- 2026-10-06 04:30:09 [seq] run XA1 开始（reset 种子 + launch）
+- 2026-10-06 04:36:44 [seq] run XA1 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=0
+- 2026-10-06 04:37:20 [seq] 序列完毕：{'XG2': 0, 'XA1': 0}
+- 2026-10-06 04:41:54 [seq] 序列启动 tags=XG3 XA2 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 04:41:54 [seq] run XG3 开始（reset 种子 + launch）
+- 2026-10-06 04:50:37 [seq] run XG3 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=2
+- 2026-10-06 04:51:12 [seq] run XA2 开始（reset 种子 + launch）
+- 2026-10-06 05:02:36 [seq] run XA2 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=1
+- 2026-10-06 05:03:12 [seq] 序列完毕：{'XG3': 0, 'XA2': 0}
+- 2026-10-06 05:06:20 [seq] 序列启动 tags=YG1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 05:06:20 [seq] run YG1 开始（reset 种子 + launch）
+- 2026-10-06 05:14:07 [seq] run YG1 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=2
+- 2026-10-06 05:14:43 [seq] 序列完毕：{'YG1': 0}
+- 2026-10-06 05:20:02 [seq] 序列启动 tags=YOFF bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 05:20:02 [seq] run YOFF 开始（reset 种子 + launch）
+- 2026-10-06 05:28:29 [seq] run YOFF 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=2
+- 2026-10-06 05:29:05 [seq] 序列完毕：{'YOFF': 0}

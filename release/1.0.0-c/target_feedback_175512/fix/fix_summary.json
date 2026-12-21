@@ -1,0 +1,26 @@
+{
+  "fixId": "module0-kernel-guardian-resource-policy-v2-and-legacy-guard-replace",
+  "date": "2026-12-19",
+  "diagnosisZip": "test_reports/首期实施/Eureka-Diagnostics-20261219-175512.zip",
+  "rootCause": "kernel_guardian spawn gate hard-coded 6144MB while decision is 3072MB hard floor / 6144MB warn; target 8GB machine with 3.5-4.1GB available denied until 300s backoff; legacy standalone guardian survives app restart and blocks cold start of fixed version",
+  "changes": [
+    "modules/模块0_核适配层/kernel_guardian.py",
+    "modules/模块0_核适配层/u0_kernel_standalone.py",
+    "cherry-studio-v1.9/src/main/services/KernelRuntimeProvider.ts",
+    "modules/模块0_核适配层/test_f36_w5a_gaps.py",
+    "modules/模块0_核适配层/test_u0_kernel_guardian.py",
+    "cherry-studio-v1.9/src/main/services/__tests__/KernelRuntimeProvider.test.ts"
+  ],
+  "tests": [
+    {"command": "python -m pytest modules/模块0_核适配层/test_f36_w5a_gaps.py -q -k \"resource_policy or A14\"", "result": "7 passed", "rc": 0},
+    {"command": "python -m pytest modules/模块0_核适配层/test_u0_kernel_guardian.py -q", "result": "57 passed", "rc": 0},
+    {"command": "python -m pytest modules/模块0_核适配层/test_kernel_guardian_prokaryon.py modules/模块0_核适配层/test_kernel_guardian_no_kill.py modules/模块0_核适配层/test_u0_kernel_guardian_p3_deep_health.py -q", "result": "28 passed", "rc": 0},
+    {"command": "python -m pytest modules/模块0_核适配层/test_f36_w5a_gaps.py -q", "result": "28 passed, 1 failed (pre-existing unrelated test_A10f static check on _PORT_SPECTRUM_TS)", "rc": 1},
+    {"command": "python subprocess node node_modules/vitest/vitest.mjs run --project main src/main/services/__tests__/KernelRuntimeProvider.test.ts", "result": "18 passed", "rc": 0}
+  ],
+  "residuals": [
+    "real packaged live test with legacy surviving guardian not run in this leaf",
+    "resources/runtime staging and dist not modified",
+    "other 6144 thresholds (AEP/aux/f34_hang_guard) out of scope"
+  ]
+}

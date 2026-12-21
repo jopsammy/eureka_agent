@@ -1,0 +1,168 @@
+# f42 TUI MDLT · W5 dialog (B): session list (nav/search/empty/switch) and new session.
+# (7I-3: `w5.models_blocked_phase2` rewritten to the trial-static catalogue; the old
+#  variant/provider-agent BLOCKED cases retired — models/agents are static tables now,
+#  covered by dialog_w7_models_agents.yaml.)
+cases:
+  # ---- DG-090 / DG-092: list opens; ↓ moves selection; Enter switches ----
+  - id: "w5.sessions_list_nav_switch"
+    domain: "dialog"
+    semantic_ids: ["DG-090", "DG-092", "DG-021", "DG-024", "DG-026"]
+    priority: "P0"
+    replay: "scenarios/sva_sessions_seed.json"
+    cols: 120
+    rows: 34
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 900}
+      - {type: send_text, text: "/sessions", enter: true}
+      - {type: wait, until: {contains: "会话列表"}, timeout_ms: 6000}
+      - {type: observe, label: list}
+      - {type: send_key, key: Down, settle_ms: 180}
+      - {type: observe, label: moved}
+      - {type: send_key, key: Enter, settle_ms: 320}
+      - {type: wait, until: {contains: "已切换到会话"}, timeout_ms: 5000}
+      - {type: observe, label: switched}
+      - {type: send_key, key: Esc, settle_ms: 220}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "会话列表", screen: list}
+      - {type: contains_at, text: "父会话", screen: list}
+      - {type: contains_at, text: "子会话", screen: list}
+      - {type: frame_changed, a: list, b: moved, min_diff: 1}
+      - {type: contains_at, text: "已切换到会话", screen: switched}
+      # list order (sva_sessions_seed): 1=子会话(ses_child) -> Down -> 2=其他会话(ses_other2);
+      # the switch modal renders the target id, so the switched target is ses_other2.
+      - {type: contains_at, text: "ses_other2", screen: switched}
+      - {type: not_contains, text: "会话列表", screen: switched}
+      - {type: not_contains, text: "已切换到会话", screen: closed}
+
+  # ---- DG-091: typing in the list filters by id/title ----
+  - id: "w5.sessions_search_filter"
+    domain: "dialog"
+    semantic_ids: ["DG-091", "DG-020"]
+    priority: "P1"
+    replay: "scenarios/sva_sessions_seed.json"
+    cols: 120
+    rows: 34
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 900}
+      - {type: send_text, text: "/sessions", enter: true}
+      - {type: wait, until: {contains: "会话列表"}, timeout_ms: 6000}
+      - {type: observe, label: all}
+      - {type: send_text, text: "other", settle_ms: 220}
+      - {type: observe, label: filtered}
+    assertions:
+      - {type: contains_at, text: "父会话", screen: all}
+      - {type: contains_at, text: "其他会话", screen: filtered}
+      - {type: not_contains, text: "父会话", screen: filtered}
+      - {type: not_contains, text: "子会话", screen: filtered}
+      - {type: contains_at, text: "搜索: other", screen: filtered}
+
+  # ---- DG-090: empty state is explicit (not a silent/fake list) ----
+  - id: "w5.sessions_empty_state"
+    domain: "dialog"
+    semantic_ids: ["DG-090"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "/sessions", enter: true}
+      - {type: wait, until: {contains: "会话列表"}, timeout_ms: 5000}
+      - {type: observe, label: empty}
+    assertions:
+      - {type: contains_at, text: "会话列表", screen: empty}
+      - {type: contains_at, text: "（空", screen: empty}
+      - {type: not_contains, text: "已切换", screen: empty}
+
+  # ---- DG-092: /switch <n> routes and shows an explicit notice ----
+  - id: "w5.sessions_switch_number"
+    domain: "dialog"
+    semantic_ids: ["DG-092"]
+    priority: "P0"
+    replay: "scenarios/sva_sessions_seed.json"
+    cols: 120
+    rows: 34
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 900}
+      - {type: send_text, text: "/switch ses_child", enter: true}
+      - {type: wait, until: {contains: "已切换到会话"}, timeout_ms: 5000}
+      - {type: observe, label: sw}
+      - {type: send_key, key: Esc, settle_ms: 220}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "已切换到会话 ses_child", screen: sw}
+      - {type: not_contains, text: "已切换到会话", screen: closed}
+
+  # ---- DG-098: /new returns Home ----
+  - id: "w5.new_session_entry"
+    domain: "dialog"
+    semantic_ids: ["DG-098"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/new", enter: true}
+      # /new no longer toasts (app.rs:1007-1023). Observable: clean Home, no toast.
+      - {type: wait, ms: 500}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "输入消息开始", screen: home}
+      - {type: not_contains, text: "已回到", screen: home}
+      - {type: not_contains, text: "提示", screen: home}
+
+  # ---- DG-098: leader n is the second entry point ----
+  - id: "w5.new_via_leader"
+    domain: "dialog"
+    semantic_ids: ["DG-098"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      # Draft into the composer first, so /new clearing it is observable (not tautological).
+      - {type: send_text, text: "abc", settle_ms: 250}
+      - {type: observe, label: typed}
+      - {type: send_key, key: Ctrl-X, settle_ms: 120}
+      - {type: send_text, text: "n", settle_ms: 220}
+      # leader n -> create_new_session clears the composer (app.rs:1007-1023, no toast).
+      - {type: wait, ms: 500}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "abc", screen: typed}
+      - {type: not_contains, text: "abc", screen: home}
+      - {type: contains_at, text: "输入消息开始", screen: home}
+      - {type: not_contains, text: "已回到", screen: home}
+      - {type: not_contains, text: "leader:", screen: home}
+
+  # ---- DG-120: /models = TRIAL-STATIC catalogue (REWRITTEN 7I-3; no longer Phase2) ----
+  # Product reality: /models opens a project-known static table (app.rs:1142-1146
+  # open_models; copy app.rs:1285-1295; TRIAL_STATIC_SUFFIX ui/modal.rs:322). The old
+  # "未知命令 / Phase2 data" premise is gone. Select+remember+reopen is covered in
+  # dialog_w7_models_agents.yaml::w7.models_trial_static_remember; this case asserts the
+  # catalogue itself renders (static table + trial suffix + concrete model).
+  - id: "w5.models_blocked_phase2"
+    domain: "dialog"
+    semantic_ids: ["DG-120"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/models", enter: true}
+      - {type: wait, until: {contains: "模型目录"}, timeout_ms: 5000}
+      - {type: observe, label: s}
+    expected: {status: PASS}
+    assertions:
+      - {type: contains_at, text: "模型目录", screen: s}
+      - {type: contains_at, text: "试用期静态", screen: s}
+      - {type: contains_at, text: "deepseek-flash", screen: s}
+      - {type: not_contains, text: "未知命令", screen: s}
+      - {type: not_contains, text: "Select model", screen: s}

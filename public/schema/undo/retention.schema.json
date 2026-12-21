@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/undo/retention.schema.json",
+  "title": "URSL retention tier（保留分级）契约模板",
+  "description": "URSL 保留分级（git 式）结构模板（P4.1 扩展；2026-11-05 落位 public 契约）。语义分级 tier ∈ {linear, fork_small, fork_medium, fork_large}；机制投影 keep_class ∈ {linear, cold, cold_manifest, drop}。映射：linear→linear；fork_small→cold；fork_medium→cold_manifest；fork_large→drop。receipt / open branch / pinned checkpoint 永不自动 drop。阈值（8/16MiB、32/128MiB）是单点技术参数，归 F38 GitRetentionPolicy，不在本模板重复值。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约扩展；结构真相源 = .trae/documents/20261104_模块0_URSL撤销与灾难恢复双语义路线.md §9.1 + modules/模块14_崔判官系统/cui/core/retention.py classify_git_retention。）无 DTO v 常量：retention 是机制侧策略投影，不是 URSL 语义信封。additionalProperties:false：未知字段即非法载荷；tier 为语义分级名，当前 classify_git_retention 只产 keep_class（tier 由适配层派生），故 tier 可选而不强制。 2026-11-05 V-URSL-2 人类批准 + s0601 public 落位：仅 $id/$ref 路径映射与落位状态注记变更，结构/枚举/不变量零变更。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["keep_class"],
+  "properties": {
+    "tier": {
+      "type": "string",
+      "enum": ["linear", "fork_small", "fork_medium", "fork_large"],
+      "description": "语义分级名；由 fork 规模派生（可选，适配层投影）。"
+    },
+    "keep_class": {
+      "type": "string",
+      "enum": ["linear", "cold", "cold_manifest", "drop"],
+      "description": "机制投影：linear 全保留 / cold 标冷但保留对象 / cold_manifest 仅留 receipt+manifest / drop 删对象留 tombstone+receipt 引用。"
+    },
+    "head_root": {
+      "type": "string",
+      "minLength": 1,
+      "description": "该 tier 的叶/头检查点 root。"
+    },
+    "fork_root": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "分叉点 root；线性时为 null。"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "该链检查点数。"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "该链对象总字节数。"
+    },
+    "retain_roots": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "保留的检查点 root。"
+    },
+    "drop_roots": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "删除的检查点 root（pinned/receipt/open branch 不得进入）。"
+    },
+    "object_drop_roots": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "对象降级/删除的检查点 root（cold_manifest/drop）。"
+    },
+    "tombstones": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Tombstone" },
+      "description": "drop 检查点的 tombstone（保留 receipt 引用，不复活）。"
+    }
+  },
+  "definitions": {
+    "Tombstone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "tombstone", "receipt_id", "keep_class"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1 },
+        "tombstone": { "const": true },
+        "receipt_id": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "关联 receipt；可为 null（无 receipt 的旧检查点）。"
+        },
+        "keep_class": {
+          "type": "string",
+          "enum": ["drop"]
+        }
+      },
+      "description": "删除对象的 tombstone 记录。"
+    }
+  }
+}

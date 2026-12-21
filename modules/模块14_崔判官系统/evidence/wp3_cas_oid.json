@@ -1,0 +1,98 @@
+{
+  "compression": {
+    "available": true,
+    "codecs": [
+      "raw",
+      "zstd-9",
+      "zstd-19"
+    ],
+    "zstandard_version": "0.23.0"
+  },
+  "cross_session_dedup": {
+    "content_stored_once": true,
+    "dedup_rate": 1.0,
+    "distinct_objects_for_same_content": 1,
+    "sessions": 2
+  },
+  "generated_at": "2026-11-03T14:17:06Z",
+  "kind": "fc9-consolidated",
+  "oid": {
+    "adversarial_note": "256-bit for cluster/untrusted input; 128-bit rejected by CUI-E-109",
+    "algorithm": "SHA-256",
+    "bits": 256,
+    "content_oid": "sha256(raw bytes) -- logical dedup key; unchanged by compression",
+    "encoding": "sha256:<64 lowercase hex>",
+    "hex_len": 64,
+    "object_oid": "sha256(8-byte header || stored bytes) -- physical object key"
+  },
+  "redgreen": [
+    {
+      "case_id": "CAS-CORRUPT-203",
+      "detail": "",
+      "green_evidence": "passed",
+      "green_ok_pass": true,
+      "pair_ok": true,
+      "red_evidence": "AssertionError: counterfactual: corrupt object must be served",
+      "red_ok_assertionerror": true
+    },
+    {
+      "case_id": "ZSTD-9-ROUNDTRIP",
+      "detail": "zstd-9 compresses + roundtrips; content_oid stays the raw sha256",
+      "green_evidence": "passed",
+      "green_ok_pass": true,
+      "pair_ok": true,
+      "red_evidence": "AssertionError: counterfactual: zstd-9 failed to compress a compressible payload",
+      "red_ok_assertionerror": true
+    },
+    {
+      "case_id": "CAS-DEDUP-CROSS-SESSION",
+      "detail": "",
+      "green_evidence": "passed",
+      "green_ok_pass": true,
+      "pair_ok": true,
+      "red_evidence": "AssertionError: counterfactual: same content stored twice",
+      "red_ok_assertionerror": true
+    },
+    {
+      "case_id": "OID256-LENGTH",
+      "detail": "32-byte / 64-hex / 256-bit",
+      "green_evidence": "passed",
+      "green_ok_pass": true,
+      "pair_ok": true,
+      "red_evidence": "AssertionError: counterfactual: claiming 128-bit OID",
+      "red_ok_assertionerror": true
+    },
+    {
+      "case_id": "OID256-REJECT-128",
+      "detail": "",
+      "green_evidence": "passed",
+      "green_ok_pass": true,
+      "pair_ok": true,
+      "red_evidence": "AssertionError: counterfactual: 128-bit OID must be accepted silently",
+      "red_ok_assertionerror": true
+    },
+    {
+      "case_id": "CAS-DEDUP-CROSS-SESSION-DJCT",
+      "detail": "",
+      "green_evidence": "passed",
+      "green_ok_pass": true,
+      "pair_ok": true,
+      "red_evidence": "AssertionError: counterfactual: duplicate content stored twice across sessions",
+      "red_ok_assertionerror": true
+    },
+    {
+      "case_id": "DIST-GC-UNION-MARK",
+      "detail": "mark union of both sessions; orphan swept",
+      "green_evidence": "passed",
+      "green_ok_pass": true,
+      "pair_ok": true,
+      "red_evidence": "AssertionError: counterfactual: distributed GC missed an unreachable object",
+      "red_ok_assertionerror": true
+    }
+  ],
+  "suite": "wp3_cas_oid",
+  "undecidable": [
+    "OID collision is a probability argument (P≈1.3e-66 at 550k), not an empirical collision test"
+  ],
+  "verdict": "PASS"
+}

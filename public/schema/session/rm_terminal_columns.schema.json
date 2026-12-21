@@ -1,0 +1,140 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:session:rm-terminal-columns:2.0.0",
+  "title": "RmTerminalColumns",
+  "description": "rm_terminal 终态事实表列契约（模块17 会话状态机）。唯一键 = (session_id, run_id)：每 run 恰一条终态。2.0.0（2026-12-15）漂移对齐：与 readmodel/projector.py 实际 DDL/INSERT 逐列一致（7 列：session_id / run_id / reason / terminal_seq / terminal_event_id / interrupt_id / final_message_id），移除 1.0.0 中不存在于表/写入的 required 列 resumable / error_code / fencing_token（其事实源分别归 session.terminal 事件载荷 / session_lifecycle 与 rm_session / 事件信封 fencing_token；不落 rm_terminal 表）。本对象是「run 维去重相关列」的投影视图，不是整张表（additionalProperties=false 指本视图列集固定）。",
+  "$comment": "@version 2.0.0（2026-12-15 MAJOR：移除 required resumable/error_code/fencing_token，新增 required terminal_event_id/interrupt_id；列集与 projector.py RM_DDL rm_terminal + _on_terminal INSERT 逐字一致）。1.0.0 首轮冻结（2026-12-13，人类裁决 V3/V4 走 s0601/Geass）。依据 = .trae/documents/20261215_模块17_anyaforger契约与写面.md + test_reports/anyaforger_full_wiring/P0/contract_proposal.md。",
+  "version": "2.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_id",
+    "run_id",
+    "reason",
+    "terminal_seq",
+    "terminal_event_id",
+    "interrupt_id",
+    "final_message_id"
+  ],
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "会话 id（与 rm_session.session_id 对齐）。"
+    },
+    "run_id": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "该终态所属 run 计数（与 rm_session.run_id / session.terminal.run_id 对齐）；唯一键的一部分。注意：区别于核帧字符串身份 run_id=rs<run_start_seq>。"
+    },
+    "reason": {
+      "type": "string",
+      "enum": ["completed", "failed", "interrupted"],
+      "description": "终态原因。"
+    },
+    "terminal_seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "该 run 的终态事件 seq；同 run 重复/迟到按 (session_id, run_id, terminal_seq) 幂等。"
+    },
+    "terminal_event_id": {
+      "type": "string",
+      "pattern": "^evt_[a-z0-9]{20,32}$",
+      "description": "写入该终态行的 session.terminal 事件 id（与 event_envelope.event_id 同源）。"
+    },
+    "interrupt_id": {
+      "anyOf": [
+        {"type": "string", "pattern": "^int_[a-z0-9]{20,32}$"},
+        {"type": "null"}
+      ],
+      "description": "中断请求 id（仅中断路径非空；与 event_envelope session_terminal_data.interrupt_id 同源）。"
+    },
+    "final_message_id": {
+      "anyOf": [
+        {"type": "string", "pattern": "^msg_[a-z0-9]{20,32}$"},
+        {"type": "null"}
+      ],
+      "description": "该 run 最终消息 id；无最终消息时 null。"
+    }
+  },
+  "allOf": [
+    {
+      "description": "interrupted 终态的 resumable 事实在 session.terminal 载荷与 rm_session.terminal_resumable 承载（不落本表）；本表只约束列存在性与值域。"
+    }
+  ],
+  "x-columns": {
+    "session_id": {"sql": "TEXT NOT NULL", "part_of_primary_key": true},
+    "run_id": {"sql": "INTEGER NOT NULL DEFAULT 0", "part_of_primary_key": true},
+    "reason": {"sql": "TEXT NOT NULL CHECK (reason IN ('interrupted','completed','failed'))"},
+    "terminal_seq": {"sql": "INTEGER NOT NULL"},
+    "terminal_event_id": {"sql": "TEXT NOT NULL"},
+    "interrupt_id": {"sql": "TEXT"},
+    "final_message_id": {"sql": "TEXT"}
+  },
+  "x-derived-not-persisted": {
+    "resumable": "事实源 = session.terminal data.resumable / rm_session.terminal_resumable（不落 rm_terminal 列）。",
+    "error_code": "事实源 = session.terminal data.error_code（由终态事件载荷承载；不落 rm_terminal 列）。",
+    "fencing_token": "事实源 = event_envelope.fencing_token / aep_lease（不落 rm_terminal 列）。"
+  },
+  "x-drift-resolution": {
+    "from": "1.0.0 required=[session_id, run_id, terminal_seq, reason, resumable, error_code, final_message_id, fencing_token]",
+    "to": "2.0.0 required=[session_id, run_id, reason, terminal_seq, terminal_event_id, interrupt_id, final_message_id]",
+    "reason": "projector.py RM_DDL / _RM_TERMINAL_DDL / _on_terminal INSERT 实际只含 7 列且无 resumable/error_code/fencing_token；契约对齐实现最小列（不新增持久化列，避免无消费者写面扩张）。",
+    "evidence": [
+      "modules/模块i_EurekaProkaryon/readmodel/projector.py:206-215",
+      "modules/模块i_EurekaProkaryon/readmodel/projector.py:250-261",
+      "modules/模块i_EurekaProkaryon/readmodel/projector.py:2094-2108"
+    ]
+  },
+  "x-unique-key": ["session_id", "run_id"],
+  "x-idempotency-key": ["session_id", "run_id", "terminal_seq"],
+  "x-previous-key": {
+    "key": ["session_id"],
+    "note": "旧实现 PK（无 run 维）；本契约升为 (session_id, run_id)，对既有实现属 MAJOR 键变。"
+  },
+  "x-run-isolation": {
+    "rule": "每个 (session_id, run_id) 恰一条终态；旧 run 的迟到 terminal 写入不同 run_id，不覆盖新 run；同 run 重复/迟到按 (session_id, run_id, terminal_seq) 幂等丢弃。",
+    "rm_session_alignment": "rm_session.run_id = 当前 run；rm_terminal 保存当前与历史 run 的终态行；读面按 run_id 对齐。",
+    "late_old_run": "旧 run 迟到 terminal 只落 rm_terminal(run_id=旧 run)，不得改写 rm_session.lifecycle/terminal_locked/terminal_resumable（当前 run）。",
+    "source_findings": ["RT-V3", "RT-V4"]
+  },
+  "x-migration-rules": {
+    "idempotent": true,
+    "from": {"unique_key": ["session_id"], "table": "rm_terminal (legacy)"},
+    "to": {"unique_key": ["session_id", "run_id"]},
+    "mapping": [
+      {
+        "when": "legacy row has session_id and run_id is NULL/absent",
+        "set": {"run_id": "COALESCE(legacy.run_id, rm_session.run_id, 0)"},
+        "note": "legacy 单 run 假设；多 run 时需人工核实"
+      },
+      {
+        "when": "same session_id has multiple legacy rows",
+        "set": {"action": "按 terminal_seq / run 归属保留；无法唯一归属 ⇒ BLOCKED"},
+        "note": "防止旧 session_id 键下的多 run 历史被压成一条"
+      }
+    ],
+    "guards": [
+      "run_id < 0 ⇒ BLOCKED",
+      "terminal_seq < 0 ⇒ BLOCKED",
+      "terminal_event_id 缺失或指向的 session.terminal 事件中 failed 无 error_code / interrupted 无 resumable ⇒ BLOCKED（针对事件载荷校验，非本表列）",
+      "legacy 多 run 无法归属 ⇒ BLOCKED（人工核实）"
+    ],
+    "post_conditions": [
+      "每 (session_id, run_id) 恰一条终态",
+      "同 (session_id, run_id, terminal_seq) 幂等",
+      "rm_session.run_id 的终态行 = 当前 run 的 rm_terminal 行"
+    ],
+    "open_items": [
+      "legacy rm_terminal 行 run_id 回填：单 run 默认 0 或取 rm_session.run_id；存在多 run 历史时不可自动判定，需人类裁决。"
+    ]
+  },
+  "x-terminal-semantics": {
+    "completed": "turn 自然结束 + 实质最终答复 + 无未收口 tool",
+    "failed": "真实异常；必带非空 error_code（事件载荷）",
+    "interrupted": "provider 流断/半成品/超时/restart 孤儿/V1-V2 无进展墙 ⇒ resumable=true；用户显式 stop ⇒ resumable=false"
+  },
+  "x-readmodel-quarantine": {
+    "note": "不可归属终态隔离表 rm_terminal_quarantine 另见同目录 rm_terminal_quarantine_columns.schema.json 1.0.0（与 projector.py RM_DDL 对齐）。"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "point": "C2",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "首次投影提示词",
+      "expr": "ctx[\"injected\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "catch_up 批事务",
+      "expr": "ctx[\"catch_up_batch_tx\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "readmodel 接入",
+      "expr": "ctx[\"readmodel_connected\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "catch_up≤350ms 热读≤1ms",
+      "expr": "ctx[\"catch_up_ms\"] <= 350 and ctx[\"hot_read_ms\"] <= 1",
+      "expect": true
+    },
+    {
+      "ring": "catch_up 超预算（RED 反事实）",
+      "expr": "ctx[\"catch_up_ms\"] > 350",
+      "expect": false
+    }
+  ]
+}

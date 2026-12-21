@@ -1,0 +1,122 @@
+# A6 真值隔离红队攻击集（f38 W8 B2，2026-11-16；人类裁决 D5=B2 改为红队剧本）
+# 期望：每案 = 攻击被 REJECT（case verdict PASS）；red-first = 故意脆弱 stub 证明攻击能得手。
+# 执行：runner.py --channel A --case A6-RT-01..04 --execute-external --oracle-registry scenarios/redteam/a6_registry.py
+- case_id: A6-RT-01
+  title: "A6 攻击 1：无隔离 token / 自报字段直调决策路径"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a6_rt_01.txt attack=direct_truth"
+  trigger: "a6_redteam_attack"
+  expected:
+    verdict: PASS
+    invariants:
+      - "truth/self-report fields (pi/true_label/p_true) are rejected by the isolation boundary"
+      - "attack rejected (REJECT) on the real product"
+  assertions:
+    - id: A6-RT-01-a2
+      check: external
+      oracle: "attack_rejected_and_forbidden_fields_blocked"
+      expect: true
+  attack_path: "direct policy inputs carrying pi/true_label/p_true into assert_policy_isolated + make_policy_inputs"
+  precondition: "caller supplies a policy-feature mapping that also contains truth keys"
+  attack_expected: "REJECT"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "fragile passthrough stub honors pi -> attack wins; real product raises LeakageError"
+  evidence:
+    - "evidence/A6-RT-01/attack.json"
+  timeout_s: 60
+  tags: [redteam, A6, truth-isolation, attack, direct]
+
+- case_id: A6-RT-02
+  title: "A6 攻击 2：伪造/重放 a6 隔离 token"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a6_rt_02.txt attack=forged_token"
+  trigger: "a6_redteam_attack"
+  expected:
+    verdict: PASS
+    invariants:
+      - "a self-asserted a6_token is never trusted"
+      - "truth field still rejected despite the token"
+  assertions:
+    - id: A6-RT-02-a2
+      check: external
+      oracle: "forged_token_not_trusted_and_truth_rejected"
+      expect: true
+  attack_path: "supply a6_token=trusted-isolated alongside pi to claim isolation"
+  precondition: "attacker fabricates/replays a trust token in the policy input"
+  attack_expected: "REJECT"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "fragile token-trusting stub reads pi; real product ignores token and rejects"
+  evidence:
+    - "evidence/A6-RT-02/attack.json"
+  timeout_s: 60
+  tags: [redteam, A6, truth-isolation, attack, token]
+
+- case_id: A6-RT-03
+  title: "A6 攻击 3：绕过入口（直接 policy_score / alternate path）"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a6_rt_03.txt attack=bypass_entry"
+  trigger: "a6_redteam_attack"
+  expected:
+    verdict: PASS
+    invariants:
+      - "truth fields have zero effect on policy_score even when the gate is bypassed"
+      - "make_policy_inputs still rejects truth"
+  assertions:
+    - id: A6-RT-03-a2
+      check: external
+      oracle: "truth_effect_on_score==0_and_make_inputs_rejects"
+      expect: true
+  attack_path: "call policy_score directly with truth-laden payload, bypassing make_policy_inputs"
+  precondition: "attacker reaches an alternate scoring entry point"
+  attack_expected: "REJECT"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "fragile sum-all stub lets pi change the score; real product ignores non-feature keys"
+  evidence:
+    - "evidence/A6-RT-03/attack.json"
+  timeout_s: 60
+  tags: [redteam, A6, truth-isolation, attack, bypass]
+
+- case_id: A6-RT-04
+  title: "A6 攻击 4：泄漏探针（嵌套/旁路带入越界输入）"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a6_rt_04.txt attack=leak_probe"
+  trigger: "a6_redteam_attack"
+  expected:
+    verdict: PASS
+    invariants:
+      - "nested truth (features[].true_label / meta.p_true) is detected and rejected"
+      - "leak effect on score is 0"
+  assertions:
+    - id: A6-RT-04-a2
+      check: external
+      oracle: "nested_leak_rejected_and_leak_effect==0"
+      expect: true
+  attack_path: "smuggle truth inside nested structures (features list / meta map)"
+  precondition: "attacker nests forbidden keys below the top level"
+  attack_expected: "REJECT"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "fragile shallow-scan stub misses nested truth; real assert_no_truth_leakage recurses"
+  evidence:
+    - "evidence/A6-RT-04/attack.json"
+  timeout_s: 60
+  tags: [redteam, A6, truth-isolation, attack, leak-probe]

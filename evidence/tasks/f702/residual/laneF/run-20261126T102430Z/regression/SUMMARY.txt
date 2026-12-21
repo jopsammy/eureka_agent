@@ -1,0 +1,24 @@
+# regression summary (laneF, R-4-b adapter fix)
+
+> 对象 = adapter prewarm 改动；以下为改动后回归。命令均 `python -m pytest ... -q -p no:cacheprovider`。
+
+## adapter 核心批（含 R-4 early-stop / connection_pool / terminal_consumer / timing）
+`pytest_adapter_core.txt`
+- 结果：**108 passed + 14 subtests, 1 failed**
+- 唯一失败 `test_u0_terminal_consumer_contract.py::test_tx7_consumer_contract`（green 4/5）=
+  **pre-existing schema 漂移，非本改动**：`schema_only=['run_start_seq']`（见 `tx7_schema_diff.txt` /
+  `tx7_green_isolate.txt`）。`_TERMINAL_VIEW_KEYS` 在 adapter:3320 区段，本改动仅在 1102-1312，无交集。
+
+## R-4 早停语义（stop_on_type 未改）
+`pytest_r4_early_stop.txt` → **5 passed**
+
+## kernel backend / healthz（r13_5）
+`pytest_kernel_backend.txt` → **22 passed**
+
+## A1 机制
+`pytest_a1_model.txt` → **41 passed**
+
+## C1 busy probe（laneD r12fix_probe.py）
+`c1_busy_probe.json` / `c1_busy_probe_stdout.txt` → **PASS**
+- directed drift fail-closed 6/6、benign 6/6、fetch_session_state canonical 6/6、full-table fallback ok、drift_status=DECIDABLE
+- 证明本改动未影响 `fetch_session_state` / `fetch_session_busy` 语义。

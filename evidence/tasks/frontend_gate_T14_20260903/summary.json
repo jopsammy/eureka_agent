@@ -1,0 +1,38 @@
+{
+  "skill": "s0402-frontend-triple-gate",
+  "status": "PASSED",
+  "task": "S4.5 T14 Batch 4 — E7 第五端幂等对抗用例 + 前端三重测试闸门 + 演示证据",
+  "timestamp": "2026-09-03T03:44:00+08:00",
+  "evidence_path": "d:/eureka_agent/test_reports/frontend_gate_T14_20260903/",
+  "summary": "E7.3 验收四用例全部机械化兑现（A 锁全路径拒含 IPC 直调绕过 UI 对抗 / B baseHash 闸门含缺省直写兼容 / C 重放零副作用主进程+渲染层双面 / D saveAll 顺序断言生产挂点级）；三重闸门 Test1→Test2→Test3 顺序执行全过，四套件对账零损；对抗用例暴露并修复 Batch 3 遗留真实缺陷一处（IdeEditorPane gate effect 信号丢失竞态）。",
+  "tests": {
+    "test1_unit": {
+      "status": "PASS",
+      "detail": "新增 4 文件 20 用例：e7Adversarial(12) + saveAllOrder(2) + e7Replay(3,jsdom) + E7AdversarialBrowser(3,browser)",
+      "red_green": "注入红锚 main 9 failed / renderer 3 failed → 恢复全绿；A-UI 另有真红（Batch 3 竞态缺陷）→ 修复 → 绿",
+      "evidence": ["test1_streamlit.log", "test1_unit_main.txt", "test1_unit_renderer.txt", "red_anchor_main.txt", "red_anchor_renderer.txt"]
+    },
+    "test2_full": {
+      "status": "PASS",
+      "detail": "main 88 files/1131 passed = 基线 1117+14 零损（1 error 同基线既有挂账）；renderer 182 files/3169 passed = 基线 3166+3 零损（组件修复后复跑确认）",
+      "evidence": ["test2_playwright.log", "test2_full_main.txt", "test2_full_renderer.txt"]
+    },
+    "test3_browser_mock": {
+      "status": "PASS",
+      "detail": "renderer-browser 11 files/64 passed = 基线 61+3 零损（含 E7AdversarialBrowser 3 用例）；mock 回归清单三层 mock 面 15 项全过；演示截图 ×2 落盘",
+      "evidence": ["test3_mock_checklist.md", "test3_browser_full.txt", "e7_gate_locked_editor.png", "e7_trace_replay_once.png"]
+    }
+  },
+  "failed_cases": [],
+  "defects_found_and_fixed": [
+    {
+      "id": "T14B4-D1",
+      "summary": "IdeEditorPane 编辑器创建竞态：gate effect（同步 updateOptions）跑在编辑器异步创建完成前则信号丢失，初始 readOnly:true 永驻——面板刚打开且文件先于 monaco 懒加载到达时人类输入被吞",
+      "fix": "编辑器创建完成即应用当前锁态（gateLockedRef + fileRef → updateOptions），3 行级修复",
+      "verification": "E7-A-UI1 真红（输入无法驱动 dirty）→ 修复后绿 + renderer 全量零劣化"
+    }
+  ],
+  "gate_conclusion": "已闭合",
+  "rollback_point": "Batch 3 合入态（main 1117 / renderer 3166 / browser 61）——本批全部改动 git diff 可逆",
+  "notes": "渲染层全局 saveAllDirty（E7.2 launchAgent 前置）现状未实现（Batch 3 编辑缓冲为组件级 dirty + Ctrl+S 手动保存）；D 组以 runBeforeFirstPrompt hooks 机制在生产挂点的顺序保证承载验证，未来 saveAll 作为 handler 注册即获同一顺序保证——现状已登记于变更文档，非本批新实现范围。"
+}

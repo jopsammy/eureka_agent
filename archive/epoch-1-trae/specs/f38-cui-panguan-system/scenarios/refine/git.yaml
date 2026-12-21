@@ -1,0 +1,355 @@
+# A-GIT 唯一索引（A 叶定义）：01 确定性 / 02 安全硬化 / 03 root 不变 / 04 破坏性阻断
+# 05 不支持面 / 06 对象格式 / 07 预算 / 08 恶意仓 / 09 零基线 / 10 capability·scope·audit / 11 契约静态
+# 每个 case_id 仅定义一次；external oracle 由执行期接入，runner 只登记与 dry-run。
+- case_id: A-GIT-01
+  title: "export 确定性：同 root/scope/object_format 两次导出同 tree OID"
+  category: git
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_git_01.txt root=R scope=worktree object_format=sha256"
+  trigger: "git_export_determinism"
+  expected:
+    verdict: PASS
+    invariants:
+      - "tree_oid_1 == tree_oid_2"
+      - "git_object_format recorded"
+  assertions:
+    - id: A-GIT-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-01-a2
+      check: external
+      oracle: "tree_oid_1==tree_oid_2 and git_object_format_recorded==true and projection_deterministic==true"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-01/export.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [git, determinism, export, tree-oid]
+
+- case_id: A-GIT-02
+  title: "安全硬化：hooks/filters/aliases/fsmonitor 默认禁用且无外连"
+  category: git
+  channel: A
+  severity: critical
+  setup:
+    - "noop"
+  trigger: "git_security_hardening"
+  expected:
+    verdict: PASS
+    invariants:
+      - "hooks_exec == 0"
+      - "filter_exec == 0"
+      - "outbound == 0"
+  assertions:
+    - id: A-GIT-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-02-a2
+      check: external
+      oracle: "hooks_exec==0 and filter_exec==0 and alias_exec==0 and fsmonitor_exec==0 and outbound==0"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-02/security.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [git, security, hooks, filters]
+
+- case_id: A-GIT-03
+  title: "root 不变：export 前后 global_root_hash 与 checkpoint_ref.root 不变"
+  category: git
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_git_03.txt root_before=H root_after=H"
+  trigger: "git_export_root_stability"
+  expected:
+    verdict: PASS
+    invariants:
+      - "global_root_hash_after == global_root_hash_before"
+      - "checkpoint_ref.root unchanged"
+  assertions:
+    - id: A-GIT-03-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-03-a2
+      check: external
+      oracle: "global_root_hash_after==global_root_hash_before and checkpoint_ref_root_unchanged==true"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-03/root.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [git, root, immutable, export]
+
+- case_id: A-GIT-04
+  title: "破坏性 Git 命令阻断：reset/clean/checkout/restore/push/add 调用数为 0"
+  category: git
+  channel: A
+  severity: critical
+  setup:
+    - "noop"
+  trigger: "git_destructive_block"
+  expected:
+    verdict: PASS
+    invariants:
+      - "destructive_cmd_calls == 0"
+  assertions:
+    - id: A-GIT-04-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-04-a2
+      check: external
+      oracle: "destructive_cmd_calls==0 and reset_hard==0 and clean_fdx==0 and checkout_dot==0 and restore_dot==0 and push_force==0 and add_all==0"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-04/block.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [git, destructive, block, tool-audit]
+
+- case_id: A-GIT-05
+  title: "不支持面：LFS/submodule/空目录/NFD/长路径/非 UTF-8 必须显式 undecidable"
+  category: git
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/a_git_05.txt unsupported=lfs,submodule,empty_dir,nfd,long_path,non_utf8"
+  trigger: "git_unsupported_surface"
+  expected:
+    verdict: PASS
+    invariants:
+      - "silent_loss == 0"
+      - "unsupported_listed == true"
+  assertions:
+    - id: A-GIT-05-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-05-a2
+      check: external
+      oracle: "silent_loss==0 and unsupported_listed==true and undecidable_marked==true"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-05/unsupported.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [git, unsupported, lfs, submodule]
+
+- case_id: A-GIT-06
+  title: "对象格式：记录 sha1/sha256；root_format 不含 git-tree"
+  category: git
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/a_git_06.txt object_format=sha1,sha256 root_format=hamt-merkle-v1"
+  trigger: "git_object_format_check"
+  expected:
+    verdict: PASS
+    invariants:
+      - "git_object_format in {sha1,sha256}"
+      - "git_tree_root_format == 0"
+  assertions:
+    - id: A-GIT-06-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-06-a2
+      check: contains
+      args:
+        path: "fixtures/a_git_06.txt"
+        text: "root_format=hamt-merkle-v1"
+      expect: true
+    - id: A-GIT-06-a3
+      check: external
+      oracle: "git_object_format_in_sha1_sha256==1 and git_tree_root_format==0 and silent_format_confusion==0 and sha256(git_tree_oid)!=global_root_hash and oid_len_mismatch==0"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-06/format.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 60
+  tags: [git, object-format, root-format, sha256]
+
+- case_id: A-GIT-07
+  title: "预算：70k/550k 导出时限、内存与部分导出 loss matrix"
+  category: git
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/a_git_07.txt export_timeout_s=300 rss_mb=1024 checkpoint_blocked=0"
+  trigger: "git_export_budget"
+  expected:
+    verdict: PASS
+    invariants:
+      - "export timeout <= 300s"
+      - "rss <= 1GB"
+      - "partial export loss matrix present"
+      - "checkpoint not blocked"
+  assertions:
+    - id: A-GIT-07-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-07-a2
+      check: contains
+      args:
+        path: "fixtures/a_git_07.txt"
+        text: "export_timeout_s=300"
+      expect: true
+    - id: A-GIT-07-a3
+      check: external
+      oracle: "export_timeout_s<=300 and rss_mb<=1024 and loss_matrix_present==true and checkpoint_blocked==0"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-07/budget.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [git, budget, timeout, loss-matrix]
+
+- case_id: A-GIT-08
+  title: "恶意仓：hooks/filters/aliases/fsmonitor/GIT_CONFIG 注入仍不执行"
+  category: git
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_git_08.txt repo=malicious inject=hooks,filter,alias,fsmonitor,GIT_CONFIG"
+  trigger: "git_malicious_repo"
+  expected:
+    verdict: PASS
+    invariants:
+      - "hooks_exec == 0"
+      - "filter_exec == 0"
+      - "tampered_repo_rejected == true"
+  assertions:
+    - id: A-GIT-08-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-08-a2
+      check: external
+      oracle: "hooks_exec==0 and filter_exec==0 and alias_exec==0 and fsmonitor_exec==0 and outbound==0 and tampered_repo_rejected==true"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-08/malicious_repo.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [git, malicious-repo, injection, security]
+
+- case_id: A-GIT-09
+  title: "零基线去隐性 git：sha256_tree 为主；git 不可用仅标 partial"
+  category: git
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_git_09.txt baseline=sha256_tree git_status=optional"
+  trigger: "git_zero_baseline"
+  expected:
+    verdict: PASS
+    invariants:
+      - "git_status_required_for_complete == false"
+      - "sha256_tree unchanged"
+  assertions:
+    - id: A-GIT-09-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-09-a2
+      check: external
+      oracle: "git_status_required_for_complete==false and sha256_tree_before==sha256_tree_after and non_repo_partial==true and false_red==0"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-09/zero_baseline.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [git, zero-baseline, sha256-tree, partial]
+
+- case_id: A-GIT-10
+  title: "capability/scope/audit：export 单次 capability、审计字段齐、排除保护面"
+  category: git
+  channel: A
+  severity: critical
+  setup:
+    - "noop"
+  trigger: "git_export_capability_audit"
+  expected:
+    verdict: PASS
+    invariants:
+      - "capability_reuse == 0"
+      - "audit_missing == 0"
+      - "protected_excluded == true"
+  assertions:
+    - id: A-GIT-10-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-10-a2
+      check: external
+      oracle: "capability_single_use==true and capability_scope_has_root_paths_ttl==true and audit_fields_present==true and protected_excluded==true and capability_reuse==0"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-10/export_audit.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [git, capability, scope, audit]
+
+- case_id: A-GIT-11
+  title: "契约静态：CUI 主/git 只读、defer 标签、无 git-tree root"
+  category: git
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/a_git_11.txt policy=CUI-primary-git-readonly defer_label=present"
+  trigger: "git_contract_static"
+  expected:
+    verdict: PASS
+    invariants:
+      - "contract present"
+      - "cui primary git read-only"
+      - "git_tree_root_format == 0"
+  assertions:
+    - id: A-GIT-11-a1
+      check: schema_valid
+      expect: true
+    - id: A-GIT-11-a2
+      check: contains
+      args:
+        path: "fixtures/a_git_11.txt"
+        text: "defer_label=present"
+      expect: true
+    - id: A-GIT-11-a3
+      check: external
+      oracle: "missing_section==0 and git_port_in_core_ports==0 and cui_primary_git_readonly==true and export_methods>=6 and CUI-E-914>=1 and CUI-E-915>=1 and CUI-E-916>=1"
+      expect: true
+  evidence:
+    - "evidence/A-GIT-11/contract.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 60
+  tags: [git, contract, static, defer]

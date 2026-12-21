@@ -1,0 +1,243 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/undo/undo_intent.schema.json",
+  "title": "URSL UndoIntent（撤销意图）契约模板",
+  "description": "URSL 语义契约的 UndoIntent 结构模板（P4.1；2026-11-05 落位 public 契约）。人类/agent/system 以朴素撤销意图表达目标；URSL 编译为 UndoPlan。scope 四档全可用（action/turn/checkpoint/selection），默认 turn。kind 五值（action/cognitive/redo/sparse/terminal）；disaster 不在本 DTO 内（DR 走独立 RestoreIntent）。policy.mode 不含 restore；能力型动作（compact/fork/regenerate 等）映射 kind=action + scope.kind=action + ref=<capability instance/action_id>；删除类能力固定 kind=terminal + scope.kind=action。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约模板首版；2026-11-05 P4.1 扩展增 policy.priority；结构真相源 = spec.md §4.1/§4.8 + dto.py UndoIntent + cui/api.py ControlServer.undo）。版本常量 v=eureka.undo.intent/1；协议信封 cui.undo/1.0.0。additionalProperties:false：未知字段即非法载荷。priority 落在 policy 而非顶层：DTO UndoIntent 顶层无该字段（from_mapping 拒绝未知顶层字段），而 policy 为开放映射，故本条不破坏 schema↔DTO 逐字段对齐；执行器按 CUI --priority / ControlServer.undo(priority=...) 读取（A-GAP-1：语义位置=policy.priority，执行位置=CUI 参数，尚未自动接线）。schema 只钉结构；confirmation=none 与 anchor_refs/contract_refs 非空共存等跨字段规则由编译器返回 BlockedOutcome(invalid_confirmation) 承载。 2026-11-05 V-URSL-2 人类批准 + s0601 public 落位：仅 $id/$ref 路径映射与落位状态注记变更，结构/枚举/不变量零变更。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "request_id", "actor", "session_id", "kind", "scope", "policy"],
+  "properties": {
+    "v": {
+      "const": "eureka.undo.intent/1",
+      "description": "DTO 版本常量；不接受其他版本。"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "请求信封 ID；不参与幂等键。"
+    },
+    "actor": {
+      "type": "string",
+      "enum": ["human", "agent", "system"],
+      "description": "意图发起者。allow_partial=true（显式接受 partial 覆盖）只允许 actor=human；agent 不得代人类接受。"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "目标会话 id。"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["action", "cognitive", "redo", "sparse", "terminal"],
+      "description": "意图类别。disaster 不在此枚举（DR = RestoreIntent）；redo 撤销一次 revert（重做）；terminal 用于删除类能力的 tombstone restore。"
+    },
+    "scope": {
+      "$ref": "#/definitions/Scope"
+    },
+    "policy": {
+      "$ref": "#/definitions/Policy"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "scope": { "properties": { "kind": { "const": "selection" } } } },
+        "required": ["scope"]
+      },
+      "then": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "ref": { "type": "null" },
+              "paths": { "type": "array", "minItems": 1 }
+            },
+            "required": ["ref", "paths"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "scope": { "properties": { "kind": { "const": "checkpoint" } } } },
+        "required": ["scope"]
+      },
+      "then": {
+        "properties": {
+          "scope": {
+            "properties": { "ref": { "$ref": "#/definitions/CheckpointRef" } },
+            "required": ["ref"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "scope": { "properties": { "kind": { "const": "action" } } } },
+        "required": ["scope"]
+      },
+      "then": {
+        "properties": {
+          "scope": {
+            "properties": { "ref": { "type": "string", "minLength": 1 } },
+            "required": ["ref"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "scope": { "properties": { "kind": { "const": "turn" } } } },
+        "required": ["scope"]
+      },
+      "then": {
+        "properties": {
+          "scope": {
+            "properties": { "ref": { "type": ["string", "null"], "minLength": 1 } }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "kind": { "const": "redo" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "kind": { "const": "action" },
+              "ref": { "type": "string", "minLength": 1 }
+            },
+            "required": ["kind", "ref"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "kind": { "const": "terminal" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "kind": { "const": "action" },
+              "ref": { "type": "string", "minLength": 1 }
+            },
+            "required": ["kind", "ref"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "policy": {
+            "properties": { "allow_partial": { "const": true } },
+            "required": ["allow_partial"]
+          }
+        },
+        "required": ["policy"]
+      },
+      "then": {
+        "properties": { "actor": { "const": "human" } }
+      }
+    }
+  ],
+  "definitions": {
+    "CheckpointRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "root"],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "checkpoint 序号。"
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "description": "checkpoint root（OID / CAS 根标识）。"
+        }
+      },
+      "description": "显式检查点引用；同 seq 异 root 时由编译器按 branch_id → root 字典序 tie-break。"
+    },
+    "Scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["action", "turn", "checkpoint", "selection"],
+          "default": "turn",
+          "description": "作用域四档；缺省 = turn（人类 F1：默认上一回合）。"
+        },
+        "ref": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "$ref": "#/definitions/CheckpointRef" },
+            { "type": "null" }
+          ],
+          "description": "action/turn = 字符串；checkpoint = {seq,root} 对象；selection = null（唯一真相 = paths）；turn 可缺省（默认最后已完成 turn）。"
+        },
+        "paths": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            { "type": "null" }
+          ],
+          "description": "selection 必须非空；action/turn/checkpoint 可为空或 null。"
+        }
+      },
+      "description": "撤销作用域。"
+    },
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "策略模板版本（必填）；request_intent_key 的 policy_version 来源。"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["in_place", "branch"],
+          "description": "执行模式。缺省由 kind 映射：action→in_place；cognitive/redo→branch；sparse/terminal→in_place；creative 能力（经 kind=action）→branch。人类可覆盖但须留痕。restore 不属于本字段。"
+        },
+        "allow_partial": {
+          "type": "boolean",
+          "default": false,
+          "description": "人类显式接受 target.coverage=partial；要求 actor=human 且仍必须 dominates。"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["normal", "preempt"],
+          "default": "normal",
+          "description": "执行优先级：normal 在 Recovery 进行中返回 BlockedOutcome(recovery_in_progress)；preempt 允许抢占（仅该语义，不内置风险分级）。落 policy 以保持 DTO 顶层字段对齐；执行器当前经 CUI --priority / ControlServer.undo(priority=...) 读取。"
+        },
+        "confirmation": {
+          "type": "string",
+          "enum": ["none", "on_anchor", "on_public"],
+          "default": "none",
+          "description": "确认策略：none→not_required；on_anchor 且 anchor_refs 非空→pending；on_public 且 contract_refs 非空→pending；契约撤销永不自动。"
+        },
+        "max_latency_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "执行器软 deadline（毫秒）；0 = 无 deadline。超时停止并把未完成项登记为 IN_SCOPE_UNRESOLVED，不得为赶 deadline 报 complete。"
+        }
+      },
+      "description": "撤销策略。"
+    }
+  }
+}

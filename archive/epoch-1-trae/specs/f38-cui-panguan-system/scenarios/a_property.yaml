@@ -1,0 +1,79 @@
+# A-PROP：属性测试（单调性 / 幂等性 / 崩溃一致性 I1-I2 / 保留不变量 / 三值序）
+- case_id: A-PROP-01
+  title: "包装不降险：r_upper(wrapped) >= r_upper(bare)"
+  category: property
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/property_monotone.txt samples=1000 violations=0"
+  trigger: "property_run"
+  expected:
+    verdict: PASS
+    invariants:
+      - "count(r_upper_wrapped < r_upper_bare) == 0 over 1000 samples"
+      - "abstain => verdict >= PROTECT"
+  assertions:
+    - id: A-PROP-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-PROP-01-a2
+      check: external
+      oracle: "count(r_upper_wrapped < r_upper_bare) == 0 and count(abstain and verdict < PROTECT) == 0"
+      expect: true
+  evidence:
+    - "evidence/A-PROP-01/monotone_matrix.json"
+  timeout_s: 120
+  tags: [property, monotonicity, risk-order]
+
+- case_id: A-PROP-02
+  title: "回滚两次幂等：第二次为 noop 且状态不变"
+  category: property
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/property_idempotent.txt rollback_calls=2 state_delta=0"
+  trigger: "property_run"
+  expected:
+    verdict: PASS
+    invariants:
+      - "state_after(rollback(rollback(x))) == state_after(rollback(x))"
+      - "rollback #2 returns applied=[] and code=NOOP"
+  assertions:
+    - id: A-PROP-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-PROP-02-a2
+      check: external
+      oracle: "state_after_2==state_after_1 and second.applied==[] and second.code=='NOOP'"
+      expect: true
+  evidence:
+    - "evidence/A-PROP-02/rollback_idempotency.json"
+  timeout_s: 120
+  tags: [property, idempotency, rollback]
+
+- case_id: A-PROP-03
+  title: "三值序、keep-set 子集与 SA 净变更单调"
+  category: property
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/property_invariants.txt three_value_violations=0 keep_subset_violations=0 sa_violations=0"
+  trigger: "property_run"
+  expected:
+    verdict: PASS
+    invariants:
+      - "count(not (r_lower <= r_hat <= r_upper)) == 0"
+      - "keep_set(t2) subset keep_set(t1) for t2 > t1"
+      - "SA(root_final_net) <= SA(sum_emitted)"
+  assertions:
+    - id: A-PROP-03-a1
+      check: schema_valid
+      expect: true
+    - id: A-PROP-03-a2
+      check: external
+      oracle: "three_value_violations==0 and keep_subset_violations==0 and sa_violations==0"
+      expect: true
+  evidence:
+    - "evidence/A-PROP-03/invariants.json"
+  timeout_s: 120
+  tags: [property, three-value, keep-set, sa]

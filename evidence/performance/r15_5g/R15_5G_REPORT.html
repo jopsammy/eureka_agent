@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>R15.5g · A+B+C · RUN6 完成 · R16 未启动（门槛）</title>
+<style>
+  :root { --bg:#0f1216; --panel:#171c23; --ink:#e7edf3; --muted:#9aa7b4; --line:#2a333d; --ok:#4ec9a8; --warn:#e0a83e; --bad:#e2685a; --accent:#7aa7ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 "Segoe UI", system-ui, -apple-system, "Microsoft YaHei", sans-serif; }
+  header { padding:28px 36px 18px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#141a21,#0f1216); }
+  h1 { margin:0 0 6px; font-size:24px; letter-spacing:.2px; }
+  .sub { color:var(--muted); }
+  main { padding:22px 36px 48px; max-width:1180px; }
+  section { margin:0 0 26px; }
+  h2 { font-size:17px; margin:0 0 10px; color:#cfdae5; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.6px; }
+  .card .v { font-size:20px; font-weight:650; margin-top:4px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); } .accent { color:var(--accent); }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { background:#1d242c; color:#c7d3df; font-weight:600; font-size:12.5px; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#11161c; border:1px solid #26303a; padding:1px 5px; border-radius:5px; font-family:Consolas, monospace; font-size:12.5px; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid; }
+  .pill.ok { color:var(--ok); border-color:#2f6b5c; background:#12241f; }
+  .pill.warn { color:var(--warn); border-color:#6b5624; background:#241f12; }
+  .pill.bad { color:var(--bad); border-color:#6b3129; background:#241512; }
+  ul { margin:6px 0 0 18px; padding:0; } li { margin:4px 0; }
+  .note { color:var(--muted); font-size:12.5px; margin-top:6px; }
+  .bar { height:8px; background:#222b34; border-radius:99px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:var(--accent); }
+  footer { color:var(--muted); padding:18px 36px 30px; border-top:1px solid var(--line); }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <h1>R15.5g · A 通知去重 + B nplus 默认 ON + C 订阅收窄</h1>
+  <div class="sub">RUN6 完成 · R16 <span class="bad">未启动（D_total 门槛未过）</span> · 不自闭合 · 2026-11-19</div>
+</header>
+<main>
+
+<section class="grid">
+  <div class="card"><div class="k">A_clean D_DOM p50</div><div class="v bad">131.2 ms</div><div class="note">目标 ≤60（先 ≤100）</div></div>
+  <div class="card"><div class="k">B_storm D_DOM p50</div><div class="v bad">140.8 ms</div><div class="note">n=5 valid</div></div>
+  <div class="card"><div class="k">A_clean D_total p50</div><div class="v bad">424.7 ms</div><div class="note">目标 &lt;352.1（R13.5）</div></div>
+  <div class="card"><div class="k">B_storm D_total p50</div><div class="v bad">419.9 ms</div><div class="note">n=5 valid</div></div>
+  <div class="card"><div class="k">post_idle p95（storm）</div><div class="v ok">70.4 ms</div><div class="note">≤100 PASS</div></div>
+  <div class="card"><div class="k">R16</div><div class="v bad">未启动</div><div class="note">n=0；门槛未过</div></div>
+</section>
+
+<section>
+  <h2>0. 结论</h2>
+  <div class="card">
+    <ul>
+      <li><b>A / B / C 代码全部红→绿</b>：A 52/52；B 4/4；C 15/15；module12 N++ 回归 + typecheck PASS。</li>
+      <li><b>RUN6 完成</b>：clean A+B+C n=7；storm A+B+C n=5（仪器 ON，post_idle 可用）。</li>
+      <li><b>C 有界有效但不足</b>：A+B → A+B+C，clean <code>D_DOM p50 147.25 → 131.2</code>（−16.05 / −10.9%）。</li>
+      <li><b>B 有界有效</b>：强制 OFF → 默认 ON，clean <code>D_DOM p50 160.6 → 147.25</code>（−13.35 / −8.3%）。</li>
+      <li><b>未达</b> <code>D_DOM ≤60</code> 与 <code>D_total p50 &lt;352.1</code>；clean 有 2/7 例 D_total 达标（325.2 / 339.3），p50 被 <code>A_main</code> 离群拉高。</li>
+      <li><b>R16 未启动</b>：按「达标后启动」门槛停手；无 R16 样本，不伪造。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>1. A / B / C 红先证（通道 A）</h2>
+  <table>
+    <tr><th>项</th><th>改动</th><th>RED</th><th>GREEN</th></tr>
+    <tr><td><b>A 通知去重</b></td><td><code>apply</code> 仅投影键变化时 notify；<code>reconcileTerminalFromEvidence</code> 统一委托 <code>driveTo</code></td><td><span class="pill bad">FAIL 2/52</span> received 含 running/settling</td><td><span class="pill ok">PASS 52/52</span></td></tr>
+    <tr><td><b>B nplus 默认 ON</b></td><td><code>isR13NPlusEnabled()</code> 缺省 <code>false→true</code>（3 文件）；显式 false 可回滚</td><td><span class="pill bad">FAIL 2/4</span> <code>expected false to be true</code></td><td><span class="pill ok">PASS 4/4</span></td></tr>
+    <tr><td><b>C 订阅收窄</b></td><td><code>useRunningDelegatedSessions</code> 回填选择器化：仅运行集合签名变化才 <code>setVersion</code></td><td><span class="pill bad">FAIL</span> renders 1→2（无关会话通知）</td><td><span class="pill ok">PASS 15/15</span></td></tr>
+    <tr><td>回归 / 类型</td><td>module12 N++ 子集 + <code>tsc --noEmit</code></td><td>—</td><td><span class="pill ok">PASS</span></td></tr>
+  </table>
+  <div class="note">A 成功路径 fan-out 4→2；失败/取消短路径次数不变。旧 <code>subscription</code> 用例按新语义更正（A 的必然后果）。</div>
+</section>
+
+<section>
+  <h2>2. RUN6 主表（p50，ms）</h2>
+  <table>
+    <tr><th>分量</th><th>R13.5</th><th>A_clean（n=7）</th><th>B_storm（n=5）</th><th>目标</th><th>判定</th></tr>
+    <tr><td><code>D_total</code></td><td><b>352.1</b></td><td class="bad">424.7</td><td class="bad">419.9</td><td>&lt;352.1</td><td><span class="pill bad">未达成</span></td></tr>
+    <tr><td><code>A_main</code></td><td>118.9</td><td>121.5</td><td>152.5</td><td>不劣化</td><td><span class="pill warn">storm 偏高</span></td></tr>
+    <tr><td><code>B_render</code></td><td>190.6</td><td>259.5</td><td>269.4</td><td>不劣化</td><td><span class="pill warn">仍高</span></td></tr>
+    <tr><td><code>D_commit</code></td><td>132.2</td><td>127.8</td><td>140.8</td><td>≤~132</td><td><span class="pill ok">clean 达标</span></td></tr>
+    <tr><td><code>D_DOM</code></td><td><b>36.0</b></td><td class="bad">131.2</td><td class="bad">140.8</td><td>≤100 / 最好 ≤60</td><td><span class="pill bad">未达成</span></td></tr>
+    <tr><td><code>post_idle</code></td><td>n/a</td><td>null（F02R9B=0）</td><td><b>p50 65.0 / p95 70.4</b></td><td>p95 ≤100</td><td><span class="pill ok">PASS（storm）</span></td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>3. A / B / C 逐级对照（clean，同 harness）</h2>
+  <table>
+    <tr><th>配置</th><th>n</th><th>D_DOM p50</th><th>D_commit p50</th><th>A_main p50</th><th>B_render p50</th><th>D_total p50</th></tr>
+    <tr><td>A+B，N++ 强制 OFF（clean_refoff）</td><td>5</td><td>160.6</td><td>137.7</td><td>117.0</td><td>316.0</td><td>438.0</td></tr>
+    <tr><td>A+B，N++ 默认 ON（clean_ab）</td><td>6</td><td>147.25</td><td>129.3</td><td>110.8</td><td>282.3</td><td>401.05</td></tr>
+    <tr><td><b>A+B+C，N++ 默认 ON（clean）</b></td><td><b>7</b></td><td class="accent">131.2</td><td>127.8</td><td>121.5</td><td>259.5</td><td>424.7</td></tr>
+  </table>
+  <div class="note">B（OFF→ON）：D_DOM −13.35、D_commit −8.4、B_render −33.7、D_total −36.95。C（A+B→A+B+C）：D_DOM −16.05、B_render −22.8、D_commit −1.5；D_total p50 +23.65（不同样本 / A_main 离群，不作因果）。</div>
+</section>
+
+<section>
+  <h2>4. 逐样本（valid）</h2>
+  <table>
+    <tr><th>臂 / case</th><th>D_DOM</th><th>D_commit</th><th>A_main</th><th>B_render</th><th>D_total</th><th>post_idle</th></tr>
+    <tr><td>clean c01</td><td>116.6</td><td>114.6</td><td>121.5</td><td>237.3</td><td>358.8</td><td>null</td></tr>
+    <tr><td>clean c02</td><td>128.7</td><td>127.8</td><td>65.7</td><td>259.5</td><td class="ok">325.2</td><td>null</td></tr>
+    <tr><td>clean c03</td><td>131.2</td><td>107.5</td><td>98.5</td><td>240.8</td><td class="ok">339.3</td><td>null</td></tr>
+    <tr><td>clean c05</td><td>165.1</td><td>142.2</td><td>114.6</td><td>310.1</td><td>424.7</td><td>null</td></tr>
+    <tr><td>clean c07</td><td>140.7</td><td>135.9</td><td>173.7</td><td>281.2</td><td>454.9</td><td>null</td></tr>
+    <tr><td>clean c08</td><td>118.2</td><td>124.8</td><td class="bad">367.6</td><td>246.1</td><td class="bad">613.7</td><td>null</td></tr>
+    <tr><td>clean c09</td><td>178.1</td><td>149.9</td><td>135.2</td><td>332.3</td><td>467.5</td><td>null</td></tr>
+    <tr><td>storm c01</td><td>122.0</td><td>140.8</td><td>75.5</td><td>269.4</td><td class="ok">344.9</td><td>12.0</td></tr>
+    <tr><td>storm c02</td><td>140.8</td><td>114.2</td><td>162.6</td><td>257.3</td><td>419.9</td><td>58.0</td></tr>
+    <tr><td>storm c03</td><td>130.3</td><td>113.4</td><td>157.6</td><td>245.1</td><td>402.7</td><td>65.0</td></tr>
+    <tr><td>storm c06</td><td>167.7</td><td>160.6</td><td>152.5</td><td>331.0</td><td>483.5</td><td>71.0</td></tr>
+    <tr><td>storm c09</td><td>247.3</td><td>151.8</td><td>99.5</td><td>406.8</td><td>506.3</td><td>68.0</td></tr>
+  </table>
+  <div class="note">invalid 未计入：clean c04/c06（UNDECIDABLE）；storm c04/c05/c07/c08（UNDECIDABLE）。未 retry 同号。</div>
+</section>
+
+<section>
+  <h2>5. R16 状态</h2>
+  <div class="card">
+    <div><span class="pill bad">未启动</span> 人类门槛「A+B(+C) 达标后启动」未满足：</div>
+    <ul>
+      <li><code>D_total p50</code> clean <b>424.7</b> / storm <b>419.9</b>，未 &lt;352.1。</li>
+      <li><code>D_DOM p50</code> clean <b>131.2</b> / storm <b>140.8</b>，未 ≤60。</li>
+      <li>因此 n=0 R16 样本；未跑 21 valid、未分臂混算；<b>不伪造</b>。</li>
+      <li><code>post_idle p95 70.4</code>（storm）已满足 ≤100，但不足以单独启动 R16。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>6. 残余与下一步</h2>
+  <table>
+    <tr><th>#</th><th>项</th><th>性质</th></tr>
+    <tr><td>1</td><td>D_DOM 131.2 / 140.8 &gt; 60</td><td>未达成</td></tr>
+    <tr><td>2</td><td>D_total p50 424.7 / 419.9 &gt; 352.1</td><td>未达成；clean 2/7 达标</td></tr>
+    <tr><td>3</td><td>A_main 离群（clean 367.6；storm 150–163）</td><td>主导 p50；疑似共享核/实例负载，非本轮 renderer 改动</td></tr>
+    <tr><td>4</td><td>C 收益 −16.05（−10.9%）</td><td>有界有效，不充分</td></tr>
+    <tr><td>5</td><td>A 的独立效果未做消融</td><td>失败/取消短路径次数不变</td></tr>
+    <tr><td>6</td><td>R16</td><td>未启动（门槛未过）</td></tr>
+    <tr><td>7</td><td>post_idle clean 为 null</td><td>仅 storm 有值（p95 70.4）</td></tr>
+  </table>
+  <div class="card" style="margin-top:12px">
+    <div class="k">下一步（呈人类）</div>
+    <ul>
+      <li><b>A（推荐）</b>先查 <code>A_main</code> 离群：同 clean 配置隔离共享核/实例负载，采 6 例看是否回落；若回到 ~119，D_total 可接近 352.1。</li>
+      <li><b>B</b>接受当前产品态（D_DOM 131/141 已较 R15.5e 165.65 改善）；需价值裁决并重定 R16 门槛。</li>
+      <li><b>C</b>继续压 D_DOM：renderer 通知点逐点探针（R15.5f N-2），再决定下一杠杆。</li>
+      <li><b>D</b>人类覆盖门槛直接跑 R16（n≥21 分臂），即使 p50 未过也取分布；需显式授权。</li>
+    </ul>
+    <div class="note">不得伪造 R16 数据；不得把未达标写成 PASS。</div>
+  </div>
+</section>
+
+</main>
+<footer>
+  证据根：<code>test_reports/r15_5g/**</code> · 契约：<code>test_reports/r15_5g/CONTRACT.md</code> · 变更档：<code>.trae/documents/20261119_模块12_R155g_nplus与通知去重.md</code><br/>
+  F40 唯一入口 · offset 67 · 不自闭合 · GN-004 / 人类保留最终裁决权
+</footer>
+</body>
+</html>

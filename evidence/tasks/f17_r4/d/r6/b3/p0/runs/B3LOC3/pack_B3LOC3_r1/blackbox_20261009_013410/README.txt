@@ -1,0 +1,143 @@
+eureka 黑盒诊断导出包
+====================
+导出时刻: 2026-10-08T17:34:10.017Z
+实例标识: B3LOC3（mode=dev，offset=0）
+主进程 uptime: 00:03:55
+schema 版本: snapshot 1.8.0 / ipc 1.2.1
+dist md5: blackbox=32390bad94f7dd7c52d184bdbfe8961b idePanel=b08b399b709f0f720b1906ae82abc770
+
+链与链线
+--------
+链线形态: continuous（PULSE AGE=729ms，T_path_ok=1500ms，判定时刻 2026-10-08T17:34:10.017Z）
+
+渲染层观测（rendererProbe，1Hz 上报）
+--------------------------------
+上报时刻: 2026-10-08T17:34:08.666Z（reportAge=1351ms）
+页面可见性: visible，白屏嫌疑: 否
+渲染层 PULSE AGE: 729ms，链线形态（渲染层判定）: continuous
+事件循环阻塞: longTask 累计 103 次，最长 713ms，p50=163ms p99=673ms（长任务时长分位口径）
+hydration 时刻: 2026-10-08T17:32:07.694Z
+prompt 提交（promptSubmit）: 最近一次 intent=true accepted=true；累计 submit=1 fail=0
+链位 1 主 APP: ACTIVE，末次应答 0ms，asOf 2026-10-08T17:34:09.554Z
+链位 2 核 KRL: ACTIVE，末次应答 9ms，asOf 2026-10-08T17:34:09.554Z
+链位 3 桥 BRG: UNKNOWN，末次应答 —，asOf 2026-10-08T17:34:09.554Z
+链位 4 渲 RND: ACTIVE，末次应答 0ms，asOf 2026-10-08T17:34:09.554Z
+链位 5 监 WCH: ABSENT，末次应答 —，asOf 2026-10-08T17:34:09.554Z
+
+进程总线（6 行，空间序 = 链序 + DEV 第 6 位）
+----------------------------------------
+主 APP: ACTIVE，末次应答 0ms，asOf 2026-10-08T17:34:09.554Z
+核 KRL: ACTIVE，末次应答 9ms，asOf 2026-10-08T17:34:09.554Z
+桥 BRG: UNKNOWN，末次应答 —，asOf 2026-10-08T17:34:09.554Z
+渲 RND: ACTIVE，末次应答 0ms，asOf 2026-10-08T17:34:09.554Z
+监 WCH: ABSENT，末次应答 —，asOf 2026-10-08T17:34:09.554Z，启用条件: watcher_host_enabled===true
+启 DEV: ACTIVE，末次应答 1ms，asOf 2026-10-08T17:32:02.891Z
+
+模块活跃矩阵
+------------
+U0: IDLE，末次活动 2026-10-08T17:32:02.421Z
+U1: IDLE，末次活动 2026-10-08T17:30:06.535Z
+U2: IDLE，末次活动 2026-10-08T17:30:38.009Z
+U3: UNKNOWN，末次活动 null，原因: not_instrumented（未自报）
+U6: UNKNOWN，末次活动 null，原因: not_instrumented（未自报）
+U4: UNKNOWN，末次活动 null，原因: no_truth_surface_yet（无真相面）
+U5: UNKNOWN，末次活动 null，原因: no_truth_surface_yet（无真相面）
+U7: ABSENT，末次活动 null，启用条件: S5 首次启用
+U5p: ABSENT，末次活动 null，启用条件: S5 首次启用
+M9: UNKNOWN，末次活动 null，原因: no_heartbeat_surface_yet（无心跳面）
+M8: IDLE，末次活动 2026-10-08T17:34:08.666Z
+
+治理口（GATE / HUMAN）
+--------------------
+待人类裁决: 0 项
+锁定根: 无
+最近治理事件摘要: 状态_标注 进程重启：治理内存态四态已显式失效
+待裁决明细: 0 条（新鲜窗内无待裁决项）
+委派子会话: 共 7 条，采样口径=recent_main_fallback
+  - 核=ses_ee46c9511ffeE4CjF8LMitLRAz 行=session_1791480724749_9ohgdtml7 执行任务U (@eureka subagent)/delegation/idle
+  - 核=ses_ee46c848fffarkthDMDrBjnFoB 行=session_1791480724732_75ghogtk4 GN-004/governance/idle
+  - 核=ses_ee46c9bc2ffe8KDxKMt8s3QzOV 行=session_1791480724741_fpfvfhlwh f20b63-nest-a (@eureka subagent)/delegation/idle
+  - 核=ses_ee45bcd4effeAIEUz4w4DV2FcZ 行=session_1791480724689_2885pd5wn 执行任务U受控阻塞测试 (@eureka subagent)/delegation/idle
+  - 核=ses_ee45bcddbffeW0mi5Kxfad4w7T 行=session_1791480724664_z2coi1jco f20b63-sleep-b (@eureka subagent)/delegation/idle
+  - 核=ses_ee45bc18dffe73NxCtEJ0T8Zp7 行=session_1791480724672_4ybmqdyy2 GN-004/governance/idle
+  - 核=ses_ee45bd3a0ffecul0a1O70t72F7 行=session_1791480724681_diz011r1v f20b63-nest-a (@eureka subagent)/delegation/idle
+
+回合作用域（turnTrace，最近 N=32）
+-------------------------------
+共 1 回合（列最近 8；admitted=内核收到，送模型=prompted，差=内核收到→送模型时延）
+  - ses_ee36c1779ffe1ToWAJNqFSo89H#1 ses=ses_ee36c1779ffe1ToWAJNqFSo89H admitted=1791480822391 送模型=1791480822412 差=21ms step=1 首工具=null end=1791480837168(stop)
+
+会话树（tree，1.8.0 E57-a）
+------------------------
+节点 64/757（截断 693），根 25 个，深度不可判（孤儿/环）0 个
+  -  session_1791480736286_pzmcad6nt 核=ses_ee36c1779ffe1ToWAJNqFSo89H origin=user status=idle name=未命名
+  - ## session_1791480724749_9ohgdtml7 核=ses_ee46c9511ffeE4CjF8LMitLRAz origin=delegation status=idle name=执行任务U (@eureka subagent)
+  - # session_1791480724741_fpfvfhlwh 核=ses_ee46c9bc2ffe8KDxKMt8s3QzOV origin=delegation status=idle name=f20b63-nest-a (@eureka subagent)
+  - # session_1791480724732_75ghogtk4 核=ses_ee46c848fffarkthDMDrBjnFoB origin=governance status=idle name=GN-004
+  -  session_1791480724725_zqknnuwas 核=ses_ee46cb56bffePM2iszfX309fgT origin=user status=idle name=Eureka 子代理嵌套 sleep 任务
+  -  session_1791480724717_9ydtmthsw 核=ses_ee46531ccffeQ2c9AxffPU99vO origin=user status=idle name=F20B63 嵌套子代理阻塞并发测试
+  -  session_1791480724709_i7dn7do6q 核=ses_ee460f41cffezI3H58Gf8kdv0I origin=user status=idle name=F20B63 sleep 任务并发终止测试
+  -  session_1791480724700_cjd37ps9g 核=ses_ee461a0eaffeLl14ViwBmS6kBI origin=user status=idle name=分布式系统一致性模型与共识算法长文
+  - ## session_1791480724689_2885pd5wn 核=ses_ee45bcd4effeAIEUz4w4DV2FcZ origin=delegation status=idle name=执行任务U受控阻塞测试 (@eureka subagent)
+  - # session_1791480724681_diz011r1v 核=ses_ee45bd3a0ffecul0a1O70t72F7 origin=delegation status=idle name=f20b63-nest-a (@eureka subagent)
+  - # session_1791480724672_4ybmqdyy2 核=ses_ee45bc18dffe73NxCtEJ0T8Zp7 origin=governance status=idle name=GN-004
+  - # session_1791480724664_z2coi1jco 核=ses_ee45bcddbffeW0mi5Kxfad4w7T origin=delegation status=idle name=f20b63-sleep-b (@eureka subagent)
+  …（共 64 节点，全量见 tree.json）
+
+状态时间线（stateTimeline，1.8.0 E57-b）
+--------------------------------------
+迁移 2 条（淘汰/截断 0；scope = kernel 核态 / coordinator 七态 / lifecycle 生命周期）
+  - ses_ee36c1779ffe1ToWAJNqFSo89H [kernel] null→busy @1791480822412（session.status）
+  - ses_ee36c1779ffe1ToWAJNqFSo89H [kernel] busy→idle @1791480837188（session.status）
+
+信封度量（envelopeMetrics，1.8.0 E57-c——与 SB0 M1 基线同口径）
+------------------------------------------------------------
+口径 = python_json_dumps_utf8_bytes（Python json.dumps 默认分隔符 UTF-8 字节——与 evidence/SB0/baseline/m1_envelope_bytes.md 复算脚本逐字一致，对照基线表 JSON B 列）
+  - server.connected: n=1 min=80 p50=80 p99=80 max=80 B
+  - session.created: n=1 min=612 p50=612 p99=612 max=612 B
+  - message.updated: n=6 min=365 p50=571 p99=643 max=643 B
+  - session.next.text.started: n=2 min=225 p50=225 p99=225 max=225 B
+  - session.updated: n=4 min=612 p50=676 p99=686 max=686 B
+  - session.status: n=5 min=141 p50=141 p99=141 max=141 B
+  - session.diff: n=2 min=133 p50=133 p99=133 max=133 B
+  - session.next.step.started: n=1 min=243 p50=243 p99=243 max=243 B
+事件总数 2158
+拉起间隔: null（观测窗内无 task→subagent-start 配对样本，诚实缺席）
+
+异常检出（anomalies，1.8.0 E57-d）
+--------------------------------
+检出器状态: 结构族=evaluated 越权=evaluated 请示被吞=evaluated(route_trace_absent)
+异常条目: 0（须与检出器状态并读——absent ≠ 无异常）
+
+事件尾（EVENT FLOW）
+------------------
+本包事件 140 条，seq 游标 146，首行 seq 0，通道存活 true
+事件丢弃语义（1.4.0 P1-B）：驱逐 0 / 抑制 12 / 聚合 2133（使 seq 洞可解释）
+
+启动演出（bringup）
+----------------
+主 APP: ACTIVE，就绪耗时 516ms
+核 KRL: ACTIVE，就绪耗时 516ms
+桥 BRG: IDLE，就绪耗时 516ms
+渲 RND: ACTIVE，就绪耗时 516ms
+监 WCH: UNKNOWN，就绪耗时 —（全程未获就绪判定）
+
+阈值配置快照（probes.schema.json @1.1.0）
+------------------------------------
+T_min=1200ms T_idle=10000ms T_path_ok=1500ms pulse=500ms chain=500ms panel=500ms
+
+隐私口径（#9 裁决）
+----------------
+路径只保留末段文件名: 是
+提示词片段进入导出包: 否
+
+帧预算口径（1.8.0 E57）
+--------------------
+v2 四节（tree/stateTimeline/envelopeMetrics/anomalies）计入: getSnapshot（IPC 按需）/ ring 崩溃前落盘 / 导出包
+渲染帧（runPanelTier 500ms 周期帧）: 剥离四节不计入——48KB 渲染帧哨兵对 v2 节零增量（契约四节 optional，帧内缺席合法）
+
+能力边界（本导出不覆盖的面，结构性——非缺陷）
+--------------------------------------------
+内容层（消息文本 / 提示词正文 / 工具入参）: 不覆盖——隐私口径 #9 结构性排除（设计档 §2.4）
+仓外工具层 / 非版本控制依赖（如 ~/.config/opencode/tool/*.ts 工具文件与其入参/内容）: 不覆盖——属仓库外依赖 + 隐私口径 #9 内容层排除，非本导出职能（OB-33/E22 面）
+测试基建（vitest / CI 运行态）: 不覆盖——非运行态，不属黑盒观测域

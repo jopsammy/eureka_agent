@@ -1,0 +1,84 @@
+{
+  "point": "B1 / G02 (no fixed round cap + four non-counting safety valves)",
+  "role": "leaf-implementer (T-exec lane sole writer, holds T-exec + T-config)",
+  "owner_note": "实现者视角判定；不自称 B1 闭合；verdict 标「待独立复核」（判定 owner != 实现者）。",
+  "run_id": "run-20261125T165744Z",
+  "prereg": {
+    "path": "test_reports/f702/b/b1/run-20261125T165744Z/prereg.json",
+    "prereg_mtime_utc": "2026-11-25T17:00:47.085Z",
+    "p1_red_start_utc": "2026-11-25T17:11:02Z",
+    "p3_green_start_utc": "2026-11-25T17:11:36Z",
+    "gate_holds": true
+  },
+  "criteria": [
+    {
+      "id": "no_fixed_round_cap",
+      "verdict": "PASS",
+      "detail": "DEFAULT_MAX_TOOL_ROUNDS=None / DEFAULT_MAX_MODEL_CALLS=None；tool_rounds/model_calls 仅观测计数，从不进入条件判断；主循环 while True 仅按空 tool_calls 退出。未新增任何轮次上限。",
+      "evidence": ["p0/forensics.json:facts.no_fixed_round_cap", "p3/f40/step5/step5.json"]
+    },
+    {
+      "id": "v1_no_progress",
+      "red": "PASS (no terminal within 8s; worker_alive=true)",
+      "green": "PASS (terminal within bound; failed + TX_STOP_TIMEOUT; marker=no_progress)",
+      "evidence": ["p1/f40/v1-red/v1-red.json", "p3/f40/v1-green/v1-green.json"]
+    },
+    {
+      "id": "v2_wall_clock",
+      "red": "PASS (no terminal within 8s; worker_alive=true)",
+      "green": "PASS (terminal within bound; failed + TX_STOP_TIMEOUT; marker=wall_clock)",
+      "evidence": ["p1/f40/v2-red/v2-red.json", "p3/f40/v2-green/v2-green.json"]
+    },
+    {
+      "id": "v3_resource",
+      "red": "PASS (resource reader not breaching -> no terminal within 8s)",
+      "green": "PASS (forced breach -> terminal within bound; failed + TX_UNAVAILABLE; marker=resource_budget)",
+      "evidence": ["p1/f40/v3-red/v3-red.json", "p3/f40/v3-green/v3-green.json"]
+    },
+    {
+      "id": "v4_interrupt",
+      "red": "PASS (no interrupt -> no terminal within 4s)",
+      "green": "PASS (interrupt -> terminal within bound; interrupted; runner ignored cancel)",
+      "evidence": ["p1/f40/v4-red/v4-red.json", "p3/f40/v4-green/v4-green.json"]
+    },
+    {
+      "id": "step5_completion",
+      "verdict": "PASS",
+      "detail": "5/5 tool rounds (tool.call x5, tool.result x5 all ok), terminal=completed, model_calls=6.",
+      "evidence": ["p3/f40/step5/step5.json"]
+    },
+    {
+      "id": "terminal_legality",
+      "verdict": "PASS",
+      "detail": "All valve green terminals legal: reason in {interrupted, failed}; failed error_code in terminal_error_codes.json (TX_STOP_TIMEOUT / TX_UNAVAILABLE); V4 interrupted carries no error_code.",
+      "evidence": ["p3/green.json", "p0/forensics.json:facts.terminal_error_codes"]
+    }
+  ],
+  "adapter_summary": {
+    "p1": {"counts": {"PASS": 4, "FAIL": 0, "BLOCKED": 0, "UNDECIDABLE": 0}, "wall_s": 30.117},
+    "p3": {"counts": {"PASS": 5, "FAIL": 0, "BLOCKED": 0, "UNDECIDABLE": 0}, "wall_s": 5.077}
+  },
+  "regression": {
+    "e12_lease_reclaim": "8 passed (test_r15_e12_lease_reclaim.py)",
+    "execution_cancel": "26 passed (test_cancel.py + test_execution.py)",
+    "exactly_once_terminal": "1 passed (test_tx4_terminal_exec.py)",
+    "fencing_run_revival": "7 passed (test_tx6_fencing.py + test_run_revival.py)",
+    "r15_contract_authority_terminal": "16 passed (test_r15_run_contract.py + test_r15_authority_layers.py + test_terminal_route.py)",
+    "combined_final_rerun": "58 passed in 7.43s (all of the above, after final default thresholds 900s/7200s)"
+  },
+  "product_code_changed": true,
+  "product_code_changed_files": [
+    "modules/模块i_EurekaProkaryon/session/execution.py",
+    "modules/模块i_EurekaProkaryon/session/config.py"
+  ],
+  "public_touched": false,
+  "s0601_needed": false,
+  "write_surface_note": "B1 只写 execution.py/config.py。http_api.py(17:05:17Z) / router.py(17:10:51Z) / u0_http_bridge.py(17:09:33Z) 在本叶窗口内被并行兄弟车道（C4b / C2·A5 / A3）写入，非本叶（本叶无对这三文件的工具写调用）；其余受保护面 sha256 未变（public 目录终态码前后一致）。属面-B 默认并行态（AGENTS §4.15）。",
+  "residuals": [
+    "内部模型失败码 model_* / TOOL_ROUND_LIMIT 仍属另一命名空间，未迁入 public 目录（需契约 owner + s0601，不在本叶写面）。",
+    "V3 资源读数依赖 psutil；缺失时 fail-open（不误杀）。",
+    "安全阀为机制级注入验证；未在真实模型长跑/真实资源压力下复跑（live 腿非本叶判据）。"
+  ],
+  "fallback": "EUREKA_SAFETY_PROGRESS_TIMEOUT_S=0 / EUREKA_SAFETY_RUN_WALL_CLOCK_S=0 / EUREKA_SAFETY_RSS_LIMIT_MB=0 / EUREKA_SAFETY_AVAIL_FLOOR_MB=0 关闭对应阀（回退无阀行为）。不重新引入轮次上限。",
+  "closing_verdict": "B1 机制级：无固定轮次上限确认 + 5 步 5/5 + 四类安全阀注入（4 RED 复现 + 4 GREEN 有界合法终态）全 PASS；E12 lease / exactly-once / fencing 回归通过。点级三值 = 未闭合（待独立复核）；本叶不自称 B1 闭合。"
+}

@@ -1,0 +1,62 @@
+{
+  "report": "LAND-VERIFY · f37 Homura's Gun 落地全包独立核验",
+  "date": "2026-11-16",
+  "role": "LAND-VERIFY independent summary verification leaf (general; read-only)",
+  "boundary": "read-only product/contracts/group packages; wrote only AD/land/verify/**; no rerun of 1e6/dev/live/F40; no kernel/bridge restart; no pip; no window",
+  "meta_discipline": "G0-zero-mask-meta-discipline-ritual loaded (lelouch/Zero); role=leaf; no subagent delegation (independent verification requires own reading)",
+  "verdict": {
+    "handoff_to_LAND_GN004_and_human_V": "YES_WITH_CONDITIONS",
+    "full_package_closure": false,
+    "hard_fake_closure_found": false,
+    "blocked_or_undecidable_written_as_pass": false,
+    "cad19_four_anchor_consistent": true,
+    "cad14_status": "UNDECIDABLE(during_def/scope) / provisional"
+  },
+  "wp_status": {
+    "WP-02": {"status": "closed_persistence_scope_only", "key": "1e4 13.15s; N/N; crash 0; d100 storage 30-38ms<=50; literal d100 531.6ms red->WP-09", "residual": "CLOSEOUT.md not backfilled with adjudication"},
+    "WP-03": {"status": "closed_stage2", "key": "D1 207.211; D2 289.98; per-shard 25.992; raw 207.54; cold 49.72; G-9 0.0%; Stage2 median 5.831 run-max 7.312; Stage1 5ms historical FAIL", "envelope": "CPU-quiet only"},
+    "WP-04": {"status": "NOT_closed", "key": "recall 1.0(42/42); delete; >4KB; disk_reads=0; channel A PASS; channel B BLOCKED", "residual": "R-WP04-V6 bridge not wired; GAP-D1/D2"},
+    "WP-05": {"status": "NOT_closed", "key": "R5 CAUTION-PASS; O-1 PASS; strict 40/40; 1e4 10000/10000; f38 103/37; 46 tests; 67 checks", "residual": "can_close=false; O-R5-1..4"},
+    "WP-06": {"status": "NOT_closed", "key": "1e4 0.284648s; 1e5 1.529614s(three 1.53/1.65/1.78<=5); resume 3/3,9/9; final=unique=10000 dup=0; f38 103/37; independent 59/59", "residual": "no production wiring / channel B; C-AD-17 1e5 only; checklist C-AD-7/10/17 drift"},
+    "WP-07": {"status": "NOT_closed", "key": "C-AD-15 PASS; C-AD-19 PASS criterion (GREEN 40/seed41, RED 21, CONTROL 41, BUSY); 1e4 10000/10001; root exact", "residual": "no real multi-writer; R4 cross-shard 2PC; O-R4 text"},
+    "WP-08": {"status": "NOT_closed", "key": "GN-004 R2 CAUTION-PASS; GC/pack/fs PASS; C-AD-14 preempt 0.62/0.685ms, slice 24.5-27.61ms, RSS 82-102MB, ratio I/O<=1.12 vs CPU-spin 2.06-3.84", "residual": "C-AD-14 during unfrozen; C-AD-16 8-state partial; G-7 stale; GC keep-roots; R4; O-1/O-5/O-6/O-7/O-10 pending"},
+    "WP-09": {"status": "NOT_closed", "key": "GN-004 R3 CAUTION-PASS; 1e4 pack 5/5<=50 (38.9494/43.6423/43.5048/41.4107/49.6005); rerun 47.5483 max 51.8917 (1/6>50); V3 56.9-71.1 non-product; f38 103/37; crash 1000/1000", "residual": "can_close=false; 0.40ms margin; compaction not covered; 1e5 61.28 non-target"}
+  },
+  "blockers": [
+    {"id": "BLK-1", "text": "C-AD-14 during definition unfrozen; four criteria cannot be simultaneous; only UNDECIDABLE allowed"},
+    {"id": "BLK-2", "text": "WP-04 overall unclosed: bridge wiring R-WP04-V6 not done; GAP-D1/D2; channel B BLOCKED"},
+    {"id": "BLK-3", "text": "WP-08 overall unclosed: C-AD-14 UNDECIDABLE; C-AD-16 partial; G-7 stale; GC keep-roots; R4 2PC"},
+    {"id": "BLK-4", "text": "WP-05/06/07/09 can_close=false; WP-06 no production wiring; WP-07 no real multi-writer; WP-09 0.40ms margin"},
+    {"id": "BLK-5", "text": "Channel B globally BLOCKED(no_dev_live_boundary); no real dev/live evidence"},
+    {"id": "BLK-6", "text": "State/ledger drift: checklist C-AD rows stale; tasks WP-06 row stale; tasks 3.2 landing ledger unbackfilled; WP-02 CLOSEOUT stale; WP-08 ledger contradictory (O-1/O-7); O-5/O-6/O-10 label gaps"},
+    {"id": "BLK-7", "text": "WP-02 closed only under persistence scope; literal d100 red transferred to WP-09 which is itself unclosed"}
+  ],
+  "human_decisions_required": [
+    "C-AD-14 during definition (I/O vs CPU-bound; single vs continuous; warmup)",
+    "Scale (accept 1e4 or require 1e6)",
+    "preempt semantics (cancel->stop vs real trigger wiring)",
+    "G-7 explicit root_pointer.stale required?",
+    "GC keep-roots retention semantics accepted?",
+    "WP-03 Stage 2 acceptance (vs continue to 5ms / accept red)",
+    "WP-04 overall (channel-A scoped vs require bridge first)",
+    "WP-05/06/07/09 closure basis",
+    "Channel B BLOCKED deferral",
+    "Whether to clean BLK-6 state/ledger drift before [V]"
+  ],
+  "evidence_pointer_check": {
+    "WP02": ["landing/GL_A/WP02/evidence/RESULTS.json", "landing/GL_A/WP02/verify/VERIFY_REPORT.md", "landing/GL_A/WP02/evidence/runs/20261114_wp02_A..B2", "landing/GL_A/WP02/verify/runs/*"],
+    "WP03": ["landing/GL_B/WP03/GATE_200MB/GATE_200MB_REPORT.md", "landing/GL_B/WP03/GATE_200MB/checklist_addendum.md", "landing/GL_B/WP03/GATE_200MB/gate_proposal.json", "impl/wp03/artifacts/gate_stage2_quiet2_runs.json", "impl/wp03/verify/VERIFY_WP03.md", "impl/wp03/verify/CLOSEOUT_CONSISTENCY_R42.md", "landing/GL_B/WP03/stage2_evidence.md"],
+    "WP04": ["impl/wp04/verify/VERIFY_WP04.md", "impl/wp04/verify/independent_result.json", "modules/模块0_核适配层/u0_anchor_d2.py"],
+    "WP05": ["landing/GL_A/WP05/STRICT_RESULTS.md", "landing/GL_A/WP05/verify_strict/VERIFY_STRICT.md", "landing/GL_A/WP05/strict_evidence_20261116_b1_independent_final", "landing/GL_A/WP05/strict_evidence_20261116_o1_independent_final", "gn004/WP05_R5/GN004_WP05_R5_REVIEW.md"],
+    "WP06": ["impl/wp06/artifacts/summary.json", "impl/wp06/verify/independent.json", "gn004/WP06/GN004_WP06_REVIEW.md", "gn004/WP06/evidence_f40/gn004_wp06/summary.json"],
+    "WP07": ["impl/wp07/cad19/results_GREEN_EMPTY.json", "impl/wp07/cad19/results_RED_OLD.json", "impl/wp07/cad19/results_CONTROL_RELOAD.json", "impl/wp07/cad19/results_BUSY.json", "impl/wp07/cad19/evidence_f40/run_all_final", "gn004/WP07_R4/GN004_WP07_R4_REVIEW.md"],
+    "WP08": ["impl/wp08/probe/results/CAD14_PREEMPT.json", "impl/wp08/probe/results/CAD14_SLICE.json", "impl/wp08/probe/results/CAD14_RATIO.json", "impl/wp08/probe/results/CAD14_RSS.json", "impl/wp08/probe/results/WP08_GC.json", "impl/wp08/probe/results/WP08_PACK.json", "impl/wp08/probe/results/WP08_FS.json", "impl/wp08/verify2/results/*.json", "impl/wp08/pack_fs/LEAF2_SMOKE_RESULT.json", "impl/wp08/pack_depth/verify/independent_result.json", "gn004/WP08_R2/GN004_WP08_R2_REVIEW.md"],
+    "WP09": ["landing/GL_A/WP09/rerun_20261116/run2/pack_default_r3/result.json", "landing/GL_A/WP09/verify/VERIFY_REPORT_FINAL_PACK.md", "landing/GL_A/WP09/WP09_PACK_ON_VERIFY.md", "landing/GL_A/WP09/OB_CLOSEOUT_20261115.md", "gn004/WP09_R3/GN004_REVIEW_R3.md"],
+    "four_anchors": [".trae/specs/f37-anchor-discovery/spec.md:487", ".trae/specs/f37-anchor-discovery/topology.md:487,503", ".trae/specs/f37-anchor-discovery/tasks.md:57-64,186-206", ".trae/specs/f37-anchor-discovery/checklist.md:45,47,49,50,§9.3"]
+  },
+  "written_paths": [
+    "test_reports/f37/drift/anchor-discovery/land/verify/LAND_VERIFY_REPORT.md",
+    "test_reports/f37/drift/anchor-discovery/land/verify/LAND_VERIFY_SUMMARY.json"
+  ],
+  "not_run": ["1e6", "dev", "live", "F40 rerun", "probe rerun", "kernel/bridge restart", "pip", "window", "process kill"]
+}

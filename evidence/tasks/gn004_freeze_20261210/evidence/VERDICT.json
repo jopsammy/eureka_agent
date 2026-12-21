@@ -1,0 +1,81 @@
+{
+  "artifact": "gn004_freeze_20261210 evidence",
+  "role": "read-only evidence leaf",
+  "as_of": "2026-12-10T01:07:03+08:00",
+  "incident_session": {
+    "cherry_session_id": "session_1796817130969_oyqwwnd7m",
+    "kernel_session_id": "ses_etnv4wmvnarga5hxx5os3lcf",
+    "agent_name": "GN004重审修正",
+    "model": "minimax:MiniMax-M4",
+    "truth": "confirmed (agents.db sessions row; ring tree root + rendererProbe.activeSessionId)"
+  },
+  "gn004_return_at": {
+    "value": "2026-12-10T00:34:08.428+08:00",
+    "anchor": "truth_eureka.db event seq=1797 aggregate_id=ses_etnv4wmvnarga5hxx5os3lcf type=tool.result name=task (GN-004 二拉 child ses_cpqj4sr34cqilqbai7v26fwr); reasoning immediately after references 'GN-004 二'",
+    "status": "confirmed"
+  },
+  "freeze_start_at": {
+    "value": "~2026-12-10T00:34:08..00:34:10+08:00",
+    "anchor": "first post-return kernel message at 00:34:10.256 (seq1798). No blackbox ring exists for this window (ring rotates last ~10 files, earliest captured here 00:45:02).",
+    "status": "inferred (kernel side confirmed; renderer drop instant undecidable)"
+  },
+  "kernel_has_content_after": {
+    "value": true,
+    "detail": "rm_message cumulative: 37@00:36:31, 45@00:39:42, 55@00:41:02, 82@00:46:00, 112@01:03:18, 113 current; rm_part: 166@00:39:42, 253@00:46:00, 340@01:03:18, 342 current. Continuous message.assistant/part events 00:38:38 -> 01:03:25.",
+    "status": "confirmed"
+  },
+  "renderer_store_has": {
+    "value": "undecidable",
+    "detail": "rendererProbe.messageCount = messages.messageIdsByTopic[topicId].length (Redux store, blackboxHost.ts:226-233). Value constant 24 from 00:45:02 to 01:05:31. BUT history is merged per-turn (AgentMessageDataSource: 'a turn = one message') and live setupChannelStream reuses one assistant message per turn, so message count is expected to stay constant within an ongoing turn. messageCount is NOT a valid proxy for content presence. No DOM/block read possible (CDP disabled)."
+  },
+  "dom_has": {
+    "value": "undecidable",
+    "detail": "DevToolsActivePort stale (12/04, port 9333 not listening); no remote debugging on running instance; no renderer console captured in launcher logs. Cannot read DOM/block/last-message text.",
+    "status": "undecidable"
+  },
+  "subscriber_alive": {
+    "value": "undecidable",
+    "detail": "No live main-process log after midnight (app.2026-12-10.log=0 bytes; app.2026-12-09.4.log ends 23:59:59). Current run is `preview` (not `[dev]`); launcher logs (start_dev_latest.log / detached_child.out.log) contain only watcher host-hb, no SessionStreamBus lines. CDP unavailable. Code defect present in running build: sessionStreamIpc.ts:510 single-handle subscribe (`if activeSubscriptions.has(sessionId) return`) + :539-543 unconditional unsubscribe/delete => ref-count defect when >1 component subscribes same session.",
+    "status": "undecidable"
+  },
+  "drops_observed": {
+    "value": "undecidable",
+    "detail": "eventTail.droppedCount in ring is blackbox's own global event-tail ring drop (0 -> 483 by 01:05), NOT SessionStreamBus 'no subscriber'. Historical SessionStreamBus no-subscriber warnings exist in older logs (detached_child.out.log.2/.3/.4, dates 12-05/12-08/12-09) but NOT for this 12-10 00:34 window (log break).",
+    "status": "undecidable"
+  },
+  "reconcile_ran": {
+    "value": "undecidable",
+    "detail": "finalReplyReconcile is renderer-only; no tick/dirty logs and no CDP. Mechanism (source finalReplyReconcile.ts:187-199,225-243): while isStreaming (=topicLoading) and probeKernelRunning().running===true it defers every tick. Root turn stayed busy continuously (session.status busy, no session.terminal between 00:38:38 and now, no session.idle), so even if dirty was set the reconciler could not reconcile until the turn settles (matches 'flash on terminate'). P reconciler likely present in 22:56 build (inferred; out overwritten). AL guard (23:52) NOT loaded.",
+    "status": "inferred (could not observe actual ticks)"
+  },
+  "running_build_is_stale": {
+    "value": true,
+    "detail": "Process PID 14760 = electron-vite.js preview --skipBuild started 2026-12-09 22:56:25 (parent start_dev.py PID 21968 --renderer prebuilt). Runtime loaded out/ snapshot ~22:56:24 (old out/renderer/index.html mtime per 20261209_模块8_旧内容闪入新对话修复.md 5.2). Overwriting builds AFTER start are NOT loaded: out/main/index.js mtime 23:53:07, out/renderer 23:53:27, finalReplyReconcile.ts 23:52:36, AgentSessionMessages.tsx 23:23:59, EurekaAgentService.ts 2026-12-10 00:19:01. rendererProbe.hydratedAtMs constant 22:56:41.570 across all rings => renderer never reloaded. Therefore the 2026-12-09 23:53 fix (AL guard) and the 2026-12-10 00:19 main-process terminal reconcile are NOT in the running instance.",
+    "status": "confirmed"
+  },
+  "termination_observed": {
+    "value": true,
+    "detail": "session.terminal {reason:interrupted} @ 2026-12-10T00:36:31.069 (seq2102, interrupt_id int_thsopeigsatd2ugitefy4ses) — this is the incident-run terminate that (by human testimony) made the remaining content flash out. NOTE: the CURRENT post-'继续' run (started 00:38:38) has NOT terminated (no terminal > seq2102; root idle-waiting on subagent at 01:03:25), so if the current run is also visually frozen it is still ongoing as of 01:06.",
+    "status": "confirmed (incident run) / current-run not terminated"
+  },
+  "confidence": {
+    "incident_timing_match": "high",
+    "running_build_stale": "high",
+    "kernel_has_content_after": "high",
+    "messageCount_freeze_inference": "refuted (low reliability)",
+    "delivery_break_during_incident": "medium (human testimony + known defect; runtime evidence missing)",
+    "current_run_delivery_frozen": "low (IndexedDB write at 01:03:26 correlates with root text.delta at 01:03:18, suggesting current delivery alive)"
+  },
+  "open_questions": [
+    "Was there actually no subscriber for root session at 00:34:08..00:36:31? Needs runtime subscribe/unsubscribe + publish listenerCount probe, or restored main-process logging, or CDP.",
+    "Was finalReplyReconcile (P-only version) actually compiled into the 22:56 out/ snapshot, and did it tick/defer? out/ overwritten by 23:53 rebuild; needs bundle-hash/backup or a new-build replay.",
+    "What does the renderer last assistant block/text contain at the freeze (store vs DOM)? Needs CDP Runtime.evaluate or a renderer probe field.",
+    "Does the current (post-00:38) run actually render subsequent content correctly (given IndexedDB activity)? Needs human observation / DOM probe.",
+    "Root ref-count failure trigger: which extra component subscribed/unsubscribed the root session id around the GN-004 return? Needs subscription trace."
+  ],
+  "corrections_to_prior_premise": [
+    "messageCount constant 24 is message-idsByTopic length (merged per-turn), NOT proof that renderer content is frozen/missing; do not use 'renderer 24 vs kernel 83/94' as a missing-count.",
+    "eventTail.droppedCount is blackbox's own ring drop, not SessionStreamBus no-subscriber drops.",
+    "The 'GN-004 return -> freeze' episode is most consistent with 00:34:08 return + 00:36:31 terminate (the only terminate after a GN-004 return). The 00:39:42 GN-004 return (ses_v6vg2x) has no subsequent terminate."
+  ]
+}

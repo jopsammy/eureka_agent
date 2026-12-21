@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/config_template/provider_mapping.schema.json",
+  "title": "Provider 映射契约",
+  "description": "Provider 一键映射（六稿 §5.3 能力层透传）的字段映射 schema——描述「源格式（Cherry/表现层入口配置）→ 目标格式（OpenCode provider config）」的数据映射关系，由 S1 provider 映射器编译注入 OpenCode 核。⚠️ 本 schema 是字段映射契约（数据对应表），不是 spawn 命令参数——CLI spawn 为已知歧路（cherry-studio-v1.9 CodeToolsService.run() L950 起），本契约仅承载 generateOpenCodeConfig（L264 起）的配置生成逻辑。@version 1.0.0。endpointType 枚举对齐 1.9.13 源码实际取值（openai-response 为单数，不带 s）；2.0 已改复数 openai-responses，本 schema 以 1.9.13 为准。",
+  "type": "object",
+  "required": ["source_format", "target_format", "mapping", "endpoint_type_npm_map", "defaults"],
+  "additionalProperties": true,
+  "properties": {
+    "source_format": {
+      "type": "object",
+      "description": "源格式——Cherry/表现层入口配置（六稿 §5.3：Cherry provider 配置同构 {id, apiKey, apiHost, type, adapterFamily}）。",
+      "required": ["fields"],
+      "properties": {
+        "name": { "type": "string", "description": "源格式名称，固定为 \"cherry\"（1.9.13 表现层入口）。" },
+        "fields": {
+          "type": "array",
+          "description": "源格式字段清单。",
+          "items": { "$ref": "#/definitions/source_field" }
+        }
+      }
+    },
+    "target_format": {
+      "type": "object",
+      "description": "目标格式——OpenCode provider config（六稿 §5.3：OpenCode provider 配置是数据化的 {providerID, apiKey, baseUrl, model, adapterFamily}）。",
+      "required": ["fields"],
+      "properties": {
+        "name": { "type": "string", "description": "目标格式名称，固定为 \"opencode-provider-config\"。" },
+        "fields": {
+          "type": "array",
+          "description": "目标格式字段清单。",
+          "items": { "$ref": "#/definitions/target_field" }
+        }
+      }
+    },
+    "mapping": {
+      "type": "array",
+      "description": "字段对应表——源字段 → 目标字段的映射条目数组，每项含 source_field / target_field / transform。目标侧 provider 以动态 key \"Cherry-{providerName}\" 挂载（沿用 1.9.13 generateOpenCodeConfig 的动态 key 规则）。",
+      "items": { "$ref": "#/definitions/mapping_entry" }
+    },
+    "endpoint_type_npm_map": {
+      "type": "object",
+      "description": "endpointType ↔ npm 包映射（对齐 1.9.13 CodeToolsService.ts L278-283 源码判定逻辑）。",
+      "required": ["anthropic", "openai-response", "openai-compatible"],
+      "additionalProperties": true,
+      "properties": {
+        "anthropic": {
+          "type": "string",
+          "const": "@ai-sdk/anthropic",
+          "description": "endpointType \"anthropic\" → npm 包 @ai-sdk/anthropic（源码 L279-280）。"
+        },
+        "openai-response": {
+          "type": "string",
+          "const": "@ai-sdk/openai",
+          "description": "endpointType \"openai-response\"（1.9.13 单数，不带 s）→ npm 包 @ai-sdk/openai（源码 L281-282）。⚠️ 2.0 已改复数 \"openai-responses\"，本 schema 以 1.9.13 为准。"
+        },
+        "openai-compatible": {
+          "type": "string",
+          "const": "@ai-sdk/openai-compatible",
+          "description": "endpointType \"openai-compatible\"（或 endpointType 为空时的默认 fallback）→ npm 包 @ai-sdk/openai-compatible（源码 L278 默认值）。"
+        }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "description": "默认配置——默认映射条目与默认 endpointType↔npm 包映射，初始化时若用户未提供对应字段则回退到该默认值。",
+      "required": ["mapping", "endpoint_type_npm_map", "dynamic_key_rule"],
+      "properties": {
+        "mapping": {
+          "type": "array",
+          "description": "默认字段对应表。",
+          "items": { "$ref": "#/definitions/mapping_entry" },
+          "default": [
+            { "source_field": "id", "target_field": "providerID", "transform": "直接透传；目标侧以动态 key \"Cherry-{providerName}\" 挂载（providerName 取自源 id）" },
+            { "source_field": "apiKey", "target_field": "apiKey", "transform": "直接透传（env var 注入方式同 1.9.13 generateOpenCodeConfig）" },
+            { "source_field": "apiHost", "target_field": "baseUrl", "transform": "直接透传" },
+            { "source_field": "type", "target_field": "endpointType", "transform": "映射为 endpointType 枚举（anthropic / openai-response / openai-compatible），再经 endpoint_type_npm_map 决定 npm 包" },
+            { "source_field": "adapterFamily", "target_field": "adapterFamily", "transform": "直接透传" }
+          ]
+        },
+        "endpoint_type_npm_map": {
+          "$ref": "#/properties/endpoint_type_npm_map",
+          "description": "默认 endpointType↔npm 包映射，同顶层 endpoint_type_npm_map。"
+        },
+        "dynamic_key_rule": {
+          "type": "string",
+          "const": "Cherry-{providerName}",
+          "description": "目标 provider config 的动态 key 规则：以 \"Cherry-\" 前缀 + 源 provider 名（providerName）拼装，沿用 1.9.13 generateOpenCodeConfig 的动态 key 规则。"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "source_field": {
+      "type": "object",
+      "description": "源格式字段（Cherry 侧，六稿 §5.3）。",
+      "required": ["name", "type", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "enum": ["id", "apiKey", "apiHost", "type", "adapterFamily"] },
+        "type": { "type": "string", "description": "字段类型（string 等）。" },
+        "description": { "type": "string", "description": "字段语义说明。" }
+      }
+    },
+    "target_field": {
+      "type": "object",
+      "description": "目标格式字段（OpenCode 侧，六稿 §5.3）。",
+      "required": ["name", "type", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "enum": ["providerID", "apiKey", "baseUrl", "model", "adapterFamily"] },
+        "type": { "type": "string", "description": "字段类型（string 等）。" },
+        "description": { "type": "string", "description": "字段语义说明。" }
+      }
+    },
+    "mapping_entry": {
+      "type": "object",
+      "description": "字段映射条目：源字段 → 目标字段，并注明转换方式。",
+      "required": ["source_field", "target_field", "transform"],
+      "additionalProperties": false,
+      "properties": {
+        "source_field": { "type": "string", "description": "源格式字段名（如 id / apiHost / apiKey / type / adapterFamily）。" },
+        "target_field": { "type": "string", "description": "目标格式字段名（如 providerID / baseUrl / apiKey / endpointType / adapterFamily）。" },
+        "transform": { "type": "string", "description": "转换方式说明（直接透传 / 枚举映射 / 动态 key 拼装等）。" }
+      }
+    }
+  }
+}

@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celestial Atlas v2 · 纸面星图</title>
+<style>
+:root{
+  --bg:#F3ECDF; --chart:#F6F0E4; --paper:#F7F1E5;
+  --ink:#3B352B; --ink2:#5A4A34; --ink3:#6E6150; --ink4:#8C8272;
+  --border-ctl:#8C8272; --hairline:rgba(90,74,52,.12); --frame:rgba(70,58,40,.20);
+  --st-open:#B4762F; --st-open-text:#8A5518; --st-closed:#3B352B; --st-undet:#857C70;
+  --ust:#A34A3A; --focus:#8A5518; --labelbg:#F7F1E5;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --serif:Georgia,"Times New Roman","Songti SC",serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink)}
+body{font:12px/1.45 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sronly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.app{height:100%;display:grid;grid-template-rows:44px minmax(0,1fr);min-width:0;position:relative}
+.topbar{height:44px;display:flex;align-items:center;gap:10px;padding:0 16px;white-space:nowrap;border-bottom:1px solid var(--hairline);min-width:0;background:var(--bg)}
+.brand{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.01em}
+.chip{font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:clip}
+.verdict{display:flex;align-items:center;gap:3px;font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.verdict button{font-size:11.5px;color:var(--ink2);padding:2px 1px}
+.verdict button:hover{color:var(--ink);text-decoration:underline}
+.verdict .sep{color:var(--ink4)}
+.iconbtn{margin-left:auto;flex:none;width:28px;height:28px;display:grid;place-items:center;border:1px solid transparent;border-radius:4px;color:var(--ink2);font-size:15px}
+.iconbtn:hover{border-color:var(--hairline)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 0;min-height:0;min-width:0;overflow:hidden;position:relative}
+.app.panel-open .stage{grid-template-columns:minmax(0,1fr) 320px}
+.mapwrap{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--chart);border-top:1px solid var(--hairline);user-select:none}
+svg#map{display:block;width:100%;height:100%;touch-action:none;cursor:grab;transform-origin:0 0}
+svg#map:active{cursor:grabbing}
+.shell-layer{position:absolute;inset:0;pointer-events:none;transform-origin:0 0;overflow:hidden}
+.shell-layer button{pointer-events:auto}
+.map-frame{fill:none;stroke:var(--frame);stroke-width:1}
+.shell-line{fill:none;stroke-width:1}
+.shell-tint{stroke:none}
+.shell-handle{stroke:var(--ink4);stroke-width:.6;opacity:.10}
+.land{transform-box:fill-box;transform-origin:center;animation:land 320ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes land{from{opacity:0;transform:translateY(-4px) scale(.92)}to{opacity:1;transform:none}}
+.anchor{cursor:pointer;transition:opacity 160ms ease-out;outline:none}
+.anchor .hit{fill:transparent}
+.anchor .fr{opacity:0;stroke:var(--focus);stroke-width:2;fill:none}
+.anchor:focus-visible .fr{opacity:1}
+.anchor .body{stroke-width:1}
+.anchor .sel-ring{opacity:0;stroke:var(--st-open);stroke-width:2;fill:none;transition:opacity 240ms ease-out}
+.anchor.is-selected .sel-ring{opacity:1}
+.anchor.grp-dim{opacity:.30}
+.anchor.grp-on{opacity:1}
+.anchor.is-dim{opacity:.18}
+.sig-ph .body{fill:none;stroke:var(--st-undet);stroke-opacity:.50}
+.sig-ub .body{fill:none;stroke:var(--st-undet);stroke-opacity:.75}
+.sig-open-gap .body{fill:var(--st-open);stroke:var(--st-open)}
+.sig-open-seal .body{fill:var(--st-closed);stroke:var(--st-closed)}
+.gap-arc{fill:none;stroke:var(--st-open);stroke-width:1;stroke-linecap:butt}
+.seal-ring{fill:none;stroke:var(--st-closed);stroke-width:1}
+.claim-label{cursor:pointer;pointer-events:bounding-box}
+.lab-text{font-family:var(--mono);font-size:12px;fill:var(--ink);paint-order:stroke;stroke:var(--labelbg);stroke-width:3px;stroke-linejoin:round}
+.claim-label.is-dim{opacity:.18}
+.claim-label.is-selected .lab-text{fill:var(--st-open-text);font-weight:600}
+.claim-label .leader-dot{fill:var(--ink2)}
+.leader{stroke:var(--ink3);stroke-width:.75;opacity:.42;fill:none}
+.shell-title{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;color:var(--ink2);font-weight:600;padding:2px 3px;border-radius:3px}
+.shell-title:hover{color:var(--ink)}
+.shell-title[aria-pressed="true"]{color:var(--st-open-text)}
+.firstlook{font-size:10.5px;font-weight:600;color:var(--st-open-text);border:1px solid rgba(180,118,47,.55);border-radius:999px;padding:0 5px;line-height:14px}
+.tip{position:absolute;display:block;max-width:260px;padding:6px 8px;border:1px solid var(--hairline);background:var(--paper);border-radius:3px;font-size:11px;line-height:1.45;color:var(--ink);pointer-events:none;opacity:0;visibility:hidden;transition:opacity 160ms ease-out;z-index:30}
+.tip.on{opacity:1;visibility:visible}
+.tip b{display:block;font-family:var(--mono);font-size:11.5px;font-weight:600;margin-bottom:2px;overflow-wrap:anywhere}
+.tip span{display:block;color:var(--ink2)}
+.tip .hint{color:var(--ink3)}
+.cartouche{position:absolute;left:16px;top:16px;width:200px;height:72px;padding:12px 8px 6px;background:rgba(247,241,229,.95);cursor:pointer;z-index:20;overflow:visible;transition:height 160ms ease-out;border-left:1px solid var(--border-ctl);border-right:1px solid var(--border-ctl);border-bottom:1px solid var(--border-ctl)}
+.cartouche.open{height:188px}
+.cart-topline{position:absolute;top:0;height:0;border-top:1px solid var(--border-ctl)}
+.cart-topline.l{left:0;width:calc(50% - 7px)}
+.cart-topline.r{right:0;width:calc(50% - 7px)}
+.cart-gap{position:absolute;top:-1px;left:calc(50% - 7px);width:14px;height:2px;background:var(--labelbg)}
+.cart-gap-label{position:absolute;left:50%;top:-9px;transform:translate(-50%,-50%);background:var(--labelbg);padding:0 3px;font-size:10px;line-height:14px;color:var(--ink2);white-space:nowrap}
+.cart-inner{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:start}
+.cart-left{display:grid;gap:1px}
+.cart-right{display:grid;gap:1px;justify-items:start}
+.cart-line{font-size:10.5px;line-height:12px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cart-line .glyph{display:inline-block;width:12px;color:var(--ink);font-family:var(--mono)}
+.cart-title{grid-column:1/-1;font-size:10px;line-height:12px;color:var(--ink3);margin-top:1px}
+.cart-expand{margin-top:5px;border-top:1px solid var(--hairline);padding-top:4px}
+.cart-expand[hidden]{display:none}
+.cart-expand div{font-size:9.5px;line-height:12px;white-space:nowrap;color:var(--ink2)}
+.cart-glyphs{display:none}
+.filter-slot{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:25}
+.filter-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-ctl);background:var(--paper);border-radius:999px;padding:3px 9px;font-size:11px;color:var(--ink2);white-space:nowrap}
+.filter-chip:hover{color:var(--ink)}
+.crumb{position:absolute;left:auto;right:16px;top:52px;transform:none;z-index:24;display:flex;align-items:center;gap:4px;max-width:min(680px,calc(100% - 40px));white-space:nowrap;font-size:11px;color:var(--ink3);background:rgba(246,240,228,.86);padding:2px 7px;border-radius:3px}
+.crumb[hidden]{display:none}
+.crumb button{font-size:11px;color:var(--ink2);padding:0 2px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.crumb button:hover{color:var(--ink);text-decoration:underline}
+.crumb .sep{color:var(--ink4)}
+.crumb .here{color:var(--ink);max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.fab{position:absolute;right:16px;bottom:16px;z-index:26;display:flex;gap:6px}
+.fab button{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--border-ctl);border-radius:3px;background:rgba(247,241,229,.92);font-size:11px;color:var(--ink2)}
+.fab button:hover{color:var(--ink)}
+.panel{display:none;flex-direction:column;min-width:0;min-height:0;background:var(--bg);border-left:1px solid var(--hairline);overflow:hidden}
+.app.panel-open .panel{display:flex}
+.panel-head{height:32px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--hairline);white-space:nowrap;font-size:11px;color:var(--ink3)}
+.panel-head strong{font-size:11.5px;color:var(--ink)}
+.panel-head .grow{flex:1}
+.panel-back{font-size:11px;color:var(--ink2);padding:2px 3px;border-radius:2px}
+.panel-back:hover{color:var(--ink);text-decoration:underline}
+.panel-body{flex:1;min-height:0;overflow:auto;padding:10px}
+.panel-body.fade{animation:fadein 160ms linear}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.dossier h2{margin:0 0 4px;font-family:var(--mono);font-size:13px;letter-spacing:-.4px;line-height:1.35;white-space:nowrap;overflow:visible;color:var(--ink)}
+.dossier .judge{border-bottom:1px solid var(--hairline);padding-bottom:6px}
+.seal{font-size:19px;line-height:1.3;font-weight:600;letter-spacing:.01em;margin:0 0 4px}
+.seal .suffix{font-size:11px;font-weight:400;color:var(--ink3);margin-left:4px}
+.judge-line,.advice,.trust{margin:0;font-size:12.5px;line-height:1.45;color:var(--ink)}
+.advice{color:var(--ink2)}
+.trust{font-size:11px;color:var(--ink3);margin-top:3px}
+.dossier .attr{border-bottom:1px solid var(--hairline);padding:6px 0 7px;margin:0;font-size:11px;color:var(--ink3)}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 0}
+.chips button{border:1px solid var(--border-ctl);border-radius:999px;padding:2px 9px;font-size:11px;color:var(--ink2);background:transparent}
+.chips button:hover{color:var(--ink);border-color:var(--ink3)}
+details{border-top:1px solid var(--hairline);margin-top:0;padding:0}
+summary{cursor:pointer;list-style:none;padding:6px 0;font-size:11px;color:var(--ink2)}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--ink)}
+.det-body{padding:0 0 6px;font-size:11px;line-height:1.5;color:var(--ink2)}
+.det-body p{margin:2px 0}
+.det-body pre{margin:4px 0 0;padding:5px 6px;border:1px solid var(--hairline);background:var(--paper);font-size:10.5px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;color:var(--ink2)}
+.derived-note{color:var(--ink3);font-size:10.5px}
+.disabled-line{display:block;font-size:11px;color:var(--ink3);padding:2px 0;cursor:not-allowed;text-decoration:line-through;text-decoration-color:rgba(140,130,114,.6)}
+.disabled-line:focus-visible{outline:2px solid var(--focus);outline-offset:1px;text-decoration:none}
+.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:7px;border-top:1px solid var(--hairline)}
+.actions button{min-height:28px;border-radius:3px;padding:3px 9px;font-size:11px;white-space:nowrap}
+.actions .primary{background:var(--st-open);border:1px solid var(--st-open);color:var(--paper)}
+.actions .secondary{border:1px solid var(--border-ctl);color:var(--ink2)}
+.actions .textbtn{margin-left:auto;color:var(--ink2);font-size:10.5px}
+.actions .textbtn:hover{color:var(--ink);text-decoration:underline}
+.claim-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;width:100%;text-align:left;border-bottom:1px solid var(--hairline);padding:7px 1px;min-height:32px;align-items:center}
+.claim-row:hover{background:var(--paper)}
+.claim-row .rid{font-family:var(--mono);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.claim-row .rtags{font-size:10.5px;color:var(--ink3);white-space:nowrap}
+.claim-row[aria-pressed="true"]{background:var(--paper)}
+.summary0{font-size:11.5px;line-height:1.5;color:var(--ink2);padding:2px 0 8px}
+.btn-viewall{border:1px solid var(--border-ctl);border-radius:3px;padding:5px 10px;font-size:11px;color:var(--ink2)}
+.btn-viewall:hover{color:var(--ink)}
+.vlist{min-height:0}
+.mobile-wrap{display:none;min-height:0;overflow:auto;padding:8px 12px 16px}
+.schematic{width:100%;height:120px;display:block}
+.schematic text{font-family:var(--mono);font-size:11px;fill:var(--ink2)}
+.schematic .s-open{fill:none;stroke:rgba(180,118,47,.55);stroke-width:1}
+.schematic .s-ph{fill:none;stroke:rgba(90,74,52,.45);stroke-width:1;stroke-dasharray:1.5 4}
+.schematic .s-ub{fill:none;stroke:rgba(163,74,58,.45);stroke-width:1;stroke-dasharray:5 3}
+.mobile-head{font-size:11px;color:var(--ink3);margin:2px 0 6px;display:flex;align-items:center;gap:8px}
+.mobile-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;text-align:left;min-height:44px;align-items:center;border-bottom:1px solid var(--hairline);padding:5px 2px}
+.mobile-row .rid{font-family:var(--mono);font-size:11.5px;line-height:1.3;overflow-wrap:anywhere}
+.mobile-row .rtags{font-size:10.5px;color:var(--ink3);white-space:nowrap}
+.mobile-more{width:100%;min-height:44px;border:1px solid var(--border-ctl);border-radius:3px;margin:10px 0 0;color:var(--ink2);font-size:11.5px}
+.mobile-help{width:44px;height:44px;flex:none;border:1px solid var(--border-ctl);border-radius:3px;display:grid;place-items:center;font-size:13px;color:var(--ink2);margin-left:auto}
+.help-sheet{position:absolute;inset:12px;background:rgba(247,241,229,.98);border:1px solid var(--border-ctl);z-index:40;padding:12px;overflow:auto}
+.help-sheet[hidden]{display:none}
+.help-sheet h2{font-size:12px;margin:0 0 8px}
+.help-sheet p{font-size:11px;line-height:1.6;margin:3px 0;color:var(--ink2)}
+.datawarn{position:fixed;left:0;right:0;top:0;background:var(--ust);color:#fff;padding:4px 10px;font-size:12px;z-index:99}
+
+@media (max-width:1439px){
+  .cartouche{width:184px;height:66px;padding:11px 8px 5px}
+  .cartouche.open{height:188px}
+}
+@media (max-width:1199px){
+  .app.panel-open .stage{grid-template-columns:minmax(0,1fr) 292px}
+  .cartouche{left:auto;right:16px;top:auto;bottom:46px;width:160px;height:60px;padding:10px 8px 4px}
+  .cartouche.open{width:176px;height:178px}
+  .dossier h2{font-size:12px;letter-spacing:-.5px}
+  .cart-line{font-size:9px;line-height:11px}
+  .cart-expand div{font-size:9px;line-height:11.5px}
+  .cart-inner{gap:0 4px}
+  .cart-title{font-size:9px;line-height:11px}
+  .topbar{padding:0 14px;gap:8px}
+}
+@media (max-width:899px){
+  .stage{display:contents}
+  .mapwrap{display:none}
+  .mobile-wrap{display:block}
+  .cartouche{display:none}
+  .fab .fab-adapt{display:none}
+  .crumb{display:none}
+  .topbar{padding:0 12px;gap:8px}
+  .iconbtn{width:44px;height:44px;margin-left:auto;font-size:16px}
+  .verdict button{min-height:44px;padding:0 2px;display:inline-flex;align-items:center}
+  .fab button{width:44px;height:44px;font-size:13px}
+  .panel{position:fixed;inset:0;z-index:60;width:100%!important;height:100%;border-left:0}
+  .panel-head{height:44px}
+  .panel-back{min-height:44px;font-size:12px}
+  .panel-body{padding:12px}
+  .actions button{min-height:44px}
+  .chips button{min-height:44px}
+  .claim-row{min-height:44px}
+  .mobile-row .rtags{font-size:11px}
+}
+@media (max-width:480px){
+  .brand{display:none}
+  .chip{display:none}
+  .verdict{font-size:10.5px;gap:1px}
+  .verdict button{font-size:10.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-source="archive" data-active="0">
+  <header class="topbar">
+    <div class="brand" data-chrome data-default-text>Celestial Atlas</div>
+    <div class="chip" data-chrome data-default-text id="chip">f37/b7 · 归档 86 · 1 批 · 只读 · <span id="age">—</span></div>
+    <div class="verdict" data-verdict data-chrome data-default-text id="verdict"></div>
+    <button class="iconbtn" id="reload" title="重新读取本地快照；不连接核/网络" aria-label="重新读取本地快照" data-chrome>⟳</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="mapwrap" id="mapwrap">
+      <svg id="map" role="img" aria-label="纸面星图：3 个壳、86 颗星；状态只以空心、断口、封环区分">
+        <g id="under"></g>
+        <g id="leaders"></g>
+        <g id="stars"></g>
+        <g id="core"></g>
+        <g id="labels"></g>
+      </svg>
+      <div class="shell-layer" id="shellLayer"></div>
+
+      <div class="cartouche" id="cartouche" data-cartouche data-default-text role="button" tabindex="0" aria-expanded="false" data-expanded="false" aria-label="读图：信任图签，点击展开定义">
+        <span class="cart-topline l" aria-hidden="true"></span>
+        <span class="cart-topline r" aria-hidden="true"></span>
+        <span class="cart-gap" data-frame-gap aria-hidden="true"></span>
+        <span class="cart-gap-label">权威未定</span>
+        <div class="cart-inner">
+          <div class="cart-left">
+            <span class="cart-line"><span class="glyph" data-glyph="hollow">○</span> 当前不可判定</span>
+            <span class="cart-line"><span class="glyph" data-glyph="gap">◔</span> 未闭合</span>
+            <span class="cart-line"><span class="glyph" data-glyph="seal">●</span> 已闭合</span>
+          </div>
+          <div class="cart-right">
+            <span class="cart-line"><span class="glyph" data-glyph="evidence-ring">◯</span> 证据 86/86</span>
+            <span class="cart-line"><span class="glyph" data-glyph="empty-core">◎</span> 支撑 0</span>
+          </div>
+          <div class="cart-title">读图</div>
+        </div>
+        <div class="cart-expand" id="cartExpand" hidden>
+          <div>空心未作闭合声明，不是缺失。</div>
+          <div>断口即已声明未闭合。</div>
+          <div>封环即已声明已闭合，非可信。</div>
+          <div>断框即权威未定，非错误。</div>
+          <div>细环即证据文件 86/86，非支撑。</div>
+          <div>空心核即支撑 0，未核验。</div>
+          <div>点线占位 62；实线开放 12；长虚线无背书 12</div>
+          <div>1 批导入 2026-10-30 09:40</div>
+        </div>
+        <span class="cart-glyphs" aria-hidden="true"></span>
+      </div>
+
+      <div class="filter-slot" id="filterSlot"></div>
+      <div class="crumb" id="crumb" hidden aria-label="面包屑"></div>
+      <div class="tip" id="tip" role="tooltip"></div>
+
+      <div class="fab">
+        <button class="fab-adapt" id="fit" title="适配视口" data-default-text>适配</button>
+        <button id="help" title="读图帮助" aria-label="读图帮助" data-default-text>?</button>
+      </div>
+
+    </div>
+
+    <aside class="panel" id="panel" aria-label="卷宗与清单">
+      <div class="panel-head">
+        <button class="panel-back" id="panelBack">‹ 返回</button>
+        <strong id="panelTitle">卷宗</strong>
+        <span class="grow"></span>
+        <span>只读快照</span>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+  </main>
+
+  <div class="help-sheet" id="helpSheet" hidden>
+    <h2>读图帮助</h2>
+    <p>空心未作闭合声明，不是缺失。</p>
+    <p>断口即已声明未闭合；封环即已声明已闭合，不等于可信。</p>
+    <p>断框即权威未定，非错误。</p>
+    <p>细环即证据文件 86/86，非已支撑。</p>
+    <p>空心核即支撑 0，未核验。</p>
+    <p>点线占位 62；实线开放 12；长虚线无背书 12。</p>
+    <p>默认只标未闭合 8，已闭合 4 在清单。</p>
+    <p>只读计数图，非插画；1 批导入 2026-10-30 09:40。</p>
+  </div>
+
+  <div class="mobile-wrap" id="mobileWrap">
+    <svg class="schematic" data-schematic viewBox="0 0 340 120" role="img" aria-label="三星座指纹：开放 12 / 占位 62 / 无背书 12">
+      <ellipse class="s-open" cx="170" cy="44" rx="62" ry="30"></ellipse>
+      <ellipse class="s-ph" cx="78" cy="86" rx="58" ry="26"></ellipse>
+      <ellipse class="s-ub" cx="266" cy="84" rx="48" ry="24"></ellipse>
+      <text x="170" y="16" text-anchor="middle">开放 12</text>
+      <text x="78" y="118" text-anchor="middle">占位 62</text>
+      <text x="266" y="118" text-anchor="middle">无背书 12</text>
+    </svg>
+    <div class="mobile-head"><span>8 未闭合优先</span><button class="mobile-help" id="helpMobile" title="读图帮助" aria-label="读图帮助">?</button></div>
+    <div id="mobileList"></div>
+  </div>
+</div>
+<div class="sronly" id="srLive" aria-live="polite" aria-atomic="true"></div>
+
+<script src="../../data/archive86.js"></script>
+<script>
+(function(){
+"use strict";
+var A = window.HSG_ARCHIVE;
+if(!A || !Array.isArray(A.claims) || !A.claims.length){
+  var warn=document.createElement("div"); warn.className="datawarn"; warn.textContent="本地快照不可用"; document.body.appendChild(warn); return;
+}
+
+var claims = A.claims.slice();
+var byId = new Map(claims.map(function(c){return [c.id,c];}));
+var STATUS_ORDER = ["未闭合","已闭合","当前不可判定"];
+var BUCKET = {
+  legacy_open:{short:"开放", long:"开放桶", count:12},
+  legacy_placeholder:{short:"占位", long:"占位桶", count:62},
+  legacy_unbacked:{short:"无背书", long:"无背书桶", count:12}
+};
+var STATUS_LABEL = {
+  "未闭合":{short:"未闭合", seal:"●"},
+  "已闭合":{short:"已闭合", seal:"●"},
+  "当前不可判定":{short:"当前不可判定", seal:"○"}
+};
+var byStatusId = function(a,b){
+  return STATUS_ORDER.indexOf(a.asserted_status)-STATUS_ORDER.indexOf(b.asserted_status) || a.anchor_id.localeCompare(b.anchor_id);
+};
+var KEY_CLAIMS = claims.filter(function(c){return c.asserted_status!=="当前不可判定";}).sort(byStatusId);
+
+var $ = function(id){return document.getElementById(id);};
+var app=$("app"), stage=$("stage"), mapwrap=$("mapwrap"), svg=$("map"), underG=$("under"), leadersG=$("leaders"), starsG=$("stars"), coreG=$("core"), labelsG=$("labels");
+var shellLayer=$("shellLayer"), tip=$("tip"), panel=$("panel"), panelBody=$("panelBody"), panelTitle=$("panelTitle"), panelBack=$("panelBack");
+var crumb=$("crumb"), filterSlot=$("filterSlot"), chart=$("cartouche"), cartExpand=$("cartExpand"), sr=$("srLive"), chip=$("chip");
+var mobileList=$("mobileList"), mobileWrap=$("mobileWrap");
+var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+var state = {
+  filter:null,
+  selected:null,
+  selectSource:null,
+  filterSource:null,
+  rovingId:(KEY_CLAIMS[0]||claims[0]).id,
+  mobileAll:false,
+  listRendered:0,
+  cartoucheOpen:false,
+  helpOpen:false
+};
+var geom=null, W=0, H=0, hasPainted=false, resizeTimer=0, cam={k:1,tx:0,ty:0};
+var lastTier="", lastMode=false, lastMeasured={w:0,h:0};
+var tipTimer=0, tipHideTimer=0;
+var wrapCtx=document.createElement("canvas").getContext("2d");
+var MONO='12px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace';
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function nowText(){return "";}
+function announce(t){ sr.textContent=""; setTimeout(function(){ sr.textContent=t; },20); }
+function isListMode(){ return window.innerWidth < 900; }
+function tier(){ var w=window.innerWidth; return w>=1440?"A":w>=1200?"B":w>=900?"C":"D"; }
+function insets(){
+  var t=tier();
+  if(t==="A") return {t:32,r:24,b:24,l:24};
+  if(t==="B") return {t:28,r:20,b:20,l:20};
+  if(t==="C") return {t:24,r:16,b:16,l:16};
+  return {t:16,r:12,b:12,l:12};
+}
+function labelCount(){ var w=window.innerWidth; return w>=1200?8:(w>=900?6:0); }
+function colWidth(){ var w=window.innerWidth; return w>=1440?192:(w>=1200?176:160); }
+function ageText(){
+  var t=Date.parse(A.generated_at);
+  if(!isFinite(t)) return "年龄不可判定";
+  var d=Date.now()-t;
+  if(d<0) return "时钟待核";
+  var h=Math.floor(d/3600000);
+  return h+"h";
+}
+
+function matches(c,f){
+  if(!f) return true;
+  return f.kind==="status" ? c.asserted_status===f.value : c.bucket===f.value;
+}
+function filterLabel(f){
+  if(!f) return "";
+  return f.kind==="status" ? f.value : BUCKET[f.value].short;
+}
+function filterCount(f){
+  if(!f) return 0;
+  return claims.filter(function(c){return matches(c,f);}).length;
+}
+
+function computeGeometry(w,h){
+  var S=Math.min(w,h);
+  var shells=[
+    {key:"legacy_open", cx:w*.50, cy:h*.29, rx:S*.20, ry:S*.16, dash:"", color:"rgba(180,118,47,.55)", tint:"rgba(180,118,47,.035)"},
+    {key:"legacy_placeholder", cx:w*.29, cy:h*.72, rx:S*.27, ry:S*.21, dash:"1.5 4", color:"rgba(90,74,52,.45)", tint:"rgba(90,74,52,.022)"},
+    {key:"legacy_unbacked", cx:w*.79, cy:h*.70, rx:S*.17, ry:S*.15, dash:"5 3", color:"rgba(163,74,58,.45)", tint:"rgba(163,74,58,.025)"}
+  ];
+  var core={x:w*.50,y:h*.50};
+  var stars=new Map(), order=[];
+  function put(c,x,y,r){ var o={claim:c,x:x,y:y,r:r}; stars.set(c.id,o); order.push(o); }
+  var ph=claims.filter(function(c){return c.bucket==="legacy_placeholder";}).sort(byStatusId);
+  var sh=shells[1];
+  ph.forEach(function(c,i){
+    var a=i*2.399963+0.6, rr=Math.sqrt((i+0.5)/ph.length)*.82;
+    put(c, sh.cx+sh.rx*rr*Math.cos(a), sh.cy+sh.ry*rr*Math.sin(a), 2.6);
+  });
+  var ub=claims.filter(function(c){return c.bucket==="legacy_unbacked";}).sort(byStatusId);
+  var us=shells[2];
+  ub.forEach(function(c,i){
+    var a=(-90+i*360/ub.length+15)*Math.PI/180;
+    put(c, us.cx+us.rx*.62*Math.cos(a), us.cy+us.ry*.62*Math.sin(a), 3.4);
+  });
+  var os=shells[0];
+  var openU=claims.filter(function(c){return c.bucket==="legacy_open"&&c.asserted_status==="未闭合";}).sort(byStatusId);
+  var openC=claims.filter(function(c){return c.bucket==="legacy_open"&&c.asserted_status==="已闭合";}).sort(byStatusId);
+  openU.forEach(function(c,i){
+    var a=(-90+i*360/openU.length)*Math.PI/180;
+    put(c, os.cx+os.rx*.78*Math.cos(a), os.cy+os.ry*.78*Math.sin(a), 4.6);
+  });
+  openC.forEach(function(c,i){
+    var a=(-45+i*90)*Math.PI/180;
+    put(c, os.cx+os.rx*.40*Math.cos(a), os.cy+os.ry*.40*Math.sin(a), 4.6);
+  });
+  return {W:w,H:h,shells:shells,core:core,stars:stars,order:order};
+}
+
+function shellEllipse(s){
+  return '<g class="shell" data-region-bucket="'+s.key+'" tabindex="-1" role="button" aria-label="筛选 '+esc(BUCKET[s.key].short)+' '+BUCKET[s.key].count+'">'+
+    '<ellipse class="shell-tint" cx="'+s.cx.toFixed(2)+'" cy="'+s.cy.toFixed(2)+'" rx="'+s.rx.toFixed(2)+'" ry="'+s.ry.toFixed(2)+'" fill="'+s.tint+'"></ellipse>'+
+    '<ellipse class="shell-line" cx="'+s.cx.toFixed(2)+'" cy="'+s.cy.toFixed(2)+'" rx="'+s.rx.toFixed(2)+'" ry="'+s.ry.toFixed(2)+'" stroke="'+s.color+'"'+(s.dash?' stroke-dasharray="'+s.dash+'"':'')+'></ellipse>'+
+  '</g>';
+}
+function renderUnder(){
+  var out='<rect class="map-frame" x="0.5" y="0.5" width="'+(W-1).toFixed(2)+'" height="'+(H-1).toFixed(2)+'"></rect>';
+  geom.shells.forEach(function(s){
+    out+='<line class="shell-handle" data-shell-handle x1="'+geom.core.x.toFixed(2)+'" y1="'+geom.core.y.toFixed(2)+'" x2="'+s.cx.toFixed(2)+'" y2="'+s.cy.toFixed(2)+'"></line>';
+  });
+  geom.shells.forEach(function(s){ out+=shellEllipse(s); });
+  underG.innerHTML=out;
+}
+function renderCore(){
+  var c=geom.core;
+  coreG.innerHTML='<g data-glyph="empty-core" data-core>'+
+    '<circle class="core-outer" cx="'+c.x.toFixed(2)+'" cy="'+c.y.toFixed(2)+'" r="9" fill="none" stroke="var(--ink2)" stroke-width="1"></circle>'+
+    '<circle class="core-inner" cx="'+c.x.toFixed(2)+'" cy="'+c.y.toFixed(2)+'" r="3.5" fill="none" stroke="var(--ink2)" stroke-width="1"></circle>'+
+  '</g>';
+}
+
+function starHTML(s,i){
+  var c=s.claim, r=s.r;
+  var sig = c.bucket==="legacy_placeholder" ? "empty-small" : c.bucket==="legacy_unbacked" ? "empty-mid" : (c.asserted_status==="未闭合" ? "amber-gap" : "ink-seal");
+  var glyph = c.asserted_status==="未闭合" ? "gap" : (c.asserted_status==="已闭合" ? "seal" : "hollow");
+  var cls = c.bucket==="legacy_placeholder" ? "sig-ph" : c.bucket==="legacy_unbacked" ? "sig-ub" : (c.asserted_status==="未闭合" ? "sig-open-gap" : "sig-open-seal");
+  var delay=(i%12)*12;
+  var land = (!hasPainted && !reduce) ? ' class="land star" style="animation-delay:'+delay+'ms"' : ' class="star"';
+  var gap="", seal="";
+  if(c.asserted_status==="未闭合" && c.bucket==="legacy_open"){
+    var rr=r+2.8, C=2*Math.PI*rr, d1=C*290/360, d2=C*70/360;
+    gap='<circle class="gap-arc" data-gap-deg="70" r="'+rr.toFixed(2)+'" fill="none" stroke="var(--st-open)" stroke-width="1" stroke-dasharray="'+d1.toFixed(3)+' '+d2.toFixed(3)+'" transform="rotate(-55)"></circle>';
+  }
+  if(c.asserted_status==="已闭合" && c.bucket==="legacy_open"){
+    seal='<circle class="seal-ring" r="'+(r+2.8).toFixed(2)+'" fill="none" stroke="var(--st-closed)" stroke-width="1"></circle>';
+  }
+  return '<g class="anchor '+cls+'" data-anchor data-id="'+esc(c.id)+'" data-status="'+esc(c.asserted_status)+'" data-bucket="'+esc(c.bucket)+'" data-signature="'+sig+'" data-glyph="'+glyph+'" transform="translate('+s.x.toFixed(2)+' '+s.y.toFixed(2)+')" tabindex="-1" role="button" aria-pressed="false" aria-label="'+esc(c.anchor_id)+'，状态 '+esc(c.asserted_status)+'，'+esc(BUCKET[c.bucket].short)+'，证据文件存在">'+
+    '<g'+land+'>'+
+      '<circle class="hit" r="'+Math.max(12,r+7).toFixed(1)+'"></circle>'+
+      '<circle class="body" r="'+r+'" fill="none" stroke-width="1"></circle>'+
+      gap+seal+
+      '<circle class="sel-ring" r="'+(r+5).toFixed(2)+'"></circle>'+
+      '<circle class="fr" r="'+(r+6).toFixed(2)+'"></circle>'+
+    '</g>'+
+  '</g>';
+}
+function renderStars(){
+  var order=geom.order.slice().sort(function(a,b){
+    var wa=a.claim.bucket==="legacy_open"?1:0, wb=b.claim.bucket==="legacy_open"?1:0;
+    return wa-wb;
+  });
+  starsG.innerHTML=order.map(starHTML).join("");
+  hasPainted=true;
+}
+
+function measureText(t){ wrapCtx.font=MONO; return wrapCtx.measureText(t).width; }
+function wrapLabel(text,maxW){
+  var tokens=String(text).match(/[^:\-_/]+[:\-_/]?/g)||[String(text)];
+  var lines=[], cur="";
+  tokens.forEach(function(tok){
+    if(measureText(tok)>maxW){
+      for(var i=0;i<tok.length;i++){
+        var ch=tok.charAt(i);
+        if(cur && measureText(cur+ch)>maxW){ lines.push(cur); cur=ch; }
+        else cur+=ch;
+      }
+    }else{
+      if(cur && measureText(cur+tok)>maxW){ lines.push(cur); cur=tok; }
+      else cur+=tok;
+    }
+  });
+  if(cur) lines.push(cur);
+  return lines.length?lines:[""];
+}
+
+function renderLabels(){
+  leadersG.innerHTML="";
+  labelsG.innerHTML="";
+  if(!geom || isListMode()) return;
+  var n=labelCount();
+  var list=claims.filter(function(c){return c.bucket==="legacy_open" && c.asserted_status==="未闭合";}).sort(byStatusId);
+  if(n<8){
+    list=list.slice().sort(function(a,b){return a.anchor_id.length-b.anchor_id.length;}).slice(0,n);
+  }
+  var colW=colWidth();
+  var items=list.map(function(c){
+    var s=geom.stars.get(c.id);
+    var lines=wrapLabel(c.anchor_id,colW-8);
+    return {claim:c,s:s,lines:lines,w:colW,h:lines.length*15+4};
+  }).filter(function(it){return it.s;});
+  var os=geom.shells[0];
+  var left=items.filter(function(it){return it.s.x<=os.cx;});
+  var right=items.filter(function(it){return it.s.x>os.cx;});
+  var rows=Math.ceil(items.length/2);
+  while(left.length<rows && right.length>rows){ left.push(right.shift()); }
+  while(right.length<rows && left.length>rows){ right.unshift(left.pop()); }
+  left.sort(function(a,b){return a.s.y-b.s.y;});
+  right.sort(function(a,b){return a.s.y-b.s.y;});
+  var safe={l:insets().l+8,r:W-insets().r-8,t:insets().t+8,b:H-insets().b-8};
+  var minTop=safe.t+4;
+  var leftX=clamp(os.cx-os.rx-14-colW,safe.l,safe.r-colW);
+  var rightX=clamp(os.cx+os.rx+14,safe.l,safe.r-colW);
+  function pack(arr,x,side){
+    if(!arr.length) return;
+    var total=arr.reduce(function(a,b){return a+b.h;},0)+Math.max(0,arr.length-1)*6;
+    var top=clamp(os.cy-total/2,minTop,Math.max(minTop,safe.b-total));
+    var lead="", lab="";
+    arr.forEach(function(it){
+      var bx=x, by=top;
+      top+=it.h+6;
+      var anchorX = side==="left" ? bx+it.w : bx;
+      var ey=clamp(it.s.y,by+4,by+it.h-4);
+      var anchorY=by+13;
+      lead+='<line class="leader" x1="'+it.s.x.toFixed(2)+'" y1="'+it.s.y.toFixed(2)+'" x2="'+anchorX.toFixed(2)+'" y2="'+ey.toFixed(2)+'"></line>';
+      lead+='<circle class="leader-dot" cx="'+it.s.x.toFixed(2)+'" cy="'+it.s.y.toFixed(2)+'" r="1.3"></circle>';
+      var tx = side==="left" ? bx : bx+it.w;
+      lab+='<g class="claim-label" data-key-label data-id="'+esc(it.claim.id)+'" data-label-status="'+esc(it.claim.asserted_status)+'" role="button" aria-label="'+esc(it.claim.anchor_id)+'">'+'<text class="lab-text" x="'+tx.toFixed(2)+'" y="'+anchorY.toFixed(2)+'" text-anchor="'+(side==="left"?"start":"end")+'">'+
+        it.lines.map(function(ln,i){return '<tspan x="'+tx.toFixed(2)+'" y="'+(anchorY+i*15).toFixed(2)+'">'+esc(ln)+'</tspan>';}).join("")+
+      '</text></g>';
+    });
+    leadersG.insertAdjacentHTML("beforeend", lead);
+    labelsG.insertAdjacentHTML("beforeend", lab);
+  }
+  pack(left,leftX,"left");
+  pack(right,rightX,"right");
+  applyState();
+}
+
+function renderShellTitles(){
+  if(!geom){shellLayer.innerHTML="";return;}
+  var os=geom.shells[0], ps=geom.shells[1], us=geom.shells[2];
+  function btn(s,text,x,y){
+    return '<button class="shell-title" data-shell="'+s.key+'" data-target-bucket="'+s.key+'" style="left:'+x.toFixed(2)+'px;top:'+y.toFixed(2)+'px" aria-pressed="false">'+
+      '<span data-shell-count="'+BUCKET[s.key].count+'" data-chrome data-default-text>'+esc(text)+'</span>'+
+      (s.key==="legacy_open"?'<span class="firstlook" data-chrome data-default-text>先看</span>':'')+
+    '</button>';
+  }
+  shellLayer.innerHTML =
+    btn(os,"开放 12",os.cx,os.cy-os.ry-18)+
+    btn(ps,"占位 62",ps.cx,ps.cy+ps.ry+18)+
+    btn(us,"无背书 12",us.cx,us.cy+us.ry+18);
+}
+
+function applyState(){
+  document.querySelectorAll(".anchor").forEach(function(el){
+    var c=byId.get(el.dataset.id); if(!c) return;
+    var dim=state.filter && !matches(c,state.filter);
+    el.classList.toggle("is-dim",!!dim);
+    var sel=state.selected===c.id;
+    el.classList.toggle("is-selected",sel);
+    el.setAttribute("aria-pressed",sel?"true":"false");
+  });
+  document.querySelectorAll(".claim-label[data-key-label]").forEach(function(el){
+    var c=byId.get(el.dataset.id);
+    el.classList.toggle("is-dim",!!(state.filter && !matches(c,state.filter)));
+    el.classList.toggle("is-selected",state.selected===el.dataset.id);
+  });
+  document.querySelectorAll("[data-region-bucket]").forEach(function(el){
+    var on=!!(state.filter && state.filter.kind==="bucket" && state.filter.value===el.dataset.regionBucket);
+    el.classList.toggle("is-filtered",on);
+    var lines=el.querySelectorAll(".shell-line");
+    lines.forEach(function(ln){ ln.style.strokeWidth = on ? "2" : "1"; });
+  });
+  document.querySelectorAll(".shell-title").forEach(function(el){
+    var on=!!(state.filter && state.filter.kind==="bucket" && state.filter.value===el.dataset.targetBucket);
+    el.setAttribute("aria-pressed",on?"true":"false");
+  });
+  updateFilterChip();
+  updateCrumb();
+  setRoving(state.rovingId);
+}
+
+function updateFilterChip(){
+  if(!state.filter){ filterSlot.innerHTML=""; return; }
+  var f=state.filter, label=filterLabel(f), count=filterCount(f);
+  filterSlot.innerHTML='<button class="filter-chip" data-filter-chip title="清除筛选">筛选 '+esc(label)+' '+count+' <span aria-hidden="true">×</span></button>';
+}
+function updateCrumb(){
+  if(!state.selected && !state.filter){ crumb.hidden=true; crumb.innerHTML=""; return; }
+  var bits=['<button data-crumb="root">全部</button>'];
+  if(state.filter){
+    bits.push('<span class="sep">›</span>');
+    if(state.selected){
+      bits.push('<button data-crumb="filter">'+esc(filterLabel(state.filter))+' '+filterCount(state.filter)+'</button>');
+    }else{
+      bits.push('<span class="here">'+esc(filterLabel(state.filter))+' '+filterCount(state.filter)+'</span>');
+    }
+  }
+  if(state.selected){
+    var c=byId.get(state.selected);
+    bits.push('<span class="sep">›</span><span class="here" title="'+esc(c.anchor_id)+'">'+esc(c.anchor_id)+'</span>');
+  }
+  crumb.innerHTML=bits.join("");
+  crumb.hidden=false;
+}
+
+function setRoving(id){
+  var vis=KEY_CLAIMS.filter(function(c){return matches(c,state.filter);});
+  var target=null;
+  if(id){ for(var i=0;i<vis.length;i++){ if(vis[i].id===id){target=id;break;} } }
+  if(!target && state.selected){ for(var j=0;j<vis.length;j++){ if(vis[j].id===state.selected){target=state.selected;break;} } }
+  if(!target){
+    if(!vis.length){
+      document.querySelectorAll("[data-anchor]").forEach(function(el){ el.setAttribute("tabindex","-1"); });
+      return;
+    }
+    target=(vis[0]||KEY_CLAIMS[0]||claims[0]).id;
+  }
+  state.rovingId=target;
+  document.querySelectorAll("[data-anchor]").forEach(function(el){
+    el.setAttribute("tabindex", el.dataset.id===target?"0":"-1");
+  });
+}
+
+function build(){
+  var rect=mapwrap.getBoundingClientRect();
+  if(isListMode()){ W=360; H=276; }
+  else { W=Math.max(320,Math.round(rect.width)); H=Math.max(280,Math.round(rect.height)); }
+  if(!W || !H){ W=Math.max(320,W||360); H=Math.max(280,H||276); }
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  geom=computeGeometry(W,H);
+  renderUnder();
+  renderStars();
+  renderCore();
+  renderLabels();
+  renderShellTitles();
+  applyCam(state.selected?1.12:1,state.selected?geom.core.x*(1-1.12):0,state.selected?geom.core.y*(1-1.12):0,false);
+  applyState();
+  setRoving(state.rovingId);
+}
+
+function applyCam(k,tx,ty,animate){
+  cam={k:k,tx:tx,ty:ty};
+  var trans=(animate && !reduce) ? "transform 320ms cubic-bezier(.2,.7,.2,1)" : "none";
+  svg.style.transition=trans;
+  shellLayer.style.transition=trans;
+  var t="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px) scale("+k.toFixed(4)+")";
+  svg.style.transform=t;
+  shellLayer.style.transform=t;
+}
+function camFit(animate){ applyCam(1,0,0,animate); }
+function camSelect(){ if(!geom) return; var k=1.12, c=geom.core; applyCam(k,c.x*(1-k),c.y*(1-k),true); }
+
+function ageInit(){
+  var a=ageText(); $("age").textContent=a;
+}
+function verdictInit(){
+  document.getElementById("verdict").innerHTML =
+    '<button data-filter-status="未闭合">8 未闭合</button><span class="sep">·</span>'+
+    '<button data-filter-status="已闭合">4 已闭合</button><span class="sep">·</span>'+
+    '<button data-filter-status="当前不可判定">74 当前不可判定</button>';
+}
+function checkCounts(){
+  var st=STATUS_ORDER.map(function(x){return claims.filter(function(c){return c.asserted_status===x;}).length;});
+  var bk=["legacy_placeholder","legacy_open","legacy_unbacked"].map(function(x){return claims.filter(function(c){return c.bucket===x;}).length;});
+  var ok=claims.length===86 && st[0]===8 && st[1]===4 && st[2]===74 && bk[0]===62 && bk[1]===12 && bk[2]===12;
+  if(!ok){
+    var d=document.createElement("div"); d.className="datawarn";
+    d.textContent="数据自检失败：status "+st.join("/")+"；bucket "+bk.join("/")+"。不要相信本页结论。";
+    document.body.appendChild(d);
+  }
+}
+
+/* ----- hover ----- */
+function groupKey(c){ return c.bucket+"|"+c.asserted_status; }
+function highlightGroup(key){
+  document.querySelectorAll(".anchor").forEach(function(el){
+    var on=(el.dataset.bucket+"|"+el.dataset.status)===key;
+    el.classList.toggle("grp-on",on);
+    el.classList.toggle("grp-dim",!on);
+  });
+}
+function clearHighlight(){
+  document.querySelectorAll(".anchor").forEach(function(el){ el.classList.remove("grp-on"); el.classList.remove("grp-dim"); });
+}
+function tipHTML(c){
+  var extra = c.bucket==="legacy_placeholder" ? "占位 · 62 条同质" : c.bucket==="legacy_unbacked" ? "无背书 · 未核验支撑" : "";
+  return '<b>'+esc(c.anchor_id)+'</b><span>状态 '+esc(c.asserted_status)+'</span><span>'+esc(BUCKET[c.bucket].long)+'</span>'+
+    (extra?'<span>'+extra+'</span>':'')+'<span class="hint">点击看卷宗</span>';
+}
+function showTip(c,clientX,clientY){
+  if(!c) return;
+  if(tipHideTimer){clearTimeout(tipHideTimer);tipHideTimer=0;}
+  if(tipTimer) clearTimeout(tipTimer);
+  tipTimer=setTimeout(function(){
+    tip.innerHTML=tipHTML(c);
+    tip.classList.add("on");
+    positionTip(clientX,clientY);
+  },120);
+}
+function positionTip(clientX,clientY){
+  var r=mapwrap.getBoundingClientRect();
+  var x=clamp(clientX-r.left+12,6,r.width-tip.offsetWidth-6);
+  var y=clamp(clientY-r.top+12,6,r.height-tip.offsetHeight-6);
+  tip.style.left=x+"px"; tip.style.top=y+"px";
+}
+function hideTip(){
+  if(tipTimer){clearTimeout(tipTimer);tipTimer=0;}
+  clearHighlight();
+  if(tipHideTimer) clearTimeout(tipHideTimer);
+  tipHideTimer=setTimeout(function(){ tip.classList.remove("on"); tip.innerHTML=""; },120);
+}
+function hideTipNow(){
+  if(tipTimer){clearTimeout(tipTimer);tipTimer=0;}
+  if(tipHideTimer){clearTimeout(tipHideTimer);tipHideTimer=0;}
+  tip.classList.remove("on"); tip.innerHTML="";
+  clearHighlight();
+}
+
+/* ----- panel ----- */
+function sealFor(c){
+  return (c.asserted_status==="未闭合"||c.asserted_status==="已闭合" ? "●" : "○")+" "+c.asserted_status;
+}
+function judgmentFor(c){
+  if(c.bucket==="legacy_open"&&c.asserted_status==="未闭合") return "开放桶内声明未闭合，尚未收口。";
+  if(c.bucket==="legacy_open"&&c.asserted_status==="已闭合") return "开放桶内声明已闭合，未被核验。";
+  if(c.bucket==="legacy_placeholder") return "占位条目，未作闭合声明。";
+  if(c.bucket==="legacy_unbacked") return "无背书条目，未核验为支撑。";
+  return "归档未提供判定依据。";
+}
+function adviceFor(c){
+  if(c.bucket==="legacy_open"&&c.asserted_status==="未闭合") return "建议：补收口依据，或改判。";
+  if(c.bucket==="legacy_open"&&c.asserted_status==="已闭合") return "建议：补核验记录，勿当已验证。";
+  if(c.bucket==="legacy_placeholder") return "建议：决定是否保留该占位。";
+  if(c.bucket==="legacy_unbacked") return "建议：确认文件能否支撑，再改判。";
+  return "建议：人工复核该条目。";
+}
+function chipDefs(c){
+  return [
+    {kind:"bucket", value:c.bucket, label:BUCKET[c.bucket].short+" "+BUCKET[c.bucket].count},
+    {kind:"status", value:c.asserted_status, label:c.asserted_status+" "+(c.asserted_status==="当前不可判定"?74:(c.asserted_status==="未闭合"?8:4))}
+  ];
+}
+function showDossier(){
+  var c=byId.get(state.selected); if(!c) return;
+  panelTitle.textContent="卷宗";
+  var chips=chipDefs(c);
+  var fullHash=(c.content_hash||"").replace(/^sha256:/,"");
+  var shortHash=fullHash.slice(0,12);
+  var backLabel = state.filter ? (state.filter.kind==="status" ? state.filter.value+" "+filterCount(state.filter) : BUCKET[state.filter.value].short+" "+BUCKET[state.filter.value].count) : "全部";
+  var html='<div class="dossier" aria-labelledby="dosH2">'+
+    '<h2 id="dosH2">'+esc(c.anchor_id)+'</h2>'+
+    '<div class="judge" data-group="judgment">'+
+      '<p class="seal">'+esc(sealFor(c))+'<span class="suffix">· 观测未记录</span></p>'+
+      '<p class="judge-line">'+esc(judgmentFor(c))+'</p>'+
+      '<p class="advice" data-advice="derived">'+esc(adviceFor(c))+'</p>'+
+      '<p class="trust">无责任人背书（全体 86）· 核验支撑 0/86。</p>'+
+    '</div>'+
+    '<div data-group="attribution">'+
+      '<p class="attr">f37/b7 · closure · 第 1 代 · 已归档</p>'+
+      '<div class="chips">'+
+        '<button data-chip-kind="bucket" data-chip-value="'+esc(chips[0].value)+'">'+esc(chips[0].label)+'</button>'+
+        '<button data-chip-kind="status" data-chip-value="'+esc(chips[1].value)+'">'+esc(chips[1].label)+'</button>'+
+      '</div>'+
+    '</div>'+
+    '<div data-group="evidence">'+
+      '<details data-evidence-details><summary>▸ 证据与出处　2 文件 · 1 哈希</summary>'+
+        '<div class="det-body">'+
+          '<p>'+esc(c.source_file)+'</p>'+
+          '<p>'+esc(String(c.evidence_ref||"").split("/").pop())+'</p>'+
+          '<p>内容=证据 · '+esc(shortHash)+'</p>'+
+          '<p>文件存在 86/86 · 0 条核验为支撑</p>'+
+          '<p class="derived-note">建议为派生文案，不是归档记录</p>'+
+          '<span class="disabled-line" role="button" tabindex="0" aria-disabled="true" aria-describedby="disOpen">打开源文件</span>'+
+          '<span id="disOpen" class="sronly">file:// 无法解析</span>'+
+          '<span class="disabled-line" role="button" tabindex="0" aria-disabled="true" aria-describedby="disAnchor">查看活锚点</span>'+
+          '<span id="disAnchor" class="sronly">无 active 锚点</span>'+
+        '</div>'+
+      '</details>'+
+      '<details><summary>▸ 原文与断言　JSON · 12 字段</summary><pre>'+esc(JSON.stringify(c,null,2))+'</pre></details>'+
+      '<div class="actions" data-actions>'+
+        '<button class="primary" data-act="evidence">查看证据</button>'+
+        '<button class="secondary" data-act="copy">复制 id</button>'+
+        '<button class="textbtn" data-act="back">返回「'+esc(backLabel)+'」</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+  panelBody.onscroll=null;
+  panelBody.innerHTML=html;
+  panelBody.classList.remove("fade"); void panelBody.offsetWidth; panelBody.classList.add("fade");
+  panelBody.scrollTop=0;
+  applyState();
+}
+function showList(){
+  var f=state.filter; if(!f) return;
+  var list=claims.filter(function(c){return matches(c,f);}).sort(byStatusId);
+  panelTitle.textContent="清单";
+  panelBody.onscroll=null;
+  panelBody.innerHTML=list.map(function(c){
+    return '<button class="claim-row" data-id="'+esc(c.id)+'" aria-pressed="'+(state.selected===c.id)+'"><span class="rid">'+esc(c.anchor_id)+'</span><span class="rtags">'+esc(c.asserted_status)+' · '+esc(BUCKET[c.bucket].short)+'</span></button>';
+  }).join("") || '<div class="summary0">无可列条目。</div>';
+  panelBody.scrollTop=0;
+}
+function showSummary(){
+  panelTitle.textContent="清单";
+  panelBody.onscroll=null;
+  panelBody.innerHTML='<div class="summary0">62 条同质占位，均当前不可判定</div>'+
+    '<button class="btn-viewall" data-act="viewall">逐条查看 62 条</button>';
+  panelBody.scrollTop=0;
+}
+function showVirtualList(){
+  var f=state.filter;
+  var list=claims.filter(function(c){return matches(c,f);}).sort(byStatusId);
+  state.listRendered=Math.min(20,list.length);
+  var rows=list.slice(0,state.listRendered).map(function(c){
+    return '<button class="claim-row" data-id="'+esc(c.id)+'"><span class="rid">'+esc(c.anchor_id)+'</span><span class="rtags">'+esc(c.asserted_status)+' · '+esc(BUCKET[c.bucket].short)+'</span></button>';
+  }).join("");
+  panelTitle.textContent="占位 · 62 条";
+  panelBody.innerHTML='<div class="vlist" data-total="'+list.length+'" data-rendered="'+state.listRendered+'">'+rows+'</div>';
+  panelBody.scrollTop=0;
+  var v=panelBody.querySelector(".vlist");
+  if(v){
+    panelBody.onscroll=function(){
+      if(panelBody.scrollTop+panelBody.clientHeight < panelBody.scrollHeight-40) return;
+      if(state.listRendered>=list.length) return;
+      var add=list.slice(state.listRendered,state.listRendered+20);
+      state.listRendered+=add.length;
+      v.insertAdjacentHTML("beforeend", add.map(function(c){
+        return '<button class="claim-row" data-id="'+esc(c.id)+'"><span class="rid">'+esc(c.anchor_id)+'</span><span class="rtags">'+esc(c.asserted_status)+' · '+esc(BUCKET[c.bucket].short)+'</span></button>';
+      }).join(""));
+      v.setAttribute("data-rendered",state.listRendered);
+    };
+  }
+}
+
+/* ----- selection / filter ----- */
+function openPanel(){ app.classList.add("panel-open"); }
+function closePanel(){ app.classList.remove("panel-open"); }
+function selectClaim(id,source){
+  if(!byId.has(id)) return;
+  var c=byId.get(id);
+  state.selected=id; state.selectSource=source||null;
+  if(!app.classList.contains("panel-open")){
+    openPanel();
+    build();
+  }else{
+    applyState();
+  }
+  showDossier();
+  camSelect();
+  setRoving(id);
+  announce("已选中 "+c.anchor_id+"，"+c.asserted_status+"，"+BUCKET[c.bucket].short);
+}
+function back(){
+  if(!state.selected) return;
+  var src=state.selectSource;
+  state.selected=null;
+  if(state.filter){
+    if(state.filter.summary) showSummary(); else showList();
+  }else{
+    closePanel();
+    panelBody.innerHTML="";
+  }
+  build();
+  camFit(true);
+  var el=src && src.isConnected ? src : document.querySelector('[data-anchor][tabindex="0"]');
+  if(el && el.focus) el.focus();
+  announce("已返回");
+}
+function setFilter(kind,value,opts){
+  opts=opts||{};
+  var same=state.filter && state.filter.kind===kind && state.filter.value===value;
+  if(same && !opts.force){
+    clearFilter(true);
+    return;
+  }
+  state.filter={kind:kind,value:value,summary:!!opts.summary};
+  state.selected=null;
+  state.filterSource=opts.source||null;
+  state.listRendered=0;
+  if(opts.list || opts.summary){
+    openPanel();
+    if(opts.summary) showSummary(); else showList();
+  }else{
+    closePanel();
+    if(panelBody) panelBody.onscroll=null;
+  }
+  build();
+  camFit(true);
+  var count=filterCount(state.filter);
+  announce("已筛选 "+filterLabel(state.filter)+"，"+count+" 条");
+}
+function clearFilter(focusBack){
+  var src=state.filterSource;
+  state.filter=null; state.selected=null; state.filterSource=null;
+  panelBody.onscroll=null;
+  closePanel();
+  panelBody.innerHTML="";
+  build();
+  camFit(true);
+  var el=src && src.isConnected ? src : document.querySelector('[data-anchor][tabindex="0"]');
+  if(el && el.focus && focusBack) el.focus();
+  announce("已清除筛选");
+}
+function resetAll(){
+  state.filter=null; state.selected=null; state.filterSource=null; state.selectSource=null;
+  panelBody.onscroll=null;
+  closePanel(); panelBody.innerHTML="";
+  build(); camFit(true);
+  var el=document.querySelector('[data-anchor][tabindex="0"]');
+  if(el && el.focus) el.focus();
+  announce("已回到全部");
+}
+
+/* ----- mobile ----- */
+function mobileRow(c){
+  return '<button class="mobile-row" data-id="'+esc(c.id)+'" aria-pressed="'+(state.selected===c.id)+'"><span class="rid">'+esc(c.anchor_id)+'</span><span class="rtags">'+esc(c.asserted_status)+' · '+esc(BUCKET[c.bucket].short)+'</span></button>';
+}
+function renderMobile(){
+  if(!mobileList) return;
+  var first=claims.filter(function(c){return c.asserted_status==="未闭合";}).sort(byStatusId);
+  var all=claims.slice().sort(byStatusId);
+  var rows=state.mobileAll ? all : first;
+  mobileList.innerHTML=rows.map(mobileRow).join("")+
+    '<button class="mobile-more" data-act="'+(state.mobileAll?"collapse":"expandall")+'">'+(state.mobileAll?"收起":"展开全部 86 条")+'</button>';
+}
+
+/* ----- cartouche / help ----- */
+function toggleCartouche(open){
+  state.cartoucheOpen=!!open;
+  chart.classList.toggle("open",state.cartoucheOpen);
+  chart.setAttribute("aria-expanded",state.cartoucheOpen?"true":"false");
+  chart.setAttribute("data-expanded",state.cartoucheOpen?"true":"false");
+  cartExpand.hidden=!state.cartoucheOpen;
+}
+function toggleHelp(open){
+  state.helpOpen=!!open;
+  $("helpSheet").hidden=!state.helpOpen;
+}
+
+/* ----- events ----- */
+document.getElementById("verdict").addEventListener("click",function(e){
+  var b=e.target.closest("[data-filter-status]");
+  if(!b) return;
+  setFilter("status",b.dataset.filterStatus,{list:b.dataset.filterStatus!=="当前不可判定",source:b});
+});
+filterSlot.addEventListener("click",function(e){
+  if(e.target.closest("[data-filter-chip]")) clearFilter(true);
+});
+crumb.addEventListener("click",function(e){
+  var b=e.target.closest("[data-crumb]"); if(!b) return;
+  if(b.dataset.crumb==="root"){ resetAll(); return; }
+  if(b.dataset.crumb==="filter"){ state.selected=null; state.selectSource=null; if(state.filter.summary) showSummary(); else showList(); build(); camFit(true); announce("已返回清单"); }
+});
+underG.addEventListener("click",function(e){
+  var el=e.target.closest("[data-region-bucket]"); if(!el) return;
+  setFilter("bucket",el.dataset.regionBucket,{list:false,source:el});
+});
+shellLayer.addEventListener("click",function(e){
+  var b=e.target.closest("[data-shell]"); if(!b) return;
+  var key=b.dataset.targetBucket;
+  setFilter("bucket",key,{list:true,summary:key==="legacy_placeholder",source:b});
+});
+labelsG.addEventListener("click",function(e){
+  var l=e.target.closest("[data-key-label]"); if(!l) return;
+  selectClaim(l.dataset.id,l);
+});
+starsG.addEventListener("click",function(e){
+  var g=e.target.closest("[data-anchor]"); if(!g) return;
+  hideTipNow();
+  selectClaim(g.dataset.id,g);
+});
+starsG.addEventListener("pointerover",function(e){
+  var g=e.target.closest("[data-anchor]"); if(!g) return;
+  var c=byId.get(g.dataset.id);
+  highlightGroup(groupKey(c));
+  showTip(c,e.clientX,e.clientY);
+});
+starsG.addEventListener("pointermove",function(e){
+  var g=e.target.closest("[data-anchor]"); if(!g) return;
+  if(tip.classList.contains("on")) positionTip(e.clientX,e.clientY);
+});
+starsG.addEventListener("pointerout",function(e){
+  var g=e.target.closest("[data-anchor]"); if(!g) return;
+  hideTip();
+});
+starsG.addEventListener("focusin",function(e){
+  var g=e.target.closest("[data-anchor]"); if(!g) return;
+  var c=byId.get(g.dataset.id), r=g.getBoundingClientRect();
+  highlightGroup(groupKey(c));
+  showTip(c,r.left+r.width/2,r.top+r.height/2);
+});
+starsG.addEventListener("focusout",function(e){
+  var g=e.target.closest("[data-anchor]"); if(!g) return;
+  hideTip();
+});
+starsG.addEventListener("keydown",function(e){
+  var g=e.target.closest("[data-anchor]"); if(!g) return;
+  var k=e.key;
+  if(k==="Enter"||k===" "){ e.preventDefault(); hideTipNow(); selectClaim(g.dataset.id,g); return; }
+  if(k==="Home"||k==="End"){
+    var vis=KEY_CLAIMS.filter(function(c){return matches(c,state.filter);});
+    if(!vis.length) return;
+    var target=k==="Home"?vis[0]:vis[vis.length-1];
+    e.preventDefault(); setRoving(target.id);
+    var el=document.querySelector('[data-anchor][data-id="'+cssEsc(target.id)+'"]');
+    if(el) el.focus();
+    return;
+  }
+  var dirs={"ArrowLeft":[-1,0],"ArrowRight":[1,0],"ArrowUp":[0,-1],"ArrowDown":[0,1]};
+  if(dirs[k]){
+    e.preventDefault();
+    moveRoving(dirs[k][0],dirs[k][1]);
+  }
+});
+function cssEsc(v){ return String(v).replace(/["\\]/g,"\\$&"); }
+function moveRoving(dx,dy){
+  var vis=KEY_CLAIMS.filter(function(c){return matches(c,state.filter);});
+  if(vis.length<2) return;
+  var cur=byId.get(state.rovingId)||vis[0];
+  var cs=geom.stars.get(cur.id); if(!cs) return;
+  var best=null,bestScore=Infinity;
+  vis.forEach(function(c){
+    if(c.id===cur.id) return;
+    var s=geom.stars.get(c.id); if(!s) return;
+    var vx=s.x-cs.x, vy=s.y-cs.y;
+    var dot=vx*dx+vy*dy;
+    if(dot<=0) return;
+    var cross=Math.abs(vx*dy-vy*dx);
+    var score=Math.hypot(vx,vy)+cross*2;
+    if(score<bestScore){bestScore=score;best=c;}
+  });
+  if(!best) return;
+  setRoving(best.id);
+  var el=document.querySelector('[data-anchor][data-id="'+cssEsc(best.id)+'"]');
+  if(el) el.focus();
+}
+
+panelBody.addEventListener("click",function(e){
+  var row=e.target.closest(".claim-row");
+  if(row){ selectClaim(row.dataset.id,row); return; }
+  var dis=e.target.closest(".disabled-line");
+  if(dis){ announce(document.getElementById(dis.getAttribute("aria-describedby")).textContent); return; }
+  var chip=e.target.closest("[data-chip-kind]");
+  if(chip){
+    var wantList = !(chip.dataset.chipKind==="status" && chip.dataset.chipValue==="当前不可判定");
+    setFilter(chip.dataset.chipKind,chip.dataset.chipValue,{list:wantList,source:chip,force:true});
+    return;
+  }
+  var act=e.target.closest("[data-act]"); if(!act) return;
+  var a=act.dataset.act;
+  if(a==="back"){ back(); return; }
+  if(a==="viewall"){ showVirtualList(); return; }
+  if(a==="evidence"){
+    var d=panelBody.querySelector("details[data-evidence-details]");
+    if(d){ d.open=true; d.scrollIntoView({block:"nearest"}); }
+    return;
+  }
+  if(a==="copy"){
+    var c=byId.get(state.selected); if(!c) return;
+    copyText(c.id);
+    var old=act.textContent; act.textContent="已复制";
+    setTimeout(function(){ if(act.isConnected) act.textContent=old; },1200);
+    return;
+  }
+});
+panelBody.addEventListener("keydown",function(e){
+  var dis=e.target.closest(".disabled-line");
+  if(dis && (e.key==="Enter"||e.key===" ")){
+    e.preventDefault();
+    var ref=document.getElementById(dis.getAttribute("aria-describedby"));
+    if(ref) announce(ref.textContent);
+  }
+});
+panelBack.addEventListener("click",function(){ if(state.selected) back(); else clearFilter(true); });
+
+document.getElementById("reload").addEventListener("click",function(){
+  announce("已重新读取本地快照");
+  setTimeout(function(){ location.reload(); },80);
+});
+document.getElementById("fit").addEventListener("click",function(){ camFit(true); });
+document.getElementById("help").addEventListener("click",function(){
+  if(isListMode()) toggleHelp(!state.helpOpen); else toggleCartouche(!state.cartoucheOpen);
+});
+document.getElementById("helpMobile").addEventListener("click",function(){ toggleHelp(!state.helpOpen); });
+chart.addEventListener("click",function(e){ e.stopPropagation(); toggleCartouche(!state.cartoucheOpen); });
+chart.addEventListener("keydown",function(e){
+  if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggleCartouche(!state.cartoucheOpen); }
+});
+mobileList.addEventListener("click",function(e){
+  var row=e.target.closest(".mobile-row");
+  if(row){ selectClaim(row.dataset.id,row); return; }
+  var act=e.target.closest("[data-act]"); if(!act) return;
+  if(act.dataset.act==="expandall"){ state.mobileAll=true; renderMobile(); }
+  else if(act.dataset.act==="collapse"){ state.mobileAll=false; renderMobile(); }
+});
+
+/* camera: wheel + drag, no rAF */
+mapwrap.addEventListener("wheel",function(e){
+  if(e.target.closest(".cartouche,.fab,.crumb,#filterSlot,.tip")) return;
+  e.preventDefault(); hideTipNow();
+  var r=svg.getBoundingClientRect();
+  var px=(e.clientX-r.left)*1, py=(e.clientY-r.top)*1;
+  var nk=clamp(cam.k*Math.exp(-e.deltaY*0.0012),1,3);
+  var ratio=nk/cam.k;
+  var tx=px-(px-cam.tx)*ratio, ty=py-(py-cam.ty)*ratio;
+  applyCam(nk,tx,ty,false);
+},{passive:false});
+var drag=null;
+mapwrap.addEventListener("pointerdown",function(e){
+  if(e.target.closest(".anchor,[data-region-bucket],.claim-label,.shell-title,.cartouche,.fab,.crumb,#filterSlot,.tip,.help-sheet")) return;
+  hideTipNow();
+  drag={x:e.clientX,y:e.clientY,tx:cam.tx,ty:cam.ty};
+  try{ mapwrap.setPointerCapture(e.pointerId); }catch(_e){}
+});
+mapwrap.addEventListener("pointermove",function(e){
+  if(!drag) return;
+  applyCam(cam.k,drag.tx+(e.clientX-drag.x),drag.ty+(e.clientY-drag.y),false);
+});
+function endDrag(){ drag=null; }
+mapwrap.addEventListener("pointerup",endDrag);
+mapwrap.addEventListener("pointercancel",endDrag);
+
+mapwrap.addEventListener("click",function(e){
+  if(e.target.closest("[data-anchor],[data-region-bucket],.claim-label,.shell-title,.cartouche,.fab,.crumb,#filterSlot,.tip,.help-sheet")) return;
+  if(state.selected) back();
+  else if(state.filter) clearFilter(true);
+});
+
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape") return;
+  if(state.cartoucheOpen){ toggleCartouche(false); chart.focus(); return; }
+  if(state.helpOpen){ toggleHelp(false); (isListMode()?document.getElementById("helpMobile"):document.getElementById("help")).focus(); return; }
+  var open=panelBody.querySelectorAll("details[open]");
+  if(open.length){ var d=open[open.length-1]; d.open=false; var sm=d.querySelector("summary"); if(sm) sm.focus(); return; }
+  if(state.selected){ back(); return; }
+  if(state.filter){ clearFilter(true); return; }
+});
+
+/* utils */
+function copyText(t){
+  function legacy(){
+    var ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.left="-9999px"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(e){} ta.remove();
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).catch(legacy); }
+  else legacy();
+}
+
+function scheduleBuild(){
+  if(resizeTimer) clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){
+    resizeTimer=0;
+    var rect=mapwrap.getBoundingClientRect();
+    var lm=isListMode();
+    var nw=lm?360:Math.max(320,Math.round(rect.width));
+    var nh=lm?276:Math.max(280,Math.round(rect.height));
+    var tr=tier();
+    var sizeSame=(Math.abs(nw-lastMeasured.w)<=2 && Math.abs(nh-lastMeasured.h)<=2);
+    if(sizeSame && tr===lastTier && lm===lastMode){ renderMobile(); return; }
+    lastMeasured={w:nw,h:nh}; lastTier=tr; lastMode=lm;
+    if(lm){ renderLabels(); renderShellTitles(); if(state.selected) showDossier(); else if(state.filter){ if(state.filter.summary) showSummary(); else showList(); } }
+    else { build(); if(state.selected) camSelect(); else camFit(false); }
+    renderMobile();
+  },160);
+}
+
+/* init */
+checkCounts();
+ageInit();
+verdictInit();
+renderMobile();
+build();
+camFit(false);
+if(state.selected) camSelect();
+applyState();
+lastMeasured={w:W,h:H}; lastTier=tier(); lastMode=isListMode();
+if(window.ResizeObserver){ new ResizeObserver(scheduleBuild).observe(mapwrap); }
+window.addEventListener("resize",scheduleBuild);
+window.addEventListener("load",function(){ scheduleBuild(); });
+})();
+</script>
+</body>
+</html>

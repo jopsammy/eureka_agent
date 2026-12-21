@@ -1,0 +1,127 @@
+{
+  "id": "2026-12-17:左侧会话栏排序二次修复",
+  "status": "未闭合",
+  "evidence_ref": ".trae/documents/20261217_模块0_会话列表排序二次修复.md + .trae/specs/s5-finalization/cherry-write-surface.md BC 行 + current-note.md（2026-12-17 深夜节） + 代码/测试实读（SessionService.ts / handlers/sessions.ts / api/agent.ts / useSessions.ts / Sessions.tsx / 4 测试文件）",
+  "handover_sections": {
+    "process": "本轮关键进展（2026-12-17，主线程事实清单 + Homura 只读复核证据）。一、人类指令：左侧会话栏此前修复过的「拖动后被弹回出生顺序、活跃会话不自动顶到最前」问题再次出现，要求找到上次修复记录、观察现状并二次修复。上次修复 = .trae/documents/20261210_模块0_会话列表排序持久化修复.md（目录 root_sessions.sort_order + reorderRootSessions + useSessionChanged 活跃上浮）；后续架构变化 = .trae/documents/20261214_模块0_会话级工程仓与切换替换.md（工程仓改为会话级）与 .trae/documents/20261217_模块0_会话侧栏按工程仓过滤.md（侧栏严格按当前活动会话仓过滤）。二、主线程只读勘察定位根因：① SessionService.reorderSessions 仍用 resolveAgentWorkspaceKey(agentId)（agent 默认根，用户现场为 D:\\eureka_agent）写目录，而侧栏读取当前活动会话仓目录（用户现场 D:\\视频与音乐产出模块：读库 root_sessions.sort_order 21 行全 0 vs 本地 agents.db 同行 0..11+），即写错目录；② 渲染层未把当前列表 workspaceKey 传给服务端，api/agent.ts 与 handlers/sessions.ts 无 workspace_key 透传；③ GUI 交互式发送不触发 AgentSession_Changed（该广播仅 IM/channel、调度任务、集群终止调用），上次挂在 useSessionChanged 上的活跃上浮在 GUI 真实发送时永不触发。三、源码修复（写面先登记后改）：.trae/specs/s5-finalization/cherry-write-surface.md BC 行逐文件列名；SessionService.ts 新增 resolveReorderWorkspaceKey（显式 workspaceKey 归一 → orderedIds 本地会话 effectiveWorkspaceKeyOfRow 派生 → agent 默认根回退；显式与本地有效归属完全不一致时 warn+回退派生）；handlers/sessions.ts 透传可选 workspace_key；api/agent.ts reorderSessions 可选第三参 workspaceKey；useSessions.ts 透传 workspaceKey、抽出 persistReorder（乐观更新/失败 mutate 回滚+toast）、promoteSessionToTop(sessionId,{allowMissing?})（active 路径 allowMissing=true 且缺失页写 [sessionId,...已加载 ids]+重拉；事件路径默认严格 index>0 防跨仓写）并导出；Sessions.tsx 订阅 useRunIntent + runIntentStartedAt，以 activeSessionId:startedAt 为 key 边沿触发、同一 run 只 promote 一次（运行中拖动/失败回滚不覆盖不循环）。四、两轮独立复核：实现叶 ses_d7b8dc001ffeNx9Vql3iOg0yFH；独立复核叶 ses_d7b7de8e7ffemS7HT7UMse6JGL 首轮有条件通过（记 2 项重要边界〔运行中拖动被电平条件再次上浮覆盖/失败循环；active 不在已加载分页不会上浮〕+1 项次要校验〔显式 workspaceKey 与本地归属不一致〕）→同叶续接修复；第二轮复核再记 2 项重要边界〔AgentSession_Changed 路径 index===-1 跨仓写副作用；拖动/失败回滚测试反事实非有效〕→同叶续接修复→复验无阻断/无重要问题。五、测试记录：独立复核重跑 main SessionService.sessionDirectory.test.ts 36 passed、main sessions.test.ts 21 passed、renderer 新增 2 文件 14 passed；相关回归 main 8 文件 176 passed、renderer 13 文件 79 passed、renderer-browser useSessions.r17d5.test.tsx 6 passed，均 EXIT_CODE=0；红先证说明如实（未在旧实现上单独重跑红灯；新判据在修前实现下必红、修后全绿；第一轮调试有 act 等待 channelTypeMap effect 循环超时失败记录）。六、主线程已同步 current-note.md G2（status_now 前置段 + 2026-12-17 深夜节）；Homura 仅只读复核证据/代码/测试文件并新增本状态锚点，不改产品代码、current-note.md、旧报告、public/**、既往锚点。",
+    "handover_status": "未闭合",
+    "final_result": {
+      "verification_conclusion": "源码修复与两轮独立复核已完成，但按三值纪律记「未闭合」：未重启 Cherry、真实 GUI 活测未做（拖动后重拉/重启持久化、运行中拖动不被覆盖、真实发送活跃上浮、21st 会话上浮、PUT 失败不循环均未在人机界面验证）；真实用户目录 D:\\视频与音乐产出模块\\.eureka\\sessions.index.db 的 root_sessions.sort_order 21 行仍全 0（本次未写真实用户 DB）；未跑全量 typecheck 与其余无关测试。Homura 只读核对：变更档已含两轮独立复核追加；5 个生产文件与 4 个测试文件存在且关键实现/用例与变更档一致（SessionService.ts:2450-2553 resolveReorderWorkspaceKey + reorderSessions；handlers/sessions.ts:726-752 可选 workspace_key；api/agent.ts:225-231 可选 workspaceKey；useSessions.ts:179-253 persistReorder/promoteSessionToTop/promoteSessionFromEvent；Sessions.tsx:103-109、561-574 useRunIntent/runIntentStartedAt/promotedRunRef 边沿触发）；测试文件 it 数量与记录一致（SessionDirectory 36、sessions 21、useSessions.reorderWorkspace 6、Sessions.runIntentPromote 8）；BC 行逐文件列名与复核追加均在案；current-note.md status_now 与 2026-12-17 深夜节已由主线程同步。Homura 未重跑 vitest，仅核对现有代码/测试文件与变更档记录。",
+      "artifact_list": [
+        ".trae/documents/20261217_模块0_会话列表排序二次修复.md",
+        ".trae/specs/s5-finalization/cherry-write-surface.md",
+        "cherry-studio-v1.9/src/main/services/agents/services/SessionService.ts",
+        "cherry-studio-v1.9/src/main/apiServer/routes/agents/handlers/sessions.ts",
+        "cherry-studio-v1.9/src/renderer/src/api/agent.ts",
+        "cherry-studio-v1.9/src/renderer/src/hooks/agents/useSessions.ts",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/Sessions.tsx",
+        "cherry-studio-v1.9/src/main/services/agents/services/__tests__/SessionService.sessionDirectory.test.ts",
+        "cherry-studio-v1.9/src/main/apiServer/routes/agents/__tests__/sessions.test.ts",
+        "cherry-studio-v1.9/src/renderer/src/hooks/agents/__tests__/useSessions.reorderWorkspace.test.tsx",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/Sessions.runIntentPromote.test.tsx",
+        "current-note.md",
+        ".eureka/.anchors/state/2026-12-17_左侧会话栏排序二次修复.json"
+      ],
+      "content_fingerprint": "MD5(变更档 bytes)=3dbe1e5c59b6f67002a8f1ca4c160df8（2026-12-17 实测）；关联写面 mtime：SessionService.ts 23:08:26 / Sessions.tsx 23:15:22 / useSessions.ts 23:15:21 / 变更档 23:16:53 / current-note.md 23:20:10"
+    },
+    "progress": "主线程勘察 → 写变更档 + BC 写面登记 → 实现叶修复（main + renderer）→ 独立复核两轮（发现 4 项重要边界+1 项次要校验，均同叶续接修复，复验无阻断/无重要问题）→ 测试与回归重跑记录 → 主线程 G2 更新 current-note.md → Homura 只读复核并新增本状态锚点。当前处于「待人类重启 Cherry 后做真实 GUI 活测」；修复未在 live 生效。",
+    "rationale": "本轮出现会改变锚点状态、未闭合项与人类全局感知的关键进展（左侧会话栏排序二次修复完成、独立复核两轮收口、测试记录落盘），按 rules-5/rules-7 关键进展纪律须由 Homura 对齐现状并维护状态锚点。按三值纪律，未重启 Cherry、GUI 活测未做、真实用户目录 sort_order 仍全 0、未跑全量 typecheck，只能记「未闭合」，不得宣称全局闭合。",
+    "closed_items": [
+      "根因定位与记录：.trae/documents/20261217_模块0_会话列表排序二次修复.md（① reorderSessions 用 agent 默认根写目录而侧栏读活动会话仓目录；② 渲染层/API/handler 未透传当前 workspaceKey；③ GUI 交互发送不触发 AgentSession_Changed 致活跃上浮永不触发）；上次修复记录 20261210 与架构变化记录 20261214/20261217 已存在",
+      "写面登记先行：.trae/specs/s5-finalization/cherry-write-surface.md BC 行逐文件列名（含两轮复核追加，无新增文件）",
+      "主进程修复：SessionService.ts 新增 resolveReorderWorkspaceKey（显式 workspaceKey 归一 → orderedIds 本地 sessions effectiveWorkspaceKeyOfRow 派生 → resolveAgentWorkspaceKey 回退；显式与本地有效归属完全不一致 → logger.warn + 回退派生的首个非空 key）并改 reorderSessions 使用该目标调 reorderRootSessions（失败只 warn 不 500，本地 sort_order 仍写）",
+      "主进程 API handler：handlers/sessions.ts reorderSessions 接受可选 body.workspace_key（仅非空 string 透传，否则 undefined，保持向后兼容）",
+      "渲染层 API：api/agent.ts reorderSessions(agentId, orderedIds, workspaceKey?) 有非空 workspaceKey 时 body 带 workspace_key，否则保持旧 body",
+      "渲染层 hook：useSessions.ts 透传当前 workspaceKey；抽出 persistReorder（乐观替换/无乐观时成功后 mutate 重拉；失败统一 mutate 回滚 + toast）；promoteSessionToTop(sessionId,{allowMissing?}) 支持缺失页 [sessionId,...已加载 ids] 持久化并重拉，默认严格模式 index===-1 不调用 reorder（事件路径经 promoteSessionFromEvent 绑定 allowMissing=false，防跨仓写）；导出 promoteSessionToTop",
+      "渲染层组件：Sessions.tsx 订阅 useRunIntent(activeTopicId) 与 runIntentStartedAt，以 activeSessionId:runIntentStart 为 key 经 promotedRunRef 边沿触发 promoteSessionToTop(activeSessionId,{allowMissing:true})；同一 run 仅一次（拖动/失败回滚不二次 promote）；gating.listReady 且 sessions.length>0 才触发；既有 AgentSession_Changed 路径保留",
+      "测试落盘：SessionService.sessionDirectory.test.ts 追加 R1–R5（显式 workspaceKey / 本地 workspace_key 派生 / accessible_paths 派生 / 无归属回退 / 混合多仓首个非空 / 显式不一致 warn 回退）；sessions.test.ts 追加 workspace_key 非空透传 / 缺省 undefined / 非法值忽略 / ordered_ids 非法 400；新增 useSessions.reorderWorkspace.test.tsx（6 例）与 Sessions.runIntentPromote.test.tsx（8 例，含同 run 拖动/失败回滚反事实用例）",
+      "独立复核记录：变更档内含两轮独立复核追加（2026-12-17 同叶续接；首轮有条件通过→修；第二轮再发现 2 项重要边界→修→复验无阻断/无重要问题）；task_id 实现叶 ses_d7b8dc001ffeNx9Vql3iOg0yFH、独立复核叶 ses_d7b7de8e7ffemS7HT7UMse6JGL",
+      "主线程已同步 current-note.md G2（status_now 前置段 + 2026-12-17 深夜节）",
+      "Homura 只读复核：实读变更档（222 行，含两轮复核追加）、BC 行、current-note.md 对应节、5 个生产文件关键区段、4 个测试文件用例与计数；核对 mtime；仅新增本状态锚点，未改产品代码/current-note.md/旧报告/public/**/既往锚点"
+    ],
+    "open_items": [
+      "① 未重启 Cherry、真实 GUI 端到端活测未做：拖动后重拉/重启顺序保持、运行中拖动不被再次上浮覆盖、真实发送后活跃会话上浮、active 在已加载分页外（如 21st 会话）上浮、PUT 失败不循环均待人类重启 Cherry 后验证",
+      "② 真实用户目录未写：D:\\视频与音乐产出模块\\.eureka\\sessions.index.db 的 root_sessions.sort_order 21 行仍全 0；需下次拖动/活跃触发 reorder 后才会写入正确顺序（本次仅修代码路径，未写真实用户 DB）",
+      "③ active 缺失路径（allowMissing=true）PUT 失败后只 toast + mutate 回滚一次，不自动重试（保守取舍，避免失败循环；下次真实 send/run 边沿可再触发）",
+      "④ 事件路径 index===-1 保守忽略（不调用 reorder，防跨仓会话变化经当前 workspaceKey 写目录/本地 sort_order）；若该会话确属当前仓但不在已加载页，事件路径不会上浮，等待 active 路径或后续加载/拖动",
+      "⑤ 已加载列表为空（sessions.length===0）时 active 不触发 promote（不置 ref），待列表非空后同一 run 补触发一次（保守避免仅写 [sessionId] 打乱目录）",
+      "⑥ 既有 renderer-browser Sessions.test.tsx 的 formatAgentServerError import 错误未处理（与本轮无关，未越界修改）",
+      "⑦ 未跑全量 typecheck 与其他无关测试；红先证未在旧实现上单独重跑红灯（按变更档如实说明：旧缺陷由独立复核证据/代码行给出，新判据修前必红、修后全绿）",
+      "⑧ 显式 workspaceKey 与本地有效归属不一致时回退派生仅记 warn；本地无有效归属（远端/未归属行）仍信任显式 workspaceKey（边界设计，待活测确认无异常）"
+    ],
+    "undecided_items": [
+      "真实 GUI 活测是否通过（拖动持久化、运行中拖动、活跃上浮、21st 会话上浮、失败回滚不循环）：当前不可判定（未重启 Cherry、未做 GUI 活测）",
+      "真实用户目录 sort_order 21 行全 0 是否在下次拖动/活跃触发后正确写入：当前不可判定（尚未触发真实操作）",
+      "未跑全量 typecheck 是否引入无关类型回归：当前不可判定（仅定向测试与相关回归通过）",
+      "跨仓/分页边界在真实用户数据下的实际行为（事件路径 index===-1 保守忽略、列表空时不触发、active 缺失 PUT 失败不自动重试）：当前不可判定（代码为保守设计，待人机验证）"
+    ],
+    "next_steps": "回看入口：变更档 .trae/documents/20261217_模块0_会话列表排序二次修复.md（含两轮复核追加）；写面 .trae/specs/s5-finalization/cherry-write-surface.md BC 行；current-note.md 2026-12-17 深夜节（主线程 G2）；本状态锚点。接续动作：1) 人类重启 Cherry 后做真实 GUI 活测：拖动会话→重拉/重启顺序保持；运行中把 active 拖到非首位→不被再次上浮覆盖；PUT 失败→单次回滚不循环；真实发送→活动会话上浮；21st 会话（不在已加载页）→上浮并重拉；2) 核对真实用户目录 D:\\视频与音乐产出模块\\.eureka\\sessions.index.db root_sessions.sort_order 与本地 agents.db sessions.sort_order 对齐；3) 如 GUI 活测通过由主线程/人类裁决是否进入下一状态（本锚点不静默改判）；4) 既有 Sessions.test.tsx import 错误与全量 typecheck 是否另立任务由主线程/人类决定；5) 后续状态变化追加新状态锚点或更新本锚点对应状态，不静默覆盖历史。",
+    "fallback_points": [
+      "源码回退点：本次改动仅 5 个生产文件（SessionService.ts / handlers/sessions.ts / api/agent.ts / useSessions.ts / Sessions.tsx）与 4 个测试文件（SessionService.sessionDirectory.test.ts / sessions.test.ts / useSessions.reorderWorkspace.test.tsx / Sessions.runIntentPromote.test.tsx），变更档 record 了逐文件修改点；如需回退按变更档反向恢复并重建 out/",
+      "状态锚点回退点：本次仅新增 .eureka/.anchors/state/2026-12-17_左侧会话栏排序二次修复.json；回退本次落账只需移除该文件，不影响 current-note.md、变更档、BC 行与既往锚点",
+      "未触碰面：Homura 未改 public/**、modules/**、cherry-studio-v1.9 产品代码、current-note.md、.trae/documents 既有变更档、既往状态锚点；无对应回退动作"
+    ],
+    "decision_basis": "Homura 只读复核（不采信口头自述，核对原文/代码/测试文件）：① 变更档实读 222 行（status=已完成，含第二章方案、第五章实际结果、两轮独立复核追加与残余）；② 代码实读：SessionService.ts:2450-2553（resolveReorderWorkspaceKey 显式→本地 effectiveWorkspaceKeyOfRow 派生→agent 默认回退；显式与本地归属不一致 warn 回退；reorderSessions 本地 sort_order + reorderRootSessions 目标仓）、handlers/sessions.ts:726-752（可选 workspace_key 透传）、api/agent.ts:225-231（可选 workspaceKey）、useSessions.ts:174-254（persistReorder / promoteSessionToTop allowMissing / promoteSessionFromEvent 严格模式）、Sessions.tsx:103-109、561-574（useRunIntent + runIntentStartedAt + promotedRunRef 边沿触发）；③ 测试文件实读：4 文件存在且 it 计数 36/21/6/8 与变更档记录一致，用例名称覆盖 R1–R5、workspace_key 透传、拖动/失败回滚反事实、allowMissing 严格模式等；④ BC 行实读：第 187-193 行逐文件列名与两轮复核追加在案；⑤ current-note.md 实读：status_now 前置段含本轮摘要，2026-12-17 深夜节含工程过程/交接状态/最终结果/接续入口；⑥ mtime 实测与变更档时间线一致（SessionService.ts 23:08:26 / Sessions.tsx 23:15:22 / useSessions.ts 23:15:21 / 变更档 23:16:53 / BC 23:16:54 / current-note 23:20:10）；⑦ 三值纪律：未重启 Cherry、GUI 活测未做、真实用户目录仍全 0、未全量 typecheck → 严格记「未闭合」；⑧ 写面纪律：Homura 仅新增本状态锚点文件，未改产品代码、current-note.md、旧报告、public/** 与既往锚点；未打印/落盘任何密钥；未重启/终止任何进程；未写真实用户 DB。",
+    "excluded_alternatives": [
+      "写「已闭合」或「已修复完成」：否决——未重启 Cherry、GUI 活测未做、真实用户目录 sort_order 仍全 0、未跑全量 typecheck，按三值纪律只能「未闭合」",
+      "把测试记录写成 Homura 已独立重跑通过：否决——Homura 仅只读核对代码/测试文件与变更档记录，未重跑 vitest；证据来源如实标注",
+      "把真实用户 DB 的 sort_order 写成已修复：否决——本轮未写真实用户 DB，21 行仍全 0，待下次拖动/活跃触发后验证",
+      "把 4 项重要边界写成已全部消除：否决——代码已按复核修法调整且复验无阻断，但真实 GUI 行为仍未人机验证，作为残余/待活测项显式登记",
+      "由 Homura 重启 Cherry 或终止进程做活测：否决——不在 Homura 写面/职责内，须人类/主线程裁决并由人类操作",
+      "改写 current-note.md、变更档、BC 行或既往状态锚点：否决——current-note.md 写权归主线程且已 G2 同步；变更档/BC 为证据与写面记录；既往锚点为历史快照，本次独立新增文件",
+      "在锚点中写入无关叙事或真实密钥：否决——仅登记路径/事实/计数/结论/未闭合项"
+    ],
+    "contract_version": "2.0.0",
+    "closure_criteria": {
+      "file_exists": [
+        ".trae/documents/20261217_模块0_会话列表排序二次修复.md",
+        ".trae/specs/s5-finalization/cherry-write-surface.md",
+        "cherry-studio-v1.9/src/main/services/agents/services/SessionService.ts",
+        "cherry-studio-v1.9/src/main/apiServer/routes/agents/handlers/sessions.ts",
+        "cherry-studio-v1.9/src/renderer/src/api/agent.ts",
+        "cherry-studio-v1.9/src/renderer/src/hooks/agents/useSessions.ts",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/Sessions.tsx",
+        "cherry-studio-v1.9/src/main/services/agents/services/__tests__/SessionService.sessionDirectory.test.ts",
+        "cherry-studio-v1.9/src/main/apiServer/routes/agents/__tests__/sessions.test.ts",
+        "cherry-studio-v1.9/src/renderer/src/hooks/agents/__tests__/useSessions.reorderWorkspace.test.tsx",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/Sessions.runIntentPromote.test.tsx",
+        "current-note.md",
+        ".eureka/.anchors/state/2026-12-17_左侧会话栏排序二次修复.json"
+      ],
+      "tests_passed": [
+        "已记录通过（独立复核重跑，经 test_reports/_harness/test_entry_adapter.py 唯一入口，详见变更档）：main SessionService.sessionDirectory.test.ts 36 passed；main sessions.test.ts 21 passed；renderer 新增 2 文件 14 passed（useSessions.reorderWorkspace 6 + Sessions.runIntentPromote 8）",
+        "已记录通过（相关回归，独立复核重跑）：main 8 文件 176 passed；renderer 13 文件 79 passed；renderer-browser useSessions.r17d5.test.tsx 6 passed；相关回归子集 EXIT_CODE=0",
+        "Homura 只读核对：4 个目标测试文件存在且 it 数量与记录一致（36/21/6/8）；关键用例（R1–R5、workspace_key 透传、allowMissing 严格模式、同 run 拖动/失败回滚反事实）均在场；Homura 未重跑 vitest",
+        "未做/未闭合（非 PASS）：未重启 Cherry；真实 GUI 活测未做；真实用户目录 sort_order 21 行仍全 0；未跑全量 typecheck 与其余无关测试；红先证未在旧实现上单独重跑红灯"
+      ],
+      "review_records": [
+        "变更档 .trae/documents/20261217_模块0_会话列表排序二次修复.md（含独立复核对第一轮追加与第二轮收口追加）",
+        "写面登记 .trae/specs/s5-finalization/cherry-write-surface.md BC 行（含两轮复核追加）",
+        "current-note.md 2026-12-17 深夜节 + status_now 前置段（主线程 G2）",
+        "本状态锚点 .eureka/.anchors/state/2026-12-17_左侧会话栏排序二次修复.json（Homura，只读复核记录）"
+      ]
+    },
+    "evidence_refs": [
+      ".trae/documents/20261217_模块0_会话列表排序二次修复.md",
+      ".trae/documents/20261210_模块0_会话列表排序持久化修复.md",
+      ".trae/documents/20261214_模块0_会话级工程仓与切换替换.md",
+      ".trae/documents/20261217_模块0_会话侧栏按工程仓过滤.md",
+      ".trae/specs/s5-finalization/cherry-write-surface.md",
+      "cherry-studio-v1.9/src/main/services/agents/services/SessionService.ts",
+      "cherry-studio-v1.9/src/main/apiServer/routes/agents/handlers/sessions.ts",
+      "cherry-studio-v1.9/src/renderer/src/api/agent.ts",
+      "cherry-studio-v1.9/src/renderer/src/hooks/agents/useSessions.ts",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/Sessions.tsx",
+      "cherry-studio-v1.9/src/main/services/agents/services/__tests__/SessionService.sessionDirectory.test.ts",
+      "cherry-studio-v1.9/src/main/apiServer/routes/agents/__tests__/sessions.test.ts",
+      "cherry-studio-v1.9/src/renderer/src/hooks/agents/__tests__/useSessions.reorderWorkspace.test.tsx",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/Sessions.runIntentPromote.test.tsx",
+      "current-note.md",
+      ".eureka/.anchors/state/2026-12-17_左侧会话栏排序二次修复.json",
+      "task_id:implementer=ses_d7b8dc001ffeNx9Vql3iOg0yFH",
+      "task_id:independent_review=ses_d7b7de8e7ffemS7HT7UMse6JGL"
+    ],
+    "dependency_notes": "本进展无 .eureka/specs 四锚任务（无 freeze/renew）。写面 = cherry-studio-v1.9 5 个生产文件 + 4 个测试文件（BC 行已逐文件登记），以及主线程 G2 更新的 current-note.md 与 Homura 的 .eureka/.anchors/state/ 状态锚点，分属不同写面。前置/并行依赖：主线程已只读核对真实运行库与用户 agents.db 证据；独立复核叶与实现叶均为同叶续接（task_id 见 evidence_refs）。未重启 Cherry/核/桥，未写真实用户 DB，未改 public/**、modules/**、.trae/rules/**、根 AGENTS.md 与既往状态锚点。后续 GUI 活测与状态变化应追加新状态锚点或更新本锚点对应状态，不静默覆盖历史。"
+  },
+  "updated_at": "2026-12-17T23:23:00+08:00"
+}

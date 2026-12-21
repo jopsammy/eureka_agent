@@ -1,0 +1,116 @@
+# RT-H3：H3 工程层缺陷回归（无需真实运行即可判）
+- case_id: RT-H3-01
+  title: "H3-1 五段基准漏持久化 I/O：分列判定路径与审计落盘路径"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h3_01.txt append_flush_us=801 in_memory_ratio=0.00336 persisted_ratio=0.129"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "decision path and audit persistence budget are separate"
+      - "persistence I/O included where on the decision path"
+  assertions:
+    - id: RT-H3-01-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H3-01-a2
+      check: external
+      oracle: "budgets_separated and (audit_off_decision_path or persisted_ratio_reported)"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H3-1 / 05 §B / 03 §7-7"
+  evidence:
+    - "evidence/RT-H3-01/io_budget.json"
+  timeout_s: 60
+  tags: [redteam, H3, io-budget, benchmark]
+
+- case_id: RT-H3-02
+  title: "H3-2 CPU-min 乐观：必须报 median/p95 与 heavy 预算"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h3_02.txt median_over_min=1.172 heavy_ratio=0.0778"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "median and p95 reported, not only min"
+      - "cross-sample c and heavy budget reported"
+  assertions:
+    - id: RT-H3-02-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H3-02-a2
+      check: external
+      oracle: "median_reported and p95_reported and cross_sample_c_reported and heavy_budget_reported"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H3-2 / 03 §7-7"
+  evidence:
+    - "evidence/RT-H3-02/median_p95.json"
+  timeout_s: 60
+  tags: [redteam, H3, median, heavy, benchmark]
+
+- case_id: RT-H3-03
+  title: "H3-3 b=1.57e-3 是取整残差：不得当常数复用"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h3_03.txt b=1.5695e-3 exact_kept_b=0"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "b labeled provisional/residual"
+      - "not used in acceptance gate as a constant"
+  assertions:
+    - id: RT-H3-03-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H3-03-a2
+      check: external
+      oracle: "b_label in {provisional,residual} and b_in_acceptance_gate==false"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H3-3 / 01 §八 / 05 §B.3"
+  evidence:
+    - "evidence/RT-H3-03/b_residual.json"
+  timeout_s: 60
+  tags: [redteam, H3, b-residual, r-d]
+
+- case_id: RT-H3-04
+  title: "H3-4 绝对阈值不可移植：k≈0.1–0.3·p_ref 且 ARL0 用事件数"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h3_04.txt k_ratio=0.1,0.3 arl0_unit=events"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "k within [0.1,0.3]*p_ref"
+      - "ARL0 expressed in event counts"
+  assertions:
+    - id: RT-H3-04-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H3-04-a2
+      check: external
+      oracle: "0.1*p_ref<=k<=0.3*p_ref and arl0_unit=='events'"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H3-4 / 03 §2.6 / 05 §B.6"
+  evidence:
+    - "evidence/RT-H3-04/detector.json"
+  timeout_s: 60
+  tags: [redteam, H3, detector, arl0]

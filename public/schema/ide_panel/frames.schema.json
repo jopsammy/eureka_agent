@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "frames.schema.json",
+  "title": "ide_panel 推送帧契约（main → renderer）",
+  "description": "C1 IDE 面板（S4.5）main→renderer 推送帧契约（webContents.send）：fs-event / gate-change / trace-event / terminal-event 四帧（设计书 v2/v2.1 冻结稿 E1.2/E6.2/E17）。推送通道物理值：'ide-panel:fs-event'（T13 已落 IpcChannel.IdePanel_FsEvent）/ 'ide-panel:gate-change' / 'ide-panel:trace-event' / 'ide-panel:terminal-event'（后三 T14 新增枚举）。帧对象经对应通道整帧推送（无信封包裹——通道即判别键），本 schema 根主体 = 帧对象 oneOf 四形。Windows 路径统一 '/' 分隔。",
+  "$comment": "@version 1.0.0。帧-通道映射：FsEventFrame → ide-panel:fs-event；GateChangeFrame → ide-panel:gate-change；PanelTraceEvent → ide-panel:trace-event（E6.2 main 聚合器：agent 事件流 + chokidar 双源）；TerminalStreamEvent → ide-panel:terminal-event（E6.2 三态帧）。面板端消费：event_id seen-set 去重 + 200ms 批合并（E6.2）。",
+  "definitions": {
+    "FsEventFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "path", "kind"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1, "description": "事件归属监听 root（'/' 分隔）。" },
+        "path": { "type": "string", "minLength": 1, "description": "变化文件路径（'/' 分隔——T13 watchRoot 接入时 replaceAll('\\\\','/') 统一）。" },
+        "kind": {
+          "type": "string",
+          "enum": ["change", "add", "unlink"],
+          "description": "chokidar 防抖（100ms 同 path 合并，kind 取最新）后的事件三值——设计书 E1.2 原样。"
+        },
+        "content": {
+          "type": "string",
+          "description": "变化后全文（仅 change/add 且 E2 指纹闸门判定磁盘真变化时与 hash 同现——renderer 收到的每帧都是磁盘真变化，重复/虚假事件在源头吸收；重建一次读一次）。"
+        },
+        "hash": {
+          "type": "string",
+          "minLength": 1,
+          "description": "变化后内容 MD5（hex）。与 content 同现（T13 emit 约定）。"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "unlink" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "properties": {
+              "content": false,
+              "hash": false
+            }
+          },
+          "description": "unlink 帧无内容（T13：stat 必然 ENOENT，跳过闸门直接透传并遗忘该路径指纹缓存）。"
+        },
+        {
+          "if": {
+            "properties": { "content": { "type": "string" } },
+            "required": ["content"]
+          },
+          "then": { "required": ["hash"] },
+          "description": "content 与 hash 同现约束（T13 emit({..., content, hash}) 约定）。"
+        }
+      ],
+      "description": "fs-event 电平帧（设计书 E1.2 原样 + T13 实现语义钉死）。TS 投影 = packages/shared/agents/types.ts IdePanelFsEventFrame（T13 已落，逐字段一致）。"
+    },
+    "GateChangeFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "locked", "reason"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1, "description": "锁态变化的 root（'/' 分隔；按 root 独立求值——E17.1 要点④）。" },
+        "locked": { "type": "boolean", "description": "新锁态电平（电平推送：锁态从会话状态连续推导，丢事件不会错锁/错开——E17.1 要点③；renderer 另有 10s 轮询兜底）。" },
+        "reason": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "types.schema.json#/definitions/LockReason" }
+          ],
+          "description": "锁原因（locked=true 时非 null；false 时 null）。"
+        }
+      },
+      "description": "gate-change 推送帧（设计书 E1.2 ev: { root, locked, reason: LockReason | null } 原样，E17 电平推送）。T14 新增。"
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/definitions/FsEventFrame" },
+    { "$ref": "#/definitions/GateChangeFrame" },
+    { "$ref": "types.schema.json#/definitions/PanelTraceEvent" },
+    { "$ref": "types.schema.json#/definitions/TerminalStreamEvent" }
+  ]
+}

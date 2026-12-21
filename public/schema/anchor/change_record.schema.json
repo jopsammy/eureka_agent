@@ -1,0 +1,214 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-change-record:v1",
+  "title": "Eureka anchor ChangeRecord (change-record/v1) — merged into public/schema/anchor/ family; semantically independent",
+  "$comment": "@version 1.1.0 | 2026-11-19 MINOR（s0601 package test_reports/f37/hsg/full_authorization/contract_v2/；用户 2026-11-19 直接授权「直接拉起 Geass 落盘契约」）：`source` 枚举新增 `prokaryon_tool`（Prokaryon durable tool.call/tool.result 驱动的文件变更）；旧五值 `a1/rdcw/usn/git/reconcile` 保留、`required`/`additionalProperties:false`/其余字段零改动；`$id` 不变（原地 MINOR，向后兼容）。变更前 @version 1.0.0 | source: .trae/specs/f37-anchor-discovery/spec.md §13.2.1 | 已落位（landed 2026-11-13）in public/schema/anchor/ | 授权链：人类裁决 2026-11-13（1B 落位路径 / 2A 枚举冻结 / 3A content_oid 可空 / 4A O-7 四项全纳入 / Readiness.not_ready.shard_id 可选）+ s0601 草案 + 人类批准 + Geass 写入；本批因 governance 通道不可达经人类显式授权直拉 Geass（仅本批，不泛化） | 并入现有 anchor 族，仍保持语义独立。Contract-level structural schema only: it normalizes the single change vocabulary shared by CUI and HTM1. NOT expressible here (consumer/oracle duties, covered by WP-01 test fixtures in this directory): (1) per-source `seq` monotonicity / regression rejection — schema only pins `minimum: 0`, the regression rule is exercised as an oracle case; (2) `version` MAJOR compatibility gate; (3) `path` traversal (`..`) / absolute-path rejection beyond the structural pattern; (4) cross-source de-duplication order. Illegal `op` is rejected by enum (`add|modify|delete|rename`), never guessed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "op",
+    "path",
+    "version",
+    "source",
+    "seq",
+    "ts"
+  ],
+  "properties": {
+    "op": {
+      "enum": [
+        "add",
+        "modify",
+        "delete",
+        "rename"
+      ],
+      "$comment": "唯一合法变更词表。CUI 现状 change/add/unlink 与 HTM1 modify/add/delete 必须经映射归一；非法 op 直接拒绝，不得猜测。"
+    },
+    "path": {
+      "$ref": "#/definitions/repoPath",
+      "$comment": "仓库相对路径（/ 分隔）。"
+    },
+    "from": {
+      "$ref": "#/definitions/repoPath",
+      "$comment": "源路径。仅 rename 必填；非 rename 出现即非法（见 allOf 第 2 条）。"
+    },
+    "anchor_id": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/anchorId"
+        }
+      ],
+      "$comment": "已知锚点身份；未知必须为 null，不得编造。"
+    },
+    "content_oid": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      ],
+      "$comment": "内容对象 id。delete 允许为空，但必须带 before_hash。"
+    },
+    "before_hash": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/sha256"
+        }
+      ],
+      "$comment": "变更前内容哈希。delete/modify 必填且必须为非 null 的 sha256（delete 的 before image 由内容层反查，GAP-D2）。"
+    },
+    "version": {
+      "$ref": "#/definitions/semver",
+      "$comment": "契约版本（语义版本）。消费方按 MAJOR 拒绝——版本门是消费方义务，schema 只钉形状。"
+    },
+    "source": {
+      "enum": [
+        "a1",
+        "rdcw",
+        "usn",
+        "git",
+        "reconcile",
+        "prokaryon_tool"
+      ],
+      "$comment": "变更来源；用于跨源去重与权威排序。1.1.0 MINOR 新增：`prokaryon_tool` = Prokaryon durable tool.call/tool.result 驱动的文件变更（与 `a1` 不合并，保留来源粒度）。旧五值载荷仍合法。"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "$comment": "单调序号（per-source 子水位 + 全局归并水位）。schema 只能表达 minimum:0；回退（new < prev）= CUI-E-307 类显式错误，由消费方/oracle 判定，不在本 schema 内。"
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0,
+      "$comment": "采集时刻（ms，仅审计，不参与真伪裁决）。"
+    },
+    "cross_volume": {
+      "type": "boolean",
+      "$comment": "rename 语义：跨卷非原子。"
+    },
+    "case_only": {
+      "type": "boolean",
+      "$comment": "rename 语义：仅大小写差异（由对账发现）。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "rename"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "required": [
+          "from"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "enum": [
+              "add",
+              "modify",
+              "delete"
+            ]
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "from"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "delete"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "required": [
+          "before_hash"
+        ],
+        "properties": {
+          "before_hash": {
+            "$ref": "#/definitions/sha256"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "modify"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "required": [
+          "before_hash"
+        ],
+        "properties": {
+          "before_hash": {
+            "$ref": "#/definitions/sha256"
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "$comment": "与 public/schema/anchor/anchor.schema.json definitions.sha256 同形（小写 + 前缀）。"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "repoPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^[^/\\\\](?:[^\\\\]*[^/\\\\])?$",
+      "$comment": "仓库相对路径形状：不以 / 或 \\ 开头、不含反斜杠、不以 / 结尾。`..` 片段拒绝属消费方校验（本目录 oracle 用例覆盖）。"
+    },
+    "anchorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "$comment": "与 anchor/v1 claim.id 同形，便于跨契约对齐。"
+    }
+  }
+}

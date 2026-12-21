@@ -1,0 +1,53 @@
+{
+  "task": "E28-取证交付物2：id 空间混用的运行时证据（sessionId/parentSessionId 前缀对照）",
+  "t": "2026-09-29 16:30 本地",
+  "背景": "任务已知线索（blackbox 实证）：sessionRing 子会话 sessionId=ses_*（核 id）vs parentSessionId=session_*（cherry id，SessionService.ts:229）。本文件给出运行时三方对照，判定该『混用』与 E28 现象的因果关系",
+
+  "db_three_row_contrast": {
+    "说明": "agents.db sessions 表三行实测（sqlite 只读直查，f13_t9n_e28_idspace.py）",
+    "rows": [
+      {
+        "角色": "父会话（真用户行，人类活测发起会话）",
+        "id_cherry": "session_1790659421716_fafqcdc32",
+        "agent_session_id_kernel": "ses_f146105efffeJxvTJX0WT7mZOg",
+        "parent_session_id": null,
+        "source": "user"
+      },
+      {
+        "角色": "键非空组具现行（历史 13:25:39 兜底拉起落库）",
+        "id_cherry": "session_1790659539109_h3xoybu5i",
+        "agent_session_id_kernel": "ses_f145fcfe8ffeNDVFw0Wxv6LMCd",
+        "parent_session_id": "session_1790659421716_fafqcdc32（cherry 空间）",
+        "source": "governance",
+        "cfg": "kind=governance-child, governanceType=Homura"
+      },
+      {
+        "角色": "键空组残留行（round2 16:24:59 结构性复现，B 态丢弃现场）",
+        "id_cherry": "session_1790670300317_w7dkkxjhi",
+        "agent_session_id_kernel": "ses_f13bb9f61ffeuto9j3XnhUQa6E",
+        "parent_session_id": null,
+        "source": "user",
+        "cfg": "kind=kernel-mirror, mirror=true（非具现行——D1『核有都登记』镜像语义）"
+      }
+    ]
+  },
+
+  "event_space_contrast": {
+    "键空组": "bridge.log 13:25:14,275 / 16:24:59,307 [probe] subagent publish: type=subagent-start sessionID=None parentSessionId=None（桥 u0_governance_consumer.py:357-360 探针行，打印时点在 setdefault 之后——None 即『发布时即无键』）",
+    "键非空组": "bridge.log 13:25:39,068 [probe] subagent publish: type=subagent-start ref=S2:步1 sessionID=ses_f146105efffeJxvTJX0WT7mZOg parentSessionId=ses_f146105efffeJxvTJX0WT7mZOg（两键同值=核父 id——P1-1 定向路由键设计形态，见 u0_governance_consumer.py:347-352 docstring）"
+  },
+
+  "cross_verification": {
+    "v1": "键非空组事件的 parentSessionId=ses_f146105efffeJxvTJX0WT7mZOg 与父会话行 agent_session_id=ses_f146105efffeJxvTJX0WT7mZOg 逐字符一致——事件空间归属键落在核 id 空间，与 cherry 消费侧 kernelSessionId（核 id）同空间匹配 → 该组具现行正常落库",
+    "v2": "round2 mirror 行 agent_session_id=ses_f13bb9f61ffeuto9j3XnhUQa6E 与 bridge.log『Homura 已拉起写锚点：E28:r2:webfetch-repro（session=ses_f13bb9f61ffeuto9j3XnhUQa6E）』逐字符一致——子会话真实存在且被镜像登记，parent=null 是键空丢弃（无 registerChildSession 补锚）的结果而非原因",
+    "v3": "合成器路径帧（u0_task_subagent_synthesizer.py:111-120）parentSessionId=info.parentID（核 id）；经 _sse_bus_publish_sync（u0_http_bridge.py:165-166）setdefault 注入同值 sessionID——与治理路径同构，同为核空间"
+  },
+
+  "conclusion": {
+    "判定": "『id 空间混用』是【设计形态】而非 E28 缺陷因果",
+    "机理": "两套 id 空间按层分工：DB 行 id/parent_session_id 用 cherry 空间（session_*，SessionService.ts:229 生成）；agent_session_id 列与事件空间 parentSessionId/sessionID 用核空间（ses_*）。跨层转换点 = registerChildSession（具现时把核 child id 登记为 cherry 子行、cherry 父 id 写 parent_session_id）——该转换点只在归属校验通过后执行，B 态（键空）时根本走不到，故与空间混用无关",
+    "blackbox 线索溯源": "已知线索的观测源 = blackbox sessionRing 投影（cherry-studio-v1.9/src/main/services/blackbox/index.ts:122-134 listSessions → {agentSessionId: r.agent_session_id, parentSessionId: r.parent_session_id}）——同一 DB 行两列分属两空间，投影并排呈现即成『混用』观感。E19 变更档 §1.3 已定性：bridge.log parentSessionId==sessionID 同值 = P1-1 定向路由键设计形态，非自指缺陷",
+    "对 E28 的意义": "B 态根因是【键缺失】（parentSessionId/sessionID 皆空 → subagentEventOwner 返回空串），不是【键错空间】（owner≠kernelSessionId）。修点不落在 id 空间归一，落在归属键回填（见 recon_three_state.json fix_recommendations）",
+    "残余风险登记": "若未来出现『键非空但值落在 cherry 空间（session_*）』的事件，将命中 EurekaAgentService.ts:1408-1415 P1-2 分支（owner≠kernelSessionId，debug 级静默跳过）——本轮运行时未观测到该形态，作为防御性登记移交 T9-N5 评估是否升 warn"
+  }
+}

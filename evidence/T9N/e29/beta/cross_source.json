@@ -1,0 +1,1336 @@
+{
+  "ts": "2026-09-29 21:17:14",
+  "item2_turnTrace": {
+    "new_pkg_turnTrace": {
+      "turns": [],
+      "asOfMs": 1790686919469
+    },
+    "new_pkg_turnTrace_turns": 0,
+    "independent_kernel_event_types": {
+      "server.connected": 1,
+      "message.updated": 6,
+      "message.part.updated": 5,
+      "session.updated": 3,
+      "session.status": 4,
+      "session.diff": 2,
+      "message.part.delta": 3,
+      "session.idle": 1
+    },
+    "independent_kernel_prompt_events": [],
+    "blackbox_eventTail_types": [
+      "catalog.updated",
+      "integration.updated",
+      "permission_裁决",
+      "reference.updated",
+      "server.connected",
+      "session.next.reasoning.started",
+      "session.next.step.ended",
+      "session.next.step.started",
+      "session.next.text.started",
+      "session.status",
+      "stream",
+      "suppressed",
+      "状态_标注"
+    ],
+    "verdict": "新包 turnTrace 空 ↔ 核原始流无 session.next.prompt.admitted/prompted —— 双向一致，turnTrace 空非导出链缺陷，而是上游事件模型（V1）不含该事件类型",
+    "corrected_by": "T9-N6c（2026-09-29）：三端同回合对照重测（evidence/T9N/e29/beta/kernel_v2_probe.json）",
+    "previous_probe_invalid": false,
+    "previous_probe_note": "主线程曾判「前探针订阅错了端点（/event 应为 /api/event）→ 内核无 prompt 事件不成立」。经代码+运行双重取证**推翻该纠偏**：① 桥实际消费端点 = 内核 legacy GET /event（u0_kernel_adapter.py:782 connect_event_stream 构建 /event；bridge.err.log 亦为 4096/event）；/api/event 是**桥自己对外**的端点（cherry GlobalEventStream fetch bridgeBaseUrl+/api/event），非内核端点。② 同一次真实回合并列订阅三端（/event、/api/event、/global/event）实测：三端**皆不含** session.next.* / prompt 事件，均只发 legacy 名（message.updated / message.part.updated / session.status / session.idle / session.updated / session.diff）。故前探针结论「该端点无 prompt 事件」成立；但「内核不发」的表述应更正为「**内核 legacy prompt 路径不发**——session.next.prompt.admitted/prompted 仅由 SessionV2 core 发布（core/src/session/input.ts:55/225；session-prompt.test.ts:201-212），而本管道用 legacy POST /session/:id/prompt_async（u0_kernel_adapter.py:393）」。",
+    "endpoint_truth": {
+      "kernel_consumed_by_bridge": "GET /event (V1 legacy Event schema)",
+      "bridge_exposes": "GET /api/event (cherry GlobalEventStream 消费)",
+      "kernel_also_exposes": ["/api/event (V2Event schema)", "/global/event (GlobalEvent schema)"],
+      "runtime_finding": "真实回合(cdp 注入+Enter)内三端均无 session.next.* / prompt 事件；/api/event 本回合仅 4 条 legacy 名事件"
+    }
+  },
+  "item6_delegation": {
+    "agents_db_path": "C:\\Users\\jopsa\\AppData\\Roaming\\cherrystudioDev\\Data\\agents.db",
+    "agents_db_tables": [
+      "agent_skills",
+      "agents",
+      "channel_task_subscriptions",
+      "channels",
+      "migrations",
+      "scheduled_tasks",
+      "session_messages",
+      "sessions",
+      "skills",
+      "sqlite_sequence",
+      "task_run_logs",
+      "u6_awaiting_signals"
+    ],
+    "sessions_columns": [
+      "id",
+      "agent_type",
+      "agent_id",
+      "name",
+      "description",
+      "accessible_paths",
+      "instructions",
+      "model",
+      "plan_model",
+      "small_model",
+      "mcps",
+      "allowed_tools",
+      "configuration",
+      "created_at",
+      "updated_at",
+      "slash_commands",
+      "sort_order",
+      "agent_session_id",
+      "parent_session_id",
+      "source"
+    ],
+    "sessions_total": 555,
+    "sessions_with_parent": [
+      {
+        "id": "session_1787754903733_uqvojxs70",
+        "agent_session_id": "ses_fc181074fffe1jogoZUwwG0Yl3",
+        "parent_session_id": "session_1787754871320_iqjla1bbk"
+      },
+      {
+        "id": "session_1787754926930_d7qz0s9cb",
+        "agent_session_id": "ses_fc180c8b7ffeMQJdpgEW9fl2hn",
+        "parent_session_id": "session_1787754871320_iqjla1bbk"
+      },
+      {
+        "id": "session_1787754927941_p04vkrf7f",
+        "agent_session_id": "ses_fc180a8bdfferTZODenmyqGn5d",
+        "parent_session_id": "session_1787754871320_iqjla1bbk"
+      },
+      {
+        "id": "session_1787754943844_pq8f2pbac",
+        "agent_session_id": "ses_fc1806a9fffekdDnfEDgoRX91k",
+        "parent_session_id": "session_1787754871320_iqjla1bbk"
+      },
+      {
+        "id": "session_1787924887550_op44bdc1s",
+        "agent_session_id": "ses_fb75f481affevWDNMHPNvTgQHF",
+        "parent_session_id": "session_1787923264024_2zkls2dcf"
+      },
+      {
+        "id": "session_1787924889056_1d2ayfctx",
+        "agent_session_id": "ses_fb75f4248ffeeMh69KWFUqLpp0",
+        "parent_session_id": "session_1787923264024_2zkls2dcf"
+      },
+      {
+        "id": "session_1787924894908_ov5qsrmgx",
+        "agent_session_id": "ses_fb75f2b97ffeHyjdkV1LMOR4T7",
+        "parent_session_id": "session_1787923264024_2zkls2dcf"
+      },
+      {
+        "id": "session_1787924899342_kqq12tf37",
+        "agent_session_id": "ses_fb75f1a86ffeFTS0fbC6unSrzU",
+        "parent_session_id": "session_1787923264024_2zkls2dcf"
+      },
+      {
+        "id": "session_1787924922557_7fi9e1fqs",
+        "agent_session_id": "ses_fb75ebf81ffeCibcbDnJ1t7IsW",
+        "parent_session_id": "session_1787923264024_2zkls2dcf"
+      },
+      {
+        "id": "session_1787934121680_h8o84ucn0",
+        "agent_session_id": "ses_fb6d26151ffeECPUN2Gndd7MAi",
+        "parent_session_id": "session_1787934075370_3gpoe77gw"
+      },
+      {
+        "id": "session_1787934125472_e8zr1ulu9",
+        "agent_session_id": "ses_fb6d2528effemHcU4wyho0EStz",
+        "parent_session_id": "session_1787934075370_3gpoe77gw"
+      },
+      {
+        "id": "session_1787934130714_z9wamqugk",
+        "agent_session_id": "ses_fb6d23e29ffeTb1x7inlgz2yT6",
+        "parent_session_id": "session_1787934075370_3gpoe77gw"
+      },
+      {
+        "id": "session_1787934445010_82o66ia6g",
+        "agent_session_id": "ses_fb6cd72c2ffeZocsV63Ow7N4NX",
+        "parent_session_id": "session_1787934383343_y7basl8il"
+      },
+      {
+        "id": "session_1788083588664_hmqoc0fvc",
+        "agent_session_id": "ses_fade9b1f0ffehldkDIyZsWVLrc",
+        "parent_session_id": "session_1788083562983_sarzp1eq2"
+      },
+      {
+        "id": "session_1788083590343_w0lnr2owz",
+        "agent_session_id": "ses_fade9ab6fffeA66VUN37wEc9bw",
+        "parent_session_id": "session_1788083562983_sarzp1eq2"
+      },
+      {
+        "id": "session_1788083595596_7camq12iu",
+        "agent_session_id": "ses_fade996ecffeH8DVtCT51F72I1",
+        "parent_session_id": "session_1788083562983_sarzp1eq2"
+      },
+      {
+        "id": "session_1788083603894_6bypcsnpp",
+        "agent_session_id": "ses_fade976d2ffeJGdjkcJZuit1rL",
+        "parent_session_id": "session_1788083562983_sarzp1eq2"
+      },
+      {
+        "id": "session_1788083612199_uqoasd7qc",
+        "agent_session_id": "ses_fade95610ffe1n9Fr7Fs61hXjr",
+        "parent_session_id": "session_1788083562983_sarzp1eq2"
+      },
+      {
+        "id": "session_1788083631235_po0d8bxje",
+        "agent_session_id": "ses_fade90bc2ffeCsDJJX7Uur2c6e",
+        "parent_session_id": "session_1788083616870_o17b3897f"
+      },
+      {
+        "id": "session_1788083643112_lo77xc7ml",
+        "agent_session_id": "ses_fade8dd56ffebQlz50SSn34Uz0",
+        "parent_session_id": "session_1788083616870_o17b3897f"
+      },
+      {
+        "id": "session_1788083655239_8rdpvtb1g",
+        "agent_session_id": "ses_fade8ae0bffexRjfMXBrS4jP1z",
+        "parent_session_id": "session_1788083616870_o17b3897f"
+      },
+      {
+        "id": "session_1788083709809_65uc2frxa",
+        "agent_session_id": "ses_fade7d8b0ffedsBm2EfSP4Qk8t",
+        "parent_session_id": "session_1788083616870_o17b3897f"
+      },
+      {
+        "id": "session_1788083742750_rnxmk0rk1",
+        "agent_session_id": "ses_fade75828ffeYIFfPrQI4d6awl",
+        "parent_session_id": "session_1788083616870_o17b3897f"
+      },
+      {
+        "id": "session_1788092887407_qlo3jqaf2",
+        "agent_session_id": "ses_fad5bcebaffeuCvCBaaZmgUt25",
+        "parent_session_id": "session_1788092866746_74de7i61q"
+      },
+      {
+        "id": "session_1788092888862_xbsjzxchk",
+        "agent_session_id": "ses_fad5bc921ffecL8HqSgXo5VY31",
+        "parent_session_id": "session_1788092866746_74de7i61q"
+      },
+      {
+        "id": "session_1788092896911_kfeqhsew6",
+        "agent_session_id": "ses_fad5ba998ffd0EYWDVBT8FTEbR",
+        "parent_session_id": "session_1788092866746_74de7i61q"
+      },
+      {
+        "id": "session_1788092905337_v8lbs4fo7",
+        "agent_session_id": "ses_fad5b8911ffeG9mXEwPpJn708u",
+        "parent_session_id": "session_1788092866746_74de7i61q"
+      },
+      {
+        "id": "session_1788092914577_5m9o186ye",
+        "agent_session_id": "ses_fad5b64b2ffeweKV4V9Ly7sjXt",
+        "parent_session_id": "session_1788092866746_74de7i61q"
+      },
+      {
+        "id": "session_1788092926545_13dp0zx0s",
+        "agent_session_id": "ses_fad5b35c7ffdyyD2WUyGyOSinc",
+        "parent_session_id": "session_1788092866746_74de7i61q"
+      },
+      {
+        "id": "session_1788148833654_oncvt0pfp",
+        "agent_session_id": "ses_faa0622acffeXSYInn4ZhCGyjF",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788148835783_rc7lkzylo",
+        "agent_session_id": "ses_faa061a5fffe7sVvUpLFoX1IFh",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788148842563_6kic3b2lx",
+        "agent_session_id": "ses_faa060006ffeqUew9kbZDu6Txd",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788148856346_i03yryimc",
+        "agent_session_id": "ses_faa05cab3ffe6kp7mb4cnXDLk5",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788148869061_rqm1lxvd1",
+        "agent_session_id": "ses_faa05986bffea2ehDk9k4lvAbU",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788148920939_mzd1lx84r",
+        "agent_session_id": "ses_faa04cdd2ffeNFQMNI6o8JhvrA",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788148924266_pwc2gw8po",
+        "agent_session_id": "ses_faa04c0e6ffex11cYWXHm1XD69",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788148927259_r3ij6f1nf",
+        "agent_session_id": "ses_faa04b525ffeqJ5tC6SU8bhV8z",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788149023385_g975f1utt",
+        "agent_session_id": "ses_faa033db5ffeaQORMZ01u7Oral",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788149032643_2ay2kgbv6",
+        "agent_session_id": "ses_faa03198cffelTgfOYe7PuN5PX",
+        "parent_session_id": "session_1788148781845_541ntt095"
+      },
+      {
+        "id": "session_1788159404592_09b9zgzgt",
+        "agent_session_id": "ses_fa964d639ffejqnhZ503V0w1IF",
+        "parent_session_id": "session_1788159347676_bglgxajo9"
+      },
+      {
+        "id": "session_1788159406872_w9hcqaa5p",
+        "agent_session_id": "ses_fa964cd1bffetnGz4Vske31Cv5",
+        "parent_session_id": "session_1788159347676_bglgxajo9"
+      },
+      {
+        "id": "session_1788159419656_9pdxmtl2o",
+        "agent_session_id": "ses_fa9649b23ffe1sAFcXy7izMW07",
+        "parent_session_id": "session_1788159347676_bglgxajo9"
+      },
+      {
+        "id": "session_1788159444300_rz3nl9p9k",
+        "agent_session_id": "ses_fa9643ad9ffeK7SiEJwDUJZQhg",
+        "parent_session_id": "session_1788159347676_bglgxajo9"
+      },
+      {
+        "id": "session_1788159732153_onos79opp",
+        "agent_session_id": "ses_fa95fd670ffe8VA6SLngSGBJ21",
+        "parent_session_id": "session_1788159347676_bglgxajo9"
+      },
+      {
+        "id": "session_1788159747383_xh8f3ge8m",
+        "agent_session_id": "ses_fa95f9b07ffeMvlaLElaLhKPyy",
+        "parent_session_id": "session_1788159347676_bglgxajo9"
+      },
+      {
+        "id": "session_1788159828835_b10vd6w6e",
+        "agent_session_id": "ses_fa95e5d17ffe9GoUbwiFPVicIQ",
+        "parent_session_id": "session_1788159787359_5tr5zyx4a"
+      },
+      {
+        "id": "session_1788159858292_oe4d8m9mu",
+        "agent_session_id": "ses_fa95de9c8ffe9VMLlQkDrP11PR",
+        "parent_session_id": "session_1788159787359_5tr5zyx4a"
+      },
+      {
+        "id": "session_1788159885808_57szdez7a",
+        "agent_session_id": "ses_fa95d7e40ffeIWisxJS62B0PAa",
+        "parent_session_id": "session_1788159787359_5tr5zyx4a"
+      },
+      {
+        "id": "session_1788507675954_6ka4d97xx",
+        "agent_session_id": "ses_f94a2a469ffe6hOW8TfIeV1M8N",
+        "parent_session_id": "session_1788507648278_aljkd1b1x"
+      },
+      {
+        "id": "session_1788526170102_ez49ie6y4",
+        "agent_session_id": "ses_f93887096ffemlEIkJUblpj8S1",
+        "parent_session_id": "session_1788526155974_810rq1sgf"
+      },
+      {
+        "id": "session_1788612740807_fkuzhl7r2",
+        "agent_session_id": "ses_f8e5f7941ffeC2mJHoPHaT1EqE",
+        "parent_session_id": "session_1788612461513_vy8wktvoc"
+      },
+      {
+        "id": "session_1788618391747_6s23kmq83",
+        "agent_session_id": "ses_f8e093fc7fferR18YGaVuIgodT",
+        "parent_session_id": "session_1788618303476_e5thre39g"
+      },
+      {
+        "id": "session_1789299532947_gycff7rws",
+        "agent_session_id": "ses_f656fdd43ffe6Tyupd50TMF2QM",
+        "parent_session_id": "session_1788625118694_k9wxl1n0j"
+      },
+      {
+        "id": "session_1789364485785_gg3zmvqcg",
+        "agent_session_id": "ses_f6190c2ddffeBQprxORV7Q9niy",
+        "parent_session_id": "session_1789364161218_fa6des5u2"
+      },
+      {
+        "id": "session_1789366655025_pwvabovmy",
+        "agent_session_id": "ses_f616fa98cffedSEEB7EgRkDYiI",
+        "parent_session_id": "session_1789366585083_53ha7xb2b"
+      },
+      {
+        "id": "session_1789366777927_li7pb0neh",
+        "agent_session_id": "ses_f616dc96dffe9nHM55t7XCxyBS",
+        "parent_session_id": "session_1789366585083_53ha7xb2b"
+      },
+      {
+        "id": "session_1789976308699_8rpbmtyxf",
+        "agent_session_id": "ses_f3d1914c2ffe2ZcwAgxck88n4R",
+        "parent_session_id": "session_1789974221488_5opz93zwt"
+      },
+      {
+        "id": "session_1789984296835_fr2jcqi5b",
+        "agent_session_id": "ses_f3c9f316affeNVoI6Zx2lPaRQW",
+        "parent_session_id": "session_1789984155643_h8gsom09n"
+      },
+      {
+        "id": "session_1790003164883_dkmds5cmg",
+        "agent_session_id": "ses_f3b7f4b48ffeGISPFDQ1ZUSlp0",
+        "parent_session_id": "session_1789984155643_h8gsom09n"
+      },
+      {
+        "id": "session_1790009901846_9dxo200na",
+        "agent_session_id": "ses_f3b187df5ffeFUQSSAccutNXFC",
+        "parent_session_id": "session_1790009851136_8e5n0om9a"
+      },
+      {
+        "id": "session_1790135568280_d2jxmpqwh",
+        "agent_session_id": "ses_f339af876ffeYM0vSfVcfUVRin",
+        "parent_session_id": "session_1790056144098_jn5jb7ho4"
+      },
+      {
+        "id": "session_1790156396828_vaselxxfm",
+        "agent_session_id": "ses_f325d27f2ffe3jlgdhPqCZp5kl",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790156656443_1gnccz4ta",
+        "agent_session_id": "ses_f32593295ffeZFEGXxanmP3Wx7",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790156840577_hm950mktv",
+        "agent_session_id": "ses_f32566227ffejOImsvv83r4rJu",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790157372541_wwh6hnpcu",
+        "agent_session_id": "ses_f324e4405ffeq39uSiL5CWOVcz",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790158972658_ijoplfuq9",
+        "agent_session_id": "ses_f3235da13ffeNqRF7lZ80ZLW7C",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790159014677_def1lqe0d",
+        "agent_session_id": "ses_f3235373bffeZvEOSVyGF72HFE",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790159030105_p9w6eelg6",
+        "agent_session_id": "ses_f3234f97bffefdsEh9cQwjqxli",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790159144773_lmv5cjn2o",
+        "agent_session_id": "ses_f3233399effeRQTQnJHUgrS5mB",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790162208581_w367y3wr8",
+        "agent_session_id": "ses_f32047968ffeYvBvW5F5sGzhRH",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790162221656_9j0pllgqw",
+        "agent_session_id": "ses_f3204466affeDzzlQG5QScEjDY",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790162410231_ucvxtmaws",
+        "agent_session_id": "ses_f320166c0ffeNWx04UQnXVwZTM",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790162445504_0beira398",
+        "agent_session_id": "ses_f3200dd2affe8VoTgNYoMPagM7",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790172336724_kwm2lnxit",
+        "agent_session_id": "ses_f3169edb7ffeISwMEXcv0T1KYs",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790172483261_ahj5ay6n9",
+        "agent_session_id": "ses_f3167b1b2ffejcLSMEuGEHsRQ6",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790176148016_2iukthjoe",
+        "agent_session_id": "ses_f312fc5daffeYmF5DMN4lNT4cD",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790176180035_hqrnrgrl4",
+        "agent_session_id": "ses_f312f49caffemKQMqUmdPBacQ7",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790187125023_oxgooweqd",
+        "agent_session_id": "ses_f30884895ffeJWxNMxnJZoNmuX",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790187148979_vat9o9fwf",
+        "agent_session_id": "ses_f3087ea0cffevU5Ftklkrk702A",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790187305595_g7m14p7g3",
+        "agent_session_id": "ses_f3085868dffe1oyvOiePib600K",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790194019257_r170rg3rs",
+        "agent_session_id": "ses_f301f1453ffeUMN2psS8qijXLS",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790194526510_wdz543dep",
+        "agent_session_id": "ses_f3017588fffeTWflvhkU8C7mIS",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790194686656_2t0lyl5al",
+        "agent_session_id": "ses_f3014e6c0ffeQoO7j2urS3czjS",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790194970471_ak9dxw5n1",
+        "agent_session_id": "ses_f30109237ffe14SZFE2wYRa6Uq",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790202196237_nfqwaw9ra",
+        "agent_session_id": "ses_f2fa24fb9ffeWRq4NuOjPzr7Ju",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790202441352_2yuakund2",
+        "agent_session_id": "ses_f2f9e9278ffeUt8CmZAaHY15Xb",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790359928324_gastd4wuy",
+        "agent_session_id": "ses_f263b8214ffd8iyG8a3bC0M3wR",
+        "parent_session_id": "session_1790359577335_pn840249p"
+      },
+      {
+        "id": "session_1790360121447_63ezj19hl",
+        "agent_session_id": "ses_f26388fbbffdTnx7gjjUPakYOJ",
+        "parent_session_id": "session_1790359577335_pn840249p"
+      },
+      {
+        "id": "session_1790361463340_i09sw3khi",
+        "agent_session_id": "ses_f262415f3ffeD9OBszsicyy1fW",
+        "parent_session_id": "session_1790361456121_datrddrl9"
+      },
+      {
+        "id": "session_1790361497957_b1voqwpii",
+        "agent_session_id": "ses_f2623981cffenVpxGbEn6TzrIc",
+        "parent_session_id": "session_1790361490369_npjwygm6b"
+      },
+      {
+        "id": "session_1790361677354_mlhs87vf0",
+        "agent_session_id": "ses_f2620df3dffd5dxUWPz8dcaDVh",
+        "parent_session_id": "session_1790361668759_gnndopv2m"
+      },
+      {
+        "id": "session_1790366380223_hfxvhafan",
+        "agent_session_id": "ses_f26f37cf9ffeARCJhEjMdXQk5m",
+        "parent_session_id": "session_1790366380255_4modu21l7"
+      },
+      {
+        "id": "session_1790366380247_ojd1qr7xn",
+        "agent_session_id": "ses_f26fbc443ffeoYGHxS9WlOVMaj",
+        "parent_session_id": "session_1790366380305_eal2i6gvz"
+      },
+      {
+        "id": "session_1790366380255_4modu21l7",
+        "agent_session_id": "ses_f26fac4e8ffdqVrrcbuYvdj6jp",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790366380270_3seyo6m3p",
+        "agent_session_id": "ses_f26fac512ffe1F0vzM7WHeehkr",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790366380279_1jfvvm9sd",
+        "agent_session_id": "ses_f26fb7e36ffeXVyfY9RtZdilu5",
+        "parent_session_id": "session_1790366380305_eal2i6gvz"
+      },
+      {
+        "id": "session_1790366380305_eal2i6gvz",
+        "agent_session_id": "ses_f26fdb406ffejcHyz5FTXyBtvm",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790366380320_u5dadofs4",
+        "agent_session_id": "ses_f26fdb3d8ffefjPiPolhGmXQAR",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790366380332_a91wxcqec",
+        "agent_session_id": "ses_f27043526ffd8orQ4HN7rDZYfv",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790366380339_v0jdrazmy",
+        "agent_session_id": "ses_f27043d29ffebcmqVRmoKpHQZA",
+        "parent_session_id": "session_1790141007255_ulhti3qwq"
+      },
+      {
+        "id": "session_1790366380371_gzk3dipke",
+        "agent_session_id": "ses_f2ba660cbffeD3RXYZLeCfZXkW",
+        "parent_session_id": "session_1790366380363_qq6d8756x"
+      },
+      {
+        "id": "session_1790366380381_1av017p5l",
+        "agent_session_id": "ses_f2ba6e7f1ffeyB6sSl1jg5kTE5",
+        "parent_session_id": "session_1790366380363_qq6d8756x"
+      },
+      {
+        "id": "session_1790366380649_4dmcepsfl",
+        "agent_session_id": "ses_f2cfe3693ffeScnS8DZZNoyOQd",
+        "parent_session_id": "session_1790366380640_fmww4ktu3"
+      },
+      {
+        "id": "session_1790366380656_d40brhqkf",
+        "agent_session_id": "ses_f2cfde029ffeIJcwQzLWtoMJ7J",
+        "parent_session_id": "session_1790366380649_4dmcepsfl"
+      },
+      {
+        "id": "session_1790366380665_zuu9epukk",
+        "agent_session_id": "ses_f2cfd0ca3ffeCrTm9ttH27sUqc",
+        "parent_session_id": "session_1790366380656_d40brhqkf"
+      },
+      {
+        "id": "session_1790366380673_esrd0970p",
+        "agent_session_id": "ses_f2cfcd552ffdIV2xByKG3HKV0h",
+        "parent_session_id": "session_1790366380665_zuu9epukk"
+      },
+      {
+        "id": "session_1790366380681_8oituwoci",
+        "agent_session_id": "ses_f2cfcad43ffeSW2sTOTkT6GVBK",
+        "parent_session_id": "session_1790366380673_esrd0970p"
+      },
+      {
+        "id": "session_1790366380691_88kffa3w0",
+        "agent_session_id": "ses_f2cfc94bfffee1vLFp7h6nThKU",
+        "parent_session_id": "session_1790366380681_8oituwoci"
+      },
+      {
+        "id": "session_1790366380706_1rr6zj1bo",
+        "agent_session_id": "ses_f2d102932ffeBQRjJW05IjjxZ8",
+        "parent_session_id": "session_1790366380699_8twryblfe"
+      },
+      {
+        "id": "session_1790366380714_lblvg8k63",
+        "agent_session_id": "ses_f2d0fcaf0ffd2Sz7uH84OF0FAY",
+        "parent_session_id": "session_1790366380706_1rr6zj1bo"
+      },
+      {
+        "id": "session_1790366380722_vjkn53v0r",
+        "agent_session_id": "ses_f2d0f8bdfffeRIe9QQvHz5UUqv",
+        "parent_session_id": "session_1790366380714_lblvg8k63"
+      },
+      {
+        "id": "session_1790366380731_rfb1oggpx",
+        "agent_session_id": "ses_f2d0efe88ffepK47nnBk3gj95N",
+        "parent_session_id": "session_1790366380722_vjkn53v0r"
+      },
+      {
+        "id": "session_1790366380740_vdqikbmo8",
+        "agent_session_id": "ses_f2d0ec717ffePGsehKajo5k4ll",
+        "parent_session_id": "session_1790366380731_rfb1oggpx"
+      },
+      {
+        "id": "session_1790366380748_l1zef3mzb",
+        "agent_session_id": "ses_f2d0eaea6ffePwHYEGbAlCoVYp",
+        "parent_session_id": "session_1790366380740_vdqikbmo8"
+      },
+      {
+        "id": "session_1790366380755_o7t4c0g15",
+        "agent_session_id": "ses_f2cffab6dffe1HxQgC7RyK6LNS",
+        "parent_session_id": "session_1790366380748_l1zef3mzb"
+      },
+      {
+        "id": "session_1790366380789_g66kkzng9",
+        "agent_session_id": "ses_f2d3f3ff0ffeB7yd30j4LR2hnK",
+        "parent_session_id": "session_1790366380780_jfy0xjbeq"
+      },
+      {
+        "id": "session_1790366380805_gn8seerhu",
+        "agent_session_id": "ses_f2d58d8f3ffe3035ZTPl6YHQ39",
+        "parent_session_id": "session_1790366380813_0807k9m0e"
+      },
+      {
+        "id": "session_1790366380813_0807k9m0e",
+        "agent_session_id": "ses_f2d59109fffeR1mmBNThw7rYh0",
+        "parent_session_id": "session_1790366380829_ncg0vwfu6"
+      },
+      {
+        "id": "session_1790366380829_ncg0vwfu6",
+        "agent_session_id": "ses_f2d5928daffdwmsde7CGMu7syK",
+        "parent_session_id": "session_1790366380845_coaxqwcx8"
+      },
+      {
+        "id": "session_1790366380845_coaxqwcx8",
+        "agent_session_id": "ses_f2d59872fffe1Chvit3sMtMx87",
+        "parent_session_id": "session_1790366380858_nfs5sl4yh"
+      },
+      {
+        "id": "session_1790366380858_nfs5sl4yh",
+        "agent_session_id": "ses_f2d59ed5affdEI61lbQYxfa0J2",
+        "parent_session_id": "session_1790366380872_zrev1blmy"
+      },
+      {
+        "id": "session_1790366380872_zrev1blmy",
+        "agent_session_id": "ses_f2d5a4bafffeWmMaY8fAfUmX1E",
+        "parent_session_id": "session_1790366380891_m5adreq3d"
+      },
+      {
+        "id": "session_1790404866661_oygkhtqzz",
+        "agent_session_id": "ses_f2549a520ffeNXrSc6FjZ9EI1I",
+        "parent_session_id": "session_1790404866671_klsgn104q"
+      },
+      {
+        "id": "session_1790404866702_76a3wt368",
+        "agent_session_id": "ses_f254b9bd7ffe35bkjaTsMA5ukB",
+        "parent_session_id": "session_1790404866694_lhg579cdq"
+      },
+      {
+        "id": "session_1790404866738_it8shlv8e",
+        "agent_session_id": "ses_f254d8013ffeNjpMbuWKirDT5G",
+        "parent_session_id": "session_1790404866730_tb58sg4h0"
+      },
+      {
+        "id": "session_1790404866754_lqgc9fn3l",
+        "agent_session_id": "ses_f254ef813ffeW43NrYmunzyxc9",
+        "parent_session_id": "session_1790404866651_u67rtyn7m"
+      },
+      {
+        "id": "session_1790404866773_ey9yiltlh",
+        "agent_session_id": "ses_f254f36f5ffe7E8ZKD5a2q0MnX",
+        "parent_session_id": "session_1790404866764_i8z9o9vpz"
+      },
+      {
+        "id": "session_1790404866791_mni5z9br2",
+        "agent_session_id": "ses_f254fe484ffe61AWGFnh96jioU",
+        "parent_session_id": "session_1790404866784_cn183kmzv"
+      },
+      {
+        "id": "session_1790404866800_4d86nkvjm",
+        "agent_session_id": "ses_f255783aaffeOUFrpsesu0aZVk",
+        "parent_session_id": "session_1790404866808_lrud71527"
+      },
+      {
+        "id": "session_1790404866823_z18aviy55",
+        "agent_session_id": "ses_f255ead55ffeBm9k7BgbLKBLoW",
+        "parent_session_id": "session_1790404866831_g1qbgn6bn"
+      },
+      {
+        "id": "session_1790404866849_j7syfxw7d",
+        "agent_session_id": "ses_f255f4fdfffeQQV6P1t25oLHOE",
+        "parent_session_id": "session_1790404866856_mfrbf0ixk"
+      },
+      {
+        "id": "session_1790404866887_ngc7lphfu",
+        "agent_session_id": "ses_f2560c681ffeizcVaLQjcBzWuL",
+        "parent_session_id": "session_1790404866870_2jtltp68t"
+      },
+      {
+        "id": "session_1790404866924_6f0qufd8z",
+        "agent_session_id": "ses_f2562f64dffegbYJbj8oagXqK8",
+        "parent_session_id": "session_1790404866916_49haa8daj"
+      },
+      {
+        "id": "session_1790404866952_173k5ok7f",
+        "agent_session_id": "ses_f256963c0ffeo37A5kyMNjxsYX",
+        "parent_session_id": "session_1790404866960_xpeczprdp"
+      },
+      {
+        "id": "session_1790404866975_8q7y7h6on",
+        "agent_session_id": "ses_f2569f8d0ffeGMyXXlOdPH1VG5",
+        "parent_session_id": "session_1790404866941_ifjgg7yg5"
+      },
+      {
+        "id": "session_1790404866985_4j9kd3us3",
+        "agent_session_id": "ses_f256d533fffeHthUE2sis5Zjq9",
+        "parent_session_id": "session_1790404866993_z7i9vsuzw"
+      },
+      {
+        "id": "session_1790404867025_haei6ew2t",
+        "agent_session_id": "ses_f256eaf2affep3Z6ZME6AcqQy4",
+        "parent_session_id": "session_1790404867016_u209wduo0"
+      },
+      {
+        "id": "session_1790404867058_2ewp2impu",
+        "agent_session_id": "ses_f2570cf13ffeBo0oE82CCAoadw",
+        "parent_session_id": "session_1790404867051_g69dsu967"
+      },
+      {
+        "id": "session_1790404867083_9o1pi2cmh",
+        "agent_session_id": "ses_f25713591ffeVmCv1ZCblpkSJy",
+        "parent_session_id": "session_1790404867066_jyqszxxto"
+      },
+      {
+        "id": "session_1790404867100_oap04ulqo",
+        "agent_session_id": "ses_f2571748effe6YkJIQu0dcnbuq",
+        "parent_session_id": "session_1790404867092_82fdma5ko"
+      },
+      {
+        "id": "session_1790404867118_1w78okr1e",
+        "agent_session_id": "ses_f25726ce6ffeV7EKg0A60C8IZR",
+        "parent_session_id": "session_1790404867110_rng54yr16"
+      },
+      {
+        "id": "session_1790404867134_3euufzu0b",
+        "agent_session_id": "ses_f25743e19ffeGrJrybx6zWd5Zy",
+        "parent_session_id": "session_1790404867125_gc0knj82s"
+      },
+      {
+        "id": "session_1790404867150_ln873ozct",
+        "agent_session_id": "ses_f257516cfffexbunXuSE1w6NCM",
+        "parent_session_id": "session_1790404867142_a8z5yc652"
+      },
+      {
+        "id": "session_1790404867177_81tdmeg9r",
+        "agent_session_id": "ses_f2576927dffeh7kiQIx9zO25LL",
+        "parent_session_id": "session_1790404867159_n6a44ka1h"
+      },
+      {
+        "id": "session_1790404867186_fcpdemldd",
+        "agent_session_id": "ses_f257d028affeYa1E2Wk0hQ2ksJ",
+        "parent_session_id": "session_1790404867194_8zdrozo3s"
+      },
+      {
+        "id": "session_1790404867221_40e0rs6cn",
+        "agent_session_id": "ses_f2581858cffeAUI8v0ZtCwcQOz",
+        "parent_session_id": "session_1790404867213_2i101otmy"
+      },
+      {
+        "id": "session_1790404867240_zxrsk3jaz",
+        "agent_session_id": "ses_f2582cfb9ffeEszHjKVAL1TviZ",
+        "parent_session_id": "session_1790404867231_rq6f2jlom"
+      },
+      {
+        "id": "session_1790404867259_eeqx8o65f",
+        "agent_session_id": "ses_f25893c42ffeh0K6YUT5ZarV33",
+        "parent_session_id": "session_1790404867269_bfyqnacrg"
+      },
+      {
+        "id": "session_1790404867299_922isuztr",
+        "agent_session_id": "ses_f258b2f81ffeLMNd0m31siZs6c",
+        "parent_session_id": "session_1790404867290_x6qzvn1p3"
+      },
+      {
+        "id": "session_1790404867307_hlmhgfyqj",
+        "agent_session_id": "ses_f259114c1ffezRMoVWa55s4Hv0",
+        "parent_session_id": "session_1790404867316_0r7ifhhys"
+      },
+      {
+        "id": "session_1790404867349_c29yvm01j",
+        "agent_session_id": "ses_f259264ccffe8iI9ONB8G1HTkS",
+        "parent_session_id": "session_1790404867332_5ocs6sr4k"
+      },
+      {
+        "id": "session_1790404867388_nfm4mt0yr",
+        "agent_session_id": "ses_f2594c710ffeOlaqMeXkkCIxZe",
+        "parent_session_id": "session_1790404867378_cvz5lbufb"
+      },
+      {
+        "id": "session_1790404867415_o18brgoik",
+        "agent_session_id": "ses_f25955421ffeznXGtRfk5Ij2Ku",
+        "parent_session_id": "session_1790404867397_l2zy37usd"
+      },
+      {
+        "id": "session_1790404867433_2a1p77kt2",
+        "agent_session_id": "ses_f25966497ffe6VQw03qmbcNTZO",
+        "parent_session_id": "session_1790404867442_oziv8qy6b"
+      },
+      {
+        "id": "session_1790404867475_5b3o8m4dg",
+        "agent_session_id": "ses_f25979d75ffefSVa3TvIwfmbhm",
+        "parent_session_id": "session_1790404867467_31vubt3xc"
+      },
+      {
+        "id": "session_1790404867510_fbyob95zv",
+        "agent_session_id": "ses_f259abba4ffenwA3rloCjxCvqo",
+        "parent_session_id": "session_1790404867499_nm73joqhv"
+      },
+      {
+        "id": "session_1790404867535_fo4gptwmv",
+        "agent_session_id": "ses_f259bcde7ffe7dhdUWmDbSaR7m",
+        "parent_session_id": "session_1790404867518_avh4xayzx"
+      },
+      {
+        "id": "session_1790404875315_x5wx0tpsc",
+        "agent_session_id": "ses_f238dabf3fferZkndgVoQ4SvQ5",
+        "parent_session_id": "session_1790404842453_jxmb99ged"
+      },
+      {
+        "id": "session_1790502518081_naqwulxlx",
+        "agent_session_id": "ses_f1dbbc345ffekLZQfP3aFxyzCa",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790502749581_dn7di0z1c",
+        "agent_session_id": "ses_f1db83ac9ffeWMe4k9Oe777vab",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790502773142_0kghmm1oa",
+        "agent_session_id": "ses_f1db7deecffe9OPIEwn1GQFwTH",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790502786043_1ul14ts43",
+        "agent_session_id": "ses_f1db7acc9ffelbrf9oV5c4EmUX",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790503057857_c5qww4sje",
+        "agent_session_id": "ses_f1db386afffePQELOjrGdU6nPB",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790503079551_i79fi2oa7",
+        "agent_session_id": "ses_f1db33239ffe5JhACZS6E53GWs",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790503096439_ydqq6avyt",
+        "agent_session_id": "ses_f1db2f009ffer161GdzfQ6ln2j",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790503444442_l7zi9tvxb",
+        "agent_session_id": "ses_f1dada0bcffe2o7EdKJ2OjDdHs",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790503490309_foon0wl6a",
+        "agent_session_id": "ses_f1daced0effeTLoKIbtpv4KvuW",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790503676735_rojo9iysq",
+        "agent_session_id": "ses_f1daa1539ffemCWqJ0qoM2ddPG",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790503712480_n5ohtow4z",
+        "agent_session_id": "ses_f1da989d3ffeS6WHK9PQmeLOQA",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790503749956_28cxi12xl",
+        "agent_session_id": "ses_f1da8f71bffesaP8rDOnZBEz6j",
+        "parent_session_id": "session_1790502417543_i0tupj5bs"
+      },
+      {
+        "id": "session_1790508389626_bvhbz7m70",
+        "agent_session_id": "ses_f1d622b31ffd00xXUxNq8zxvXD",
+        "parent_session_id": "session_1790508383329_uie8myuzk"
+      },
+      {
+        "id": "session_1790508832400_r7oygozkw",
+        "agent_session_id": "ses_f1d5b6a39ffePLGCV3sor7c3bv",
+        "parent_session_id": "session_1790508823848_sfq3uilit"
+      },
+      {
+        "id": "session_1790511184161_wykqpl257",
+        "agent_session_id": "ses_f1d37871cffdJiAmph0aoiwGr0",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790511314399_57jcwh0te",
+        "agent_session_id": "ses_f1d358a61ffe3p8Sz6bgBtgWPm",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790511359832_r277pyd8q",
+        "agent_session_id": "ses_f1d34d923ffeCjKlKjbUYWypTA",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790511495055_tc75pucc1",
+        "agent_session_id": "ses_f1d32c88bffe0esURrYCnZqa7r",
+        "parent_session_id": "session_1790511184161_wykqpl257"
+      },
+      {
+        "id": "session_1790511798779_shsxe4xik",
+        "agent_session_id": "ses_f1d2e2636ffeKUf91ZKfqqOXrT",
+        "parent_session_id": "session_1790511184161_wykqpl257"
+      },
+      {
+        "id": "session_1790512960478_o92h79a0s",
+        "agent_session_id": "ses_f1d1c6c41ffeqwsALAOe7qtuy3",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790513150398_4px9zafiz",
+        "agent_session_id": "ses_f1d198670ffdgIC91z4Hsvd1mG",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790570998981_gcno7ulel",
+        "agent_session_id": "ses_f19a6d34bffey217kHMN2GEep9",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790571040435_7za6ktv3w",
+        "agent_session_id": "ses_f19a6315bffehDnJOq8q4g0klP",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790571670322_jvzgy9oya",
+        "agent_session_id": "ses_f199c94dbffebGWN8K17VKU8Vv",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790572261117_gi0u8vr7s",
+        "agent_session_id": "ses_f19939119ffe6q5otgv6f4bLuO",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790572570800_7uo9zjh4n",
+        "agent_session_id": "ses_f198ed760ffegiOhQDA7o61YKd",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790572628835_wezvwvx7k",
+        "agent_session_id": "ses_f198df4abffeoLtdiEdF0cmQIX",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790590144017_l8egp024h",
+        "agent_session_id": "ses_f199cd793ffeemZqp2E11tyaKl",
+        "parent_session_id": "session_1790511177578_y9ic1nt3d"
+      },
+      {
+        "id": "session_1790590862790_3mtoa1coy",
+        "agent_session_id": "ses_f1877bb2cffeWtF5bm3BmAYY7R",
+        "parent_session_id": "session_1790590158532_h9ptqto5k"
+      },
+      {
+        "id": "session_1790592050995_wh20gz2oy",
+        "agent_session_id": "ses_f186598f8ffdv6MzRcowknsuE0",
+        "parent_session_id": "session_1790592000160_7v1746jts"
+      },
+      {
+        "id": "session_1790592051718_lhvmli3iq",
+        "agent_session_id": "ses_f18659619ffd6uVjk3GTVwqFd1",
+        "parent_session_id": "session_1790592000160_7v1746jts"
+      },
+      {
+        "id": "session_1790592070523_pp4woz3nk",
+        "agent_session_id": "ses_f18654cedffeKxTGx8C7r11UFH",
+        "parent_session_id": "session_1790592000160_7v1746jts"
+      },
+      {
+        "id": "session_1790659506131_uc91s5caf",
+        "agent_session_id": "ses_f1460514dffd6hNPmNRKOWuULm",
+        "parent_session_id": "session_1790659421716_fafqcdc32"
+      },
+      {
+        "id": "session_1790659506715_2vm5jxokp",
+        "agent_session_id": "ses_f1460508effdR2HOM1DNwwnYnH",
+        "parent_session_id": "session_1790659421716_fafqcdc32"
+      },
+      {
+        "id": "session_1790659539109_h3xoybu5i",
+        "agent_session_id": "ses_f145fcfe8ffeNDVFw0Wxv6LMCd",
+        "parent_session_id": "session_1790659421716_fafqcdc32"
+      },
+      {
+        "id": "session_1790659563397_j1dsfkl2r",
+        "agent_session_id": "ses_f145f70feffe5bTLr0hADBIsgL",
+        "parent_session_id": "session_1790659421716_fafqcdc32"
+      },
+      {
+        "id": "session_1790659956328_45yl81r0v",
+        "agent_session_id": "ses_f14597213ffey001KsI2S3arIS",
+        "parent_session_id": "session_1790659771041_83r9zri3z"
+      },
+      {
+        "id": "session_1790681401029_o7p7n5odb",
+        "agent_session_id": "ses_f13123a01ffeJhSbGPUnoXFOZH",
+        "parent_session_id": "session_1790681368515_sschxd73k"
+      },
+      {
+        "id": "session_1790681962163_c9wyyyr2j",
+        "agent_session_id": "ses_f1309af37ffeS7onepz9CLzcrR",
+        "parent_session_id": "session_1790681949392_lbt0kq1vp"
+      },
+      {
+        "id": "session_1790682455644_dd6tu3vta",
+        "agent_session_id": "ses_f13022bcdffegeVeL0kl4t9tEC",
+        "parent_session_id": "session_1790682363280_3uo9co5nk"
+      },
+      {
+        "id": "session_1790682487956_rcmt09bu5",
+        "agent_session_id": "ses_f1301a3efffeEnCAS3nOy2DS0R",
+        "parent_session_id": "session_1790682363280_3uo9co5nk"
+      },
+      {
+        "id": "session_1790682543026_tgz77bb9k",
+        "agent_session_id": "ses_f1300ccdeffeROU4jrAMdJq3A6",
+        "parent_session_id": "session_1790682448672_7ti3dalry"
+      }
+    ],
+    "new_pkg_delegation": {
+      "children": [],
+      "reason": "no_active_parent",
+      "asOfMs": 1790686919469
+    },
+    "new_pkg_sessionRing_sessions": [
+      {
+        "sessionId": "ses_f130220dfffer9L4NLl2Qe91zc",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f1300ccdeffeROU4jrAMdJq3A6",
+        "parentSessionId": "session_1790682448672_7ti3dalry",
+        "kind": "child",
+        "status": "idle",
+        "source": "governance",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f1301a3efffeEnCAS3nOy2DS0R",
+        "parentSessionId": "session_1790682363280_3uo9co5nk",
+        "kind": "child",
+        "status": "idle",
+        "source": "governance",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13037204ffeEFooxkECz3ioBv",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13022bcdffegeVeL0kl4t9tEC",
+        "parentSessionId": "session_1790682363280_3uo9co5nk",
+        "kind": "child",
+        "status": "idle",
+        "source": "governance",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13034964ffeNZ6KuKsgkIcR3Y",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13037b61ffeHh1dH28CaMfhDd",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f1309c5b8ffePuPDVP263MN4yq",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f1309af37ffeS7onepz9CLzcrR",
+        "parentSessionId": "session_1790681949392_lbt0kq1vp",
+        "kind": "child",
+        "status": "idle",
+        "source": "governance",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f1309cd38ffeQ5jhDD6yV9oisg",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13123a01ffeJhSbGPUnoXFOZH",
+        "parentSessionId": "session_1790681368515_sschxd73k",
+        "kind": "child",
+        "status": "idle",
+        "source": "governance",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13129e0effeCgHrkE0zZnWcMl",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f1312a81effeLKQGzajTbZ52nG",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f136a94ecffe7JI9KZGKUaxC4i",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f137e1e71ffeEzjefD42NtnhOk",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13bb9f61ffeuto9j3XnhUQa6E",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13c48064ffeXXda2QrMG3SSET",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13f12b1affeCK7Iyx61TmjJS7",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13f44988ffe3qkDYJytdVPLme",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13f5e6cbffeJ2Xzyxmap6cLDj",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13f6115bffe7V62aff6vVV6kd",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13f6fc69ffeO2wPEu0NkvZPUm",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13f74184ffe0jF12vGipFpZGs",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13f83718ffe5DSy3aDvP6lGL6",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13f96690ffeOO1HK0ZABngIUt",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f13f98dcfffe5W8eP3OOXqReK2",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f14597213ffey001KsI2S3arIS",
+        "parentSessionId": "session_1790659771041_83r9zri3z",
+        "kind": "child",
+        "status": "idle",
+        "source": "governance",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f145c1585ffeA9pMs22iSVjQR4",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f146105efffeJxvTJX0WT7mZOg",
+        "parentSessionId": null,
+        "kind": "main",
+        "status": "idle",
+        "source": "user",
+        "asOfMs": 1790686919469
+      },
+      {
+        "sessionId": "ses_f145f70feffe5bTLr0hADBIsgL",
+        "parentSessionId": "session_1790659421716_fafqcdc32",
+        "kind": "child",
+        "status": "idle",
+        "source": "governance",
+        "asOfMs": 1790686919469
+      }
+    ],
+    "verdict": "新包 delegation.children=[] + reason=no_active_parent ↔ agents.db 无任何 parent_session_id 非空行 —— 双向一致（当前无活跃子会话）；#6 若要定根因须在**重现委派**的时窗内导出，且需 agents.db parent 行 / bridge.log subagent-start 三方并行——本批活测未构造委派，故 #6 判「部分」"
+  }
+}

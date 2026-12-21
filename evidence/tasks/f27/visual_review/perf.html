@@ -1,0 +1,1504 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>f27 · F6 跟手阈值交互样张（build / layout / combined）</title>
+<style>
+  :root{
+    --bg:#0f1115;
+    --bg-2:#14171c;
+    --panel:#171a20;
+    --panel-2:#1c2027;
+    --panel-3:#222733;
+    --line:#2a303b;
+    --line-soft:#232831;
+    --text:#dfe4ec;
+    --text-2:#a7b0bf;
+    --text-3:#7b8494;
+    --accent:#9d8cff;
+    --running:#4aa8ff;
+    --succeeded:#3ddc97;
+    --failed:#ff6b7a;
+    --blocked:#f5b544;
+    --unknown:#8b93a1;
+    --mono:"Cascadia Mono","Consolas","SFMono-Regular",monospace;
+    --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 420px at 15% -10%, rgba(157,140,255,.075), transparent 65%),
+      radial-gradient(760px 360px at 92% 0%, rgba(74,168,255,.05), transparent 60%),
+      var(--bg);
+    color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .page{max-width:1320px;margin:0 auto;padding:30px 30px 72px}
+  .top{display:flex;justify-content:space-between;gap:26px;align-items:flex-start;padding-bottom:23px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.015em;margin:10px 0 9px}
+  .lede{max-width:790px;margin:0;color:var(--text-2);font-size:13px}
+  .lede b{color:var(--text);font-weight:600}
+  .top-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;white-space:nowrap;font-size:10.5px;color:var(--text-3)}
+  .stamp{font-family:var(--mono)}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text-2);font-size:10px}
+  .pill--ok{border-color:rgba(61,220,151,.3);background:rgba(61,220,151,.07);color:#9be9c6}
+  .pill--warn{border-color:rgba(245,181,68,.3);background:rgba(245,181,68,.06);color:#f0cd8b}
+  .pill--bad{border-color:rgba(255,107,122,.35);background:rgba(255,107,122,.07);color:#ffb3bb}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--unknown);flex:0 0 7px}
+
+  .section{margin-top:26px}
+  .section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .section-num{font-family:var(--mono);font-size:10px;color:var(--accent);width:22px;flex:0 0 22px}
+  .section-head h2{font-size:14px;margin:0;font-weight:600}
+  .section-head p{margin:0;color:var(--text-3);font-size:11px}
+
+  /* ---------- controls ---------- */
+  .control-card{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.018),transparent),var(--panel);padding:14px}
+  .control-grid{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .control-group{display:flex;flex-direction:column;gap:6px}
+  .control-label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3)}
+  .seg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--bg-2);gap:2px}
+  .seg button{border:0;background:transparent;color:var(--text-3);padding:6px 11px;border-radius:5px;font-size:11px;font-variant-numeric:tabular-nums}
+  .seg button[aria-pressed="true"]{background:var(--panel-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+  .seg button:hover{color:var(--text-2)}
+  .input{height:31px;border:1px solid var(--line);border-radius:6px;background:var(--bg-2);color:var(--text);padding:0 9px;font-size:11px;outline:none;width:150px}
+  .input:focus{border-color:rgba(157,140,255,.55)}
+  .input--small{width:76px}
+  .btn{height:31px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);color:var(--text-2);padding:0 12px;font-size:11px}
+  .btn:hover{border-color:#48505e;color:var(--text)}
+  .btn--primary{border-color:rgba(157,140,255,.45);background:rgba(157,140,255,.15);color:#d9d2ff}
+  .btn--primary:hover{background:rgba(157,140,255,.22);color:#fff}
+  .btn:disabled{opacity:.55;cursor:progress}
+  .control-note{margin-left:auto;color:var(--text-3);font-size:9.5px;text-align:right;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+  .control-note code{font-family:var(--mono);color:var(--text-2)}
+  .run-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:11px;padding-top:11px;border-top:1px solid var(--line-soft);font-size:10.5px;color:var(--text-2)}
+  .run-status .status-dot{width:6px;height:6px;border-radius:50%;background:var(--text-3)}
+  [data-state="running"] .status-dot{background:var(--running);box-shadow:0 0 8px rgba(74,168,255,.6)}
+  [data-state="done"] .status-dot{background:var(--succeeded)}
+  [data-state="error"] .status-dot{background:var(--failed)}
+  .run-status .spacer{flex:1}
+  .progress{width:180px;height:4px;border-radius:2px;background:var(--panel-3);overflow:hidden}
+  .progress span{display:block;height:100%;width:0;background:var(--accent);transition:width .12s linear}
+  .stale{font-size:9.5px;color:#f0cd8b}
+
+  /* ---------- metric cards ---------- */
+  .metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+  .metric-card{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:13px 14px;position:relative;overflow:hidden}
+  .metric-card--combined{border-color:rgba(157,140,255,.3);background:linear-gradient(180deg,rgba(157,140,255,.055),transparent 70%),var(--panel)}
+  .metric-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .metric-name{font-family:var(--mono);font-size:11px;color:var(--text-2)}
+  .metric-desc{font-size:9.5px;color:var(--text-3)}
+  .metric-main{display:flex;align-items:baseline;gap:6px;margin-top:8px}
+  .metric-main b{font-size:29px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .metric-main span{font-size:10px;color:var(--text-3)}
+  .metric-sub{display:flex;gap:12px;margin-top:8px;font-size:10px;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .metric-sub b{color:var(--text-2);font-weight:600}
+  .metric-foot{margin-top:8px;font-size:9px;color:var(--text-3);font-family:var(--mono)}
+  .metric-empty{color:var(--text-3)}
+
+  /* ---------- candidate thresholds ---------- */
+  .cand-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+  .cand{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:12px 13px;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .cand[data-applicable="true"]{border-color:rgba(157,140,255,.24)}
+  .cand-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .cand-head h3{margin:0;font-family:var(--mono);font-size:11.5px;font-weight:600}
+  .badge{font-size:8.5px;color:var(--text-3);border:1px solid var(--line);border-radius:999px;padding:1px 6px;white-space:nowrap}
+  .cand-rule{font-size:9.5px;color:var(--text-3);line-height:1.55}
+  .cand-rule code{font-family:var(--mono);color:var(--text-2);font-size:9px}
+  .cand-live{margin-top:auto;padding-top:7px;border-top:1px solid var(--line-soft);display:flex;flex-direction:column;gap:4px}
+  .cand-measure{font-size:10px;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .cand-measure b{font-size:15px;font-weight:600}
+  .cand-verdict{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:9.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .verdict{font-size:9px;border:1px solid var(--line);border-radius:999px;padding:1px 6px;color:var(--text-3)}
+  .verdict--in{border-color:rgba(61,220,151,.32);background:rgba(61,220,151,.07);color:#9be9c6}
+  .verdict--out{border-color:rgba(255,107,122,.38);background:rgba(255,107,122,.08);color:#ffb3bb}
+  .verdict--na{border-color:var(--line);color:var(--text-3)}
+  .cand-heap{font-size:8.5px;color:var(--text-3);line-height:1.45}
+
+  /* ---------- chart ---------- */
+  .chart-card{margin-top:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:13px 14px 10px}
+  .chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .chart-head h3{margin:0;font-size:12px;font-weight:600}
+  .chart-head p{margin:0;color:var(--text-3);font-size:9.5px}
+  .chart-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:9px;color:var(--text-3)}
+  .chart-legend span{display:inline-flex;align-items:center;gap:5px}
+  .swatch{display:inline-block;width:12px;height:2px;border-top:1px dashed currentColor}
+  .chart-body{position:relative;padding:27px 88px 8px 112px}
+  .chart-axis{display:flex;justify-content:space-between;color:var(--text-3);font-size:8.5px;font-family:var(--mono);margin:0 88px 2px 112px}
+  .chart-lines{position:absolute;left:112px;right:88px;top:29px;bottom:8px;pointer-events:none;z-index:2}
+  .ref{position:absolute;top:0;bottom:0;border-left:1px dashed rgba(157,140,255,.22)}
+  .ref span{position:absolute;top:-19px;left:0;transform:translateX(-50%);font-family:var(--mono);font-size:8.5px;white-space:nowrap}
+  .ref--c3{border-left-color:rgba(74,168,255,.27)}
+  .ref--c3 span{color:#8fcbff}
+  .ref--c1{border-left-color:rgba(157,140,255,.3)}
+  .ref--c1 span{color:#c3b8ff}
+  .ref--c12{border-left-color:rgba(245,181,68,.3)}
+  .ref--c12 span{color:#f0cd8b}
+  .ref--c2{border-left-color:rgba(255,107,122,.3)}
+  .ref--c2 span{color:#ffb3bb}
+  .chart-row{display:flex;align-items:center;gap:10px;height:34px;position:relative;z-index:1}
+  .series-label{width:0;flex:0 0 0;overflow:visible;position:absolute;left:-112px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:9.5px;color:var(--text-3);white-space:nowrap;line-height:1}
+  .track{flex:1 1 auto;height:13px;border:1px solid var(--line-soft);border-radius:6px;background:#12151a;display:flex;align-items:center;overflow:hidden;position:relative}
+  .bar{height:9px;width:0;border-radius:3px;background:var(--text-3);transition:width .25s ease}
+  .bar--build{background:rgba(139,147,161,.72)}
+  .bar--layout{background:rgba(61,220,151,.72)}
+  .bar--combined{background:rgba(157,140,255,.8)}
+  .series-value{flex:0 0 86px;text-align:right;font-family:var(--mono);font-size:9.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .series-value b{color:var(--text-2);font-weight:600}
+  .chart-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px;color:var(--text-3);font-size:9px}
+  .chart-foot code{font-family:var(--mono);color:var(--text-2)}
+
+  /* ---------- lower grid ---------- */
+  .lower-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;margin-top:12px}
+  .card{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:13px 14px}
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .card-head h3{margin:0;font-size:12px;font-weight:600}
+  .card-head p{margin:0;color:var(--text-3);font-size:9px}
+  .snapshot-wrap{margin-top:10px;border:1px solid var(--line-soft);border-radius:8px;background:#12151a;overflow:hidden}
+  #snapshot{display:block;width:100%;height:286px}
+  .snapshot-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:7px;color:var(--text-3);font-size:9px;font-variant-numeric:tabular-nums}
+  .snapshot-foot code{font-family:var(--mono);color:var(--text-2)}
+  .heap-main{display:flex;align-items:baseline;gap:6px;margin-top:12px}
+  .heap-main b{font-size:24px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+  .heap-main span{font-size:9.5px;color:var(--text-3)}
+  .heap-sub{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;color:var(--text-3);font-size:9.5px;font-variant-numeric:tabular-nums}
+  .heap-sub b{color:var(--text-2);font-weight:600}
+  .heap-note{margin-top:10px;color:var(--text-3);font-size:9px;line-height:1.5}
+  .heap-ref{margin-top:9px;padding-top:8px;border-top:1px solid var(--line-soft);color:var(--text-3);font-size:9px;line-height:1.5}
+  .heap-ref code{font-family:var(--mono);color:var(--text-2)}
+  .heap-pill{margin-top:9px}
+
+  /* ---------- reference ---------- */
+  .ref-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:10px;font-variant-numeric:tabular-nums}
+  .ref-table th,.ref-table td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line-soft)}
+  .ref-table th{font-weight:500;color:var(--text-3);font-size:9px;letter-spacing:.03em}
+  .ref-table td{color:var(--text-2)}
+  .ref-table th:first-child,.ref-table td:first-child{text-align:left;color:var(--text-3)}
+  .ref-table tr:last-child td{border-bottom:0}
+  .ref-table .na{color:var(--text-3)}
+  .ref-table .hl{color:#d9d2ff;font-weight:600}
+  .ref-note{margin-top:8px;color:var(--text-3);font-size:9px;line-height:1.55}
+  .ref-note b{color:#f0cd8b;font-weight:500}
+
+  /* ---------- notes ---------- */
+  .notes-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+  .note-card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 13px}
+  .note-card h4{margin:0 0 7px;font-size:11px;font-weight:600}
+  .note-card ul{margin:0;padding-left:15px;display:grid;gap:4px}
+  .note-card li{color:var(--text-3);font-size:9.5px}
+  .note-card b{color:var(--text-2);font-weight:500}
+  .selfcheck{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:11px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .selfcheck .label{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+  .selfcheck .value{font-size:10px;color:var(--text-2)}
+  .footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--text-3);font-size:9px}
+  .footer a{color:var(--text-2)}
+
+  @media (max-width:1000px){
+    .metric-grid,.cand-grid{grid-template-columns:1fr}
+    .lower-grid,.notes-grid{grid-template-columns:1fr}
+    .top{flex-direction:column}
+    .top-side{align-items:flex-start}
+    .control-note{margin-left:0;text-align:left;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="page" data-anchor="perf-root" data-state="idle" data-n="2000">
+
+  <header class="top">
+    <div>
+      <div class="eyebrow">f27 · WP-F / performance sample</div>
+      <h1>F6 跟手阈值 <span style="color:var(--text-3);font-weight:400">· build / layout / combined</span></h1>
+      <p class="lede">
+        可交互纯前端样张：在浏览器内测量 <b>树构建</b>、<b>布局</b>、<b>构建+布局</b> 的 p50 / p95 / max，
+        并画出 C1-strict / C2-standard / C3-layout-only 三条候选阈值的参考线。阈值<b>尚未裁定、尚未生效</b>；
+        本页只显示算术位置，不做产品裁决。页面不依赖产品 dev server。
+        <br>N = <b>子会话数（+ root）</b>；构建/布局按 f27 真实纯函数的成本形状重写为浏览器代理（非产品函数本体）。
+      </p>
+    </div>
+    <div class="top-side">
+      <span class="stamp">static perf sample · 2026-10-21</span>
+      <a href="index.html">← 返回视觉样张 index.html</a>
+      <span class="pill pill--warn">候选阈值未生效 · 仅感受量级</span>
+      <span class="pill">范围 = 纯函数；不含 DOM 渲染 / 滚动</span>
+    </div>
+  </header>
+
+  <section class="section" data-anchor="perf-controls-section">
+    <div class="control-card" data-anchor="perf-controls">
+      <div class="control-grid">
+        <div class="control-group">
+          <span class="control-label">子会话数 N（+ root）</span>
+          <div class="seg" role="group" aria-label="子会话数">
+            <button type="button" data-n="500" aria-pressed="false">500</button>
+            <button type="button" data-n="2000" aria-pressed="true">2000</button>
+            <button type="button" data-n="5000" aria-pressed="false">5000</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label">自定义 N（100–20000）</span>
+          <input class="input" id="custom-n" type="number" min="100" max="20000" step="100" value="2000" aria-label="自定义节点数">
+        </div>
+        <div class="control-group">
+          <span class="control-label">轮数（p50/p95/max）</span>
+          <input class="input input--small" id="rounds" type="number" min="5" max="30" step="1" value="20" aria-label="测量轮数">
+        </div>
+        <div class="control-group">
+          <span class="control-label">&nbsp;</span>
+          <div style="display:flex;gap:7px">
+            <button type="button" class="btn btn--primary" id="run" data-control="perf-run" data-anchor="perf-run">构建 + 布局</button>
+            <button type="button" class="btn" id="clear" data-control="perf-clear">清空</button>
+          </div>
+        </div>
+        <div class="control-note">
+          <span>每轮 1 次；预热 2 轮不计入</span>
+          <span>内建 deadline <code>120s</code>；超出即停</span>
+        </div>
+      </div>
+
+      <div class="run-status" data-anchor="perf-status" data-state="idle">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span data-field="status">就绪 · N=2000（+ root）· 点击「构建 + 布局」开始</span>
+        <span class="spacer"></span>
+        <span class="stale" data-field="stale"></span>
+        <span data-field="progress-text">—</span>
+        <div class="progress" aria-hidden="true"><span data-field="progress-bar"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="perf-results-section">
+    <div class="section-head">
+      <div class="section-num">01</div>
+      <h2>实测（p50 / p95 / max）</h2>
+      <p data-field="results-caption">尚未测量 · 显示的是本轮 N 的纯函数耗时</p>
+    </div>
+
+    <div class="metric-grid" data-anchor="perf-results" data-state="idle">
+      <article class="metric-card" data-metric="build" data-anchor="metric-build">
+        <div class="metric-head"><span class="metric-name">build</span><span class="metric-desc">VM 构建</span></div>
+        <div class="metric-main"><b data-field="p50">—</b><span>ms p50</span></div>
+        <div class="metric-sub"><span>p95 <b data-field="p95">—</b></span><span>max <b data-field="max">—</b></span></div>
+        <div class="metric-foot" data-field="samples">样本 —</div>
+      </article>
+
+      <article class="metric-card" data-metric="layout" data-anchor="metric-layout">
+        <div class="metric-head"><span class="metric-name">layout</span><span class="metric-desc">树布局</span></div>
+        <div class="metric-main"><b data-field="p50">—</b><span>ms p50</span></div>
+        <div class="metric-sub"><span>p95 <b data-field="p95">—</b></span><span>max <b data-field="max">—</b></span></div>
+        <div class="metric-foot" data-field="samples">样本 —</div>
+      </article>
+
+      <article class="metric-card metric-card--combined" data-metric="combined" data-anchor="metric-combined">
+        <div class="metric-head"><span class="metric-name">combined</span><span class="metric-desc">构建 + 布局</span></div>
+        <div class="metric-main"><b data-field="p50">—</b><span>ms p50</span></div>
+        <div class="metric-sub"><span>p95 <b data-field="p95">—</b></span><span>max <b data-field="max">—</b></span></div>
+        <div class="metric-foot" data-field="samples">样本 —</div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="perf-thresholds-section">
+    <div class="section-head">
+      <div class="section-num">02</div>
+      <h2>候选阈值位置（未生效）</h2>
+      <p>数值取自 f27 WP-F 的候选清单；当前 N 只有在 N=2000 / 5000 时有定义。</p>
+    </div>
+
+    <div class="cand-grid" data-anchor="perf-thresholds">
+      <article class="cand" data-candidate="C1-strict" data-applicable="false" data-anchor="cand-C1">
+        <div class="cand-head"><h3>C1-strict</h3><span class="badge">候选 · 未生效</span></div>
+        <p class="cand-rule"><code>N=2000</code> combined.p95 ≤ <code>16.7ms</code><br><code>N=5000</code> combined.p95 ≤ <code>33.3ms</code></p>
+        <div class="cand-live">
+          <div class="cand-measure">当前 N=<span data-field="n">—</span> · 阈值 <b data-field="threshold">—</b> ms</div>
+          <div class="cand-verdict"><span>实测 p95 <b data-field="measured">—</b> ms</span><span class="verdict verdict--na" data-field="verdict">待测</span></div>
+          <div class="cand-verdict"><span>余量 / 超出</span><span data-field="margin">—</span></div>
+        </div>
+        <div class="cand-heap">附：N=2000 retained heap ≤ 32MiB（Node 基准口径；本页 heap 粗估不可直接对比）</div>
+      </article>
+
+      <article class="cand" data-candidate="C2-standard" data-applicable="false" data-anchor="cand-C2">
+        <div class="cand-head"><h3>C2-standard</h3><span class="badge">候选 · 未生效</span></div>
+        <p class="cand-rule"><code>N=2000</code> combined.p95 ≤ <code>33.3ms</code><br><code>N=5000</code> combined.p95 ≤ <code>66.7ms</code></p>
+        <div class="cand-live">
+          <div class="cand-measure">当前 N=<span data-field="n">—</span> · 阈值 <b data-field="threshold">—</b> ms</div>
+          <div class="cand-verdict"><span>实测 p95 <b data-field="measured">—</b> ms</span><span class="verdict verdict--na" data-field="verdict">待测</span></div>
+          <div class="cand-verdict"><span>余量 / 超出</span><span data-field="margin">—</span></div>
+        </div>
+        <div class="cand-heap">附：N=2000 retained heap ≤ 48MiB（Node 基准口径；本页 heap 粗估不可直接对比）</div>
+      </article>
+
+      <article class="cand" data-candidate="C3-layout-only" data-applicable="false" data-anchor="cand-C3">
+        <div class="cand-head"><h3>C3-layout-only</h3><span class="badge">候选 · 未生效</span></div>
+        <p class="cand-rule"><code>N=2000</code> layout.p95 ≤ <code>8.3ms</code><br><code>N=5000</code> layout.p95 ≤ <code>16.7ms</code></p>
+        <div class="cand-live">
+          <div class="cand-measure">当前 N=<span data-field="n">—</span> · 阈值 <b data-field="threshold">—</b> ms</div>
+          <div class="cand-verdict"><span>实测 p95 <b data-field="measured">—</b> ms</span><span class="verdict verdict--na" data-field="verdict">待测</span></div>
+          <div class="cand-verdict"><span>余量 / 超出</span><span data-field="margin">—</span></div>
+        </div>
+        <div class="cand-heap">只约束布局纯函数；构建另计，故 C3 不看 combined。</div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="perf-chart-section">
+    <div class="chart-card" data-anchor="threshold-chart" data-scale-max="80">
+      <div class="chart-head">
+        <h3>p95 与阈值参考线（线性刻度）</h3>
+        <p data-field="scale-label">刻度 0–80ms · 条长 = p95 / 刻度</p>
+      </div>
+      <div class="chart-legend">
+        <span style="color:#8fcbff"><i class="swatch"></i> 8.3 · C3</span>
+        <span style="color:#c3b8ff"><i class="swatch"></i> 16.7 · C1 / C3</span>
+        <span style="color:#f0cd8b"><i class="swatch"></i> 33.3 · C1 / C2</span>
+        <span style="color:#ffb3bb"><i class="swatch"></i> 66.7 · C2</span>
+        <span>虚线 = 候选阈值；不是通过线</span>
+      </div>
+      <div class="chart-axis" data-field="axis"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span></div>
+      <div class="chart-body">
+        <div class="chart-lines" data-field="chart-lines"></div>
+        <div class="chart-row" data-series="build">
+          <span class="series-label">build.p95</span>
+          <div class="track"><div class="bar bar--build" data-field="bar"></div></div>
+          <span class="series-value" data-field="value">—</span>
+        </div>
+        <div class="chart-row" data-series="layout">
+          <span class="series-label">layout.p95</span>
+          <div class="track"><div class="bar bar--layout" data-field="bar"></div></div>
+          <span class="series-value" data-field="value">—</span>
+        </div>
+        <div class="chart-row" data-series="combined">
+          <span class="series-label">combined.p95</span>
+          <div class="track"><div class="bar bar--combined" data-field="bar"></div></div>
+          <span class="series-value" data-field="value">—</span>
+        </div>
+      </div>
+      <div class="chart-foot">
+        <span>若实测远低于阈值，条很短是事实，不是渲染缺陷。</span>
+        <span>参考线同刻度显示；判定关系见上：C1/C2 对 combined，C3 只对 layout。</span>
+        <span>刻度上限 <code data-field="scale-max">80</code>ms；实测超过 80ms 时自动扩展。</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="perf-lower-section">
+    <div class="lower-grid">
+      <div class="card" data-anchor="perf-snapshot">
+        <div class="card-head"><h3>布局规模 · 深度分布</h3><p>最后一份 combined 结果按 depth 分箱；绘制不计入 p95</p></div>
+        <div class="snapshot-wrap"><canvas id="snapshot" width="900" height="286"></canvas></div>
+        <div class="snapshot-foot">
+          <span data-field="snapshot-label">尚未构建</span>
+          <span>绘制 <code data-field="snapshot-draw">—</code></span>
+        </div>
+      </div>
+
+      <div class="card" data-anchor="perf-heap" data-available="unknown">
+        <div class="card-head"><h3>Retained heap 粗估</h3><p>浏览器能力允许时才显示；不可得不伪造</p></div>
+        <div class="heap-main"><b data-field="heap-used">—</b><span data-field="heap-unit">MiB · 页面整体</span></div>
+        <div class="heap-sub"><span>Δ 本轮 <b data-field="heap-delta">—</b></span><span>节点对象 <b data-field="heap-nodes">—</b></span></div>
+        <div class="heap-pill" data-field="heap-pill"></div>
+        <div class="heap-note" data-field="heap-note">尚未测量。若浏览器不暴露 <code>performance.memory</code>，此处会显示“不可得”。</div>
+        <div class="heap-ref">
+          Node 基准 retained（bench.json，不能与本页浏览器堆直接对比）：<br>
+          N=2000 ≈ <code>0.53 MiB/vm</code> · N=5000 ≈ <code>1.27 MiB/vm</code>（C1/C2 另有 32/48MiB 阈值口径）
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="perf-reference-section">
+    <div class="card" data-anchor="perf-reference">
+      <div class="card-head">
+        <h3>参照：f27 WP-F Node 基准（2026-10-21）</h3>
+        <p>纯函数基准；与浏览器实测不可直接比较</p>
+      </div>
+      <table class="ref-table">
+        <thead>
+          <tr><th>N</th><th>build p95</th><th>layout p95</th><th>combined p95</th><th>C1</th><th>C2</th><th>C3</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>500</td><td>3.30ms</td><td>0.11ms</td><td>3.39ms</td><td class="na">未定义</td><td class="na">未定义</td><td class="na">未定义</td></tr>
+          <tr><td>2000</td><td>11.14ms</td><td>0.42ms</td><td>11.49ms</td><td>≤16.7</td><td>≤33.3</td><td>≤8.3</td></tr>
+          <tr><td>5000</td><td>27.12ms</td><td>1.37ms</td><td class="hl">28.18ms</td><td>≤33.3</td><td>≤66.7</td><td>≤16.7</td></tr>
+        </tbody>
+      </table>
+      <p class="ref-note">
+        来源：<code>test_reports/f27/wp-f/bench.json</code>（Node v24.18.0 / AMD Ryzen 7 7840HS；5 预热 + 3 轮 × 每轮多次）。
+        上表全部落在各自候选线内（算术），<b>但这不等于 F6 通过</b>：阈值未裁定，且不含 DOM 渲染 / 滚动 / 交互。
+        另有 WP-E N=1001 窗口容器 mount <code>4.90ms</code> / scroll <code>10.30ms</code>（is2 集成日志，非整帧阈值）。
+      </p>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="perf-notes-section">
+    <div class="section-head">
+      <div class="section-num">03</div>
+      <h2>怎么读这个样张</h2>
+      <p>先把“阈值”与“产品裁决”分开，再看数值。</p>
+    </div>
+    <div class="notes-grid">
+      <div class="note-card">
+        <h4>测量口径</h4>
+        <ul>
+          <li><b>build</b>：按 wp-f 同构夹具（root + N 子会话，父节点更早或 root）走 Forest 注册 / describe（depthOf / rootOf / Set）、toDoc 扫描、逐节点 identity resolve、状态桶、字符串键 VM；是<b>成本形状代理</b>，不是产品函数逐字节本体。</li>
+          <li><b>layout</b>：按真实 `layoutClusterTree` 形状：<code>x = depth × 18</code>、<code>y = row × 28</code>，含 Set / Object.keys 检查；返回 N+1 行对象。</li>
+          <li><b>combined</b>：一次全新 build + layout；与 build/layout 分时测量交替进行。</li>
+          <li><b>p95</b>：nearest-rank（与 bench.ts 同口径）；轮数少时 p95 会接近 max。</li>
+          <li><b>计价排除</b>：DOM 渲染、滚动、点击、React 提交、深度分布绘制均不计入。</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h4>诚实边界</h4>
+        <ul>
+          <li><b>不是 F6 判定</b>：本页把实测值与候选线放在同一刻度上，仅此而已。</li>
+          <li><b>代理 ≠ 产品函数</b>：成本形状按源码重写，绝对数值不权威；Node bench.json 才是现状参考。</li>
+          <li><b>浏览器 ≠ Node</b>：运行时、JIT、fixture 实现、后台负载均不同；截图中的数值只代表生成时的环境。</li>
+          <li><b>heap 不可得时</b>：显示“不可得”，不用估算值冒充 retained heap。</li>
+          <li><b>未接入 WP-E</b>：面板仍全量行渲染；整帧 / 交互阈值需要产品接线后由 MDLT 承担。</li>
+          <li><b>三候选不是三选一</b>：C3 只约束 layout，C1/C2 约束 combined；它们回答的问题不同。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="selfcheck" data-anchor="perf-selfcheck">
+      <span class="label">器械自检</span>
+      <span class="value" data-field="selfcheck">尚未测量 · 观测动作未发生，不报红 / 绿</span>
+      <span class="pill" data-field="selfcheck-pill">—</span>
+      <span class="value" style="margin-left:auto;color:var(--text-3)">先证明观测发生，再谈数值</span>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>f27 visual_review / perf.html · 纯静态 · 不连 dev / 核 / 桥 · 候选阈值未生效</span>
+    <span><a href="index.html">index.html</a> · <a href="REPORT.md">REPORT.md</a></span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(sel, root){ return (root || document).querySelector(sel); };
+  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var root = $('[data-anchor="perf-root"]');
+  var DEADLINE_MS = 120000;
+  var MAX_N = 20000;
+  var MIN_N = 100;
+
+  var STATES = ['requested','spawning','running','blocked','settling','succeeded','failed','cancelled','unknown'];
+  var CANDIDATES = [
+    { id:'C1-strict', metric:'combined', metricLabel:'combined.p95', byN:{ '2000':16.7, '5000':33.3 } },
+    { id:'C2-standard', metric:'combined', metricLabel:'combined.p95', byN:{ '2000':33.3, '5000':66.7 } },
+    { id:'C3-layout-only', metric:'layout', metricLabel:'layout.p95', byN:{ '2000':8.3, '5000':16.7 } }
+  ];
+
+  var state = {
+    n: 2000,
+    rounds: 20,
+    running: false,
+    last: null,
+    lastN: null,
+    heapBefore: null,
+    heapAfter: null,
+    heapSupported: (typeof performance !== 'undefined' && !!performance.memory),
+    history: {},
+    selfCheck: null
+  };
+
+  function mulberry32(seed){
+    var s = seed >>> 0;
+    return function(){
+      s = (s + 0x6d2b79f5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function stateFor(id){
+    var h = 0;
+    for (var i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return STATES[h % STATES.length];
+  }
+
+  /* ------------------------------------------------------------------
+     Cost-shape proxy of clusterTree.ts / subagentTree.ts (read-only reference).
+     - fixture is root + N subagents (parent earlier or root), generated outside timing;
+     - build walks SubagentForest with per-node register→describe (depthOf/rootOf/Set),
+       toDoc pass, safeResolve per node, bucket derivation, string-keyed VM;
+     - layout is x = depth·18, y = row·28, with Set / Object.keys checks.
+     This is a behavioral proxy, not a byte-identical product function. Absolute
+     numbers are indicative; the Node bench in bench.json remains the reference.
+  ------------------------------------------------------------------ */
+  var STATE_SET = new Set(STATES);
+  var TERMINAL_STATES = ['succeeded','failed','cancelled'];
+  var MODEL = {
+    origins: ['system','user','project','unknown'],
+    roles: ['general','explore','plan','gn004','unknown'],
+    authorities: ['read','readwrite','admin','unknown'],
+    legal: ['system/gn004/admin','project/general/readwrite','user/general/readwrite','unknown/unknown/unknown']
+  };
+
+  function deriveProjections(st){
+    return {
+      isRunning: st === 'spawning' || st === 'running' || st === 'settling',
+      isTerminal: TERMINAL_STATES.indexOf(st) >= 0,
+      isBlocked: st === 'blocked'
+    };
+  }
+
+  function bucketOfState(st){
+    var proj = deriveProjections(st);
+    if (proj.isRunning) return 'running';
+    if (proj.isBlocked) return 'blocked';
+    if (proj.isTerminal) {
+      if (st === 'succeeded') return 'completed';
+      if (st === 'failed' || st === 'cancelled') return 'terminated';
+      return 'unknown';
+    }
+    return 'requested';
+  }
+
+  function mergeModel(){
+    return {
+      origins: MODEL.origins.slice(),
+      roles: MODEL.roles.slice(),
+      authorities: MODEL.authorities.slice(),
+      legal: MODEL.legal.slice()
+    };
+  }
+
+  function safeResolve(record){
+    var m = mergeModel();
+    var degraded = false;
+    var data = (record && typeof record === 'object' && !Array.isArray(record)) ? record : {};
+    if (data !== record) degraded = true;
+    var axes = { origin:'unknown', role:'unknown', authority:'unknown' };
+    try {
+      var origin = typeof data.origin === 'string'
+        ? data.origin
+        : (data.governance_type === 'gn004' ? 'system' : (data.kind === 'task' ? 'project' : 'unknown'));
+      var role = typeof data.role === 'string'
+        ? data.role
+        : (data.governance_type === 'gn004' ? 'gn004' : (data.name ? 'general' : 'unknown'));
+      var authority = typeof data.authority === 'string'
+        ? data.authority
+        : (data.governance_type === 'gn004' ? 'admin' : (data.name ? 'readwrite' : 'unknown'));
+      axes = { origin:origin, role:role, authority:authority };
+    } catch (error) {
+      degraded = true;
+      axes = { origin:'unknown', role:'unknown', authority:'unknown' };
+    }
+    if (m.origins.indexOf(axes.origin) < 0 || m.roles.indexOf(axes.role) < 0 || m.authorities.indexOf(axes.authority) < 0) {
+      axes = { origin:'unknown', role:'unknown', authority:'unknown' };
+      degraded = true;
+    }
+    if (m.legal.indexOf(axes.origin + '/' + axes.role + '/' + axes.authority) < 0) {
+      axes = { origin:'unknown', role:'unknown', authority:'unknown' };
+      degraded = true;
+    }
+    return {
+      origin: axes.origin,
+      role: axes.role,
+      authority: axes.authority,
+      degraded: degraded,
+      meta: { displayName: typeof data.name === 'string' ? data.name : (typeof data.displayName === 'string' ? data.displayName : '') }
+    };
+  }
+
+  function readState(source, id){
+    if (!source) return 'unknown';
+    var raw = source(id);
+    if (typeof raw === 'string') return STATE_SET.has(raw) ? raw : 'unknown';
+    if (raw !== null && typeof raw === 'object' && 'state' in raw) {
+      var s = raw.state;
+      return typeof s === 'string' && STATE_SET.has(s) ? s : 'unknown';
+    }
+    return 'unknown';
+  }
+
+  function firstNonEmpty(candidates, fallback){
+    for (var i = 0; i < candidates.length; i += 1) {
+      var c = candidates[i];
+      if (typeof c === 'string' && c.trim() !== '') return c;
+    }
+    return fallback;
+  }
+
+  class Forest {
+    constructor(){
+      this.nodes = new Map();
+    }
+
+    chainContains(parentId, id){
+      var cur = this.nodes.get(parentId);
+      var guard = new Set([id]);
+      while (cur) {
+        if (cur.id === id) return true;
+        if (guard.has(cur.id)) break;
+        guard.add(cur.id);
+        cur = cur.parentId !== null ? this.nodes.get(cur.parentId) : null;
+      }
+      return false;
+    }
+
+    register(input){
+      var id = input && input.id;
+      if (typeof id !== 'string' || id.length === 0) throw new Error('register: id 必须为非空字符串');
+      var parentId = input.parentId === undefined ? null : input.parentId;
+      if (parentId !== null && typeof parentId !== 'string') throw new Error('register: parentId');
+      if (parentId === id) throw new Error('register: 自环');
+      if (parentId !== null && this.chainContains(parentId, id)) throw new Error('register: 成环');
+
+      var prev = this.nodes.get(id);
+      if (prev && prev.parentId !== parentId) {
+        var oldParent = prev.parentId !== null ? this.nodes.get(prev.parentId) : null;
+        if (oldParent) oldParent.children = oldParent.children.filter(function(c){ return c !== id; });
+      }
+      var node = {
+        id: id,
+        parentId: parentId,
+        children: (prev && prev.parentId === parentId) ? prev.children : []
+      };
+      this.nodes.set(id, node);
+      if (parentId !== null) {
+        var parent = this.nodes.get(parentId);
+        if (parent && parent.children.indexOf(id) < 0) parent.children.push(id);
+      }
+      return this.describe(id);
+    }
+
+    has(id){ return this.nodes.has(id); }
+
+    childrenOf(id){
+      var node = this.nodes.get(id);
+      return node ? node.children.slice() : [];
+    }
+
+    depthOf(id){
+      var node = this.nodes.get(id);
+      if (!node) return 0;
+      var depth = 0;
+      var cur = node;
+      var guard = new Set();
+      while (cur && cur.parentId !== null) {
+        if (guard.has(cur.id)) break;
+        guard.add(cur.id);
+        var parent = this.nodes.get(cur.parentId);
+        if (!parent) break;
+        depth += 1;
+        cur = parent;
+      }
+      return depth;
+    }
+
+    rootOf(id){
+      var node = this.nodes.get(id);
+      if (!node) return id;
+      var cur = node;
+      var guard = new Set();
+      while (cur.parentId !== null) {
+        if (guard.has(cur.id)) break;
+        guard.add(cur.id);
+        var parent = this.nodes.get(cur.parentId);
+        if (!parent) return cur.id;
+        cur = parent;
+      }
+      return cur.id;
+    }
+
+    enumerateRoots(){
+      var roots = [];
+      this.nodes.forEach(function(node){
+        if (node.parentId === null) roots.push(node.id);
+      });
+      return roots;
+    }
+
+    describe(id){
+      var node = this.nodes.get(id);
+      if (!node) throw new Error('describe: 未登记节点 ' + id);
+      return {
+        id: id,
+        parentId: node.parentId,
+        depth: this.depthOf(id),
+        rootId: this.rootOf(id),
+        children: this.childrenOf(id)
+      };
+    }
+
+    toTreeNode(id){ return this.describe(id); }
+
+    toDoc(){
+      var nodes = [];
+      var self = this;
+      this.nodes.forEach(function(node){ nodes.push(self.describe(node.id)); });
+      return { nodes: nodes, rootIds: this.enumerateRoots() };
+    }
+  }
+
+  var fixtureCache = { n: null, input: null };
+
+  function makeFixture(n){
+    var rng = mulberry32(0x27f0 + n);
+    var nodes = new Array(n);
+    for (var i = 0; i < n; i += 1) {
+      var parentId = 'root';
+      if (i > 0) {
+        var choice = rng();
+        if (choice >= 0.18) {
+          var back = 1 + Math.floor(rng() * Math.min(i, 20));
+          parentId = 'n' + (i - back);
+        }
+      }
+      nodes[i] = {
+        id: 'n' + i,
+        parentId: parentId,
+        displayName: '节点 ' + i,
+        identity: i % 7 === 0 ? { governance_type: 'gn004' } : { name: 'worker-' + i, kind: 'task' }
+      };
+    }
+    return { rootId: 'root', nodes: nodes, stateOf: stateFor };
+  }
+
+  function getFixture(n){
+    if (fixtureCache.n !== n) fixtureCache = { n: n, input: makeFixture(n) };
+    return fixtureCache.input;
+  }
+
+  function build(input){
+    var rootId = typeof input.rootId === 'string' ? input.rootId : '';
+    var forest = new Forest();
+    var registered = new Set();
+    if (rootId !== '' && !registered.has(rootId)) {
+      registered.add(rootId);
+      forest.register({ id: rootId, parentId: null });
+    }
+
+    var sources = new Map();
+    for (var ni = 0; ni < input.nodes.length; ni += 1) {
+      var item = input.nodes[ni];
+      if (!item || typeof item.id !== 'string' || item.id === '') continue;
+      if (sources.has(item.id)) continue;
+      sources.set(item.id, item);
+      if (registered.has(item.id)) continue;
+      registered.add(item.id);
+      var pid = (typeof item.parentId === 'string' && item.parentId.trim() !== '') ? item.parentId : null;
+      forest.register({ id: item.id, parentId: pid });
+    }
+
+    var order = [];
+    var visited = new Set();
+    var visit = function(id){
+      if (visited.has(id)) return;
+      visited.add(id);
+      order.push(id);
+      var children = forest.childrenOf(id);
+      for (var c = 0; c < children.length; c += 1) visit(children[c]);
+    };
+    if (rootId !== '' && forest.has(rootId)) visit(rootId);
+    var roots = forest.enumerateRoots();
+    for (var ri = 0; ri < roots.length; ri += 1) visit(roots[ri]);
+
+    // Actual buildClusterTree also materializes toDoc() for the orphan sweep.
+    var doc = forest.toDoc();
+    for (var di = 0; di < doc.nodes.length; di += 1) {
+      if (!visited.has(doc.nodes[di].id)) visit(doc.nodes[di].id);
+    }
+
+    var nodes = {};
+    var stats = { total:0, running:0, blocked:0, requested:0, completed:0, terminated:0, unknown:0 };
+    for (var oi = 0; oi < order.length; oi += 1) {
+      var id = order[oi];
+      var t = forest.toTreeNode(id);
+      var source = sources.get(id);
+      var identity = safeResolve(source ? source.identity : {});
+      var st = readState(input.stateOf, id);
+      var bucket = bucketOfState(st);
+      nodes[id] = {
+        id: id,
+        parentId: t.parentId,
+        depth: t.depth,
+        rootId: t.rootId,
+        role: identity.role,
+        state: st,
+        displayName: source ? firstNonEmpty([source.displayName, source.ref, source.name, identity.meta.displayName], id) : id,
+        children: t.children.slice(),
+        terminated: bucket === 'terminated'
+      };
+      if (id !== rootId) {
+        stats.total += 1;
+        stats[bucket] += 1;
+      }
+    }
+
+    return { rootId: rootId, nodes: nodes, order: order, stats: stats };
+  }
+
+  function layout(vm){
+    var rowHeight = 28;
+    var indent = 18;
+    if (Object.keys(vm.nodes).length !== vm.order.length) throw new Error('layout: nodes 与 order 数量不一致');
+    var layoutNodes = [];
+    var seen = new Set();
+    var maxDepth = 0;
+    for (var row = 0; row < vm.order.length; row += 1) {
+      var id = vm.order[row];
+      var node = vm.nodes[id];
+      if (!node) throw new Error('layout: order 引用了未登记节点 ' + id);
+      if (seen.has(id)) throw new Error('layout: order 含重复节点 ' + id);
+      seen.add(id);
+      if (node.depth > maxDepth) maxDepth = node.depth;
+      layoutNodes.push({ id: id, depth: node.depth, row: row, x: node.depth * indent, y: row * rowHeight });
+    }
+    return {
+      rootId: vm.rootId,
+      nodes: layoutNodes,
+      rowHeight: rowHeight,
+      indent: indent,
+      width: layoutNodes.length > 0 ? maxDepth * indent : 0,
+      height: layoutNodes.length > 0 ? layoutNodes.length * rowHeight : 0,
+      maxDepth: maxDepth
+    };
+  }
+
+  function countLeaves(vm){
+    var count = 0;
+    for (var i = 0; i < vm.order.length; i += 1) {
+      var node = vm.nodes[vm.order[i]];
+      if (node && node.children.length === 0) count += 1;
+    }
+    return count;
+  }
+
+  function summarize(values){
+    var sorted = values.slice().sort(function(a,b){ return a - b; });
+    var at = function(p){
+      return sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))];
+    };
+    var sum = values.reduce(function(a,b){ return a + b; }, 0);
+    return {
+      samples: values.length,
+      min: sorted[0],
+      p50: at(0.5),
+      p95: at(0.95),
+      max: sorted[sorted.length - 1],
+      mean: sum / values.length
+    };
+  }
+
+  function fmt(v){
+    if (typeof v !== 'number' || !isFinite(v)) return '—';
+    if (v >= 100) return v.toFixed(1);
+    if (v >= 10) return v.toFixed(2);
+    return v.toFixed(3);
+  }
+
+  function readHeap(){
+    if (!state.heapSupported || !performance.memory) return null;
+    var used = performance.memory.usedJSHeapSize;
+    return typeof used === 'number' && used > 0 ? used : null;
+  }
+
+  function frame(){
+    return new Promise(function(resolve){ requestAnimationFrame(function(){ requestAnimationFrame(resolve); }); });
+  }
+  function yieldToUI(){
+    return new Promise(function(resolve){ setTimeout(resolve, 0); });
+  }
+
+  function setState(name){
+    root.dataset.state = name;
+    var status = $('[data-anchor="perf-status"]');
+    if (status) status.dataset.state = name;
+    var results = $('[data-anchor="perf-results"]');
+    if (results) results.dataset.state = name;
+  }
+
+  function setProgress(done, total, label){
+    var bar = $('[data-field="progress-bar"]');
+    var text = $('[data-field="progress-text"]');
+    if (bar) bar.style.width = total > 0 ? Math.max(0, Math.min(100, done / total * 100)) + '%' : '0%';
+    if (text) text.textContent = label || ('—');
+  }
+
+  function setStatus(text, stateName){
+    if (stateName) setState(stateName);
+    var el = $('[data-field="status"]');
+    if (el) el.textContent = text;
+  }
+
+  function clearResults(keepHistory){
+    var history = keepHistory ? state.history : {};
+    state.last = null;
+    state.lastN = null;
+    state.heapBefore = null;
+    state.heapAfter = null;
+    state.selfCheck = null;
+    state.history = history;
+    $$('[data-anchor^="metric-"]').forEach(function(card){
+      $$('[data-field]', card).forEach(function(el){
+        var f = el.getAttribute('data-field');
+        if (f === 'p50' || f === 'p95' || f === 'max') el.textContent = '—';
+        if (f === 'samples') el.textContent = '样本 —';
+      });
+    });
+    $$('[data-candidate]').forEach(function(card){
+      card.dataset.applicable = 'false';
+      card.dataset.verdict = 'pending';
+      setField(card, 'n', '—');
+      setField(card, 'threshold', '—');
+      setField(card, 'measured', '—');
+      setField(card, 'margin', '—');
+      var v = $('[data-field="verdict"]', card);
+      if (v) { v.className = 'verdict verdict--na'; v.textContent = '待测'; }
+    });
+    updateChart(null, 80);
+    var axis = $('[data-field="axis"]');
+    if (axis) axis.innerHTML = '<span>0</span><span>20</span><span>40</span><span>60</span><span>80</span>';
+    var sl = $('[data-field="scale-label"]');
+    if (sl) sl.textContent = '刻度 0–80ms · 条长 = p95 / 刻度';
+    var sm = $('[data-field="scale-max"]');
+    if (sm) sm.textContent = '80';
+    var chart = $('[data-anchor="threshold-chart"]');
+    if (chart) chart.dataset.scaleMax = '80';
+    var cap = $('[data-field="results-caption"]');
+    if (cap) cap.textContent = '尚未测量 · 显示的是本轮 N 的纯函数耗时';
+    var hp = $('[data-anchor="perf-heap"]');
+    if (hp) hp.dataset.available = 'unknown';
+    setField(null, 'heap-used', '—');
+    setField(null, 'heap-delta', '—');
+    setField(null, 'heap-nodes', '—');
+    var pill = $('[data-field="heap-pill"]');
+    if (pill) pill.innerHTML = '';
+    var note = $('[data-field="heap-note"]');
+    if (note) note.textContent = '尚未测量。若浏览器不暴露 performance.memory，此处会显示“不可得”。';
+    var snapLabel = $('[data-field="snapshot-label"]');
+    if (snapLabel) snapLabel.textContent = '尚未构建';
+    var snapDraw = $('[data-field="snapshot-draw"]');
+    if (snapDraw) snapDraw.textContent = '—';
+    drawEmptySnapshot();
+    var sc = $('[data-field="selfcheck"]');
+    if (sc) sc.textContent = '尚未测量 · 观测动作未发生，不报红 / 绿';
+    var scp = $('[data-field="selfcheck-pill"]');
+    if (scp) { scp.className = 'pill'; scp.textContent = '—'; }
+    var stale = $('[data-field="stale"]');
+    if (stale) stale.textContent = '';
+    setProgress(0, 1, '—');
+    setStatus('就绪 · N=' + state.n + '（+ root）· 点击「构建 + 布局」开始', 'idle');
+  }
+
+  function setField(scope, name, value){
+    var el = $('[data-field="' + name + '"]', scope || document);
+    if (el) el.textContent = value;
+  }
+
+  function updateMetrics(summary, n, rounds){
+    ['build','layout','combined'].forEach(function(key){
+      var card = $('[data-anchor="metric-' + key + '"]');
+      if (!card) return;
+      var s = summary[key];
+      setField(card, 'p50', fmt(s.p50));
+      setField(card, 'p95', fmt(s.p95));
+      setField(card, 'max', fmt(s.max));
+      setField(card, 'samples', '样本 ' + s.samples + ' · 轮数 ' + rounds);
+    });
+    var cap = $('[data-field="results-caption"]');
+    if (cap) cap.textContent = 'N=' + n + ' 子会话 + root · 行 ' + summary.orderLength + ' · ' + rounds + ' 轮 · 每轮 1 次 · 预热 2 轮不计入';
+  }
+
+  function updateCandidates(summary, n){
+    CANDIDATES.forEach(function(c){
+      var card = $('[data-candidate="' + c.id + '"]');
+      if (!card) return;
+      var threshold = c.byN[String(n)];
+      var measured = summary[c.metric].p95;
+      var applicable = typeof threshold === 'number';
+      card.dataset.applicable = applicable ? 'true' : 'false';
+      card.dataset.metric = c.metric;
+      setField(card, 'n', n);
+      setField(card, 'threshold', applicable ? fmt(threshold) : '—');
+      setField(card, 'measured', fmt(measured));
+      var verdict = $('[data-field="verdict"]', card);
+      var margin = $('[data-field="margin"]', card);
+      if (!applicable) {
+        card.dataset.verdict = 'na';
+        if (verdict) { verdict.className = 'verdict verdict--na'; verdict.textContent = '该 N 无候选定义'; }
+        if (margin) margin.textContent = '—';
+        return;
+      }
+      var inside = measured <= threshold;
+      var diff = threshold - measured;
+      card.dataset.verdict = inside ? 'inside' : 'outside';
+      if (verdict) {
+        verdict.className = 'verdict ' + (inside ? 'verdict--in' : 'verdict--out');
+        verdict.textContent = inside ? '线内（算术）' : '线外（算术）';
+      }
+      if (margin) {
+        margin.textContent = inside
+          ? '余量 ' + fmt(Math.abs(diff)) + ' ms'
+          : '超出 ' + fmt(Math.abs(diff)) + ' ms';
+      }
+    });
+  }
+
+  var REFS = [
+    { ms: 8.3,  cls: 'ref--c3',  label: '8.3' },
+    { ms: 16.7, cls: 'ref--c1',  label: '16.7' },
+    { ms: 33.3, cls: 'ref--c12', label: '33.3' },
+    { ms: 66.7, cls: 'ref--c2',  label: '66.7' }
+  ];
+
+  function updateChart(summary, scaleMax){
+    var lines = $('[data-field="chart-lines"]');
+    if (!lines) return;
+    lines.innerHTML = '';
+    REFS.forEach(function(ref){
+      if (ref.ms > scaleMax) return;
+      var el = document.createElement('div');
+      el.className = 'ref ' + ref.cls;
+      el.style.left = (ref.ms / scaleMax * 100) + '%';
+      var label = document.createElement('span');
+      label.textContent = ref.label;
+      el.appendChild(label);
+      lines.appendChild(el);
+    });
+    $$('.chart-row').forEach(function(row){
+      var key = row.getAttribute('data-series');
+      var bar = $('[data-field="bar"]', row);
+      var value = $('[data-field="value"]', row);
+      if (!summary) {
+        if (bar) bar.style.width = '0%';
+        if (value) value.textContent = '—';
+        return;
+      }
+      var v = summary[key].p95;
+      if (bar) bar.style.width = Math.max(0, Math.min(100, v / scaleMax * 100)) + '%';
+      if (value) {
+        value.innerHTML = '<b>' + fmt(v) + '</b> ms · max ' + fmt(summary[key].max);
+      }
+    });
+  }
+
+  function updateScale(summary){
+    var observed = summary ? Math.max(summary.build.p95, summary.layout.p95, summary.combined.p95) : 0;
+    var scaleMax = 80;
+    if (observed > 80) scaleMax = Math.ceil(observed * 1.1 / 20) * 20;
+    var chart = $('[data-anchor="threshold-chart"]');
+    if (chart) chart.dataset.scaleMax = String(scaleMax);
+    var sl = $('[data-field="scale-label"]');
+    if (sl) sl.textContent = '刻度 0–' + scaleMax + 'ms · 条长 = p95 / 刻度';
+    var sm = $('[data-field="scale-max"]');
+    if (sm) sm.textContent = String(scaleMax);
+    var axis = $('[data-field="axis"]');
+    if (axis) {
+      axis.innerHTML = '';
+      for (var i = 0; i <= 4; i += 1) {
+        var span = document.createElement('span');
+        span.textContent = fmt(scaleMax * i / 4);
+        axis.appendChild(span);
+      }
+    }
+    updateChart(summary, scaleMax);
+    return scaleMax;
+  }
+
+  function updateHeap(){
+    var card = $('[data-anchor="perf-heap"]');
+    var pill = $('[data-field="heap-pill"]');
+    if (!state.heapSupported) {
+      if (card) card.dataset.available = 'false';
+      setField(null, 'heap-used', '不可得');
+      setField(null, 'heap-unit', '');
+      setField(null, 'heap-delta', '不可得');
+      setField(null, 'heap-nodes', state.last ? String(state.last.n) : '—');
+      if (pill) pill.innerHTML = '<span class="pill pill--bad">浏览器未提供 performance.memory · 不伪造</span>';
+      var note = $('[data-field="heap-note"]');
+      if (note) note.textContent = '当前浏览器未暴露堆内存 API；本样张不估算、不伪造 retained heap。';
+      return;
+    }
+    var used = state.heapAfter;
+    if (used === null) {
+      if (card) card.dataset.available = 'unknown';
+      setField(null, 'heap-used', '—');
+      setField(null, 'heap-unit', '');
+      setField(null, 'heap-delta', '—');
+      setField(null, 'heap-nodes', '—');
+      return;
+    }
+    if (card) card.dataset.available = 'true';
+    setField(null, 'heap-used', (used / 1048576).toFixed(1));
+    setField(null, 'heap-unit', 'MiB · 页面整体 usedJSHeapSize');
+    var delta = (state.heapBefore !== null) ? (used - state.heapBefore) : null;
+    setField(null, 'heap-delta', delta === null
+      ? '—'
+      : (delta === 0 ? '0（小于计数器粒度）' : (delta > 0 ? '+' : '') + (delta / 1048576).toFixed(1) + ' MiB'));
+    setField(null, 'heap-nodes', state.last ? String(state.last.n) + ' 子会话 + root' : '—');
+    if (pill) pill.innerHTML = '<span class="pill">粗估 · 非 retained-only</span>';
+    var note = $('[data-field="heap-note"]');
+    if (note) note.textContent = 'performance.memory 为页面整体粗估，未强制 GC；本环境读数可能被量化（Δ=0 只表示小于粒度，不代表 0 字节）。它不能替代 retained heap profiler，也不与 Node 的 heapUsed 直接可比。';
+  }
+
+  function drawEmptySnapshot(){
+    var canvas = $('#snapshot');
+    if (!canvas) return;
+    var rect = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, Math.floor(rect.width));
+    var h = 286;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#12151a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#313846';
+    ctx.font = '11px "Cascadia Mono", monospace';
+    ctx.fillText('点击「构建 + 布局」后显示深度分布', 16, h / 2);
+  }
+
+  function drawDepthDistribution(vm, lay, leaves){
+    var canvas = $('#snapshot');
+    if (!canvas || !vm || !lay) return 0;
+    var t0 = performance.now();
+    var rect = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, Math.floor(rect.width));
+    var h = 286;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#12151a';
+    ctx.fillRect(0, 0, w, h);
+
+    var maxDepth = lay.maxDepth;
+    var binSize = Math.max(1, Math.ceil((maxDepth + 1) / 12));
+    var bins = [];
+    var d;
+    for (d = 0; d <= maxDepth; d += binSize) {
+      bins.push({ from: d, to: Math.min(maxDepth, d + binSize - 1), count: 0 });
+    }
+    if (bins.length === 0) bins.push({ from:0, to:0, count:0 });
+    for (var i = 0; i < lay.nodes.length; i += 1) {
+      var bin = Math.min(bins.length - 1, Math.floor(lay.nodes[i].depth / binSize));
+      bins[bin].count += 1;
+    }
+    var maxCount = 1;
+    for (var b = 0; b < bins.length; b += 1) if (bins[b].count > maxCount) maxCount = bins[b].count;
+
+    var left = 64;
+    var right = w - 42;
+    var top = 22;
+    var bottom = h - 30;
+    var rowH = Math.max(4, (bottom - top) / bins.length);
+    var barH = Math.max(3, Math.min(10, rowH - 3));
+
+    ctx.font = '9px "Cascadia Mono", monospace';
+    ctx.fillStyle = 'rgba(123,132,148,.92)';
+    ctx.fillText('depth 分箱 · bin=' + binSize + ' · ' + lay.nodes.length + ' 行', 14, 14);
+
+    for (var k = 0; k < bins.length; k += 1) {
+      var y = top + k * rowH;
+      ctx.fillStyle = 'rgba(123,132,148,.85)';
+      ctx.textAlign = 'right';
+      ctx.fillText(bins[k].from === bins[k].to ? ('d' + bins[k].from) : ('d' + bins[k].from + '–' + bins[k].to), left - 8, y + barH);
+      ctx.textAlign = 'left';
+      var bw = (right - left) * (bins[k].count / maxCount);
+      ctx.fillStyle = 'rgba(157,140,255,.62)';
+      ctx.fillRect(left, y, bw, barH);
+      ctx.fillStyle = 'rgba(167,176,191,.9)';
+      ctx.fillText(String(bins[k].count), left + bw + 5, y + barH);
+    }
+
+    ctx.fillStyle = 'rgba(123,132,148,.9)';
+    ctx.fillText(
+      'rows ' + lay.nodes.length + ' · leaves ' + leaves + ' · maxDepth ' + maxDepth +
+      ' · layout ' + lay.width + '×' + lay.height + 'px',
+      14, h - 10
+    );
+    return performance.now() - t0;
+  }
+
+  function updateSnapshot(vm, lay, leaves, drawMs){
+    var label = $('[data-field="snapshot-label"]');
+    var draw = $('[data-field="snapshot-draw"]');
+    if (label && lay) {
+      label.textContent = 'N=' + (vm.order.length - 1) + ' 子会话 + root · 行 ' + lay.nodes.length + ' · 叶子 ' + leaves + ' · 布局高度 ' + lay.height + 'px';
+    }
+    if (draw) draw.textContent = fmt(drawMs) + ' ms';
+  }
+
+  function updateSelfCheck(summary, n){
+    var sc = $('[data-field="selfcheck"]');
+    var pill = $('[data-field="selfcheck-pill"]');
+    var timePrecision = (summary.build.p50 < 0.01 && summary.combined.p50 < 0.01);
+    var layoutCoarse = (summary.layout.p50 < 0.01);
+    var parts = [];
+    var ok = true;
+    if (summary.build.samples <= 0 || summary.layout.samples <= 0 || summary.combined.samples <= 0) {
+      ok = false;
+      parts.push('样本数为 0（观测未发生）');
+    } else {
+      parts.push('样本 ' + summary.combined.samples + ' 轮 > 0');
+    }
+    var ns = Object.keys(state.history).map(Number).filter(function(v){ return isFinite(v); }).sort(function(a,b){ return a - b; });
+    if (ns.length >= 2) {
+      var lo = state.history[String(ns[0])];
+      var hi = state.history[String(ns[ns.length - 1])];
+      var ratio = hi.combined.p50 / lo.combined.p50;
+      if (ratio > 1.05) parts.push('规模区分 N=' + ns[0] + '→' + ns[ns.length - 1] + ' p50 ' + fmt(lo.combined.p50) + '→' + fmt(hi.combined.p50) + 'ms（' + ratio.toFixed(1) + '×）');
+      else { ok = false; parts.push('规模区分异常（' + ns[0] + '→' + ns[ns.length - 1] + ' 为 ' + ratio.toFixed(2) + '×）：当前不可判定'); }
+    } else {
+      parts.push('规模区分待至少两个不同 N 的测量');
+    }
+    if (timePrecision) {
+      parts.push('计时精度不足（build/combined p50 < 0.01ms）· 当前不可判定');
+    }
+    if (layoutCoarse && !timePrecision) {
+      parts.push('layout p50 低于计时分辨率（≈0，仅作参考）');
+    }
+    if (pill) {
+      pill.className = 'pill ' + (ok ? 'pill--ok' : 'pill--warn');
+      pill.textContent = ok ? '观测发生 · 有区分力' : '存在自检项 · 谨慎解读';
+    }
+    if (sc) sc.textContent = parts.join(' · ');
+    state.selfCheck = { ok: ok, parts: parts, summary: summary, n: n };
+    return state.selfCheck;
+  }
+
+  function setN(n, fromInput){
+    var value = Math.round(Number(n));
+    if (!isFinite(value)) value = 2000;
+    if (value < MIN_N) value = MIN_N;
+    if (value > MAX_N) value = MAX_N;
+    state.n = value;
+    root.dataset.n = String(value);
+    var custom = $('#custom-n');
+    if (custom && !fromInput) custom.value = String(value);
+    $$('.seg button[data-n]').forEach(function(btn){
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-n') === String(value) ? 'true' : 'false');
+    });
+    if (state.last) {
+      var stale = $('[data-field="stale"]');
+      if (stale) stale.textContent = (state.last.n === value) ? '' : '显示的是上次 N=' + state.last.n + ' 的结果；点击构建更新';
+    }
+    setStatus('就绪 · N=' + value + '（+ root）· 点击「构建 + 布局」开始', 'idle');
+  }
+
+  async function run(){
+    if (state.running) return state.last;
+    var n = state.n;
+    var rounds = Math.max(5, Math.min(30, Math.round(Number(state.rounds) || 20)));
+    state.rounds = rounds;
+    state.running = true;
+    var runBtn = $('#run');
+    if (runBtn) { runBtn.disabled = true; runBtn.textContent = '测量中…'; }
+    state.last = null;
+    state.lastN = null;
+    state.heapBefore = null;
+    state.heapAfter = null;
+    setState('running');
+    setProgress(0, rounds + 2, '预热 0 / 2');
+    setStatus('准备测量 · N=' + n + ' · ' + rounds + ' 轮 · 预热 2 轮', 'running');
+
+    try {
+      if (n < 1) throw new Error('N 无效');
+      var input = getFixture(n);
+      var tAll = performance.now();
+      await frame();
+      state.heapBefore = readHeap();
+      var buildSamples = [];
+      var layoutSamples = [];
+      var combinedSamples = [];
+      var i;
+
+      for (i = 0; i < 2; i += 1) {
+        var warmVm = build(input);
+        layout(warmVm);
+        setProgress(i + 1, rounds + 2, '预热 ' + (i + 1) + ' / 2');
+        await yieldToUI();
+      }
+
+      var lastVm = null;
+      var lastLay = null;
+
+      for (var r = 0; r < rounds; r += 1) {
+        if (performance.now() - tAll > DEADLINE_MS) {
+          throw new Error('deadline 触发（>' + DEADLINE_MS + 'ms）——停手上报');
+        }
+
+        var a = performance.now();
+        var vm1 = build(input);
+        var b = performance.now();
+        var c = performance.now();
+        var lay1 = layout(vm1);
+        var d = performance.now();
+        var e = performance.now();
+        var vm2 = build(input);
+        var lay2 = layout(vm2);
+        var f = performance.now();
+
+        buildSamples.push(b - a);
+        layoutSamples.push(d - c);
+        combinedSamples.push(f - e);
+        lastVm = vm2;
+        lastLay = lay2;
+
+        setProgress(r + 1 + 2, rounds + 2, '第 ' + (r + 1) + ' / ' + rounds + ' 轮');
+        await yieldToUI();
+      }
+
+      var leaves = countLeaves(lastVm);
+      var summary = {
+        n: n,
+        rounds: rounds,
+        build: summarize(buildSamples),
+        layout: summarize(layoutSamples),
+        combined: summarize(combinedSamples),
+        elapsed: performance.now() - tAll,
+        orderLength: lastVm.order.length,
+        leaves: leaves,
+        layoutWidth: lastLay.width,
+        layoutHeight: lastLay.height,
+        maxDepth: lastLay.maxDepth
+      };
+
+      state.last = summary;
+      state.lastN = n;
+      state.history[String(n)] = summary;
+      state.lastVm = lastVm;
+      state.lastLay = lastLay;
+
+      updateMetrics(summary, n, rounds);
+      updateCandidates(summary, n);
+      updateScale(summary);
+      await frame();
+      state.heapAfter = readHeap();
+      updateHeap();
+
+      var drawMs = drawDepthDistribution(lastVm, lastLay, leaves);
+      updateSnapshot(lastVm, lastLay, leaves, drawMs);
+      updateSelfCheck(summary, n);
+
+      setProgress(rounds + 2, rounds + 2, '完成');
+      setStatus('完成 · N=' + n + ' · ' + rounds + ' 轮 · ' + (summary.elapsed / 1000).toFixed(2) + 's · combined.p95=' + fmt(summary.combined.p95) + 'ms', 'done');
+      var stale = $('[data-field="stale"]');
+      if (stale) stale.textContent = '';
+      return summary;
+    } catch (error) {
+      setState('error');
+      setStatus('测量失败：' + (error && error.message ? error.message : String(error)), 'error');
+      setProgress(0, 1, '失败');
+      var sc = $('[data-field="selfcheck"]');
+      if (sc) sc.textContent = '本轮未完成 · 当前不可判定（' + (error && error.message ? error.message : 'unknown') + '）';
+      var pill = $('[data-field="selfcheck-pill"]');
+      if (pill) { pill.className = 'pill pill--bad'; pill.textContent = '未完成'; }
+      throw error;
+    } finally {
+      state.running = false;
+      if (runBtn) { runBtn.disabled = false; runBtn.textContent = '构建 + 布局'; }
+    }
+  }
+
+  /* ---------- controls ---------- */
+  $$('.seg button[data-n]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var n = Number(btn.getAttribute('data-n'));
+      setN(n);
+      var custom = $('#custom-n');
+      if (custom) custom.value = String(n);
+      clearResults(true);
+      setStatus('就绪 · N=' + state.n + '（+ root）· 点击「构建 + 布局」开始', 'idle');
+    });
+  });
+
+  var custom = $('#custom-n');
+  if (custom) {
+    custom.addEventListener('input', function(){
+      var v = Number(custom.value);
+      if (!isFinite(v)) return;
+      state.n = Math.max(MIN_N, Math.min(MAX_N, Math.round(v)));
+      root.dataset.n = String(state.n);
+      $$('.seg button[data-n]').forEach(function(btn){
+        btn.setAttribute('aria-pressed', btn.getAttribute('data-n') === String(state.n) ? 'true' : 'false');
+      });
+      var stale = $('[data-field="stale"]');
+      if (stale && state.last) stale.textContent = (state.last.n === state.n) ? '' : '显示的是上次 N=' + state.last.n + ' 的结果；点击构建更新';
+    });
+    custom.addEventListener('change', function(){
+      var v = Number(custom.value);
+      if (!isFinite(v)) { custom.value = String(state.n); return; }
+      setN(Math.max(MIN_N, Math.min(MAX_N, v)), true);
+      clearResults(true);
+      setStatus('就绪 · N=' + state.n + '（+ root）· 点击「构建 + 布局」开始', 'idle');
+    });
+  }
+
+  var roundsInput = $('#rounds');
+  if (roundsInput) {
+    roundsInput.addEventListener('change', function(){
+      var v = Math.round(Number(roundsInput.value) || 20);
+      v = Math.max(5, Math.min(30, v));
+      roundsInput.value = String(v);
+      state.rounds = v;
+    });
+  }
+
+  var runBtn = $('#run');
+  if (runBtn) runBtn.addEventListener('click', function(){ run().catch(function(){}); });
+  var clearBtn = $('#clear');
+  if (clearBtn) clearBtn.addEventListener('click', function(){ clearResults(); });
+
+  window.__PERF__ = {
+    run: run,
+    setN: setN,
+    clear: clearResults,
+    state: function(){
+      return {
+        n: state.n,
+        rounds: state.rounds,
+        running: state.running,
+        last: state.last ? JSON.parse(JSON.stringify(state.last)) : null,
+        heap: {
+          supported: state.heapSupported,
+          before: state.heapBefore,
+          after: state.heapAfter
+        },
+        selfCheck: state.selfCheck,
+        history: JSON.parse(JSON.stringify(state.history))
+      };
+    },
+    getLast: function(){ return state.last; }
+  };
+
+  /* ---------- init ---------- */
+  if (custom) custom.value = String(state.n);
+  updateChart(null, 80);
+  drawEmptySnapshot();
+  setStatus('就绪 · N=2000（+ root）· 点击「构建 + 布局」开始', 'idle');
+  setProgress(0, 1, '—');
+  setField(null, 'heap-nodes', '—');
+  if (!state.heapSupported) {
+    var hp = $('[data-anchor="perf-heap"]');
+    if (hp) hp.dataset.available = 'false';
+    setField(null, 'heap-used', '不可得');
+    setField(null, 'heap-unit', '');
+    var pill = $('[data-field="heap-pill"]');
+    if (pill) pill.innerHTML = '<span class="pill pill--warn">performance.memory 不可用 · 将显示不可得</span>';
+  }
+  window.__PERF_READY__ = true;
+})();
+</script>
+</body>
+</html>

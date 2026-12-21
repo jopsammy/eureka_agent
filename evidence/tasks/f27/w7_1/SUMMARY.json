@@ -1,0 +1,87 @@
+{
+  "leaf": "W7-1",
+  "task": "f27 B7 strict shared 8770 5/5 live (0-client window), offset-45",
+  "at": "2026-11-08T08:21:30+08:00",
+  "shared_surface": {
+    "kernel_4096": {"pid": 9892, "lease_state": "ready", "generation": 2, "health": 200, "touched": false},
+    "bridge_8770": {"pid": 24132, "kernelChannel": "up", "touched": false, "restarts": 0,
+                     "source_drift": "running pid started 06:27:21; modules/模块0_核适配层/u0_http_bridge.py mtime 06:55:30 -> running bridge is NOT current source head (caveat only; no restart per TK-6)"},
+    "human_cherry_23333": {"pid": 16492, "touched": false}
+  },
+  "zero_client_gate": {
+    "before_dev45": {"sseClientBusy": 0, "handoffs": 8, "owners_8770": [24132]},
+    "after_dev45_boot": {"sseClientBusy": 1, "owner": "dev-45 electron (30280 + network service 39052)",
+                          "persistent_30s": true},
+    "after_dev45_stop": {"sseClientBusy": 0, "stable_samples_30s": 15, "established_peers_8770": 0},
+    "during_strict_quiet": {"sseClientBusySamples": [0, 0, 0, 0, 0, 0], "sseClientBusyQuiet": 0},
+    "after_runs": {"sseClientBusy": 0}
+  },
+  "offset_45": {
+    "registered": "test_reports/instances/OFFSET_REGISTRY.md (claim 08:14, release 08:21)",
+    "ports": {"vite": 5218, "cdp": 9378, "api": 23378},
+    "preflight": {
+      "port_owners": {"5218": [29752], "9378": [30280], "23378": [30280]},
+      "runtime_ports_dev45_source": "lease",
+      "instance_api_23378_health": "200 {status:ok,version:1.0.0}",
+      "instances_v1_unauthenticated": "401 (auth required; endpoint alive)",
+      "eureka_model": "default Cherry-deepseek/deepseek-flash (agent.eureka.model unset)",
+      "ui_switch_route_textarea": "N/A by design (out-of-band bridge injection, R-04#1)"
+    },
+    "stopped_before_measurement_reason": "dev-45 itself held the only SSE client on 8770; strict 0-client window cannot coexist with a live eureka dev instance. Deviation from 'run while dev-45 up' recorded, not silent; composition/private evidence NOT substituted."
+  },
+  "f40_cases": {
+    "b7-selftest": {"evidence": "test_reports/f27/w7_1/f40_selftest", "status": "PASS", "wall_s": 0.543,
+                     "redgreen": {"red_ok": true, "vacuous_second_ok": true, "green_ok": true, "ok": true}},
+    "b7-shared-strict-run1": {"evidence": "test_reports/f27/w7_1/f40_live_run1", "status": "STALL",
+                               "wall_s": 30.391, "reason": "stall_no_heartbeat:30.0s",
+                               "classification": "D-T4 test-harness defect (probe prints only at end; killed before quiet window). NOT product red.",
+                               "note": "trips grew 2880->? during killed run (turn did complete); rerun via heartbeat wrapper"},
+    "b7-shared-strict-run2": {"evidence": "test_reports/f27/w7_1/f40_live_run2", "status": "PASS", "wall_s": 74.525,
+                               "run_json": "test_reports/f27/w7_1/runs/shared_strict_run2.json",
+                               "session": "ses_e477aca57ffeHC42OazRxYOOCM"},
+    "b7-shared-strict-run3": {"evidence": "test_reports/f27/w7_1/f40_live_run3", "status": "PASS", "wall_s": 74.641,
+                               "run_json": "test_reports/f27/w7_1/runs/shared_strict_run3.json",
+                               "session": "ses_e47797c3bffeAh5fvXWRpR1yNA"}
+  },
+  "b7_strict_5of5": {
+    "run2": {
+      "B7-1": {"verdict": "已闭合", "tripMaxDurMs": 44},
+      "B7-2": {"verdict": "已闭合", "secondTrip": {"durMs": 44, "emitted": 0, "ledgerDelta": 0}},
+      "B7-3": {"verdict": "已闭合", "cpu1sMax": {"bridge": 3.12, "worker": 4.68},
+                "cpuQuiet15s": {"bridge": 0.6, "worker": 0.9}},
+      "B7-4": {"verdict": "已闭合", "branch": "strict_zero_client", "sseClientBusyQuiet": 0,
+                "cpuQuiet15s": {"bridge": 0.6, "worker": 0.9}},
+      "B7-5": {"verdict": "已闭合", "healthz": "8/8", "p99_ms": 22.881}
+    },
+    "run3": {
+      "B7-1": {"verdict": "已闭合", "tripMaxDurMs": 43},
+      "B7-2": {"verdict": "已闭合", "secondTrip": {"durMs": 44, "emitted": 0, "ledgerDelta": 0}},
+      "B7-3": {"verdict": "已闭合", "cpu1sMax": {"bridge": 3.12, "worker": 6.24},
+                "cpuQuiet15s": {"bridge": 0.4, "worker": 0.8}},
+      "B7-4": {"verdict": "已闭合", "branch": "strict_zero_client", "sseClientBusyQuiet": 0,
+                "cpuQuiet15s": {"bridge": 0.4, "worker": 0.8}},
+      "B7-5": {"verdict": "已闭合", "healthz": "8/8", "p99_ms": 24.036}
+    },
+    "selfcheck_run2_run3": "sessionId / promptStatus 200 / turn completed (finish=stop) / injectionFound / PID 24132 & 34316 alive and stable / tripsGrew / healthz>=5 — all true"
+  },
+  "cleanup": {
+    "killed": "taskkill /PID 19104 /T /F (own dev-45 launcher tree only; no name/port fuzzy kill)",
+    "ports_after": {"5218": "closed", "9378": "closed", "23378": "closed"},
+    "leftover_instance_processes": [],
+    "shared_owners_after": {"4096": [9892], "8770": [24132], "23333": [16492]},
+    "verdict": "PASS"
+  },
+  "residuals": [
+    "CP-V-Value remains unclosed: B7 strict shared 5/5 is now satisfied, but r9 live re-take (V2a/V2b/V3/V4) and human [V] are still required; human decides.",
+    "f27 / C9 / CP1-CP4 / CP5 / CP6 remain NOT closed; this leaf claims no closure.",
+    "Shared bridge pid 24132 is not current source head (source mtime 06:55:30 > process start 06:27:21); no restart performed (TK-6). Strict 5/5 is against the running instance.",
+    "run1 STALL is a test-harness defect (D-T4, missing heartbeat in probe_b7_five.py); wrapper added, probe itself unmodified.",
+    "dev-45 was stopped after preflight (before strict measurement) because it was itself the only 8770 SSE client; deviation recorded."
+  ],
+  "walls": {
+    "case_max_s": 120, "whole_max_s": 300, "stall_s": 30,
+    "observed_case_max_s": 74.641, "observed_whole_max_s": 74.65,
+    "wrapper_hard_deadline_s": 110, "timeouts_or_overruns": 0,
+    "approval": "--approved-overrun --approval-ref W7-1-B7-strict-shared"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "task": "final add-on live verification (default stack) — P0 / incomplete / batching",
+  "role": "final add-on live verification leaf (no further delegation)",
+  "timestamp_local": "2026-12-08 ~19:29-19:35 +08:00",
+  "evidence_dir": "test_reports/search_capability/live_retrieval_20261208/final_live_addon_20261208T192953",
+  "kernel": {"base": "http://127.0.0.1:23336", "port": 23336},
+  "bridge": {"base": "http://127.0.0.1:8770", "port": 8770},
+  "restart": {
+    "method": "python start_dev.py --stop --json  ->  python start_dev.py --json (controlled; precise by instance ports/pid)",
+    "pre": {
+      "kernel_owner_pid": 31636, "kernel_owner_start": "2026-12-08 19:07:51",
+      "note": "pre-restart kernel 31636 started 19:07:51, BEFORE code mtimes (19:10-19:18) -> stale; sidecar still recorded dead pid 18656",
+      "dev_child_pid": 24672, "electron_pid": 29944, "bridge_pid": 18140, "hsg_guardian_pid": 8952
+    },
+    "post": {
+      "kernel_pid": 18724, "kernel_start": "2026-12-08 19:30:36", "kernel_reused": false,
+      "bridge_pid": 19108, "bridge_start": "2026-12-08 19:30:48",
+      "vite_pid": 34712, "vite_start": "2026-12-08 19:30:51",
+      "electron_pid": 18256, "electron_start": "2026-12-08 19:31:02", "api_port": 23334, "cdp_port": 9333,
+      "hsg_pid": 30860, "hsg_start": "2026-12-08 19:31:13",
+      "start_elapsed_ms": 39840, "status": "ready"
+    },
+    "code_mtimes": {
+      "builtin_tools.py": "2026-12-08 19:10:49",
+      "prompt_assembly.py": "2026-12-08 19:10:55",
+      "execution.py": "2026-12-08 19:18:29"
+    },
+    "loaded_proof": "new kernel pid 18724 started 19:30:36 > all three code mtimes (19:10-19:18); reused=false; behavioral confirmation below"
+  },
+  "health_post": {
+    "kernel_healthz": 200, "bridge_healthz": 200, "vite": 200, "cdp_json_version": 200,
+    "madoka_state_bridge": 200,
+    "note": "/api/madoka/state is a BRIDGE route (200); kernel has no such route (404 expected, not a fault)"
+  },
+  "cases": {
+    "p0": {
+      "verdict": "PASS",
+      "session_id": "ses_shgk4hhbcyk3a6ecak4kbgsx",
+      "workspace_root": "D:\\eureka_agent",
+      "terminal_reason": "completed",
+      "tool_call": {"name": "glob", "args": {"pattern": "*{会议,纪要}*", "path": "."}, "pattern_verbatim": true},
+      "result": {
+        "ok": false, "error_code": "unsupported_pattern",
+        "state": "INCOMPLETE", "claim": "no_match_not_proven", "next_action": "narrow",
+        "scan_incomplete": true,
+        "coverage": {"path_complete": false, "content_complete": false, "stop_reason": "unsupported_pattern"},
+        "message_nonempty": true, "scanned_files": 0
+      },
+      "meaning": "P0 fake-ABSENT/trust eliminated: brace pattern now reports INCOMPLETE/unsupported_pattern/narrow, explicitly 'not executed != absent'"
+    },
+    "incomplete": {
+      "verdict": "PASS",
+      "session_id": "ses_hhokn2aqnhl4osbpfqc726en",
+      "workspace_root": "D:\\eureka_agent",
+      "terminal_reason": "completed",
+      "tool_call": {"name": "grep", "args": {"pattern": "宣发", "path": "test_reports"}, "no_include": true},
+      "actual": {
+        "state": "INCOMPLETE", "scan_incomplete": true, "next_action": "continue",
+        "coverage.path_complete": false, "stop_reason": "budget",
+        "match_count": 0, "scanned_files": 20000, "elapsed_ms": 15003,
+        "message_nonempty": true
+      },
+      "meaning": "budget-exhausted scan honestly reports INCOMPLETE + scan_incomplete=true + message + path_complete=false; next_action=continue (resume available) is a valid non-trust value",
+      "oracle_note": "oracle v1 wrongly required next_action=='narrow' for all incomplete; corrected to accept {narrow,continue} (budget+resume path). This is an oracle fix, not a product change; product test test_zero_match_budget_incomplete_message asserts only INCOMPLETE+scan_incomplete+message."
+    },
+    "batching": {
+      "verdict": "PASS",
+      "session_id": "ses_kudectmuyfs7m72hf4dz62oc",
+      "workspace_root": "D:\\eureka_agent",
+      "terminal_reason": "completed",
+      "calls": [
+        {"name": "grep", "args": {"pattern": "governance_submit", "path": "modules"}, "t_rel": 3.715},
+        {"name": "glob", "args": {"pattern": "*.md", "path": "."}, "t_rel": 3.715}
+      ],
+      "results": [
+        {"name": "grep", "ok": true, "t_rel": 4.399, "elapsed_ms": 798},
+        {"name": "glob", "ok": true, "t_rel": 4.457, "elapsed_ms": 32}
+      ],
+      "same_batch": true,
+      "batch_evidence": "both tool.calls emitted at identical t=3.715 (same assistant message), both before any result",
+      "parallel_evidence": {"wall_ms": 742.2, "self_elapsed_sum_ms": 830, "overlap_ratio": 1.118, "note": "overlap_ratio>1 => tools overlapped (parallel); max_active inferred >=2 from same-t calls + overlap"},
+      "meaning": "model batched two independent read-only discovery tools into one assistant message; executed concurrently in one batch"
+    }
+  },
+  "code_load_behavioral_proof": {
+    "builtin_tools.py (19:10)": "P0 glob returns unsupported_pattern/INCOMPLETE/scan_incomplete (old behavior was fake ABSENT/trust)",
+    "prompt_assembly.py (19:10)": "eureka agent batched two tools in one message (DISCOVERY_BATCHING_HINT eureka-only)",
+    "execution.py (19:18)": "same-batch two read-only tools overlapped in time (parallel path); overlap_ratio=1.118"
+  },
+  "resources": {"avail_mb_range": "8092-9038", "probe_rss_mb": "26-30", "avail_floor_ok": true},
+  "residuals": [
+    "Incomplete case exercised the budget-incomplete path (scanned 20000 files); no separate 'complete' example captured (not required; fields honest).",
+    "Batching: hard evidence = identical call timestamps (same batch); parallel overlap_ratio=1.118 is coarse because tools are fast; max_active not read directly (inferred). Per contract parallel live success not required.",
+    "create response did not echo workspace_root (null), but session terminal metadata.workspace_root=D:\\eureka_agent confirms correct root.",
+    "Observed: this single-stack instance's start_dev --stop took down kernel/bridge/HSG along with the dev tree (they lived inside the instance tree); STARTUP text says --stop never kills kernel/shared bridge — divergence noted because no independent bridge/HSG guardian tree exists in this env. No other stack affected.",
+    "Not self-closed: awaiting human [V] verification."
+  ],
+  "stack_left_running": true,
+  "stop_method_later": "python D:\\eureka_agent\\start_dev.py --stop --json  (precise by instance pid/ports; in this env also stops kernel/bridge/HSG in the instance tree)"
+}

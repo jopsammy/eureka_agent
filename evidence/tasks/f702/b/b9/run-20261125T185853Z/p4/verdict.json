@@ -1,0 +1,26 @@
+{
+  "leaf": "B9",
+  "gid": "G10",
+  "face": "F702-B (02-core-delivery) execution-engine branch",
+  "run": "run-20261125T185853Z",
+  "verdict_owner": "待独立复核（面-B leader + 独立复核）；本叶=实现者",
+  "point_level_value": "未闭合",
+  "pre_execution_sha256": "37429ed209c8f7a83b943f8893022e541f6a5747a80337f2f103c7abd0a48303",
+  "post_execution_sha256": "a085aaf0cfbae64f2a0bd2e7d3bcef2058a14431f2dda9306f8f2033368684d6",
+  "criteria": {
+    "m1": {"value": "PASS", "evidence": "p3/green_battery/m1_green", "red": "p1/red_battery/m1_red", "green_curve": [4,8,8,8,8,8], "limit": 8, "created": 24, "red_curve": [4,8,12,16,20,24]},
+    "m2": {"value": "PASS", "evidence": "p3/green_battery/m2_green", "red": "p1/red_battery/m2_red", "post": {"state": "busy", "worker_alive": true, "lease_state": "active", "resident": 7}},
+    "m3": {"value": "PASS", "evidence": "p3/green_battery/m3", "evicted": true, "state_equal_excluding": ["executor_shard_id", "executor_pid"], "messages_equal": true, "sessions_rebuilt_total": 2},
+    "m4": {"value": "PASS", "evidence": "p3/green_battery/m4", "resident": 4, "evicted_total": 8, "rejected_total_all_active": 1, "sessions_max": 4},
+    "m5": {"value": "PASS", "evidence": ["p3/regress", "p3/regress_extra", "p3/regress_a1"], "tests": {"e12": 8, "exec": 26, "r15": 16, "txfence": 8, "extra_compat_healthz": 21, "a1_model": 31, "total_passed": 110, "failed": 0}},
+    "m6": {"value": "BLOCKED", "reason": "kernel_window", "evidence": "p4/m6_window_check.txt"}
+  },
+  "red_first": {"m1": "RED (eviction disabled) -> GREEN", "m2": "RED (ignore-active ablation) -> GREEN", "record": "p1/red_first.json"},
+  "p0": {"evidence": "p0/growth/p0_growth", "resident_final": 120, "created": 120, "linear": true, "no_eviction_point": "p0/no_eviction_point.txt"},
+  "untouched": {"bystanders_changed": ["session/execution.py"], "public_changed": 0, "public_added": 0, "public_removed": 0, "evidence": "p2/snapshot_diff.json"},
+  "rollback": {"disable_eviction": "EUREKA_MAX_SESSIONS=0", "ablation_only": "EUREKA_SESSION_EVICT_IGNORE_ACTIVE=1"},
+  "residual": [
+    "aep/pool.py shard.sessions retains terminal session ids (no removal API) -> second growth path; follow-up outside B9 write surface",
+    "rebuild drops non-durable executor_shard_id/executor_pid (m3 excludes and evidences)"
+  ]
+}

@@ -1,0 +1,13 @@
+PASS S1 paths.ts:23-41 directories() 全局目录位于数组首位（Global.Path.config 先于项目级 .opencode 向上搜索）
+PASS S1 paths.ts:23-41 项目级 .opencode 在全局之后追加（afs.up targets ['.opencode']）
+PASS S2 registry.ts:178-181 dirs.flatMap(Glob.scanSync('{tool,tools}/*.{js,ts}')) 按目录序扫描（全局先入 custom）
+PASS S2 registry.ts:190 工具 id 取文件名（namespace=basename 去扩展名）——迁移不改名
+PASS S2 registry.ts:253 all() = [...builtin, ...custom] 数组保序拼接、注册层无同名去重
+PASS S3 session/tools.ts:50 tools 为 id 键控 Record<string, AITool>（同名键唯一）
+PASS S3 session/tools.ts:92-99 for 循环内 tools[item.id] = tool(...) 后写覆盖先写（同名=后入数组者胜）
+PASS S4 双源并存现状：全局副本在位（联合活测批删除前形态）
+PASS S4 仓内真源在位（E30 路径B 本批落地）
+----
+probe checks: 9/9 passed
+d:\eureka_agent\evidence\T9N\e30\load_precedence_probe.py:39: SyntaxWarning: invalid escape sequence '\s'
+  "targets:\s*\[\"\.opencode\"\]",

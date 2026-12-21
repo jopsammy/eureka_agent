@@ -1,0 +1,407 @@
+# f42 TUI MDLT · W6 横切（crosscut）剧本
+# A. 横切：resize / CJK 宽字符 / 断线反馈 / 多开隔离 / 性能 / 终端能力降级 / 鼠标 / 挂起+编辑器
+# B. 剩余 P0 收尾：SV-050（键盘逐行滚动）在此建案。
+# 纪律：纯 UI 用 dead bridge 隔离全局 SSE；真实帧用 replay（127.0.0.1:0，按自身 pid 清理）；
+#      多开用例 = 两个独立 ConPTY + 两个独立 replay，只按自身 pid 收尸；未登记 offset（无 dev 栈、无固定端口）。
+cases:
+  # ---- A1 resize ----
+  - id: "cc.resize_startup"
+    domain: "crosscut"
+    semantic_ids: ["CH-057", "CH-002"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 80
+    rows: 24
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: at80}
+      - {type: resize, cols: 140, rows: 40, settle_ms: 700}
+      - {type: observe, label: at140}
+      - {type: resize, cols: 60, rows: 20, settle_ms: 700}
+      - {type: observe, label: at60}
+    assertions:
+      - {type: not_contains, text: "会话 (", screen: at80}
+      - {type: contains_at, text: "Enter 发送", screen: at80}
+      - {type: line_regex, regex: "会话 \\(\\d+\\)", screen: at140}
+      - {type: contains_at, text: "FOLLOW", screen: at140}
+      - {type: contains_at, text: "›", screen: at60}
+      - {type: contains_at, text: "idle", screen: at60}
+      - {type: not_contains, text: "会话 (", screen: at60}
+      - {type: not_contains, text: "\ufffd", screen: at60}
+
+  - id: "cc.resize_streaming"
+    domain: "crosscut"
+    semantic_ids: ["CH-057", "SS-033"]
+    priority: "P0"
+    replay: "scenarios/cc_stream_long.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {regex: "streaming|生成中"}, timeout_ms: 9000}
+      - {type: resize, cols: 80, rows: 24, settle_ms: 500}
+      - {type: observe, label: small}
+      - {type: wait, until: {contains: "ROW220"}, timeout_ms: 12000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: done}
+    assertions:
+      - {type: line_regex, regex: "streaming|生成中", screen: small}
+      - {type: contains_at, text: "ROW220", screen: done}
+      - {type: not_contains, text: "\ufffd", screen: done}
+
+  - id: "cc.resize_modal"
+    domain: "crosscut"
+    semantic_ids: ["CH-057", "SH-036"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "/help", enter: true, settle_ms: 500}
+      - {type: observe, label: m120}
+      - {type: resize, cols: 60, rows: 20, settle_ms: 600}
+      - {type: observe, label: m60}
+      - {type: send_key, key: Esc, settle_ms: 300}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "命令:", screen: m120}
+      - {type: contains_at, text: "信息", screen: m60}
+      - {type: contains_at, text: "命令:", screen: m60}
+      - {type: not_contains, text: "\ufffd", screen: m60}
+      - {type: not_contains, text: "信息", screen: closed}
+
+  - id: "cc.resize_scroll_cjk"
+    domain: "crosscut"
+    semantic_ids: ["CH-057", "SV-049"]
+    priority: "P1"
+    replay: "scenarios/cc_stream_long.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ROW220"}, timeout_ms: 12000}
+      - {type: send_key, key: PageUp, settle_ms: 400}
+      - {type: observe, label: before}
+      - {type: resize, cols: 100, rows: 30, settle_ms: 700}
+      - {type: observe, label: after}
+    assertions:
+      - {type: line_regex, regex: "MANUAL", screen: before}
+      - {type: line_regex, regex: "MANUAL", screen: after}
+      - {type: not_contains, text: "\ufffd", screen: after}
+
+  # ---- A2 CJK / wide chars ----
+  - id: "cc.cjk_mixed_input"
+    domain: "crosscut"
+    semantic_ids: ["PR-099", "PR-002"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "你好世界 ABC 宽字符 mixed", char_delay_ms: 15, settle_ms: 700}
+      - {type: wait, ms: 400}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "你好世界", screen: s}
+      - {type: contains_at, text: "ABC", screen: s}
+      - {type: contains_at, text: "宽字符", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  - id: "cc.cjk_wrap_align"
+    domain: "crosscut"
+    semantic_ids: ["PR-099", "SV-018"]
+    priority: "P1"
+    replay: "scenarios/cc_long_cjk.json"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ENDCJK"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "这是一段", screen: s}
+      - {type: contains_at, text: "结束标记ENDCJK", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  - id: "cc.emoji_render"
+    domain: "crosscut"
+    semantic_ids: ["PR-099"]
+    priority: "P1"
+    replay: "scenarios/cc_emoji.json"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "EMOJI"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "EMOJI", screen: s}
+      - {type: contains_at, text: "TAIL", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  # ---- A3 disconnect / feedback ----
+  - id: "cc.disconnect_visible"
+    domain: "crosscut"
+    semantic_ids: ["SS-003", "CH-017"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: wait, ms: 800}
+      - {type: observe, label: s}
+      - {type: send_text, text: "abc", settle_ms: 300}
+      - {type: observe, label: typed}
+    assertions:
+      - {type: contains_at, text: "连接桥服务", screen: s}
+      - {type: line_regex, regex: "未连接", screen: s}
+      - {type: contains_at, text: "abc", screen: typed}
+
+  - id: "cc.disconnect_actionable"
+    domain: "crosscut"
+    semantic_ids: ["SS-003", "SH-056"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "hello", enter: true, settle_ms: 1800}
+      - {type: observe, label: err}
+      - {type: send_key, key: Esc, settle_ms: 300}
+      - {type: send_text, text: "again", settle_ms: 300}
+      - {type: observe, label: recovered}
+    assertions:
+      - {type: contains_at, text: "失败", screen: err}
+      - {type: contains_at, text: "again", screen: recovered}
+      - {type: not_contains, text: "\ufffd", screen: recovered}
+
+  # ---- A4 multi-instance isolation ----
+  - id: "cc.multi_isolation"
+    domain: "crosscut"
+    semantic_ids: ["SS-001"]
+    priority: "P0"
+    replay: "scenarios/cc_multi_a.json"
+    replay2: "scenarios/cc_multi_b.json"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: spawn_second, cols: 100, rows: 30, startup_ms: 900}
+      - {type: send_text, text: "go", enter: true}
+      - {type: send_text2, text: "go", enter: true}
+      - {type: wait, until: {contains: "ALPHAINSTANCEONLY"}, timeout_ms: 9000}
+      - {type: observe, label: instA}
+      - {type: observe_second, label: instB, settle_ms: 1500}
+    assertions:
+      - {type: contains_at, text: "ALPHAINSTANCEONLY", screen: instA}
+      - {type: not_contains, text: "BRAVOINSTANCEONLY", screen: instA}
+      - {type: line_regex, regex: "idle", screen: instA}
+      - {type: contains_at, text: "● 连接", screen: instA}
+      - {type: contains_at, text: "BRAVOINSTANCEONLY", screen: instB}
+      - {type: not_contains, text: "ALPHAINSTANCEONLY", screen: instB}
+      - {type: line_regex, regex: "idle", screen: instB}
+      - {type: contains_at, text: "● 连接", screen: instB}
+
+  # ---- A5 performance (long output / frame motion / rapid input) ----
+  - id: "cc.long_output_follow"
+    domain: "crosscut"
+    semantic_ids: ["SV-047", "SS-033"]
+    priority: "P0"
+    replay: "scenarios/cc_stream_long.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ROW220"}, timeout_ms: 12000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "ROW220", screen: s}
+      - {type: line_regex, regex: "FOLLOW", screen: s}
+      - {type: nonblank_rows, min: 20, screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  - id: "cc.stream_frame_motion"
+    domain: "crosscut"
+    semantic_ids: ["SS-033", "EC-025"]
+    priority: "P1"
+    replay: "scenarios/cc_stream_long.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {regex: "streaming|生成中"}, timeout_ms: 9000}
+      - {type: observe, label: motion, sample_ms: 1200, interval_ms: 100}
+    assertions:
+      - {type: sampled_change, label: motion, min_changes: 2}
+
+  - id: "cc.rapid_input"
+    domain: "crosscut"
+    semantic_ids: ["PR-002", "PR-099"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "abcdefghijklmnopqrstuvwxyz0123456789", char_delay_ms: 0,
+         label: echo, response: {contains: "abcdefghijklmnopqrstuvwxyz0123456789"}, timeout_ms: 3000,
+         settle_ms: 200}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "abcdefghijklmnopqrstuvwxyz0123456789", screen: s}
+      - {type: within_ms, name: "echo_resp_ms", ms: 300}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  # ---- A6 terminal capability degrade ----
+  - id: "cc.narrow_40"
+    domain: "crosscut"
+    semantic_ids: ["CH-057"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 40
+    rows: 20
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "›", screen: s}
+      - {type: contains_at, text: "idle", screen: s}
+      - {type: not_contains, text: "会话 (", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  - id: "cc.no_color"
+    domain: "crosscut"
+    semantic_ids: ["CH-001"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    env: {NO_COLOR: "1", TERM: "dumb"}
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: s}
+      - {type: send_text, text: "noc", settle_ms: 300}
+      - {type: observe, label: typed}
+    assertions:
+      - {type: contains_at, text: "eureka", screen: s}
+      - {type: contains_at, text: "noc", screen: typed}
+      - {type: not_contains, text: "\ufffd", screen: typed}
+
+  # ---- A7 mouse ----
+  - id: "cc.mouse_wheel"
+    domain: "crosscut"
+    semantic_ids: ["SV-055"]
+    priority: "P0"
+    replay: "scenarios/cc_stream_long.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ROW220"}, timeout_ms: 12000}
+      - {type: send_mouse, kind: wheel, direction: up, count: 6, settle_ms: 400}
+      - {type: observe, label: up}
+      - {type: send_key, key: End, settle_ms: 400}
+      - {type: observe, label: end}
+    assertions:
+      - {type: line_regex, regex: "MANUAL", screen: up}
+      - {type: line_regex, regex: "FOLLOW", screen: end}
+
+  - id: "cc.mouse_click"
+    domain: "crosscut"
+    semantic_ids: ["SV-060"]
+    priority: "P1"
+    replay: "scenarios/cc_stream_long.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ROW220"}, timeout_ms: 12000}
+      - {type: send_mouse, kind: click, x: 10, y: 10, settle_ms: 400}
+      - {type: observe, label: s}
+      - {type: send_text, text: "zzz", settle_ms: 300}
+      - {type: observe, label: typed}
+    assertions:
+      - {type: contains_at, text: "ROW220", screen: s}
+      - {type: line_regex, regex: "FOLLOW", screen: s}
+      - {type: contains_at, text: "zzz", screen: typed}
+
+  # ---- A8 suspend / external editor (not implemented -> GAP; assert non-crash only) ----
+  - id: "cc.suspend_ctrl_z"
+    domain: "crosscut"
+    semantic_ids: []
+    priority: "P2"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_key, key: Ctrl-Z, settle_ms: 500}
+      - {type: observe, label: s}
+      - {type: send_text, text: "after", settle_ms: 300}
+      - {type: observe, label: typed}
+    assertions:
+      - {type: contains_at, text: "after", screen: typed}
+      - {type: not_contains, text: "\ufffd", screen: typed}
+
+  - id: "cc.external_editor"
+    domain: "crosscut"
+    semantic_ids: []
+    priority: "P2"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "/edit", enter: true, settle_ms: 900}
+      - {type: observe, label: s}
+      - {type: send_key, key: Esc, settle_ms: 300}
+      - {type: send_text, text: "still", settle_ms: 300}
+      - {type: observe, label: typed}
+    assertions:
+      - {type: contains_at, text: "still", screen: typed}
+      - {type: not_contains, text: "\ufffd", screen: typed}
+
+  # ---- B. remaining P0: SV-050 keyboard line scroll ----
+  - id: "cc.line_scroll_keys"
+    domain: "crosscut"
+    semantic_ids: ["SV-050", "SV-049"]
+    priority: "P0"
+    replay: "scenarios/cc_stream_long.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ROW220"}, timeout_ms: 12000}
+      - {type: send_raw, seq: "\u001b\u0019", settle_ms: 300}
+      - {type: observe, label: lineup}
+      - {type: send_raw, seq: "\u001b\u0005", settle_ms: 300}
+      - {type: observe, label: linedown}
+      - {type: send_key, key: End, settle_ms: 300}
+      - {type: observe, label: end}
+    assertions:
+      - {type: line_regex, regex: "MANUAL", screen: lineup}
+      - {type: line_regex, regex: "FOLLOW", screen: linedown}
+      - {type: line_regex, regex: "FOLLOW", screen: end}
+
+  # ---- B. remaining P0: CH-024 subagent footer Parent/Prev/Next ----
+  - id: "ch.subagent_footer"
+    domain: "chrome"
+    semantic_ids: ["CH-024"]
+    priority: "P0"
+    replay: "scenarios/cc_subagent.json"
+    cols: 120
+    rows: 30
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "/sessions", enter: true, settle_ms: 600}
+      - {type: observe, label: list}
+      - {type: send_key, key: Down, settle_ms: 250}
+      - {type: send_key, key: Enter, settle_ms: 500}
+      - {type: send_key, key: Esc, settle_ms: 350}
+      - {type: observe, label: child}
+      - {type: send_raw, seq: "\u001b\u0015", settle_ms: 500}
+      - {type: send_key, key: Esc, settle_ms: 350}
+      - {type: observe, label: parent}
+    assertions:
+      - {type: contains_at, text: "会话列表", screen: list}
+      - {type: contains_at, text: "父 Ctrl+Alt+U", screen: child}
+      - {type: not_contains, text: "父 Ctrl+Alt+U", screen: parent}

@@ -1,0 +1,137 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/undo_plan.schema.json",
+  "title": "URSL UndoPlan（撤销计划）契约模板",
+  "description": "URSL 语义契约的 UndoPlan 结构模板（P4.1；不是 public 契约）。URSL 把 UndoIntent 编译为 F38 可执行的计划：双腿（session/artifact）路径、目标检查点、最小可逆集 R、依赖闭包 D(R)、OUT_OF_SCOPE 单列、逐路径期望后像、capability、执行模式与确认要求。UndoPlan 没有 restore 模式；DR 使用独立 RestoreIntent/RestoreReceipt。out_of_scope 元素 disposition 必须为 OUT_OF_SCOPE；IN_SCOPE_UNRESOLVED 只能出现在 receipt residuals。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约模板首版；结构真相源 = spec.md §4.2/§4.8）。版本常量 v=eureka.undo.plan/1；协议信封 cui.undo/1.0.0。additionalProperties:false：未知字段即非法载荷。expected_post_image 是补偿前守卫（当前后像期望），不用于 verify_all；verify_all 使用补偿后哈希与 reverse_delta 的 result_hash/before_hash。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "request_id",
+    "session_id",
+    "legs",
+    "target",
+    "reversible",
+    "dependencies",
+    "out_of_scope",
+    "expected_post_image",
+    "capability_id",
+    "mode",
+    "confirmation_required",
+    "confirmation_scope"
+  ],
+  "properties": {
+    "v": {
+      "const": "eureka.undo.plan/1",
+      "description": "DTO 版本常量；不接受其他版本。"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "来源 UndoIntent 的 request_id。"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "目标会话 id。"
+    },
+    "legs": {
+      "$ref": "#/definitions/Legs"
+    },
+    "target": {
+      "$ref": "#/definitions/Target"
+    },
+    "reversible": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "R：最小可逆集（W(τ,head) ∩ scope(I) ∩ Eff_rev）；不扩大到全树。"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "D(R)：依赖闭包（索引/投影/引用）；R ∪ D(R) 为 verify_all 的作用集。"
+    },
+    "out_of_scope": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          { "$ref": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/residual.schema.json" },
+          { "properties": { "disposition": { "const": "OUT_OF_SCOPE" } } }
+        ]
+      },
+      "description": "X：原理不可覆盖项，单列；不阻断、不承诺、不伪装。元素 disposition 必须为 OUT_OF_SCOPE。"
+    },
+    "expected_post_image": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "逐路径期望后像（dict[path, hash]）；补偿前守卫。值语义由 F38 适配器定义，本模板只钉 string。"
+    },
+    "capability_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "F38 capability id（单次消耗、绑定 root+paths+TTL）；审计关联。"
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["in_place", "branch"],
+      "description": "执行模式；不含 restore。"
+    },
+    "confirmation_required": {
+      "type": "boolean",
+      "description": "是否需要人类确认（锚点/契约 supersede）。"
+    },
+    "confirmation_scope": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "需要确认的 anchor/contract refs；空数组 = 不需确认。"
+    }
+  },
+  "definitions": {
+    "Legs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session", "artifact"],
+      "properties": {
+        "session": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "会话腿路径/对象。"
+        },
+        "artifact": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "artifact 腿路径/对象；非 revert 能力也必须存在该腿（可为空数组），不得省略。"
+        }
+      },
+      "description": "双腿计划（无 status；status 属 receipt）。"
+    },
+    "Target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "root", "coverage", "reason"],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "目标检查点序号。"
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "description": "目标检查点 root。"
+        },
+        "coverage": {
+          "type": "string",
+          "enum": ["complete", "partial", "undecidable"],
+          "description": "所选检查点自身覆盖率（与 receipt.verdict 不同名不同义）。"
+        },
+        "reason": {
+          "type": "string",
+          "description": "目标选择理由（自动 τ / 显式 / tie-break 等）。"
+        }
+      },
+      "description": "目标检查点（四字段齐）。"
+    }
+  }
+}

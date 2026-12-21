@@ -1,0 +1,16 @@
+# -*- coding: utf-8 -*-
+"""F17 R5 B1 detached 启动器。用法：python _launch_r5.py <logbase> <seq args...>"""
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(r"d:\eureka_agent\test_reports\f17_r5")
+logbase, seq_args = sys.argv[1], sys.argv[2:]
+out = open(HERE / f"{logbase}.log", "wb")
+err = open(HERE / f"{logbase}.err", "wb")
+DETACHED = 0x00000008 | 0x00000200
+p = subprocess.Popen([sys.executable, str(HERE / "f17_r5_seq.py")] + seq_args,
+                     cwd=str(HERE), stdout=out, stderr=err,
+                     stdin=subprocess.DEVNULL, creationflags=DETACHED, close_fds=True)
+(HERE / f"{logbase}.pid").write_text(str(p.pid), encoding="utf-8")
+print(f"launched seq pid={p.pid} args={seq_args} -> {logbase}.log")

@@ -1,0 +1,2863 @@
+{
+  "exp_id": "E2b",
+  "generated_at": "2026-11-11T19:13:43.743488+08:00",
+  "owner": "E2B-REPORT",
+  "seed": 20261111,
+  "bootstrap": {
+    "n_resamples": 10000,
+    "method": "percentile 95% CI",
+    "block": "rep-block when >=2 reps; sample-level for single-rep M1 (flagged)",
+    "seed": 20261111
+  },
+  "sources": {
+    "prereg": "e2b/prereg/E2b_prereg.json",
+    "threshold_manifest": "e2b/threshold_manifest.json",
+    "baseline_reference": "e2b/baseline_reference.json",
+    "baseline": "e2b/baseline/{fake_loop_r1..3,real_loop_r1..3,M1_w1,M1_w2,M3,M4}",
+    "treatment": "e2b/treatment_v2/{fake_loop_r1..3,real_loop_r1..3,M1_w1,M1_w2,M3,M4,aep_fixed,aep_adaptive,sem_r1..3}",
+    "sem_compare": "e2b/sem_compare_r{1,2,3}.json",
+    "scale": "e2b/scale/*/M2LOOP.{baseline,fixed}.json (SUPERSEDED_WINDOW_MISMATCH; kept for traceability, not judged)",
+    "scale_lfl": "e2b/scale_lfl/*/M2LOOP.{baseline,fixed}.json + shard_capacity.json (like-for-like judging input)",
+    "note": "SEM baseline reuses E2 pristine baseline (e2/baseline/sem_r1..3); e2b/baseline/sem_r1..3 is BLOCKED(resource) with no data"
+  },
+  "source_fingerprints": {
+    "prereg_sha256": "084d3195326f2663e7f3bfe193550271ef2cf1be4ade739b74bb153bfd7e2f48",
+    "threshold_manifest_sha256": "bf34aed2c063a3f12912c88baab8eeac9cd75704ac89dfc1493a27341f4b14c2",
+    "baseline_reference_sha256": "1970e9204b0b567389f7d9541cb9e2a38cf742e9b36b1abb1b3f068786b09033"
+  },
+  "model_policy": {
+    "provider": "deepseek",
+    "model_id": "deepseek-flash",
+    "v4pro_hits_allowed": 0,
+    "v4pro_referenced_in_this_report": false
+  },
+  "superseded": [
+    {
+      "path": "e2b/treatment/*",
+      "reason": "pre-AR1 (real_loop turns_failed 170/169/158); AR1 streaming-cancel not applied -> superseded by e2b/treatment_v2/*; kept on disk, not judged"
+    },
+    {
+      "path": "e2b/scale/*",
+      "reason": "SUPERSEDED_WINDOW_MISMATCH: first N=50/100 sweep used different steady windows across N/arms, so same-N pairs were not like-for-like. Not judged; superseded by e2b/scale_lfl/** (identical params). Kept on disk."
+    },
+    {
+      "path": "e2/treatment/*",
+      "reason": "E2-era treatment (older round, pre-AR1); overall superseded by e2b/treatment_v2/*; kept on disk, not judged"
+    },
+    {
+      "path": "e2/report/E2_REPORT.md",
+      "reason": "E2-era report, pre-AR1; SUPERSEDED by E2B_REPORT.md"
+    },
+    {
+      "path": "e2/report/E2_REPORT.html",
+      "reason": "E2-era HTML, pre-AR1; SUPERSEDED by E2B_REPORT.html"
+    },
+    {
+      "path": "e2/report/E2_REPORT_v1.html",
+      "reason": "v1 HTML with cps-only axes; SUPERSEDED"
+    },
+    {
+      "path": "e2/report/E2_REPORT_v2.md",
+      "reason": "E2 v2 report, pre-AR1; SUPERSEDED"
+    },
+    {
+      "path": "e2/report/E2_GATES.md",
+      "reason": "E2 gates, pre-AR1; SUPERSEDED by E2B_GATES.md"
+    },
+    {
+      "path": "e2/report/E2_CORRECTIONS.md",
+      "reason": "E2 corrections; historical only"
+    },
+    {
+      "path": "e2/stats/e2_stats.json",
+      "reason": "E2 stats (cps-only / pre-AR1); SUPERSEDED"
+    },
+    {
+      "path": "e2/stats/e2_stats_corrected.json",
+      "reason": "E2 corrected stats (pre-AR1); SUPERSEDED"
+    },
+    {
+      "path": "e2/stats/e2_w1m2_recompute.json",
+      "reason": "E2 W1:M2 recompute (pre-AR1); SUPERSEDED"
+    },
+    {
+      "path": "e2/report/charts/*.png",
+      "reason": "E2 charts with cps-only fig1/2/4; SUPERSEDED by e2b charts"
+    },
+    {
+      "path": "e2b/scale/w1_n50_base",
+      "reason": "STALL (same-parameter rerun replaced by w1_n50_base_b); excluded"
+    },
+    {
+      "path": "e2b/scale/w1_n100_fixed",
+      "reason": "STALL (same-parameter rerun replaced by w1_n100_fixed_b); excluded"
+    }
+  ],
+  "judged_inputs": [
+    "e2b/treatment_v2/*",
+    "e2b/scale_lfl/lfl_w1_n50_base",
+    "e2b/scale_lfl/lfl_w1_n50_fixed",
+    "e2b/scale_lfl/lfl_w1_n100_base",
+    "e2b/scale_lfl/lfl_w1_n100_fixed",
+    "e2b/scale_lfl/lfl_w2_n50_base",
+    "e2b/scale_lfl/lfl_w2_n50_fixed",
+    "e2b/scale_lfl/lfl_w2_n100_base",
+    "e2b/scale_lfl/lfl_w2_n100_fixed",
+    "e2b/scale_lfl/aep_fixed_n50",
+    "e2b/scale_lfl2/w1_n50_fixed",
+    "e2b/scale_lfl2/w1_n100_fixed",
+    "e2b/scale_lfl2/w2_n100_fixed"
+  ],
+  "sem_source": {
+    "status": "BASELINE_REUSED_FROM_E2",
+    "e2b_own_baseline_sem": {
+      "path": "e2b/baseline/sem_r1..3",
+      "status": "BLOCKED(resource)",
+      "reason": "resource_avail_low; preflight avail 6133.0 / 6110.1 / 6114.0 MB < 6144 MB",
+      "data": "none (no SEM rows produced)"
+    },
+    "reused_baseline": {
+      "path": "e2/baseline/sem_r1..3",
+      "why": "same pristine binary (opencode 1.19.0) and same 4 prompts; E2b's own baseline SEM arm never produced data"
+    },
+    "note": "The SEM comparison therefore reuses the E2 pristine baseline; this is disclosed here and in sem_compare_r{1,2,3}.json."
+  },
+  "data_quality": [
+    {
+      "id": "D-T2",
+      "status": "candidate",
+      "where": "M4 selfcheck `instance_not_shared_kernel` detail",
+      "observed": "detail reads `shared_pids=[3084, 19804, 23248] owners=[35672]` with ok=true; `killed_pid_not_shared_kernel` carries pid=35340 against the same list",
+      "why_contradictory": "the field name reads as 'our instance shares these kernel pids', but ok=true means the instance pid is absent from the shared-kernel pid set; the label/field pair is ambiguous",
+      "resolution": "Isolation is carried by `killed_pid_not_shared_kernel` plus the instance_http_port owner check (`pid_in_owner_tree=True`). `shared_pids` is informational only and is NOT a gate input. M4 judgement uses only affected/fail_closed/recovery_bounded/total_sessions.",
+      "impact_on_m4": "none (M4 value 2/4, fc, rb, total 4==4 unchanged)"
+    }
+  ],
+  "metrics": {
+    "M1": {
+      "workloads": {
+        "W1": {
+          "metric": "A_main_kernel",
+          "workload": "W1",
+          "unit": "ms",
+          "better": "lower",
+          "primary_stat": "p50 (reported); bootstrap over recorded samples",
+          "baseline": {
+            "p50_ms": 380.0,
+            "p95_ms": 523.8000000000001,
+            "value": 380.0,
+            "reps": [
+              508,
+              634,
+              433,
+              381,
+              330
+            ],
+            "samples_recorded": 5,
+            "recorded_mean_ms": 457.2,
+            "recorded_sd_ms": 118.75,
+            "samples_total": 20,
+            "judgement": "met",
+            "status": "PASS"
+          },
+          "treatment": {
+            "p50_ms": 95.5,
+            "p95_ms": 170.90000000000006,
+            "value": 95.5,
+            "reps": [
+              44,
+              89,
+              167,
+              145,
+              84
+            ],
+            "samples_recorded": 5,
+            "recorded_mean_ms": 105.8,
+            "recorded_sd_ms": 49.65,
+            "samples_total": 20,
+            "judgement": "met",
+            "status": "PASS"
+          },
+          "ratio_base_over_treat": 3.9791,
+          "ratio_semantics": "x faster (baseline p50 / treatment p50)",
+          "cliffs_delta": 1.0,
+          "cliffs_magnitude": "large",
+          "cliffs_pairs": 25,
+          "cliffs_note": "delta>0 => baseline tends slower (treatment faster)",
+          "bootstrap_ci95": {
+            "baseline_median": [
+              330.0,
+              634.0
+            ],
+            "treatment_median": [
+              44.0,
+              167.0
+            ],
+            "method": "percentile, sample-level (single rep per workload)",
+            "seed": 20261111,
+            "n_resamples": 10000,
+            "caveat": "CI computed over the 5 latency samples recorded in JSON (of 20 total); it is indicative, not full-n."
+          },
+          "p_values": "NOT_REPORTED (n<6)"
+        },
+        "W2": {
+          "metric": "A_main_kernel",
+          "workload": "W2",
+          "unit": "ms",
+          "better": "lower",
+          "primary_stat": "p50 (reported); bootstrap over recorded samples",
+          "baseline": {
+            "p50_ms": 390.5,
+            "p95_ms": 416.0,
+            "value": 390.5,
+            "reps": [
+              395,
+              366,
+              390,
+              360,
+              425
+            ],
+            "samples_recorded": 5,
+            "recorded_mean_ms": 387.2,
+            "recorded_sd_ms": 25.92,
+            "samples_total": 10,
+            "judgement": "met",
+            "status": "PASS"
+          },
+          "treatment": {
+            "p50_ms": 223.0,
+            "p95_ms": 279.84999999999997,
+            "value": 223.0,
+            "reps": [
+              248,
+              265,
+              225,
+              214,
+              292
+            ],
+            "samples_recorded": 5,
+            "recorded_mean_ms": 248.8,
+            "recorded_sd_ms": 31.25,
+            "samples_total": 10,
+            "judgement": "met",
+            "status": "PASS"
+          },
+          "ratio_base_over_treat": 1.7511,
+          "ratio_semantics": "x faster (baseline p50 / treatment p50)",
+          "cliffs_delta": 1.0,
+          "cliffs_magnitude": "large",
+          "cliffs_pairs": 25,
+          "cliffs_note": "delta>0 => baseline tends slower (treatment faster)",
+          "bootstrap_ci95": {
+            "baseline_median": [
+              360.0,
+              425.0
+            ],
+            "treatment_median": [
+              214.0,
+              292.0
+            ],
+            "method": "percentile, sample-level (single rep per workload)",
+            "seed": 20261111,
+            "n_resamples": 10000,
+            "caveat": "CI computed over the 5 latency samples recorded in JSON (of 10 total); it is indicative, not full-n."
+          },
+          "p_values": "NOT_REPORTED (n<6)"
+        }
+      }
+    },
+    "M2": {
+      "workloads": {
+        "W1": {
+          "metric": "throughput_queue",
+          "workload": "W1",
+          "unit": "events/s (primary) + turns/s (cps)",
+          "better": "higher",
+          "primary_quantity": "effective_events_per_s (value.effective_per_s)",
+          "primary_source": "evidence.detail.effective_per_s",
+          "baseline": {
+            "reps": [
+              {
+                "path": "baseline/fake_loop_r1/M2LOOP.baseline.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.481481,
+                "queue_depth_max": 20,
+                "effective_per_s": 25.6,
+                "completed_turns_per_s": 1.2,
+                "completed_turns": 6,
+                "events_per_s_window": 26.0,
+                "invalid_events": 142,
+                "effective_events": 128,
+                "api_calls": 2800,
+                "billable_calls": 20,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              },
+              {
+                "path": "baseline/fake_loop_r2/M2LOOP.baseline.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.43985,
+                "queue_depth_max": 20,
+                "effective_per_s": 25.4,
+                "completed_turns_per_s": 1.2,
+                "completed_turns": 6,
+                "events_per_s_window": 23.4,
+                "invalid_events": 139,
+                "effective_events": 127,
+                "api_calls": 2808,
+                "billable_calls": 20,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              },
+              {
+                "path": "baseline/fake_loop_r3/M2LOOP.baseline.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.415385,
+                "queue_depth_max": 20,
+                "effective_per_s": 25.0,
+                "completed_turns_per_s": 1.0,
+                "completed_turns": 5,
+                "events_per_s_window": 21.6,
+                "invalid_events": 135,
+                "effective_events": 125,
+                "api_calls": 2640,
+                "billable_calls": 20,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              }
+            ],
+            "effective_per_s": {
+              "values": [
+                25.6,
+                25.4,
+                25.0
+              ],
+              "mean": 25.333333333333332,
+              "sd": 0.30550504633038983
+            },
+            "completed_turns_per_s": {
+              "values": [
+                1.2,
+                1.2,
+                1.0
+              ],
+              "mean": 1.1333333333333333,
+              "sd": 0.11547005383792514
+            },
+            "queue_depth_max": {
+              "values": [
+                20,
+                20,
+                20
+              ],
+              "mean": 20.0
+            }
+          },
+          "treatment": {
+            "reps": [
+              {
+                "path": "treatment_v2/fake_loop_r1/M2LOOP.fixed.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.840909,
+                "queue_depth_max": 15,
+                "effective_per_s": 132.0,
+                "completed_turns_per_s": 44.0,
+                "completed_turns": 220,
+                "events_per_s_window": 222.0,
+                "invalid_events": 660,
+                "effective_events": 660,
+                "api_calls": 823,
+                "billable_calls": 220,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              },
+              {
+                "path": "treatment_v2/fake_loop_r2/M2LOOP.fixed.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.841625,
+                "queue_depth_max": 14,
+                "effective_per_s": 120.6,
+                "completed_turns_per_s": 40.2,
+                "completed_turns": 201,
+                "events_per_s_window": 203.0,
+                "invalid_events": 603,
+                "effective_events": 603,
+                "api_calls": 759,
+                "billable_calls": 201,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              },
+              {
+                "path": "treatment_v2/fake_loop_r3/M2LOOP.fixed.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.876389,
+                "queue_depth_max": 13,
+                "effective_per_s": 144.0,
+                "completed_turns_per_s": 48.0,
+                "completed_turns": 240,
+                "events_per_s_window": 252.4,
+                "invalid_events": 720,
+                "effective_events": 720,
+                "api_calls": 823,
+                "billable_calls": 240,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              }
+            ],
+            "effective_per_s": {
+              "values": [
+                132.0,
+                120.6,
+                144.0
+              ],
+              "mean": 132.20000000000002,
+              "sd": 11.701281981048062
+            },
+            "completed_turns_per_s": {
+              "values": [
+                44.0,
+                40.2,
+                48.0
+              ],
+              "mean": 44.06666666666666,
+              "sd": 3.9004273270160184
+            },
+            "queue_depth_max": {
+              "values": [
+                15,
+                14,
+                13
+              ],
+              "mean": 14.0
+            }
+          },
+          "ratio": {
+            "effective_events_per_s": 5.2184,
+            "completed_turns_per_s_cps": 38.8824,
+            "ratio_semantics": "treat / base (x higher throughput)",
+            "note": "cps (completed_turns_per_s) is completion-based and uses a stricter completion rule in treatment (state==terminal) vs baseline (state!=busy AND message_count>=2); design primary is effective_events_per_s. Do not conflate the two."
+          },
+          "cliffs_delta": {
+            "effective_events_per_s": -1.0,
+            "effective_magnitude": "large",
+            "completed_turns_per_s_cps": -1.0,
+            "cps_magnitude": "large",
+            "pairs": 9,
+            "note": "delta>0 => baseline tends larger (treatment higher throughput is bad); here delta<0 => treatment higher."
+          },
+          "bootstrap_ci95": {
+            "effective_per_s_baseline_median": [
+              25.0,
+              25.6
+            ],
+            "effective_per_s_treatment_median": [
+              120.6,
+              144.0
+            ],
+            "completed_turns_per_s_baseline_median": [
+              1.0,
+              1.2
+            ],
+            "completed_turns_per_s_treatment_median": [
+              40.2,
+              48.0
+            ],
+            "method": "percentile, rep-block bootstrap",
+            "seed": 20261111,
+            "n_resamples": 10000
+          },
+          "p_values": "NOT_REPORTED (n=3<6)"
+        },
+        "W2": {
+          "metric": "throughput_queue",
+          "workload": "W2",
+          "unit": "events/s (primary) + turns/s (cps)",
+          "better": "higher",
+          "primary_quantity": "effective_events_per_s (value.effective_per_s)",
+          "primary_source": "evidence.detail.effective_per_s",
+          "baseline": {
+            "reps": [
+              {
+                "path": "baseline/real_loop_r1/M2LOOP.baseline.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.444444,
+                "queue_depth_max": 20,
+                "effective_per_s": 26.2,
+                "completed_turns_per_s": 1.8,
+                "completed_turns": 9,
+                "events_per_s_window": 23.2,
+                "invalid_events": 130,
+                "effective_events": 131,
+                "api_calls": 1994,
+                "billable_calls": 20,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              },
+              {
+                "path": "baseline/real_loop_r2/M2LOOP.baseline.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.161654,
+                "queue_depth_max": 20,
+                "effective_per_s": 26.6,
+                "completed_turns_per_s": 2.0,
+                "completed_turns": 10,
+                "events_per_s_window": 8.6,
+                "invalid_events": 133,
+                "effective_events": 133,
+                "api_calls": 1956,
+                "billable_calls": 20,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              },
+              {
+                "path": "baseline/real_loop_r3/M2LOOP.baseline.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.355469,
+                "queue_depth_max": 20,
+                "effective_per_s": 26.0,
+                "completed_turns_per_s": 1.6,
+                "completed_turns": 8,
+                "events_per_s_window": 18.2,
+                "invalid_events": 126,
+                "effective_events": 130,
+                "api_calls": 2043,
+                "billable_calls": 20,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              }
+            ],
+            "effective_per_s": {
+              "values": [
+                26.2,
+                26.6,
+                26.0
+              ],
+              "mean": 26.266666666666666,
+              "sd": 0.30550504633039016
+            },
+            "completed_turns_per_s": {
+              "values": [
+                1.8,
+                2.0,
+                1.6
+              ],
+              "mean": 1.8,
+              "sd": 0.19999999999999996
+            },
+            "queue_depth_max": {
+              "values": [
+                20,
+                20,
+                20
+              ],
+              "mean": 20.0
+            }
+          },
+          "treatment": {
+            "reps": [
+              {
+                "path": "treatment_v2/real_loop_r1/M2LOOP.fixed.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.841026,
+                "queue_depth_max": 20,
+                "effective_per_s": 117.0,
+                "completed_turns_per_s": 23.4,
+                "completed_turns": 117,
+                "events_per_s_window": 98.4,
+                "invalid_events": 0,
+                "effective_events": 585,
+                "api_calls": 1299,
+                "billable_calls": 117,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              },
+              {
+                "path": "treatment_v2/real_loop_r2/M2LOOP.fixed.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.854237,
+                "queue_depth_max": 20,
+                "effective_per_s": 118.0,
+                "completed_turns_per_s": 23.6,
+                "completed_turns": 118,
+                "events_per_s_window": 100.8,
+                "invalid_events": 0,
+                "effective_events": 590,
+                "api_calls": 1244,
+                "billable_calls": 118,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              },
+              {
+                "path": "treatment_v2/real_loop_r3/M2LOOP.fixed.json",
+                "n": 20,
+                "window_s": 5.0,
+                "window_share": 0.838938,
+                "queue_depth_max": 20,
+                "effective_per_s": 113.0,
+                "completed_turns_per_s": 22.6,
+                "completed_turns": 113,
+                "events_per_s_window": 94.8,
+                "invalid_events": 0,
+                "effective_events": 565,
+                "api_calls": 1214,
+                "billable_calls": 113,
+                "in_flight_at_end": 0,
+                "completion_rule": "baseline: state != busy AND message_count >= 2 | fixed/adaptive: state == terminal",
+                "judgement": "met",
+                "status": "PASS"
+              }
+            ],
+            "effective_per_s": {
+              "values": [
+                117.0,
+                118.0,
+                113.0
+              ],
+              "mean": 116.0,
+              "sd": 2.6457513110645907
+            },
+            "completed_turns_per_s": {
+              "values": [
+                23.4,
+                23.6,
+                22.6
+              ],
+              "mean": 23.2,
+              "sd": 0.5291502622129176
+            },
+            "queue_depth_max": {
+              "values": [
+                20,
+                20,
+                20
+              ],
+              "mean": 20.0
+            }
+          },
+          "ratio": {
+            "effective_events_per_s": 4.4162,
+            "completed_turns_per_s_cps": 12.8889,
+            "ratio_semantics": "treat / base (x higher throughput)",
+            "note": "cps (completed_turns_per_s) is completion-based and uses a stricter completion rule in treatment (state==terminal) vs baseline (state!=busy AND message_count>=2); design primary is effective_events_per_s. Do not conflate the two."
+          },
+          "cliffs_delta": {
+            "effective_events_per_s": -1.0,
+            "effective_magnitude": "large",
+            "completed_turns_per_s_cps": -1.0,
+            "cps_magnitude": "large",
+            "pairs": 9,
+            "note": "delta>0 => baseline tends larger (treatment higher throughput is bad); here delta<0 => treatment higher."
+          },
+          "bootstrap_ci95": {
+            "effective_per_s_baseline_median": [
+              26.0,
+              26.6
+            ],
+            "effective_per_s_treatment_median": [
+              113.0,
+              118.0
+            ],
+            "completed_turns_per_s_baseline_median": [
+              1.6,
+              2.0
+            ],
+            "completed_turns_per_s_treatment_median": [
+              22.6,
+              23.6
+            ],
+            "method": "percentile, rep-block bootstrap",
+            "seed": 20261111,
+            "n_resamples": 10000
+          },
+          "p_values": "NOT_REPORTED (n=3<6)"
+        }
+      },
+      "primary_quantity": "effective_events_per_s",
+      "secondary_quantity": "completed_turns_per_s (cps)"
+    },
+    "M3": {
+      "metric": "memory_per_session",
+      "workload": "W1",
+      "unit": "MB/session (RSS delta)",
+      "better": "lower",
+      "baseline": {
+        "value": {
+          "100": -0.70580078125,
+          "20": 0.2080078125,
+          "50": 0.161796875
+        },
+        "samples_n": 120,
+        "n_sweep": [
+          20,
+          50,
+          100
+        ],
+        "sessions_created_total": 100
+      },
+      "treatment": {
+        "value": {
+          "100": 0.059765625,
+          "20": 0.285546875,
+          "50": 0.11703125
+        },
+        "samples_n": 120,
+        "n_sweep": [
+          20,
+          50,
+          100
+        ],
+        "sessions_created_total": 100
+      },
+      "threshold_mb": {
+        "100": 1.0,
+        "20": 1.208,
+        "50": 1.1618
+      },
+      "per_n": [
+        {
+          "n": 20,
+          "baseline_mb_per_session": 0.2080078125,
+          "treatment_mb_per_session": 0.285546875,
+          "threshold_mb": 1.208,
+          "treatment_under_threshold": true,
+          "delta_mb": 0.077539
+        },
+        {
+          "n": 50,
+          "baseline_mb_per_session": 0.161796875,
+          "treatment_mb_per_session": 0.11703125,
+          "threshold_mb": 1.1618,
+          "treatment_under_threshold": true,
+          "delta_mb": -0.044766
+        },
+        {
+          "n": 100,
+          "baseline_mb_per_session": -0.70580078125,
+          "treatment_mb_per_session": 0.059765625,
+          "threshold_mb": 1.0,
+          "treatment_under_threshold": true,
+          "delta_mb": 0.765566
+        }
+      ],
+      "bootstrap_ci95": "N/A (single measurement per N; no reps)",
+      "cliffs_delta": "N/A (single measurement per N)",
+      "p_values": "NOT_REPORTED (n=1 per N)",
+      "note": "M3 is a lightweight RSS-delta-per-session probe measured at N=20/50/100 (samples_n=120). This is distinct from the M1/M2 closed-loop load sweep, which only ran at N=20. Baseline N=100 value is negative (-0.706 MB/session) = measurement noise, not a real memory reduction."
+    },
+    "M4": {
+      "metric": "crash_recovery",
+      "workload": "W1",
+      "unit": "ratio",
+      "better": "lower",
+      "baseline": {
+        "value": {
+          "affected_ratio": 1.0,
+          "affected_sessions": 4,
+          "fail_closed": true,
+          "recovery_bounded": true,
+          "total_sessions": 4
+        },
+        "affected_ratio": 1.0,
+        "affected_sessions": 4,
+        "total_sessions": 4,
+        "fail_closed": true,
+        "recovery_bounded": true,
+        "recovery_elapsed_ms": 10240,
+        "terminal_reason_sample": "executor_down"
+      },
+      "treatment": {
+        "value": {
+          "affected_ratio": 0.5,
+          "affected_sessions": 2,
+          "fail_closed": true,
+          "recovery_bounded": true,
+          "total_sessions": 4
+        },
+        "affected_ratio": 0.5,
+        "affected_sessions": 2,
+        "total_sessions": 4,
+        "fail_closed": true,
+        "recovery_bounded": true,
+        "recovery_elapsed_ms": 47,
+        "victim_active_sessions": 2,
+        "terminal_reason_sample": "completed"
+      },
+      "affected_ratio_delta": -0.5,
+      "total_sessions_equal": true,
+      "bootstrap_ci95": "N/A (deterministic session counts; 4 seeds)",
+      "cliffs_delta": "N/A (deterministic counts)",
+      "p_values": "NOT_REPORTED (n=1 seed set of 4 sessions)",
+      "note": "M4 gate = affected<=base AND fail_closed AND recovery_bounded AND total_sessions equal (4). Treatment isolates victim to 2 of 4 shards; 2 witnesses complete normally."
+    },
+    "AEP": {
+      "metric": "AEP",
+      "workload": "W1",
+      "unit": "invariant",
+      "better": "pass",
+      "checked_keys": [
+        "AEP-1",
+        "AEP-2",
+        "AEP-3",
+        "AEP-4",
+        "AEP-5",
+        "aep_scale_events",
+        "aep_migration",
+        "aep_oom",
+        "aep_split_brain"
+      ],
+      "fixed": {
+        "values": {
+          "AEP-1": "PASS",
+          "AEP-2": "PASS",
+          "AEP-3": "PASS",
+          "AEP-4": "PASS",
+          "AEP-5": "PASS",
+          "aep_migration": "PASS",
+          "aep_oom": "PASS",
+          "aep_scale_events": "PASS",
+          "aep_split_brain": "PASS"
+        },
+        "pass_count": 9,
+        "total": 9,
+        "wall_elapsed_s": 8.99
+      },
+      "adaptive": {
+        "values": {
+          "AEP-1": "PASS",
+          "AEP-2": "PASS",
+          "AEP-3": "PASS",
+          "AEP-4": "PASS",
+          "AEP-5": "PASS",
+          "aep_migration": "PASS",
+          "aep_oom": "PASS",
+          "aep_scale_events": "PASS",
+          "aep_split_brain": "PASS"
+        },
+        "pass_count": 9,
+        "total": 9,
+        "wall_elapsed_s": 9.734
+      },
+      "bootstrap_ci95": "N/A (invariant pass/fail)",
+      "cliffs_delta": "N/A (invariant pass/fail)",
+      "p_values": "NOT_REPORTED (invariant pass/fail)",
+      "note": "Both fixed and adaptive pass 9/9. aep_scale_events present. Adaptive AEP-4 min_shards=1 (fixed min_shards=2); both within bounds."
+    },
+    "SEM": {
+      "metric": "semantic_alignment",
+      "workload": "W2",
+      "unit": "prompt",
+      "better": "equivalent",
+      "reps": [
+        {
+          "rep": 1,
+          "owner_sem": "pass",
+          "fields": {
+            "event_types_equal": false,
+            "seq_gapless_equal": true,
+            "terminal_equal": false,
+            "text_equal": false,
+            "text_normalized_equal": false,
+            "tool_sequence_equal": false
+          },
+          "equivalent_on": [
+            "seq_gapless_equal"
+          ],
+          "differs_on": [
+            "text_equal",
+            "text_normalized_equal",
+            "tool_sequence_equal",
+            "terminal_equal",
+            "event_types_equal"
+          ],
+          "honesty_all": true,
+          "registered_deviations_count": 9,
+          "semantic_effective": {
+            "event_type_diff_registered": true,
+            "honesty_all_true": true,
+            "note": "text/terminal/event 的跨臂差异按 registered_deviation 处理；tool prompt 的跨臂工具序列不可等价（baseline 无 f701_echo）",
+            "terminal_diff_registered": true,
+            "text_equal_on_non_tool_prompts": true,
+            "tool_sample_named_and_result_present": true,
+            "tool_sample_triggered_fixed": true
+          }
+        },
+        {
+          "rep": 2,
+          "owner_sem": "pass",
+          "fields": {
+            "event_types_equal": false,
+            "seq_gapless_equal": true,
+            "terminal_equal": false,
+            "text_equal": false,
+            "text_normalized_equal": false,
+            "tool_sequence_equal": false
+          },
+          "equivalent_on": [
+            "seq_gapless_equal"
+          ],
+          "differs_on": [
+            "text_equal",
+            "text_normalized_equal",
+            "tool_sequence_equal",
+            "terminal_equal",
+            "event_types_equal"
+          ],
+          "honesty_all": true,
+          "registered_deviations_count": 9,
+          "semantic_effective": {
+            "event_type_diff_registered": true,
+            "honesty_all_true": true,
+            "note": "text/terminal/event 的跨臂差异按 registered_deviation 处理；tool prompt 的跨臂工具序列不可等价（baseline 无 f701_echo）",
+            "terminal_diff_registered": true,
+            "text_equal_on_non_tool_prompts": true,
+            "tool_sample_named_and_result_present": true,
+            "tool_sample_triggered_fixed": true
+          }
+        },
+        {
+          "rep": 3,
+          "owner_sem": "pass",
+          "fields": {
+            "event_types_equal": false,
+            "seq_gapless_equal": true,
+            "terminal_equal": false,
+            "text_equal": false,
+            "text_normalized_equal": false,
+            "tool_sequence_equal": false
+          },
+          "equivalent_on": [
+            "seq_gapless_equal"
+          ],
+          "differs_on": [
+            "text_equal",
+            "text_normalized_equal",
+            "tool_sequence_equal",
+            "terminal_equal",
+            "event_types_equal"
+          ],
+          "honesty_all": true,
+          "registered_deviations_count": 9,
+          "semantic_effective": {
+            "event_type_diff_registered": true,
+            "honesty_all_true": true,
+            "note": "text/terminal/event 的跨臂差异按 registered_deviation 处理；tool prompt 的跨臂工具序列不可等价（baseline 无 f701_echo）",
+            "terminal_diff_registered": true,
+            "text_equal_on_non_tool_prompts": true,
+            "tool_sample_named_and_result_present": true,
+            "tool_sample_triggered_fixed": true
+          }
+        }
+      ],
+      "pass_count": 3,
+      "total": 3,
+      "baseline_source": "E2 pristine baseline SEM (e2/baseline/sem_r1..3), noted: baseline SEM reused from E2 pristine run",
+      "bootstrap_ci95": "N/A (pass/fail over 3 reps, 4 prompts each)",
+      "cliffs_delta": "N/A",
+      "p_values": "NOT_REPORTED (pass/fail)",
+      "note": "Equivalent on seq_gapless. Text/terminal/event vocabulary differ but are registered deviations; text equal on non-tool prompts; tool sample (f701_echo) triggered on fixed arm only (baseline lacks the tool) — registered deviation, not a failure."
+    },
+    "N_SCALE": {
+      "status": "SUPERSEDED_WINDOW_MISMATCH",
+      "post_verdict": true,
+      "note": "N=50/100 closed-loop M2LOOP runs were executed after the E2b verdict snapshot (verdict.json still records the earlier BLOCKED declaration). These points are exploratory capacity measurements: no threshold gate, no exceed claim, no extrapolation.",
+      "comparison_policy": {
+        "within_n_only": true,
+        "cross_n_curve_allowed": false,
+        "steady_window_by_n": {
+          "20": "5 s (steady_ms=5000, 3 reps)",
+          "50": "W1 30 s baseline / 60 s treatment; W2 30 s / 30 s (per-case window_s)",
+          "100": "W1 60 s / 30 s; W2 30 s / 20 s (per-case window_s)"
+        },
+        "warning": "Steady windows differ across N (60/30 s vs 5 s at N=20). cps is a rate, but the window selection differs: cross-N cps values are capacity points, NOT a scalability curve."
+      },
+      "baseline_collapse_rule": "baseline_collapsed = baseline cps < 1.0 turn/s (denominator near-collapse) -> the ratio is reported for completeness but must never be read as an extensibility result",
+      "ci_policy": "N=20 cells = mean of 3 reps; N=50/100 cells = single rep -> CI not reported (n=1).",
+      "caveats": [
+        "warmup_ready_all=false in every N=50/100 scale cell (warmup not fully ready), so each capacity point is a lower bound on a warm system",
+        "W2 treatment cells carry local socket exhaustion: turns_failed 312 (N=50) / 2224 (N=100) with 200 HTTP errors each (WinError 10048) -> W2 fixed cps at N=50/100 is depressed by the harness, not a capacity ceiling",
+        "W1 N=100 baseline carries 23 connection-refused errors and W2 N=100 baseline 100 errors -> part of the baseline collapse is instrument/provider side, which is exactly why the ratio is not an extensibility result",
+        "N=20 is a mean of 3 reps (5 s steady); N=50/100 are single reps -> no dispersion and no CI at those N"
+      ],
+      "superseded_cells": [
+        {
+          "path": "e2b/scale/w1_n50_base",
+          "status": "STALL",
+          "reason": "same-parameter rerun replaced by w1_n50_base_b; not judged"
+        },
+        {
+          "path": "e2b/scale/w1_n100_fixed",
+          "status": "STALL",
+          "reason": "same-parameter rerun replaced by w1_n100_fixed_b; not judged"
+        }
+      ],
+      "workloads": {
+        "W1": {
+          "workload": "W1",
+          "unit": "completed_turns/s (cps) + effective_events/s",
+          "cells": [
+            {
+              "n": 20,
+              "reps": 3,
+              "reps_values": {
+                "baseline": {
+                  "cps": [
+                    1.2,
+                    1.2,
+                    1.0
+                  ],
+                  "effective_per_s": [
+                    25.6,
+                    25.4,
+                    25.0
+                  ],
+                  "completed_turns": [
+                    6,
+                    6,
+                    5
+                  ],
+                  "window_s": [
+                    5.0,
+                    5.0,
+                    5.0
+                  ],
+                  "queue_depth_max": [
+                    20,
+                    20,
+                    20
+                  ]
+                },
+                "treatment": {
+                  "cps": [
+                    44.0,
+                    40.2,
+                    48.0
+                  ],
+                  "effective_per_s": [
+                    132.0,
+                    120.6,
+                    144.0
+                  ],
+                  "completed_turns": [
+                    220,
+                    201,
+                    240
+                  ],
+                  "window_s": [
+                    5.0,
+                    5.0,
+                    5.0
+                  ],
+                  "queue_depth_max": [
+                    15,
+                    14,
+                    13
+                  ]
+                }
+              },
+              "window_s": {
+                "baseline": 5.0,
+                "treatment": 5.0
+              },
+              "same_window": true,
+              "baseline": {
+                "cps": 1.1333333333333333,
+                "effective_per_s": 25.333333333333332,
+                "completed_turns": 5.666666666666667,
+                "events_per_s_window": 23.666666666666668,
+                "queue_depth_max": 20.0
+              },
+              "treatment": {
+                "cps": 44.06666666666666,
+                "effective_per_s": 132.20000000000002,
+                "completed_turns": 220.33333333333334,
+                "events_per_s_window": 225.79999999999998,
+                "queue_depth_max": 14.0
+              },
+              "sources": {
+                "baseline": [
+                  "baseline/fake_loop_r1/M2LOOP.baseline.json",
+                  "baseline/fake_loop_r2/M2LOOP.baseline.json",
+                  "baseline/fake_loop_r3/M2LOOP.baseline.json"
+                ],
+                "treatment": [
+                  "treatment_v2/fake_loop_r1/M2LOOP.fixed.json",
+                  "treatment_v2/fake_loop_r2/M2LOOP.fixed.json",
+                  "treatment_v2/fake_loop_r3/M2LOOP.fixed.json"
+                ]
+              },
+              "ci": "not_reported (n=3 reps at N=20; per-rep values listed)",
+              "ratio": {
+                "cps": 38.8824,
+                "effective_events_per_s": 5.2184,
+                "semantics": "treatment / baseline within the same N only",
+                "cross_n_ok": false
+              },
+              "baseline_collapsed": false,
+              "ratio_valid_like_for_like": true,
+              "notes": []
+            },
+            {
+              "n": 50,
+              "reps": 1,
+              "reps_values": null,
+              "window_s": {
+                "baseline": 30.0,
+                "treatment": 60.0
+              },
+              "same_window": false,
+              "baseline": {
+                "cps": 0.533333,
+                "effective_per_s": 15.1,
+                "completed_turns": 16,
+                "events_per_s_window": 26.233333,
+                "queue_depth_max": 50,
+                "turns_failed": 0,
+                "total_elapsed_s": 39.118,
+                "warmup_ready_all": false,
+                "errors_count": 0,
+                "status": "PASS"
+              },
+              "treatment": {
+                "cps": 33.666667,
+                "effective_per_s": 101.0,
+                "completed_turns": 2020,
+                "events_per_s_window": 195.85,
+                "queue_depth_max": 25,
+                "turns_failed": 0,
+                "total_elapsed_s": 63.526,
+                "warmup_ready_all": false,
+                "errors_count": 0,
+                "status": "PASS"
+              },
+              "sources": {
+                "baseline": [
+                  "scale/w1_n50_base_b/M2LOOP.baseline.json"
+                ],
+                "treatment": [
+                  "scale/w1_n50_fixed/M2LOOP.fixed.json"
+                ]
+              },
+              "ci": "not_reported (single rep; n=1)",
+              "ratio": {
+                "cps": 63.125,
+                "effective_events_per_s": 6.6887,
+                "semantics": "treatment / baseline within the same N only",
+                "cross_n_ok": false
+              },
+              "baseline_collapsed": true,
+              "ratio_valid_like_for_like": false,
+              "notes": [
+                "baseline_collapsed=true: baseline cps 0.5333 < 1.0 turn/s; the ratio is a denominator-collapse artefact, NOT an extensibility result",
+                "window_mismatch: baseline steady window 30.0s vs treatment 60.0s; cps is a rate but the steady-window selection differs, so the pair is not fully like-for-like (flagged, not hidden)"
+              ]
+            },
+            {
+              "n": 100,
+              "reps": 1,
+              "reps_values": null,
+              "window_s": {
+                "baseline": 60.0,
+                "treatment": 30.0
+              },
+              "same_window": false,
+              "baseline": {
+                "cps": 0.016667,
+                "effective_per_s": 17.866667,
+                "completed_turns": 1,
+                "events_per_s_window": 30.433333,
+                "queue_depth_max": 100,
+                "turns_failed": 0,
+                "total_elapsed_s": 69.151,
+                "warmup_ready_all": false,
+                "errors_count": 23,
+                "status": "PASS"
+              },
+              "treatment": {
+                "cps": 31.533333,
+                "effective_per_s": 94.6,
+                "completed_turns": 946,
+                "events_per_s_window": 176.566667,
+                "queue_depth_max": 50,
+                "turns_failed": 0,
+                "total_elapsed_s": 34.071,
+                "warmup_ready_all": false,
+                "errors_count": 0,
+                "status": "PASS"
+              },
+              "sources": {
+                "baseline": [
+                  "scale/w1_n100_base/M2LOOP.baseline.json"
+                ],
+                "treatment": [
+                  "scale/w1_n100_fixed_b/M2LOOP.fixed.json"
+                ]
+              },
+              "ci": "not_reported (single rep; n=1)",
+              "ratio": {
+                "cps": 1891.9621,
+                "effective_events_per_s": 5.2948,
+                "semantics": "treatment / baseline within the same N only",
+                "cross_n_ok": false
+              },
+              "baseline_collapsed": true,
+              "ratio_valid_like_for_like": false,
+              "notes": [
+                "baseline_collapsed=true: baseline cps 0.0167 < 1.0 turn/s; the ratio is a denominator-collapse artefact, NOT an extensibility result",
+                "window_mismatch: baseline steady window 60.0s vs treatment 30.0s; cps is a rate but the steady-window selection differs, so the pair is not fully like-for-like (flagged, not hidden)"
+              ]
+            }
+          ],
+          "n_points": [
+            20,
+            50,
+            100
+          ],
+          "cross_n_curve": false,
+          "cross_n_note": "The N points have different steady windows (N=20: 5 s; N=50/100: 20/30/60 s per case). Cross-N cps is NOT a scaling curve; each point is a capacity point only."
+        },
+        "W2": {
+          "workload": "W2",
+          "unit": "completed_turns/s (cps) + effective_events/s",
+          "cells": [
+            {
+              "n": 20,
+              "reps": 3,
+              "reps_values": {
+                "baseline": {
+                  "cps": [
+                    1.8,
+                    2.0,
+                    1.6
+                  ],
+                  "effective_per_s": [
+                    26.2,
+                    26.6,
+                    26.0
+                  ],
+                  "completed_turns": [
+                    9,
+                    10,
+                    8
+                  ],
+                  "window_s": [
+                    5.0,
+                    5.0,
+                    5.0
+                  ],
+                  "queue_depth_max": [
+                    20,
+                    20,
+                    20
+                  ]
+                },
+                "treatment": {
+                  "cps": [
+                    23.4,
+                    23.6,
+                    22.6
+                  ],
+                  "effective_per_s": [
+                    117.0,
+                    118.0,
+                    113.0
+                  ],
+                  "completed_turns": [
+                    117,
+                    118,
+                    113
+                  ],
+                  "window_s": [
+                    5.0,
+                    5.0,
+                    5.0
+                  ],
+                  "queue_depth_max": [
+                    20,
+                    20,
+                    20
+                  ]
+                }
+              },
+              "window_s": {
+                "baseline": 5.0,
+                "treatment": 5.0
+              },
+              "same_window": true,
+              "baseline": {
+                "cps": 1.8,
+                "effective_per_s": 26.266666666666666,
+                "completed_turns": 9.0,
+                "events_per_s_window": 16.666666666666668,
+                "queue_depth_max": 20.0
+              },
+              "treatment": {
+                "cps": 23.2,
+                "effective_per_s": 116.0,
+                "completed_turns": 116.0,
+                "events_per_s_window": 98.0,
+                "queue_depth_max": 20.0
+              },
+              "sources": {
+                "baseline": [
+                  "baseline/real_loop_r1/M2LOOP.baseline.json",
+                  "baseline/real_loop_r2/M2LOOP.baseline.json",
+                  "baseline/real_loop_r3/M2LOOP.baseline.json"
+                ],
+                "treatment": [
+                  "treatment_v2/real_loop_r1/M2LOOP.fixed.json",
+                  "treatment_v2/real_loop_r2/M2LOOP.fixed.json",
+                  "treatment_v2/real_loop_r3/M2LOOP.fixed.json"
+                ]
+              },
+              "ci": "not_reported (n=3 reps at N=20; per-rep values listed)",
+              "ratio": {
+                "cps": 12.8889,
+                "effective_events_per_s": 4.4162,
+                "semantics": "treatment / baseline within the same N only",
+                "cross_n_ok": false
+              },
+              "baseline_collapsed": false,
+              "ratio_valid_like_for_like": true,
+              "notes": []
+            },
+            {
+              "n": 50,
+              "reps": 1,
+              "reps_values": null,
+              "window_s": {
+                "baseline": 30.0,
+                "treatment": 30.0
+              },
+              "same_window": true,
+              "baseline": {
+                "cps": 0.8,
+                "effective_per_s": 14.9,
+                "completed_turns": 24,
+                "events_per_s_window": 24.933333,
+                "queue_depth_max": 50,
+                "turns_failed": 0,
+                "total_elapsed_s": 39.063,
+                "warmup_ready_all": false,
+                "errors_count": 0,
+                "status": "PASS"
+              },
+              "treatment": {
+                "cps": 7.633333,
+                "effective_per_s": 40.433333,
+                "completed_turns": 229,
+                "events_per_s_window": 37.6,
+                "queue_depth_max": 50,
+                "turns_failed": 312,
+                "total_elapsed_s": 31.054,
+                "warmup_ready_all": false,
+                "errors_count": 200,
+                "status": "PASS"
+              },
+              "sources": {
+                "baseline": [
+                  "scale/w2_n50_base/M2LOOP.baseline.json"
+                ],
+                "treatment": [
+                  "scale/w2_n50_fixed/M2LOOP.fixed.json"
+                ]
+              },
+              "ci": "not_reported (single rep; n=1)",
+              "ratio": {
+                "cps": 9.5417,
+                "effective_events_per_s": 2.7136,
+                "semantics": "treatment / baseline within the same N only",
+                "cross_n_ok": false
+              },
+              "baseline_collapsed": true,
+              "ratio_valid_like_for_like": false,
+              "notes": [
+                "baseline_collapsed=true: baseline cps 0.8000 < 1.0 turn/s; the ratio is a denominator-collapse artefact, NOT an extensibility result"
+              ]
+            },
+            {
+              "n": 100,
+              "reps": 1,
+              "reps_values": null,
+              "window_s": {
+                "baseline": 30.0,
+                "treatment": 20.0
+              },
+              "same_window": false,
+              "baseline": {
+                "cps": 0.133333,
+                "effective_per_s": 18.3,
+                "completed_turns": 4,
+                "events_per_s_window": 29.233333,
+                "queue_depth_max": 100,
+                "turns_failed": 0,
+                "total_elapsed_s": 31.148,
+                "warmup_ready_all": false,
+                "errors_count": 100,
+                "status": "PASS"
+              },
+              "treatment": {
+                "cps": 10.4,
+                "effective_per_s": 58.25,
+                "completed_turns": 208,
+                "events_per_s_window": 54.65,
+                "queue_depth_max": 48,
+                "turns_failed": 2224,
+                "total_elapsed_s": 21.124,
+                "warmup_ready_all": false,
+                "errors_count": 200,
+                "status": "PASS"
+              },
+              "sources": {
+                "baseline": [
+                  "scale/w2_n100_base/M2LOOP.baseline.json"
+                ],
+                "treatment": [
+                  "scale/w2_n100_fixed/M2LOOP.fixed.json"
+                ]
+              },
+              "ci": "not_reported (single rep; n=1)",
+              "ratio": {
+                "cps": 78.0002,
+                "effective_events_per_s": 3.1831,
+                "semantics": "treatment / baseline within the same N only",
+                "cross_n_ok": false
+              },
+              "baseline_collapsed": true,
+              "ratio_valid_like_for_like": false,
+              "notes": [
+                "baseline_collapsed=true: baseline cps 0.1333 < 1.0 turn/s; the ratio is a denominator-collapse artefact, NOT an extensibility result",
+                "window_mismatch: baseline steady window 30.0s vs treatment 20.0s; cps is a rate but the steady-window selection differs, so the pair is not fully like-for-like (flagged, not hidden)"
+              ]
+            }
+          ],
+          "n_points": [
+            20,
+            50,
+            100
+          ],
+          "cross_n_curve": false,
+          "cross_n_note": "The N points have different steady windows (N=20: 5 s; N=50/100: 20/30/60 s per case). Cross-N cps is NOT a scaling curve; each point is a capacity point only."
+        }
+      },
+      "headline": {
+        "W1": {
+          "N20_cps_x": 38.8824,
+          "N50_cps_x": 63.125,
+          "N100_cps_x": 1891.9621,
+          "N50_baseline_collapsed": true,
+          "N100_baseline_collapsed": true
+        },
+        "W2": {
+          "N20_cps_x": 12.8889,
+          "N50_cps_x": 9.5417,
+          "N100_cps_x": 78.0002,
+          "N50_baseline_collapsed": true,
+          "N100_baseline_collapsed": true
+        },
+        "statement": "N=50/100 baselines are measurable but very low (0.533 / 0.0167 cps W1; 0.8 / 0.133 cps W2). Ratios (W1 63.1x / 1892x; W2 9.5x / 78x) are denominator-collapse artefacts. When the denominator collapses the ratio is NOT an extensibility conclusion, and cross-N cps is NOT a scaling curve."
+      },
+      "superseded_by": "metrics.N_SCALE_LFL",
+      "superseded_reason": "e2b/scale/** used different steady windows across N/arms (e.g. 30 s vs 60 s), so cross-arm cps pairs were not like-for-like; the auto-shard capacity fix round re-ran N=50/100 with identical parameters in e2b/scale_lfl/**."
+    },
+    "N_SCALE_LFL": {
+      "status": "LIKE_FOR_LIKE_MEASURED",
+      "post_verdict": false,
+      "note": "Round-2 N=50/100 closed-loop M2LOOP rerun after the auto-shard capacity fix. Unlike `metrics.N_SCALE` (window_mismatch, now superseded), every cell here uses identical steady/warmup/drain/poll/max-api-calls, so the same-N pairs are window-comparable. No threshold gate and no exceed claim.",
+      "same_params": true,
+      "params": {
+        "steady_ms": 45000,
+        "warmup_ms": 1000,
+        "drain_ms": 8000,
+        "poll_ms": 200,
+        "max_api_calls": 3000,
+        "completion_unit": "closed_loop_turns",
+        "verified_from_cmd_json": {
+          "steady-ms": 45000,
+          "warmup-ms": 1000,
+          "drain-ms": 8000,
+          "poll-ms": 200,
+          "max-api-calls": 3000
+        }
+      },
+      "comparison_policy": {
+        "within_n_only": true,
+        "cross_n_curve_allowed": false,
+        "window_comparable": true,
+        "warning": "Same-N pairs are like-for-like; cross-N values remain capacity points, not a scaling curve. All baselines collapse (cps < 1.0), so every ratio carries denominator_floor_or_collapsed=true."
+      },
+      "baseline_collapse_rule": "baseline_collapsed = baseline cps < 1.0 turn/s; baseline_floor = baseline completed_turns <= 5. denominator_floor_or_collapsed = either flag.",
+      "ci_policy": "single rep per cell (n=1) -> no CI, no dispersion.",
+      "shard_fix": {
+        "auto_shards": true,
+        "formula": "n_shards = max(2, ceil(N/16)+1), capped at 16",
+        "target_sessions_per_shard": 16,
+        "n50": 5,
+        "n100": 8,
+        "capacity_n50": 80,
+        "capacity_n100": 128,
+        "covers_n": {
+          "n50": true,
+          "n100": true
+        },
+        "max_shards_observed": 8,
+        "shard_down_observed": 0,
+        "shard_down_observed_semantics": "blocking shard-down cases = 0 (all 8 like-for-like cases PASS, in_flight_at_end=0). Transient 409 EUREKA_SHARD_DOWN responses in the fixed-arm error logs are reported separately and did not abort a case.",
+        "shard_down_blocking_cases": 0,
+        "shard_down_transient_errors_detail": 38,
+        "all_cases_pass": true,
+        "prev_shard_down": 200,
+        "prev_shard_down_semantics": "previous round: 200 HTTP errors per degraded W2 case, of which EUREKA_SHARD_DOWN was 166/200 (N=50) and 175/200 (N=100); the previous detail.errors shard-down total is recorded below",
+        "prev_shard_down_detail_total": 341,
+        "prev_n_shards": 2
+      },
+      "capacity_plateau": {
+        "workloads": {
+          "W1": {
+            "n50_cps": 17.977778,
+            "n100_cps": 17.533333,
+            "delta_cps": -0.444445,
+            "delta_pct": -2.472,
+            "n50_shards": 5,
+            "n100_shards": 8,
+            "flat": true
+          },
+          "W2": {
+            "n50_cps": 8.8,
+            "n100_cps": 9.066667,
+            "delta_cps": 0.266667,
+            "delta_pct": 3.03,
+            "n50_shards": 5,
+            "n100_shards": 8,
+            "flat": true
+          }
+        },
+        "cps_band": [
+          9.066667,
+          17.977778
+        ],
+        "statement": "A0 cps is near-flat from N=50 to N=100 at the fixed 45 s window (W1 17.978 -> 17.533; W2 8.800 -> 9.067) while shards grow 5 -> 8 and capacity 80 -> 128. Throughput is therefore plateaued by the shared write path / load, not by shard count."
+      },
+      "aep_after_scale": {
+        "unit": "e2b/scale_lfl/aep_fixed_n50",
+        "n_shards": 5,
+        "capacity": 80,
+        "covers_n": true,
+        "pass_count": 9,
+        "total": 9,
+        "all_pass": true,
+        "passes": [
+          "AEP-1",
+          "AEP-2",
+          "AEP-3",
+          "AEP-4",
+          "AEP-5",
+          "aep_migration",
+          "aep_oom",
+          "aep_scale_events",
+          "aep_split_brain"
+        ],
+        "baseline": {
+          "unit": "e2b/scale_lfl/aep_base_n50",
+          "status": "BLOCKED",
+          "reason": "aep_not_available_on_baseline: AEP 管理面只在 A0 处理臂存在",
+          "expected": true
+        },
+        "statement": "After the auto-shard capacity fix the fixed AEP arm ran at 5 shards and held 9/9 invariants; the pristine baseline is BLOCKED by design (AEP controls exist only on A0)."
+      },
+      "superseded_window_mismatch": [
+        {
+          "path": "e2b/scale/w1_n50_base_b",
+          "status": "SUPERSEDED_WINDOW_MISMATCH"
+        },
+        {
+          "path": "e2b/scale/w1_n50_fixed",
+          "status": "SUPERSEDED_WINDOW_MISMATCH"
+        },
+        {
+          "path": "e2b/scale/w1_n100_base",
+          "status": "SUPERSEDED_WINDOW_MISMATCH"
+        },
+        {
+          "path": "e2b/scale/w1_n100_fixed_b",
+          "status": "SUPERSEDED_WINDOW_MISMATCH"
+        },
+        {
+          "path": "e2b/scale/w2_n50_base",
+          "status": "SUPERSEDED_WINDOW_MISMATCH"
+        },
+        {
+          "path": "e2b/scale/w2_n50_fixed",
+          "status": "SUPERSEDED_WINDOW_MISMATCH"
+        },
+        {
+          "path": "e2b/scale/w2_n100_base",
+          "status": "SUPERSEDED_WINDOW_MISMATCH"
+        },
+        {
+          "path": "e2b/scale/w2_n100_fixed",
+          "status": "SUPERSEDED_WINDOW_MISMATCH"
+        }
+      ],
+      "workloads": {
+        "W1": {
+          "workload": "W1",
+          "params": {
+            "steady_ms": 45000,
+            "warmup_ms": 1000,
+            "drain_ms": 8000,
+            "poll_ms": 200,
+            "max_api_calls": 3000,
+            "completion_unit": "closed_loop_turns"
+          },
+          "cells": [
+            {
+              "n": 50,
+              "provider": "fake",
+              "same_params": true,
+              "n_shards": 5,
+              "capacity": 80,
+              "covers_n": true,
+              "target_sessions_per_shard": 16,
+              "baseline": {
+                "argv_params": {
+                  "steady-ms": 45000,
+                  "warmup-ms": 1000,
+                  "drain-ms": 8000,
+                  "poll-ms": 200,
+                  "max-api-calls": 3000,
+                  "provider": "fake",
+                  "n": 50
+                },
+                "unit": "e2b/scale_lfl/lfl_w1_n50_base",
+                "file": "M2LOOP.baseline.json",
+                "status": "PASS",
+                "judgement": "met",
+                "n": 50,
+                "n_shards": 5,
+                "capacity": 80,
+                "covers_n": true,
+                "target_sessions_per_shard": 16,
+                "turns": 12,
+                "cps": 0.266667,
+                "turns_failed": 0,
+                "queue_depth_max": 50,
+                "window_s": 45.0,
+                "window_share": 0.886042,
+                "in_flight_at_end": 0,
+                "warmup_ready_all": false,
+                "warmup_wait_s": 1.019,
+                "errors_count": 0,
+                "shard_down_errors": 0,
+                "failure_composition": {
+                  "blocking_shard_down": 0,
+                  "transient_409": 0,
+                  "not_ready_503": 0,
+                  "client_10048": 0,
+                  "other": 0
+                }
+              },
+              "treatment": {
+                "argv_params": {
+                  "steady-ms": 45000,
+                  "warmup-ms": 1000,
+                  "drain-ms": 8000,
+                  "poll-ms": 200,
+                  "max-api-calls": 3000,
+                  "provider": "fake",
+                  "n": 50
+                },
+                "unit": "e2b/scale_lfl/lfl_w1_n50_fixed",
+                "file": "M2LOOP.fixed.json",
+                "status": "PASS",
+                "judgement": "met",
+                "n": 50,
+                "n_shards": 5,
+                "capacity": 80,
+                "covers_n": true,
+                "target_sessions_per_shard": 16,
+                "turns": 809,
+                "cps": 17.977778,
+                "turns_failed": 78,
+                "queue_depth_max": 31,
+                "window_s": 45.0,
+                "window_share": 0.947662,
+                "in_flight_at_end": 0,
+                "warmup_ready_all": false,
+                "warmup_wait_s": 1.019,
+                "errors_count": 114,
+                "shard_down_errors": 6,
+                "failure_composition": {
+                  "blocking_shard_down": 0,
+                  "transient_409": 6,
+                  "not_ready_503": 58,
+                  "client_10048": 50,
+                  "other": 0
+                }
+              },
+              "baseline_collapsed": true,
+              "baseline_floor": false,
+              "ratio": 67.4166,
+              "denominator_floor_or_collapsed": true,
+              "notes": [
+                "baseline_collapsed=true: baseline cps 0.2667 < 1.0 turn/s; the ratio is a collapsed-denominator artefact, not an extensibility result"
+              ]
+            },
+            {
+              "n": 100,
+              "provider": "fake",
+              "same_params": true,
+              "n_shards": 8,
+              "capacity": 128,
+              "covers_n": true,
+              "target_sessions_per_shard": 16,
+              "baseline": {
+                "argv_params": {
+                  "steady-ms": 45000,
+                  "warmup-ms": 1000,
+                  "drain-ms": 8000,
+                  "poll-ms": 200,
+                  "max-api-calls": 3000,
+                  "provider": "fake",
+                  "n": 100
+                },
+                "unit": "e2b/scale_lfl/lfl_w1_n100_base",
+                "file": "M2LOOP.baseline.json",
+                "status": "PASS",
+                "judgement": "met",
+                "n": 100,
+                "n_shards": 8,
+                "capacity": 128,
+                "covers_n": true,
+                "target_sessions_per_shard": 16,
+                "turns": 5,
+                "cps": 0.111111,
+                "turns_failed": 0,
+                "queue_depth_max": 100,
+                "window_s": 45.0,
+                "window_share": 0.906036,
+                "in_flight_at_end": 0,
+                "warmup_ready_all": false,
+                "warmup_wait_s": 1.003,
+                "errors_count": 2,
+                "shard_down_errors": 0,
+                "failure_composition": {
+                  "blocking_shard_down": 0,
+                  "transient_409": 0,
+                  "not_ready_503": 0,
+                  "client_10048": 0,
+                  "other": 2
+                }
+              },
+              "treatment": {
+                "argv_params": {
+                  "steady-ms": 45000,
+                  "warmup-ms": 1000,
+                  "drain-ms": 8000,
+                  "poll-ms": 200,
+                  "max-api-calls": 3000,
+                  "provider": "fake",
+                  "n": 100
+                },
+                "unit": "e2b/scale_lfl/lfl_w1_n100_fixed",
+                "file": "M2LOOP.fixed.json",
+                "status": "PASS",
+                "judgement": "met",
+                "n": 100,
+                "n_shards": 8,
+                "capacity": 128,
+                "covers_n": true,
+                "target_sessions_per_shard": 16,
+                "turns": 789,
+                "cps": 17.533333,
+                "turns_failed": 209,
+                "queue_depth_max": 41,
+                "window_s": 45.0,
+                "window_share": 0.954197,
+                "in_flight_at_end": 0,
+                "warmup_ready_all": false,
+                "warmup_wait_s": 1.009,
+                "errors_count": 200,
+                "shard_down_errors": 2,
+                "failure_composition": {
+                  "blocking_shard_down": 0,
+                  "transient_409": 2,
+                  "not_ready_503": 136,
+                  "client_10048": 62,
+                  "other": 0
+                }
+              },
+              "baseline_collapsed": true,
+              "baseline_floor": true,
+              "ratio": 157.8002,
+              "denominator_floor_or_collapsed": true,
+              "notes": [
+                "baseline_collapsed=true: baseline cps 0.1111 < 1.0 turn/s; the ratio is a collapsed-denominator artefact, not an extensibility result",
+                "baseline_floor=true: baseline completed only 5 turns (<= 5) in the 45 s window; the ratio is only a lower bound"
+              ]
+            }
+          ]
+        },
+        "W2": {
+          "workload": "W2",
+          "params": {
+            "steady_ms": 45000,
+            "warmup_ms": 1000,
+            "drain_ms": 8000,
+            "poll_ms": 200,
+            "max_api_calls": 3000,
+            "completion_unit": "closed_loop_turns"
+          },
+          "cells": [
+            {
+              "n": 50,
+              "provider": "real",
+              "same_params": true,
+              "n_shards": 5,
+              "capacity": 80,
+              "covers_n": true,
+              "target_sessions_per_shard": 16,
+              "baseline": {
+                "argv_params": {
+                  "steady-ms": 45000,
+                  "warmup-ms": 1000,
+                  "drain-ms": 8000,
+                  "poll-ms": 200,
+                  "max-api-calls": 3000,
+                  "provider": "real",
+                  "n": 50
+                },
+                "unit": "e2b/scale_lfl/lfl_w2_n50_base",
+                "file": "M2LOOP.baseline.json",
+                "status": "PASS",
+                "judgement": "met",
+                "n": 50,
+                "n_shards": 5,
+                "capacity": 80,
+                "covers_n": true,
+                "target_sessions_per_shard": 16,
+                "turns": 7,
+                "cps": 0.155556,
+                "turns_failed": 0,
+                "queue_depth_max": 50,
+                "window_s": 45.0,
+                "window_share": 0.876699,
+                "in_flight_at_end": 0,
+                "warmup_ready_all": false,
+                "warmup_wait_s": 1.01,
+                "errors_count": 0,
+                "shard_down_errors": 0,
+                "failure_composition": {
+                  "blocking_shard_down": 0,
+                  "transient_409": 0,
+                  "not_ready_503": 0,
+                  "client_10048": 0,
+                  "other": 0
+                }
+              },
+              "treatment": {
+                "argv_params": {
+                  "steady-ms": 45000,
+                  "warmup-ms": 1000,
+                  "drain-ms": 8000,
+                  "poll-ms": 200,
+                  "max-api-calls": 3000,
+                  "provider": "real",
+                  "n": 50
+                },
+                "unit": "e2b/scale_lfl/lfl_w2_n50_fixed",
+                "file": "M2LOOP.fixed.json",
+                "status": "PASS",
+                "judgement": "met",
+                "n": 50,
+                "n_shards": 5,
+                "capacity": 80,
+                "covers_n": true,
+                "target_sessions_per_shard": 16,
+                "turns": 396,
+                "cps": 8.8,
+                "turns_failed": 73,
+                "queue_depth_max": 49,
+                "window_s": 45.0,
+                "window_share": 0.957209,
+                "in_flight_at_end": 0,
+                "warmup_ready_all": false,
+                "warmup_wait_s": 1.009,
+                "errors_count": 103,
+                "shard_down_errors": 15,
+                "failure_composition": {
+                  "blocking_shard_down": 0,
+                  "transient_409": 15,
+                  "not_ready_503": 38,
+                  "client_10048": 50,
+                  "other": 0
+                }
+              },
+              "baseline_collapsed": true,
+              "baseline_floor": false,
+              "ratio": 56.5713,
+              "denominator_floor_or_collapsed": true,
+              "notes": [
+                "baseline_collapsed=true: baseline cps 0.1556 < 1.0 turn/s; the ratio is a collapsed-denominator artefact, not an extensibility result"
+              ]
+            },
+            {
+              "n": 100,
+              "provider": "real",
+              "same_params": true,
+              "n_shards": 8,
+              "capacity": 128,
+              "covers_n": true,
+              "target_sessions_per_shard": 16,
+              "baseline": {
+                "argv_params": {
+                  "steady-ms": 45000,
+                  "warmup-ms": 1000,
+                  "drain-ms": 8000,
+                  "poll-ms": 200,
+                  "max-api-calls": 3000,
+                  "provider": "real",
+                  "n": 100
+                },
+                "unit": "e2b/scale_lfl/lfl_w2_n100_base",
+                "file": "M2LOOP.baseline.json",
+                "status": "PASS",
+                "judgement": "met",
+                "n": 100,
+                "n_shards": 8,
+                "capacity": 128,
+                "covers_n": true,
+                "target_sessions_per_shard": 16,
+                "turns": 1,
+                "cps": 0.022222,
+                "turns_failed": 0,
+                "queue_depth_max": 100,
+                "window_s": 45.0,
+                "window_share": 0.922827,
+                "in_flight_at_end": 0,
+                "warmup_ready_all": false,
+                "warmup_wait_s": 1.007,
+                "errors_count": 100,
+                "shard_down_errors": 0,
+                "failure_composition": {
+                  "blocking_shard_down": 0,
+                  "transient_409": 0,
+                  "not_ready_503": 0,
+                  "client_10048": 98,
+                  "other": 2
+                }
+              },
+              "treatment": {
+                "argv_params": {
+                  "steady-ms": 45000,
+                  "warmup-ms": 1000,
+                  "drain-ms": 8000,
+                  "poll-ms": 200,
+                  "max-api-calls": 3000,
+                  "provider": "real",
+                  "n": 100
+                },
+                "unit": "e2b/scale_lfl/lfl_w2_n100_fixed",
+                "file": "M2LOOP.fixed.json",
+                "status": "PASS",
+                "judgement": "met",
+                "n": 100,
+                "n_shards": 8,
+                "capacity": 128,
+                "covers_n": true,
+                "target_sessions_per_shard": 16,
+                "turns": 408,
+                "cps": 9.066667,
+                "turns_failed": 260,
+                "queue_depth_max": 59,
+                "window_s": 45.0,
+                "window_share": 0.95523,
+                "in_flight_at_end": 0,
+                "warmup_ready_all": false,
+                "warmup_wait_s": 1.003,
+                "errors_count": 200,
+                "shard_down_errors": 15,
+                "failure_composition": {
+                  "blocking_shard_down": 0,
+                  "transient_409": 15,
+                  "not_ready_503": 122,
+                  "client_10048": 62,
+                  "other": 1
+                }
+              },
+              "baseline_collapsed": true,
+              "baseline_floor": true,
+              "ratio": 408.0041,
+              "denominator_floor_or_collapsed": true,
+              "notes": [
+                "baseline_collapsed=true: baseline cps 0.0222 < 1.0 turn/s; the ratio is a collapsed-denominator artefact, not an extensibility result",
+                "baseline_floor=true: baseline completed only 1 turns (<= 5) in the 45 s window; the ratio is only a lower bound"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "CAPACITY_FIX_LFL": {
+      "status": "CAPACITY_FIXED",
+      "post_verdict": false,
+      "note": "Auto-shard capacity fix + like-for-like N scale. Tier A = eight units sharing steady 45000 / warmup 1000 / drain 8000 / poll 200 / max-api 3000 (baseline vs A0 fixed, same window). Tier B = A0 steady state with warmup 15000 ms; its W2 N=50 and both baselines are STALL -> UNDECIDABLE and are kept as such. No threshold gate, no extensibility claim.",
+      "tier_a": {
+        "tier": "A",
+        "params": {
+          "steady_ms": 45000,
+          "warmup_ms": 1000,
+          "drain_ms": 8000,
+          "poll_ms": 200,
+          "max_api_calls": 3000,
+          "completion_unit": "closed_loop_turns"
+        },
+        "same_params": true,
+        "cells": [
+          {
+            "workload": "W1",
+            "n": 50,
+            "provider": "fake",
+            "arm": "baseline",
+            "unit": "e2b/scale_lfl/lfl_w1_n50_base",
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": 12,
+            "cps": 0.266667,
+            "turns_failed": 0,
+            "window_s": 45.0,
+            "warmup_ready_all": false,
+            "warmup_wait_s": 1.019,
+            "errors_count": 0,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 0,
+              "not_ready_503": 0,
+              "client_10048": 0,
+              "other": 0
+            }
+          },
+          {
+            "workload": "W1",
+            "n": 50,
+            "provider": "fake",
+            "arm": "fixed",
+            "unit": "e2b/scale_lfl/lfl_w1_n50_fixed",
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": 809,
+            "cps": 17.977778,
+            "turns_failed": 78,
+            "window_s": 45.0,
+            "warmup_ready_all": false,
+            "warmup_wait_s": 1.019,
+            "errors_count": 114,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 6,
+              "not_ready_503": 58,
+              "client_10048": 50,
+              "other": 0
+            }
+          },
+          {
+            "workload": "W1",
+            "n": 100,
+            "provider": "fake",
+            "arm": "baseline",
+            "unit": "e2b/scale_lfl/lfl_w1_n100_base",
+            "n_shards": 8,
+            "capacity": 128,
+            "covers_n": true,
+            "turns": 5,
+            "cps": 0.111111,
+            "turns_failed": 0,
+            "window_s": 45.0,
+            "warmup_ready_all": false,
+            "warmup_wait_s": 1.003,
+            "errors_count": 2,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 0,
+              "not_ready_503": 0,
+              "client_10048": 0,
+              "other": 2
+            }
+          },
+          {
+            "workload": "W1",
+            "n": 100,
+            "provider": "fake",
+            "arm": "fixed",
+            "unit": "e2b/scale_lfl/lfl_w1_n100_fixed",
+            "n_shards": 8,
+            "capacity": 128,
+            "covers_n": true,
+            "turns": 789,
+            "cps": 17.533333,
+            "turns_failed": 209,
+            "window_s": 45.0,
+            "warmup_ready_all": false,
+            "warmup_wait_s": 1.009,
+            "errors_count": 200,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 2,
+              "not_ready_503": 136,
+              "client_10048": 62,
+              "other": 0
+            }
+          },
+          {
+            "workload": "W2",
+            "n": 50,
+            "provider": "real",
+            "arm": "baseline",
+            "unit": "e2b/scale_lfl/lfl_w2_n50_base",
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": 7,
+            "cps": 0.155556,
+            "turns_failed": 0,
+            "window_s": 45.0,
+            "warmup_ready_all": false,
+            "warmup_wait_s": 1.01,
+            "errors_count": 0,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 0,
+              "not_ready_503": 0,
+              "client_10048": 0,
+              "other": 0
+            }
+          },
+          {
+            "workload": "W2",
+            "n": 50,
+            "provider": "real",
+            "arm": "fixed",
+            "unit": "e2b/scale_lfl/lfl_w2_n50_fixed",
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": 396,
+            "cps": 8.8,
+            "turns_failed": 73,
+            "window_s": 45.0,
+            "warmup_ready_all": false,
+            "warmup_wait_s": 1.009,
+            "errors_count": 103,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 15,
+              "not_ready_503": 38,
+              "client_10048": 50,
+              "other": 0
+            }
+          },
+          {
+            "workload": "W2",
+            "n": 100,
+            "provider": "real",
+            "arm": "baseline",
+            "unit": "e2b/scale_lfl/lfl_w2_n100_base",
+            "n_shards": 8,
+            "capacity": 128,
+            "covers_n": true,
+            "turns": 1,
+            "cps": 0.022222,
+            "turns_failed": 0,
+            "window_s": 45.0,
+            "warmup_ready_all": false,
+            "warmup_wait_s": 1.007,
+            "errors_count": 100,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 0,
+              "not_ready_503": 0,
+              "client_10048": 98,
+              "other": 2
+            }
+          },
+          {
+            "workload": "W2",
+            "n": 100,
+            "provider": "real",
+            "arm": "fixed",
+            "unit": "e2b/scale_lfl/lfl_w2_n100_fixed",
+            "n_shards": 8,
+            "capacity": 128,
+            "covers_n": true,
+            "turns": 408,
+            "cps": 9.066667,
+            "turns_failed": 260,
+            "window_s": 45.0,
+            "warmup_ready_all": false,
+            "warmup_wait_s": 1.003,
+            "errors_count": 200,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 15,
+              "not_ready_503": 122,
+              "client_10048": 62,
+              "other": 1
+            }
+          }
+        ],
+        "pairs": [
+          {
+            "workload": "W1",
+            "n": 50,
+            "provider": "fake",
+            "baseline_cps": 0.266667,
+            "fixed_cps": 17.977778,
+            "ratio": 67.4166,
+            "baseline_collapsed": true,
+            "baseline_floor": false,
+            "denominator_floor_or_collapsed": true,
+            "reading": "ratio is a denominator-flagged lower-bound artefact; NOT an extensibility conclusion"
+          },
+          {
+            "workload": "W1",
+            "n": 100,
+            "provider": "fake",
+            "baseline_cps": 0.111111,
+            "fixed_cps": 17.533333,
+            "ratio": 157.8002,
+            "baseline_collapsed": true,
+            "baseline_floor": true,
+            "denominator_floor_or_collapsed": true,
+            "reading": "ratio is a denominator-flagged lower-bound artefact; NOT an extensibility conclusion"
+          },
+          {
+            "workload": "W2",
+            "n": 50,
+            "provider": "real",
+            "baseline_cps": 0.155556,
+            "fixed_cps": 8.8,
+            "ratio": 56.5713,
+            "baseline_collapsed": true,
+            "baseline_floor": false,
+            "denominator_floor_or_collapsed": true,
+            "reading": "ratio is a denominator-flagged lower-bound artefact; NOT an extensibility conclusion"
+          },
+          {
+            "workload": "W2",
+            "n": 100,
+            "provider": "real",
+            "baseline_cps": 0.022222,
+            "fixed_cps": 9.066667,
+            "ratio": 408.0041,
+            "baseline_collapsed": true,
+            "baseline_floor": true,
+            "denominator_floor_or_collapsed": true,
+            "reading": "ratio is a denominator-flagged lower-bound artefact; NOT an extensibility conclusion"
+          }
+        ],
+        "denominator_floor_or_collapsed_all": true,
+        "failure_composition": {
+          "blocking_shard_down": 0,
+          "transient_409": 38,
+          "not_ready_503": 354,
+          "client_10048": 322,
+          "other": 5
+        },
+        "failure_composition_total_errors": 719,
+        "statement": "Every pair shares the same 45 s window, yet all four baselines collapse (cps < 1.0); each ratio carries denominator_floor_or_collapsed=true and is only a lower bound, never an extensibility result."
+      },
+      "tier_b": {
+        "tier": "B",
+        "description": "A0 steady state: warmup 15000 ms, otherwise identical params",
+        "params": {
+          "steady_ms": 45000,
+          "warmup_ms": 15000,
+          "drain_ms": 8000,
+          "poll_ms": 200,
+          "max_api_calls": 3000,
+          "completion_unit": "closed_loop_turns"
+        },
+        "cells": [
+          {
+            "unit": "e2b/scale_lfl2/w1_n50_fixed",
+            "arm": "fixed",
+            "file": "M2LOOP.fixed.json",
+            "status": "PASS",
+            "judgement": "met",
+            "reason": "",
+            "n": 50,
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": 1671,
+            "cps": 37.133333,
+            "turns_failed": 96,
+            "window_s": 45.0,
+            "queue_depth_max": 26,
+            "in_flight_at_end": 0,
+            "warmup_ready_all": true,
+            "warmup_wait_s": 3.066,
+            "errors_count": 139,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 5,
+              "not_ready_503": 84,
+              "client_10048": 50,
+              "other": 0
+            },
+            "workload": "W1",
+            "state": "PASS"
+          },
+          {
+            "unit": "e2b/scale_lfl2/w1_n100_fixed",
+            "arm": "fixed",
+            "file": "M2LOOP.fixed.json",
+            "status": "PASS",
+            "judgement": "met",
+            "reason": "",
+            "n": 100,
+            "n_shards": 8,
+            "capacity": 128,
+            "covers_n": true,
+            "turns": 1603,
+            "cps": 35.622222,
+            "turns_failed": 155,
+            "window_s": 45.0,
+            "queue_depth_max": 42,
+            "in_flight_at_end": 0,
+            "warmup_ready_all": true,
+            "warmup_wait_s": 7.34,
+            "errors_count": 200,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 18,
+              "not_ready_503": 96,
+              "client_10048": 86,
+              "other": 0
+            },
+            "workload": "W1",
+            "state": "PASS"
+          },
+          {
+            "workload": "W2",
+            "n": 50,
+            "arm": "fixed",
+            "unit": "e2b/scale_lfl2/w2_n50_fixed",
+            "status": "STALL",
+            "judgement": "undecidable",
+            "state": "UNDECIDABLE",
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": null,
+            "cps": null,
+            "turns_failed": null,
+            "window_s": null,
+            "warmup_ready_all": null,
+            "warmup_wait_s": null,
+            "errors_count": 0,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 0,
+              "not_ready_503": 0,
+              "client_10048": 0,
+              "other": 0
+            },
+            "note": "STALL wall_stall:no-progress; no cps imputed"
+          },
+          {
+            "unit": "e2b/scale_lfl2/w2_n100_fixed",
+            "arm": "fixed",
+            "file": "M2LOOP.fixed.json",
+            "status": "PASS",
+            "judgement": "met",
+            "reason": "",
+            "n": 100,
+            "n_shards": 8,
+            "capacity": 128,
+            "covers_n": true,
+            "turns": 696,
+            "cps": 15.466667,
+            "turns_failed": 133,
+            "window_s": 45.0,
+            "queue_depth_max": 58,
+            "in_flight_at_end": 0,
+            "warmup_ready_all": true,
+            "warmup_wait_s": 8.106,
+            "errors_count": 196,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 6,
+              "not_ready_503": 90,
+              "client_10048": 88,
+              "other": 12
+            },
+            "workload": "W2",
+            "state": "PASS"
+          }
+        ],
+        "cell_count": 4,
+        "measured": [
+          {
+            "unit": "e2b/scale_lfl2/w1_n50_fixed",
+            "arm": "fixed",
+            "file": "M2LOOP.fixed.json",
+            "status": "PASS",
+            "judgement": "met",
+            "reason": "",
+            "n": 50,
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": 1671,
+            "cps": 37.133333,
+            "turns_failed": 96,
+            "window_s": 45.0,
+            "queue_depth_max": 26,
+            "in_flight_at_end": 0,
+            "warmup_ready_all": true,
+            "warmup_wait_s": 3.066,
+            "errors_count": 139,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 5,
+              "not_ready_503": 84,
+              "client_10048": 50,
+              "other": 0
+            },
+            "workload": "W1"
+          },
+          {
+            "unit": "e2b/scale_lfl2/w1_n100_fixed",
+            "arm": "fixed",
+            "file": "M2LOOP.fixed.json",
+            "status": "PASS",
+            "judgement": "met",
+            "reason": "",
+            "n": 100,
+            "n_shards": 8,
+            "capacity": 128,
+            "covers_n": true,
+            "turns": 1603,
+            "cps": 35.622222,
+            "turns_failed": 155,
+            "window_s": 45.0,
+            "queue_depth_max": 42,
+            "in_flight_at_end": 0,
+            "warmup_ready_all": true,
+            "warmup_wait_s": 7.34,
+            "errors_count": 200,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 18,
+              "not_ready_503": 96,
+              "client_10048": 86,
+              "other": 0
+            },
+            "workload": "W1"
+          },
+          {
+            "unit": "e2b/scale_lfl2/w2_n100_fixed",
+            "arm": "fixed",
+            "file": "M2LOOP.fixed.json",
+            "status": "PASS",
+            "judgement": "met",
+            "reason": "",
+            "n": 100,
+            "n_shards": 8,
+            "capacity": 128,
+            "covers_n": true,
+            "turns": 696,
+            "cps": 15.466667,
+            "turns_failed": 133,
+            "window_s": 45.0,
+            "queue_depth_max": 58,
+            "in_flight_at_end": 0,
+            "warmup_ready_all": true,
+            "warmup_wait_s": 8.106,
+            "errors_count": 196,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 6,
+              "not_ready_503": 90,
+              "client_10048": 88,
+              "other": 12
+            },
+            "workload": "W2"
+          }
+        ],
+        "measured_count": 3,
+        "stall": [
+          {
+            "unit": "e2b/scale_lfl2/w2_n50_fixed",
+            "arm": "fixed",
+            "file": "M2LOOP.fixed.json",
+            "status": "STALL",
+            "judgement": "undecidable",
+            "reason": "wall_stall:no-progress limit_s=30.0 elapsed_s=30.002",
+            "n": 50,
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": null,
+            "cps": null,
+            "turns_failed": null,
+            "window_s": null,
+            "queue_depth_max": null,
+            "in_flight_at_end": null,
+            "warmup_ready_all": null,
+            "warmup_wait_s": null,
+            "errors_count": 0,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 0,
+              "not_ready_503": 0,
+              "client_10048": 0,
+              "other": 0
+            },
+            "workload": "W2",
+            "state": "UNDECIDABLE"
+          },
+          {
+            "unit": "e2b/scale_lfl2/w2_n50_fixed_b",
+            "arm": "fixed",
+            "file": "M2LOOP.fixed.json",
+            "status": "STALL",
+            "judgement": "undecidable",
+            "reason": "wall_stall:no-progress limit_s=30.0 elapsed_s=30.005",
+            "n": 50,
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": null,
+            "cps": null,
+            "turns_failed": null,
+            "window_s": null,
+            "queue_depth_max": null,
+            "in_flight_at_end": null,
+            "warmup_ready_all": null,
+            "warmup_wait_s": null,
+            "errors_count": 0,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 0,
+              "not_ready_503": 0,
+              "client_10048": 0,
+              "other": 0
+            },
+            "workload": "W2",
+            "state": "UNDECIDABLE"
+          }
+        ],
+        "stall_count": 2,
+        "baseline_stall": [
+          {
+            "unit": "e2b/scale_lfl2/w1_n50_base",
+            "arm": "baseline",
+            "file": "M2LOOP.baseline.json",
+            "status": "STALL",
+            "judgement": "undecidable",
+            "reason": "wall_stall:no-progress limit_s=30.0 elapsed_s=30.015",
+            "n": 50,
+            "n_shards": 5,
+            "capacity": 80,
+            "covers_n": true,
+            "turns": null,
+            "cps": null,
+            "turns_failed": null,
+            "window_s": null,
+            "queue_depth_max": null,
+            "in_flight_at_end": null,
+            "warmup_ready_all": null,
+            "warmup_wait_s": null,
+            "errors_count": 0,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 0,
+              "not_ready_503": 0,
+              "client_10048": 0,
+              "other": 0
+            },
+            "workload": "W1",
+            "state": "UNDECIDABLE"
+          },
+          {
+            "unit": "e2b/scale_lfl2/w1_n100_base",
+            "arm": "baseline",
+            "file": "M2LOOP.baseline.json",
+            "status": "STALL",
+            "judgement": "undecidable",
+            "reason": "wall_stall:no-progress limit_s=30.0 elapsed_s=30.017",
+            "n": 100,
+            "n_shards": 8,
+            "capacity": 128,
+            "covers_n": true,
+            "turns": null,
+            "cps": null,
+            "turns_failed": null,
+            "window_s": null,
+            "queue_depth_max": null,
+            "in_flight_at_end": null,
+            "warmup_ready_all": null,
+            "warmup_wait_s": null,
+            "errors_count": 0,
+            "failure_composition": {
+              "blocking_shard_down": 0,
+              "transient_409": 0,
+              "not_ready_503": 0,
+              "client_10048": 0,
+              "other": 0
+            },
+            "workload": "W1",
+            "state": "UNDECIDABLE"
+          }
+        ],
+        "baseline_stall_count": 2,
+        "undecidable_count": 4,
+        "warmup_ready_all_true": true,
+        "failure_composition": {
+          "blocking_shard_down": 0,
+          "transient_409": 29,
+          "not_ready_503": 270,
+          "client_10048": 224,
+          "other": 12
+        },
+        "failure_composition_total_errors": 535,
+        "statement": "After a real 15 s warmup A0 holds 37.13 cps (W1 N=50) and 35.62 cps (W1 N=100). W2 N=50 (both reps) and both baselines hit wall_stall:no-progress and are UNDECIDABLE - not product red or green."
+      },
+      "shard_fix": {
+        "auto": true,
+        "n50": 5,
+        "n100": 8,
+        "capacity": [
+          80,
+          128
+        ],
+        "covers_n": true,
+        "blocking_shard_down": 0,
+        "prev_http_errors_per_case": 200,
+        "prev_shard_down_ratio": "166/200,175/200",
+        "formula": "n_shards = max(2, ceil(N/16)+1), capped at 16",
+        "target_sessions_per_shard": 16,
+        "blocking_semantics": "blocking shard-down cases = 0: all Tier A units PASS with in_flight_at_end=0; no case was aborted by EUREKA_SHARD_DOWN. Transient 409 EUREKA_SHARD_DOWN responses still appear in fixed-arm error logs and are counted in failure_composition.transient_409.",
+        "transient_409_detail": 67,
+        "prev_n_shards": 2,
+        "prev_shard_down_detail_total": 341
+      },
+      "failure_composition": {
+        "blocking_shard_down": 0,
+        "transient_409": 67,
+        "not_ready_503": 624,
+        "client_10048": 546,
+        "other": 17,
+        "by_tier": {
+          "tier_a": {
+            "blocking_shard_down": 0,
+            "transient_409": 38,
+            "not_ready_503": 354,
+            "client_10048": 322,
+            "other": 5
+          },
+          "tier_b": {
+            "blocking_shard_down": 0,
+            "transient_409": 29,
+            "not_ready_503": 270,
+            "client_10048": 224,
+            "other": 12
+          }
+        },
+        "note": "blocking_shard_down = cases aborted by shard-down (0). Residual failures are client-side WinError 10048 (probe urllib port exhaustion, D-T2 instrument) + EUREKA_NOT_READY 503 (startup window) + transient 409. None is a capacity/shard limit."
+      },
+      "aep_after_scale": {
+        "unit": "e2b/scale_lfl/aep_fixed_n50",
+        "n_shards": 5,
+        "capacity": 80,
+        "pass_count": 9,
+        "total": 9,
+        "all_pass": true,
+        "statement": "9/9 invariants at 5 shards after the capacity fix; aep_base_n50 is BLOCKED by design."
+      },
+      "plateau": {
+        "observed_band_cps": [
+          8.8,
+          37.133333
+        ],
+        "tier_b_warm_band_cps": [
+          15.466667,
+          37.133333
+        ],
+        "W1": {
+          "n50_cps": 37.133333,
+          "n100_cps": 35.622222,
+          "delta_cps": -1.511111,
+          "delta_pct": -4.069,
+          "n50_shards": 5,
+          "n100_shards": 8,
+          "flat": true
+        },
+        "W2": {
+          "n50_cps": null,
+          "n100_cps": 15.466667,
+          "n50_state": "UNDECIDABLE (STALL)",
+          "n100_shards": 8
+        },
+        "statement": "A0 capacity plateaus: W1 37.13 -> 35.62 cps from N=50 to N=100 (-4.1%) while shards grow 5 -> 8. The observed band 8.8-37 cps depends on warmup and workload; this is a plateau, not evidence of scaling."
+      },
+      "corrections": {
+        "superseded_scale_tree": "e2b/scale/** = SUPERSEDED_WINDOW_MISMATCH",
+        "probe_warm15": "e2b/scale_lfl/_probe_warm15 = warmup 15000 ms probe: an instrument/warmup trial (N=100), NOT a judged cell",
+        "scale_lfl2_stalls": "e2b/scale_lfl2/{w2_n50_fixed,w2_n50_fixed_b,w1_n50_base,w1_n100_base} = wall_stall:no-progress (instrument/warmup trial) -> UNDECIDABLE, not product red"
+      }
+    }
+  },
+  "holm": {
+    "reported": false,
+    "reason": "Every test cell has n<6 (M1 n=5 recorded samples; M2 n=3 reps; M3/M4/AEP/SEM are single-measurement or invariant pass/fail). Per owner policy, p-values and Holm adjustment are not reported."
+  },
+  "gates": [
+    {
+      "gate": "G1 A_main_kernel W1",
+      "status": "PASS",
+      "decisive": "treat p50 95.5 ms <= require 291.72 ms (ratio 0.3274, 3.98x faster)",
+      "source": "threshold_manifest.metrics.A_main_kernel.W1"
+    },
+    {
+      "gate": "G2 A_main_kernel W2",
+      "status": "PASS",
+      "decisive": "treat p50 223.0 ms <= require 367.12 ms (ratio 0.6074, 1.75x faster)",
+      "source": "threshold_manifest.metrics.A_main_kernel.W2"
+    },
+    {
+      "gate": "G3 throughput_queue W1",
+      "status": "PASS",
+      "decisive": "treat cps mean 44.07 >= require 1.247 (effective 132.20/s; cps ratio 38.88x)",
+      "source": "threshold_manifest.metrics.throughput_queue.W1"
+    },
+    {
+      "gate": "G4 throughput_queue W2",
+      "status": "PASS",
+      "decisive": "treat cps mean 23.20 >= require 1.980 (effective 116.00/s; cps ratio 12.89x)",
+      "source": "threshold_manifest.metrics.throughput_queue.W2"
+    },
+    {
+      "gate": "G5 memory_per_session W1",
+      "status": "PASS",
+      "decisive": "N=20: 0.286<=1.208; N=50: 0.117<=1.162; N=100: 0.060<=1.000",
+      "source": "threshold_manifest.metrics.memory_per_session.mem_threshold"
+    },
+    {
+      "gate": "G6 crash_recovery W1",
+      "status": "PASS",
+      "decisive": "affected 0.50 <= base 1.00; fail_closed=True; recovery_bounded=True; total_sessions=4==4",
+      "source": "threshold_manifest.metrics.crash_recovery"
+    },
+    {
+      "gate": "G7 AEP (fixed+adaptive)",
+      "status": "PASS",
+      "decisive": "fixed 9/9, adaptive 9/9 PASS (incl. aep_scale_events)",
+      "source": "treatment_v2/aep_*/AEP.*.json"
+    },
+    {
+      "gate": "G8 SEM W2",
+      "status": "PASS",
+      "decisive": "3/3 reps pass (registered deviations not failures)",
+      "source": "e2b/sem_compare_r1..3.json"
+    },
+    {
+      "gate": "G9 N=50/100 like-for-like capacity evidence",
+      "status": "CAPACITY_FIXED",
+      "decisive": "auto-shard capacity fixed (N=50: 5 shards/80; N=100: 8 shards/128; covers_n=true; blocking shard-down cases=0); AEP 9/9 at 5 shards; all 8 Tier A cells share identical params. Tier B (A0 steady, warmup 15 s): W1 37.13->35.62 cps (-4%), W2 N=100 15.47 cps; residual failures are instrument/startup (client 10048 + not_ready 503 + transient 409), not capacity. Baselines still collapse (cps < 1.0), so W1 67.4x/157.8x and W2 56.6x/408x are denominator-flagged, NOT exceed conclusions. G9a/G9b keep NO EXCEED CONCLUSION.",
+      "source": "e2b/scale_lfl/lfl_{w1,w2}_n{50,100}_{base,fixed} + shard_capacity.json; Tier B: e2b/scale_lfl2/{w1_n50_fixed,w1_n100_fixed,w2_n100_fixed}; AEP: e2b/scale_lfl/aep_fixed_n50 (9/9). superseded: e2b/scale/** (SUPERSEDED_WINDOW_MISMATCH) + scale_lfl2 STALL cells (UNDECIDABLE)"
+    }
+  ],
+  "headline": {
+    "W1": {
+      "M1_latency_x_faster": 3.9791,
+      "M2_effective_events_x": 5.2184,
+      "M2_cps_x": 38.8824,
+      "M3": "within thresholds at N=20/50/100",
+      "M4_affected_ratio": 0.5,
+      "N20_cps_x": 38.8824,
+      "N50_cps_x": 63.125,
+      "N100": "baseline collapsed (0.0167 cps); ratio not an extensibility result"
+    },
+    "W2": {
+      "M1_latency_x_faster": 1.7511,
+      "M2_effective_events_x": 4.4162,
+      "M2_cps_x": 12.8889,
+      "SEM": "3/3 pass",
+      "N20_cps_x": 12.8889,
+      "N50_cps_x": 9.5417,
+      "N100_cps_x": 78.0002
+    },
+    "note": "W1 and W2 are never merged. M2 headline cps vs design-primary effective_events differ in magnitude; both are reported. N=50/100 baselines are collapsed: their ratios are not scaling conclusions and cross-N cps is not a curve.",
+    "N_SCALE_LFL": {
+      "W1": {
+        "50": {
+          "cps_x": 67.4166,
+          "denominator_floor_or_collapsed": true,
+          "n_shards": 5,
+          "capacity": 80,
+          "covers_n": true
+        },
+        "100": {
+          "cps_x": 157.8002,
+          "denominator_floor_or_collapsed": true,
+          "n_shards": 8,
+          "capacity": 128,
+          "covers_n": true
+        }
+      },
+      "W2": {
+        "50": {
+          "cps_x": 56.5713,
+          "denominator_floor_or_collapsed": true,
+          "n_shards": 5,
+          "capacity": 80,
+          "covers_n": true
+        },
+        "100": {
+          "cps_x": 408.0041,
+          "denominator_floor_or_collapsed": true,
+          "n_shards": 8,
+          "capacity": 128,
+          "covers_n": true
+        }
+      }
+    }
+  }
+}

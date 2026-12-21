@@ -1,0 +1,167 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-adapter:v1",
+  "title": "Eureka anchor extractor adapter declaration (anchor_adapter/v1)",
+  "$comment": "@version 1.1.0 (CH-HSG-2; CH-DRIFT-3 MINOR 2026-11-12: input_kind += markdown_anchor_header_block, additive/backward-compatible, old enum values retained). Declares one extraction adapter (L0-L3). Invariant: L2/L3 adapters are proposal-only => can_affect_closure MUST be false (spec 5.3). Predicates never judge semantics (spec 5.4). Consumers that do exhaustive enumeration of input_kind must add the new value.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "adapter_id",
+    "layer",
+    "input_kind",
+    "output",
+    "determinism",
+    "version"
+  ],
+  "properties": {
+    "schema": {
+      "const": "anchor_adapter/v1"
+    },
+    "adapter_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    },
+    "layer": {
+      "enum": [
+        "L0",
+        "L1",
+        "L2",
+        "L3"
+      ]
+    },
+    "input_kind": {
+      "enum": [
+        "markdown_anchor_block",
+        "markdown_anchor_header_block",
+        "table",
+        "json",
+        "checklist",
+        "schema",
+        "regex_pattern",
+        "llm_text"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_type_allowed",
+        "can_affect_closure"
+      ],
+      "properties": {
+        "claim_type_allowed": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "closure",
+              "evidence",
+              "coverage",
+              "counter",
+              "craft",
+              "custom"
+            ]
+          }
+        },
+        "can_affect_closure": {
+          "type": "boolean"
+        },
+        "produces": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "claim",
+              "witness",
+              "proposal",
+              "predicate_result"
+            ]
+          }
+        }
+      }
+    },
+    "determinism": {
+      "enum": [
+        "deterministic",
+        "heuristic",
+        "llm"
+      ]
+    },
+    "predicate_checks": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "witness_present",
+          "authority_sufficient",
+          "target_match",
+          "temporal_valid",
+          "scope_valid"
+        ]
+      }
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "layer": {
+            "enum": [
+              "L2",
+              "L3"
+            ]
+          }
+        },
+        "required": [
+          "layer"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "properties": {
+              "can_affect_closure": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "determinism": {
+            "enum": [
+              "heuristic",
+              "llm"
+            ]
+          }
+        },
+        "required": [
+          "determinism"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "properties": {
+              "can_affect_closure": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "id": "2026-12-15:委派条状态幂等红队与加固批",
+  "status": "未闭合",
+  "evidence_ref": ".trae/documents/20261215_模块8_委派条状态幂等加固批.md",
+  "handover_sections": {
+    "process": "人类 2026-12-15 指令：「额外追加红队剧本，充分测试状态幂等一致性。总而言之，就是人类实际感知，和真实状态是幂等的」。顺序：① 落盘红队剧本 `.trae/documents/20261215_模块8_委派条状态幂等红队剧本.md`（68 剧本 + 新增，status 已完成）并在 `cherry-write-surface.md` 登记 BB 行（写面边界）；② 执行三套红队（默认不改生产代码）：渲染 91 tests（73 PASS / 18 GAP RG-01..18）、主进程 48 tests（39 PASS / 9 GAP M01..M08）、桥 32 tests（28 PASS / 4 GAP B01..B04），报告落 `test_reports/redteam_delegation_idempotency_20261215/{renderer,main,bridge}_REPORT.md`；③ 加固批 `.trae/documents/20261215_模块8_委派条状态幂等加固批.md` 修 RG-01..18、M01..M08、B01..B04 全修（不弱化红队判据）；④ 独立验证 `test_reports/redteam_delegation_idempotency_20261215/verify_hardening_REPORT.md`（三套红队/关键回归全绿、未弱化/隐藏、RECLASSIFIED 与 xfail 合理；§四 报 4 条对抗新残余 ADV-1..4）；⑤ 续接修复 ADV-1..4 并补红队测试（加固批 §5.1：renderer 4 文件 95 passed、main 2 文件 52 passed、bridge 32 passed + 1 xfailed）；⑥ 主线程复跑/回填变更档并经 Homura 续更本状态锚点。说明：更早批次 `.trae/documents/20261215_模块8_委派运行条运行态与UX增强.md` 仍为更早批次，当前最新总状态以加固批文档 + 本锚点为准。",
+    "handover_status": "未闭合",
+    "final_result": {
+      "verification_conclusion": "红队三套全绿 + 加固批全修 + 既有回归绿（据三份红队报告与独立验证报告）：主线程复跑最终 — 渲染红队 4 文件 95 passed / 0 failed；主进程红队 2 文件 52 passed / 0 failed；桥红队 32 passed / 1 xfailed / 0 failed。独立验证 verify_hardening_REPORT.md：验证时红队三套全绿（renderer 91 / main 48 / bridge 32+1xfail）、关键既有回归全绿（renderer 16 files/249 tests、main 15 files/163 tests、bridge 7 suites/93 tests + adapter F40 PASS）、红队测试未弱化/隐藏、RECLASSIFIED/hidden 断言/xfail 合理；其 §四 发现的 ADV-1..4 对抗残余已由续接收口（加固批 §5.1 记录最终 95/52）。仍按三值纪律记「未闭合」，不宣称闭合：① 真实核/桥/CDP 活测未做（eureka 栈未启动；人类尚未活测）；② 残余未收：B04 schema pattern xfail（adapter 已拒，schema/validate_contract 需 Geass s0601）、`AgentSessionInputbar.tsx:517-519` stop-all 多块未按 child 去重（不在 BA 写面）、R-M1 跨源 runId 回退、succeeded 无 fact reload 边界、bridge `_bp2_state_view_problem` 类型校验、既有桥失败项；③ 上批核读面根治重启活测同待人类（eureka 栈仍停）；④ 未跑全量/typecheck；他线 15:02–15:08 并行改动（SpawnInstanceButton/config/EurekaInstanceLauncher）非本批。",
+      "artifact_list": [
+        ".trae/documents/20261215_模块8_委派条状态幂等红队剧本.md",
+        ".trae/documents/20261215_模块8_委派条状态幂等加固批.md",
+        ".trae/specs/s5-finalization/cherry-write-surface.md",
+        "test_reports/redteam_delegation_idempotency_20261215/renderer_REPORT.md",
+        "test_reports/redteam_delegation_idempotency_20261215/main_REPORT.md",
+        "test_reports/redteam_delegation_idempotency_20261215/bridge_REPORT.md",
+        "test_reports/redteam_delegation_idempotency_20261215/verify_hardening_REPORT.md",
+        "cherry-studio-v1.9/src/renderer/src/services/subagent/__tests__/stateIdempotency.redteam.test.ts",
+        "cherry-studio-v1.9/src/renderer/src/services/messageStreaming/callbacks/__tests__/SubagentIdempotency.redteam.test.ts",
+        "cherry-studio-v1.9/src/renderer/src/hooks/agents/__tests__/delegationRunningIdempotency.redteam.test.ts",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/__tests__/AgentChat.delegationIdempotency.redteam.test.tsx",
+        "cherry-studio-v1.9/src/main/services/agents/services/__tests__/EurekaAgentService.stateIdempotency.redteam.test.ts",
+        "cherry-studio-v1.9/src/main/services/agents/services/channels/__tests__/ChildSessionCoordinator.idempotency.redteam.test.ts",
+        "modules/模块0_核适配层/test_state_idempotency_redteam.py",
+        "modules/模块0_核适配层/u0_kernel_adapter.py",
+        ".eureka/.anchors/state/2026-12-15_委派条状态幂等红队与加固批.json"
+      ],
+      "content_fingerprint": "f076f8aa31070c8c48c7c8835fde9177"
+    },
+    "progress": "红队剧本落盘 + 三套红队执行 + 加固批 RG-01..18/M01..M08/B01..B04 全修 + ADV-1..4 续接收口 + 独立验证/主线程复跑完成；当前处于「待人类真实核/桥/CDP 活测 + 待残余处置」；状态三值 = 未闭合。",
+    "rationale": "人类 2026-12-15 指令明确「人类实际感知，和真实状态是幂等的」，故先以红队剧本充分发散测试（68 剧本 + 新增），红队默认不改生产代码、仅保留 GAP 红灯；随后加固批逐项转 GREEN（不弱化红队判据）。独立验证报告确认红队三套全绿、关键回归全绿、测试未弱化/隐藏，并报 4 条新对抗残余 ADV-1..4，后续续接已修并补测试（加固批 §5.1 记最终主线程复跑 95/52/32+1xfail）。按三值纪律：真实核/桥/CDP 活测未做（eureka 栈未启动）+ 残余（B04 schema xfail 需 Geass s0601、Inputbar 去重不在 BA 写面、R-M1、succeeded 无 fact reload、bridge _bp2 类型校验、既有桥失败项）+ 上批核读面重启活测未做 ⇒ handover_status=未闭合，不得宣称全局闭合。content_fingerprint = MD5(红队剧本 + 加固批 + 写面登记 + 三份红队报告 + 独立验证报告 字节串接)。锚点落点 = 当前工程仓 .eureka/.anchors/state/。",
+    "closed_items": [
+      "红队剧本落盘：`.trae/documents/20261215_模块8_委派条状态幂等红队剧本.md`（68 剧本 + 新增，status 已完成）；写面登记 `cherry-write-surface.md` BB 行",
+      "红队执行三报告：renderer 91 tests（73 PASS / 18 GAP RG-01..18）；main 48 tests（39 PASS / 9 GAP M01..M08）；bridge 32 tests（28 PASS / 4 GAP B01..B04）；报告 = test_reports/redteam_delegation_idempotency_20261215/{renderer,main,bridge}_REPORT.md",
+      "加固批修复：RG-01..18、M01..M08、B01..B04 全修（`.trae/documents/20261215_模块8_委派条状态幂等加固批.md`；不删/不弱化红队测试与既有判据）",
+      "独立验证残余 ADV-1..4（未来 endedAt 时间投毒限幅；新 live-start 轮换 run 身份；主进程仅确认新 run 更新 currentRunId；emitChildTerminalFrame 统一递增 terminal 观测序号）已由续接收口并补红队测试（加固批 §5.1）",
+      "最终测试（主线程复跑）：渲染红队 4 文件 95 passed / 0 failed；主进程红队 2 文件 52 passed / 0 failed；桥红队 32 passed / 1 xfailed / 0 failed",
+      "独立验证 verify_hardening_REPORT.md：红队三套全绿（验证时 91/48/32+1xfail）、关键既有回归全绿（renderer 16 files/249 tests、main 15 files/163 tests、bridge 7 suites/93 tests + adapter F40 PASS）、红队测试未弱化/隐藏、RECLASSIFIED（R-B07/RG-15 口径收束）与 delegatedBarUX hidden 断言兼容更新、xfail 均合理",
+      "既有回归据各报告全绿（加固叶报告：renderer 34 文件 380 passed + ADV 后 21 文件 288 passed；main 14 套件 150 passed + 附加 3 文件 30 passed；桥 7 套件 93 passed + adapter F40 PASS）",
+      "他线 15:02–15:08 并行改动（SpawnInstanceButton.tsx / main/config.ts / EurekaInstanceLauncher.ts 等）已核实非本批写面，不归因本批"
+    ],
+    "open_items": [
+      "① B04 schema 侧 xfail：`public/schema/terminal/session_state_view.schema.json` 的 `run_id` pattern `^rs[0-9]+$` 在 Python `re.search`/ECMA `$` 下可放行尾随换行；adapter 已用 fullmatch 拒绝；schema/validate_contract 侧需 Geass s0601 收紧 pattern（本轮未改 public；低风险）",
+      "② `AgentSessionInputbar.tsx:517-519`：同 child 多块 stop-all 未按 child 去重（不在 BA 写面；bar 已去重）；尾部残余，建议后续授权补 Set 去重",
+      "③ R-M1：主进程 busy 无 run_id 回退 `epoch-N` 与显式 `rsN` 跨源双帧，残余边界未改",
+      "④ succeeded 旧块无 fact + 整页 reload + 同 runId resumed 重放：缺持久化终态证据的残余边界",
+      "⑤ Bridge `_bp2_state_view_problem` 仍未校验 `session_id`/`lease_valid` 类型（adapter 上游已拒）",
+      "⑥ 既有桥测试失败（非本轮、未动）：`test_u0_terminal_consumer_contract.py` 2 项；`test_u0_bridge_terminal_routes.py::test_green_no_bridge_aggregation_or_aep`；`test_u0_bridge_terminal_projection.py` 全文件顺序隔离 2 failed（单测通过）",
+      "⑦ 真实核/桥/CDP 活测未做：eureka 栈未启动；人类尚未活测；上批核读面根治重启活测同待人类",
+      "⑧ 未跑全量 renderer/main/typecheck；临时对抗用例已删"
+    ],
+    "undecided_items": [
+      "人类真实核/桥/CDP 活测结果：当前不可判定（尚未执行，eureka 栈未启动）",
+      "残余处置（B04 schema s0601 收紧 pattern / Inputbar stop-all 去重 / R-M1 / succeeded 无 fact reload / bridge _bp2 类型校验 / 既有桥失败项）是否接受或继续收口：当前不可判定（待人类/主线程裁决）",
+      "上批核读面根治重启活测结果：当前不可判定（待人类，eureka 栈未启动）"
+    ],
+    "next_steps": "回看入口：红队剧本 `.trae/documents/20261215_模块8_委派条状态幂等红队剧本.md`（总纲/三轴/剧本清单）；加固批 `.trae/documents/20261215_模块8_委派条状态幂等加固批.md` §5.1/5.2（修复要点/残余）；写面登记 `.trae/specs/s5-finalization/cherry-write-surface.md` BB 行；三份红队报告 `test_reports/redteam_delegation_idempotency_20261215/{renderer,main,bridge}_REPORT.md`；独立验证 `test_reports/redteam_delegation_idempotency_20261215/verify_hardening_REPORT.md`；红队测试 6 个 TS 文件 + `modules/模块0_核适配层/test_state_idempotency_redteam.py`；schema 1.3.0 = public/schema/terminal/session_state_view.schema.json（B04 待 Geass s0601）；更早批次 `.trae/documents/20261215_模块8_委派运行条运行态与UX增强.md` 与状态锚点 `.eureka/.anchors/state/2026-12-15_委派运行条运行态与UX增强.json`（历史批次对照）。接续动作：1) 人类裁决是否走 Geass s0601 收紧 schema `run_id` pattern（B04），或接受 xfail 残余；2) 对残余逐条裁「接受 / 继续收口」（Inputbar 去重需写面授权、R-M1、succeeded 无 fact reload、bridge _bp2 类型校验、既有桥失败项）；3) 人类启动 eureka 栈做真实核/桥/CDP 活测（含上批核读面重启活测）；4) 如要求闭合再补全量/typecheck。",
+    "fallback_points": [
+      "代码/文档回退点：本批涉及文件见加固批 frontmatter related_files 与 §2 修复方案；失败时按加固批与三份报告的回退点恢复并重建 cherry out/",
+      "本次状态锚点为新增文件 .eureka/.anchors/state/2026-12-15_委派条状态幂等红队与加固批.json；回退本次锚点写入只需移除该文件，不影响既有锚点",
+      "B04 schema pattern 修复须走 Geass s0601（public/** 受保护），不得直接编辑 public/schema/terminal/session_state_view.schema.json"
+    ],
+    "decision_basis": "人类 2026-12-15 指令要求以「人类实际感知 = 真实状态且幂等」覆盖追加红队剧本；红队剧本 + 三套执行报告 + 加固批全修 + 独立验证确认三套全绿/回归绿/未弱化，ADV-1..4 续接已收口；未闭合依据三值纪律：真实核/桥/CDP 活测未执行（eureka 栈未启动）+ B04 schema xfail 待 Geass s0601 + Inputbar/R-M1/succeeded 无 fact reload/bridge _bp2/既有桥失败项仍开 + 上批核读面重启活测未做。更早批次 UX 文档与状态锚点保留为历史；本锚点 + 加固批文档为 2026-12-15 当前最新总状态。",
+    "excluded_alternatives": [
+      "写「已闭合」：否决——真实核/桥/CDP 活测未做 + B04 xfail 与多项残余仍开，按三值纪律不得宣称闭合",
+      "直接修改 public/schema/terminal/session_state_view.schema.json 修 B04：否决——public/** 受保护，须由 Geass 走 s0601 并获人类裁决",
+      "宣称通道 B/产品全绿：否决——真实核/桥/CDP 活测未做，且桥红队存在 1 xfail 残余",
+      "将更早批次 UX 变更档当成当前最新总状态：否决——人类已明确当前最新总状态以加固批文档为准",
+      "代写 current-note.md：否决——写权归主线程，本次仅返回增量建议",
+      "由 Homura 启动或停止任何实例：否决——用户明确不启停实例，且人类活测未授权"
+    ],
+    "contract_version": "2.0.0",
+    "closure_criteria": {
+      "file_exists": [
+        ".trae/documents/20261215_模块8_委派条状态幂等红队剧本.md",
+        ".trae/documents/20261215_模块8_委派条状态幂等加固批.md",
+        ".trae/specs/s5-finalization/cherry-write-surface.md",
+        "test_reports/redteam_delegation_idempotency_20261215/renderer_REPORT.md",
+        "test_reports/redteam_delegation_idempotency_20261215/main_REPORT.md",
+        "test_reports/redteam_delegation_idempotency_20261215/bridge_REPORT.md",
+        "test_reports/redteam_delegation_idempotency_20261215/verify_hardening_REPORT.md",
+        "cherry-studio-v1.9/src/renderer/src/services/subagent/__tests__/stateIdempotency.redteam.test.ts",
+        "cherry-studio-v1.9/src/renderer/src/services/messageStreaming/callbacks/__tests__/SubagentIdempotency.redteam.test.ts",
+        "cherry-studio-v1.9/src/renderer/src/hooks/agents/__tests__/delegationRunningIdempotency.redteam.test.ts",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/__tests__/AgentChat.delegationIdempotency.redteam.test.tsx",
+        "cherry-studio-v1.9/src/main/services/agents/services/__tests__/EurekaAgentService.stateIdempotency.redteam.test.ts",
+        "cherry-studio-v1.9/src/main/services/agents/services/channels/__tests__/ChildSessionCoordinator.idempotency.redteam.test.ts",
+        "modules/模块0_核适配层/test_state_idempotency_redteam.py",
+        ".eureka/.anchors/state/2026-12-15_委派条状态幂等红队与加固批.json"
+      ],
+      "tests_passed": [
+        "已通过（主线程复跑最终）：渲染红队 4 文件 95 passed / 0 failed；主进程红队 2 文件 52 passed / 0 failed；桥红队 32 passed / 1 xfailed / 0 failed",
+        "已通过（独立验证复跑）：渲染红队 91 passed / 主进程红队 48 passed / 桥 32 passed + 1 xfailed（验证时点；后续 ADV 续接后为主线程 95/52）",
+        "已通过（独立验证关键回归）：renderer 16 files/249 tests、main 15 files/163 tests、bridge 7 suites/93 tests + adapter F40 PASS；红队判据未弱化/隐藏",
+        "待补（闭合前置）：人类真实核/桥/CDP 活测（eureka 栈未启动）",
+        "待补（如要求闭合）：B04 schema pattern s0601 收紧（另计）；Inputbar 去重/R-M1/succeeded 无 fact reload/bridge _bp2/既有桥失败项逐一处置"
+      ],
+      "review_records": [
+        "独立验证报告 test_reports/redteam_delegation_idempotency_20261215/verify_hardening_REPORT.md（三套红队/回归/未弱化/ADV-1..4 残余）",
+        "红队三报告 test_reports/redteam_delegation_idempotency_20261215/{renderer,main,bridge}_REPORT.md",
+        "加固批变更档 .trae/documents/20261215_模块8_委派条状态幂等加固批.md §5.1/5.2",
+        "本状态锚点 .eureka/.anchors/state/2026-12-15_委派条状态幂等红队与加固批.json"
+      ]
+    },
+    "evidence_refs": [
+      ".trae/documents/20261215_模块8_委派条状态幂等红队剧本.md",
+      ".trae/documents/20261215_模块8_委派条状态幂等加固批.md",
+      ".trae/specs/s5-finalization/cherry-write-surface.md#BB",
+      "test_reports/redteam_delegation_idempotency_20261215/renderer_REPORT.md",
+      "test_reports/redteam_delegation_idempotency_20261215/main_REPORT.md",
+      "test_reports/redteam_delegation_idempotency_20261215/bridge_REPORT.md",
+      "test_reports/redteam_delegation_idempotency_20261215/verify_hardening_REPORT.md",
+      "cherry-studio-v1.9/src/renderer/src/services/subagent/__tests__/stateIdempotency.redteam.test.ts",
+      "cherry-studio-v1.9/src/renderer/src/services/messageStreaming/callbacks/__tests__/SubagentIdempotency.redteam.test.ts",
+      "cherry-studio-v1.9/src/renderer/src/hooks/agents/__tests__/delegationRunningIdempotency.redteam.test.ts",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/__tests__/AgentChat.delegationIdempotency.redteam.test.tsx",
+      "cherry-studio-v1.9/src/main/services/agents/services/__tests__/EurekaAgentService.stateIdempotency.redteam.test.ts",
+      "cherry-studio-v1.9/src/main/services/agents/services/channels/__tests__/ChildSessionCoordinator.idempotency.redteam.test.ts",
+      "modules/模块0_核适配层/test_state_idempotency_redteam.py",
+      "modules/模块0_核适配层/u0_kernel_adapter.py",
+      ".trae/documents/20261215_模块8_委派运行条运行态与UX增强.md",
+      ".eureka/.anchors/state/2026-12-15_委派运行条运行态与UX增强.json"
+    ],
+    "dependency_notes": "依赖人类 2026-12-15 红队指令 + 已批准的 BA/BB 写面边界 + 既有 s0601 1.3.0 schema；闭合前置依赖：① 人类择机执行真实核/桥/CDP 活测（需启动 eureka 栈）；② 残余处置（B04 schema pattern 需 Geass s0601；Inputbar stop-all 去重需写面授权；R-M1/succeeded 无 fact reload/bridge _bp2/既有桥失败项）。共享阻塞：eureka 栈当前全停，同时阻塞上批「核读面与死亡语义根治」重启活测。他线 15:02–15:08 并行改动（SpawnInstanceButton/config/EurekaInstanceLauncher）非本批、不归因本批。说明：本批材料未提供实施 task_id 台账（未在剧本/加固批/报告中列出），不臆造；本锚点为 2026-12-15 最新总状态，更早批次 UX 状态锚点保留为历史对照。"
+  },
+  "updated_at": "2026-12-15T15:22:22+08:00"
+}

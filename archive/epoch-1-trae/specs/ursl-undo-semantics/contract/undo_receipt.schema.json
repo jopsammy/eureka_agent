@@ -1,0 +1,393 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/undo_receipt.schema.json",
+  "title": "URSL UndoReceipt（撤销收据）契约模板",
+  "description": "URSL 语义契约的 UndoReceipt 结构模板（P4.1；不是 public 契约）。收据只描述 COVERED 面的总判定：verdict ∈ {complete,partial,undecidable}；OUT_OF_SCOPE 永不混入 partial，但必须与 residuals 同时呈现。complete 必须同时满足 conflict=∅ ∧ skipped=∅ ∧ residuals=∅ ∧ undecidable=∅ ∧ cognitive.confirmation ∈ {not_required,confirmed} ∧ legs.session.status=ok ∧ legs.artifact.status=ok ∧ target.coverage=complete（verify_all 由执行器保证，schema 不能表达哈希）。BLOCKED 不产 receipt（独立 BlockedOutcome）。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约模板首版；结构真相源 = spec.md §4.4/§4.8/§4.10）。版本常量 v=eureka.undo.receipt/1；协议信封 cui.undo/1.0.0。additionalProperties:false：未知字段即非法载荷。conflict/skipped 元素为 F38 审计 payload（spec 定义为 list[dict]），本模板不发明其内部字段，故该嵌套对象显式 additionalProperties:true。verdict 三值由 if/then 钉死：complete 七格条件（含 top-level coverage ∈ {complete,null}）；undecidable = target.coverage=undecidable ∨ undecidable 非空；partial = target.coverage ∈ {complete,partial} ∧ undecidable=∅ ∧ NOT(complete 条件，coverage∈{partial,undecidable} 视为 partial 证据)。preempted 仅为审计属性，不参与 verdict。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "receipt_id",
+    "request_id",
+    "request_intent_key",
+    "undo_key",
+    "session_id",
+    "target",
+    "applied",
+    "conflict",
+    "skipped",
+    "legs",
+    "residuals",
+    "out_of_scope",
+    "undecidable",
+    "verdict",
+    "cognitive",
+    "status",
+    "ts"
+  ],
+  "properties": {
+    "cancelled": {
+      "type": "boolean",
+      "description": "执行是否在安全点被取消（F38 cancellation fence）；true 时 verdict 必为 partial（除非 undecidable 优先）。"
+    },
+    "preempted": {
+      "type": "boolean",
+      "description": "审计属性：本次执行是否由 priority=preempt 抢占触发（来自 F38 ExecutionResult）。**不是 partial 证据**——成功抢占且全部 applied + accept 可为 complete；被抢占方以 cancelled=true 表达 partial。"
+    },
+    "coverage": {
+      "type": ["string", "null"],
+      "enum": ["complete", "partial", "undecidable", null],
+      "description": "机制层本次执行覆盖度（F38 ExecutionResult.coverage）；不替代 target.coverage。**coverage∈{partial,undecidable} 是 partial 证据**（apply/confirm/schema 三处同源），故 complete verdict 不允许 coverage=partial|undecidable。"
+    },
+    "v": {
+      "const": "eureka.undo.receipt/1",
+      "description": "DTO 版本常量；不接受其他版本。"
+    },
+    "receipt_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "收据稳定身份；noop 的 original_receipt_id 指向首次 applied receipt。"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "本次请求信封 ID（noop 时为本次新 request_id）。"
+    },
+    "request_intent_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "前置、稳定幂等键（含 resolved turn 与 policy 维度）；重复点击在 τ 选择前命中。"
+    },
+    "undo_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "后置审计幂等键（含 target.root/seq/R）；用于同 seq 异 root 不碰撞与防重复补偿。"
+    },
+    "capability_key": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "F28 能力键（机制/桥/渲染三处同源）；缺失=null + capability_key_missing 证据；URSL 不自造。"
+    },
+    "capability_id": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "F38 capability id；审计关联。"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "目标会话 id。"
+    },
+    "target": {
+      "$ref": "#/definitions/Target"
+    },
+    "applied": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "已应用路径/对象的聚合（legs.session ∪ legs.artifact）。"
+    },
+    "conflict": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AuditEntry" },
+      "description": "守卫冲突项聚合；元素结构由 F38 审计 payload 定义。"
+    },
+    "skipped": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AuditEntry" },
+      "description": "跳过项聚合；非空必然使 verdict≠complete（skipped 必降级）。"
+    },
+    "legs": {
+      "$ref": "#/definitions/Legs"
+    },
+    "residuals": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          { "$ref": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/residual.schema.json" },
+          { "properties": { "disposition": { "const": "IN_SCOPE_UNRESOLVED" } } }
+        ]
+      },
+      "description": "仅 IN_SCOPE_UNRESOLVED；驱动 partial。OUT_OF_SCOPE 不得放入本字段。"
+    },
+    "out_of_scope": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          { "$ref": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/residual.schema.json" },
+          { "properties": { "disposition": { "const": "OUT_OF_SCOPE" } } }
+        ]
+      },
+      "description": "仅 OUT_OF_SCOPE；单列、永不混入 verdict，但 UI 必须呈现。"
+    },
+    "undecidable": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "证据缺口项；非空 ⇒ verdict=undecidable（undecidable 优先于 partial）。"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["complete", "partial", "undecidable"],
+      "description": "只描述 COVERED 面的事务式总判定；BLOCKED 不产 receipt。"
+    },
+    "new_ref": {
+      "oneOf": [
+        { "$ref": "#/definitions/CheckpointRef" },
+        { "type": "null" }
+      ],
+      "description": "撤销后发布的新 checkpoint（若适用）。"
+    },
+    "cognitive": {
+      "$ref": "#/definitions/Cognitive"
+    },
+    "redo_ref": {
+      "oneOf": [
+        { "$ref": "#/definitions/CheckpointRef" },
+        { "type": "null" }
+      ],
+      "description": "重做引用（分支重做优先）；redo 一等动作。"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["applied", "noop", "confirmed"],
+      "description": "收据状态：applied 首次执行 / noop 幂等命中 / confirmed 对 pending receipt 的确认动作产生的新收据。"
+    },
+    "confirmation_of": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "status=confirmed 时指向被确认的 pending receipt_id；其余为 null。"
+    },
+    "original_receipt_id": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "status=noop → 首个 applied receipt；status=confirmed → 被确认的 pending receipt；其余为 null。两者不得混用。"
+    },
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "时间戳（ISO 8601 字符串）。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "status": { "const": "noop" } },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": {
+          "original_receipt_id": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "status": { "const": "confirmed" } },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": {
+          "confirmation_of": { "type": "string", "minLength": 1 },
+          "original_receipt_id": { "type": "string", "minLength": 1 }
+        },
+        "required": ["confirmation_of", "original_receipt_id"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "complete" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "properties": { "coverage": { "const": "complete" } }
+          },
+          "conflict": { "maxItems": 0 },
+          "skipped": { "maxItems": 0 },
+          "residuals": { "maxItems": 0 },
+          "undecidable": { "maxItems": 0 },
+          "cancelled": { "const": false },
+          "coverage": { "enum": ["complete", null] },
+          "legs": {
+            "properties": {
+              "session": { "properties": { "status": { "const": "ok" } } },
+              "artifact": { "properties": { "status": { "const": "ok" } } }
+            }
+          },
+          "cognitive": {
+            "properties": {
+              "confirmation": { "enum": ["not_required", "confirmed"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "cancelled": { "const": true } },
+        "required": ["cancelled"]
+      },
+      "then": {
+        "properties": {
+          "verdict": { "enum": ["partial", "undecidable"] }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "undecidable" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "anyOf": [
+          {
+            "properties": {
+              "target": { "properties": { "coverage": { "const": "undecidable" } } }
+            }
+          },
+          {
+            "properties": { "undecidable": { "minItems": 1 } }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "partial" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "properties": { "coverage": { "enum": ["complete", "partial"] } }
+          },
+          "undecidable": { "maxItems": 0 }
+        },
+        "not": {
+          "properties": {
+            "target": {
+              "properties": { "coverage": { "const": "complete" } }
+            },
+            "conflict": { "maxItems": 0 },
+            "skipped": { "maxItems": 0 },
+            "residuals": { "maxItems": 0 },
+            "undecidable": { "maxItems": 0 },
+            "cancelled": { "const": false },
+            "coverage": { "const": "complete" },
+            "legs": {
+              "properties": {
+                "session": { "properties": { "status": { "const": "ok" } } },
+                "artifact": { "properties": { "status": { "const": "ok" } } }
+              }
+            },
+            "cognitive": {
+              "properties": {
+                "confirmation": { "enum": ["not_required", "confirmed"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "CheckpointRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "root"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "root": { "type": "string", "minLength": 1 }
+      },
+      "description": "checkpoint 引用。"
+    },
+    "AuditEntry": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "F38 审计 payload（spec 定义为 list[dict]）；本模板不发明内部字段，保持可审计自由结构。"
+    },
+    "Leg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["applied", "conflict", "skipped", "status"],
+      "properties": {
+        "applied": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "conflict": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/AuditEntry" }
+        },
+        "skipped": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/AuditEntry" }
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ok", "partial", "failed"]
+        }
+      },
+      "description": "单腿执行结果。"
+    },
+    "Legs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session", "artifact"],
+      "properties": {
+        "session": { "$ref": "#/definitions/Leg" },
+        "artifact": { "$ref": "#/definitions/Leg" }
+      },
+      "description": "双腿结果；非 revert 能力 artifact 腿也必须存在（可空），不得省略。"
+    },
+    "Target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "root", "coverage"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "root": { "type": "string", "minLength": 1 },
+        "coverage": {
+          "type": "string",
+          "enum": ["complete", "partial", "undecidable"]
+        }
+      },
+      "description": "本次撤销所选目标检查点（与 verdict 不同名不同义）。"
+    },
+    "Cognitive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision_refs",
+        "anchor_refs",
+        "contract_refs",
+        "superseded_decisions",
+        "confirmation"
+      ],
+      "properties": {
+        "decision_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "anchor_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "contract_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "superseded_decisions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "confirmation": {
+          "type": "string",
+          "enum": ["not_required", "pending", "confirmed", "rejected"]
+        }
+      },
+      "description": "认知投影：只标 supersede 不删；锚点需人类确认；契约只追加更正。"
+    }
+  }
+}

@@ -1,0 +1,198 @@
+
+[1m[46m RUN [49m[22m [36mv3.2.4 [39m[90mD:/eureka_agent/cherry-studio-v1.9[39m
+
+ [31m❯[39m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/export.e29b.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 37[2mms[22m[39m
+   [32m✓[39m E29-β P2-B/G9：sanitizeSummary 正斜杠盘符路径修正[2m > [22m红①：d:/eureka_agent/public → public（旧实现漏判正斜杠盘符 → 截为 d:public）[32m 4[2mms[22m[39m
+   [32m✓[39m E29-β P2-B/G8：app_log_tail.txt（逐行脱敏）[2m > [22m红②：日志尾逐行脱敏（路径只留末段）+ 源不可达显式说明行[32m 1[2mms[22m[39m
+[31m   [31m×[31m E29-β P1-A：README 回合作用域呈现[2m > [22m红③：含 turnTrace 的快照 → README 含「回合作用域」节 + admitted 与送模型分列[39m[32m 18[2mms[22m[39m
+[31m     → expected 'eureka 黑盒诊断导出包\n====================\…' to contain '回合作用域'[39m
+[31m   [31m×[31m E29-β P2-C：N5 apiPort/apiHost[2m > [22m红④：getApiInfo 在场 → apiPort/apiHost 透传；缺省 → null 不伪造[39m[32m 12[2mms[22m[39m
+[31m     → expected { ok: true, latencyMs: +0, …(1) } to match object { ok: true, …(1) }
+(4 matching properties omitted from actual)[39m
+   [32m✓[39m E29-β P1-C：makeWatcherHandler 贯通 rootsDiff（归一化后差集）[2m > [22m红⑤：宿主已归一化 rootsDiff → detail 直接承载（不重复算）[32m 1[2mms[22m[39m
+ [31m❯[39m [30m[45m main [49m[39m src/main/services/idepanel/__tests__/watcherHostP1c.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 21[2mms[22m[39m
+   [32m✓[39m E29-β P1-C：normalizeRoot 与 healthSnapshot rootsDiff[2m > [22m红①：normalizeRoot 归一 分隔符/盘符大小写/畸形盘符根/尾斜杠[32m 2[2mms[22m[39m
+[31m   [31m×[31m E29-β P1-C：normalizeRoot 与 healthSnapshot rootsDiff[2m > [22m红②：归一化后 desired vs watched 差集——畸形根/分隔符差不再造双向假差异[39m[32m 17[2mms[22m[39m
+[31m     → expected [ 'd:\ws\a', 'd:sandbox' ] to deeply equal [ 'd:/ws/a', 'd:/sandbox' ][39m
+ [31m❯[39m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/export.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 237[2mms[22m[39m
+[31m   [31m×[31m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m判据① 桥接已死状态下导出仍成功：四件齐全 + N1–N4  FAILED/UNKNOWN 在包内[39m[32m 54[2mms[22m[39m
+[31m     → expected [ 'README.txt', 'bringup.log', …(2) ] to deeply equal [ 'README.txt', …(4) ][39m
+   [32m✓[39m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m判据② 缺失字段为 null + reason（不省略、不填默认值）[32m 33[2mms[22m[39m
+   [32m✓[39m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m判据③ 含链线判定依据（PULSE AGE 键 + T_path_ok）+ dist md5 + seq 游标[32m 31[2mms[22m[39m
+   [32m✓[39m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m判据③ 附带：bringup.log 为逐项真实耗时表（成员 + 态 + 耗时）[32m 30[2mms[22m[39m
+   [32m✓[39m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m判据④ README.txt 模板化：固定输入得固定输出（逐字节相等 + 关键模板行）[32m 5[2mms[22m[39m
+[31m   [31m×[31m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m判据⑤ 隐私 #9：路径仅末段、提示词标记串不进导出包[39m[32m 28[2mms[22m[39m
+[31m     → ENOENT: no such file or directory, open 'C:\Users\jopsa\AppData\Local\Temp\blackbox-export-test-97WROn\blackbox_20270115_160001\app_log_tail.txt'[39m
+   [32m✓[39m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m附加：无效 targetDir → BLACKBOX_INVALID_PAYLOAD（不抛穿未分类异常）[32m 7[2mms[22m[39m
+   [32m✓[39m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m附加：落盘失败 → BLACKBOX_EXPORT_FAILED（导出失败只回错误码）[32m 11[2mms[22m[39m
+   [32m✓[39m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m附加：进度推送失败不阻断导出（进度是反馈不是真相）[32m 26[2mms[22m[39m
+   [32m✓[39m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m附加：BringupRecorder 有界性（64 帧 FIFO + 首就绪表不被后续帧覆盖）[32m 6[2mms[22m[39m
+   [32m✓[39m blackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m附加：deepSanitizeExport 嵌套结构路径收口（Windows/posix 双形态，非路径不动）[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m3 failed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m13 passed[39m[22m[90m (18)[39m
+[2m   Start at [22m 20:42:20
+[2m   Duration [22m 2.18s[2m (transform 515ms, setup 242ms, collect 1.30s, tests 296ms, environment 1ms, prepare 903ms)[22m
+
+`optimizeDeps.rollupOptions` / `ssr.optimizeDeps.rollupOptions` is deprecated. Use `optimizeDeps.rolldownOptions` instead. Note that this option may be set by a plugin. Set VITE_DEPRECATION_TRACE=1 to see where it is called.
+`optimizeDeps.rollupOptions` / `ssr.optimizeDeps.rollupOptions` is deprecated. Use `optimizeDeps.rolldownOptions` instead. Note that this option may be set by a plugin. Set VITE_DEPRECATION_TRACE=1 to see where it is called.
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/export.e29b.test.ts[2m > [22mE29-β P1-A：README 回合作用域呈现[2m > [22m红③：含 turnTrace 的快照 → README 含「回合作用域」节 + admitted 与送模型分列
+[31m[1mAssertionError[22m: expected 'eureka 黑盒诊断导出包\n====================\…' to contain '回合作用域'[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 回合作用域[39m
+[31m+ eureka 黑盒诊断导出包[39m
+[31m+ ====================[39m
+[31m+ 导出时刻: 2026-09-18T11:13:20.000Z[39m
+[31m+ 主进程 uptime: 00:00:01[39m
+[31m+ schema 版本: snapshot 1.4.0 / ipc 1.2.1[39m
+[31m+ dist md5: blackbox=null idePanel=null[39m
+[31m+[39m
+[31m+ 链与链线[39m
+[31m+ --------[39m
+[31m+ 链线形态: broken（PULSE AGE=null，T_path_ok=1500ms，判定时刻 2026-09-18T11:13:20.000Z）[39m
+[31m+ 注: PULSE AGE 为渲染层本地计时（I5）；null = 渲染层未上报（fail-closed，不伪造——1.3.0 起由 blackbox:renderReport 通道填充）。[39m
+[31m+ 链位 1 主 APP: UNKNOWN，末次应答 —（无 processBus 行）[39m
+[31m+ 链位 2 核 KRL: UNKNOWN，末次应答 —（无 processBus 行）[39m
+[31m+ 链位 3 桥 BRG: UNKNOWN，末次应答 —（无 processBus 行）[39m
+[31m+ 链位 4 渲 RND: UNKNOWN，末次应答 —（无 processBus 行）[39m
+[31m+ 链位 5 监 WCH: UNKNOWN，末次应答 —（无 processBus 行）[39m
+[31m+[39m
+[31m+ 进程总线（6 行，空间序 = 链序 + DEV 第 6 位）[39m
+[31m+ ----------------------------------------[39m
+[31m+[39m
+[31m+ 模块活跃矩阵[39m
+[31m+ ------------[39m
+[31m+[39m
+[31m+ 治理口（GATE / HUMAN）[39m
+[31m+ --------------------[39m
+[31m+ 待人类裁决: 0 项[39m
+[31m+ 锁定根: 无[39m
+[31m+ 最近治理事件摘要: null[39m
+[31m+ 待裁决明细: 本包未含（1.2.0 前旧快照形态）[39m
+[31m+[39m
+[31m+ 事件尾（EVENT FLOW）[39m
+[31m+ ------------------[39m
+[31m+ 本包事件 0 条，seq 游标 null，首行 seq null，通道存活 true[39m
+[31m+ 事件丢弃语义（1.4.0 P1-B）：驱逐 null / 抑制 null / 聚合 null（使 seq 洞可解释）[39m
+[31m+[39m
+[31m+ 启动演出（bringup）[39m
+[31m+ ----------------[39m
+[31m+ 主 APP: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+ 核 KRL: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+ 桥 BRG: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+ 渲 RND: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+ 监 WCH: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+[39m
+[31m+ 阈值配置快照（probes.schema.json @1.0.1）[39m
+[31m+ ------------------------------------[39m
+[31m+ T_min=1200ms T_idle=10000ms T_path_ok=1500ms pulse=500ms chain=500ms panel=500ms[39m
+[31m+[39m
+[31m+ 隐私口径（#9 裁决）[39m
+[31m+ ----------------[39m
+[31m+ 路径只保留末段文件名: 是[39m
+[31m+ 提示词片段进入导出包: 否[39m
+[31m+[39m
+
+[36m [2m❯[22m src/main/services/blackbox/__tests__/export.e29b.test.ts:[2m56:20[22m[39m
+    [90m 54| [39m    } [35mas[39m unknown [35mas[39m [33mBlackboxSnapshot[39m
+    [90m 55| [39m    [35mconst[39m readme [33m=[39m [34mbuildReadmeTxt[39m(snap[33m,[39m [35mnew[39m [33mBringupRecorder[39m([33mT0[39m))
+    [90m 56| [39m    [34mexpect[39m(readme)[33m.[39m[34mtoContain[39m([32m'回合作用域'[39m)
+    [90m   | [39m                   [31m^[39m
+    [90m 57| [39m    [34mexpect[39m(readme)[33m.[39m[34mtoContain[39m([32m'admitted='[39m)
+    [90m 58| [39m    [34mexpect[39m(readme)[33m.[39m[34mtoContain[39m([32m'送模型='[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/export.e29b.test.ts[2m > [22mE29-β P2-C：N5 apiPort/apiHost[2m > [22m红④：getApiInfo 在场 → apiPort/apiHost 透传；缺省 → null 不伪造
+[31m[1mAssertionError[22m: expected { ok: true, latencyMs: +0, …(1) } to match object { ok: true, …(1) }
+(4 matching properties omitted from actual)[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[2m    "data": {[22m
+[32m-     "apiHost": "127.0.0.1",[39m
+[32m-     "apiPort": 23334,[39m
+[31m+     "apiListening": true,[39m
+[31m+     "elP50Ms": 1,[39m
+[31m+     "elP99Ms": 1,[39m
+[2m    },[22m
+[2m    "ok": true,[22m
+[2m  }[22m
+
+[36m [2m❯[22m src/main/services/blackbox/__tests__/export.e29b.test.ts:[2m65:17[22m[39m
+    [90m 63| [39m  [34mit[39m([32m'红④：getApiInfo 在场 → apiPort/apiHost 透传；缺省 → null 不伪造'[39m[33m,[39m () [33m=>[39m {
+    [90m 64| [39m    const h = makeN5Handler({ percentile: () => 1e6, reset: () => {} }…
+    [90m 65| [39m    expect(h()).toMatchObject({ ok: true, data: { apiPort: 23334, apiH…
+    [90m   | [39m                [31m^[39m
+    [90m 66| [39m    const h2 = makeN5Handler({ percentile: () => 1e6, reset: () => {} …
+    [90m 67| [39m    expect(h2()).toMatchObject({ ok: true, data: { apiPort: null, apiH…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/export.test.ts[2m > [22mblackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m判据① 桥接已死状态下导出仍成功：四件齐全 + N1–N4  FAILED/UNKNOWN 在包内
+[31m[1mAssertionError[22m: expected [ 'README.txt', 'bringup.log', …(2) ] to deeply equal [ 'README.txt', …(4) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    "README.txt",[22m
+[32m-   "app_log_tail.txt",[39m
+[2m    "bringup.log",[22m
+[2m    "snapshot.json",[22m
+[2m    "timeline.jsonl",[22m
+[2m  ][22m
+
+[36m [2m❯[22m src/main/services/blackbox/__tests__/export.test.ts:[2m172:19[22m[39m
+    [90m170| [39m    expect(basename(result.exportPath)).toMatch(/^blackbox_\d{8}_\d{6}…
+    [90m171| [39m    [35mconst[39m files [33m=[39m ([35mawait[39m [34mreaddir[39m(result[33m.[39mexportPath))[33m.[39m[34msort[39m()
+    [90m172| [39m    expect(files).toEqual(['README.txt', 'app_log_tail.txt', 'bringup.…
+    [90m   | [39m                  [31m^[39m
+    [90m173| [39m    const snapshot = JSON.parse(await readFile(join(result.exportPath,…
+    [90m174| [39m    [35mconst[39m states [33m=[39m snapshot[33m.[39mprocessBus[33m.[39m[34mmap[39m((r) [33m=>[39m r[33m.[39mstate)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/export.test.ts[2m > [22mblackbox 诊断导出（f9 T7 判据①–⑤）[2m > [22m判据⑤ 隐私 #9：路径仅末段、提示词标记串不进导出包
+[31m[1mError[22m: ENOENT: no such file or directory, open 'C:\Users\jopsa\AppData\Local\Temp\blackbox-export-test-97WROn\blackbox_20270115_160001\app_log_tail.txt'[39m
+[36m [2m❯[22m src/main/services/blackbox/__tests__/export.test.ts:[2m248:15[22m[39m
+    [90m246| [39m    [35mlet[39m blob [33m=[39m [32m''[39m
+    [90m247| [39m    for (const f of ['snapshot.json', 'timeline.jsonl', 'bringup.log',…
+    [90m248| [39m      blob [33m+=[39m [35mawait[39m [34mreadFile[39m([34mjoin[39m(result[33m.[39mexportPath[33m,[39m f)[33m,[39m [32m'utf8'[39m)
+    [90m   | [39m              [31m^[39m
+    [90m249| [39m    }
+    [90m250| [39m    expect(blob).not.toContain('PROMPT_SECRET') // rationale 提示词片段结构性不…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m main [49m[39m src/main/services/idepanel/__tests__/watcherHostP1c.test.ts[2m > [22mE29-β P1-C：normalizeRoot 与 healthSnapshot rootsDiff[2m > [22m红②：归一化后 desired vs watched 差集——畸形根/分隔符差不再造双向假差异
+[31m[1mAssertionError[22m: expected [ 'd:\ws\a', 'd:sandbox' ] to deeply equal [ 'd:/ws/a', 'd:/sandbox' ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[32m-   "d:/ws/a",[39m
+[32m-   "d:/sandbox",[39m
+[31m+   "d:\\ws\\a",[39m
+[31m+   "d:sandbox",[39m
+[2m  ][22m
+
+[36m [2m❯[22m src/main/services/idepanel/__tests__/watcherHostP1c.test.ts:[2m33:29[22m[39m
+    [90m 31| [39m    ;(c as unknown as { mirror: { addRoots: (r: string[]) => void } })…
+    [90m 32| [39m    [35mconst[39m hs [33m=[39m c[33m.[39mhealthSnapshot
+    [90m 33| [39m    [34mexpect[39m(hs[33m.[39mdesiredRoots)[33m.[39m[34mtoEqual[39m([[32m'd:/ws/a'[39m[33m,[39m [32m'd:/sandbox'[39m])
+    [90m   | [39m                            [31m^[39m
+    [90m 34| [39m    [34mexpect[39m(hs[33m.[39mlastHeartbeat[33m![39m[33m.[39mwatchedRoots)[33m.[39m[34mtoEqual[39m([[32m'd:/ws/a'[39m])
+    [90m 35| [39m    expect(hs.rootsDiff).toEqual({ missing: ['d:/sandbox'], extra: [] …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+

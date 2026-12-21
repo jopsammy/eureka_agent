@@ -1,0 +1,145 @@
+{
+  "id": "2026-12-18:复启活测GetHistory线上频率核验与现状对齐",
+  "status": "未闭合",
+  "evidence_ref": "Homura 只读复核（2026-12-18 01:00–01:10）：%APPDATA%\\EurekaAgent\\logs\\app.2026-12-18.log（GetHistory called 行 + crash/oom/reload 关键词 + AskUserQuestion 失败行） + %APPDATA%\\EurekaAgent\\blackbox_ring\\ring_*.json（00:47–01:09 rendererProbe.clusterTree / processBus RND memoryKB） + %APPDATA%\\EurekaAgent\\Crashpad\\reports（dump 时间） + cherry-studio-v1.9/out/{main/index.js,renderer/assets/useAgentClient-CLRT3d0T.js}（标记计数） + test_reports/instances/dev-default/start_dev_state.json + test_reports/start_dev_latest.log（00:46 重启/prebuilt fresh） + kernel GET http://127.0.0.1:23336/session/status + API http://127.0.0.1:23333/health + current-note.md（2026-12-18 01:05 节，主线程 G2，只读；mtime 01:03:47） + 实验仓 D:\\视频与音乐产出模块\\.eureka\\documents\\20261218_模块0_N14输入通路与T3闪退全修.md（00:55:32） + 实验仓 scripts/adapters mtime + engines/comfyui/logs/comfyui_video.log（23:52:29） + Windows System 2004/26 与 Application Error 只读查询（00:00 后 0） + Win32_PageFileUsage/Setting + GetPerformanceInfo + 前序状态锚点 .eureka/.anchors/state/2026-12-18_闪退事故后续GetHistory自激与OOM重载修复及实验仓诊断止血.json",
+  "handover_sections": {
+    "process": "本轮关键进展（2026-12-18 01:05；主线程事实清单 + Homura 只读复核实读证据）。承接前序状态锚点 2026-12-18_闪退事故后续GetHistory自激与OOM重载修复及实验仓诊断止血.json（00:48:49，记未闭合；其 open_items ② 为「线上 GetHistory 频率实测未做」）。本轮：隔壁（实验舱）主线于 00:46:37 重开 dev-default（加载 out 00:40 产物），主线程做只读复启活测核验并更新 current-note.md G2（2026-12-18 01:05 节，line 23-29）；Homura 按关键进展调度纪律只读复核并新增本状态锚点。Homura 独立实读核对：① start_dev_state.json（startedAt 00:46:37、status=ready、phase=chatbox_ready、pid 5756、parent 12580、updatedAt 01:09:09）与 start_dev_latest.log（00:46:38 启动、00:46:55 prebuilt 检查通过 fresh、source=finalReplyReconcile.ts）；进程 20336 electron（00:46:58）、6264 python bridge（00:46:50）、22596 python kernel（00:47:14）、7888 zimage（23:53:56）；API 23333 /health 200、kernel 23336 /session/status 200。② 从 app.2026-12-18.log 解析 message='GetHistory called' 行独立复算 00:48–01:03 频率（详见 closed_items ①：00:48:00–01:02:59 共 29 次，含 01:03 分钟至 01:03:59 共 31 次；per-min 最高 5；主会话 ≤2/分、G-B0 子会话 ≤3/分）。③ 从 blackbox_ring ring_*.json 核对 rendererProbe.clusterTree（00:57:13 open=true/runningCount=2，一直维持到 01:06:43，01:07:13 转为 false）与 processBus RND memoryKB（00:49–01:03:59 WS 440.2–494.8MB、peak 573.3MB；00:47:43–00:48:13 启动暖机 276.6–278.2MB；01:09:13 最新 WS 574.8MB/peak 588.2MB）。④ 核对 out 产物字节标记：main decideRendererCrashRecovery=2 / oom-auto-reload-suppressed=1 / reload-rate-limit=1 / Auto-reload was skipped=1；renderer useAgentClient-CLRT3d0T.js SessionHistoryFetchGate=2 / nextAllowedAt=6 / bypassCooldownOnce=4 / deferredWhileCooldown=2。⑤ app 日志（自 00:46:37 起）crash/oom/reload 关键词计数均 0，仅 1 条 Failed to submit AskUserQuestion answers（00:49:54）；app-error 关键词同样 0；Crashpad 最新 dump 仍为 2026-12-17 23:52:40/23:52:39；Windows System 2004/26 自 00:00 起 0 条，Application Error/WER 0 条。⑥ kernel /session/status 实读：主会话 ses_k2wqv4ykh6vmzbqhfwrs57py = busy/running/liveness=suspended/suspend_kind=task/run_id=rs2919；G-B0 子会话 ses_b4amlxknoa42ga5alg4urjgu = busy/running/liveness=active/run_id=rs0。⑦ 实验仓只读核对：.eureka/documents/20261218_模块0_N14输入通路与T3闪退全修.md（7691B，00:55:32，MD5 775bc58214078564b08c2330d9a1a531，status=分析中，含 related_files 与修复清单 A–J / W6.5 G-B0·G-B4）；scripts/comfyui_ctl.py 17:04:29、preflight_env.py 15:39:43、adapters/video.py 21:28:47、jobs.py 16:33:19、core.py 15:48:37、image.py 21:27:20 均为 12-17 旧 mtime（未落盘修改）；comfyui_video.log 60820B / 23:52:29 / MD5 3e1ef0176be8d94f2d77da13712f5d06（video 未重跑）。⑧ pagefile/资源：Win32_PageFileUsage 仅 C:\\pagefile.sys 8192MB（current 1453/peak 1544）；Win32_PageFileSetting 有 D:\\pagefile.sys 32768–65536MB 但未生效；GetPerformanceInfo commit total 26.85GB / limit 35.69GB / free 8.84GB，avail phys 15.79GB（01:09）；zimage PID 7888 private 7368.5MB。⑨ current-note.md 实读（只读）：mtime 2026-12-18 01:03:47、size 604623、MD5 d4de4205f0bb17b57cc662961499ee79，正文已含 01:05 节；首屏 status_now 仍为 00:42（见 open_items ⑩）。⑩ 写面纪律：Homura 仅新增本状态锚点；未改 current-note.md、源码、public/**、实验仓、既往状态锚点；未启停/终止任何进程（仅只读 HTTP/文件/进程查询）。G0-zero-mask-meta-discipline-ritual（别名 Zero/lelouch）已显式加载并按其角色执行；本轮单锚点只读复核 + 写盘，未向下委派子节点（无子 task_id）。",
+    "handover_status": "未闭合",
+    "final_result": {
+      "verification_conclusion": "线上 GetHistory 频率实测已完成并核验通过（前序 open_items ② / undecided_items ① 转 closed）：app.2026-12-18.log 实测 00:48:00–01:02:59 共 29 次（主线程口径 00:48–01:03）；含 01:03 分钟 2 次则至 01:03:59 共 31 次；per-min 最高 5（00:57/00:58）；主会话 session_1797491930006_22ecwt7mt 14 次、最高 2/分；G-B0 子会话 session_1797526558479_md812gria 17 次、最高 3/分；00:57:13–01:02:43（ring clusterTree.open=true, runningCount=2）期间 19 次、per-min 最高 5，无爆炸（对比事故前 G-B4 55 次/分、总 55–75 次/分）。out/ 为 00:39:59 main + 00:40:07 renderer，标记命中并已由 00:46:37 重启的 dev-default 加载。复启后 renderer WS 在 00:49–01:03:59 为 440.2–494.8MB（peak 573.3MB），无 1.17GB 级跃升；无新 Crashpad dump（最新 23:52）；app/app-error 日志 crash/oom/reload=0；00:00 后无新 Event 2004/26、无新 App Error；仅 1 次 Failed to submit AskUserQuestion answers（00:49:54，主会话 00:51 已续 run rs2919）。在飞：主会话 busy/running/liveness=suspended/suspend_kind=task/run_id=rs2919；G-B0 子会话 busy/running/liveness=active/run_id=rs0；实验仓诊断文档已写（00:55:32）但 source（scripts/adapters）未改、video 未重跑。按三值纪律整锚点仍记「未闭合」：OOM reload 修复未真实触发（无 OOM 注入）、实验仓护栏与根因修复未落地、D:\\pagefile.sys 仍未生效、其余前序 open_items 均保持未闭合，且复启后 renderer WS 在 01:09 最新 ring 升至 574.8MB / peak 588.2MB（新增观察，未构成回归）。不宣称全局闭合。",
+      "artifact_list": [
+        "%APPDATA%\\EurekaAgent\\logs\\app.2026-12-18.log",
+        "%APPDATA%\\EurekaAgent\\logs\\app-error.2026-12-18.log",
+        "%APPDATA%\\EurekaAgent\\blackbox_ring\\ring_1797526063090.json（00:47:43）至 ring_1797527293334.json（01:08:13）等 00:47–01:09 rings",
+        "%APPDATA%\\EurekaAgent\\Crashpad\\reports\\51099118-04e4-4e37-a8ca-1ae379ef23d3.dmp（23:52:40）",
+        "%APPDATA%\\EurekaAgent\\Crashpad\\reports\\f6386c38-cea8-4110-81f9-25676639122a.dmp（23:52:39）",
+        "test_reports/instances/dev-default/start_dev_state.json",
+        "test_reports/instances/dev-default/start_dev_parent_result.json",
+        "test_reports/start_dev_latest.log",
+        "cherry-studio-v1.9/out/main/index.js",
+        "cherry-studio-v1.9/out/renderer/assets/useAgentClient-CLRT3d0T.js",
+        "D:\\视频与音乐产出模块\\.eureka\\documents\\20261218_模块0_N14输入通路与T3闪退全修.md",
+        "D:\\视频与音乐产出模块\\scripts\\comfyui_ctl.py（未改，17:04:29）",
+        "D:\\视频与音乐产出模块\\scripts\\preflight_env.py（未改，15:39:43）",
+        "D:\\视频与音乐产出模块\\adapters\\video.py（未改，21:28:47）",
+        "D:\\视频与音乐产出模块\\adapters\\jobs.py（未改，16:33:19）",
+        "D:\\视频与音乐产出模块\\adapters\\core.py（未改，15:48:37）",
+        "D:\\视频与音乐产出模块\\adapters\\image.py（未改，21:27:20）",
+        "D:\\视频与音乐产出模块\\engines\\comfyui\\logs\\comfyui_video.log（23:52:29）",
+        "current-note.md（2026-12-18 01:05 节，主线程 G2，只读）",
+        ".eureka/.anchors/state/2026-12-18_闪退事故后续GetHistory自激与OOM重载修复及实验仓诊断止血.json（前序锚点，只读）",
+        ".eureka/.anchors/state/2026-12-18_复启活测GetHistory线上频率核验与现状对齐.json（本状态锚点）"
+      ],
+      "content_fingerprint": "Homura 2026-12-18 01:05–01:10 实算/实读：current-note.md 604,623B / 01:03:47 / MD5 d4de4205f0bb17b57cc662961499ee79；out/main/index.js 27,250,842B / 00:39:59 / MD5 7e41ef332b45d53b1aa7aeaa2e120834；out/renderer/assets/useAgentClient-CLRT3d0T.js 12,511,874B / 00:40:07 / MD5 a420109eb436ba6737968b950e658edc；实验仓文档 7,691B / 00:55:32 / MD5 775bc58214078564b08c2330d9a1a531；comfyui_video.log 60,820B / 23:52:29 / MD5 3e1ef0176be8d94f2d77da13712f5d06；前序状态锚点 39,292B / 00:48:49 / MD5 22e4c623de495aa0f28a64e77ea6fa8d；app.2026-12-18.log 截至 01:09:56 size 1,202,552B（持续增长中，读取时 MD5 不可得：文件被运行中进程占用）；app-error.2026-12-18.log 截至 01:09:46 约 43KB（持续增长中）；start_dev_state.json 1,744B / 01:10:09 / MD5 bb5fe8223a5c1d8a（01:10:09 实读 updatedAt 01:09:09）；start_dev_latest.log 11,439,984B / 01:10:09 / MD5 b58d687703c00a2c6e9204e07b672937",
+      "note": "state 锚点按既往 state/*.json 形态手写落盘；本轮不涉及文档 anchor-header，无需 AH 校验；JSON 语法经解析校验。"
+    },
+    "progress": "主线程只读复启活测核验（00:48–01:05）→ 主线程 G2 更新 current-note.md（2026-12-18 01:05 节）→ 点名 Homura 对齐现状 → Homura 只读复核（app 日志独立复算 GetHistory 频率 / rings 内存与集群树状态 / out 标记 / 进程与端口 / kernel session status / 实验仓只读 / pagefile 与资源 / Windows 事件）→ 新增本状态锚点。当前处于「GetHistory 线上实测已核验闭合于本项；其余前序未闭合项保持（OOM 真实注入未做、实验仓护栏未落地、D pagefile 未生效、残余等）；整体未闭合」。",
+    "rationale": "本轮出现会改变锚点状态、未闭合项与人类全局感知的关键进展：前序锚点 open_items ②「线上 GetHistory 频率实测未做」已有真实线上观测结果（29/31 次、per-min 最高 5、无爆炸，对比事故前 55–75/分），且复启后 renderer 无新崩溃、OOM reload 修复产物已由重启加载。按 rules-5 / rules-7 关键进展必须调度 Homura 规范纪律，须对齐现状并维护状态锚点。按三值纪律：仅「线上 GetHistory 频率实测」与「复启/加载/无崩溃现状」可标已核验闭合，整锚点因 OOM 注入未做、实验仓护栏未落地、D pagefile 未生效、其余前序 open_items 未清仍为「未闭合」；不静默覆盖前序锚点，新增独立状态锚点并回指。",
+    "closed_items": [
+      "前序 open_items ② / undecided_items ①「线上 GetHistory 频率实测」已核验/闭合（Homura 独立从 %APPDATA%\\EurekaAgent\\logs\\app.2026-12-18.log 解析 message='GetHistory called' 行复核）：主线程口径 00:48–01:03 = 00:48:00–01:02:59 共 29 次（逐条：00:48 1 / 00:51 1 / 00:52 1 / 00:55 1 / 00:56 3 / 00:57 5 / 00:58 5 / 00:59 4 / 01:00 3 / 01:01 2 / 01:02 3）；若计入 01:03 分钟（2 次）则至 01:03:59 共 31 次；window 内 per-min 最高 5。分会话：子会话 G-B0 session_1797526558479_md812gria 合计 17 次、单分钟最高 3；主会话 session_1797491930006_22ecwt7mt 合计 14 次、单分钟最高 2。00:57:13–01:02:43（ring clusterTree.open=true, runningCount=2）期间共 19 次、per-min 最高 5（00:58 5 次）。对比事故前 G-B4 55 次/分、总 55–75 次/分：GetHistory 2s 自激已消除（线上实测核验通过）。口径备注：严格 2 分钟粒度/单会话若按 ≤2/分 硬不变量，G-B0 子会话有分钟达 3 次（其余 ≤3）；量级已降至个位数且 tree open 期间无爆炸，判定为已解决；是否把 ≤2/分设为严格硬不变量留待后续（不改变本项已核验结论）。",
+      "复启与 out 加载核验：start_dev_state.json（startedAt 2026-12-18T00:46:37+08:00，status=ready，phase=chatbox_ready，pid 5756，parent 12580，updatedAt 01:09:09）与 start_dev_latest.log（00:46:38 启动，00:46:55 prebuilt 检查通过：fresh，out=D:\\eureka_agent\\cherry-studio-v1.9\\out，source=finalReplyReconcile.ts）；live 进程：electron 20336（00:46:58，WS 428.2MB）、bridge python 6264（00:46:50）、kernel python 22596（00:47:14）、zimage python 7888（23:53:56）；API 23333 /health 200；kernel 23336 /session/status 200。out/ 标记实读命中：main/index.js（27,250,842B，00:39:59）decideRendererCrashRecovery=2 / oom-auto-reload-suppressed=1 / reload-rate-limit=1 / Auto-reload was skipped=1；renderer useAgentClient-CLRT3d0T.js（12,511,874B，00:40:07）SessionHistoryFetchGate=2 / nextAllowedAt=6 / bypassCooldownOnce=4 / deferredWhileCooldown=2。",
+      "renderer 内存与无新崩溃核验：blackbox_ring processBus RND memoryKB 在 00:49–01:03:59 区间 WS 440.2–494.8MB、peak 573.3MB（无 1.17GB 级跃升）；启动暖机 00:47:43–00:48:13 WS 276.6–278.2MB；clusterTree open 于 00:57:13（runningCount=2，nodeCount=2），ring 观测到持续 open 至 01:06:43、01:07:13 转 false（比主线程记录窗口 00:57:13–01:02:43 更长，期间频率仍 ≤5/min）。Crashpad reports 最新 dump 仍为 2026-12-17 23:52:40 / 23:52:39（无新 dump）。app.2026-12-18.log 自 00:46:37 起 out of memory=0 / OOM=0 / render-process-gone=0 / crashed=0 / reload=0；app-error.2026-12-18.log 同 0；仅 1 条 Failed to submit AskUserQuestion answers（00:49:54，主会话 00:51 已续 run rs2919）。Windows System Event 2004/26 自 00:00 起 0 条；Application Error/WER 自 00:00 起 0 条。",
+      "在飞状态核验（kernel GET http://127.0.0.1:23336/session/status 只读 200）：主会话 ses_k2wqv4ykh6vmzbqhfwrs57py = type=busy / lifecycle=running / liveness=suspended / suspend_kind=task / run_id=rs2919；子会话 G-B0 ses_b4amlxknoa42ga5alg4urjgu = type=busy / lifecycle=running / liveness=active / suspend_kind=null / run_id=rs0；ring tree 2 节点 running（主会话 + G-B0）；app 日志中 G-B0（session_1797526558479_md812gria）GetHistory 持续至 01:07:11（01:03 后仍在写）。",
+      "实验仓只读现状核验（Homura 未改）：D:\\视频与音乐产出模块\\.eureka\\documents\\20261218_模块0_N14输入通路与T3闪退全修.md 已写（7,691B / 00:55:32 / MD5 775bc58214078564b08c2330d9a1a531，status=分析中；含 N14 upscale 输入通路根因、T-3 系统级根因、修复清单 A–J、W6.5 G-B0 修复合组 + G-B4 重测组计划、执行步骤）；但实验仓源码在 01:03 前未落盘修改：scripts/comfyui_ctl.py（17:04:29）、scripts/preflight_env.py（15:39:43）、adapters/video.py（21:28:47）、adapters/jobs.py（16:33:19）、adapters/core.py（15:48:37）、adapters/image.py（21:27:20）均为 12-17 mtime；engines/comfyui/logs/comfyui_video.log 60,820B / 23:52:29 / MD5 3e1ef0176be8d94f2d77da13712f5d06（video 未重跑）。",
+      "资源与 pagefile 只读核验：Win32_PageFileUsage 仅 C:\\pagefile.sys（AllocatedBaseSize 8192MB，CurrentUsage 1453MB，PeakUsage 1544MB）；Win32_PageFileSetting 有 C 8192/8192 + D:\\pagefile.sys 32768–65536MB（D 仍未生效）；GetPerformanceInfo（约 01:09）commit total 26.85GB / limit 35.69GB / free 8.84GB、avail phys 15.79GB（主线程 01:05 记 commit free 9.2GB / RAM free 16.4GB，趋势一致）；实验仓 zimage python PID 7888 private 7368.5MB / WS 25.5MB（勿触碰）。",
+      "current-note.md 只读核对：mtime 2026-12-18 01:03:47，size 604,623B，MD5 d4de4205f0bb17b57cc662961499ee79；正文已含「## 2026-12-18 01:05 · 隔壁重开 eureka 后复启活测核验（主线程 G2 · 只读检查）」节（line 23–29）；首屏 status_now 字段仍为 2026-12-18 00:42（见 open_items ⑩，Homura 不改 current-note）。",
+      "Homura 写面与纪律：仅新增本状态锚点 .eureka/.anchors/state/2026-12-18_复启活测GetHistory线上频率核验与现状对齐.json（JSON 可解析）；未改 current-note.md、源码、public/**、实验仓、既往状态锚点；未启停/终止任何进程；未打印/落盘密钥。G0-zero-mask-meta-discipline-ritual（别名 Zero/lelouch）已加载；本轮无子委派（无子 task_id）；Homura 自身 task_id 由主线程从 task 工具返回捕获（本会话内不可见，当前不可判定）。"
+    ],
+    "open_items": [
+      "（前序②「线上 GetHistory 频率实测未做」已转入 closed_items ①，不再列为 open）",
+      "① 实验仓护栏尚未实施（待实验舱主线程/人类裁决与排期）：诊断 md 为只读结论；P0-1（护栏前停跑 video + start 默认 BLOCKED + 双门 + adapter live commit gate）、P0-2（avail_phys ≥16GiB 且 commit_headroom ≥24GiB）、P1-1（server 生命周期锁/回收等待/崩溃冷却/stop 等内存回升）、P1-2（D 页面文件实际 Win32_PageFileUsage 校验）、P1-3（safe 回退等价 fail-fast）、P2（非 GGUF TE / 修 ComfyUI-GGUF DynamicVRAM 兼容与 pin_weight_to_device / safe≠balanced / 长期资源治理）全部未改码；实验仓未改其他文件；zimage python 7888 在跑（勿触碰）；护栏落地前不得任何形式再触发 H3 GGUF video 路径",
+      "③ 真实 Electron OOM 注入活测（通道 B）未做：仅通道 A 纯函数单测 + WindowService 静态接缝测试；dialog.showErrorBox 在低内存环境行为 / main 不再二次崩溃的实机表现未验证（OOM reload 修复虽已由 00:46:37 重启加载，但至今未真实触发 OOM 路径）",
+      "④ current-note 口径对齐（主线程）：current-note 00:41 节「需重启 Cherry 生效，未重启活栈」与 live 事实（dev-default 00:40:29 由并发 BE 重启并加载新 out，prebuilt fresh + 标记实测）存在时点差；需主线程确认/更新口径（Homura 不改 current-note）",
+      "⑤ 非阻断残余（独立复核 round3 §四/§五，待人类裁决排期）：force 与轮询 in-flight 共享单飞窄竞态（clearSessionDirty 前在途响应可能被权威快照拿到）；hook 退避 30s + gate 退避 30s 叠加最坏近 ~60s 首见新工具；gate 签名未覆盖 lastCompactedAt / 末条消息内部文本原位变化；gate entries Map 无 LRU/TTL；useClusterChildDetail 初始加载失败不自动重试（既有语义）；OOM 提示无节流/仅主窗口（miniWindow 无 handler）/频控未配置化/文案未 i18n；notifyTurnSettled 在 inFlight 期间一次性旁路被吞不排队（最坏 30s 有界）；out 并发重建导致产物名/mtime 变动",
+      "⑥ 证据口径修正（复核 §1.3）：FinalReplyReconciler 在事故窗口未被 per-minute 证据证实实际放大（主会话 2/min 稳态）；修复叙述应记「潜在放大面防御」而非已证实事故放大源；错误来源行号 EurekaAgentService.ts:590?/meta 未定位精确行（非关键）",
+      "⑦ 沿用前序未闭合项（详见前序状态锚点 open_items / undecided_items）：main 0x80000003 精确 CHECK 缺 PDB 当前不可判定；ComfyUI AV 微机制当前不可判定；D:\\pagefile.sys 未生效成因当前不可判定；23:52:34→23:52:39 ring 盲区；dev-100 精确 commit 数值等",
+      "⑧ 本状态锚点仅记录关键进展对齐；非全局闭合，不宣称已闭合；未走 .eureka/specs 四锚 freeze/renew（无对应产品侧四锚任务，变更档/写面行 + 证据落盘为准）",
+      "⑨ 本轮新增观察（不改变前序项）：复启后 renderer WS 在 01:03 前 440.2–494.8MB / peak 573.3MB，01:09:13 最新 ring 为 WS 574.8MB / peak 588.2MB（较窗口抬升约 80MB；仍远低于事故前 1.17GB 峰值）；clusterTree 于 01:07:13 关闭后 WS 仍缓慢上升，是否持续增长待后续观察（不构成本轮回归信号）",
+      "⑩ 本轮新增观察：current-note.md 首屏 status_now 字段仍为 2026-12-18 00:42，而正文已新增 2026-12-18 01:05 节；status_now 前置是否需同步由主线程决定（Homura 只读未改）。另：00:48–01:03 主线程口径为 29 次（到 01:02:59）；若含 01:03 分钟则 31 次——本锚点已双口径注明，避免后续复算歧义"
+    ],
+    "undecided_items": [
+      "（前序 undecided ①「线上 GetHistory 频率实测结论」已转入 closed_items ①：已核验，自激已消除；严格单会话 ≤2/分 硬不变量是否成立见 closed_items ① 口径备注）",
+      "真实 Electron OOM 注入下产品行为（dialog.showErrorBox 同步阻塞/低内存可用性/不二次崩溃/窗口保留表现）：当前不可判定（通道 B 未做）",
+      "并发 BE 重启（dev-default 00:40:29 加载新 out）是否被人类/主线程视为 BD 修复的「已生效验证」：当前不可判定（需主线程确认；BD 组声明未重启）——但本轮 00:46:37 复启已实际加载新 out 并观测到频率下降",
+      "实验仓护栏与根因修复是否立项/排期/由谁执行、video profile 何时可解除禁跑：当前不可判定（待人类裁决/实验舱主线程）",
+      "前序遗留：main 0x80000003 的精确 CHECK/断言、ComfyUI AV 微机制（低内存次生 vs GGUF/torch 越界）、D:\\pagefile.sys 未生效成因、23:52:34→23:52:39 ring 盲区、18GB 进程内部分项精确拆分、dev-100 事故时点精确 commit 数值等：当前不可判定（沿用前序锚点口径）",
+      "01:09 后 renderer WS 缓慢上升（574.8MB / peak 588.2MB）的成因与是否会持续逼近事故前水位：当前不可判定（需继续观察 ring 序列）"
+    ],
+    "next_steps": "回看入口：current-note.md 2026-12-18 01:05 节（主线程 G2）、前序状态锚点 .eureka/.anchors/state/2026-12-18_闪退事故后续GetHistory自激与OOM重载修复及实验仓诊断止血.json、本状态锚点；证据源：%APPDATA%\\EurekaAgent\\logs\\app.2026-12-18.log、%APPDATA%\\EurekaAgent\\blackbox_ring\\ring_*.json、out/ 产物、test_reports/instances/dev-default/start_dev_state.json、kernel /session/status。接续动作：1) 继续只读观察 renderer WS 趋势（01:09 ring 已至 574.8MB）与 GetHistory 频率（G-B0 仍在写；主会话 run rs2919 等子任务）；2) 实验舱主线程按 .eureka/documents/20261218_模块0_N14输入通路与T3闪退全修.md 与诊断 md 实施护栏（A–F P0/P1 先行；G–J P2 另行排期），video profile 重跑前必须等护栏落地；3) 若人类/主线程要求通道 B：隔离窗口 + 人类批准后做真实 OOM 注入（遵守 §4.13/§4.15/§4.16，不扰动共享核/桥与 zimage）；4) 前序非阻断残余与各项 undecided 由人类裁决排期；5) current-note status_now 前置同步与口径统一由主线程处理；6) 后续关键进展（OOM 注入结果 / 实验仓护栏落地 / 人类裁决 / 内存趋势异常）应追加新状态锚点，不静默覆盖本锚点与前序锚点。",
+    "fallback_points": [
+      "源码回退（若需，非 Homura 执行）：本轮无源码变更；既有前序 BD 11 文件回退按前序锚点路径执行（须走授权与人类裁决）",
+      "状态锚点回退点：本次仅新增 .eureka/.anchors/state/2026-12-18_复启活测GetHistory线上频率核验与现状对齐.json；回退本次落账只需移除该文件，不影响 current-note.md、前序状态锚点（含 2026-12-18_闪退事故后续GetHistory自激与OOM重载修复及实验仓诊断止血.json）、out 产物、实验仓文档与运行中实例",
+      "未触碰面：Homura 未改 public/**、modules/**、cherry-studio-v1.9/**、.trae/documents/**、.trae/specs/**、实验仓 D:\\视频与音乐产出模块、current-note.md（只读）、既往状态锚点；无对应回退动作",
+      "进程/实例回退说明：Homura 未启停/终止任何进程（只读核对）；dev-default 运行中（00:46:37 起，electron 20336 / kernel 22596 / bridge 6264）、共享资源与实验仓 zimage 7888 在存——保持现状不擅动"
+    ],
+    "decision_basis": "Homura 只读复核（不采信口头自述，实读证据 + 独立复算）：① 实读前序状态锚点全文（39,292B / 00:48:49）核对承接与未闭合项（open ② 线上 GetHistory 频率实测未做；undecided ① 同名项）；② 解析 app.2026-12-18.log 全部 message='GetHistory called' 行（过滤时间窗 00:48:00–01:03:59 共 31 次；至 01:02:59 为 29 次；per-min 最高 5；分会话 G-B0 17/max3、主会话 14/max2；tree open 00:57:13–01:02:43 为 19 次/max5）；③ 读取 blackbox_ring 00:47–01:09 全部 rings：clusterTree 00:57:13 转 open（runningCount=2，nodeCount=2）并维持至 01:06:43、01:07:13 转 false；processBus RND memoryKB：00:49–01:03:59 WS 440.2–494.8MB / peak 573.3MB、暖机 276.6–278.2MB、01:09:13 WS 574.8MB / peak 588.2MB；④ 实读 out 标记字节计数（main 4 项 / renderer 4 项）与 mtime/MD5；⑤ 实读 start_dev_state.json、start_dev_latest.log（00:46:37 启动 / 00:46:55 prebuilt fresh）、进程表 StartTime/WS/Private、API 23333 /health、kernel 23336 /session/status 的主会话与子会话条目；⑥ 实读 app/app-error 日志 crash/oom/reload 关键词计数（0）与 AskUserQuestion 失败行（1 条 00:49:54）；⑦ 实读 Crashpad reports 最新 dump 时间（23:52:40/23:52:39）；⑧ 查询 Windows System 2004/26 与 Application Error/WER（00:00 起 0）；⑨ 实读实验仓文档全文（status 分析中）、scripts/adapters mtime、comfyui_video.log 大小/mtime/MD5；⑩ 查询 Win32_PageFileUsage/Setting、GetPerformanceInfo（commit free 8.84GB / avail 15.79GB）、zimage 7888 内存；⑪ 实读 current-note.md 01:05 节与 mtime/size/MD5（只读）；⑫ 三值纪律：将「线上 GetHistory 频率实测」从前序 open/undecided 转 closed（已核验），其余 open_items 原样保持（编号保留并注前序②转 closed），整体未闭合；⑬ 写面纪律：仅写本状态锚点，JSON 解析校验通过；未改源码/public/实验仓/current-note/既往锚点；未启停进程；未打印密钥。",
+    "excluded_alternatives": [
+      "把整体状态写「已闭合」或「修复已全部生效」：否决——仅线上 GetHistory 频率实测与复启/加载/无崩溃现状核验成立；OOM 真实注入未做、实验仓护栏未落地、D pagefile 未生效、前序其余 open_items 仍在；按三值纪律整体只能「未闭合」",
+      "把「GetHistory 29 次」直接当含 01:03 的全分钟统计或反之：否决——Homura 独立复算得两种口径：至 01:02:59 = 29 次、含 01:03 分钟 = 31 次；本锚点双口径注明并保留主线程口径，避免后续复算歧义",
+      "把 renderer 内存写成完全平稳或忽略 01:09 抬升：否决——观测窗 00:49–01:03 确为 440.2–494.8MB / peak 573.3MB，但 01:09:13 最新 ring 已 574.8MB / peak 588.2MB；如实记为新增观察（不构成回归/不改变 GetHistory 结论）",
+      "把实验仓诊断文档写成源码已修复：否决——实验仓仅新增 .eureka/documents 文档（00:55:32），scripts/adapters 源码 mtime 均为 12-17 未改，comfyui_video.log 仍 23:52:29（video 未重跑）",
+      "把 OOM reload 修复写成已实际验证：否决——虽已由 00:46:37 重启加载 out 标记，但未真实触发 OOM（无注入），通道 B 未做",
+      "改写 current-note.md 或覆盖前序状态锚点：否决——current-note 写权归主线程（已 G2 01:05 节）；前序锚点为历史快照不覆盖，本锚点回指承接；status_now 前置仍 00:42 仅作观察登记，不越权修改",
+      "由 Homura 去改实验仓代码、重跑 video 或重启进程：否决——不在 Homura 写面与职责内，且存在 OOM 风险，须实验舱主线程/人类裁决与隔离窗口",
+      "在锚点中写入真实密钥、无关叙事或未脱敏的用户资产内容：否决——仅登记路径/事实/关键数字/结论/未闭合项"
+    ],
+    "contract_version": "2.0.0",
+    "closure_criteria": {
+      "file_exists": [
+        ".eureka/.anchors/state/2026-12-18_闪退事故后续GetHistory自激与OOM重载修复及实验仓诊断止血.json",
+        ".eureka/.anchors/state/2026-12-18_复启活测GetHistory线上频率核验与现状对齐.json",
+        "current-note.md",
+        "test_reports/instances/dev-default/start_dev_state.json",
+        "test_reports/start_dev_latest.log",
+        "cherry-studio-v1.9/out/main/index.js",
+        "cherry-studio-v1.9/out/renderer/assets/useAgentClient-CLRT3d0T.js",
+        "D:\\视频与音乐产出模块\\.eureka\\documents\\20261218_模块0_N14输入通路与T3闪退全修.md",
+        "D:\\视频与音乐产出模块\\engines\\comfyui\\logs\\comfyui_video.log",
+        "%APPDATA%\\EurekaAgent\\logs\\app.2026-12-18.log",
+        "%APPDATA%\\EurekaAgent\\logs\\app-error.2026-12-18.log"
+      ],
+      "tests_passed": [
+        "已做（Homura 只读复核，线上实测）：app.2026-12-18.log GetHistory called 独立复算 — 00:48:00–01:02:59=29 次 / 含 01:03 分钟=31 次；per-min 最高 5；主会话 max 2/min、G-B0 子会话 max 3/min；tree open 00:57:13–01:02:43=19 次/max5",
+        "已做（Homura 只读复核）：blackbox_ring 00:47–01:09 — clusterTree open/runningCount、renderer WS 440.2–494.8MB / peak 573.3MB（00:49–01:03:59）；01:09:13 最新 WS 574.8MB / peak 588.2MB",
+        "已做（Homura 只读复核）：out 标记命中（main 4 / renderer 4）、start_dev_state ready/chatbox_ready、start_dev_latest prebuilt fresh、进程/端口/API health、kernel session status 两个会话、Crashpad 无新 dump、app/app-error crash/oom/reload=0、Event 2004/26=0、App Error/WER=0",
+        "已做（Homura 只读复核）：实验仓文档/脚本 mtime/comfyui_video.log；pagefile 配置与 usage；GetPerformanceInfo/zimage 内存；current-note 01:05 节只读",
+        "未做/未闭合（非 PASS）：真实 Electron OOM 注入（通道 B）未做；实验仓护栏与源码修复未落地；video 未重跑；未跑自动化测试/typecheck（本轮无源码变更，仅只读状态核验）；多项当前不可判定（见 undecided_items）"
+      ],
+      "review_records": [
+        "主线程 G2 current-note.md 2026-12-18 01:05 节（line 23–29，主线程只读核验记录；mtime 01:03:47）",
+        "前序独立复核 round3 test_reports/incident_20261217_oom/fix/independent_verify_round3.md（PASS；本轮未重跑，仅沿用为修复证据）",
+        "前序状态锚点 .eureka/.anchors/state/2026-12-18_闪退事故后续GetHistory自激与OOM重载修复及实验仓诊断止血.json（00:48:49）",
+        "本状态锚点 .eureka/.anchors/state/2026-12-18_复启活测GetHistory线上频率核验与现状对齐.json（Homura 只读复核记录）"
+      ]
+    },
+    "evidence_refs": [
+      "%APPDATA%\\EurekaAgent\\logs\\app.2026-12-18.log",
+      "%APPDATA%\\EurekaAgent\\logs\\app-error.2026-12-18.log",
+      "%APPDATA%\\EurekaAgent\\blackbox_ring\\ring_1797526063090.json",
+      "%APPDATA%\\EurekaAgent\\blackbox_ring\\ring_1797527293334.json",
+      "%APPDATA%\\EurekaAgent\\Crashpad\\reports\\51099118-04e4-4e37-a8ca-1ae379ef23d3.dmp",
+      "%APPDATA%\\EurekaAgent\\Crashpad\\reports\\f6386c38-cea8-4110-81f9-25676639122a.dmp",
+      "test_reports/instances/dev-default/start_dev_state.json",
+      "test_reports/instances/dev-default/start_dev_parent_result.json",
+      "test_reports/start_dev_latest.log",
+      "cherry-studio-v1.9/out/main/index.js",
+      "cherry-studio-v1.9/out/renderer/assets/useAgentClient-CLRT3d0T.js",
+      "D:\\视频与音乐产出模块\\.eureka\\documents\\20261218_模块0_N14输入通路与T3闪退全修.md",
+      "D:\\视频与音乐产出模块\\engines\\comfyui\\logs\\comfyui_video.log",
+      "current-note.md",
+      ".eureka/.anchors/state/2026-12-18_闪退事故后续GetHistory自激与OOM重载修复及实验仓诊断止血.json",
+      ".eureka/.anchors/state/2026-12-18_复启活测GetHistory线上频率核验与现状对齐.json",
+      "task_id:homura=self（由主线程从 task 工具返回捕获；本会话内当前不可判定）",
+      "live_ref:dev_default_startedAt=2026-12-18T00:46:37+08:00",
+      "live_ref:electron=20336",
+      "live_ref:kernel=22596",
+      "live_ref:bridge=6264",
+      "live_ref:comfyui_zimage_python=7888",
+      "live_ref:main_session=ses_k2wqv4ykh6vmzbqhfwrs57py:rs2919",
+      "live_ref:g_b0_session=ses_b4amlxknoa42ga5alg4urjgu:rs0",
+      "measured:get_history=00:48:00-01:02:59:29;incl_01:03:31;per_min_max:5;main_max:2;g_b0_max:3"
+    ],
+    "dependency_notes": "本进展无 .eureka/specs 产品侧四锚任务（无 freeze/renew）；前序承接：.eureka/.anchors/state/2026-12-18_闪退事故后续GetHistory自激与OOM重载修复及实验仓诊断止血.json（00:48:49，记未闭合）为本轮直接上游；其 open_items ② / undecided_items ① 在本轮已核验闭合，其余 open/undecided 保持（编号保留）。并发说明：实验舱主线 G-B0 修复合组在飞（kernel ses_b4amlx… busy/running/liveness=active，实验仓文档 00:55:32 但源码未落盘修改，video 未重跑）；主会话 ses_k2wq… rs2919 等子任务（liveness=suspended/suspend_kind=task）。共享面：共享核 22596 / 桥 6264 / API 23333 / zimage 7888 均为共享/在跑资源，Homura 仅只读核对、未触碰与未重启。本轮 Homura 仅写 .eureka/.anchors/state/ 新状态锚点；未改 current-note.md（只读）、public/**、modules/**、cherry-studio-v1.9/**、.trae/documents/**、.trae/specs/**、实验仓与既往状态锚点。本锚点为该关键进展的独立状态快照；后续关键进展应追加新状态锚点，不静默覆盖历史。"
+  },
+  "updated_at": "2026-12-18T01:10:09+08:00"
+}

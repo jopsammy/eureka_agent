@@ -1,0 +1,24 @@
+# F17 R3 STATUS（中断韧性唯一进度接口）
+
+- 2026-10-05 R3 开工。环境实测**非全冷**：共享 dev 族在场（vite 5173 / cdp 9333 / 桥 8770 / api 23334）→ 注入方案改为**自管桥钉口 8775 + 独立 sidecar + EUREKA_BRIDGE_BASE_URL 重定向**（零触碰共享栈；串扰风险已堵：桥 sidecar 缺省路径是共享的，8775 桥必须独立 sidecar）。
+- 2026-10-05 器械落盘：f17_r3_run_arm.py（snap_hist + 桥注入钩子 + --sub-rounds）+ f17_r3_seq.py（自管桥 8775；X*=注入 / Y*=翻涌饱和 tag 映射）。语法自检过。
+- 深seek API（api.deepseek.com）连通性 200 ✓。
+- 2026-10-05 22:28:27 [seq] 序列启动 tags=X1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 22:28:27 [seq] run X1 开始（reset 种子 + launch）
+- 2026-10-05 22:41:20 [seq] run X1 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=2
+- 2026-10-05 22:41:56 [seq] 序列完毕：{'X1': 0}
+- 2026-10-05 22:43:45 [seq] 序列启动 tags=X2 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 22:43:45 [seq] run X2 开始（reset 种子 + launch）
+- 2026-10-05 22:57:01 [seq] run X2 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=3
+- 2026-10-05 22:57:38 [seq] 序列完毕：{'X2': 0}
+- 2026-10-05 23:01:51 [seq] 序列启动 tags=Y1 Y2 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 23:01:51 [seq] run Y1 开始（reset 种子 + launch）
+- 2026-10-05 23:10:46 [seq] run Y1 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=0
+- 2026-10-05 23:11:21 [seq] run Y2 开始（reset 种子 + launch）
+- 2026-10-05 23:21:08 [seq] run Y2 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=2
+- 2026-10-05 23:21:44 [seq] 序列完毕：{'Y1': 0, 'Y2': 0}
+- 2026-10-05 22:28-22:42 run X1（通道断连注入）：rc=0 I7 全绿 5/6 轮——r4 强形态复现（kill@fire+11.6s/down 31.4s/respawn 健康 ⇒ processing 悬挂 256.7s + 5211 帧 + r5/r6 自愈）。
+- 2026-10-05 22:43-22:57 run X2：rc=0 I7 全绿 5/6 轮——强形态 2/2 复现（256.9s + 4811 帧，形态稳定差 0.2s）。
+- 2026-10-05 23:01-23:21 run Y1+Y2（翻涌饱和，三轮连发委派）：各 rc=0 I7 全绿 6/6 轮；连发委派帧量 3~17× 非委派轮（Y1-r5 3094 / Y2-r5 2510 帧）。
+- 2026-10-05 23:2x 检出器终版（104 轮）：悬挂 3/3 检出、注入 2/2、正常轮 0/101 误报；F1 21 轮（Y 新增 3）；F2 8/8 双源对齐。红先证 RED/GREEN 终版双绿（含首跑 D_ack v1 假红修复案例）。
+- 2026-10-05 R3 收口：四候选设计稿 + 注入验证 + 检出器区分力 + R4 授权门材料齐备；K-d 主案判定=绿。共享栈 PID 前中后恒定（零触碰 I7）。报告=.trae/documents/20261005_模块0_F17_R3兜底设计与注入验证.md

@@ -1,0 +1,237 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:module17:state-envelope:1.0.0",
+  "title": "AnyaForger StateEnvelope",
+  "description": "模块17 anyaforger-system 公开状态信封契约（1.0.0 首发）。canonical 四轴（lifecycle/liveness/suspend_kind/transport）+ terminal_resumable 三态 + A 轴传输健康记录（transport_health）+ observer/coverage/progress/isolation/generation/last_action/reason_code/terminal（引用 terminal-view 1.2.0 单一源）。全局约束：unknown≠dead / slow≠dead / transport-never-terminal / closed≠dead；dead 只来自独立死亡证据；lease_expired 仅为 fencing。legacy 未回填的 terminal_resumable 允许 null（不可判定），不得臆测 false 或 true。本契约不恢复 12-12 已被四轴取代的 SessionLifecycle.abnormal 枚举（transport 独立轴中的 abnormal 保留）。",
+  "$comment": "@version 1.0.0（2026-12-15 NEW；模块17 全面接线 P0 提案，经 s0601/Geass 落盘）。枚举与 public/schema/session/session_lifecycle.schema.json 2.0.0 及 terminal/session_state_view.schema.json 1.4.0 axes 一致。",
+  "version": "1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "state_rev",
+    "session_id",
+    "generation",
+    "lifecycle",
+    "liveness",
+    "suspend_kind",
+    "transport",
+    "terminal_resumable",
+    "transport_health",
+    "observer",
+    "coverage",
+    "progress",
+    "isolation",
+    "last_action",
+    "reason_code",
+    "terminal",
+    "closed_cause",
+    "detail_ref"
+  ],
+  "properties": {
+    "state_rev": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "消费侧会话内单调修订号（phase1 纯派生时允许 0）。"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "当前代际（= last_action.generation / fencing_token）；旧代 delta 拒收。"
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["starting", "running", "completed", "failed", "interrupted"],
+      "description": "canonical 生命周期轴（不含 suspended/stalled；不含旧 abnormal）。"
+    },
+    "liveness": {
+      "type": ["string", "null"],
+      "enum": ["active", "suspended", "stalled", null],
+      "description": "进度子轴；仅 lifecycle=running 非空；其余 null。"
+    },
+    "suspend_kind": {
+      "type": ["string", "null"],
+      "enum": ["task", "question", "io", "phase", null],
+      "description": "合法等待种类；仅 liveness=suspended 非空；其余 null。"
+    },
+    "transport": {
+      "type": "string",
+      "enum": ["normal", "reconnecting", "abnormal", "disconnected_confirmed"],
+      "description": "链路轴（A 轴）；与 lifecycle 正交，永不产生或改变 lifecycle。"
+    },
+    "terminal_resumable": {
+      "type": ["boolean", "null"],
+      "description": "可续三态：仅 lifecycle=interrupted 有意义；true=可续 / false=用户显式 stop 永久不可续 / null=legacy 未回填或不可判定（不得臆测）。其余 lifecycle 必须 null。"
+    },
+    "transport_health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel_id", "state", "reason", "channels"],
+      "properties": {
+        "channel_id": {"type": "string", "minLength": 1},
+        "state": {
+          "type": "string",
+          "enum": ["normal", "reconnecting", "abnormal", "disconnected_confirmed"]
+        },
+        "reason": {"type": ["string", "null"]},
+        "channels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["normal", "reconnecting", "abnormal", "disconnected_confirmed"]
+          }
+        }
+      },
+      "description": "A 轴传输健康记录（comm_health.transport_health_view 映射）；不可观测只映射 abnormal。"
+    },
+    "observer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["health", "fault_domain", "source"],
+      "properties": {
+        "health": {"type": "string", "enum": ["healthy", "degraded", "stalled", "unknown"]},
+        "fault_domain": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "minLength": 1}
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "observed", "expected", "reason"],
+      "properties": {
+        "status": {"type": "string", "enum": ["complete", "partial", "unavailable"]},
+        "observed": {"type": "array", "items": {"type": "string"}},
+        "expected": {"type": ["array", "null"], "items": {"type": "string"}},
+        "reason": {"type": ["string", "null"]}
+      }
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["epoch", "age_ms", "observed_at_ms"],
+      "properties": {
+        "epoch": {"type": "integer", "minimum": 0},
+        "age_ms": {"type": ["integer", "null"], "minimum": 0},
+        "observed_at_ms": {"type": ["integer", "null"], "minimum": 0}
+      },
+      "description": "真实进展纪要与进展龄；heartbeat≠progress，无进展时刻 age_ms=null 不得伪造 0。"
+    },
+    "isolation": {
+      "type": "string",
+      "enum": ["attached", "isolated", "superseded"]
+    },
+    "last_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "actor", "reason", "generation"],
+      "properties": {
+        "action": {
+          "type": ["string", "null"],
+          "enum": ["reclaim", "terminal", "run", "idle", null]
+        },
+        "actor": {"type": ["string", "null"]},
+        "reason": {"type": ["string", "null"]},
+        "generation": {"type": "integer", "minimum": 1}
+      }
+    },
+    "reason_code": {"type": ["string", "null"]},
+    "terminal": {
+      "anyOf": [
+        {"$ref": "urn:eureka:terminal:terminal-view:1.2.0"},
+        {"type": "null"}
+      ],
+      "description": "终态事实引用（terminal-view 1.2.0 单一源）；不合成，缺失为 null。"
+    },
+    "closed_cause": {
+      "type": ["string", "null"],
+      "description": "lifecycle 为终态时取 terminal_reason；否则 null。"
+    },
+    "detail_ref": {
+      "type": ["string", "null"],
+      "description": "可下钻的事实源引用（如 /session/<id>/state）。"
+    }
+  },
+  "allOf": [
+    {
+      "description": "liveness 仅在 lifecycle=running 有意义：running ⇒ liveness ∈ {active,suspended,stalled}；非 running ⇒ null。",
+      "if": {
+        "properties": {"lifecycle": {"const": "running"}},
+        "required": ["lifecycle"]
+      },
+      "then": {
+        "properties": {
+          "liveness": {"type": "string", "enum": ["active", "suspended", "stalled"]}
+        }
+      },
+      "else": {
+        "properties": {"liveness": {"type": "null"}}
+      }
+    },
+    {
+      "description": "suspend_kind 仅在 liveness=suspended 有意义：suspended ⇒ 必带 suspend_kind；非 suspended ⇒ null。",
+      "if": {
+        "properties": {"liveness": {"const": "suspended"}},
+        "required": ["liveness"]
+      },
+      "then": {
+        "properties": {
+          "suspend_kind": {"type": "string", "enum": ["task", "question", "io", "phase"]}
+        },
+        "required": ["suspend_kind"]
+      },
+      "else": {
+        "properties": {"suspend_kind": {"type": "null"}}
+      }
+    },
+    {
+      "description": "terminal_resumable 仅 lifecycle=interrupted 有意义：interrupted ⇒ true|false|null（三态，null=不可判定/legacy 未回填）；其余 lifecycle ⇒ null。",
+      "if": {
+        "properties": {"lifecycle": {"const": "interrupted"}},
+        "required": ["lifecycle"]
+      },
+      "then": {
+        "properties": {"terminal_resumable": {"type": ["boolean", "null"]}}
+      },
+      "else": {
+        "properties": {"terminal_resumable": {"type": "null"}}
+      }
+    }
+  ],
+  "definitions": {
+    "state_delta": {
+      "title": "StateDelta",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session_id", "state_rev", "since_rev", "changed", "envelope"],
+      "properties": {
+        "session_id": {"type": "string", "minLength": 1},
+        "state_rev": {"type": "integer", "minimum": 0},
+        "since_rev": {"type": "integer", "minimum": 0},
+        "changed": {"type": "array", "items": {"type": "string"}},
+        "envelope": {"$ref": "#"}
+      }
+    },
+    "child_outcome": {
+      "title": "ChildOutcome",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "envelope", "reason_code"],
+      "properties": {
+        "outcome": {"type": "string", "enum": ["closed", "dead", "unknown", "superseded"]},
+        "envelope": {"$ref": "#"},
+        "reason_code": {"type": ["string", "null"]}
+      }
+    }
+  },
+  "x-invariants": [
+    "unknown≠dead / slow≠dead：不可观测或超时不产生 dead，只能 unknown/abnormal。",
+    "transport-never-terminal：transport 轴独立；链路异常只改 transport，永不产生或改变 lifecycle。",
+    "closed≠dead：终态 completed/failed/interrupted 不等于 dead。",
+    "terminal_resumable 三态：仅 interrupted 可 true/false/null；null 表示不可判定/legacy 未回填，不得臆测。",
+    "旧代 delta（generation 不符）拒收，不得覆盖新一代。",
+    "await_child_outcome 超时返回最后完整信封 + outcome=unknown，不压成 failed。"
+  ]
+}

@@ -1,0 +1,329 @@
+--- a/execution.py.orig
++++ b/execution.py.fixed
+@@ -144,6 +144,14 @@
+ # 该缓存仅用于同 message_id 的幂等重放；保留全部历史并非语义必需。仅约束**内存热缓存**，
+ # durable 账本（message.user 全量落盘）与消息历史读取语义不变。超限按插入顺序 FIFO 淘汰最旧。
+ DEFAULT_PROMPT_CACHE_MAX = 512
++# L-MSG（2026-12-05）：`sess.messages` 每会话内存热窗口上限（0 = 关闭 = 旧行为）。
++# 仅约束执行面**内存热窗口**：超窗旧消息从 durable 账本按需分页回读，模型回放 / 读面语义不变。
++# 当前 run 消息受保护（不淘汰），活跃回合流式/工具/终态路径不受影响。
++DEFAULT_SESSION_MESSAGES_HOT_MAX = 512
++# durable 全量回读分页上限（gateway 单请求 MAX_QUERY_LIMIT=5000）。
++_HISTORY_FETCH_PAGE_LIMIT = 5000
++# 分页硬护栏（防无界循环）：至多 20000 页 × 5000 = 1 亿事件。
++_HISTORY_FETCH_MAX_PAGES = 20000
+ 
+ 
+ # E2 / G06 delta_sink（流式增量投影；part.text.started -> part.text.delta* -> part.text.ended）。
+@@ -498,6 +506,10 @@
+     pending_attachments: list[dict] = field(default_factory=list, repr=False)
+     prompts: dict[str, dict] = field(default_factory=dict, repr=False)
+     messages: list[MessageNode] = field(default_factory=list, repr=False)
++    # L-MSG（2026-12-05，内部诊断；不进 frame）：内存热窗口已淘汰的最高 seq。
++    # 语义：`sess.messages` 仅保留 seq > 本值的节点；seq <= 本值的旧消息按需从 durable 账本回读。
++    # -1 = 从未淘汰（旧行为：内存持有全量）。
++    messages_evicted_upto_seq: int = -1
+     # B1 / G02 安全阀（add-only，内部诊断；不进 frame/read 面）：
+     # turn_started_mono / last_progress_mono 为单调时钟；safety_* 记录本 run 是否被阀收口。
+     turn_started_mono: float = 0.0
+@@ -719,6 +731,40 @@
+     return nodes
+ 
+ 
++# L-MSG（2026-12-05）：消息「开首」事件类型（标记某 message 从该事件起才拥有完整片段）。
++_MESSAGE_OPEN_TYPES = frozenset({
++    "message.user", "message.assistant", "part.text", "part.text.started"})
++
++
++def _project_history_nodes_after(events: list[dict], after_seq: int, *,
++                                 build_floor: int | None = None) -> list[MessageNode]:
++    """从 durable 事件按 ``seq > after_seq`` 投影消息节点（**保真**且**有界**）。
++
++    ``build_floor``（默认 = ``after_seq``）决定参与**构建**的最低事件 seq。按需分页时调用方
++    传 ``build_floor = after_seq - 1``，把边界消息的**真实开首**事件也纳入构建——否则边界
++    消息的 ``part.text``/``message.assistant`` 尾事件会被误当成新消息（产生重复节点）。
++    返回节点仅含 ``seq > after_seq``（边界消息本身已被上一页返回，故排除）。
++    """
++    after = int(after_seq)
++    floor = after if build_floor is None else int(build_floor)
++    filtered = [row for row in events if int(row.get("seq", -1)) > floor]
++    opened: set[str] = set()
++    for row in filtered:
++        if row.get("type") in _MESSAGE_OPEN_TYPES:
++            mid = str((row.get("data") or {}).get("message_id") or "")
++            if mid:
++                opened.add(mid)
++    keep: list[dict] = []
++    for row in filtered:
++        etype = row.get("type")
++        mid = str((row.get("data") or {}).get("message_id") or "")
++        if etype in _MESSAGE_OPEN_TYPES or (mid and mid in opened):
++            keep.append(row)
++        # 否则：边界消息碎片（开首在 build_floor 之内、本不在范围内）→ 丢弃。
++    nodes = _project_history_nodes(keep)
++    return [node for node in nodes if int(node.seq) > after]
++
++
+ def _project_binding_events(events: list[dict]) -> dict:
+     """从 durable 账本重建会话绑定（f45 P6：重放不信任 body）。
+ 
+@@ -828,6 +874,8 @@
+             "sessions_evicted_total": 0,
+             "sessions_evict_rejected_total": 0,
+             "sessions_rebuilt_total": 0,
++            # L-MSG（2026-12-05，add-only）：消息内存热窗口累计淘汰节点数（观测/器械自检）。
++            "messages_window_evicted_total": 0,
+             # 第四轮（B3）：租约续租容错观测（add-only，exec 本地计数，healthz additive）。
+             "lease_renew_failures_total": 0,
+             "lease_heartbeat_lock_timeouts_total": 0,
+@@ -868,7 +916,120 @@
+                 break
+             sess.prompts.pop(oldest, None)
+ 
+-    # --------------------------------------------------- B9 bounded eviction
++    # ------------------------------------------- L-MSG bounded message window
++    def _message_hot_max(self) -> int:
++        """当前生效的消息内存热窗口上限（0 = 关闭 = 旧行为）。"""
++        return int(getattr(self.config, "session_messages_hot_max",
++                           DEFAULT_SESSION_MESSAGES_HOT_MAX) or 0)
++
++    def _enforce_message_window_locked(self, sess: SessionState) -> None:
++        """把 ``sess.messages`` 收敛到最近 ``session_messages_hot_max`` 条（调用方已持 ``sess.lock``）。
++
++        仅淘汰**最旧**节点（从队头），并**保护当前 run 消息**（``seq >= sess.run_start_seq``）——
++        活跃回合的 user/assistant/tool 节点绝不因淘汰读不到，保证流式/工具/终态路径不受影响。
++        淘汰仅动内存热窗口：durable 账本不动，旧消息按需经 ``_full_history_nodes`` 回读。
++        ``cap <= 0`` ⇒ 旧行为（不淘汰，全量常驻）。
++        """
++        cap = self._message_hot_max()
++        if cap <= 0:
++            return
++        overflow = len(sess.messages) - cap
++        if overflow <= 0:
++            return
++        run_start = int(getattr(sess, "run_start_seq", 0) or 0)
++        keep_from = 0
++        for node in sess.messages:
++            if keep_from >= overflow:
++                break
++            # 当前 run 消息受保护：遇到即停（允许临时超窗，绝不淘汰活跃回合消息）。
++            if int(node.seq) >= run_start:
++                break
++            keep_from += 1
++        if keep_from <= 0:
++            return
++        evicted = sess.messages[:keep_from]
++        del sess.messages[:keep_from]
++        last_seq = max(int(n.seq) for n in evicted)
++        sess.messages_evicted_upto_seq = max(
++            int(getattr(sess, "messages_evicted_upto_seq", -1)), last_seq)
++        self._counters["messages_window_evicted_total"] = (
++            int(self._counters.get("messages_window_evicted_total", 0)) + keep_from)
++
++    def _fetch_session_events_full(self, session_id: str) -> list[dict]:
++        """分页拉取单会话全量 durable 事件（绕过 gateway 单请求 5000 上限）。
++
++        以 ``after_seq`` 游标逐页推进；带代码级页数护栏（``_HISTORY_FETCH_MAX_PAGES``），
++        异常/无进展即停（返回已取部分，不抛）。修既有 ``limit=5000`` 对超长会话的静默截断。
++        """
++        rows: list[dict] = []
++        after = -1
++        for _ in range(_HISTORY_FETCH_MAX_PAGES):
++            try:
++                page = self.port.fetch_events(
++                    session_id=session_id, after_seq=after, limit=_HISTORY_FETCH_PAGE_LIMIT)
++            except Exception:  # noqa: BLE001 - 读失败返回已取部分（不伪装全量）
++                break
++            if not page:
++                break
++            rows.extend(page)
++            try:
++                last_seq = max(int(row.get("seq", -1)) for row in page)
++            except Exception:  # noqa: BLE001
++                break
++            if last_seq <= after:  # 无进展 → 停（防死循环）
++                break
++            after = last_seq
++            if len(page) < _HISTORY_FETCH_PAGE_LIMIT:
++                break
++        return rows
++
++    def _full_history_nodes(self, session_id: str) -> list[MessageNode]:
++        """从 durable 账本重建该会话**全量**消息节点（热窗口淘汰后的按需回读源）。"""
++        return _project_history_nodes(self._fetch_session_events_full(session_id))
++
++    def _messages_page_from_durable(self, session_id: str, after_seq: int,
++                                    limit: int) -> tuple[list[MessageNode], bool]:
++        """按需分页回读：仅读取覆盖 ``limit+1`` 条消息所需的事件区间（O(limit)，非 O(n)）。
++
++        以 ``after_seq`` 为游标逐事件页拉取，统计「开首消息 mid」数；一旦超过 ``limit``
++        （多一条作边界保护，确保第 ``limit`` 条完整），停止拉取，再走
++        ``_project_history_nodes_after``（丢弃边界碎片）。返回 ``(nodes<=limit, 是否还有更多)``。
++        """
++        after = int(after_seq)
++        buf: list[dict] = []
++        opened: set[str] = set()
++        # 按页需求定事件页大小（≈6 事件/消息，覆盖 ~2×limit 消息），避免为小页拉 5000 事件。
++        fetch_limit = min(_HISTORY_FETCH_PAGE_LIMIT,
++                          max(64, int(limit) * 6 + 16))
++        # 从 after-1 起拉取：把边界消息（node.seq == after）的真实开首事件纳入构建。
++        # 首屏 after=-1 时无边界消息，且 gateway 不接受 after_seq<-1 → 夹到 -1。
++        build_floor = max(-1, after - 1)
++        cursor = build_floor
++        for _ in range(_HISTORY_FETCH_MAX_PAGES):
++            try:
++                page = self.port.fetch_events(
++                    session_id=session_id, after_seq=cursor, limit=fetch_limit)
++            except Exception:  # noqa: BLE001
++                break
++            if not page:
++                break
++            buf.extend(page)
++            for row in page:
++                if row.get("type") in _MESSAGE_OPEN_TYPES:
++                    mid = str((row.get("data") or {}).get("message_id") or "")
++                    if mid and int(row.get("seq", -1)) > after:
++                        opened.add(mid)
++            cursor = max(int(row.get("seq", -1)) for row in page)
++            # 已观测到 > limit 个不同**新**消息开首 ⇒ 前 limit 条必完整；停止拉取。
++            if len(opened) > int(limit):
++                break
++            if len(page) < fetch_limit:
++                break
++        nodes = _project_history_nodes_after(buf, after, build_floor=build_floor)
++        nodes.sort(key=lambda node: int(node.seq))
++        return nodes[:int(limit)], len(nodes) > int(limit)
++
++
+     def _session_is_active_locked(self, sess: SessionState, now_ms: int) -> bool:
+         """活跃 run 判据（受保护，永不淘汰）。调用方已持 ``self._lock``。
+ 
+@@ -951,7 +1112,7 @@
+         `executor_shard_id` / `executor_pid` 属运行时驻留字段（非 durable），重建后为 None。
+         """
+         try:
+-            events = self.port.fetch_events(session_id=session_id, after_seq=-1, limit=5000)
++            events = self._fetch_session_events_full(session_id)
+         except Exception:  # noqa: BLE001 - 读失败不伪装成存在
+             return None
+         if not events:
+@@ -1820,6 +1981,7 @@
+                     "data": {"text": text if text is not None else json.dumps(parts, ensure_ascii=False)}}],
+             attachments=[dict(item) for item in attachments] if attachments else [],
+         ))
++        self._enforce_message_window_locked(sess)
+         if sess.state == _IDLE:
+             # P11（add-only）：busy 生命周期帧（真实 idle→busy 跃迁点，非伪造）。
+             # 先落账再改内存态：写失败则不改态（fail-closed，不留"忙而无 worker"的悬挂）。
+@@ -2771,6 +2933,7 @@
+         node = MessageNode(message_id=assistant_mid, role="assistant",
+                            seq=int(result.seq), created_at_ms=int(result.appended_at_ms))
+         sess.messages.append(node)
++        self._enforce_message_window_locked(sess)
+         sess.assistant_message_id = assistant_mid
+         return node
+ 
+@@ -2794,9 +2957,18 @@
+         tool_result 配对缺失时**只回放有结果的调用**（跳过孤儿，防 provider 400）。
+         仅用于模型请求，不改变对外 /message 投影（tool_calls / tool_results 不落盘）。
+         """
++        # L-MSG（2026-12-05）：内存热窗口淘汰后，模型回放须从 durable 账本重建**全量**
++        # （否则旧 user/assistant/tool 上下文会因淘汰丢失 → prompt 与非淘汰时不等价）。
++        # durable 拉取在锁外（避免网络阻塞会话锁），渲染在锁内。
++        evicted = int(getattr(sess, "messages_evicted_upto_seq", -1))
++        if evicted >= 0:
++            _nodes = self._full_history_nodes(sess.session_id)
++        else:
++            with sess.lock:
++                _nodes = list(sess.messages)
+         with sess.lock:
+             items: list[dict] = []
+-            ordered = sorted(sess.messages, key=lambda n: int(n.seq))
++            ordered = sorted(_nodes, key=lambda n: int(n.seq))
+             # W1d：本 turn 内 attach_file 上传的附件只并入**最后一条 user 消息**。
+             last_user_seq = None
+             for node in ordered:
+@@ -3145,6 +3317,7 @@
+             sess.messages.append(MessageNode(
+                 message_id=sess.assistant_message_id, role="assistant",
+                 seq=result.seq, created_at_ms=result.appended_at_ms))
++            self._enforce_message_window_locked(sess)
+         for node in sess.messages:
+             if node.message_id == sess.assistant_message_id:
+                 node.parts.append({"part_id": new_part_id(), "type": "text",
+@@ -3571,15 +3744,24 @@
+         # B9：读面回落账本（淘汰后仍可读）。
+         sess = self._get_or_rebuild_readonly(session_id)
+         with sess.lock:
+-            nodes = [node for node in sess.messages if int(node.seq) > int(after_seq)]
++            evicted = int(getattr(sess, "messages_evicted_upto_seq", -1))
++            # 请求区间落入热窗口「已淘汰区」⇒ 按需从 durable 账本分页回读（O(limit)）；
++            # 否则近页走内存热窗口（零额外成本）。
++            need_durable = evicted >= 0 and int(after_seq) < evicted
++            if not need_durable:
++                nodes = [node for node in sess.messages if int(node.seq) > int(after_seq)]
++        if need_durable:
++            page, has_more = self._messages_page_from_durable(session_id, after_seq, limit)
++        else:
+             nodes.sort(key=lambda node: int(node.seq))
+             page = nodes[:limit]
+-            next_cursor = str(int(page[-1].seq)) if len(nodes) > limit and page else None
+-            return {
+-                "session_id": session_id,
+-                "messages": [node.to_dict() for node in page],
+-                "next_cursor": next_cursor,
+-            }
++            has_more = len(nodes) > limit
++        next_cursor = str(int(page[-1].seq)) if has_more and page else None
++        return {
++            "session_id": session_id,
++            "messages": [node.to_dict() for node in page],
++            "next_cursor": next_cursor,
++        }
+ 
+     def _queue_depth(self) -> int:
+         with self._lock:
+@@ -3684,7 +3866,7 @@
+             if existing is not None:
+                 return 200, existing.creation_frame()
+ 
+-        events = self.port.fetch_events(session_id=session_id, after_seq=-1, limit=5000)
++        events = self._fetch_session_events_full(session_id)
+         created = next((row for row in events if row.get("type") == "session.created"), None)
+         if created is None:
+             # F701-a Fork-C=A：durable 账本无该会话 → 绝不复活为幻影空会话（不伪造历史）。
+@@ -3750,6 +3932,9 @@
+             repo_root=_created_repo_root(created_data),
+         )
+         sess.messages = _project_history_nodes(events)
++        # L-MSG：adopt 驻留前即收敛到热窗口（否则接手即全量常驻，违背有界目标）。
++        # 会话尚未发布到 `_sessions`，无并发持有，可直接收敛（无需 sess.lock）。
++        self._enforce_message_window_locked(sess)
+         # f45 P6：绑定以 durable 事件为准（不信任 adopt body 的 agent/model）。
+         _apply_binding_overlay(sess, _project_binding_events(events))
+         sess.last_access_mono = time.monotonic()
+--- a/config.py.orig
++++ b/config.py.fixed
+@@ -175,6 +175,9 @@
+     # L-KM（2026-12-05）：`sess.prompts` 幂等热缓存上限（0 = 关闭上限 = 旧行为）。
+     # 仅约束内存热缓存；durable 账本与消息历史读取语义不变。
+     prompt_cache_max: int = 512
++    # L-MSG（2026-12-05）：`sess.messages` 每会话内存热窗口上限（0 = 关闭 = 旧行为）。
++    # 仅约束执行面「内存热窗口」；超窗旧消息按需从 durable 账本分页回读，读取/模型语义不变。
++    session_messages_hot_max: int = 512
+     # 仅红先证消融（默认 False）：True = 淘汰时忽略活跃保护（用于证明判据可红）。
+     # 生产 / 正式跑必须保持 False（不得以此绕过「绝不淘汰活跃 run」）。
+     session_evict_ignore_active: bool = False
+@@ -303,6 +306,12 @@
+             _pick(env, "EUREKA_PROMPT_CACHE_MAX",
+                   default=data.get("prompt_cache_max", cfg.prompt_cache_max)),
+             cfg.prompt_cache_max))
++        # L-MSG（2026-12-05）：sess.messages 内存热窗口上限；0 = 无界（旧行为）。
++        cfg.session_messages_hot_max = max(0, _as_int(
++            _pick(env, "EUREKA_SESSION_MESSAGES_HOT_MAX",
++                  default=data.get("session_messages_hot_max",
++                                  cfg.session_messages_hot_max)),
++            cfg.session_messages_hot_max))
+         cfg.repo_root = str(_pick(env, "EUREKA_REPO_ROOT",
+                                   default=data.get("repo_root", cfg.repo_root)) or "")
+         if not cfg.repo_root:

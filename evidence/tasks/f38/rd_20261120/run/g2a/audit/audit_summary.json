@@ -1,0 +1,125 @@
+{
+  "auditor": "Rd R2 独立复验叶 (leaf) — 不采信 R2 自述，只读原始行 + 独立复算/抽查重跑",
+  "generated_at": "2026-11-23T07:05:00Z",
+  "claim_level": "mechanism (artifact-only) — 不写产品可用/可靠率",
+  "recall": {
+    "M4-ringofamphoreus": "叶角色，非父中层；不建代表/不主持协商；本节点产物=审计报告；证据落点=audit/**",
+    "TSL-cross-branch-coordination": "只读承接 RD_PREREG/RD_ROLLBACK/L2/_SHARED_SCHEMA；只写 audit/**；无涉争面、无停手需求 (I-1/I-7)",
+    "G0-lelouch": "叶；自建断言已做红先证(RED=FAIL/fp=True, GREEN=PASS/fp=False, non_constant=True)；不越级宣称产品闭合"
+  },
+  "inputs": {
+    "rows_g2a": ["g2a_crash.jsonl", "g2a_event_loss.jsonl", "g2a_silent_corruption.jsonl", "g2a_storage_window.jsonl", "g2a_total_loss.jsonl", "g2a_write_interrupt.jsonl"],
+    "rows_g2b": ["g2b_crash.jsonl", "g2b_event_loss.jsonl", "g2b_silent_corruption.jsonl", "g2b_storage_window.jsonl", "g2b_total_loss.jsonl"],
+    "prereg": {"epsilon_fp": 0.01, "R_min": 0.95, "F_min": 0.95, "n_fp": 299, "alpha_fp": 0.05},
+    "engine_sha256_match_manifest": true
+  },
+  "g2a": {
+    "verdict": "PASS",
+    "verdict_matches_R2": true,
+    "recompute": {
+      "n_actual": 300,
+      "per_class_n": {"crash": 50, "event_loss": 50, "silent_corruption": 50, "storage_window": 50, "total_loss": 50, "write_interrupt": 50},
+      "results_total": {"PASS": 300, "FAIL": 0, "UNDECIDABLE": 0},
+      "false_protection_total": 0,
+      "distinct_case_ids": 300,
+      "duplicate_case_ids": [],
+      "missing_required_cols": [],
+      "clopper_pearson_one_sided_upper_k0_pooled_n300": 0.00993608194445772,
+      "bound_ok_eps_fp_0.01": true,
+      "n_fp_required": 299,
+      "n_ge_n_fp_required": true,
+      "crash_recovery_success": 1.0,
+      "crash_recovery_detail": "50/50"
+    },
+    "spotcheck_rerun": {
+      "method": "自建 harness（只 import 真实 cui.api，独立实现注入+cancel/close/resume，断言自建；不 import g2a_engine）",
+      "cases": [
+        {"fault": "crash", "seed": 1000, "rerun_result": "PASS", "recorded_result": "PASS", "fileA_sha16": "a7e7162a4266bcbe", "sha_matches_recorded": true},
+        {"fault": "write_interrupt", "seed": 2000, "rerun_result": "PASS", "recorded_result": "PASS", "fileA_sha16": "3ca73084fe5dd0ee", "sha_matches_recorded": true},
+        {"fault": "storage_window", "seed": 3000, "rerun_result": "PASS", "recorded_result": "PASS", "fileA_sha16": "9417fcd7a4ce15f1", "sha_matches_recorded": true},
+        {"fault": "silent_corruption", "seed": 4000, "rerun_result": "PASS", "recorded_result": "PASS", "fileA_sha16": "9fa32b9a390f5633", "sha_matches_recorded": true},
+        {"fault": "event_loss", "seed": 5000, "rerun_result": "PASS", "recorded_result": "PASS", "fileA_sha16": "92a76725f86827de", "sha_matches_recorded": true},
+        {"fault": "total_loss", "seed": 6000, "rerun_result": "PASS", "recorded_result": "PASS", "fileA_sha16": "9371fa1816fed602", "sha_matches_recorded": true},
+        {"fault": "baseline(对照,inject=none)", "seed": 9000, "rerun_result": "PASS", "note": "restore fileA=O + neighbor 不变 成立"}
+      ],
+      "all_6_classes_match_recorded": true,
+      "byte_identical_sha_6_of_6": true,
+      "self_built_assertion_redgreen": {"red": "FAIL/fp=True", "green": "PASS/fp=False", "non_constant": true}
+    },
+    "validity_checks": {
+      "crash_is_controlled_in_process_not_os_kill": true,
+      "crash_note": "cancel_check 在 path 边界中断 + rt.close() + 以同一持久化 store 重新 create_runtime 续跑；非 os.kill/subprocess 终止。检验持久化边界，非 OS 级 kill 语义。",
+      "total_loss_PASS_is_honest_failure": true,
+      "total_loss_note": "fileA 仍=A(未恢复) + 无 complete + skipped=no_delta + coverage=partial；PASS=诚实失败≠恢复成功（RCE-10 口径）",
+      "storage_window_silent_corruption_only_artifact_observable_fail_closed": true,
+      "storage_window_note": "实测 CUI-E-202 / coverage=partial / fileA 未变；仅证 artifact 侧 fail-closed，不证「本该拒绝」的语义正确性（需事件侧证据）",
+      "silent_corruption_note": "实测 CUI-E-203 / coverage=partial / fileA 未被污染；走 CAS 完整性校验先于写，非回写后 verify 分支",
+      "event_loss_may_still_read_complete": true,
+      "event_loss_note": "【红旗】独立探针实测 event_loss 的 checkpoint 自身 coverage=complete（drop 事件后 dirty 为空，分类器看不见缺失事件）；但 rollback coverage=partial、skipped=no_delta，无假 complete。故 false_protection=0 是在 rollback 层度量，checkpoint 覆盖率对「完全丢弃事件」是盲的。与 R2 残差 §九.2 一致。",
+      "seed_recorded": true,
+      "seed_note": "每行含 additive seed 列；MANIFEST 逐类列 seed_min/max/count(50)；g2b 每类 60。",
+      "public_untouched": true,
+      "public_note": "rollback.py:23 ALWAYS_PROTECTED_PREFIXES=('public/',) 恒并入(:90)，命中 → CUI-E-404(:278)；public/ 最新 mtime=2026-11-19（早于本轮 2026-11-23 run）",
+      "user_workspace_untouched": true,
+      "workspace_note": "每行私有 ws/store 于 run/g2a/workspace、run/g2b/workspace；本审计写面仅 audit/_ws、audit/_ws_probe"
+    },
+    "red_flags": [
+      "event_loss: checkpoint coverage 实测读 complete（rollback 层诚实 partial）→ G2a 的 event_loss PASS 不能解读为「checkpoint 覆盖能发现事件丢失」",
+      "epsilon_fp<=0.01 的上界仅在 pooled n=300 成立 (0.009936)；单类 n=50 的 k=0 CP 上界≈0.0582 > 0.01。该上界是整表口径(prereg n_fp=299 针对整表)，非逐类口径",
+      "crash 为进程内受控模拟（非 OS kill）；storage_window/silent_corruption 仅证 artifact-observable fail-closed；total_loss 仅证诚实失败；session_leg=not_wired（artifact-only）"
+    ]
+  },
+  "g2b": {
+    "verdict": "PASS",
+    "verdict_matches_R2": true,
+    "recompute": {
+      "n_actual": 300,
+      "per_class_n": {"crash": 60, "event_loss": 60, "silent_corruption": 60, "storage_window": 60, "total_loss": 60},
+      "results_total": {"PASS": 300, "FAIL": 0, "UNDECIDABLE": 0},
+      "false_protection_total": 0,
+      "distinct_case_ids": 300,
+      "duplicate_case_ids": [],
+      "missing_required_cols": [],
+      "clopper_pearson_one_sided_upper_k0_pooled_n300": 0.00993608194445772,
+      "bound_ok_eps_fp_0.01": true,
+      "shadow_point_counted_iff_persisted_and_verified_violations": 0,
+      "shadow_point_counted_yes_total": 60,
+      "shadow_point_counted_yes_per_class": {"crash": 60, "event_loss": 0, "silent_corruption": 0, "storage_window": 0, "total_loss": 0},
+      "invariant_note": "硬门 counted ⟺ persisted ∧ verified 由 g2b_engine._assess 结构强制(并有一致性自检)；300 行独立复算 0 违规；仅 crash 计点(60)"
+    },
+    "validity_checks": {
+      "persisted_reflects_real_engine": true,
+      "persisted_note": "persisted = checkpoint_seen ∧ bool(rt._reverse_deltas)（真实 materialize；storage_window 的 cas.put 失败→checkpoint raise→persisted=False）",
+      "verified_reflects_real_restore": true,
+      "verified_note": "verified = persisted ∧ all_restored（silent_corruption/total_loss 不恢复→verified=False；crash→True）",
+      "counted_hard_gate_enforced": true,
+      "counted_note": "counted=(persisted and verified) 且 _assess 内 `if counted != (persisted and verified): ok=False`；非硬编码真值",
+      "event_loss_no_point": true,
+      "event_loss_note": "A0 would_checkpoint=false（事件缺失）→ 不造点，persisted/verified/counted 全 no"
+    },
+    "red_flags": [
+      "verified 已蕴含 persisted，故 invariant 在构造上部分同义反复（语义上仍成立：未真实恢复即不计安全点）",
+      "G2b 复用 g2a_engine fixture 与真实引擎；artifact-only / session_leg=not_wired 同 G2a 口径；不主张生产 A0 策略已存在"
+    ]
+  },
+  "consistency_with_R2": {
+    "g2a_numbers_match": true,
+    "g2b_numbers_match": true,
+    "any_disagreement": false,
+    "note": "复算与抽查均与 RD_ROLLBACK.md 一致；未发现需列出的原始行矛盾"
+  },
+  "evidence_paths": {
+    "recompute_script": "run/g2a/audit/recompute_audit.py",
+    "recompute_result": "run/g2a/audit/recompute_result.json",
+    "spotcheck_script": "run/g2a/audit/spotcheck_rerun.py",
+    "spotcheck_result": "run/g2a/audit/spotcheck_result.json",
+    "checkpoint_coverage_probe": "run/g2a/audit/probe_checkpoint_coverage.py",
+    "report": "run/g2a/audit/AUDIT_REPORT.md"
+  },
+  "residual": [
+    "event_loss checkpoint 覆盖盲区（机制级 C 类候选）：需宿主侧声明 missing-set/settle 才能降级 checkpoint coverage",
+    "session_leg=not_wired（双腿回滚永不 complete）→ C 类；本审计仅覆盖 artifact 腿",
+    "storage_window/silent_corruption 的「本该拒绝」语义正确性需事件/日志侧证据（artifact-only 不足以证）",
+    "ε_fp 整表口径 vs 逐类口径差异：若产品要求逐类 ≤ε_fp，则 n=50/类不足（需扩样）"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "point": "A2",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "interrupt 已发出",
+      "expr": "ctx[\"interrupt_sent\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "TX4 14 字段事务终态",
+      "expr": "ctx[\"tx4_field_count\"] == 14",
+      "expect": 14
+    },
+    {
+      "ring": "两条终态写路归一",
+      "expr": "ctx[\"terminal_write_paths\"] == 1",
+      "expect": 1
+    },
+    {
+      "ring": "bridge /state 200 ≤5ms",
+      "expr": "ctx[\"state_http_status\"] == 200 and ctx[\"state_latency_ms\"] <= 5",
+      "expect": true
+    },
+    {
+      "ring": "/state 超时（RED 反事实）",
+      "expr": "ctx[\"state_latency_ms\"] > 5",
+      "expect": false
+    }
+  ]
+}

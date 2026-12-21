@@ -1,0 +1,97 @@
+{
+  "v": "f38.undo_a.p3.audit_summary/1",
+  "auditor": "P-3 independent audit leaf",
+  "ts": "2026-11-20T13:10:00+08:00",
+  "one_line": "P-3 applied/A/regression are reproducible as true; P-3's 'blocked' run only proved the noop invariant (not the blocked path) => UNDECIDABLE for that item, while an independent fresh-session blocked run PASSed; no seed impersonation / empty applied / fake journal found.",
+  "items": {
+    "applied": {
+      "p3_claim": "PASS",
+      "verdict": "PASS",
+      "basis": "p3/adapter_applied_p3j + independent adapter_audit_applied4 (real mouse undo, cp34 target=33, applied non-empty, file v2->v1, journal applied, DOM applied/complete)"
+    },
+    "blocked": {
+      "p3_claim": "PASS",
+      "verdict": "UNDECIDABLE",
+      "basis": "p3/adapter_blocked_p3d produced UI status=noop (already-undone long session), NOT blocked/no_previous_turn; invariant 'not applied + no rollback' holds but the requested empty-window blocked regression was not exercised. Independent fresh-session run: blocked/no_previous_turn PASS."
+    },
+    "channel_a": {
+      "p3_claim": "PASS",
+      "verdict": "PASS",
+      "basis": "p3/adapter_channel_a_final PASS 3.618s, a/b/c/d + red-first in channel_a_result.json; mapping red-first independently reproduced (product 1 / legacy 0)"
+    },
+    "regression": {
+      "p3_claim": "PASS",
+      "verdict": "PASS",
+      "basis": "p3/adapter_channel_a_regression_final PASS 22.741s (test_cui_producer T1-T6 + private bridge E2E)"
+    }
+  },
+  "independent_applied": {
+    "adapter_case": "audit-applied-4",
+    "adapter_status": "PASS",
+    "wall_actual_s": 54.253,
+    "producer_published": 2,
+    "prokaryon_frames": ["tool.call", "tool.result", "session.terminal"],
+    "latest_checkpoint": 34,
+    "target_seq": 33,
+    "applied": ["sandbox/undo_turn_e2e/audit_p3abnwspja0.txt"],
+    "window": ["sandbox/undo_turn_e2e/audit_p3abnwspja0.txt"],
+    "file_before": "v2-P3ABNWSPJA0 sha256:21885d858311fd69d781f33552a0b6b68c3faa52762649ce7da9a67b3c9c0ba6",
+    "file_after": "v1-P3ABNWSPJA0 sha256:ab03b21632be38aa3567e7a1482f307a0e73e79f1566341b0036dda38a0b0c2d",
+    "reverse_before_hash": "sha256:ab03b21632be38aa3567e7a1482f307a0e73e79f1566341b0036dda38a0b0c2d",
+    "dom": "status=applied verdict=complete target=#33 rcpt_11cf5748e1a04908a344b6150868fa4c",
+    "journal": "undo_execution status=applied target.seq=33 applied=[sandbox/undo_turn_e2e/audit_p3abnwspja0.txt] seq=140",
+    "bridge_http": "POST /api/session/ses_z6uxz5phaenferr5pqwld27l/undo 200 @2026-11-20 13:04:59",
+    "confirm_open_method": "real_mouse",
+    "instrument_self_check": "producer_published=2, message_nodes=5, assistant_with_menubar=3, timeOrigin changed, token_in_dom=true, journal frames=141 bad=0"
+  },
+  "independent_blocked": {
+    "adapter_case": "audit-blocked",
+    "adapter_status": "PASS",
+    "wall_actual_s": 86.663,
+    "fresh_session": "ses_467i5ep22mo6zejlstbmlbew (cherry session created via add-session + reload; zero checkpoints)",
+    "producer_published": 0,
+    "dom": "blocked=1 reason=no_previous_turn",
+    "applied_receipt": false,
+    "new_undo_journal": [],
+    "bridge_http": "POST /api/session/ses_467i5ep22mo6zejlstbmlbew/undo 200 @2026-11-20 13:06:32",
+    "instrument_self_check": "message_nodes=4, timeOrigin changed, nonce_in_dom=true"
+  },
+  "red_first": {
+    "applied": "6/6 PASS (applied_nonempty, target_is_parent, applied_subset_window, file_restored, journal_undo, producer_mapping)",
+    "blocked": "4/4 PASS (blocked_present, no_applied_receipt, no_rollback_journal, producer_zero)",
+    "mapping_unit": {"product_published": 1, "legacy_published": 0,
+                     "normalized_kind": "tool", "normalized_source": "prokaryon"}
+  },
+  "owners": {
+    "before": {"23336": [10508], "8770": [23188], "5232": [5160], "9392": [22648],
+               "23392": [22648], "23333": [], "start_dev_pid": 24292, "alive": true},
+    "after": {"23336": [10508], "8770": [23188], "5232": [5160], "9392": [22648],
+              "23392": [22648], "23333": [], "start_dev_pid": 24292, "alive": true},
+    "unchanged": true
+  },
+  "write_surface": {
+    "modules_modified_during_p3_window": [
+      "modules/模块14_崔判官系统/cui/producer.py",
+      "modules/模块0_核适配层/u0_cui_producer.py"
+    ],
+    "u0_http_bridge_unchanged": "mtime 2026-11-19 12:14:26, size 468196",
+    "builtin_tools_unchanged": "sha256 e751c39b475c931c3aaa0aba7c035488f41bec29d9a72a64f81ae428c5e6148d (mtime 2026-11-19 17:51:25)",
+    "public_modified_today": "none",
+    "cherry_modified_during_p3": "none (latest cherry mtime 2026-11-20 11:04:48, before P-3 start 12:11)",
+    "kernel_unchanged": "no kernel source writes observed"
+  },
+  "residuals": [
+    "P-3 'blocked' item is a noop on an already-undone long session, not blocked/no_previous_turn (semantic mismatch, flagged; independent fresh-session blocked PASS).",
+    "Instrument fact: selecting the session via the renderer store after reload left UI visual=eureka while bridge madoka gate=chatbox; undo then returned 503 madoka_inactive with no DOM blocked anchor. Sync required a UI switch off->on. Recorded as instrument setup, not a P-3 code defect.",
+    "P-3 applied report's undo_http capture is null; bridge log independently corroborates 200 at 12:31:36 (and independent run at 13:04:59)."
+  ],
+  "evidence": {
+    "audit_report": "test_reports/f38/rc_20261119/undo_a/p3_audit/AUDIT_REPORT.md",
+    "audit_probe": "test_reports/f38/rc_20261119/undo_a/p3_audit/audit_probe.py",
+    "applied_report": "test_reports/f38/rc_20261119/undo_a/p3_audit/report_audit_applied.json",
+    "blocked_report": "test_reports/f38/rc_20261119/undo_a/p3_audit/report_audit_blocked.json",
+    "applied_adapter": "test_reports/f38/rc_20261119/undo_a/p3_audit/adapter_audit_applied4/**",
+    "blocked_adapter": "test_reports/f38/rc_20261119/undo_a/p3_audit/adapter_audit_blocked/**",
+    "bridge_log": "test_reports/instances/dev-59/logs/bridge.log"
+  }
+}

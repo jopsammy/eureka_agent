@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "frames.schema.json",
+  "title": "blackbox 推送帧契约（main → renderer，f9 黑盒真相感知系统）",
+  "description": "blackbox: 命名空间 main→renderer 推送帧：snapshot（电平，变化才推，面板专属订阅）/ pulse（不可见节拍，仅更新渲染层本地 lastPulseAt，恒 500ms）/ chain（链层帧：5 节点态 + 链线形态，链层订阅常驻）。帧对象经对应通道整帧推送（通道即判别键，沿用 ide_panel 先例）。",
+  "$comment": "@version 1.0.0（2026-09-18 P0 冻结）。节拍层级（融合稿 §九）：① pulse 恒 500ms 不可见、不驱动任何动画；② 链层采样恒 500ms 永不降频（面板收起→展开全过程恒定，checklist M7）；③ snapshot 订阅随面板开合存废（收起时总订阅数 = 1，仅链层）。单帧 payload ≤ 8KB（§九预算）。",
+  "oneOf": [
+    { "$ref": "#/definitions/SnapshotFrame" },
+    { "$ref": "#/definitions/PulseFrame" },
+    { "$ref": "#/definitions/ChainFrame" }
+  ],
+  "definitions": {
+    "SnapshotFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "snapshot", "sentAtMs"],
+      "properties": {
+        "kind": { "const": "snapshot", "description": "电平帧：状态未变不推（§九 推送策略）。面板专属订阅（层级③）。" },
+        "snapshot": { "$ref": "snapshot.schema.json", "description": "全量真相快照（blackbox/snapshot.schema.json）。" },
+        "sentAtMs": { "type": "integer", "description": "帧发出时刻（epoch ms）。" }
+      },
+      "description": "快照帧。推送通道：blackbox:snapshot。"
+    },
+    "PulseFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "seq", "sentAtMs"],
+      "properties": {
+        "kind": { "const": "pulse", "description": "不可见节拍帧（层级①，恒 500ms）：唯一用途 = 让渲染层量出 PULSE AGE；不改变任何像素、不驱动任何动画（§2.4）。" },
+        "seq": { "type": "integer", "minimum": 0, "description": "节拍序号（单调递增，丢拍可检测）。" },
+        "sentAtMs": { "type": "integer", "description": "节拍发出时刻（渲染层以本地到达时刻计 lastPulseAt，不信发送方时刻——I5）。" }
+      },
+      "description": "节拍帧。推送通道：blackbox:pulse（订阅常驻）。"
+    },
+    "ChainFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "nodes", "chainLine", "sentAtMs"],
+      "properties": {
+        "kind": { "const": "chain", "description": "链层帧（层级②，恒 500ms，链层订阅常驻）：生命链 5 节点态 + 链线形态。" },
+        "nodes": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["member", "state", "warmthUntilMs", "asOfMs"],
+            "properties": {
+              "member": { "type": "string", "enum": ["APP", "KRL", "BRG", "RND", "WCH"], "description": "链成员代号，数组次序 = 链空间序（APP→KRL→BRG→RND→WCH，probes.schema.json chainSegments）。" },
+              "state": { "type": "string", "enum": ["ACTIVE", "IDLE", "UNKNOWN", "FAILED"], "description": "该成员五态子集（链成员永不为 ABSENT——§2.5）。面① 呈现经 compress 映射（probes.schema.json presentation.compressRange）。" },
+              "warmthUntilMs": { "type": ["integer", "null"], "description": "活动余温截止时刻（事件驱动的一次性衰减 ≈400ms，非时钟循环；无真实活动即 null——§4.4）。" },
+              "asOfMs": { "type": "integer", "description": "节点态判定时刻。" }
+            }
+          }
+        },
+        "chainLine": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "pulseAgeMs"],
+          "properties": {
+            "state": { "type": "string", "enum": ["continuous", "broken"], "description": "链线形态（两态穷尽）。" },
+            "pulseAgeMs": { "type": ["integer", "null"], "description": "判定时的 PULSE AGE（渲染层本地计时；链线形态的最终判定在渲染层完成，本字段仅作透传参考）。" }
+          }
+        },
+        "sentAtMs": { "type": "integer" }
+      },
+      "description": "链层帧。推送通道：blackbox:chain（订阅常驻；面板收起时唯一保留的订阅）。"
+    }
+  }
+}

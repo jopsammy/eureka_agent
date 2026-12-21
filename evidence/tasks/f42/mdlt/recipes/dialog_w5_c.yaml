@@ -1,0 +1,49 @@
+# f42 TUI MDLT · W5 dialog (C): generic pending-question card surface.
+#
+# CONTEXT (2026-11-27 f42 7H-2 retirement): the permission/authorization face is
+# CUT from the product (removed, not deferred to Phase2). The old synthetic
+# permission cases
+#   w5.permission_pending_synthetic / w5.permission_no_auto_decision /
+#   w5.modal_stack_esc_layers
+# were RETIRED here (not loosened). The counter-proof that a legacy permission
+# frame yields no decision UI / no input block / no receipt now lives in
+# dialog_w7_permissionless.yaml (see DEFECT_TRIAGE.md §十六).
+#
+# What remains: the generic PendingDecision card still exists (used by governance
+# questions and other pending asks). This case drives a SYNTHETIC question frame
+# through the replay server and verifies the CURRENT copy renders honestly and
+# dismisses with no fabricated receipt. It does NOT prove a real permission reply;
+# the real governance question path is covered by dialog_w8_question_governance.yaml.
+#
+# Current copy ground truth (modules/模块16_TUI终端面/src/ui/layout.rs:588-596,614,430):
+#   non-governance source -> title " 问询 #<id> "
+#   card footer           -> " 裁决: [a/1] 通过   [d/2] 否决   [r] 稍后 "
+#   status hint           -> " 治理问询待裁决：a/1 通过 · d/2 否决 · r 稍后"
+cases:
+  # ---- DG-050 / DG-059: synthetic generic pending card renders current copy, dismisses ----
+  - id: "w5.question_pending_synthetic"
+    domain: "dialog"
+    semantic_ids: ["DG-050", "DG-059"]
+    priority: "P0"
+    replay: "scenarios/dg_question.json"
+    cols: 120
+    rows: 34
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 900}
+      - {type: send_text, text: "hi", enter: true}
+      - {type: wait, until: {contains: "选择颜色?"}, timeout_ms: 8000}
+      - {type: observe, label: q}
+      - {type: send_text, text: "r", settle_ms: 320}
+      - {type: observe, label: gone}
+    assertions:
+      - {type: line_regex, regex: "问询\\s*#req_q_1", screen: q}
+      - {type: contains_at, text: "选择颜色?", screen: q}
+      - {type: contains_at, text: "（无补充选项）", screen: q}
+      - {type: contains_at, text: "[a/1]", screen: q}
+      - {type: contains_at, text: "[d/2]", screen: q}
+      - {type: contains_at, text: "[r]", screen: q}
+      - {type: line_regex, regex: "治理问询待裁决", screen: q}
+      - {type: not_contains, text: "裁决已提交", screen: q}
+      - {type: not_contains, text: "选择颜色?", screen: gone}
+      - {type: not_contains, text: "问询 #req_q_1", screen: gone}

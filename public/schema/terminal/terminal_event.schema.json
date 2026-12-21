@@ -1,0 +1,281 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:terminal:terminal-event:1.1.0",
+  "title": "TerminalEvent",
+  "description": "F701-a TX-1 契约草案（V2 待批，未冻结）。session.terminal —— 终止真相，唯一、不可变、durable，且必须是该 session 执行流的最后一条（seq 最大）。全字段 required；可空字段显式 null。consumer 侧纪律：不得单凭 confirmed_at 判终止，必须 status=confirmed ∧ integrity=verified。1.1.0（2026-12-10）error_code.pattern 扩展为 `^(TX_[A-Z_]+|model_[a-z0-9_]+)$`，允许核侧 model_* 终态命名空间（additive；reason=failed 仍要求非空 error_code）。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-order-invariants": [
+    "accepted_at",
+    "terminal_at",
+    "committed_at",
+    "confirmed_at"
+  ],
+  "required": [
+    "schema_version",
+    "event_id",
+    "aggregate_id",
+    "seq",
+    "type",
+    "terminal_id",
+    "transaction_id",
+    "idempotency_key",
+    "reason",
+    "cause",
+    "error_code",
+    "forced",
+    "scope_kind",
+    "scope_digest",
+    "cascade_policy",
+    "cascade_ordering",
+    "accepted_at",
+    "terminal_at",
+    "committed_at",
+    "confirmed_at",
+    "fencing_token",
+    "lease_id",
+    "executor_shard_id",
+    "causation_id",
+    "correlation_id",
+    "durable",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "#/definitions/schema_version"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "aggregate_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "type": {
+      "const": "session.terminal"
+    },
+    "terminal_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "transaction_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "interrupted",
+        "failed"
+      ]
+    },
+    "cause": {
+      "type": "string",
+      "minLength": 1
+    },
+    "error_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(TX_[A-Z_]+|model_[a-z0-9_]+)$"
+    },
+    "forced": {
+      "type": "boolean"
+    },
+    "scope_kind": {
+      "type": "string",
+      "enum": [
+        "node",
+        "subtree",
+        "set"
+      ]
+    },
+    "scope_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{8,64}$"
+    },
+    "cascade_policy": {
+      "type": "string",
+      "enum": [
+        "none",
+        "all_in_scope"
+      ]
+    },
+    "cascade_ordering": {
+      "type": "string",
+      "enum": [
+        "independent",
+        "children_first"
+      ]
+    },
+    "accepted_at": {
+      "$ref": "#/definitions/timestamp"
+    },
+    "terminal_at": {
+      "$ref": "#/definitions/timestamp"
+    },
+    "committed_at": {
+      "$ref": "#/definitions/timestamp"
+    },
+    "confirmed_at": {
+      "$ref": "#/definitions/timestamp",
+      "description": "可见性/完整性确认时间；本事件即真相（durable）。确认态消费必须经 TerminalView（status=confirmed ∧ integrity=verified ⇒ confirmed=true），本对象不含 integrity/confirmed 字段，禁止消费方自行补字段。"
+    },
+    "fencing_token": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lease_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "executor_shard_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "causation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "description": "E-9 修正：键必须存在（required 保留），值可为 null（无因果上游）；minLength 仅约束字符串，null 合法、空串仍拒。"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "description": "E-9 修正：键必须存在（required 保留），值可为 null；minLength 仅约束字符串，null 合法、空串仍拒。"
+    },
+    "durable": {
+      "const": true
+    },
+    "payload": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/non_semantic"
+        }
+      ],
+      "description": "仅非语义扩展；不得放第二真相。保留名在任何嵌套深度均被 propertyNames 拒绝（防 {\"payload\":{\"extra\":{\"confirmed\":true}}} 绕过）。"
+    }
+  },
+  "definitions": {
+    "non_semantic": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/non_semantic"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "not": {
+              "enum": [
+                "status",
+                "state",
+                "reason",
+                "cause",
+                "confirmed",
+                "confirmed_at",
+                "terminal_at",
+                "terminal_id",
+                "terminal_event_id",
+                "error_code",
+                "durable",
+                "transaction_id",
+                "idempotency_key",
+                "scope_kind",
+                "scope_digest",
+                "cascade_policy",
+                "cascade_ordering",
+                "seq",
+                "forced",
+                "fencing_token",
+                "lease_id",
+                "executor_shard_id"
+              ]
+            }
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/non_semantic"
+          }
+        }
+      ]
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+    }
+  },
+  "allOf": [
+    {
+      "description": "reason=failed ⇔ error_code 非空（双向钉死，防止 failed 无因 / 非 failed 带错码）。",
+      "if": {
+        "properties": {
+          "reason": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "then": {
+        "properties": {
+          "error_code": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "error_code": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "x-v2-decisions": {
+    "D5": "全字段 required；payload 保留名任意深度禁用"
+  },
+  "x-c1-lock": "C-1（Q3=B）：本事件为核真相；`idle`/`idle_confirm` 永不构成 confirmed 依据。"
+}

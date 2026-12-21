@@ -1,0 +1,320 @@
+...........F........F..............................FFFFFF..............F [ 50%]
+....F.....FFFFFF.......................................F...............  [100%]
+================================== FAILURES ===================================
+________ TestDefaultDeclarations.test_gn004_write_passthrough_allowed _________
+
+self = <??3_?????.test_a3.TestDefaultDeclarations testMethod=test_gn004_write_passthrough_allowed>
+
+    def test_gn004_write_passthrough_allowed(self) -> None:
+        # 2026-10-05 F20 E3 ??????????GN-004 `write * deny` ???????????
+        # ??????????????????? -> U3 ?? allow??
+        # ??????????????? "GN-004"????? gn004??
+        # ??????write sandbox/** allow ???????????????????
+>       self.assertEqual(
+            a3.evaluate(_context(agent="GN-004", resource="AGENTS.md")),
+            "allow",
+        )
+E       AssertionError: 'deny' != 'allow'
+E       - deny
+E       + allow
+
+modules\??3_?????\test_a3.py:163: AssertionError
+____ TestDefaultDeclarations.test_three_builtin_boundaries_real_intercept _____
+
+self = <??3_?????.test_a3.TestDefaultDeclarations testMethod=test_three_builtin_boundaries_real_intercept>
+
+    def test_three_builtin_boundaries_real_intercept(self) -> None:
+        # Task 2.3?????????????public?Geass ?? / .anchors?Homura ??
+        # / GN-004 ?????2026-10-05 F20 E3 ????GN-004 `write * deny` ?????
+        # ???????????? allow?????? * ?? deny ?????
+        # S3a ?????2026-08-14??Geass ? public ?? allow ?????E4 ?? ask ?????
+        self.assertEqual(a3.evaluate(_context(agent="Geass", resource="public/x")), "allow")
+        self.assertEqual(a3.evaluate(_context(agent="U0", resource="public/x")), "deny")
+        self.assertEqual(a3.evaluate(_context(agent="Homura", resource=".anchors/x")), "allow")
+        self.assertEqual(a3.evaluate(_context(agent="U0", resource=".anchors/x")), "deny")
+        # GN-004 ???????????? allow?????public?? deny
+>       self.assertEqual(a3.evaluate(_context(agent="GN-004", resource="x")), "allow")
+E       AssertionError: 'deny' != 'allow'
+E       - deny
+E       + allow
+
+modules\??3_?????\test_a3.py:228: AssertionError
+________________ TestE3FullAlignment.test_declaration_count_26 ________________
+
+self = <??3_?????.test_a3.TestE3FullAlignment testMethod=test_declaration_count_26>
+
+    def test_declaration_count_26(self) -> None:
+        # ? ?????? = 26 ??14 ? -> ? 2 + ? 14 = 26?
+>       self.assertEqual(len(a3.DEFAULT_DECLARATIONS), 26)
+E       AssertionError: 14 != 26
+
+modules\??3_?????\test_a3.py:554: AssertionError
+__________________ TestE3FullAlignment.test_delete_redlines ___________________
+
+self = <??3_?????.test_a3.TestE3FullAlignment testMethod=test_delete_redlines>
+
+    def test_delete_redlines(self) -> None:
+        # ? delete ???2026-10-05 ??????? delete public/.anchors/sandbox-public deny?
+        # ?????Geass delete public/sandbox-public allow?Homura delete .anchors allow?
+        # ??? deny?Geass delete .anchors deny?Homura delete public deny?
+        # ????? delete ?? allow????
+        for agent in ("eureka", "general", "explore", "GN-004", "U0"):
+>           self.assertEqual(
+                a3.evaluate(_context(agent=agent, action="delete", resource="public/x")),
+                "deny",
+                f"{agent} delete public/** ?? deny",
+            )
+E           AssertionError: 'allow' != 'deny'
+E           - allow
+E           + deny
+E            : eureka delete public/** ?? deny
+
+modules\??3_?????\test_a3.py:622: AssertionError
+____ TestE3FullAlignment.test_geass_run_public_allowed_and_anchors_denied _____
+
+self = <??3_?????.test_a3.TestE3FullAlignment testMethod=test_geass_run_public_allowed_and_anchors_denied>
+
+    def test_geass_run_public_allowed_and_anchors_denied(self) -> None:
+        # ? Geass ?????run ?? public/?????allow?run ?? .anchors/ deny
+>       self.assertEqual(
+            a3.evaluate(_context(agent="Geass", action="run", resource="python public/scripts/check.py")),
+            "allow",
+        )
+E       AssertionError: 'deny' != 'allow'
+E       - deny
+E       + allow
+
+modules\??3_?????\test_a3.py:558: AssertionError
+___ TestE3FullAlignment.test_gn004_run_sandbox_allowed_and_protected_denied ___
+
+self = <??3_?????.test_a3.TestE3FullAlignment testMethod=test_gn004_run_sandbox_allowed_and_protected_denied>
+
+    def test_gn004_run_sandbox_allowed_and_protected_denied(self) -> None:
+        # ? GN-004?run sandbox???????allow?run public/.anchors/sandbox-public deny?
+        # write ????????? allow??????write public deny????
+        self.assertEqual(
+            a3.evaluate(_context(agent="GN-004", action="run", resource="python sandbox/verify.py")),
+            "allow",
+        )
+>       self.assertEqual(
+            a3.evaluate(_context(agent="GN-004", action="run", resource="cat public/x")),
+            "deny",
+        )
+E       AssertionError: 'allow' != 'deny'
+E       - allow
+E       + deny
+
+modules\??3_?????\test_a3.py:595: AssertionError
+____ TestE3FullAlignment.test_homura_run_anchors_allowed_and_public_denied ____
+
+self = <??3_?????.test_a3.TestE3FullAlignment testMethod=test_homura_run_anchors_allowed_and_public_denied>
+
+    def test_homura_run_anchors_allowed_and_public_denied(self) -> None:
+        # ? Homura ?????run ?? .anchors/?????allow?run ?? public/ ?
+        # sandbox/public/ deny
+>       self.assertEqual(
+            a3.evaluate(_context(agent="Homura", action="run", resource="python .anchors/check.py")),
+            "allow",
+        )
+E       AssertionError: 'deny' != 'allow'
+E       - deny
+E       + allow
+
+modules\??3_?????\test_a3.py:575: AssertionError
+__________ TestE3FullAlignment.test_run_sandbox_broad_deny_narrowed ___________
+
+self = <??3_?????.test_a3.TestE3FullAlignment testMethod=test_run_sandbox_broad_deny_narrowed>
+
+    def test_run_sandbox_broad_deny_narrowed(self) -> None:
+        # * run sandbox/** deny ??????sandbox ?????? sandbox/public/** ?????
+        # ?? agent run ?? sandbox/?? public??????run sandbox/public/** ? deny
+>       self.assertEqual(
+            a3.evaluate(_context(agent="eureka", action="run", resource="python sandbox/run.py")),
+            "allow",
+        )
+E       AssertionError: 'deny' != 'allow'
+E       - deny
+E       + allow
+
+modules\??3_?????\test_a3.py:665: AssertionError
+______ TestCompiledStructure.test_agents_include_governance_and_primary _______
+
+self = <??3_?????.test_madoka_compiler.TestCompiledStructure testMethod=test_agents_include_governance_and_primary>
+
+    def test_agents_include_governance_and_primary(self) -> None:
+        ruleset = mc.compile_ruleset(mc.DEFAULT_DECLARATIONS)
+        self.assertIn("Geass", ruleset["agent"])
+        self.assertIn("Homura", ruleset["agent"])
+        self.assertIn("GN-004", ruleset["agent"])
+        self.assertIn("eureka", ruleset["agent"])  # extra_agents ????
+        # 2026-10-05 F20 E3?* ???????????? agent?? general/explore ???
+>       self.assertIn("general", ruleset["agent"])
+E       AssertionError: 'general' not found in {'GN-004': {'permission': {'write': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '*': 'deny', 'sandbox/**': 'allow', '**/sandbox/**': 'allow', 'D:/eureka_agent/sandbox/**': 'allow'}, 'edit': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '*': 'deny', 'sandbox/**': 'allow', '**/sandbox/**': 'allow', 'D:/eureka_agent/sandbox/**': 'allow'}, 'bash': {'public/**': 'deny', '.anchors/**': 'deny', 'sandbox/**': 'deny', 'sandbox/public/**': 'deny', '*': 'allow'}, 'read': {'*': 'allow'}}}, 'Geass': {'permission': {'write': {'.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'public/**': 'allow', '**/public/**': 'allow', 'D:/eureka_agent/public/**': 'allow', 'sandbox/public/**': 'allow', '**/sandbox/public/**': 'allow', 'D:/eureka_agent/sandbox/public/**': 'allow'}, 'edit': {'.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'public/**': 'allow', '**/public/**': 'allow', 'D:/eureka_agent/public/**': 'allow', 'sandbox/public/**': 'allow', '**/sandbox/public/**': 'allow', 'D:/eureka_agent/sandbox/public/**': 'allow'}, 'bash': {'public/**': 'deny', '.anchors/**': 'deny', 'sandbox/**': 'deny', 'sandbox/public/**': 'deny'}}}, 'Homura': {'permission': {'write': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '.anchors/**': 'allow', '**/.anchors/**': 'allow', 'D:/eureka_agent/.anchors/**': 'allow'}, 'edit': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '.anchors/**': 'allow', '**/.anchors/**': 'allow', 'D:/eureka_agent/.anchors/**': 'allow'}, 'bash': {'public/**': 'deny', '.anchors/**': 'deny', 'sandbox/**': 'deny', 'sandbox/public/**': 'deny'}}}, 'eureka': {'permission': {'write': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny'}, 'edit': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny'}, 'bash': {'public/**': 'deny', '.anchors/**': 'deny', 'sandbox/**': 'deny', 'sandbox/public/**': 'deny'}}}}
+
+modules\??3_?????\test_madoka_compiler.py:67: AssertionError
+_________ TestWriteMonopoly.test_gn004_write_aligned_no_catchall_deny _________
+
+self = <??3_?????.test_madoka_compiler.TestWriteMonopoly testMethod=test_gn004_write_aligned_no_catchall_deny>
+
+    def test_gn004_write_aligned_no_catchall_deny(self) -> None:
+        # 2026-10-05 F20 E3 ??????????GN-004 `write * / ** deny` ????
+        # ?????????????????? deny + sandbox ?? allow + ???????
+        # read ? allow ???
+        perm = _permission(self.ruleset, "GN-004")
+>       self.assertNotIn("*", perm["write"])
+E       AssertionError: '*' unexpectedly found in {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '*': 'deny', 'sandbox/**': 'allow', '**/sandbox/**': 'allow', 'D:/eureka_agent/sandbox/**': 'allow'}
+
+modules\??3_?????\test_madoka_compiler.py:129: AssertionError
+__________ TestE3FullAlignmentCompiled.test_delete_redlines_compiled __________
+
+self = <??3_?????.test_madoka_compiler.TestE3FullAlignmentCompiled testMethod=test_delete_redlines_compiled>
+
+    def test_delete_redlines_compiled(self) -> None:
+        # delete ?????eureka ?? deny?Geass delete public/sandbox-public allow???
+        # ??????????Homura delete .anchors allow?GN-004 ???????? deny?
+        eureka = _permission(self.ruleset, "eureka")
+        for resource in ("public/**", ".anchors/**", "sandbox/public/**"):
+>           self.assertEqual(eureka["delete"][resource], "deny")
+                             ^^^^^^^^^^^^^^^^
+E           KeyError: 'delete'
+
+modules\??3_?????\test_madoka_compiler.py:254: KeyError
+________ TestE3FullAlignmentCompiled.test_findlast_effective_semantics ________
+
+self = <??3_?????.test_madoka_compiler.TestE3FullAlignmentCompiled testMethod=test_findlast_effective_semantics>
+
+    def test_findlast_effective_semantics(self) -> None:
+        # ?? findLast ????????? wildcard/evaluate ?????????????
+        # \u26a0\ufe0f bash \u5339\u914d\u8bed\u4e49\u6807\u5b9a\uff082026-10-05 L1 \u5c42\u6807\u5b9a\uff0c\u4f9b L3 \u63a2\u9488\u8bbe\u8ba1\u5f15\u7528\uff09\uff1a\u6838 bash
+        # pattern ?**??????**?^pattern$???????????????????
+        # ??????????? `cat public/x`?????????? U3 ?? token ??
+        # ??????? spec ?? E3 ??????L3 ????????????? deny
+        # ???????????????????????????????????
+        cases = [
+            # (agent, tool, value, expected)
+            ("eureka", "bash", "sandbox/run.py", None),      # ???sandbox ?????
+            ("eureka", "bash", "public/x", "deny"),
+            ("eureka", "bash", "sandbox/public/x", "deny"),
+            ("eureka", "bash", "cat public/x", None),        # ???????????
+            ("Geass", "bash", "public/check.py", "allow"),   # ???????? deny?
+            ("Geass", "bash", ".anchors/x", "deny"),
+            ("Geass", "bash", "git status", "allow"),
+            ("Homura", "bash", ".anchors/check.py", "allow"),  # ???????? deny?
+            ("Homura", "bash", "public/x", "deny"),
+            ("Homura", "bash", "sandbox/public/x", "deny"),
+            ("GN-004", "bash", "sandbox/verify.py", "allow"),  # ??+???
+            ("GN-004", "bash", "public/x", "deny"),
+            ("GN-004", "bash", ".anchors/x", "deny"),
+            ("GN-004", "bash", "sandbox/public/x", "deny"),
+            ("GN-004", "write", "sandbox/x.txt", "allow"),
+            ("GN-004", "write", "public/x", "deny"),
+            ("GN-004", "write", "notes/x.md", None),         # ??????=??? ask
+            ("general", "write", "public/x", "deny"),
+            ("general", "delete", ".anchors/x", "deny"),
+            ("explore", "edit", "sandbox/public/x", "deny"),
+            ("Geass", "delete", "public/schema/x.json", "allow"),
+            ("Homura", "delete", ".anchors/x", "allow"),
+            ("eureka", "delete", "public/x", "deny"),
+        ]
+        for agent, tool, value, expected in cases:
+            rules = _permission(self.ruleset, agent).get(tool, {})
+>           self.assertEqual(
+                _kernel_findlast(rules, value),
+                expected,
+                f"findLast({agent}.{tool}, {value!r}) ?? {expected!r}",
+            )
+E           AssertionError: 'deny' != None : findLast(eureka.bash, 'sandbox/run.py') ?? None
+
+modules\??3_?????\test_madoka_compiler.py:320: AssertionError
+_____ TestE3FullAlignmentCompiled.test_no_bare_catchall_deny_in_compiled ______
+
+self = <??3_?????.test_madoka_compiler.TestE3FullAlignmentCompiled testMethod=test_no_bare_catchall_deny_in_compiled>
+
+    def test_no_bare_catchall_deny_in_compiled(self) -> None:
+        # ?????????? agent ??????????? `*`/`**` deny
+        # ?? GN-004 write * deny / ** deny ?????????
+        for name, body in self.ruleset["agent"].items():
+            for tool, rules in body["permission"].items():
+                for catchall in ("*", "**"):
+>                   self.assertNotEqual(
+                        rules.get(catchall), "deny",
+                        f"{name}.{tool} ??? {catchall} deny???????",
+                    )
+E                   AssertionError: 'deny' == 'deny' : GN-004.write ??? * deny???????
+
+modules\??3_?????\test_madoka_compiler.py:238: AssertionError
+_______ TestE3FullAlignmentCompiled.test_run_owner_exception_key_order ________
+
+self = <??3_?????.test_madoka_compiler.TestE3FullAlignmentCompiled testMethod=test_run_owner_exception_key_order>
+
+    def test_run_owner_exception_key_order(self) -> None:
+        # ? findLast ????????? = ??????? allow ??????? deny ??
+        # ???allow catch-all ??????? deny ?????deny ???????
+        # ?????? deny ??????????????
+        geass = list(_permission(self.ruleset, "Geass")["bash"].keys())
+>       self.assertLess(geass.index("public/**"), geass.index("*"))
+                                                  ^^^^^^^^^^^^^^^^
+E       ValueError: '*' is not in list
+
+modules\??3_?????\test_madoka_compiler.py:274: ValueError
+_ TestE3FullAlignmentCompiled.test_run_sandbox_broad_deny_narrowed_in_compiled _
+
+self = <??3_?????.test_madoka_compiler.TestE3FullAlignmentCompiled testMethod=test_run_sandbox_broad_deny_narrowed_in_compiled>
+
+    def test_run_sandbox_broad_deny_narrowed_in_compiled(self) -> None:
+        # * run sandbox/** deny ????? agent ? bash ?????? sandbox/** ??
+        for name, body in self.ruleset["agent"].items():
+            bash = body["permission"].get("bash", {})
+>           self.assertNotIn("sandbox/**", bash, f"{name}.bash ?? sandbox/** ???")
+E           AssertionError: 'sandbox/**' unexpectedly found in {'public/**': 'deny', '.anchors/**': 'deny', 'sandbox/**': 'deny', 'sandbox/public/**': 'deny', '*': 'allow'} : GN-004.bash ?? sandbox/** ???
+
+modules\??3_?????\test_madoka_compiler.py:247: AssertionError
+_ TestE3FullAlignmentCompiled.test_six_agent_sections_and_general_explore_redlines _
+
+self = <??3_?????.test_madoka_compiler.TestE3FullAlignmentCompiled testMethod=test_six_agent_sections_and_general_explore_redlines>
+
+    def test_six_agent_sections_and_general_explore_redlines(self) -> None:
+        # ? ????? eureka/general/explore/Geass/Homura/GN-004 ???
+        # general/explore???????* ?????? write/edit/delete/bash ?? deny
+        for name in ("eureka", "general", "explore", "Geass", "Homura", "GN-004"):
+>           self.assertIn(name, self.ruleset["agent"], f"????? agent ??{name}")
+E           AssertionError: 'general' not found in {'GN-004': {'permission': {'write': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '*': 'deny', 'sandbox/**': 'allow', '**/sandbox/**': 'allow', 'D:/eureka_agent/sandbox/**': 'allow'}, 'edit': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '*': 'deny', 'sandbox/**': 'allow', '**/sandbox/**': 'allow', 'D:/eureka_agent/sandbox/**': 'allow'}, 'bash': {'public/**': 'deny', '.anchors/**': 'deny', 'sandbox/**': 'deny', 'sandbox/public/**': 'deny', '*': 'allow'}, 'read': {'*': 'allow'}}}, 'Geass': {'permission': {'write': {'.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'public/**': 'allow', '**/public/**': 'allow', 'D:/eureka_agent/public/**': 'allow', 'sandbox/public/**': 'allow', '**/sandbox/public/**': 'allow', 'D:/eureka_agent/sandbox/public/**': 'allow'}, 'edit': {'.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'public/**': 'allow', '**/public/**': 'allow', 'D:/eureka_agent/public/**': 'allow', 'sandbox/public/**': 'allow', '**/sandbox/public/**': 'allow', 'D:/eureka_agent/sandbox/public/**': 'allow'}, 'bash': {'public/**': 'deny', '.anchors/**': 'deny', 'sandbox/**': 'deny', 'sandbox/public/**': 'deny'}}}, 'Homura': {'permission': {'write': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '.anchors/**': 'allow', '**/.anchors/**': 'allow', 'D:/eureka_agent/.anchors/**': 'allow'}, 'edit': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '.anchors/**': 'allow', '**/.anchors/**': 'allow', 'D:/eureka_agent/.anchors/**': 'allow'}, 'bash': {'public/**': 'deny', '.anchors/**': 'deny', 'sandbox/**': 'deny', 'sandbox/public/**': 'deny'}}}, 'eureka': {'permission': {'write': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny'}, 'edit': {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny'}, 'bash': {'public/**': 'deny', '.anchors/**': 'deny', 'sandbox/**': 'deny', 'sandbox/public/**': 'deny'}}}} : ????? agent ??general
+
+modules\??3_?????\test_madoka_compiler.py:221: AssertionError
+_______ TestGate6MadokaCompile.test_ruleset_isomorphic_with_declaration _______
+
+self = <??3_?????.test_s3a_e2e_gates.TestGate6MadokaCompile testMethod=test_ruleset_isomorphic_with_declaration>
+
+    def test_ruleset_isomorphic_with_declaration(self) -> None:
+        """\u58f0\u660e\u5c42 \u2194 \u7f16\u8bd1\u4ea7\u7269\u4e00\u4e00\u5bf9\u5e94\u65e0\u6f02\u79fb\uff08Geass/Homura \u5199\u6743\u72ec\u5360\u4e0e GN-004 \u5e73\u9f50\u5316
+        ????????2026-10-05 F20 E3 ???????"""
+        ruleset = mc.compile_ruleset(mc.DEFAULT_DECLARATIONS)
+        self.assertEqual(ruleset["agent"]["Geass"]["permission"]["write"]["public/**"], "allow")
+        self.assertEqual(ruleset["agent"]["Geass"]["permission"]["edit"]["public/**"], "allow")
+        self.assertEqual(ruleset["agent"]["Homura"]["permission"]["write"][".anchors/**"], "allow")
+        # 2026-10-05 F20 E3 ??????????GN-004 `write * deny` ??????????
+        # sandbox ?? allow ???????? * ????? deny
+        gn004_write = ruleset["agent"]["GN-004"]["permission"]["write"]
+>       self.assertNotIn("*", gn004_write)
+E       AssertionError: '*' unexpectedly found in {'public/**': 'deny', '**/public/**': 'deny', 'D:/eureka_agent/public/**': 'deny', '.anchors/**': 'deny', '**/.anchors/**': 'deny', 'D:/eureka_agent/.anchors/**': 'deny', 'sandbox/public/**': 'deny', '**/sandbox/public/**': 'deny', 'D:/eureka_agent/sandbox/public/**': 'deny', '*': 'deny', 'sandbox/**': 'allow', '**/sandbox/**': 'allow', 'D:/eureka_agent/sandbox/**': 'allow'}
+
+modules\??3_?????\test_s3a_e2e_gates.py:387: AssertionError
+=========================== short test summary info ===========================
+FAILED modules/??3_?????/test_a3.py::TestDefaultDeclarations::test_gn004_write_passthrough_allowed
+FAILED modules/??3_?????/test_a3.py::TestDefaultDeclarations::test_three_builtin_boundaries_real_intercept
+FAILED modules/??3_?????/test_a3.py::TestE3FullAlignment::test_declaration_count_26
+FAILED modules/??3_?????/test_a3.py::TestE3FullAlignment::test_delete_redlines
+FAILED modules/??3_?????/test_a3.py::TestE3FullAlignment::test_geass_run_public_allowed_and_anchors_denied
+FAILED modules/??3_?????/test_a3.py::TestE3FullAlignment::test_gn004_run_sandbox_allowed_and_protected_denied
+FAILED modules/??3_?????/test_a3.py::TestE3FullAlignment::test_homura_run_anchors_allowed_and_public_denied
+FAILED modules/??3_?????/test_a3.py::TestE3FullAlignment::test_run_sandbox_broad_deny_narrowed
+FAILED modules/??3_?????/test_madoka_compiler.py::TestCompiledStructure::test_agents_include_governance_and_primary
+FAILED modules/??3_?????/test_madoka_compiler.py::TestWriteMonopoly::test_gn004_write_aligned_no_catchall_deny
+FAILED modules/??3_?????/test_madoka_compiler.py::TestE3FullAlignmentCompiled::test_delete_redlines_compiled
+FAILED modules/??3_?????/test_madoka_compiler.py::TestE3FullAlignmentCompiled::test_findlast_effective_semantics
+FAILED modules/??3_?????/test_madoka_compiler.py::TestE3FullAlignmentCompiled::test_no_bare_catchall_deny_in_compiled
+FAILED modules/??3_?????/test_madoka_compiler.py::TestE3FullAlignmentCompiled::test_run_owner_exception_key_order
+FAILED modules/??3_?????/test_madoka_compiler.py::TestE3FullAlignmentCompiled::test_run_sandbox_broad_deny_narrowed_in_compiled
+FAILED modules/??3_?????/test_madoka_compiler.py::TestE3FullAlignmentCompiled::test_six_agent_sections_and_general_explore_redlines
+FAILED modules/??3_?????/test_s3a_e2e_gates.py::TestGate6MadokaCompile::test_ruleset_isomorphic_with_declaration
+17 failed, 126 passed in 1.59s

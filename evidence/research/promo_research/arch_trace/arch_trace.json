@@ -1,0 +1,106 @@
+{
+  "task": "eureka-prokaryon 双核四平面 架构记忆追溯",
+  "claim": "Eureka Prokaryon 是「双核四平面」架构：原核分裂成 功能核（原核三循环核）+ 真相核（唯一真相源），两部分解耦，使单事件驱动循环获得极致性能、真相源对账无需额外排队。",
+  "user_memory": {
+    "四平面": "四平面（功能/真相分离）",
+    "双核": "功能核 + 真相核",
+    "三循环": "原核三循环核",
+    "真相核": "唯一真相源",
+    "解耦效果": "单事件驱动循环极致性能；真相源对账无需额外排队"
+  },
+  "record_finding": {
+    "架构主名": "双原核四平面 / 双平面 / 双核四面（三种写法同指）",
+    "四平面原文": "执行面（AEP/Prokaryon/技术核）/ 真相热面 / 真相冷面（Eukaryon 对账裁决）/ 读模型",
+    "执行面职责": "session-affine；调模型→用工具→回注；只发事实；lease/fencing；不写裁决/终态/闭合",
+    "真相热面职责": "append-only 单写日志；per-session seq；event_id 去重；fencing；ack；outbox；不做重对账/闭合/GN-004；不得硬删",
+    "真相冷面职责": "异步消费：对账/闭合/锚点/GN-004/K2C/审计；可并行可重放；不阻塞执行路径",
+    "读模型职责": "message/tree/archive/search/blackbox/renderer；只读可重建；不作为权威",
+    "双原核含义": "F701 STRATEGY.md:18 明确括号枚举四平面；记录未把两核命名为功能核/真相核，也未写成 Prokaryon+Eukaryon 二分",
+    "三循环原文": "05_prokaryon.tex:42 与 fig_prokaryon_cycle.tex: 调模型→用工具→再回注「三步循环」；记录无「三循环核」",
+    "真相源落点": "真相热面；核语境唯一真相=session.terminal 终止事实（F701-a-TX spec.md:107）",
+    "解耦机制": "执行只发事实 + 热面单写 + 冷面异步不阻塞 + 读模型派生",
+    "性质标注": "四平面明标为工程推论；论文只有三层同心模型 Prokaryon/Eukaryon/Cortex（03_definition.tex:62-83）",
+    "关键词命中": "功能核=0；真相核=0；单事件驱动=0；事件驱动循环=0；三循环仅命中不相关 DP 算法（f38-b）"
+  },
+  "items": [
+    {
+      "no": 1,
+      "sub_claim": "四平面及其职责/不做什么",
+      "verdict": "一致",
+      "note": "结构与职责吻合，仅面名不同（执行面/真相热面/真相冷面/读模型）"
+    },
+    {
+      "no": 2,
+      "sub_claim": "双核 = 功能核 + 真相核",
+      "verdict": "术语漂移",
+      "note": "记录为双原核/双平面/双核四面，括号内容是四平面;未见功能核/真相核命名或 Prokaryon+Eukaryon 二分"
+    },
+    {
+      "no": 3,
+      "sub_claim": "原核三循环核",
+      "verdict": "术语漂移",
+      "note": "记录为「三步循环(调模型→用工具→再回注)」，无「三循环核」"
+    },
+    {
+      "no": 4,
+      "sub_claim": "真相核 = 唯一真相源",
+      "verdict": "术语漂移（语义一致）",
+      "note": "对应真相热面 append-only 单写日志；核语境唯一真相=session.terminal"
+    },
+    {
+      "no": 5,
+      "sub_claim": "解耦使单事件驱动循环极致性能、对账无需额外排队",
+      "verdict": "语义一致 + 术语漂移",
+      "note": "机制=执行只发事实/热面单写/冷面异步不阻塞/读模型派生；单事件驱动措辞不准（执行是模型调用循环，真相面才是事件溯源）"
+    },
+    {
+      "no": 6,
+      "sub_claim": "把四平面/双核视为既定（论文级）架构",
+      "verdict": "记忆偏差",
+      "note": "记录反复标注四平面是工程推论，论文仅三层同心模型"
+    }
+  ],
+  "verdict": "不是记录有误。记录自洽且明确标注四平面为工程推论；人类记忆的结构与机制大体正确，但「双核/功能核/真相核/三循环核/单事件驱动循环」均为原始记录不存在的命名与分解，属记忆的术语漂移（口语化压缩），可叠加口语化摘要层；写面未见把这些词写成正文，「记录错」不成立。",
+  "evidence": [
+    {
+      "path": "modules/模块i_EurekaProkaryon/contracts/architecture_contract@0.md",
+      "line": "12-15",
+      "quote": "执行面（AEP）…只发事实、不写裁决/终态/闭合 | 真相热面 单写者 SQLite append-only 事件账本…| 真相冷面 首轮N/A…不阻塞 | 读模型 只读派生投影…非权威"
+    },
+    {
+      "path": ".trae/specs/F701_eureka-prokaryon/STRATEGY.md",
+      "line": 18,
+      "quote": "In：双原核（执行面 / 真相热面 / 真相冷面 / 读模型）、opencode 兼容接口、改名、四指标验证、迭代架构、最终全量构筑 + 接线。"
+    },
+    {
+      "path": "理论基础/从黑圣杯到令咒系统_长程实践的离散本质与Agent治理边界/CN/sections/05_prokaryon.tex",
+      "line": 42,
+      "quote": "三步不停循环，直到 τ_i = ∅（模型不再要求调用工具）或外部中断。这就是 Prokaryon 的全部。"
+    },
+    {
+      "path": "理论基础/从黑圣杯到令咒系统_长程实践的离散本质与Agent治理边界/CN/figures/fig_prokaryon_cycle.tex",
+      "line": "1,46",
+      "quote": "% 原核的调模型→用工具→再回注三步循环 … caption：原核的调模型--用工具--再回注三步循环"
+    },
+    {
+      "path": ".eureka/specs/F701_eureka-prokaryon/spec.md",
+      "line": "289,337",
+      "quote": "J1 双原核四平面（工程推论）：执行面/真相热面/真相冷面/读模型；冷面异步、可并行、可重放、不阻塞 … 真相冷面 异步消费…不阻塞执行路径"
+    },
+    {
+      "path": ".trae/specs/f34-subagent-hang-guard/ledger/F02_ROUND12_GLOBAL_ARCH.md",
+      "line": 75,
+      "quote": "唯一真相必要、单线程/单进程/单 DB 不必要；必要形态 = 每 session 单写者 + append-only + 去重 + fencing。"
+    },
+    {
+      "path": "ANCHORSHISTORY.md",
+      "line": 501,
+      "quote": "…证明双核四面 eureka prokaryon 相对 opencode 的核心优势与幅度…（「双核四平面」最接近的书面变体）"
+    },
+    {
+      "path": "理论基础/从黑圣杯到令咒系统_长程实践的离散本质与Agent治理边界/CN/sections/03_definition.tex",
+      "line": "62-83",
+      "quote": "三层同心模型：Prokaryon（已高度收敛的调用协议）/ Eukaryon（运行时治理基础设施）/ Cortex（渐进式披露的能力供应链）"
+    }
+  ]
+}

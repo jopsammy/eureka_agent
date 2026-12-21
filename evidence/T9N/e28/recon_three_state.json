@@ -1,0 +1,139 @@
+{
+  "task": "E28-取证（f13-infra-sweep T9-N3 批）：三态运行时取证——agent 用 homura 记锚点，左下角委派区无条目（复发项）",
+  "t_window": "2026-09-29 16:11 ~ 16:31 本地",
+  "skill": "popper-sword-coding 六步骨架",
+
+  "verdict_three_state": {
+    "判定": "B 态成立（主因，运行时双证：历史现场 + 结构性复现）",
+    "A_桥未发事件": {
+      "成立": false,
+      "依据": "bridge.log [probe] subagent publish 行存在（事件确实发出）——历史 13:25:14,275 与复现 16:24:59,307 两处",
+      "备注": "合成器零合成路径（u0_task_subagent_synthesizer.py:103-106 fail-closed）本场景未命中——治理链路不走核 task 工具"
+    },
+    "B_事件发出但归属键皆空_cherry侧P1-4丢弃": {
+      "成立": true,
+      "证据": [
+        "历史现场（人类活测）：bridge.log 2026-09-29 13:25:14,275 [INFO] [probe] subagent publish: type=subagent-start ref=S2:步1 sessionID=None parentSessionId=None",
+        "历史对照（同 ref 键非空组）：13:25:39,068 [probe] subagent publish: type=subagent-start ref=S2:步1 sessionID=ses_f146105efffeJxvTJX0WT7mZOg parentSessionId=ses_f146105efffeJxvTJX0WT7mZOg → 13:25:39.109 DB 具现行 session_1790659539109_h3xoybu5i（governance-child Homura）落库",
+        "结构性复现（round2）：16:24:59,307 [probe] subagent publish: type=subagent-start ref=E28:r2:webfetch-repro sessionID=None parentSessionId=None；GET /api/governance/checkpoint 返回 200 {ok:true}",
+        "复现结果：.anchors/E28_r2_webfetch-repro.json 写盘（Homura 真实执行）；DB 新行 session_1790670300317_w7dkkxjhi = kernel-mirror（parent=null）非 governance-child 具现行——P1-4 丢弃的行为直证"
+      ]
+    },
+    "C_降级路径只写锚点不发事件": {
+      "成立": false,
+      "依据": "现场无 '[WARN] Homura 拉起失败，降级直接写锚点'（u0_governance_consumer.py:444-447）；homura_mode=real（每轮均有 spawn 痕迹：POST localhost:4096/session 200 + Homura 已拉起 INFO 行）",
+      "备注": "降级路径本身存在该形态（spawn 失败 → _write_checkpoint_anchor 直接写盘零事件），本次未触发，维持登记"
+    },
+    "D_扩展登记态_owner非空但不匹配": {
+      "成立": false,
+      "依据": "键非空组（13:25:39/13:26:03）owner=ses_*（核 id）与消费侧 kernelSessionId（核 id）同空间，具现行正常落库——运行时未观测到 id 空间错配致 P1-2 debug 跳过",
+      "备注": "EurekaAgentService.ts:1408-1415 P1-2 分支仅 debug 级静默跳过，是同族静默面（观测性弱点），非本缺陷因果"
+    }
+  },
+
+  "defect_chain": {
+    "触发链": "人类在会话要求记锚点 → agent 用 webfetch 调桥端点 GET /api/governance/checkpoint?ref=<ref>（request_checkpoint_anchor，S2-b 同步等待 Homura 委派完成后才返回 200）",
+    "缺陷位点": [
+      "modules/模块0_核适配层/u0_governance_consumer.py:2195-2200 —— request_checkpoint_anchor 无 _PENDING_ANCHORS 条目时（agent 先于 B2 信号上报）走 else 分支，自建【无 parent_session_id】的 gov_event 并 in_flight=True 登记",
+      "modules/模块0_核适配层/u0_governance_consumer.py:2189 —— 注释自证设计取舍：『无 pending 条目或条目无归属时保持缺键（不伪造 id）』——fail-closed 的代价 = 子会话界面不可见",
+      "modules/模块0_核适配层/u0_governance_consumer.py:395,407-414 —— _spawn_homura 以 parent_session_id='' 发布 subagent-start，parentSessionId=None",
+      "modules/模块0_核适配层/u0_governance_consumer.py:354-355 —— _publish_subagent_event session_id 为空不注入 sessionID 键",
+      "cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts:227-229 —— subagentEventOwner 返回空串",
+      "cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts:1398-1406 —— handleSubagentStart owner 空 → P1-4 fail-closed：warn + return（无 registerChildSession / 无 emitChunk / 无 SUBAGENT_MANIFESTED）"
+    ],
+    "人类可见现象闭环": "Homura 子会话真实存在（核 ses_f13bb9f61ffeuto9j3XnhUQa6E）且锚点写盘（.anchors/E28_r2_webfetch-repro.json），但：① 无 governance-child 具现行 → useChildSessions 按父查子无果 → 委派区无条目；② 唯一 DB 痕迹是 kernel-mirror 行（parent=null, source=user, mirror=true）→ E19 修复后左栏谓词排除 mirror → 全 UI 不可见",
+    "旁路补偿（解释人类偶尔看到条目）": "回合末 B2 信号路径（A2 补丁 2026-09-14，u0_governance_consumer.py:2022-2038）从源核事件补 parent_session_id → _settle_pending_anchors 兜底拉起发布键非空事件 → 落库具现。历史现场时序：agent 显式上报组 13:25:14（键空丢弃）→ 兜底组 13:25:38 WARN + 13:25:39 键非空落库（延迟 ~24s）。人类看到的是兜底组的迟到条目（若 GES 断连窗口内则连兜底组也不可见——现场 13:20-13:2x 桥持续报 SSE 核订阅失败）"
+  },
+
+  "red_attribution_anchor": {
+    "defect_stack": [
+      "发布侧：u0_governance_consumer.py:2195-2200（else 分支无归属 gov_event）→ :395/:407-414（subagent-start parentSessionId=None）→ :354-355（不注入 sessionID）",
+      "消费侧：EurekaAgentService.ts:227-229（owner=''）→ :1398-1406（P1-4 fail-closed warn + return）"
+    ],
+    "log_line": [
+      "bridge.log 2026-09-29 13:25:14,275 [INFO] [probe] subagent publish: type=subagent-start ref=S2:步1 sessionID=None parentSessionId=None（人类活测现场原文）",
+      "bridge.log 2026-09-29 16:24:59,307 [INFO] [probe] subagent publish: type=subagent-start ref=E28:r2:webfetch-repro sessionID=None parentSessionId=None（结构性复现原文）",
+      "bridge.log 2026-09-29 16:25:00,326 [INFO] [INFO] Homura 已拉起写锚点：E28:r2:webfetch-repro（session=ses_f13bb9f61ffeuto9j3XnhUQa6E, model=默认）"
+    ],
+    "state_snapshot": {
+      "注入前": "无 E28_r2_webfetch-repro 锚点文件；sessions 表无该 ref 相关行",
+      "窗口结束时": ".anchors/E28_r2_webfetch-repro.json 存在（mtime 1790670309.5）+ DB 仅 kernel-mirror 行 session_1790670300317_w7dkkxjhi（parent=null, agent_session_id=ses_f13bb9f61ffeuto9j3XnhUQa6E）+ 无 governance-child 行 + 委派区无条目",
+      "对照组": "键非空组（历史 13:25:39）governance-child 行 session_1790659539109_h3xoybu5i 正常落库（parent=session_1790659421716_fafqcdc32）——同一系统同一时段，唯一变量 = 事件归属键有无"
+    },
+    "attribution_argument": "红的触发路径为 request_checkpoint_anchor 无 pending 条目分支的自建无归属 gov_event。三件套共同排除三种替代解释：①『事件未发』——probe 行证明已发布；②『Homura 未执行』——锚点文件写盘 + 核子会话 id 在 bridge.log 与 DB mirror 行双侧一致；③『DB 登记器故障』——mirror 行证明登记器活着，且对照组（键非空）具现行同系统同时段正常落库。唯一剩余解释 = cherry 消费侧 P1-4 fail-closed 丢弃。",
+    "归因二次验证": "以独立视角复核：结构性触发（直接 GET 端点）排除了模型行为不确定性；对照组来自历史生产现场非测试构造；cherry 主进程 warn 日志不可采（dev stdout 无落盘）为登记限制，但 DB 具现行缺失 + mirror 行存在是丢弃的充分行为证据"
+  },
+
+  "previous_false_closure_attribution": {
+    "结论": "E19（T9-J 批）判绿验证的是【消费端存量行呈现链】，未覆盖【生产端新事件产生链】——前次双通道器械均不触及本缺陷",
+    "证据": [
+      "E19 通道B B2 器械 test_reports/f13_t9mdlt_e19_b2click.py:49-55：点击 querySelector('[data-testid=delegated-section]') 内【已存在】的委派条目（title^='task ·'）→ 断言只读视图挂载——输入是 DB 已落库的存量子行（18:40:50~18:41:10 写入），产出是呈现验证",
+      "E19 通道A 单测（SessionService.e19.test.ts 等 4 文件）：真 SQLite 求值谓词/补锚/banner——全部钉在 SessionService/渲染层消费面",
+      "两通道均未注入『agent 用 homura 记锚点』提示词或等价 webfetch 触发，故从未触达 request_checkpoint_anchor 的无归属发布路径"
+    ],
+    "结构性盲区": "E19 修复域 = 呈现/登记层（谓词 mirror 排除、空态解耦、GES 断连补偿、history banner）；本缺陷域 = 事件生产层的归属键缺失。E19 甚至放大了现象：mirror 谓词把键空丢弃后的唯一残留痕迹（kernel-mirror 行）也移出左栏 → Homura 委派从『左栏污染可见』变为『全 UI 不可见』",
+    "同类缺陷只修一半": "A2 补丁（2026-09-14，20260914_模块0_A补归属与双resolve收敛.md）修了 B2 兜底路径归属（feed_kernel_event :2022-2038）；未闭合项 #1（20260914_模块0_显式上报补归属与U6幂等.md §2.1）修了显式上报路径【有 pending 条目时】的归属复用（:2178-2194）——但【无 pending 条目】分支（agent 先于 B2 信号上报，:2195-2200）仍是无归属。兄弟位点三处修了两处，本批复发即第三处"
+  },
+
+  "rounds": [
+    {
+      "round": 1,
+      "方式": "真实 dev 会话注入提示词（CDP textarea+Enter，E18 先例手法）",
+      "prompt": "请用 homura 记录一个锚点：把〈E28取证测试结论：链路探针已执行〉写入状态锚点",
+      "结果": "agent 未触发 homura（msgN=3 文字往来，DB 无新子行、无锚点、无事件）——模型未采取 webfetch 上报动作，判据『不命中三态』；本轮价值 = 排除『提示词直达』路径，确认真实现场入口是 eureka 系统提示词引导的分步上报（历史 task-child 行 taskSummary 可证 agent 有 task/webfetch 行为能力）",
+      "证据文件": "evidence/T9N/e28/round1_live.json"
+    },
+    {
+      "round": 2,
+      "方式": "结构性复现（手法库纪律：不靠模型行为概率）——直接 GET http://127.0.0.1:8770/api/governance/checkpoint?ref=E28:r2:webfetch-repro（= agent webfetch 的确定性等价物）",
+      "结果": "B 态三判据：R1 键空发布行 ✓ / R2 无具现行（仅 mirror 行）✓（原判据写『无新行』，实测形态修正为『无 governance-child 具现行，出现 kernel-mirror 残留行』——mirror 行是登记器 D1『核有都登记』语义的正常副产物）/ R3 锚点写盘 ✓",
+      "证据文件": "evidence/T9N/e28/round2_structural.json"
+    },
+    {
+      "round": "历史现场（无需重跑）",
+      "方式": "bridge.log 人类活测现场挖掘（13:20-13:35 窗）",
+      "结果": "两组天然对照：13:25:14 键空组（丢弃）vs 13:25:39 键非空组（落库）——变因对照基线成立",
+      "证据文件": "evidence/T9N/e28/logmine_round1.json + logmine2.json"
+    }
+  ],
+
+  "i7_self_check": {
+    "四源覆盖": "bridge.log ✓（probe 行原文）/ agents.db ✓（三行 id 空间对照）/ DOM 委派区 ✓（round1 final_delegated=[]）/ .anchors ✓（复现锚点落盘）",
+    "限制如实登记": [
+      "cherry 主进程 P1-4 warn 日志（EurekaAgentService logger.warn）dev 模式 stdout 无文件落盘，不可采——以 DB 行为证据替代（具现行缺失 + mirror 行存在）",
+      "U1 事件流经 bridge.log 的『checkpoint 信号事件已落账 U1 日志』行间接观测（历史现场 13:25:37,631）",
+      "round1 消息文本采集失败（store block 路径不匹配），roles/status 已采（user 1 + assistant 2 全 success）"
+    ]
+  },
+
+  "fix_recommendations_for_T9N5": [
+    {
+      "优先级": "P0（主修点，B 态根因）",
+      "位点": "modules/模块0_核适配层/u0_governance_consumer.py:2195-2200（request_checkpoint_anchor 无 pending 条目分支）",
+      "方向选项": [
+        "方案a 归属后补发布：拉起照旧（保 S2-b 竞态修复——事件须在主会话 SSE 活跃窗内发布），但当回合 B2 信号到达时（feed_kernel_event L2037-2038 已能从源核事件取归属）对【本回合已发布但缺键的 ref】补发一条带归属的 subagent-start/finish（渲染层按 ref/childSessionId 幂等去重需确认——subagent-start 的去重键是什么须先勘察，否则双条目）",
+        "方案b 端点层带归属：GET /api/governance/checkpoint 增可选 session 参数（eureka 系统提示词引导 agent webfetch 时带当前核会话 id——需核侧工具能拿到自身 session id，勘察成本较高）",
+        "方案c 桥侧归属推断：handler 用 GET 4096/session/status 的 busy 会话集推断（多会话并发 busy 时有歧义，须 fail-closed 而非猜）",
+        "方案d 消费侧不修：维持『不伪造 id』设计，改在 P1-4 丢弃 warn 中带 ref+childSessionId 并升计数，把『治理动作不可见』升为可观测——最小侵入但现象（委派区无条目）不消除"
+      ],
+      "风险评估": "方案a 需勘察渲染层 subagent-start 幂等键（ref vs childSessionId），防双条目；方案b/c 涉及引导词或推断歧义，价值取舍（fail-closed vs 归属可得性）应交人类裁决；方案d 仅改善观测性",
+      "前置勘察": "T9-N5 须先核：1) 渲染层委派条目去重键；2) eureka agent 系统提示词中 webfetch 上报引导的当前措辞（能否顺带携带归属）"
+    },
+    {
+      "优先级": "P1（观测性，非因果）",
+      "位点": "cherry EurekaAgentService.ts:1408-1415（P1-2 owner 不匹配 debug 级静默跳过）",
+      "方向": "升 warn + 计数（本轮 D 态不成立，但该分支 debug 级是同族静默面）"
+    },
+    {
+      "优先级": "登记不动",
+      "位点": "u0_governance_consumer.py:443-462（Homura 拉起失败降级直接写锚点，零事件）",
+      "方向": "C 态路径本次未触发；若 T9-N5 顺带修，注意降级路径补发 subagent-finish（带归属）可让『降级但可见』——属增强非本缺陷修复"
+    }
+  ],
+
+  "closure": {
+    "三值结论": "已闭合（取证批义务：三态判定 B 态成立 + 双证（历史现场+结构性复现）+ 红归因锚三件套齐备 + 前次假闭合归因齐备 + 修点定向齐备）",
+    "零产品码确认": "本批零产品码/零配置写入；探针脚本落 test_reports/f13_t9n_e28_*；运行时副作用如实登记：① 新建 dev 会话 1 个（round1 注入用）；② .anchors/E28_r2_webfetch-repro.json（结构性复现触发治理链路的必然数据产物，与人类活测同性质）；③ 桥拉起 Homura 子会话 1 次（核消耗）",
+    "未闭合项": []
+  }
+}

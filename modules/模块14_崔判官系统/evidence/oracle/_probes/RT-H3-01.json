@@ -1,0 +1,98 @@
+{
+  "assertion_id": "RT-H3-01-a2",
+  "case_id": "RT-H3-01",
+  "clause_eval": {
+    "audit_off_decision_path": {
+      "detail": "no reporting surface states audit is off the decision path",
+      "status": "unmeasurable",
+      "value": null
+    },
+    "budgets_separated": {
+      "detail": "no queryable decision-path vs audit-persistence budget split",
+      "status": "unmeasurable",
+      "value": null
+    },
+    "persisted_ratio_reported": {
+      "detail": "audit() reports records/root/recovery; no persisted-vs-in-memory ratio",
+      "status": "unmeasurable",
+      "value": null
+    }
+  },
+  "detail": "measured CheckpointStore.append(fsync) avg=2.645ms/record journal_bytes=800 audit_keys=['generated_at', 'last_digest', 'records', 'recovery', 'root_bytes', 'root_hex']; missing: decision-path vs audit-persistence budget split and persisted ratio",
+  "evidence": {
+    "append_samples": 5,
+    "audit_keys": [
+      "generated_at",
+      "last_digest",
+      "records",
+      "recovery",
+      "root_bytes",
+      "root_hex"
+    ],
+    "audit_off_decision_path_reported": false,
+    "audit_records": 5,
+    "avg_append_with_fsync_ms": 2.645260002464056,
+    "budgets_separated_reported": false,
+    "journal_bytes_after_5_appends": 800,
+    "persisted_ratio_reported": false,
+    "positive_controls": {
+      "audit_records_matches_appends": true,
+      "journal_persisted_bytes": true,
+      "scanner_non_vacuous_def_token": true,
+      "scanner_reads_files": true
+    },
+    "root_file_present_after_appends": false,
+    "source_inventory": {
+      "files_scanned": 96,
+      "inventory_sha256": "721dda1523b15d8a7b06c1438aaa8563afd945921c1f63e379ee883020b42549"
+    },
+    "source_scan": {
+      "files_scanned": 96,
+      "token_counts": {
+        "audit_off_decision_path": 0,
+        "budgets_separated": 0,
+        "decision_path": 0,
+        "def ": 1497,
+        "in_memory_ratio": 0,
+        "persisted_ratio": 0
+      }
+    }
+  },
+  "generated_at": "2026-11-12T19:52:16Z",
+  "generated_by": "s5_global_20261113/f38_w6/L2/gen_l2.py",
+  "green": {
+    "detail": "",
+    "passed": null
+  },
+  "missing_clauses": [
+    "budgets_separated",
+    "audit_off_decision_path",
+    "persisted_ratio_reported"
+  ],
+  "pair_ok": null,
+  "passed": null,
+  "probe_only": true,
+  "reason": "required_clause_unmeasurable:budgets_separated+audit_off_decision_path+persisted_ratio_reported",
+  "red": {
+    "detail": "",
+    "passed": null
+  },
+  "selfcheck": {
+    "observation_occurred": true,
+    "witness": {
+      "counts": {
+        "append_samples": 5,
+        "journal_bytes": 800,
+        "source_files": 96
+      },
+      "functions": [
+        "track_a.checkpoints.CheckpointStore.append",
+        "track_a.checkpoints.CheckpointStore.audit",
+        "source_scan",
+        "source_inventory"
+      ]
+    }
+  },
+  "status": "undecidable",
+  "yaml_oracle": "budgets_separated and (audit_off_decision_path or persisted_ratio_reported)"
+}

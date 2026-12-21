@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="xterm.css">
+<script src="xterm.js"></script>
+<style>
+  body { background:#181818; margin:0; padding:18px 0 44px; font-family:'Segoe UI',Arial,sans-serif; }
+  .wrap { width:800px; margin:0 auto; }
+  h1 { color:#e0e0e0; font-size:15px; font-weight:600; margin:0 0 4px; }
+  .sub { color:#9a9a9a; font-size:11.5px; line-height:1.6; margin:0 0 18px; }
+  .panel { margin-bottom:26px; }
+  .panel h2 { color:#ececec; font-size:13px; font-weight:600; margin:0; background:#2d2d30; padding:6px 10px; border-left:3px solid #4fc1ff; }
+  .termbox { width:800px; height:340px; background:#1e1e1e; overflow:hidden; }
+  .narrow .termbox { width:600px; }
+  .metric { color:#9fe3a0; font-family:Consolas,'Courier New',monospace; font-size:12px; margin-top:5px; }
+  .note { color:#7a7a7a; font-size:11px; margin-top:2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>E3 终端字号裁决对照样张 — 真实 xterm.js 6.0.0 渲染（lib 自模块8 node_modules 原样拷贝，MD5 一致）</h1>
+  <p class="sub">
+    渲染配置 = 产品同款（IdeTerminal.tsx:52-59）：fontFamily 'Menlo','Monaco','Courier New',monospace（Windows 无 Menlo/Monaco → 实际回退 <b>Courier New</b>，与产品在本机运行时一致） · convertEol=true · disableStdin=true · cursorBlink=false · scrollback=4000<br>
+    theme：产品未设 theme → xterm 默认色 + background #1e1e1e 近似 IDE 面板底色（如实登记）。列数 = 产品近似公式 floor(w/7.2)（rows=floor(h/14)）；13px 因实测 cell&gt;7.2 会溢出容器，改按实测 cell 宽收敛（等价公式常数重标定为 7.8）。
+  </p>
+
+  <div class="panel">
+    <h2>现状 11px（近似公式按 12px 标定 → 实际少 8 列/2 行）</h2>
+    <div id="t800-11" class="termbox"></div>
+    <div class="metric" id="t800-11-metric"></div>
+    <div class="note">cols 来自产品公式 floor(800/7.2)=111；实际 cell≈6.6px → 画布仅 ~733px，右侧 ~67px 空置（≈10 列容量损失），且 rows 按 14px/行少算 ~2 行。</div>
+  </div>
+
+  <div class="panel">
+    <h2>候选 12px（公式设计点，列密度不变）</h2>
+    <div id="t800-12" class="termbox"></div>
+    <div class="metric" id="t800-12-metric"></div>
+    <div class="note">cols=floor(800/7.2)=111（与现状同列密度）；实测 cell≈7.2px → 画布 ~799px 恰好填满 800px 容器，公式假设成立。</div>
+  </div>
+
+  <div class="panel">
+    <h2>候选 13px（更大，但 800px 宽骤降 ~11 列）</h2>
+    <div id="t800-13" class="termbox"></div>
+    <div class="metric" id="t800-13-metric"></div>
+    <div class="note">若沿用 7.2 公式 cols=111 → 画布 ~866px 溢出 800px 容器；按实测 cell≈7.8 收敛 → cols≈102（111-102=9~11 列损失）。</div>
+  </div>
+
+  <div class="panel narrow">
+    <h2>窄停靠 600px · 现状 11px</h2>
+    <div id="t600-11" class="termbox"></div>
+    <div class="metric" id="t600-11-metric"></div>
+  </div>
+
+  <div class="panel narrow">
+    <h2>窄停靠 600px · 候选 12px</h2>
+    <div id="t600-12" class="termbox"></div>
+    <div class="metric" id="t600-12-metric"></div>
+  </div>
+</div>
+
+<script>
+var E = { reset:'\x1b[0m', red:'\x1b[31m', green:'\x1b[32m', yellow:'\x1b[33m', cyan:'\x1b[36m', dim:'\x1b[2m', bold:'\x1b[1m' };
+function ts(t){ return E.dim + t + E.reset + ' '; }
+function lvl(s, c){ return E.bold + c + s + E.reset + '  '; }
+var LINES = [
+  ts('14:02:11') + lvl('INFO', E.green)  + '[eureka] 核连接就绪 http://127.0.0.1:4096 (agent=eureka)',
+  ts('14:02:12') + lvl('INFO', E.green)  + '会话已建立 ' + E.cyan + 'ses_a3f9c21e7bd4' + E.reset + ' (Cherry 桥接 A3)',
+  ts('14:02:14') + lvl('INFO', E.green)  + '治理事件订阅: permission / submission / checkpoint',
+  ts('14:02:15') + lvl('INFO', E.green)  + '状态投影同步: S4.5 → T17 由 f13 机械活测承载 (14/8/0)',
+  ts('14:02:18') + lvl('WARN', E.yellow) + '上交 awaiting_human 超 30s 未裁决: gsub-f21-e3',
+  ts('14:02:18') + lvl('WARN', E.yellow) + '保留快照挂起: .anchors/S3a:Case6:anchor-01.json',
+  ts('14:02:21') + lvl('INFO', E.green)  + 'task 拉起 subagent → ' + E.cyan + 'ses_5c88aa01f2' + E.reset + ' type=general',
+  ts('14:02:23') + lvl('INFO', E.green)  + '锚点写入: .trae/documents/20261005_模块8_字号样张.md',
+  ts('14:02:24') + lvl('ERROR', E.red)   + 'permission deny: write 模块8_IDE协同面/src/IdeTerminal.tsx',
+  ts('14:02:24') + lvl('ERROR', E.red)   + '拒绝理由: 受保护资产 · 须经 s0401 + 人类授权 (红线 2)',
+  ts('14:02:25') + lvl('INFO', E.green)  + '已转 governance_submit (submission_type=advisory)',
+  ts('14:02:27') + lvl('INFO', E.green)  + '归档: D:\\eureka_agent\\modules\\模块8_IDE协同面\\src\\components\\governance\\state\\LedgerTimelineCollector.tsx (F17 对齐)',
+  ts('14:02:29') + lvl('INFO', E.green)  + '对账: 核=42 | 环=42 | cherry=42 → K2C=0 通过',
+  ts('14:02:30') + lvl('INFO', E.green)  + '+----------+---------+----------+--------+',
+  ts('14:02:30') + lvl('INFO', E.green)  + '| session  | type    | status   | ms     |',
+  ts('14:02:30') + lvl('INFO', E.green)  + '+----------+---------+----------+--------+',
+  ts('14:02:30') + lvl('INFO', E.green)  + '| ses_a3f9 | main    | idle     |  42110 |',
+  ts('14:02:30') + lvl('INFO', E.green)  + '| ses_5c88 | general | running  |    812 |',
+  ts('14:02:30') + lvl('INFO', E.green)  + '| ses_b1d0 | GN-004  | complete |   3954 |',
+  ts('14:02:30') + lvl('INFO', E.green)  + '+----------+---------+----------+--------+',
+  ts('14:02:31') + lvl('INFO', E.green)  + E.dim + '细节行: convertEol=true scrollback=4000 cursorBlink=false — dim 样式示例' + E.reset,
+  ts('14:02:32') + lvl('INFO', E.green)  + '会话空闲 → 等待人类活测指令 (EC-7 L1 记录)'
+];
+
+var FONT = "'Menlo', 'Monaco', 'Courier New', monospace";
+var THEME = { background: '#1e1e1e' };  // 产品未设 theme；仅将底色设为 IDE 面板近似色，前景/色板 = xterm 默认
+var metrics = [];
+
+function makePanel(id, fontSize, containerW, containerH, colsMode) {
+  var box = document.getElementById(id);
+  var term = new Terminal({
+    convertEol: true, disableStdin: true,
+    fontSize: fontSize, fontFamily: FONT,
+    scrollback: 4000, cursorBlink: false,
+    theme: THEME
+  });
+  term.open(box);
+  var cellW = term._core._charSizeService.width;
+  var cellH = term._core._charSizeService.height;
+  var cols;
+  if (colsMode === 'product') cols = Math.max(20, Math.floor(containerW / 7.2));
+  else cols = Math.max(20, Math.floor(containerW / cellW));
+  var rows = Math.max(4, Math.floor(containerH / 14));
+  term.resize(cols, rows);
+  for (var i = 0; i < LINES.length; i++) term.writeln(LINES[i]);
+  var domRowCount = box.querySelectorAll('.xterm-rows > div').length;
+  var mounted = !!box.querySelector('.xterm') && term.rows > 0 && domRowCount > 0;
+  metrics.push({ id: id, fontSize: fontSize, colsMode: colsMode, containerW: containerW,
+                 containerH: containerH, cols: cols, rows: rows,
+                 cellW: cellW, cellH: cellH, mounted: mounted, domRowCount: domRowCount });
+  document.getElementById(id + '-metric').textContent =
+    '实测 cell=' + cellW.toFixed(2) + ' × ' + cellH.toFixed(2) + ' px, cols=' + cols +
+    ', rows=' + rows + '（容器 ' + containerW + '×' + containerH + ', cols 来源=' +
+    (colsMode === 'product' ? '产品公式 floor(w/7.2)' : '实测 cell 收敛') + '）';
+}
+
+window.__metrics = metrics;
+document.fonts.ready.then(function () {
+  requestAnimationFrame(function () {
+    makePanel('t800-11', 11, 800, 340, 'product');
+    makePanel('t800-12', 12, 800, 340, 'product');
+    makePanel('t800-13', 13, 800, 340, 'measured');
+    makePanel('t600-11', 11, 600, 340, 'product');
+    makePanel('t600-12', 12, 600, 340, 'product');
+    window.__ready = true;
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+{
+  "case_id": "gb2v-children",
+  "verdict": "PASS",
+  "counts": {
+    "PASS": 16,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "UNDECIDABLE": 0
+  },
+  "checks": [
+    {
+      "id": "kernel.enumerate",
+      "verdict": "PASS",
+      "detail": "核会话枚举 140 行 / 1 页（oracle 数据源）",
+      "evidence": {
+        "rows": 140,
+        "pages": 1
+      }
+    },
+    {
+      "id": "oracle.target",
+      "verdict": "PASS",
+      "detail": "父会话=ses_sguxcedxy4kbskq5c4fmdy2d（核表中存在=True，oracle 子集合=3）；零子会话样本=ses_25rexc6exfhgzzkbgfajtr53",
+      "evidence": {
+        "parent": "ses_sguxcedxy4kbskq5c4fmdy2d",
+        "kids": [
+          "ses_4uojvfwgt24g3fvn4frcnuaa",
+          "ses_6mju5vi73mvrm2gntdfkepqi",
+          "ses_j4noyv62a7tdx57lxrqzm6uv"
+        ],
+        "leaf": "ses_25rexc6exfhgzzkbgfajtr53"
+      }
+    },
+    {
+      "id": "selfcheck.sid_exists",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 目标父会话 ses_sguxcedxy4kbskq5c4fmdy2d 在核枚举中确实存在",
+      "evidence": null
+    },
+    {
+      "id": "bridge.start",
+      "verdict": "PASS",
+      "detail": "私有桥 healthz 200 @8988（bridge pid=8060, kernel=http://127.0.0.1:23336, ready=True）",
+      "evidence": {
+        "sidecar": {
+          "schemaVersion": "1.0.0",
+          "ready": true,
+          "instanceTag": "dev-default",
+          "pid": 8060,
+          "bridgeHost": "127.0.0.1",
+          "bridgePort": 8988,
+          "boundAtMs": 1795014832698,
+          "kernelBaseUrl": "http://127.0.0.1:23336",
+          "runtimePortsFile": "",
+          "modeControlTokenPath": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\gb2v-children-06brh92d\\mode_token.txt",
+          "spectrumOffset": "0",
+          "selfIteration": false,
+          "asOf": "2026-11-18T23:13:52.698785+08:00"
+        },
+        "listen_owner": 8060
+      }
+    },
+    {
+      "id": "bridge.kernel_target",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 私有桥指向共享核 23336（只读 attach，未重启）",
+      "evidence": null
+    },
+    {
+      "id": "bridge.owner_pid",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 端口 8988 LISTEN owner == sidecar pid",
+      "evidence": null
+    },
+    {
+      "id": "children.http",
+      "verdict": "PASS",
+      "detail": "GET children -> 200",
+      "evidence": {
+        "status": 200,
+        "body_head": "{\"data\": {\"session_id\": \"ses_sguxcedxy4kbskq5c4fmdy2d\", \"children\": [{\"session_id\": \"ses_6mju5vi73mvrm2gntdfkepqi\", \"state\": \"terminal\", \"version\": 2, \"seq\": 11, \"created_at_ms\": 1794972077790, \"updated_at_ms\": 1794972083028, \"agent\": \"Homura\", \"executor_shard_id\": \"shard-1\", \"terminal_reason\": \"completed\", \"title\": null, \"parentID\": \"ses_sguxcedxy4kbskq5c4fmdy2d\", \"metadata\": {\"parent_session_id\": \"ses_sguxcedxy4kbskq5c4fmdy2d\"}}, {\"session_id\": \"ses_j4noyv62a7tdx57lxrqzm6uv\", \"state\": \"terminal\", \"version\": 2, \"seq\": 5, \"created_at_ms\": 1794972077717, \"updated_at_ms\": 1794972084995, \"agent\": \"Geass\", \"executor_shard_id\": \"shard-1\", \"terminal_reason\": \"completed\", \"title\": null, \"parentID\":"
+      }
+    },
+    {
+      "id": "children.exact_set",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 子会话 id 集合与 oracle 逐元素相等（3 个）",
+      "evidence": null
+    },
+    {
+      "id": "children.count_field",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; count == len(children)",
+      "evidence": null
+    },
+    {
+      "id": "children.source_field",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; source=kernel:/session（派生来源可追溯）",
+      "evidence": null
+    },
+    {
+      "id": "children.not_truncated",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; truncated=False（核 140 会话 < 200×5 页上限，单页即全量）",
+      "evidence": null
+    },
+    {
+      "id": "children.parent_echo",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; session_id 回显与路径一致",
+      "evidence": null
+    },
+    {
+      "id": "children.empty_is_200",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 零子会话的既有会话 -> 200 + count=0（404 会与「不存在」同形）",
+      "evidence": null
+    },
+    {
+      "id": "children.ghost_404",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 不存在 sid -> 404 EUREKA_SESSION_NOT_FOUND（body={\"error\": {\"name\": \"BridgeNativeError\", \"code\": \"EUREKA_SESSION_NOT_FOUND\", \"message\": \"核会话列表中不存在 ses_gb2verify_doesnotexist_0001（枚举完整）\", \"retryable\": false}}）",
+      "evidence": null
+    },
+    {
+      "id": "children.existing_not_404",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 既有会话（ses_sguxcedxy4kbskq5c4fmdy2d）不会被 404",
+      "evidence": null
+    },
+    {
+      "id": "bridge.stop",
+      "verdict": "PASS",
+      "detail": "私有桥清理：port_closed=True bridge_alive=False",
+      "evidence": {
+        "port": 8988,
+        "stop_flow_rc": 0,
+        "stop_flow_out": "{\"stopped\": true, \"guardPath\": \"C:\\\\Users\\\\jopsa\\\\AppData\\\\Local\\\\Temp\\\\gb2v-children-06brh92d\\\\guard.json\", \"guardPid\": 17972, \"guardKilled\": true, \"bridgePid\": 8060, \"bridgeKilled\": true, \"pidfileRemoved\": true, \"b7WorkerPid\": null, \"b7WorkerKilled\": false}\n",
+        "port_closed": true,
+        "bridge_pid_alive_after": false,
+        "guardian_pid_alive_after": false
+      }
+    }
+  ],
+  "avail_mb_at_end": 10508,
+  "pages": 1,
+  "kernel_rows": 140,
+  "oracle_parent": "ses_sguxcedxy4kbskq5c4fmdy2d",
+  "oracle_kids": [
+    "ses_4uojvfwgt24g3fvn4frcnuaa",
+    "ses_6mju5vi73mvrm2gntdfkepqi",
+    "ses_j4noyv62a7tdx57lxrqzm6uv"
+  ],
+  "oracle_leaf": "ses_25rexc6exfhgzzkbgfajtr53"
+}

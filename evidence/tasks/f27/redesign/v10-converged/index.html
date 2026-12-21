@@ -1,0 +1,3159 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eukaryon 集群树 · V10.3 收敛</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;overflow:hidden}
+  :root{color-scheme:light}
+  body{
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;user-select:none;
+    background:var(--stage1);color:var(--ink);
+  }
+  body[data-theme="sand"]{
+    color-scheme:light;
+    --stage1:#F3ECDF;--stage2:#E8DDCA;--stage-solid:#EDE4D4;
+    --top:#EADDC8;--left:#CDBB9F;--right:#F7F0E4;
+    --bevel-nw:#D8C9B0;--bevel-ne:#F2E9D8;--bevel-front:#E0D1B8;
+    --core-side:#C59A5D;
+    --edge:#6E6252;--ink:#3B352B;--ink-soft:#4A4337;--muted:#6F6455;--faint:#8F8270;
+    --line:rgba(90,74,52,.17);--line-strong:rgba(90,74,52,.30);
+    --raised:rgba(120,96,64,.075);--raised2:rgba(120,96,64,.13);
+    --bar-a:#F3ECDF;--bar-b:#ECE2D1;
+    --panel:#2D2821;--panel2:#373127;--panel-ink:#F2E9DA;--panel-muted:#B9AC97;--panel-line:rgba(231,219,197,.16);
+    --shadow:#5A4A34;--halo:rgba(237,228,212,.90);
+    --amber:#B4762F;--amber-soft:#C99A5A;--amber-deep:#8E5A22;
+    --purple:#7E5C86;--rust:#A5543E;--rust-deep:#8A4A3A;
+    --branch-a:#5F7F99;--branch-b:#7E8A5E;--branch-c:#9C7B66;--branch-d:#5F8A7A;
+    --grid:rgba(90,74,52,.045);--pool:rgba(180,118,47,.10);
+    --soil:#8F7552;--slot:#B7A07A;--slot-deep:#9E8661;
+    --ok:#54724F;--danger:#A5543E;
+  }
+  [hidden]{display:none!important}
+  button{font:inherit;color:inherit}
+  .stage-bg{
+    position:fixed;inset:0;z-index:0;
+    background:
+      radial-gradient(70% 55% at 50% 84%,var(--pool),transparent 68%),
+      repeating-linear-gradient(60deg,var(--grid) 0 1px,transparent 1px 76px),
+      repeating-linear-gradient(-60deg,var(--grid) 0 1px,transparent 1px 76px),
+      linear-gradient(180deg,var(--stage1),var(--stage2));
+  }
+  /* ── top bar ───────────────────────────────────────────── */
+  #topbar{
+    position:fixed;top:0;left:0;right:0;height:64px;z-index:30;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(180deg,var(--bar-a),var(--bar-b));
+    border-bottom:1px solid var(--line);
+  }
+  .top-row{height:32px;min-height:32px;display:flex;align-items:center;gap:10px;padding:0 12px;min-width:0}
+  .brand{display:flex;align-items:center;gap:7px;min-width:0;flex:none}
+  .brand-mark{
+    width:18px;height:18px;position:relative;flex:none;
+    background:var(--top);
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    border:1px solid var(--line-strong);
+  }
+  .brand-mark::after{content:"";position:absolute;left:50%;top:0;width:1px;height:100%;background:var(--line-strong)}
+  .brand-name{font-size:13px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+  .brand-sub{font-size:9.5px;color:var(--faint);white-space:nowrap;letter-spacing:.03em}
+  .scenes{display:flex;gap:1px;margin-left:6px;min-width:0;overflow:hidden}
+  .scene-btn{
+    border:1px solid transparent;background:transparent;color:var(--muted);
+    font-size:10.5px;padding:3px 9px;border-radius:7px;cursor:pointer;white-space:nowrap;
+  }
+  .scene-btn:hover{background:var(--raised);color:var(--ink)}
+  .scene-btn.active{color:var(--ink);border-color:var(--line-strong);background:var(--raised)}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:4px;flex:none}
+  .tbtn{
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    font-size:10.5px;padding:3px 9px;border-radius:7px;cursor:pointer;white-space:nowrap;
+  }
+  .tbtn:hover{background:var(--raised);color:var(--ink)}
+  .tbtn.active{color:var(--ink);border-color:var(--line-strong);background:var(--raised2)}
+  .tbtn.primary{color:var(--panel-ink);background:var(--panel);border-color:var(--panel);padding:3px 11px}
+  .tbtn.primary:hover{background:var(--panel2)}
+  .ribbon{
+    height:32px;min-height:32px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+    border-top:1px solid var(--line);background:transparent;
+  }
+  .seg{min-width:0;padding:0 9px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:1px}
+  .seg:last-child{border-right:0}
+  .seg .k{font-size:8px;color:var(--faint);letter-spacing:.10em;line-height:1}
+  .seg .v{font-size:10.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .seg .v.muted{color:var(--muted)}
+  /* ── stage ─────────────────────────────────────────────── */
+  #stage{position:fixed;inset:0;z-index:1;overflow:hidden}
+  #treeSvg{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #treeSvg.dragging{cursor:grabbing}
+  #labelLayer{position:fixed;inset:0;z-index:12;pointer-events:none}
+  #leaderLayer{position:fixed;inset:0;z-index:11;pointer-events:none;width:100%;height:100%}
+  .label{
+    position:absolute;left:0;top:0;white-space:nowrap;pointer-events:auto;cursor:pointer;color:var(--ink);
+    font-size:11px;line-height:1;letter-spacing:.01em;will-change:transform;
+    text-shadow:0 0 3.5px var(--halo),1px 0 0 var(--halo),-1px 0 0 var(--halo),0 1px 0 var(--halo),0 -1px 0 var(--halo),1px 1px 0 var(--halo),-1px -1px 0 var(--halo),1px -1px 0 var(--halo),-1px 1px 0 var(--halo);
+  }
+  .label[data-label-tier="A"]{font-size:11.5px;font-weight:600;color:var(--ink)}
+  .label[data-label-tier="B"]{font-size:11px;font-weight:500;color:var(--ink-soft)}
+  .label[data-label-tier="C"]{font-size:10.5px;font-weight:450;color:var(--muted);opacity:.72}
+  .label[data-label-pinned="1"]{opacity:.9}
+  /* ── SVG nodes / edges ─────────────────────────────────── */
+  .node{cursor:pointer;outline:none;transition:opacity .12s linear}
+  .cube-lift,.cube-body{transform-box:fill-box;transform-origin:50% 100%}
+  .cube-lift{transition:transform .2s cubic-bezier(.2,.7,.2,1)}
+  .node[data-selected="1"] .cube-lift{transform:translateY(-3.5px) scale(1.042)}
+  .node .f-top{fill:var(--top)}
+  .node .f-left{fill:var(--left)}
+  .node .f-right{fill:var(--right)}
+  .node .f-bevel-nw{fill:var(--bevel-nw)}
+  .node .f-bevel-ne{fill:var(--bevel-ne)}
+  .node .f-bevel-front{fill:var(--bevel-front)}
+  .node .ring{fill:none;stroke:var(--line-strong);stroke-width:1;opacity:.42;stroke-linejoin:round}
+  .node .contact{fill:var(--shadow);opacity:.16}
+  .node .contact-amb{fill:var(--shadow);opacity:.055}
+  .node .contact-frost{fill:var(--shadow);opacity:.07}
+  .node .contact-broken{fill:none;stroke:var(--shadow);stroke-width:2;stroke-opacity:.18;stroke-dasharray:5 6}
+  .node .g3-slot{fill:var(--slot);fill-opacity:.30;stroke:var(--line-strong);stroke-width:.8}
+  .node .g3-slot-deep{fill:var(--slot-deep);fill-opacity:.26}
+  .node .g3-soil{fill:var(--soil);opacity:.30}
+  .node .g3-soil-front{fill:var(--soil);opacity:.24}
+  .node .g3-root{fill:none;stroke:var(--soil);stroke-width:1.1;opacity:.72;stroke-linecap:round}
+  .node .cut{fill:none;stroke:var(--rust);stroke-width:1.4;stroke-linecap:round}
+  .node .cut-fill{fill:var(--rust-deep);stroke:var(--rust);stroke-width:.8;opacity:.9}
+  .node .chip{fill:var(--rust);opacity:.86}
+  .node .mat-rough{fill:rgba(90,74,52,.06);opacity:.45}
+  .node .mat-aged{fill:rgba(90,74,52,.035);opacity:.35}
+  .node .mat-frost{fill:rgba(201,154,90,.22);opacity:.76}
+  .node[data-bucket="terminated"]{filter:saturate(.66)}
+  .node[data-state="requested"] .f-top,.node[data-state="requested"] .f-left,.node[data-state="requested"] .f-right,.node[data-state="requested"] .f-bevel-nw,.node[data-state="requested"] .f-bevel-ne,.node[data-state="requested"] .f-bevel-front{fill-opacity:.20}
+  .node[data-state="unknown"] .f-top,.node[data-state="unknown"] .f-left,.node[data-state="unknown"] .f-bevel-nw,.node[data-state="unknown"] .f-bevel-ne,.node[data-state="unknown"] .f-bevel-front{fill-opacity:.28}
+  .node[data-state="spawning"] .f-top,.node[data-state="spawning"] .f-left,.node[data-state="spawning"] .f-right,.node[data-state="spawning"] .f-bevel-nw,.node[data-state="spawning"] .f-bevel-ne,.node[data-state="spawning"] .f-bevel-front{fill-opacity:.55}
+  .node[data-state="cancelled"] .f-top,.node[data-state="cancelled"] .f-left,.node[data-state="cancelled"] .f-right{fill-opacity:.78}
+  .node[data-state="blocked"] .cube-body{filter:blur(.30px) saturate(.62) brightness(1.05) drop-shadow(0 0 5px rgba(201,154,90,.24));opacity:.86}
+  .node[data-state="failed"] .cube-body{filter:saturate(.32) contrast(1.12) brightness(.9);opacity:.92}
+  .node[data-state="cancelled"] .cube-body{filter:saturate(.55) sepia(.18) brightness(1.02);opacity:.70}
+  .node[data-state="blocked"] .f-top,.node[data-state="blocked"] .f-left,.node[data-state="blocked"] .f-right{fill-opacity:.94}
+
+  .node .hl-sweep{opacity:0;pointer-events:none}
+  .node .focus-ring{opacity:0;transition:opacity .16s ease;pointer-events:none}
+  .node[data-selected="1"] .focus-ring{opacity:.62}
+  .node[data-state="running"] .hl-sweep{opacity:.78;animation:sweep 3.2s ease-in-out infinite}
+  .node[data-state="running"] .f-right{animation:breatheTop 3.2s ease-in-out infinite}
+  .node[data-state="running"] .orbit-arc{opacity:.62;animation:orbitDash 6.2s linear infinite}
+  .node[data-state="settling"] .hl-sweep{animation:settleSweep .62s cubic-bezier(.2,.7,.2,1) 1 forwards}
+  .node[data-state="settling"] .orbit-arc{opacity:.5;animation:settleArc .62s ease-out 1 forwards,orbitDash 6.2s linear infinite}
+  .node[data-fresh="1"][data-state="spawning"] .cube-body{animation:riseIn .62s cubic-bezier(.2,.7,.2,1) 1}
+  .node[data-fresh="1"][data-state="settling"] .cube-body{animation:settleIn .5s cubic-bezier(.2,.7,.2,1) 1}
+  .node[data-fresh="1"][data-state="failed"] .cube-body,.node[data-fresh="1"][data-state="cancelled"] .cube-body{animation:settleDown .42s cubic-bezier(.2,.7,.2,1) 1}
+  .node.dim{opacity:.28}
+  .node.ancestor{opacity:.72}
+  .node.filtered{opacity:.08!important}
+  @keyframes breatheTop{0%,100%{fill-opacity:.92}50%{fill-opacity:1}}
+  @keyframes sweep{0%,100%{opacity:.45}50%{opacity:.88}}
+  @keyframes orbitDash{to{stroke-dashoffset:-360}}
+  @keyframes orbitFade{0%,100%{opacity:.38}50%{opacity:.78}}
+  @keyframes settleSweep{0%{opacity:.8}100%{opacity:0}}
+  @keyframes settleArc{0%{opacity:.5}100%{opacity:0}}
+  @keyframes riseIn{0%{transform:translateY(10px) scale(.9);opacity:.25}100%{transform:translateY(0) scale(1);opacity:1}}
+  @keyframes settleDown{0%{transform:translateY(-2px) scale(1.015);opacity:.55}100%{transform:translateY(0) scale(1);opacity:1}}
+  @keyframes settleIn{0%{transform:translateY(-2px) scale(1.02)}100%{transform:translateY(0) scale(1)}}
+  @keyframes driftA{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(18px,-26px,0)}}
+  @keyframes driftB{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-22px,16px,0)}}
+  @keyframes glimmer{0%,100%{opacity:.14}50%{opacity:.52}}
+  body[data-scene="archive"] .hl-sweep,body[data-scene="archive"] .orbit-wrap,body[data-scene="archive"] .orbit-arc,body[data-scene="archive"] .f-top,body[data-scene="archive"] .f-right{animation:none!important}
+  .edge{fill:none;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+  .edge.dim{opacity:.15}
+  .edge.filtered{opacity:.05}
+  .edge.flow{stroke-dasharray:4 8;animation:flow .95s linear infinite}
+  .edge[data-bucket="completed"]{opacity:.30}
+  .edge[data-bucket="requested"]{stroke-dasharray:1.5 4;opacity:.34}
+  .edge[data-bucket="blocked"]{stroke-dasharray:3 4;opacity:.58}
+  .edge[data-bucket="terminated"]{stroke-dasharray:5 5;opacity:.40}
+  .edge[data-bucket="unknown"]{stroke-dasharray:1 5;opacity:.24}
+  .edge.branch-a{stroke:var(--branch-a)}
+  .edge.branch-b{stroke:var(--branch-b)}
+  .edge.branch-c{stroke:var(--branch-c)}
+  .edge.branch-d{stroke:var(--branch-d)}
+  @keyframes flow{to{stroke-dashoffset:-12}}
+  /* ── bottom bar ────────────────────────────────────────── */
+  #bottombar{
+    position:fixed;left:0;right:0;bottom:0;height:72px;z-index:30;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(0deg,var(--bar-a),var(--bar-b));
+    border-top:1px solid var(--line);
+  }
+  .brow{height:36px;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;min-width:0;overflow:hidden}
+  .brow.first{border-bottom:1px solid var(--line)}
+  .spacer{flex:1;min-width:4px}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:7px;
+    background:transparent;color:var(--muted);font-size:10.5px;padding:3px 8px;cursor:pointer;white-space:nowrap;
+  }
+  .chip:hover{background:var(--raised);color:var(--ink)}
+  .chip strong{color:var(--ink);font-variant-numeric:tabular-nums}
+  .chip.warn{border-color:var(--rust);color:var(--rust)}
+  .chip.active{background:var(--raised2);border-color:var(--line-strong);color:var(--ink)}
+  .meta-txt{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .meta-txt b{color:var(--ink);font-weight:600}
+  .camctl{display:flex;align-items:center;gap:3px;flex:none}
+  .camctl button{
+    width:24px;height:22px;border:1px solid var(--line);border-radius:6px;background:transparent;
+    color:var(--muted);font-size:11px;cursor:pointer;line-height:1;
+  }
+  .camctl button:hover{background:var(--raised);color:var(--ink)}
+  .camctl button.wide{width:auto;padding:0 8px;font-size:10px}
+  #legendOverflowChip{display:none}
+  /* ── views / overlays ──────────────────────────────────── */
+  .view{position:fixed;top:64px;bottom:72px;left:0;right:0;z-index:14;background:linear-gradient(180deg,var(--stage1),var(--stage2));overflow:auto}
+  #archiveView{padding:14px 16px 24px;scrollbar-width:thin}
+  .archive-inner{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  .pinned-card{
+    border:1px solid var(--line-strong);border-radius:10px;background:var(--raised);
+    padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;
+  }
+  .pinned-main{min-width:0}
+  .live-badge{display:inline-flex;align-items:center;gap:5px;font-size:9px;letter-spacing:.12em;color:var(--ok);font-weight:700}
+  .live-badge i{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+  .pinned-title{font-size:14px;font-weight:700;margin:3px 0 2px;line-height:1.25}
+  .pinned-prompt{font-size:11px;color:var(--muted);line-height:1.45;max-width:620px}
+  .pinned-meta{font-size:10px;color:var(--faint);margin-top:4px;font-variant-numeric:tabular-nums}
+  .pinned-thumb{width:196px;height:66px;flex:none}
+  .pinned-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+  .btn{
+    border:1px solid var(--line-strong);border-radius:7px;background:transparent;color:var(--ink);
+    font-size:10.5px;padding:5px 10px;cursor:pointer;white-space:nowrap;
+  }
+  .btn:hover{background:var(--raised2)}
+  .btn.primary{background:var(--panel);color:var(--panel-ink);border-color:var(--panel)}
+  .btn.primary:hover{background:var(--panel2)}
+  .btn.danger{color:var(--danger);border-color:var(--danger)}
+  .btn.danger:hover{background:rgba(165,84,62,.10)}
+  .btn[disabled],.btn[aria-disabled="true"]{opacity:.38;cursor:not-allowed;pointer-events:none}
+  .day-group{border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,0);overflow:hidden}
+  .day-head{
+    width:100%;display:flex;align-items:center;gap:8px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);
+    background:var(--raised);color:var(--ink);font-size:11px;cursor:pointer;text-align:left;
+  }
+  .day-head .cnt{font-size:9.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .day-head .chev{margin-left:auto;color:var(--faint);font-size:12px;transition:transform .15s}
+  .day-group[data-open="0"] .day-head .chev{transform:rotate(-90deg)}
+  .day-rows{padding:2px 0}
+  .day-group[data-open="0"] .day-rows{display:none}
+  .turn-row{border-bottom:1px solid var(--line)}
+  .turn-row:last-child{border-bottom:0}
+  .row-head{
+    width:100%;display:grid;grid-template-columns:56px 52px minmax(0,1fr) auto auto 20px;
+    align-items:center;gap:10px;padding:7px 12px;border:0;background:transparent;color:var(--ink);
+    font-size:10.5px;cursor:pointer;text-align:left;
+  }
+  .row-head:hover{background:var(--raised)}
+  .row-head .t{color:var(--faint);font-variant-numeric:tabular-nums}
+  .row-head .rn{color:var(--muted);font-variant-numeric:tabular-nums}
+  .row-head .ttl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-head .meta{color:var(--faint);font-size:9.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .stamp{font-size:9px;border:1px solid var(--line-strong);border-radius:5px;padding:1px 5px;color:var(--muted);white-space:nowrap}
+  .stamp.term{color:var(--rust);border-color:var(--rust)}
+  .stamp.block{color:var(--purple);border-color:var(--purple)}
+  .stamp.done{color:var(--ok);border-color:var(--ok)}
+  .row-head .chev{color:var(--faint);text-align:center}
+  .row-body{padding:10px 12px 13px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;background:rgba(0,0,0,.015)}
+  .row-summary{font-size:10.5px;color:var(--muted);line-height:1.5}
+  .row-facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .fact{font-size:9.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:2px 6px;font-variant-numeric:tabular-nums}
+  .row-thumb{width:240px;height:104px}
+  .row-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .empty-archive{font-size:11px;color:var(--muted);padding:30px;text-align:center}
+  /* ── idle ──────────────────────────────────────────────── */
+  #idleNote{
+    position:fixed;z-index:14;left:50%;bottom:calc(72px + 42px);transform:translateX(-50%);
+    text-align:center;pointer-events:none;
+  }
+  #idleNote .idle-title{font-size:16px;font-weight:650;letter-spacing:.02em}
+  #idleNote .idle-sub{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}
+  /* ── jump view ─────────────────────────────────────────── */
+  #jumpView{z-index:18;display:flex;flex-direction:column;padding:0}
+  .jump-head{
+    display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
+    background:var(--raised);flex:none;
+  }
+  .jump-head .path{font-size:9.5px;color:var(--faint);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jump-body{flex:1;overflow:auto;padding:22px max(18px,calc((100% - 820px)/2)) 40px}
+  .jump-readonly{font-size:9.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+  .jmsg{max-width:760px;margin:0 0 14px;font-size:12.5px;line-height:1.65}
+  .jmsg .who{font-size:9px;letter-spacing:.10em;color:var(--faint);margin-bottom:4px}
+  .jmsg.assistant .bubble{color:var(--ink)}
+  .jmsg.tool .bubble{
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;color:var(--muted);
+    border-left:2px solid var(--line-strong);padding:6px 10px;background:var(--raised);border-radius:0 6px 6px 0;
+  }
+  .jump-foot{padding:8px 14px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;background:var(--bar-b);flex:none}
+  /* ── replay banner ─────────────────────────────────────── */
+  #replayBanner{
+    position:fixed;z-index:16;top:76px;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:9px;border:1px solid var(--line-strong);border-radius:8px;
+    background:var(--bar-a);padding:6px 9px;font-size:10px;color:var(--muted);box-shadow:0 2px 10px rgba(0,0,0,.07);
+  }
+  /* ── gov dock ──────────────────────────────────────────── */
+  #govDock{
+    position:fixed;z-index:22;right:14px;bottom:calc(72px + 12px);width:300px;
+    border:1px solid var(--line-strong);border-radius:9px;background:var(--bar-a);
+    overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.08);
+  }
+  .gov-toggle{
+    width:100%;display:flex;align-items:center;gap:7px;padding:7px 9px;border:0;background:transparent;
+    cursor:pointer;font-size:10px;color:var(--muted);text-align:left;white-space:nowrap;
+  }
+  .gov-toggle:hover{background:var(--raised)}
+  .gov-toggle .gt{font-weight:700;color:var(--ink);letter-spacing:.04em}
+  .gov-toggle .gf{font-variant-numeric:tabular-nums}
+  .gov-toggle .gf b{color:var(--ink);font-weight:700}
+  .gov-toggle .gchev{margin-left:auto;color:var(--faint);font-size:11px}
+  .gov-body{display:none;border-top:1px solid var(--line);max-height:330px;overflow:auto;padding:6px 7px 9px}
+  #govDock[data-open="true"] .gov-body{display:block}
+  .gov-family{margin:5px 0 2px}
+  .gov-fhead{font-size:9.5px;color:var(--faint);letter-spacing:.08em;padding:2px 3px;display:flex;gap:6px}
+  .gov-member{
+    width:100%;display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--ink);
+    font-size:10px;padding:4px 3px 4px 6px;border-radius:5px;cursor:pointer;text-align:left;
+  }
+  .gov-member:hover{background:var(--raised)}
+  .gov-member .st{font-size:8.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:auto;white-space:nowrap}
+  .gov-member .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gov-member[data-state="running"] .st{color:var(--amber);border-color:var(--amber)}
+  .gov-member[data-state="blocked"] .st{color:var(--purple);border-color:var(--purple)}
+  .gov-member[data-state="completed"] .st{color:var(--ok);border-color:var(--ok)}
+  body[data-fs="true"] #govDock{display:none}
+  body[data-fs="true"].gov-open #govDock{display:block;bottom:calc(72px + 12px)}
+  /* ── node card / hover card ────────────────────────────── */
+  #nodeCard{
+    --panel:#FCF6EA;--panel2:#F4E8D3;--panel-ink:#3E3528;--panel-muted:#8B7A63;--panel-line:rgba(96,78,52,.18);
+    position:fixed;z-index:25;width:272px;border:1px solid var(--panel-line);border-radius:10px;
+    background:var(--panel);color:var(--panel-ink);padding:11px 12px 10px;
+    box-shadow:0 14px 38px rgba(87,67,39,.16);
+  }
+  .card-top{display:flex;align-items:flex-start;gap:8px}
+  .card-glyph{width:22px;height:24px;flex:none;margin-top:1px}
+  .card-title{font-size:12px;font-weight:650;line-height:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card-sub{font-size:9px;color:var(--panel-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-close{margin-left:auto;border:0;background:transparent;color:var(--panel-muted);font-size:14px;cursor:pointer;line-height:1;padding:0 2px}
+  .card-close:hover{color:var(--panel-ink)}
+  .card-rows{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin:9px 0 7px;font-size:9.5px}
+  .card-rows div{display:flex;gap:5px;min-width:0}
+  .card-rows span{color:var(--panel-muted);flex:none}
+  .card-rows b{font-weight:500;color:var(--panel-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card-last{font-family:ui-monospace,Consolas,monospace;font-size:9px;color:var(--panel-muted);border-top:1px solid var(--panel-line);padding-top:6px;line-height:1.4;word-break:break-all}
+  .card-actions{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+  .card-actions button{
+    border:1px solid var(--panel-line);border-radius:6px;background:transparent;color:var(--panel-ink);
+    font-size:9.5px;padding:4px 8px;cursor:pointer;white-space:nowrap;
+  }
+  .card-actions button:hover{background:rgba(255,255,255,.07)}
+  .card-actions button.primary{background:var(--panel-ink);color:var(--panel);border-color:var(--panel-ink);font-weight:650}
+  .card-actions button.primary:hover{opacity:.9}
+  .card-actions button.danger{color:#E6A18C;border-color:rgba(201,122,99,.55)}
+  .card-actions button[disabled],.card-actions button[aria-disabled="true"]{opacity:.34;cursor:not-allowed;pointer-events:none}
+  .card-note{font-size:8.5px;color:var(--panel-muted);margin-top:6px;line-height:1.35}
+  #hoverCard{
+    --panel:#FCF6EA;--panel2:#F4E8D3;--panel-ink:#3E3528;--panel-muted:#8B7A63;--panel-line:rgba(96,78,52,.18);
+    position:fixed;z-index:24;min-width:150px;max-width:220px;border:1px solid var(--panel-line);
+    border-radius:8px;background:var(--panel);color:var(--panel-ink);padding:7px 9px 8px;
+    box-shadow:0 10px 26px rgba(87,67,39,.16);pointer-events:none;
+  }
+  #hoverCard .h-title{font-size:10.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hoverCard .h-state{font-size:8.5px;color:var(--panel-muted);margin:1px 0 5px}
+  #hoverCard .h-field{display:flex;justify-content:space-between;gap:10px;font-size:9px;line-height:1.5;color:var(--panel-muted);white-space:nowrap}
+  #hoverCard .h-field b{color:var(--panel-ink);font-weight:500;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;max-width:128px}
+  /* ── drawers ───────────────────────────────────────────── */
+  .drawer{
+    position:fixed;top:64px;bottom:72px;right:0;width:430px;max-width:100vw;z-index:42;
+    background:var(--bar-a);border-left:1px solid var(--line-strong);display:flex;flex-direction:column;
+    box-shadow:-10px 0 28px rgba(0,0,0,.10);
+  }
+  .drawer-head{display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid var(--line);flex:none}
+  .drawer-title{font-size:12px;font-weight:700}
+  .drawer-sub{font-size:9px;color:var(--faint);margin-top:2px}
+  .drawer-close{margin-left:auto;border:1px solid var(--line);background:transparent;color:var(--muted);width:24px;height:22px;border-radius:6px;cursor:pointer}
+  .drawer-close:hover{background:var(--raised);color:var(--ink)}
+  .drawer-body{flex:1;overflow:auto;padding:12px;scrollbar-width:thin}
+  .drawer-foot{padding:8px 12px;border-top:1px solid var(--line);display:flex;gap:6px;justify-content:flex-end;flex:none}
+  .badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+  .badge{font-size:8.5px;border:1px solid var(--line-strong);border-radius:5px;padding:2px 6px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .badge.good{color:var(--ok);border-color:var(--ok)}
+  .badge.term{color:var(--rust);border-color:var(--rust)}
+  .kv{display:grid;grid-template-columns:86px minmax(0,1fr);gap:5px 9px;font-size:10px;line-height:1.45}
+  .kv dt{color:var(--faint)}
+  .kv dd{margin:0;color:var(--ink);word-break:break-word;font-variant-numeric:tabular-nums}
+  .sect{margin:12px 0 6px;font-size:9px;letter-spacing:.10em;color:var(--faint)}
+  .receipt-card{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px;background:var(--raised)}
+  .receipt-card[data-receipt-kind="task_terminated"]{border-color:rgba(165,84,62,.45)}
+  .rc-head{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650}
+  .rc-kind{font-size:8.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-weight:500}
+  .rc-status{margin-left:auto;font-size:8.5px;color:var(--muted)}
+  .rc-status.good{color:var(--ok)}
+  .rc-status.term{color:var(--rust)}
+  .rc-line{font-size:9.5px;color:var(--muted);line-height:1.5;margin-top:4px;font-variant-numeric:tabular-nums}
+  .rc-line b{color:var(--ink);font-weight:600}
+  .parent-note{font-size:9.5px;line-height:1.5;color:var(--muted);border-left:2px solid var(--ok);padding:4px 0 4px 8px;margin:5px 0 10px}
+  .parent-note b{color:var(--ink)}
+  .eventlist{font-family:ui-monospace,Consolas,monospace;font-size:9px;line-height:1.65;color:var(--muted);white-space:pre-wrap;border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:rgba(0,0,0,.02)}
+  details.raw{margin-top:8px}
+  details.raw summary{cursor:pointer;font-size:9.5px;color:var(--muted)}
+  details.raw pre{font-size:8.5px;line-height:1.45;overflow:auto;max-height:300px;background:rgba(0,0,0,.03);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--ink-soft)}
+  /* ── modals ────────────────────────────────────────────── */
+  .backdrop{
+    position:fixed;inset:0;z-index:60;background:rgba(18,16,13,.34);
+    display:flex;align-items:center;justify-content:center;padding:18px;
+  }
+  .dialog{
+    width:480px;max-width:100%;max-height:calc(100vh - 40px);overflow:auto;
+    background:var(--bar-a);border:1px solid var(--line-strong);border-radius:12px;
+    box-shadow:0 18px 60px rgba(0,0,0,.26);padding:15px 16px 13px;
+  }
+  .dialog.wide{width:660px}
+  .dlg-title{font-size:14px;font-weight:700;line-height:1.3}
+  .dlg-sub{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .dlg-sect{margin:13px 0 6px;font-size:9px;letter-spacing:.10em;color:var(--faint)}
+  .radio-row{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 9px;margin-bottom:5px;cursor:pointer;background:transparent}
+  .radio-row:hover{background:var(--raised)}
+  .radio-row input{margin:2px 0 0;accent-color:var(--amber)}
+  .radio-main{min-width:0;flex:1}
+  .radio-main .rl{display:block;font-size:11px;font-weight:600;line-height:1.3}
+  .radio-main .rd{display:block;font-size:9px;color:var(--muted);line-height:1.4;margin-top:2px}
+  .radio-key{font-size:8.5px;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:0 4px;flex:none;margin-top:1px}
+  .radio-row.selected{border-color:var(--line-strong);background:var(--raised2)}
+  .scope-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .scope-row .radio-row{margin:0}
+  #termCustomWrap{margin-top:7px}
+  #termCustom{
+    width:100%;height:62px;resize:none;border:1px solid var(--line-strong);border-radius:7px;
+    background:var(--raised);color:var(--ink);font:inherit;font-size:10.5px;padding:7px 8px;outline:none;
+  }
+  #termCustom:focus{border-color:var(--ink-soft)}
+  .char-count{font-size:8.5px;color:var(--faint);text-align:right;margin-top:2px;font-variant-numeric:tabular-nums}
+  #termConsequence{
+    font-size:10px;line-height:1.55;color:var(--muted);border:1px dashed var(--line-strong);
+    border-radius:7px;padding:8px 9px;background:var(--raised);font-variant-numeric:tabular-nums;
+  }
+  #termConsequence b{color:var(--ink)}
+  .dlg-note{font-size:9px;line-height:1.5;color:var(--faint);margin-top:9px}
+  .dlg-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
+  .dlg-actions .btn{padding:6px 12px}
+  #termConfirm{background:var(--danger);border-color:var(--danger);color:#fff}
+  #termConfirm:hover{opacity:.92}
+  #termConfirm[disabled]{opacity:.35;cursor:not-allowed}
+  /* ── thumbnails ────────────────────────────────────────── */
+  .thumb-wrap{position:relative;display:block;border:1px solid var(--line);border-radius:6px;background:rgba(0,0,0,.018);overflow:hidden}
+  .thumb-wrap svg{display:block;width:100%;height:100%}
+  .thumb-wrap[data-thumb-tier="M0"]{width:196px;height:66px}
+  .thumb-wrap[data-thumb-tier="M1"]{width:240px;height:104px}
+  .thumb-wrap[data-thumb-tier="M2"]{width:560px;max-width:100%;height:280px;cursor:default}
+  .thumb-hint{position:absolute;right:4px;bottom:2px;font-size:7px;color:var(--faint);letter-spacing:.04em;pointer-events:none}
+.thumb-baseline{stroke:var(--soil);stroke-width:1;opacity:.55}
+.thumb-letter{font-size:6.5px;font-weight:600;fill:var(--muted);pointer-events:none}
+  .thumb-wrap[data-thumb-tier="M0"],.thumb-wrap[data-thumb-tier="M1"]{cursor:pointer}
+  .thumb-wrap[data-thumb-tier="M0"]:hover,.thumb-wrap[data-thumb-tier="M1"]:hover{border-color:var(--line-strong)}
+  .m2-grid{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;align-items:start}
+  .m2-list{border:1px solid var(--line);border-radius:7px;padding:6px;max-height:288px;overflow:auto}
+  .m2-item{display:flex;gap:6px;align-items:flex-start;font-size:9px;line-height:1.4;padding:4px 3px;border-bottom:1px solid var(--line)}
+  .m2-item:last-child{border-bottom:0}
+  .m2-idx{width:15px;height:15px;border-radius:50%;background:var(--rust);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:8px;flex:none}
+  .m2-name{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .m2-state{color:var(--faint);font-size:8px;margin-left:auto;white-space:nowrap}
+  .m2-foot{font-size:8.5px;color:var(--faint);margin-top:5px;line-height:1.4}
+  /* ── toast ─────────────────────────────────────────────── */
+  #toast{
+    position:fixed;z-index:70;left:50%;bottom:calc(72px + 18px);transform:translateX(-50%);
+    background:var(--panel);color:var(--panel-ink);border:1px solid var(--panel-line);
+    font-size:10px;line-height:1.4;padding:7px 11px;border-radius:7px;box-shadow:0 8px 24px rgba(0,0,0,.20);
+    max-width:min(520px,calc(100vw - 24px));text-align:center;
+  }
+  /* ── responsive ────────────────────────────────────────── */
+  @media (max-width:900px){
+    .brand-sub{display:none}
+    .brand-name{font-size:12px}
+    .scene-btn{padding:3px 6px;font-size:10px}
+    #topbar .top-actions .tbtn{padding:3px 7px}
+    .seg{padding:0 6px}
+    .seg .v{font-size:9.5px}
+    .pinned-card{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+    .pinned-thumb{display:block}
+    .pinned-actions{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap}
+    .row-body{grid-template-columns:1fr}
+    .row-thumb{display:none}
+    .m2-grid{grid-template-columns:1fr}
+    .m2-list{max-height:140px}
+  }
+  @media (max-width:620px){
+    #topbar{height:64px}
+    .brand{display:none}
+    .scenes{margin-left:0;flex:1}
+    .scene-btn{font-size:9px;padding:2px 5px}
+    .scene-btn[data-scene-btn="fullscreen"],#fsBtn{display:none}
+    .top-actions .tbtn{padding:2px 6px;font-size:9px}
+    .ribbon{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .seg:nth-child(3),.seg:nth-child(5),.seg:nth-child(6){display:none}
+    .brow{padding:0 7px;gap:5px}
+    .stat{padding:2px 4px;font-size:9px}
+    .stat b{font-size:10px}
+    .camctl button.wide#fitBtn{display:none}
+    #branchHealth,#scaleInfo{display:none}
+    .pinned-card{grid-template-columns:1fr}
+    .pinned-thumb{width:158px;height:56px;order:2}
+    .pinned-prompt{max-width:none}
+    .pinned-title{font-size:12px}
+    .drawer{width:100vw}
+    .dialog{padding:12px}
+    .row-head{grid-template-columns:44px 40px minmax(0,1fr) auto 16px;gap:6px}
+    .row-head .meta{display:none}
+    .thumb-wrap[data-thumb-tier="M0"]{width:158px;height:56px}
+    #idleNote{width:calc(100vw - 30px)}
+  }
+  /* ── V10 status counts (statistics + filter, not a legend) ── */
+  #statusCounts{display:flex;align-items:center;gap:1px;min-width:0;overflow:hidden}
+  .filter-cap{font-size:8.5px;letter-spacing:.10em;color:var(--faint);padding:0 7px 0 1px;flex:none;text-transform:uppercase}
+  .stat{
+    display:inline-flex;align-items:baseline;gap:4px;border:1px solid transparent;background:transparent;
+    color:var(--muted);font-size:10px;line-height:1;padding:3px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;
+  }
+  .stat b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;font-size:11px}
+  .stat:hover{background:var(--raised)}
+  .stat[aria-pressed="true"]{border-color:var(--line-strong);background:var(--raised2);color:var(--ink)}
+  .stat[data-zero="1"]{opacity:.46}
+  /* ── background life (motes + contour lines) ───────────── */
+  #bgFx{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .7s ease}
+  body[data-bg="live"] #bgFx{opacity:1}
+  #bgFx svg{width:100%;height:100%;display:block}
+  .bg-line{fill:none;stroke:var(--line);stroke-width:.7;opacity:.42}
+  .bg-cube{opacity:0;transform-box:fill-box;transform-origin:center;animation:bgFloat var(--dur,32s) cubic-bezier(.45,.05,.55,.95) infinite;animation-delay:var(--delay,0s)}
+  .bg-cube .bg-face-top{fill:var(--amber-soft);opacity:.52}
+  .bg-cube .bg-face-left{fill:var(--soil);opacity:.39}
+  .bg-cube .bg-face-right{fill:var(--line);opacity:.46}
+  @keyframes bgFloat{
+    0%{transform:translate3d(0,0,0);opacity:0}
+    12%{opacity:.50}
+    50%{transform:translate3d(var(--mx),var(--my),0);opacity:.40}
+    82%{opacity:.32}
+    100%{transform:translate3d(var(--dx),var(--dy),0);opacity:0}
+  }
+  /* ── node detail: two always-present collapsible raw panels ── */
+  #nodeCard{width:310px;max-height:calc(100vh - 92px);overflow:auto;scrollbar-width:thin}
+  .card-status{display:inline-flex;align-items:center;border:1px solid var(--panel-line);border-radius:5px;padding:1px 6px;font-size:9px;color:var(--panel-ink);margin-top:3px}
+  .card-status[data-anomaly="1"]{color:#E6A18C;border-color:rgba(201,122,99,.55)}
+  .card-rows{grid-template-columns:1fr 1fr}
+  .io-panel{
+    border:1px solid var(--panel-line);border-radius:7px;margin-top:6px;background:rgba(255,255,255,.035);
+    overflow:hidden;
+  }
+  .io-panel>summary{
+    display:flex;align-items:center;gap:6px;padding:5px 7px;cursor:pointer;list-style:none;
+    font-size:9px;letter-spacing:.04em;color:var(--panel-muted);
+  }
+  .io-panel>summary::-webkit-details-marker{display:none}
+  .io-panel>summary::before{content:"›";font-size:11px;color:var(--panel-muted);transition:transform .15s}
+  .io-panel[open]>summary::before{transform:rotate(90deg)}
+  .io-panel>summary b{color:var(--panel-ink);font-weight:600;letter-spacing:0;font-size:9.5px}
+  .io-preview{margin-left:auto;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--panel-muted);font-size:8.5px}
+  .io-md{padding:0 8px 7px;font-size:9.5px;line-height:1.5;color:var(--panel-ink);max-height:150px;overflow:auto;scrollbar-width:thin;word-break:break-word}
+  .io-md h4{margin:2px 0 3px;font-size:10px;font-weight:700}
+  .io-md p{margin:0 0 4px}
+  .io-md ul{margin:0 0 4px;padding-left:14px}
+  .io-md li{margin:0 0 2px}
+  .io-md code{font-family:ui-monospace,Consolas,monospace;font-size:8.5px;background:rgba(255,255,255,.07);border-radius:3px;padding:0 3px}
+  .io-md .io-now{color:var(--panel-muted);font-style:italic}
+  .io-panel[data-output-kind="terminated"]{border-color:rgba(201,122,99,.45)}
+  .io-panel[data-output-kind="terminated"]>summary b{color:#E6A18C}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    #bgFx{display:none}
+  }
+</style>
+</head>
+<body data-theme="sand" data-scene="current" data-fs="false" data-readonly="false" data-state-grammar="material">
+<div class="stage-bg"></div>
+
+<header id="topbar">
+  <div class="top-row">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Eukaryon</span>
+      <span class="brand-sub">集群树 · V10.3 收敛</span>
+    </div>
+    <nav class="scenes" aria-label="场景">
+      <button class="scene-btn active" data-scene-btn="current" aria-selected="true">当前</button>
+      <button class="scene-btn" data-scene-btn="archive" aria-selected="false">归档</button>
+      <button class="scene-btn" data-scene-btn="idle" aria-selected="false">非集群</button>
+      <button class="scene-btn" data-scene-btn="large" aria-selected="false">大宽度</button>
+      <button class="scene-btn" data-scene-btn="fullscreen" aria-selected="false">全屏</button>
+    </nav>
+    <div class="top-actions">
+      <button class="tbtn" id="resetBtn" title="重置样张">重置</button>
+      <button class="tbtn primary" id="fsBtn" title="全屏 / 退出全屏">全屏</button>
+    </div>
+  </div>
+  <div class="ribbon" id="ribbon" aria-label="本轮信息">
+    <div class="seg"><span class="k">本轮</span><span class="v" id="ribRound">#187 · 运行中</span></div>
+    <div class="seg"><span class="k">回合</span><span class="v" id="ribTurn">修复 f27 集群树终止语义</span></div>
+    <div class="seg"><span class="k">并行分支</span><span class="v" id="ribBranch">A 8/8 · B 1/7 · C 1/7</span></div>
+    <div class="seg"><span class="k">规模</span><span class="v" id="ribScale">22 委派 · 深 4 · 宽 13</span></div>
+    <div class="seg"><span class="k">本轮耗时</span><span class="v" id="ribElapsed">3:42 · 运行中</span></div>
+    <div class="seg"><span class="k">治理摘要</span><span class="v" id="ribGov">治理 9 · 运 3 · 阻 1 · 最深 3</span></div>
+    <div class="seg"><span class="k">焦点</span><span class="v muted" id="ribFocus">全图 · 无选中</span></div>
+  </div>
+</header>
+
+<main id="stage" data-stage-w="0" data-stage-h="0" data-stage-inset-top="64" data-stage-inset-bottom="72">
+  <div id="bgFx" aria-hidden="true"><svg id="bgSvg" preserveAspectRatio="none"></svg></div>
+  <svg id="treeSvg" role="img" aria-label="集群树">
+    <g id="camWorld" data-cam-world data-cam-k="1" data-cam-tx="0" data-cam-ty="0"></g>
+  </svg>
+  <svg id="leaderLayer" aria-hidden="true"></svg>
+  <div id="labelLayer" aria-label="全屏标签层"></div>
+
+  <section id="archiveView" class="view" hidden aria-label="回合归档">
+    <div class="archive-inner" id="archiveInner"></div>
+  </section>
+
+  <div id="idleNote" hidden>
+    <div class="idle-title">本回合没有委派</div>
+    <div class="idle-sub">主会话已完成 · 0 治理 · 0 回执<br>树保持完全静止，不生成空分支</div>
+  </div>
+
+  <section id="jumpView" class="view" hidden aria-label="子代理会话只读视图">
+    <div class="jump-head">
+      <button class="btn" data-return-cluster>← 返回集群树</button>
+      <span class="jump-readonly">只读</span>
+      <span class="path" id="jumpPath" data-nav-path></span>
+    </div>
+    <div class="jump-body" id="jumpBody"></div>
+    <div class="jump-foot"><button class="btn" data-return-cluster>← 返回集群树</button></div>
+  </section>
+
+  <div id="replayBanner" hidden>
+    <span id="replayText">只读回放 · #184</span>
+    <button class="btn" data-replay-back>返回归档</button>
+    <button class="btn" data-replay-current>回到当前</button>
+  </div>
+
+  <div id="nodeCard" data-node-card hidden></div>
+  <div id="hoverCard" hidden></div>
+
+  <aside id="govDock" data-gov-dock aria-label="治理聚合" hidden>
+    <button class="gov-toggle" data-gov-toggle aria-expanded="false">
+      <span class="gt">治理</span>
+      <span class="gf">治理 <b data-gov-field="count">9</b></span>
+      <span class="gf">运行 <b data-gov-field="running">3</b></span>
+      <span class="gf">阻塞 <b data-gov-field="blocked">1</b></span>
+      <span class="gf">最深 <b data-gov-field="depth">3</b> 层</span>
+      <span class="gchev">⌃</span>
+    </button>
+    <div class="gov-body" id="govBody"></div>
+  </aside>
+
+  <div id="toast" hidden></div>
+</main>
+
+
+<footer id="bottombar">
+  <div class="brow first">
+    <div id="statusCounts" aria-label="状态统计与筛选" data-role="status-counts"></div>
+    <button class="chip warn" id="legendOverflowChip" data-label-overflow>异常 +0</button>
+    <span class="spacer"></span>
+    <span class="meta-txt" id="labelInfo">标签 0 · hover 出</span>
+    <button class="chip" id="govChip" title="治理聚合">治理 <strong>9</strong></button>
+    <button class="chip" id="receiptChip" title="父线程结构化回执">回执 <strong>0</strong></button>
+  </div>
+  <div class="brow">
+    <span class="meta-txt" id="branchHealth">A 8/8 · B 1/7 · C 1/7</span>
+    <span class="meta-txt" id="scaleInfo">深 4 · 宽 13 · 22 委派</span>
+    <span class="spacer"></span>
+    <span class="meta-txt" id="camInfo">缩放 100% · 未选中</span>
+    <div class="camctl">
+      <button id="zoomOut" title="缩小">−</button>
+      <button id="zoomIn" title="放大">+</button>
+      <button class="wide" id="fitBtn" title="适配全图">适配</button>
+    </div>
+  </div>
+</footer>
+
+<div id="termModal" class="backdrop" data-term-modal hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-label="终止子代理">
+    <div class="dlg-title" id="termTitle">终止 C</div>
+    <div class="dlg-sub" id="termSub">只终止该子代理；不会写入父会话的对话消息，也不会打断父线程。</div>
+    <div class="dlg-sect">范围</div>
+    <div class="scope-row" id="termScopeRow">
+      <label class="radio-row selected" data-term-scope="subtree">
+        <input type="radio" name="termScope" value="subtree" checked>
+        <span class="radio-main"><span class="rl">含全部下级（推荐）</span><span class="rd">下层运行中 / 已请求将一并终止；已完成保留。</span></span>
+      </label>
+      <label class="radio-row" data-term-scope="node">
+        <input type="radio" name="termScope" value="node">
+        <span class="radio-main"><span class="rl">仅当前节点</span><span class="rd">下级会继续运行，可能变成孤儿。</span></span>
+      </label>
+    </div>
+    <div class="dlg-sect">理由</div>
+    <div id="termReasons">
+      <label class="radio-row" data-term-reason="direction_drift">
+        <input type="radio" name="termReason" value="direction_drift">
+        <span class="radio-key">1</span>
+        <span class="radio-main"><span class="rl">方向不对了</span><span class="rd">路径偏离本轮目标 / 契约 / 人类意图，继续会放大返工。</span></span>
+      </label>
+      <label class="radio-row" data-term-reason="insufficient_evidence">
+        <input type="radio" name="termReason" value="insufficient_evidence">
+        <span class="radio-key">2</span>
+        <span class="radio-main"><span class="rl">证据不够，没法确认</span><span class="rd">产出无法被独立验证，闭合判定缺证据。</span></span>
+      </label>
+      <label class="radio-row" data-term-reason="human_withdrawal">
+        <input type="radio" name="termReason" value="human_withdrawal">
+        <span class="radio-key">3</span>
+        <span class="radio-main"><span class="rl">我不需要了，计划变了</span><span class="rd">需求撤回、优先级变化或方向重排；不是子代理失败。</span></span>
+      </label>
+      <label class="radio-row" data-term-reason="human_note">
+        <input type="radio" name="termReason" value="human_note">
+        <span class="radio-key">4</span>
+        <span class="radio-main"><span class="rl">其他原因（自己填）</span><span class="rd">以上都不准确时，写一句人能读懂的理由。</span></span>
+      </label>
+      <label class="radio-row" data-term-reason="none">
+        <input type="radio" name="termReason" value="none">
+        <span class="radio-key">0</span>
+        <span class="radio-main"><span class="rl">不提供理由（人类终止）</span><span class="rd">人类只想停，不想解释；事实归因仍可确证。</span></span>
+      </label>
+    </div>
+    <div id="termCustomWrap" hidden>
+      <textarea id="termCustom" maxlength="120" placeholder="用一两句话说明原因（≤120 字）"></textarea>
+      <div class="char-count"><span id="termCharCount">0</span> / 120</div>
+    </div>
+    <div class="dlg-sect">后果预览</div>
+    <div id="termConsequence" data-term-consequence></div>
+    <div class="dlg-note">
+      终止只产生结构化回执：<b>不新增父会话对话消息</b> · <b>不打断父回合</b>。<br>
+      回执细节可在提交后查看；没有二次确认。
+    </div>
+    <div class="dlg-actions">
+      <button class="btn" id="termCancel">取消</button>
+      <button class="btn" id="termConfirm" disabled>确认终止</button>
+    </div>
+  </div>
+</div>
+
+<div id="receiptDrawer" class="drawer" hidden>
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title">父线程结构化回执</div>
+      <div class="drawer-sub">tool_result · 渲染层隐藏</div>
+    </div>
+    <button class="drawer-close" data-close-drawer>×</button>
+  </div>
+  <div class="drawer-body" id="receiptBody"></div>
+  <div class="drawer-foot">
+    <button class="btn" data-close-drawer>关闭</button>
+  </div>
+</div>
+
+<div id="detailDrawer" class="drawer" hidden>
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title" id="detailTitle">节点详情</div>
+      <div class="drawer-sub" id="detailSub">只读投影</div>
+    </div>
+    <button class="drawer-close" data-close-drawer>×</button>
+  </div>
+  <div class="drawer-body" id="detailBody"></div>
+  <div class="drawer-foot">
+    <button class="btn" id="detailLocate" hidden>定位业务父节点</button>
+    <button class="btn" data-close-drawer>关闭</button>
+  </div>
+</div>
+
+<div id="m2Modal" class="backdrop" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true" aria-label="回合拓扑图">
+    <div class="dlg-title" id="m2Title">回合拓扑图</div>
+    <div class="dlg-sub" id="m2Sub">M2 · 回合拓扑图 · 只读 · 无标签、无缩放、无拖拽</div>
+    <div class="m2-grid" style="margin-top:11px">
+      <div id="m2Thumb"></div>
+      <div>
+        <div class="m2-list" id="m2List"></div>
+        <div class="m2-foot" id="m2Foot"></div>
+      </div>
+    </div>
+    <div class="dlg-actions"><button class="btn" data-m2-close>关闭</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const round = v => Math.round(v*100)/100;
+const CUBE_VERSION = 'f27-cube-1';
+/* V10：全屏标签硬上限 24（目标 22/24）。动态预算只会更低。 */
+const MAXFULL = 24;
+const MAXANOM = 12;
+const G3_MAX = 5;
+const INSET_TOP = 64;
+const INSET_BOTTOM = 72;
+const FLOW_MAX = 24;
+const FLOW_MIN = 8;
+const LABEL_TARGET = 22;
+
+const STATE_BUCKET = {
+  requested:'requested', spawning:'running', running:'running', settling:'running',
+  blocked:'blocked', succeeded:'completed', failed:'terminated', cancelled:'terminated', unknown:'unknown'
+};
+const STATE_ZH = {
+  requested:'已请求', spawning:'启动中', running:'运行中', settling:'收束中',
+  blocked:'阻塞', succeeded:'已完成', failed:'失败', cancelled:'已取消', unknown:'未知'
+};
+const BUCKET_ZH = {requested:'请求',running:'运行',blocked:'阻塞',completed:'完成',terminated:'中断',unknown:'未知'};
+const BUCKET_ORDER = ['requested','running','blocked','completed','terminated','unknown'];
+const TERM_ZH = {
+  direction_drift:'方向不对了',
+  insufficient_evidence:'证据不够，没法确认',
+  human_withdrawal:'我不需要了，计划变了',
+  human_note:'其他原因'
+};
+const TURN = {
+  current:'ses_root187#round_msg_2041',
+  large:'ses_root188#round_msg_2108',
+  idle:'ses_root189#round_msg_2132'
+};
+
+const META = {
+  current:{round:'#187',state:'运行中',title:'修复 f27 集群树终止语义',prompt:'终止 C 后，A/B 的完成回执与 C 的终止回执必须并存；父线程不新增 user message，也不被打断。',elapsed:'3:42',turnKey:TURN.current},
+  large:{round:'#188',state:'压力样本',title:'大宽度 / 大深度压力样本',prompt:'96 节点 · 深 6 · 宽 24；验证 LOD、标签预算、碰撞与聚合。',elapsed:'6:52',turnKey:TURN.large},
+  idle:{round:'#189',state:'非集群',title:'非集群回合',prompt:'本回合没有委派；0 治理 · 0 回执。',elapsed:'0:00',turnKey:TURN.idle}
+};
+
+const GOV = {
+  total:9, running:3, blocked:1, maxDepth:3,
+  families:[
+    {id:'Geass',role:'契约',members:[
+      {id:'g1',name:'Geass · 终止回执 schema',state:'running',rel:0,dur:'01:12',last:'validate reason_code',parent:'C'},
+      {id:'g2',name:'Geass · 证据核验',state:'blocked',rel:1,dur:'00:42',last:'await action_receipt',parent:'C1'},
+      {id:'g3',name:'Geass · 回执白名单',state:'completed',rel:1,dur:'00:18',last:'delivery=tool_result',parent:'C'}
+    ]},
+    {id:'Homura',role:'状态',members:[
+      {id:'h1',name:'Homura · 状态投影',state:'running',rel:0,dur:'00:36',last:'project bucket counts',parent:'R'},
+      {id:'h2',name:'Homura · 回合隔离',state:'completed',rel:1,dur:'00:22',last:'turnKey partition',parent:'C4'}
+    ]},
+    {id:'GN-004',role:'独立评测',members:[
+      {id:'n1',name:'GN-004 · 终止回执核验',state:'running',rel:0,dur:'00:27',last:'evidence ≥ 2',parent:'C'},
+      {id:'n2',name:'GN-004 · 未确证复核',state:'running',rel:1,dur:'00:11',last:'confirmed_at != null',parent:'C3a'},
+      {id:'n3',name:'GN-004 · 父线程差集',state:'completed',rel:1,dur:'00:19',last:'user_messages_added=0',parent:'R'},
+      {id:'n4',name:'GN-004 · 回合快照',state:'completed',rel:2,dur:'00:14',last:'snapshot VM frozen',parent:'C4'}
+    ]}
+  ]
+};
+
+const ARCHIVE_GROUPS = [
+  {day:'今天',open:true,entries:[
+    {round:186,time:'11:02',title:'收敛回合拓扑缩略图 M0 / M1 / M2',nodes:41,depth:5,dur:'6:18',seed:186},
+    {round:185,time:'09:47',title:'先红后绿：终止回执证据链',nodes:18,depth:4,dur:'4:02',seed:185}
+  ]},
+  {day:'昨天',open:false,entries:[
+    {round:184,time:'16:20',title:'标签预算 40 与异常强留',nodes:64,depth:6,dur:'7:41',seed:184},
+    {round:183,time:'10:12',title:'自动聚焦 320ms / 回退 280ms',nodes:22,depth:4,dur:'3:09',seed:183}
+  ]},
+  {day:'10-20',open:false,entries:[
+    {round:182,time:'19:33',title:'等轴测立方体 G1 / G2 切换',nodes:33,depth:5,dur:'5:27',seed:182},
+    {round:181,time:'14:06',title:'治理聚合三族与计数分列',nodes:27,depth:4,dur:'4:54',seed:181}
+  ]},
+  {day:'10-19',open:false,entries:[
+    {round:180,time:'17:48',title:'缩略拓扑采样',nodes:52,depth:6,dur:'6:03',seed:180},
+    {round:179,time:'11:21',title:'双主题同布局与无白框',nodes:19,depth:3,dur:'2:36',seed:179}
+  ]}
+];
+
+// ── state ─────────────────────────────────────────────────
+const S = {
+  scene:'current', fs:false, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  cam:{k:1,tx:0,ty:0}, camStack:[], selected:null, focus:null, hoverId:null,
+  baseL:26, sceneNodes:[], aggregated:0, filter:null, anomalyOnly:false,
+  readonly:false, replay:null, receipts:[], navCount:0, meta:META.current,
+  termTarget:null, termScope:'subtree', termReason:null, termCustom:'', submitting:false,
+  terminated:new Set(), jumpReturn:null, cardTimer:null, hoverTimer:null,
+  prevIds:new Set(), prevAnchors:new Map(), labelBudget:0, labelCount:0, labelOut:[],
+  blockedSeen:new Set(),
+  lastWheelAt:0, lastDragAt:0, camMoving:false, beforeFs:null, fsInternal:false,
+  drawerOpen:false, bgLive:false
+};
+
+let currentNodes = null;
+let largeNodes = null;
+let idleNodes = null;
+let nodeById = new Map();
+let solveTimer = null;
+let camAnim = null;
+let resizeTimer = null;
+let zoomTimer = null;
+let lodTimer = null;
+let clockSeed = 0;
+
+const stage = $('#stage');
+const treeSvg = $('#treeSvg');
+const world = $('#camWorld');
+const labelLayer = $('#labelLayer');
+// A label is part of its node's hit target: clicking it must focus that node,
+// not fall through to the blank-canvas "return to global" handler.
+labelLayer.addEventListener('click', e=>{
+  const el=e.target.closest('[data-label]');
+  if(el && el.dataset.label) handleNodeClick(el.dataset.label);
+});
+const leaderLayer = $('#leaderLayer');
+const bgSvg = $('#bgSvg');
+const archiveView = $('#archiveView');
+const archiveInner = $('#archiveInner');
+const idleNote = $('#idleNote');
+const jumpView = $('#jumpView');
+const replayBanner = $('#replayBanner');
+const nodeCard = $('#nodeCard');
+const hoverCard = $('#hoverCard');
+const govDock = $('#govDock');
+const govBody = $('#govBody');
+const toastEl = $('#toast');
+const termModal = $('#termModal');
+const receiptDrawer = $('#receiptDrawer');
+const detailDrawer = $('#detailDrawer');
+const m2Modal = $('#m2Modal');
+
+// ── data ──────────────────────────────────────────────────
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function fmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+function displayId(n){return String(n.id||'').replace(/_(18[0-9]|19[0-9])$/,'');}
+function friendlyId(id){return String(id||'').replace(/_(18[0-9]|19[0-9])$/,'');}
+function node(id,name,short,parent,state,o={}){
+  return {id,name,short,parent,state,bucket:STATE_BUCKET[state],
+    elapsedSec:o.elapsedSec??60, elapsed:o.elapsed??fmt(o.elapsedSec??60),
+    tools:o.tools??0, last:o.last??'—', session:o.session??('ses_187_'+id.toLowerCase()),
+    humanTerminated:!!o.humanTerminated, termCode:o.termCode??null, termText:o.termText??null,
+    rawInput:o.rawInput??null, rawOutput:o.rawOutput??null, _renderedState:null,
+    children:[], depth:0, branch:'R', isBranchRoot:false, leaf:true, hidden:false, upstreamTerminated:false};
+}
+function linkTree(nodes, rootId){
+  const byId = new Map(nodes.map(n=>[n.id,n]));
+  nodes.forEach(n=>{n.children=[]; n.bucket=STATE_BUCKET[n.state];});
+  nodes.forEach(n=>{if(n.parent){const p=byId.get(n.parent); if(p)p.children.push(n);}});
+  const walk=(n,d)=>{n.depth=d; n.children.forEach(c=>walk(c,d+1));};
+  walk(byId.get(rootId),0);
+  nodes.forEach(n=>{
+    n.branch = n.depth===0 ? 'R' : (n.depth===1 ? n.id.replace(/[^A-Z]/g,'').slice(0,1) : byId.get(n.parent).branch);
+    n.isBranchRoot = n.depth===1;
+    n.leaf = n.children.length===0;
+  });
+  return nodes;
+}
+
+function namespaceTop(nodes, suffix){
+  const map=new Map();
+  nodes.forEach(n=>{ if(n.depth<=1) map.set(n.id, n.id+'_'+suffix); });
+  nodes.forEach(n=>{
+    if(map.has(n.id)) n.id=map.get(n.id);
+    if(n.parent && map.has(n.parent)) n.parent=map.get(n.parent);
+  });
+  return nodes;
+}
+function buildCurrent(){
+  const rows = [
+    ['R','主会话 #187','主会话',null,'running',{elapsedSec:222,tools:48,last:'waiting on C · blocked',session:'ses_root187'}],
+    ['A','A 契约与几何','A 契约','R','succeeded',{elapsedSec:68,tools:21,last:'汇总 A1–A3 契约快照'}],
+    ['A1','A1 投影数学','投影数学','A','succeeded',{elapsedSec:42,tools:9,last:'校验 1.732 顶面比例'}],
+    ['A1a','等轴测比例','等轴测比例','A1','succeeded',{elapsedSec:21,tools:4,last:'isoRatio=1.004'}],
+    ['A1b','竖直棱校验','竖直棱','A1','succeeded',{elapsedSec:19,tools:3,last:'|Δx|=0.2px'}],
+    ['A2','A2 立方体语法','立方体','A','succeeded',{elapsedSec:31,tools:7,last:'九态面 / 芯映射'}],
+    ['A2a','九态面 / 芯','九态芯','A2','succeeded',{elapsedSec:28,tools:5,last:'material grammar · no icon'}],
+    ['A3','A3 砂色 token','砂色 token','A','succeeded',{elapsedSec:24,tools:6,last:'生成 sand token'}],
+    ['A3a','砂色单一主题','砂色主题','A3','succeeded',{elapsedSec:18,tools:3,last:'单一主题 5.1:1'}],
+    ['B','B 渲染与交互','B 渲染','R','succeeded',{elapsedSec:72,tools:19,last:'等待 B1 收束'}],
+    ['B1','B1 镜头聚焦','镜头聚焦','B','running',{elapsedSec:51,tools:8,last:'320ms focus tween'}],
+    ['B1a','320ms 聚焦','聚焦 320','B1','spawning',{elapsedSec:8,tools:2,last:'spawn cube · core rising'}],
+    ['B1b','回退 280ms','回退 280','B1','settling',{elapsedSec:6,tools:1,last:'core settling 420ms'}],
+    ['B2','B2 标签求解','标签预算','B','running',{elapsedSec:44,tools:6,last:'solve labels · budget 24'}],
+    ['B2a','预算与优先级','预算请求','B2','requested',{elapsedSec:0,tools:0,last:'queued: hover delta ≤3'}],
+    ['B3','B3 回合拓扑','回合拓扑','B','running',{elapsedSec:37,tools:5,last:'flow dashoffset 12px'}],
+    ['C','C 测试与证据','C 证据','R','blocked',{elapsedSec:58,tools:11,last:'blocked on C3 evidence'}],
+    ['C1','C1 终止回执','终止回执','C','failed',{elapsedSec:33,tools:6,last:'chipped: schema mismatch'}],
+    ['C2','C2 人类终止','人类终止','C','cancelled',{elapsedSec:29,tools:2,last:'human_terminated · confirmed',humanTerminated:true,termCode:'direction_drift',termText:'方向不对了'}],
+    ['C3','C3 未确证状态','未确证','C','blocked',{elapsedSec:26,tools:4,last:'awaiting evidence'}],
+    ['C3a','confirmed_at 缺失','缺失','C3','unknown',{elapsedSec:12,tools:1,last:'confirmed_at missing'}],
+    ['C3b','重试确认','重试确认','C3','requested',{elapsedSec:0,tools:0,last:'queued: retry confirm'}],
+    ['C4','C4 回合归档','回合归档','C','succeeded',{elapsedSec:22,tools:3,last:'archive M0 / M1 / M2'}]
+  ];
+  return namespaceTop(linkTree(rows.map(r=>{
+    const [id,name,short,parent,state,o]=r;
+    return node(id,name,short,parent,state,o);
+  }),'R'),'187');
+}
+
+const LARGE_TERMS = {
+  A:['视口回归','聚焦回弹','等轴测基线','帧率采样','镜头贴合','节点压测'],
+  B:['标签预算','碰撞抽稀','呼吸节律','边流方向','缩略指纹','标签溢出'],
+  C:['终止回执','证据复核','未确证态','回执抽屉','事件白名单','父线程回执'],
+  D:['内存水位','批量渲染','DOM 上限','聚合阈值','负载敏感','长尾样本']
+};
+function buildLarge(){
+  const nodes = [];
+  nodes.push(node('R','主会话 · 压力样本','主会话',null,'succeeded',{elapsedSec:412,tools:1536,last:'96 nodes · depth 6 · width 24',session:'ses_root188'}));
+  const roots = {};
+  ['A','B','C','D'].forEach((b,i)=>{
+    const s = b==='B'?'running':(b==='C'?'blocked':'succeeded');
+    const n = node(b, b+' '+LARGE_TERMS[b][0], b, 'R', s, {elapsedSec:300-i*18,tools:40+i,last:'branch '+b+' · '+s,session:'ses_188_'+b.toLowerCase()});
+    roots[b]=n; nodes.push(n);
+  });
+  const levels = {2:[],3:[],4:[],5:[],6:[]};
+  const counts = {2:12,3:24,4:24,5:20,6:11};
+  let idx=0;
+  const mk = (b,parent,d,label)=>{
+    const term = LARGE_TERMS[b][(idx)%LARGE_TERMS[b].length];
+    const id = b+'_'+d+'_'+(idx+1);
+    const n = node(id, b+' · '+term+' '+(idx+1), term+' '+(idx+1), parent, 'succeeded', {
+      elapsedSec: 40 + ((idx*37)%360), tools: (idx*7)%58, last:'op '+((idx*13)%97), session:'ses_188_'+id.toLowerCase()
+    });
+    n.depthHint=d; idx++; return n;
+  };
+  // depth 2: 3 per branch root
+  ['A','B','C','D'].forEach(b=>{ for(let i=0;i<3;i++){ const n=mk(b,b,2,i); levels[2].push(n); nodes.push(n); }});
+  // depth 3: 2 per depth-2
+  levels[2].forEach((p,i)=>{ const b=p.id.slice(0,1); for(let j=0;j<2;j++){ const n=mk(b,p.id,3,j); levels[3].push(n); nodes.push(n); }});
+  // depth 4: 1 per depth-3
+  levels[3].forEach(p=>{ const b=p.id.slice(0,1); const n=mk(b,p.id,4,0); levels[4].push(n); nodes.push(n); });
+  // depth 5: 20 nodes under first 20 depth-4 nodes
+  levels[4].slice(0,20).forEach(p=>{ const b=p.id.slice(0,1); const n=mk(b,p.id,5,0); levels[5].push(n); nodes.push(n); });
+  // depth 6: 11 nodes under first 11 depth-5 nodes
+  levels[5].slice(0,11).forEach(p=>{ const b=p.id.slice(0,1); const n=mk(b,p.id,6,0); levels[6].push(n); nodes.push(n); });
+
+  linkTree(nodes,'R');
+  const queue = nodes.filter(n=>n.depth>=2);
+  const perm = queue.map((_,i)=>i).sort((a,b)=>((a*37+11)%97)-((b*37+11)%97));
+  const assign = [['requested',9],['spawning',1],['running',7],['settling',1],['blocked',8],['failed',4],['cancelled',6],['unknown',1]];
+  let qi=0;
+  for(const [st,count] of assign){
+    for(let k=0;k<count;k++){
+      const n = queue[perm[qi++]];
+      if(!n) break;
+      n.state=st; n.bucket=STATE_BUCKET[st];
+    }
+  }
+  return namespaceTop(nodes,'188');
+}
+
+function buildIdle(){
+  return namespaceTop(linkTree([node('R','主会话 #189','主会话',null,'succeeded',{elapsedSec:0,tools:0,last:'本回合没有委派',session:'ses_root189'})],'R'),'189');
+}
+
+function makeMini(count, seed){
+  const safeCount = Math.max(4, count|0);
+  const nodes = [];
+  const rootId='R_'+seed;
+  nodes.push(node(rootId,'回合样本 #'+seed,'主会话',null,'succeeded',{elapsedSec:180,tools:12,last:'snapshot',session:'ses_'+seed}));
+  ['A','B','C'].forEach(b=>{
+    const st = (seed+b.charCodeAt(0))%11===0 ? 'blocked' : ((seed+ b.charCodeAt(0))%7===0 ? 'running':'succeeded');
+    const br=node(b+'_'+seed, b+' · 分支样本', b, rootId, st, {elapsedSec:120,tools:8,last:'branch',session:'ses_'+seed+'_'+b});
+    br.branch=b;
+    nodes.push(br);
+  });
+  let remain = safeCount - 4;
+  let frontier = nodes.slice(1);
+  let depth = 2;
+  let serial = 0;
+  while(remain > 0){
+    const next = [];
+    for(const p of frontier){
+      if(remain <= 0) break;
+      const kids = Math.min(remain, p.depth === 1 ? 4 : 3);
+      for(let k=0;k<kids;k++){
+        serial++;
+        const b=p.branch;
+        const term=(d=>LARGE_TERMS[b]?LARGE_TERMS[b][(serial+d)%LARGE_TERMS[b].length]:'样本')(depth);
+        const id=b+'_'+depth+'_'+(seed%91)+'_'+serial;
+        const n=node(id, b+' · '+term+' '+serial, term+' '+serial, p.id, 'succeeded', {
+          elapsedSec: 30+((serial*17+seed)%260), tools:(serial*5)%40, last:'op '+serial, session:'ses_'+seed+'_'+id.toLowerCase()
+        });
+        n.branch=b;
+        nodes.push(n); next.push(n); remain--;
+      }
+    }
+    if(!next.length){
+      // safety valve: attach remaining as extra children of deepest nodes
+      let i=0;
+      const pool=nodes.filter(n=>n.depth>=2).slice(-12);
+      while(remain>0 && pool.length){
+        const p=pool[i%pool.length]; i++;
+        serial++;
+        const b=p.branch;
+        const id=b+'_x_'+(seed%91)+'_'+serial;
+        const n=node(id, b+' · 追加样本 '+serial, '追加 '+serial, p.id, 'succeeded', {
+          elapsedSec:30+((serial*11+seed)%220), tools:(serial*3)%31, last:'op '+serial, session:'ses_'+seed+'_'+id.toLowerCase()
+        });
+        n.branch=b; nodes.push(n);
+        remain--;
+      }
+      break;
+    }
+    frontier=next; depth++;
+    if(depth>9){
+      // remaining nodes hang off the deepest frontier; layout tolerates extra depth
+      const pool=frontier.slice();
+      let i=0;
+      while(remain>0 && pool.length){
+        const p=pool[i%pool.length]; i++;
+        serial++;
+        const b=p.branch;
+        const id=b+'_y_'+(seed%91)+'_'+serial;
+        const n=node(id, b+' · 深样本 '+serial, '深样本 '+serial, p.id, 'succeeded', {
+          elapsedSec:30+((serial*7+seed)%240), tools:(serial*3)%29, last:'op '+serial, session:'ses_'+seed+'_'+id.toLowerCase()
+        });
+        n.branch=b; nodes.push(n);
+        remain--;
+      }
+      break;
+    }
+  }
+  linkTree(nodes,rootId);
+  const body = nodes.filter(n=>n.depth>=1);
+  body.forEach((n,i)=>{
+    const h=(seed+i*13)%31;
+    if(h===0){n.state='failed';}
+    else if(h===1){n.state='cancelled';}
+    else if(h===2){n.state='blocked';}
+    else if(h===3){n.state='requested';}
+    else if(h===4){n.state='unknown';}
+    else if(h===5){n.state='running';}
+    else if(h===6){n.state='spawning';}
+    else if(h===7){n.state='settling';}
+    else {n.state='succeeded';}
+    n.bucket=STATE_BUCKET[n.state];
+  });
+  if(nodes[0]){nodes[0].state='succeeded';nodes[0].bucket='completed';}
+  return nodes;
+}
+
+// ── layout / render ───────────────────────────────────────
+function isAnomaly(n){return n.bucket==='blocked'||n.bucket==='terminated';}
+function stateOf(n){return n.state;}
+function subtreeOf(n){
+  const out=[]; const walk=x=>{out.push(x);x.children.forEach(walk);}; walk(n); return out;
+}
+function ancestorsOf(id){
+  const out=[]; let n=nodeById.get(id);
+  if(!n) return out;
+  let p=n.parent?nodeById.get(n.parent):null;
+  while(p){out.push(p); p=p.parent?nodeById.get(p.parent):null;}
+  return out;
+}
+function childrenCount(n){return n.children.length;}
+function formatElapsed(n){return n.elapsed||fmt(n.elapsedSec);}
+
+function layoutWorld(nodes, baseL){
+  if(!nodes.length) return;
+  nodeById = new Map(nodes.map(n=>[n.id,n]));
+  const root = nodeById.get('R') || nodes[0];
+  const leaves = [];
+  const dfs = n => { if(!n.children.length) leaves.push(n); else n.children.forEach(dfs); };
+  dfs(root);
+  const slot = 1.92*baseL;
+  leaves.forEach((n,i)=>{n.x=(i-(leaves.length-1)/2)*slot;});
+  const setX = n => { if(!n.children.length) return n.x; n.x = n.children.reduce((a,c)=>a+setX(c),0)/n.children.length; return n.x; };
+  setX(root);
+  const gap = 3.25*baseL;
+  nodes.forEach(n=>{n.y = -n.depth*gap;});
+  nodes.forEach(n=>{
+    n.worldL = n.depth===0 ? baseL*1.28 : (n.depth===1 ? baseL*1.07 : baseL);
+  });
+}
+function baseLFor(scene){
+  if(scene==='idle') return 34;
+  if(innerWidth<600) return 18;
+  if(innerWidth<900) return 22;
+  return scene==='large' ? 22 : 26;
+}
+function betaFor(n, geom){
+  // A cube stays a cube at every zoom / LOD / state. The old per-LOD beta
+  // (.52 for G2, .85 for G1, .4-.75 for G3 states) made distant cubes flat.
+  return 1;
+}
+/* F1：G3 只给主根 + 分支根（当前回合 4 个 / 大样本 5 个，硬上限 5）。
+   其余按屏幕边长 L 走 G1 full / G1 compact / G2 tiny，不按节点数切换。 */
+function lodFor(n, Ls){
+  const g3 = n.depth===0 || n.depth===1;
+  if(g3) return {geom:'G3', lod: Ls>=17?'full':(Ls>=13?'compact':'tiny')};
+  if(Ls>=22) return {geom:'G1', lod:'full'};
+  if(Ls>=17) return {geom:'G1', lod:'compact'};
+  return {geom:'G2', lod:'tiny'};
+}
+function isG3Node(n){ return n && (n.depth===0 || n.depth===1); }
+function worldBBox(nodes){
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  nodes.forEach(n=>{
+    const wl=n.worldL||S.baseL;
+    const maxBeta = isG3Node(n) ? 1.05 : .88;
+    const w=1.732*wl, top=-(maxBeta+.55)*wl, bot=.55*wl;
+    minX=Math.min(minX,n.x-w/2); maxX=Math.max(maxX,n.x+w/2);
+    minY=Math.min(minY,n.y+top); maxY=Math.max(maxY,n.y+bot);
+  });
+  return {minX,minY,maxX,maxY,w:Math.max(1,maxX-minX),h:Math.max(1,maxY-minY)};
+}
+function nodeScreen(n){
+  const r=n._r || {wl:n.worldL||S.baseL,beta:.85,geom:'G1',lod:'full'};
+  const Ls=r.wl*S.cam.k;
+  const w=1.732*Ls, h=(r.beta+1)*Ls;
+  const x=n.x*S.cam.k+S.cam.tx, y=n.y*S.cam.k+S.cam.ty;
+  return {
+    x, y, w, h, Ls,
+    left:x-w/2, right:x+w/2,
+    top:y-(r.beta+.5)*Ls, bottom:y+.5*Ls,
+    cy:y-r.beta*Ls/2
+  };
+}
+function getSafeRect(){
+  let left=12, right=innerWidth-12, top=INSET_TOP+12, bottom=innerHeight-INSET_BOTTOM-12;
+  if(S.drawerOpen) right=Math.max(left+140, innerWidth-440);
+  return {x:left,y:top,w:Math.max(60,right-left),h:Math.max(60,bottom-top),cx:(left+right)/2,cy:(top+bottom)/2};
+}
+function applyCam(){
+  world.setAttribute('transform',`translate(${round(S.cam.tx)} ${round(S.cam.ty)}) scale(${S.cam.k.toFixed(4)})`);
+  world.dataset.camK=S.cam.k.toFixed(4);
+  world.dataset.camTx=round(S.cam.tx);
+  world.dataset.camTy=round(S.cam.ty);
+  stage.dataset.camK=S.cam.k.toFixed(4);
+  stage.dataset.camTx=round(S.cam.tx);
+  stage.dataset.camTy=round(S.cam.ty);
+  document.body.dataset.camK=S.cam.k.toFixed(4);
+  document.body.dataset.camTx=round(S.cam.tx);
+  document.body.dataset.camTy=round(S.cam.ty);
+  $('#camInfo').textContent = `缩放 ${Math.round(S.cam.k*100)}% · ${S.selected?('选中 '+S.selected):'未选中'}`;
+  updateLabelPositions();
+  if(!nodeCard.hidden) positionCard();
+  if(!hoverCard.hidden && S.hoverId) positionHoverCard(S.hoverId);
+}
+function setCam(cam){S.cam=cam;applyCam();}
+function animateCam(target,ms,after){
+  if(camAnim && camAnim.raf) cancelAnimationFrame(camAnim.raf);
+  camAnim=null;
+  if(ms<=0 || S.reduced){
+    setCam(target);
+    if(after) after();
+    return;
+  }
+  S.camMoving=true;
+  const from={...S.cam}, t0=performance.now();
+  const step=t=>{
+    const p=Math.min(1,(t-t0)/ms);
+    const e=1-Math.pow(1-p,2.6);
+    setCam({
+      k:from.k+(target.k-from.k)*e,
+      tx:from.tx+(target.tx-from.tx)*e,
+      ty:from.ty+(target.ty-from.ty)*e
+    });
+    if(p<1){camAnim={raf:requestAnimationFrame(step)};}
+    else {S.camMoving=false;camAnim=null;if(after) after();}
+  };
+  camAnim={raf:requestAnimationFrame(step)};
+}
+function fitCamera(animate){
+  const drawn=S.sceneNodes.filter(n=>!n.hidden);
+  if(!drawn.length) return;
+  const bbox=worldBBox(drawn);
+  const safe=getSafeRect();
+  const pad = S.fs ? 36 : (innerWidth<=1100 ? 28 : 48);
+  let k=Math.min((safe.w-2*pad)*.88/bbox.w,(safe.h-2*pad)*.88/bbox.h);
+  k=clamp(k,.6, S.scene==='idle'?1.9:(innerWidth>1400?1.70:(innerWidth<900?1.55:1.45)));
+  const cx=(bbox.minX+bbox.maxX)/2, cy=(bbox.minY+bbox.maxY)/2;
+  const target={k, tx:safe.cx-cx*k, ty:safe.cy-cy*k};
+  if(animate){
+    animateCam(target,320,()=>{renderTree();solveLabels();positionCard();});
+  } else {
+    setCam(target);
+  }
+}
+
+function nearestDrawnParent(n){
+  let p=n.parent?nodeById.get(n.parent):null;
+  while(p && !S.sceneNodes.includes(p)) p=p.parent?nodeById.get(p.parent):null;
+  if(p && p.hidden) return nearestDrawnParent(p);
+  return p;
+}
+function computeFlowSets(drawn){
+  const reduced=S.reduced || S.scene==='archive' || S.scene==='idle' || S.scene==='replay';
+  const running=drawn.filter(n=>n.bucket==='running').sort((a,b)=>b.elapsedSec-a.elapsedSec || (a.id<b.id?-1:1));
+  const breath=new Set(reduced?[]:running.filter(n=>n.state==='running').slice(0,16).map(n=>n.id));
+  if(reduced) return {breath,flow:new Set()};
+  const cand=[];
+  drawn.forEach(n=>{
+    if(!n.parent) return;
+    const p=nodeById.get(n.parent);
+    if(!p || !drawn.includes(p)) return;
+    const childRun=n.bucket==='running';
+    const parentRun=p.bucket==='running';
+    const ok=childRun || (parentRun && (n.bucket==='completed'||n.bucket==='requested'));
+    if(!ok) return;
+    cand.push({n,p,rank:childRun?0:1});
+  });
+  cand.sort((a,b)=>a.rank-b.rank || a.n.depth-b.n.depth || (a.n.id<b.n.id?-1:1));
+  const flow=new Set(cand.slice(0,FLOW_MAX).map(x=>x.n.id));
+  return {breath,flow};
+}
+/* F1 底座（C 的 LOD）：屏幕边长 L<13 时只聚合 completed 叶；异常 / running / requested 永不聚合。
+   聚合数量进入底栏“聚合 +N”，不静默丢失。 */
+function resolveDrawn(){
+  const base=S.sceneNodes.filter(n=>!n.hidden);
+  let agg=S._panelAggregated||0;
+  base.forEach(n=>{
+    const Ls=(n.worldL||S.baseL)*S.cam.k;
+    const canAgg=n.leaf && n.bucket==='completed' && n.depth>0 && !n.isBranchRoot;
+    n._aggHidden=!!(canAgg && Ls<13);
+    if(n._aggHidden) agg++;
+  });
+  S.aggregated=agg;
+  return base.filter(n=>!n._aggHidden);
+}
+function cubicLen(x1,y1,x2,y2){
+  const c1x=x1,c1y=y1-14,c2x=x2,c2y=y2+14;
+  let len=0,px=x1,py=y1;
+  for(let i=1;i<=12;i++){
+    const t=i/12, u=1-t;
+    const x=u*u*u*x1+3*u*u*t*c1x+3*u*t*t*c2x+t*t*t*x2;
+    const y=u*u*u*y1+3*u*u*t*c1y+3*u*t*t*c2y+t*t*t*y2;
+    len+=Math.hypot(x-px,y-py);px=x;py=y;
+  }
+  return len;
+}
+function buildTreeMarkup(){
+  const drawn=resolveDrawn();
+  const k=S.cam.k;
+  const items=drawn.map(n=>{
+    const wl=n.worldL||S.baseL;
+    const Ls=wl*k;
+    const g=lodFor(n,Ls);
+    const beta=betaFor(n,g.geom);
+    const z=Math.round((n.y+.5*wl)*10);
+    n._r={wl,geom:g.geom,lod:g.lod,beta,Ls,z};
+    return {n,geom:g.geom,lod:g.lod,beta,z,wl,Ls};
+  }).sort((a,b)=>a.z-b.z || (a.n.id<b.n.id?-1:1));
+
+  const {breath,flow}=computeFlowSets(drawn);
+  const bbox=worldBBox(drawn);
+  const span=Math.max(240,(bbox.maxX-bbox.minX)/2);
+  const depths=[...new Set(drawn.map(n=>n.depth))].sort((a,b)=>a-b);
+  const useDepths = drawn.length>48 ? [depths[0],depths[Math.floor(depths.length/2)],depths[depths.length-1]] : depths;
+  const gap=3.12*S.baseL;
+  let terraces='';
+  useDepths.forEach(d=>{
+    if(d===undefined) return;
+    const ry=span*.5;
+    terraces+=`<path d="M ${-span} ${-d*gap} L 0 ${-d*gap-ry} L ${span} ${-d*gap} L 0 ${-d*gap+ry} Z" fill="none" stroke="var(--line)" stroke-width=".7" opacity=".55"></path>`;
+  });
+  const poolColor = '#B4762F';
+  let defs=`<defs>
+    <radialGradient id="poolGrad"><stop offset="0" stop-color="${poolColor}" stop-opacity=".10"></stop><stop offset="1" stop-color="${poolColor}" stop-opacity="0"></stop></radialGradient>
+    <pattern id="patRough" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.3" cy="1.3" r=".7" fill="var(--rust)" opacity=".55"></circle><circle cx="3.8" cy="3.4" r=".45" fill="var(--soil)" opacity=".5"></circle></pattern>
+    <pattern id="patAged" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M0 0V7" stroke="var(--soil)" stroke-width=".8" opacity=".55"></path><path d="M3.4 0V7" stroke="var(--line)" stroke-width=".6" opacity=".5"></path></pattern>
+    <pattern id="patFrost" width="4.2" height="4.2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".55" fill="var(--shadow)" opacity=".32"></circle><circle cx="3" cy="3" r=".4" fill="var(--halo)" opacity=".5"></circle></pattern>
+    <linearGradient id="sweepGrad" x1="-.85" y1="0" x2="-.5" y2="0"><stop offset="0" stop-color="#FFF6E2" stop-opacity="0"></stop><stop offset=".5" stop-color="#FFF6E2" stop-opacity=".78"></stop><stop offset="1" stop-color="#FFF6E2" stop-opacity="0"></stop>${S.reduced?'':'<animate attributeName="x1" values="-.85;.70;-.85" dur="3.2s" repeatCount="indefinite"></animate><animate attributeName="x2" values="-.50;1.05;-.50" dur="3.2s" repeatCount="indefinite"></animate>'}</linearGradient>
+  </defs>`;
+  let ground=`<ellipse cx="0" cy="0" rx="${5*S.baseL}" ry="${2.4*S.baseL}" fill="url(#poolGrad)"></ellipse>` + terraces;
+
+  const drawnSet=new Set(drawn);
+  let edges='';
+  let flowEdges=0, flowDots=0, edgeSeq=0;
+  drawn.forEach(n=>{
+    const p=nearestDrawnParent(n);
+    if(!p || !drawnSet.has(p)) return;
+    const pL=p.worldL||S.baseL, cL=n.worldL||S.baseL;
+    const pBeta = p._r ? p._r.beta : .85;
+    const x1=p.x, y1=p.y-(pBeta*pL)-.30*pL;
+    const x2=n.x, y2=n.y+.5*cL;
+    const flowing=flow.has(n.id);
+    const eid='eg'+(edgeSeq++);
+    const d=`M ${round(x1)} ${round(y1)} C ${round(x1)} ${round(y1-14)} ${round(x2)} ${round(y2+14)} ${round(x2)} ${round(y2)}`;
+    edges+=`<path id="${eid}" class="edge branch-${(n.branch||'a').toLowerCase()}${flowing?' flow':''}" data-edge-id="${eid}" data-edge-from="${esc(p.id)}" data-edge-to="${esc(n.id)}" data-bucket="${n.bucket}" ${flowing?'data-flow="1"':''} vector-effect="non-scaling-stroke" d="${d}"></path>`;
+    if(flowing){
+      flowEdges++;
+      if(!S.reduced){
+        const screenLen=cubicLen(x1,y1,x2,y2)*k;
+        const dur=(screenLen/18).toFixed(2);
+        for(let j=0;j<1;j++){
+          edges+=`<circle class="flow-dot" data-flow-dot="1" r="${round(1.55/Math.max(.6,k))}" fill="var(--amber)" opacity=".82"><animateMotion dur="${dur}s" begin="-${(dur*(.12+j*.5)).toFixed(2)}s" repeatCount="indefinite"><mpath href="#${eid}"></mpath></animateMotion></circle>`;
+          flowDots++;
+        }
+      }
+    }
+  });
+  S.flowEdges=flowEdges; S.flowDots=flowDots;
+
+  let nodes='';
+  items.forEach(it=>{ nodes+=nodeMarkup(it, breath.has(it.n.id), flow.has(it.n.id)); });
+  return defs+ground+edges+nodes;
+}
+
+function updateBgFx(){
+  const live = !S.reduced && S.scene!=='idle' && S.scene!=='archive' && S.scene!=='replay'
+    && S.sceneNodes.some(n=>n.bucket==='running');
+  S.bgLive=live;
+  document.body.dataset.bg=live?'live':'idle';
+  if(!live){
+    bgSvg.innerHTML='';
+    document.body.dataset.motionParticles='0';
+    document.body.dataset.motionBgParticles='0';
+    return;
+  }
+  if(bgSvg.childElementCount && bgSvg.dataset.w===String(innerWidth) && bgSvg.dataset.h===String(innerHeight)){
+    document.body.dataset.motionParticles=bgSvg.dataset.motes||'0';
+    document.body.dataset.motionBgParticles=bgSvg.dataset.motes||'0';
+    return;
+  }
+  const W=innerWidth, H=innerHeight;
+  bgSvg.dataset.w=String(W); bgSvg.dataset.h=String(H);
+  bgSvg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let s='';
+  for(let i=0;i<3;i++){
+    const y=H*(.30+i*.20), amp=H*(.06+i*.02);
+    s+=`<path class="bg-line" d="M ${-40} ${round(y)} C ${round(W*.28)} ${round(y-amp)} ${round(W*.68)} ${round(y+amp)} ${W+40} ${round(y)}"></path>`;
+  }
+  const N=20;
+  for(let i=0;i<N;i++){
+    const x=((i*137+53)%997)/997*W;
+    const y=INSET_TOP+((i*271+97)%743)/743*(H-INSET_TOP-INSET_BOTTOM);
+    const sizes=[3.4,6.8,11.5,15.0,4.6,8.6,13.2,5.2,9.8,7.4];
+    const size=sizes[i%sizes.length];
+    const ang=i*2.399;
+    // long, curved, explicitly uneven travel distances
+    const dist=90+((i*67)%260);
+    const dx=Math.cos(ang)*dist;
+    const dy=Math.sin(ang)*dist*.58;
+    const mx=dx*.55+Math.sin(ang*1.9)*(18+(i%4)*11);
+    const my=dy*.55+Math.cos(ang*1.4)*(10+(i%5)*9);
+    const durs=[14,24,38,56,80,19,46,68,30,52];
+    const dur=durs[(i*3)%durs.length];
+    const delay=(i*2.7)%dur;
+    const top=[[0,-size*.5],[size*.866,-size],[0,-size*1.5],[-size*.866,-size]];
+    // side height = one full cube edge (was .5 edge -> visibly flattened)
+    const left=[[-size*.866,-size],[0,-size*.5],[0,size*.5],[-size*.866,0]];
+    const right=[[size*.866,-size],[0,-size*.5],[0,size*.5],[size*.866,0]];
+    const pts=a=>a.map(v=>`${round(v[0])},${round(v[1])}`).join(' ');
+    s+=`<g transform="translate(${round(x)} ${round(y)})"><g class="bg-cube" data-bg-particle="1" style="--dx:${round(dx)}px;--dy:${round(dy)}px;--mx:${round(mx)}px;--my:${round(my)}px;--dur:${dur}s;--delay:-${delay.toFixed(2)}s"><polygon class="bg-face-left" points="${pts(left)}"></polygon><polygon class="bg-face-right" points="${pts(right)}"></polygon><polygon class="bg-face-top" points="${pts(top)}"></polygon></g></g>`;
+  }
+  bgSvg.innerHTML=s; bgSvg.dataset.motes=String(N);
+  document.body.dataset.motionParticles=String(N);
+  document.body.dataset.motionBgParticles=String(N);
+}
+function renderTree(){
+  world.innerHTML=buildTreeMarkup();
+  applyFocusDim();
+  applyFilter();
+  const breath=$$('.node[data-state="running"]',world).length;
+  const flow=$$('[data-flow="1"]',world).length;
+  const flowDots=$$('[data-flow-dot="1"]',world).length;
+  const active = (breath+flow)>0 && !S.reduced && S.scene!=='archive' && S.scene!=='idle';
+  document.body.dataset.motionBreathing=String(S.reduced?0:breath);
+  document.body.dataset.motionFlow=String(S.reduced?0:flow);
+  document.body.dataset.motionFlowDots=String(flowDots);
+  document.body.dataset.motionActive=active?'1':'0';
+  document.body.dataset.idleStatic=S.scene==='idle'?'true':'false';
+  stage.dataset.idleStatic=S.scene==='idle'?'true':'false';
+  stage.dataset.aggregatedCount=String(S.aggregated||0);
+  document.body.dataset.aggregatedCount=String(S.aggregated||0);
+  updateBgFx();
+}
+
+// ── cube geometry ─────────────────────────────────────────
+function P(p){return `${round(p[0])},${round(p[1])}`;}
+function poly(face,pts,attrs=''){
+  const cls = /class=/.test(attrs) ? '' : `class="f-${face}"`;
+  return `<polygon data-face="${face}" ${cls} points="${pts.map(P).join(' ')}" ${attrs}></polygon>`;
+}
+function scalePts(pts,s,c){return pts.map(p=>[c[0]+(p[0]-c[0])*s,c[1]+(p[1]-c[1])*s]);}
+function cubeMarkup(n,item){
+  const L=item.wl, beta=item.beta, H=beta*L, geom=item.geom, lod=item.lod, st=n.state;
+  const OL=[-.866*L,-H], OT=[0,-.5*L-H], OR=[.866*L,-H], OB=[0,.5*L-H];
+  const BL=[-.866*L,0], BR=[.866*L,0], BB=[0,.5*L];
+  const fo = st==='requested'?.20 : st==='unknown'?.28 : st==='spawning'?.55 : (st==='cancelled'?.78:1);
+  const foAttr=`fill-opacity="${fo}"`;
+  let out='';
+
+  // G3 slot + soil trace + two short root hairs (root / branch roots only, ≤5)
+  if(geom==='G3' && L>=14){
+    const sd=.86*L, sd2=.62*L;
+    out+=`<path class="g3-slot" data-role="slot" d="M ${round(-sd)} 0 L 0 ${round(-sd*.5)} L ${round(sd)} 0 L 0 ${round(sd*.5)} Z"></path>`;
+    out+=`<path class="g3-slot-deep" data-role="slot-deep" d="M ${round(-sd2)} 0 L 0 ${round(-sd2*.5)} L ${round(sd2)} 0 L 0 ${round(sd2*.5)} Z"></path>`;
+    out+=`<ellipse class="g3-soil" data-role="soil" cx="0" cy="${round(.10*L)}" rx="${round(.70*L)}" ry="${round(.24*L)}"></ellipse>`;
+    out+=`<ellipse class="g3-soil-front" data-role="soil-front" cx="0" cy="${round(.34*L)}" rx="${round(.58*L)}" ry="${round(.09*L)}"></ellipse>`;
+    out+=`<path class="g3-root" data-role="roothair" d="M ${round(-.20*L)} 0 C ${round(-.42*L)} ${round(.18*L)} ${round(-.56*L)} ${round(.32*L)} ${round(-.68*L)} ${round(.44*L)}"></path>`;
+    out+=`<path class="g3-root" data-role="roothair" d="M ${round(.10*L)} 1 C ${round(.30*L)} ${round(.22*L)} ${round(.44*L)} ${round(.34*L)} ${round(.56*L)} ${round(.46*L)}"></path>`;
+  }
+
+  // grounding: solid / diffuse (blocked) / broken (failed) / dashed (requested, unknown)
+  if(st==='requested'){
+    out+=`<ellipse data-role="contact" class="contact" cx="0" cy="2" rx="${round(.525*L)}" ry="${round(.275*L)}" fill="none" stroke="var(--ink)" stroke-opacity=".32" stroke-width=".9" stroke-dasharray="3 3"></ellipse>`;
+  }else if(st==='unknown'){
+    out+=`<path data-role="contact" class="contact" d="M ${round(-.55*L)} 3 A ${round(.55*L)} ${round(.275*L)} 0 0 1 ${round(-.12*L)} ${round(.22*L)} M ${round(.12*L)} ${round(.22*L)} A ${round(.55*L)} ${round(.275*L)} 0 0 1 ${round(.55*L)} 3" fill="none" stroke="var(--shadow)" stroke-width="1.1" stroke-dasharray="4 4" opacity=".55"></path>`;
+  }else if(st==='blocked'){
+    out+=`<ellipse data-role="contact" class="contact-frost" cx="${round(.10*L)}" cy="${round(.22*L)}" rx="${round(1.12*L)}" ry="${round(.56*L)}"></ellipse>`;
+    out+=`<ellipse data-role="contact" class="contact-frost" cx="0" cy="${round(.06*L)}" rx="${round(.58*L)}" ry="${round(.29*L)}"></ellipse>`;
+  }else if(st==='failed'){
+    out+=`<ellipse data-role="contact" class="contact" cx="${round(.18*L)}" cy="${round(.11*L)}" rx="${round(.52*L)}" ry="${round(.27*L)}"></ellipse>`;
+    out+=`<path data-role="contact" class="contact-broken" d="M ${round(-.62*L)} 4 A ${round(.6*L)} ${round(.3*L)} 0 0 1 ${round(-.08*L)} ${round(.26*L)} M ${round(.10*L)} ${round(.26*L)} A ${round(.6*L)} ${round(.3*L)} 0 0 1 ${round(.66*L)} ${round(.20*L)}"></path>`;
+  }else{
+    out+=`<ellipse class="contact-amb" cx="${round(.18*L)}" cy="${round(.10*L)}" rx="${round(L)}" ry="${round(.5*L)}"></ellipse>`;
+    out+=`<ellipse data-role="contact" class="contact" cx="0" cy="2" rx="${round(.525*L)}" ry="${round(.275*L)}"></ellipse>`;
+  }
+
+  // selection affordance only; never a status icon / legend
+  if(S.selected===n.id){
+    out+=`<ellipse class="focus-ring" data-focus-ring="" cx="0" cy="2" rx="${round(.78*L)}" ry="${round(.39*L)}" fill="none" stroke="var(--amber)" stroke-width="1.1" stroke-dasharray="2 5" stroke-linecap="round" vector-effect="non-scaling-stroke"></ellipse>`;
+  }
+
+  // real missing corners: cut the top edge and the adjacent side together
+  const cutOL=st==='failed'?[OL[0]+.30*L,OL[1]+.12*L]:null;
+  const cutOR=st==='cancelled'?[OR[0]-.32*L,OR[1]-.02*L]:null;
+
+  // visible sides
+  const sideAttrs = st==='unknown'
+    ? `${foAttr} stroke="var(--ink)" stroke-opacity=".30" stroke-width=".8" stroke-dasharray="2 4"`
+    : (st==='requested' ? `${foAttr} stroke="var(--ink)" stroke-opacity=".28" stroke-width=".8" stroke-dasharray="3 3"` : foAttr);
+  out+=poly('left',[cutOL||OL,OB,BB,BL],sideAttrs);
+  if(st!=='unknown') out+=poly('right',[OB,cutOR||OR,BR,BB],sideAttrs);
+
+  // full top face, no inset bevel / no edge outline
+  let topPts=[cutOL||OL,OT,cutOR||OR,OB];
+  let bevels='';
+  let topAttrs=foAttr;
+  if(st==='requested') topAttrs+=` stroke="var(--ink)" stroke-opacity=".36" stroke-width=".9" stroke-dasharray="3 3"`;
+  if(st==='unknown') topAttrs+=` stroke="var(--ink)" stroke-opacity=".26" stroke-width=".8" stroke-dasharray="2 4"`;
+  out+=bevels;
+  out+=poly('top',topPts,topAttrs);
+
+  // One moving arc, outside the cube silhouette. No base track; pathLength makes
+  // one dashoffset cycle exactly one full turn (no reset / flashback).
+  if(st==='running' || st==='settling'){
+    const seed=Array.from(String(n.id)).reduce((a,c)=>a+c.charCodeAt(0),0);
+    const orbitDelay=-((performance.now()/1000+((seed*2654435761)%7000)/1000)%6.2);
+    out+=`<g transform="translate(0 ${round(-H*.5)})"><g class="orbit-wrap"><ellipse class="orbit-arc" data-orbit-arc="" cx="0" cy="0" rx="${round(1.28*L)}" ry="${round(.95*L)}" transform="rotate(-18)" pathLength="360" fill="none" stroke="var(--amber)" stroke-width="1.1" stroke-dasharray="90 270" stroke-linecap="round" vector-effect="non-scaling-stroke" style="animation-delay:${orbitDelay.toFixed(3)}s"></ellipse></g></g>`;
+  }
+
+  // material overlays (texture only; no icons, no symbol glyphs)
+  if(st==='blocked'){
+    out+=poly('left',[OL,OB,BB,BL],'class="mat-frost"');
+    out+=poly('right',[OB,OR,BR,BB],'class="mat-frost"');
+    out+=poly('top',topPts,'class="mat-frost"');
+  }
+
+
+  if(st==='unknown'){
+    out+=`<path class="cut" data-face="cut" data-cut="open" d="M ${round(OT[0]+.08*L)} ${round(OT[1]+.02*L)} L ${round(OR[0]-.10*L)} ${round(OR[1]-.02*L)}" stroke="var(--ink)" stroke-opacity=".24" stroke-dasharray="2 4"></path>`;
+  }
+
+  // running / settling: light sweep on the top face + a thin orbit arc.
+  if(st==='running' || st==='settling'){
+    out+=`<polygon class="hl-sweep" data-highlight-sweep="" points="${[OB,OR,BR,BB].map(P).join(' ')}" fill="url(#sweepGrad)"></polygon>`;
+
+  }
+  return out;
+}
+
+function nodeMarkup(it, breathing, flowing){
+  const n=it.n;
+  const fresh = n._renderedState !== n.state;
+  n._renderedState = n.state;
+  const aria=`${n.id} · ${n.name} · ${STATE_ZH[n.state]}`;
+  const edgeStyle = (n.state==='unknown'||n.state==='requested')?'dashed':'solid';
+  const selected = S.selected===n.id?'1':'0';
+  const sweepDx = round(1.9*(it.wl||S.baseL));
+  return `<g class="node" data-node="${esc(n.id)}" data-state="${n.state}" data-bucket="${n.bucket}" data-geom="${it.geom}" data-geom-version="${CUBE_VERSION}" data-lod="${it.lod}" data-body-ratio="${round(it.beta)}" data-z="${it.z}" data-terrace="${n.depth}" data-depth="${n.depth}" data-branch="${esc(n.branch)}" data-parent="${esc(n.parent||'')}" data-turn-key="${S.meta.turnKey}" data-edge-style="${edgeStyle}" data-selected="${selected}" ${fresh?'data-fresh="1"':''} ${n.upstreamTerminated?'data-upstream-terminated="1"':''} style="--sweep-dx:${sweepDx}px" transform="translate(${round(n.x)} ${round(n.y)})" tabindex="0" role="button" aria-label="${esc(aria)}"><g class="cube-lift"><g class="cube-body">${cubeMarkup(n,it)}</g></g></g>`;
+}
+
+function applyFocusDim(){
+  const nodes=$$('.node',world);
+  nodes.forEach(el=>el.classList.remove('dim','ancestor'));
+  $$('.edge',world).forEach(el=>el.classList.remove('dim'));
+  if(!S.selected || !nodeById.get(S.selected)) return;
+  const sel=nodeById.get(S.selected);
+  const keep=new Set();
+  subtreeOf(sel).forEach(n=>keep.add(n.id));
+  const anc=new Set(ancestorsOf(sel.id).map(n=>n.id));
+  anc.forEach(id=>keep.add(id));
+  nodes.forEach(el=>{
+    const id=el.dataset.node;
+    if(!keep.has(id)) el.classList.add('dim');
+    else if(anc.has(id)) el.classList.add('ancestor');
+  });
+  $$('.edge',world).forEach(el=>{
+    if(!keep.has(el.dataset.edgeFrom) || !keep.has(el.dataset.edgeTo)) el.classList.add('dim');
+  });
+}
+function applyFilter(){
+  const matches=(el)=>el.dataset.bucket===S.filter||el.dataset.state===S.filter;
+  $$('.node',world).forEach(el=>{
+    const n=nodeById.get(el.dataset.node);
+    const hide=S.anomalyOnly ? !isAnomaly(n) : !!(S.filter && !matches(el));
+    el.classList.toggle('filtered',hide);
+  });
+  $$('.edge',world).forEach(el=>{
+    const n=nodeById.get(el.dataset.edgeTo);
+    const hide=S.anomalyOnly ? !isAnomaly(n) : !!(S.filter && el.dataset.bucket!==S.filter);
+    el.classList.toggle('filtered',hide);
+  });
+}
+
+// ── labels ────────────────────────────────────────────────
+function estWidth(s,fs){
+  let w=0;
+  for(const ch of String(s)) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? fs : fs*.56;
+  return w;
+}
+function truncate(s,limit){
+  const a=Array.from(String(s));
+  return a.length>limit ? a.slice(0,limit-1).join('')+'…' : String(s);
+}
+function tierOf(n){
+  if(n.id===S.hoverId || n.id===S.selected || isAnomaly(n) || n.isBranchRoot || (n.depth<=2 && n.children.length>=3)) return 'A';
+  if(S.cam.k>1.2 && n.bucket==='running' && n.depth>2) return 'C';
+  return 'B';
+}
+function scoreOf(n, featured){
+  let base;
+  if(n.id===S.hoverId) base=100000;
+  else if(n.id===S.selected) base=97000;
+  else if(n.bucket==='blocked') base=80000;
+  else if(n.bucket==='terminated') base=n.state==='failed'?78000:76000;
+  else if(featured.has(n.id)) base=70000;
+  else if(n.isBranchRoot) base=64000;
+  else if(n.depth<=2 && n.children.length>=3) base=58000;
+  else if(n.bucket==='running') base=48000;
+  else if(n.bucket==='requested') base=44000;
+  else if(n.bucket==='completed') base=10000;
+  else if(n.bucket==='unknown') base=5000;
+  else base=30000;
+  const sub=Math.min(49,Math.floor(Math.max(0,n.elapsedSec)/60))*10 + Math.max(0,6-n.depth)*3 + Math.min(9,n.children.length);
+  return base+sub;
+}
+function computeBudget(visibleCount){
+  if(!S.fs) return 0;
+  const usableH=Math.max(120,innerHeight-INSET_TOP-INSET_BOTTOM);
+  const area=innerWidth*usableH;
+  const areaBudget=Math.floor(area*.085/1680);
+  const occBudget=visibleCount<=32?visibleCount:Math.ceil(visibleCount*.5);
+  const cap=Math.min(MAXFULL,Math.max(8,Math.round(MAXFULL*Math.sqrt(area/1312000))));
+  let b=Math.min(cap,occBudget,areaBudget);
+  if(S.cam.k<0.55) b=Math.min(b,12);
+  if(S.cam.k>1.6) b=Math.min(cap,b+4);
+  return Math.max(4,b);
+}
+function overlap(a,b,pad=0){
+  return !(a.x+a.w+pad<=b.x || b.x+b.w+pad<=a.x || a.y+a.h+pad<=b.y || b.y+b.h+pad<=a.y);
+}
+function insideSafe(r){
+  const s=getSafeRect();
+  return r.x>=s.x && r.y>=s.y && r.x+r.w<=s.x+s.w && r.y+r.h<=s.y+s.h;
+}
+function getOverlayRects(){
+  const out=[];
+  ['#govDock','#nodeCard','#hoverCard','#replayBanner'].forEach(sel=>{
+    const el=$(sel);
+    if(!el || el.hidden) return;
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||cs.visibility==='hidden') return;
+    const r=el.getBoundingClientRect();
+    if(r.width>0&&r.height>0) out.push({x:r.left,y:r.top,w:r.width,h:r.height});
+  });
+  return out;
+}
+function anchorRect(o,a,w,h){
+  const g=10;
+  switch(a){
+    case 'R': return {x:o.right+g,y:o.cy-h/2,w,h};
+    case 'L': return {x:o.left-g-w,y:o.cy-h/2,w,h};
+    case 'T': return {x:o.x-w/2,y:o.top-g-h,w,h};
+    case 'B': return {x:o.x-w/2,y:o.bottom+g,w,h};
+    case 'RT': return {x:o.right+g,y:o.top-g-h,w,h};
+    case 'RB': return {x:o.right+g,y:o.bottom+g,w,h};
+    case 'LT': return {x:o.left-g-w,y:o.top-g-h,w,h};
+    case 'LB': return {x:o.left-g-w,y:o.bottom+g,w,h};
+    default: return {x:o.right+g,y:o.cy-h/2,w,h};
+  }
+}
+function gapBetween(a,b){
+  const dx=Math.max(0,Math.max(b.x-a.x-a.w,a.x-b.x-b.w));
+  const dy=Math.max(0,Math.max(b.y-a.y-a.h,a.y-b.y-b.h));
+  return Math.hypot(dx,dy);
+}
+function leaderFor(n,rect,maxLen=22){
+  const o=nodeScreen(n);
+  const nodeRect={x:o.left,y:o.top,w:o.w,h:o.h};
+  const gap=gapBetween(rect,nodeRect);
+  if(gap<=10) return null;
+  let x1,y1,x2,y2;
+  if(rect.x>o.right){x1=rect.x;y1=rect.y+rect.h/2;x2=o.right;y2=o.cy;}
+  else if(rect.x+rect.w<o.left){x1=rect.x+rect.w;y1=rect.y+rect.h/2;x2=o.left;y2=o.cy;}
+  else if(rect.y>o.bottom){x1=rect.x+rect.w/2;y1=rect.y;x2=o.x;y2=o.bottom;}
+  else {x1=rect.x+rect.w/2;y1=rect.y+rect.h;x2=o.x;y2=o.top;}
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
+  if(len>maxLen){x2=x1+dx/len*maxLen;y2=y1+dy/len*maxLen;}
+  return {x1,y1,x2,y2,len:Math.min(len,maxLen)};
+}
+function placeOnRail(n,w,h,placed,nodeRects,overlays){
+  const safe=getSafeRect();
+  const o=nodeScreen(n);
+  const cands=[];
+  const add=(rect,anchor)=>{
+    if(!insideSafe(rect)) return;
+    if(nodeRects.some(q=>overlap(rect,q,4))) return;
+    if(overlays.some(q=>overlap(rect,q,0))) return;
+    if(placed.some(q=>overlap(rect,q,3))) return;
+    cands.push({rect,anchor,pinned:true,dist:Math.hypot(rect.x+rect.w/2-o.x,rect.y+rect.h/2-o.cy)});
+  };
+  const xL=safe.x+2, xR=safe.x+safe.w-w-2;
+  for(let y=safe.y;y+h<=safe.y+safe.h;y+=h+8){
+    add({x:xL,y,w,h},'L');
+    add({x:xR,y,w,h},'R');
+  }
+  cands.sort((a,b)=>a.dist-b.dist);
+  if(!cands.length) return null;
+  return {rect:cands[0].rect,anchor:cands[0].anchor,pinned:true};
+}
+function scheduleSolve(delay=0){
+  if(solveTimer) clearTimeout(solveTimer);
+  solveTimer=setTimeout(()=>{solveTimer=null;solveLabels();},delay);
+}
+function solveLabels(){
+  const drawn=S.sceneNodes.filter(n=>!n.hidden&&!n._aggHidden&&n._r);
+  const visible=drawn.filter(n=>{
+    const r=nodeScreen(n);
+    return r.right>-30 && r.left<innerWidth+30 && r.bottom>-30 && r.top<innerHeight+30;
+  });
+  const full=S.fs;
+  const forced=[];
+  const add=n=>{if(n&&!forced.includes(n))forced.push(n);};
+  if(S.hoverId) add(nodeById.get(S.hoverId));
+  if(S.selected) add(nodeById.get(S.selected));
+  const focus=S.focus||S.selected;
+  if(focus){
+    add(nodeById.get(focus));
+    ancestorsOf(focus).forEach(add);
+  }
+  const anomCap = innerWidth>=1400 ? 16 : MAXANOM;
+  const anomalies=visible.filter(isAnomaly).sort((a,b)=>{
+    const order={blocked:0,failed:1,cancelled:2};
+    const ao=order[a.state]??3, bo=order[b.state]??3;
+    return ao-bo || a.depth-b.depth || (a.id<b.id?-1:1);
+  });
+  const shallow=anomalies.filter(n=>n.depth<=2);
+  const deep=anomalies.filter(n=>n.depth>2);
+  if(full){
+    shallow.forEach(add);
+    deep.slice(0,anomCap).forEach(add);
+    // F1：分支根是“这根枝属于谁”的结构锚，与异常/焦点同级强留（≤5 个）。
+    visible.filter(n=>n.isBranchRoot).forEach(add);
+  }
+  const anomalyOverflow=full?Math.max(0,deep.length-anomCap):0;
+
+  if(!full && forced.length>4) forced.length=4;
+  let budget = full ? Math.max(computeBudget(visible.length),forced.length) : Math.min(4,forced.length);
+  const chosen=forced.slice();
+  const featured=new Set(
+    visible.filter(n=>n.bucket==='running').sort((a,b)=>b.elapsedSec-a.elapsedSec||(a.id<b.id?-1:1)).slice(0,4).map(n=>n.id)
+  );
+  if(full){
+    const forcedIds=new Set(forced.map(n=>n.id));
+    const pool=visible.filter(n=>!forcedIds.has(n.id))
+      .filter(n=>n.bucket!=='completed'||n.isBranchRoot||n.id===S.selected)
+      .map(n=>({n,score:scoreOf(n,featured)+(S.prevIds.has(n.id)?800:0)}))
+      .sort((a,b)=>b.score-a.score || a.n.depth-b.n.depth || (a.n.id<b.n.id?-1:1));
+    for(const p of pool){
+      if(chosen.length>=Math.min(budget,LABEL_TARGET)) break;
+      chosen.push(p.n);
+    }
+  }
+
+  const nodeRects=visible.map(n=>{
+    const r=nodeScreen(n);
+    const sx=Math.max(3,.34*r.Ls);
+    const ext=n.state==='blocked'?.30:(n.state==='failed'?.18:0);
+    return {x:r.left-sx,y:r.top-2,w:r.w+sx*2,h:r.h+4+ext*r.Ls,id:n.id};
+  });
+  const overlays=getOverlayRects();
+  const placed=[];
+  const out=[];
+  for(const n of chosen){
+    const tier=tierOf(n);
+    const o=nodeScreen(n);
+    const oa={...o, left:o.left-.34*o.Ls, right:o.right+.34*o.Ls};
+    const anchors=[S.prevAnchors.get(n.id),'R','L','T','B','RT','RB','LT','LB'].filter(Boolean);
+    const h=14;
+    const tryPlace=(text,fsSize)=>{
+      const w=Math.min(190,Math.ceil(estWidth(text,fsSize))+8);
+      for(const a of anchors){
+        const c=anchorRect(oa,a,w,h);
+        const rect={x:Math.round(c.x),y:Math.round(c.y),w,h};
+        if(!insideSafe(rect)) continue;
+        if(nodeRects.some(q=>overlap(rect,q,4))) continue;
+        if(overlays.some(q=>overlap(rect,q,0))) continue;
+        if(placed.some(q=>overlap(rect,q,3))) continue;
+        return {rect,anchor:a,text,w};
+      }
+      return null;
+    };
+    let fsSize=tier==='A'?11.5:(tier==='C'?10.5:11);
+    let text=truncate(tier==='A'?n.name:n.short, tier==='A'?14:(tier==='C'?6:10));
+    let hit=tryPlace(text,fsSize);
+    if(!hit && forced.includes(n)){
+      // forced items get one more chance with a shorter name before pinning
+      const shortText=truncate(n.short,6);
+      const shortSize=10.5;
+      const second=tryPlace(shortText,shortSize);
+      if(second){hit=second;text=shortText;fsSize=shortSize;}
+    }
+    if(!hit && forced.includes(n)) {
+      const w=Math.min(190,Math.ceil(estWidth(text,fsSize))+8);
+      const rail=placeOnRail(n,w,h,placed,nodeRects,overlays);
+      if(rail){
+        const cx=rail.rect.x+rail.rect.w/2, cy=rail.rect.y+rail.rect.h/2;
+        if(Math.hypot(cx-o.x,cy-o.cy)<=260) hit=rail;
+      }
+    }
+    if(!hit) continue;
+    placed.push(hit.rect);
+    out.push({n,tier,text:hit.text||text,rect:hit.rect,anchor:hit.anchor,forced:forced.includes(n),pinned:!!hit.pinned});
+  }
+
+  labelLayer.innerHTML='';
+  leaderLayer.innerHTML='';
+  S.labelOut=[];
+  let maxLeader=0;
+  out.forEach(l=>{
+    const d=document.createElement('div');
+    d.className='label';
+    d.dataset.label=esc(l.n.id);
+    d.dataset.labelTier=l.tier;
+    d.dataset.labelFor=l.n.id;
+    if(l.forced) d.dataset.labelForced='1';
+    if(l.pinned) d.dataset.labelPinned='1';
+    d.textContent=l.text;
+    labelLayer.appendChild(d);
+    const o0=nodeScreen(l.n);
+    l.el=d;
+    l.dx=l.rect.x-o0.x;
+    l.dy=l.rect.y-o0.y;
+    l.w=l.rect.w; l.h=l.rect.h;
+    d.dataset.followDx=round(l.dx);
+    d.dataset.followDy=round(l.dy);
+    if(!l.pinned){
+      const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+      ln.setAttribute('stroke','var(--ink)');
+      ln.setAttribute('stroke-opacity','.22');
+      ln.setAttribute('stroke-width','.6');
+      ln.setAttribute('data-role','leader');
+      ln.hidden=true;
+      leaderLayer.appendChild(ln);
+      const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('r','1.5');
+      c.setAttribute('fill','var(--ink)');
+      c.setAttribute('fill-opacity','.35');
+      c.hidden=true;
+      leaderLayer.appendChild(c);
+      l.leadEl=ln; l.dotEl=c;
+    }else{
+      const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+      ln.setAttribute('stroke','var(--ink)');
+      ln.setAttribute('stroke-opacity','.30');
+      ln.setAttribute('stroke-width','.7');
+      ln.setAttribute('stroke-dasharray','2 4');
+      ln.setAttribute('data-role','leader');
+      ln.setAttribute('data-pinned-leader','1');
+      ln.hidden=true;
+      leaderLayer.appendChild(ln);
+      const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('r','1.5');
+      c.setAttribute('fill','var(--ink)');
+      c.setAttribute('fill-opacity','.30');
+      c.hidden=true;
+      leaderLayer.appendChild(c);
+      l.leadEl=ln; l.dotEl=c;
+    }
+    S.labelOut.push(l);
+  });
+  updateLabelPositions();
+  maxLeader=Number(document.body.dataset.leaderMax||0);
+
+  S.prevIds=new Set(out.map(l=>l.n.id));
+  S.prevAnchors=new Map(out.map(l=>[l.n.id,l.anchor]));
+  const usableH=Math.max(120,innerHeight-INSET_TOP-INSET_BOTTOM);
+  const ink=out.reduce((a,l)=>a+l.rect.w*l.rect.h,0)/Math.max(1,innerWidth*usableH);
+  S.labelBudget=budget; S.labelCount=out.length;
+  const setAttrs=(el)=>{
+    el.dataset.labelCount=String(out.length);
+    el.dataset.labelBudget=String(budget);
+    el.dataset.labelForced=String(forced.length);
+    el.dataset.labelOverflow=String(anomalyOverflow);
+    el.dataset.labelInkRatio=ink.toFixed(4);
+    el.dataset.leaderMax=String(round(maxLeader));
+  };
+  setAttrs(document.body); setAttrs(stage);
+  updateLabelHUD(out,budget,anomalyOverflow,ink);
+}
+
+/* V10 label follow: every camera mutation re-projects existing labels in the
+   same frame (same camera transform / same tick). Membership is frozen until
+   the camera stops; no 190ms blank window, no opacity fade. */
+function updateLabelPositions(){
+  if(!S.labelOut || !S.labelOut.length) return;
+  let maxLeader=0;
+  for(const l of S.labelOut){
+    if(!l.el || !l.n) continue;
+    const o=nodeScreen(l.n);
+    const x=Math.round(o.x+l.dx), y=Math.round(o.y+l.dy);
+    l.el.style.transform=`translate3d(${x}px,${y}px,0)`;
+    l.el.dataset.followX=String(x);
+    l.el.dataset.followY=String(y);
+    if(l.leadEl){
+      const rect={x,y,w:l.w,h:l.h};
+      const lead=leaderFor(l.n,rect,l.pinned?260:22);
+      if(lead){
+        l.leadEl.hidden=false; l.dotEl.hidden=false;
+        l.leadEl.setAttribute('x1',lead.x1);l.leadEl.setAttribute('y1',lead.y1);
+        l.leadEl.setAttribute('x2',lead.x2);l.leadEl.setAttribute('y2',lead.y2);
+        l.leadEl.setAttribute('data-len',round(lead.len));
+        l.dotEl.setAttribute('cx',lead.x2);l.dotEl.setAttribute('cy',lead.y2);
+        maxLeader=Math.max(maxLeader,lead.len);
+      }else{
+        l.leadEl.hidden=true; l.dotEl.hidden=true;
+        l.leadEl.setAttribute('data-len','0');
+      }
+    }
+  }
+  document.body.dataset.leaderMax=String(round(maxLeader));
+  stage.dataset.leaderMax=String(round(maxLeader));
+}
+
+function updateLabelHUD(out,budget,overflow,ink){
+  const info=$('#labelInfo');
+  const agg=S.aggregated||0;
+  if(S.fs){
+    info.textContent=`标签 ${out.length}/${budget} · 聚合 +${agg}`;
+    info.title=`墨迹 ${(ink*100).toFixed(1)}% · 异常溢出 +${overflow}`;
+  }else{
+    info.textContent=out.length?`标签 ${out.length}/4 · 聚合 +${agg} · 已选 ${S.selected||'—'}`:`标签 0 · hover 出 · 聚合 +${agg}`;
+    info.title='非全屏默认 0 常驻标签；hover / 选中时最多 4 条聚焦链';
+  }
+  const chip=$('#legendOverflowChip');
+  if(overflow>0){chip.style.display='inline-flex';chip.textContent='异常 +'+overflow;chip.dataset.labelOverflow=String(overflow);}
+  else {chip.style.display='none';chip.textContent='异常 +0';chip.dataset.labelOverflow='0';}
+  $('#govChip').innerHTML='治理 <strong>'+GOV.total+'</strong>';
+  $('#receiptChip').innerHTML='回执 <strong>'+S.receipts.length+'</strong>';
+  $('#receiptChip').classList.toggle('active',S.receipts.length>0);
+}
+
+// ── UI update ─────────────────────────────────────────────
+function allCounts(){
+  const states={requested:0,spawning:0,running:0,blocked:0,settling:0,succeeded:0,failed:0,cancelled:0,unknown:0};
+  const buckets={requested:0,running:0,blocked:0,completed:0,terminated:0,unknown:0};
+  S.sceneNodes.forEach(n=>{states[n.state]++;buckets[n.bucket]++;});
+  return {states,buckets,total:S.sceneNodes.length};
+}
+function branchStats(){
+  const out={};
+  S.sceneNodes.filter(n=>n.depth===1).forEach(br=>{
+    const sub=subtreeOf(br);
+    out[br.branch]={done:sub.filter(n=>n.bucket==='completed').length,total:sub.length,anom:sub.filter(isAnomaly).length};
+  });
+  return out;
+}
+function toggleFilter(key){
+  S.filter=S.filter===key?null:key;
+  if(S.filter) S.anomalyOnly=false;
+  document.body.dataset.filter=S.filter||'';
+  updateLegend();
+  applyFilter();
+  const label=S.filter?(BUCKET_ZH[S.filter]||STATE_ZH[S.filter]||S.filter):'';
+  toast(S.filter?('筛选中 · '+label):'筛选已重置');
+}
+function updateLegend(){
+  const c=allCounts();
+  const box=$('#statusCounts');
+  const keys=['running','blocked','completed','terminated','requested','unknown'];
+  box.innerHTML='<span class="filter-cap">筛选</span>'+keys.map(b=>{
+    const pressed=(S.filter===b||STATE_BUCKET[S.filter]===b)?'true':'false';
+    return `<button type="button" class="stat" data-status-count="${b}" data-zero="${c.buckets[b]===0?'1':'0'}" aria-pressed="${pressed}" title="ɸѡ �� ${BUCKET_ZH[b]}"><b>${c.buckets[b]}</b><span>${BUCKET_ZH[b]}</span></button>`;
+  }).join('');
+  const bs=branchStats();
+  const branchText=Object.keys(bs).map(k=>`${k} ${bs[k].done}/${bs[k].total}`).join(' · ');
+  const maxDepth=Math.max(0,...S.sceneNodes.map(n=>n.depth));
+  const leaves=S.sceneNodes.filter(n=>n.leaf).length;
+  const delegates=Math.max(0,S.sceneNodes.length-1);
+  const running=c.buckets.running;
+  const meta=S.meta;
+  $('#ribRound').textContent=`${meta.round} · ${running>0?'运行中':meta.state}`;
+  $('#ribTurn').textContent=meta.title;
+  $('#ribBranch').textContent=branchText||'—';
+  $('#ribScale').textContent=`${delegates} 委派 · 深 ${maxDepth} · 宽 ${leaves}`;
+  $('#ribElapsed').textContent=`${meta.elapsed} · ${running>0?'运行中':'已结束'}`;
+  $('#ribGov').textContent=(S.scene==='idle'||S.scene==='replay')?'治理 0 · 最深 0':`治理 ${GOV.total} · 运 ${GOV.running} · 阻 ${GOV.blocked} · 最深 ${GOV.maxDepth}`;
+  const sel=nodeById.get(S.selected);
+  $('#ribFocus').textContent=sel?`${displayId(sel)} · ${sel.short}`:'全图 · 无选中';
+  $('#branchHealth').textContent=branchText||'—';
+  $('#scaleInfo').textContent=`深 ${maxDepth} · 宽 ${leaves} · ${delegates} 委派${S.aggregated?' · 聚合 +'+S.aggregated:''}`;
+  $('#govChip').innerHTML='治理 <strong>'+GOV.total+'</strong>';
+  $('#receiptChip').innerHTML='回执 <strong>'+S.receipts.length+'</strong>';
+  $('#receiptChip').classList.toggle('active',S.receipts.length>0);
+  document.body.dataset.total=String(S.sceneNodes.length);
+  document.body.dataset.statusTotal=String(c.total);
+}
+function updateUI(){
+  updateLegend();
+  applyCam();
+  updateReadonly();
+  document.body.dataset.scene=S.scene;
+  document.body.dataset.fs=S.fs?'true':'false';
+  document.body.dataset.turnKey=S.meta.turnKey;
+  stage.dataset.turnKey=S.meta.turnKey;
+  stage.dataset.stageW=String(innerWidth);
+  stage.dataset.stageH=String(innerHeight);
+  stage.dataset.stageInsetTop=String(INSET_TOP);
+  stage.dataset.stageInsetBottom=String(INSET_BOTTOM);
+  document.body.dataset.stageW=String(innerWidth);
+  document.body.dataset.stageH=String(innerHeight);
+  $$('.scene-btn').forEach(b=>{
+    let active;
+    if(b.dataset.sceneBtn==='fullscreen') active=S.fs;
+    else if(S.scene==='current'||S.scene==='large'||S.scene==='idle') active=!S.fs && b.dataset.sceneBtn===S.scene;
+    else if(S.scene==='archive'||S.scene==='replay') active=b.dataset.sceneBtn==='archive';
+    else active=false;
+    b.classList.toggle('active',active);
+    b.setAttribute('aria-selected',active?'true':'false');
+  });
+  $('#fsBtn').textContent=S.fs?'退出全屏':'全屏';
+  govDock.hidden=!(S.scene!=='archive'&&S.scene!=='idle'&&S.scene!=='replay');
+  if(S.scene==='archive'||S.scene==='idle'||S.scene==='replay') govDock.hidden=true;
+  $('#govChip').style.display=(S.scene==='idle')?'none':'inline-flex';
+}
+function updateReadonly(){
+  S.readonly = S.scene==='archive' || S.scene==='replay';
+  document.body.dataset.readonly=S.readonly?'true':'false';
+  if(S.readonly){
+    closeCard();
+    $('#detailLocate').hidden=true;
+  }
+  if(S.scene==='replay') $('#detailLocate').hidden=true;
+}
+
+// ── scenes ────────────────────────────────────────────────
+function prepareScene(nodes, baseL){
+  S.sceneNodes=nodes;
+  nodeById=new Map(nodes.map(n=>[n.id,n]));
+  S.baseL=baseL;
+  layoutWorld(nodes,baseL);
+  S.aggregated=0;
+  nodes.forEach(n=>{n.hidden=false;n._aggHidden=false;n.upstreamTerminated=false;n._renderedState=null;});
+  if(S.scene==='large' && innerWidth<600){
+    const keep=nodes.filter(n=>n.depth===0||n.depth===1||isAnomaly(n)||n.bucket==='running'||n.bucket==='requested');
+    const set=new Set(keep.slice(0,26).map(n=>n.id));
+    nodes.forEach(n=>{n.hidden=!set.has(n.id);});
+    S.aggregated=nodes.length-set.size;
+  }
+  const maxDepth=Math.max(0,...nodes.map(n=>n.depth));
+  const leaves=nodes.filter(n=>n.leaf).length;
+  S._panelAggregated=S.aggregated;
+  stage.dataset.aggregatedCount=String(S.aggregated);
+  stage.dataset.scaleDepth=String(maxDepth);
+  stage.dataset.scaleWidth=String(leaves);
+}
+function sceneNodesFor(scene){
+  if(scene==='current') return currentNodes;
+  if(scene==='large') return largeNodes;
+  if(scene==='idle') return idleNodes;
+  return currentNodes;
+}
+function setScene(scene, opts={}){
+  if(S.fs) exitFs(false);
+  closeAllOverlays();
+  S.scene=scene; S.selected=null; S.focus=null; S.hoverId=null; S.camStack=[]; S.replay=null;
+  S.blockedSeen.clear();
+  S.filter=null; S.anomalyOnly=false;
+  document.body.dataset.filter='';
+  archiveView.hidden=true; idleNote.hidden=true; jumpView.hidden=true; replayBanner.hidden=true;
+  const nodes=sceneNodesFor(scene);
+  if(scene==='archive'){
+    S.meta={...META.current};
+    buildArchive();
+    archiveView.hidden=false;
+    prepareScene(currentNodes, 26);
+    renderTree();
+    applyCam();
+    solveLabels();
+    updateUI();
+    return;
+  }
+  if(scene==='idle'){
+    S.meta={...META.idle};
+    idleNote.hidden=false;
+  }else{
+    S.meta={...META[scene]};
+  }
+  prepareScene(nodes, baseLFor(scene));
+  fitCamera(false);
+  renderTree();
+  updateUI();
+  scheduleSolve(30);
+  if(scene==='idle'){
+    // idle must be completely static: no labels, no running animation
+    S.selected=null;S.focus=null;S.hoverId=null;
+    solveLabels();
+  }
+}
+function buildArchive(){
+  const currentCount=currentNodes.length;
+  const currentBuckets=allCountsOf(currentNodes);
+  archiveInner.innerHTML=`
+    <div class="pinned-card">
+      <div class="pinned-main">
+        <div class="live-badge"><i></i> LIVE · 当前回合</div>
+        <div class="pinned-title">${esc(META.current.round)} · ${esc(META.current.title)}</div>
+        <div class="pinned-prompt">${esc(META.current.prompt)}</div>
+        <div class="pinned-meta">${currentCount} 节点 · 深 ${maxDepthOf(currentNodes)} · ${META.current.elapsed} · 完成 ${currentBuckets.buckets.completed} · 终止 ${currentBuckets.buckets.terminated} · 阻塞 ${currentBuckets.buckets.blocked} · <span data-unassigned-count="0">未归属 0</span></div>
+      </div>
+      <div class="pinned-thumb" id="pinnedThumb"></div>
+      <div class="pinned-actions">
+        <button class="btn primary" data-back-current>回到当前回合</button>
+        <button class="btn" data-open-m2="current">回合拓扑图</button>
+      </div>
+    </div>
+    <div class="archive-list" id="archiveList"></div>`;
+  const pinned=$('#pinnedThumb');
+  if(pinned) renderThumb(pinned,'M0',currentNodes,{entry:{round:187,title:META.current.title,nodes:currentNodes},current:true});
+  const list=$('#archiveList');
+  ARCHIVE_GROUPS.forEach((g,gi)=>{
+    const entries=g.entries.map(e=>{
+      e.mini=makeMini(e.nodes,e.seed);
+      const c=allCountsOf(e.mini);
+      e.counts=c;
+      const stamp=stampOf(c);
+      return `<div class="turn-row" data-round="${e.round}">
+        <button class="row-head" data-toggle-row="${e.round}">
+          <span class="t">${e.time}</span><span class="rn">#${e.round}</span>
+          <span class="ttl">${esc(e.title)}</span>
+          <span class="meta">${e.nodes} 节点 · 深 ${e.depth} · ${e.dur}</span>
+          <span class="stamp ${stamp.cls}">${stamp.txt}</span>
+          <span class="chev">›</span>
+        </button>
+        <div class="row-body" hidden data-row-body="${e.round}">
+          <div>
+            <div class="row-summary">${esc(e.title)} · 本回合按 spawn 归属，历史只读；拓扑缩略不伪造节点。</div>
+            <div class="row-facts">
+              <span class="fact">完成 ${c.buckets.completed}</span>
+              <span class="fact">终止 ${c.buckets.terminated}</span>
+              <span class="fact">阻塞 ${c.buckets.blocked}</span>
+              <span class="fact">请求 ${c.buckets.requested}</span>
+              <span class="fact">治理 7 · 最深 3</span>
+              <span class="fact">M1 缩略图 · 无标签</span>
+            </div>
+            <div class="row-actions">
+              <button class="btn" data-load-replay="${e.round}">载入只读回放</button>
+              <button class="btn" data-open-m2="${e.round}">回合拓扑图</button>
+            </div>
+          </div>
+          <div class="row-thumb" data-thumb-slot="${e.round}"></div>
+        </div>
+      </div>`;
+    }).join('');
+    list.insertAdjacentHTML('beforeend',`<section class="day-group" data-open="${g.open?'1':'0'}">
+      <button class="day-head" data-day-toggle><span>${g.day}</span><span class="cnt">${g.entries.length} 回合</span><span class="chev">⌄</span></button>
+      <div class="day-rows">${entries}</div>
+    </section>`);
+  });
+  archiveInner.onclick=onArchiveClick;
+}
+function allCountsOf(nodes){
+  const states={requested:0,spawning:0,running:0,blocked:0,settling:0,succeeded:0,failed:0,cancelled:0,unknown:0};
+  const buckets={requested:0,running:0,blocked:0,completed:0,terminated:0,unknown:0};
+  nodes.forEach(n=>{states[n.state]++;buckets[n.bucket]++;});
+  return {states,buckets,total:nodes.length};
+}
+function maxDepthOf(nodes){return Math.max(0,...nodes.map(n=>n.depth));}
+function stampOf(c){
+  if(c.buckets.terminated>0) return {txt:'含终止',cls:'term'};
+  if(c.buckets.blocked>0) return {txt:'含阻塞',cls:'block'};
+  if(c.buckets.requested>0||c.buckets.unknown>0) return {txt:'未确证',cls:''};
+  return {txt:'已完成',cls:'done'};
+}
+function onArchiveClick(e){
+  const btn=e.target.closest('button');
+  if(!btn) return;
+  if(btn.matches('[data-back-current]')){setScene('current');return;}
+  if(btn.matches('[data-day-toggle]')){
+    const g=btn.closest('.day-group'); g.dataset.open=g.dataset.open==='1'?'0':'1';
+    btn.querySelector('.chev').textContent=g.dataset.open==='1'?'⌄':'›';
+    return;
+  }
+  if(btn.matches('[data-toggle-row]')){
+    const round=btn.dataset.toggleRow;
+    const body=archiveInner.querySelector(`[data-row-body="${round}"]`);
+    if(!body) return;
+    body.hidden=!body.hidden;
+    if(!body.hidden){
+      const slot=body.querySelector('[data-thumb-slot]');
+      if(slot && !slot.dataset.rendered){
+        const entry=findEntry(round);
+        if(entry){renderThumb(slot,'M1',entry.mini,{entry});slot.dataset.rendered='1';}
+      }
+    }
+    return;
+  }
+  if(btn.matches('[data-load-replay]')){
+    const entry=findEntry(btn.dataset.loadReplay);
+    if(entry) openReplay(entry);
+    return;
+  }
+  if(btn.matches('[data-open-m2]')){
+    const id=btn.dataset.openM2;
+    if(id==='current') openM2({round:187,title:META.current.title,nodes:currentNodes,current:true});
+    else {const entry=findEntry(id); if(entry) openM2(entry);}
+    return;
+  }
+}
+function findEntry(round){
+  for(const g of ARCHIVE_GROUPS) for(const e of g.entries) if(String(e.round)===String(round)) return e;
+  return null;
+}
+
+// ── thumbnails ────────────────────────────────────────────
+function layoutMini(nodes){
+  const byId=new Map(nodes.map(n=>[n.id,n]));
+  nodes.forEach(n=>{n._mchildren=[];});
+  nodes.forEach(n=>{if(n.parent&&byId.get(n.parent)) byId.get(n.parent)._mchildren.push(n);});
+  const root=nodes.find(n=>!n.parent)||nodes[0];
+  const leaves=[];
+  const dfs=n=>{if(!n._mchildren.length) leaves.push(n); else n._mchildren.forEach(dfs);};
+  dfs(root);
+  leaves.forEach((n,i)=>{n._mx=i;});
+  const setX=n=>{if(!n._mchildren.length)return n._mx; n._mx=n._mchildren.reduce((a,c)=>a+setX(c),0)/n._mchildren.length;return n._mx;};
+  setX(root);
+  const depthOf=n=>{let d=0,p=n.parent;while(p){d++;p=byId.get(p)?.parent;}return d;};
+  nodes.forEach(n=>{n._md=depthOf(n);n._my=-n._md;});
+  return {root,byId};
+}
+function renderThumb(container, tier, nodes, opts={}){
+  const W=tier==='M0'?196:tier==='M1'?240:560;
+  const H=tier==='M0'?66:tier==='M1'?104:280;
+  const cap=tier==='M0'?30:tier==='M1'?60:120;
+  const r=tier==='M0'?2.1:tier==='M1'?1.8:2.4;
+  const rr=tier==='M0'?3.4:tier==='M1'?3.0:3.8;
+  const copy=nodes.map(n=>({...n}));
+  layoutMini(copy);
+  const required=copy.filter(n=>!n.parent||n._md===1||isAnomaly(n));
+  let kept;
+  if(copy.length<=cap) kept=copy;
+  else{
+    const reqSet=new Set(required.map(n=>n.id));
+    const rest=copy.filter(n=>!reqSet.has(n.id));
+    const need=Math.max(0,cap-required.length);
+    const step=Math.max(1,Math.ceil(rest.length/Math.max(1,need)));
+    const sampled=rest.filter((n,i)=>i%step===0).slice(0,need);
+    kept=required.concat(sampled);
+  }
+  const keptSet=new Set(kept.map(n=>n.id));
+  const omitted=copy.length-kept.length;
+  const minX=Math.min(...kept.map(n=>n._mx)), maxX=Math.max(...kept.map(n=>n._mx));
+  const minY=Math.min(...kept.map(n=>n._my)), maxY=Math.max(...kept.map(n=>n._my));
+  const padX=tier==='M2'?18:10, padY=tier==='M2'?22:9;
+  const sw=Math.max(1,maxX-minX), sh=Math.max(1,maxY-minY);
+  const sc=Math.min((W-padX*2)/Math.max(1,sw), (H-padY*2)/Math.max(1,sh));
+  const ox=(W-sw*sc)/2 - minX*sc, oy=(H-sh*sc)/2 - minY*sc;
+  const pos=n=>({x:ox+n._mx*sc, y:oy+n._my*sc});
+  const anomalies=kept.filter(isAnomaly).sort((a,b)=>a._md-b._md||(a.id<b.id?-1:1));
+  const idxMap=new Map(anomalies.slice(0,8).map((n,i)=>[n.id,i+1]));
+  let svg=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${tier} 拓扑缩略">`;
+  kept.forEach(n=>{
+    if(!n.parent||!keptSet.has(n.parent)) return;
+    const p=pos(copy.find(x=>x.id===n.parent)); const q=pos(n);
+    svg+=`<line x1="${round(p.x)}" y1="${round(p.y)}" x2="${round(q.x)}" y2="${round(q.y)}" stroke="var(--edge)" stroke-opacity=".30" stroke-width="${tier==='M0'?.8:tier==='M1'?.9:1}"></line>`;
+  });
+  kept.forEach(n=>{
+    const p=pos(n);
+    const rad=n._md===0?rr:r;
+    const anom=isAnomaly(n);
+    if(anom) svg+=`<circle cx="${round(p.x)}" cy="${round(p.y)}" r="${round(rad+1.5)}" fill="none" stroke="var(--rust)" stroke-width=".8" stroke-opacity=".75"></circle>`;
+    svg+=`<circle cx="${round(p.x)}" cy="${round(p.y)}" r="${rad}" fill="${anom?'var(--rust)':(n._md===0?'var(--ink-soft)':'var(--edge)')}" fill-opacity="${anom?.78:(n._md===0?.9:.55)}" stroke="var(--stage-solid)" stroke-width=".35"></circle>`;
+  });
+  if(tier==='M0'||tier==='M1'){
+    svg+=`<line class="thumb-baseline" x1="6" y1="${H-4}" x2="${W-6}" y2="${H-4}"></line>`;
+    kept.filter(n=>n._md===1).slice(0,4).forEach(n=>{
+      const p=pos(n);
+      svg+=`<text class="thumb-letter" x="${round(p.x+3)}" y="${round(p.y-2)}" font-size="${tier==='M0'?5.5:6}">${esc((n.branch||'').slice(0,1))}</text>`;
+    });
+  }
+  if(tier==='M2'){
+    kept.filter(n=>n._md===1).forEach(n=>{
+      const p=pos(n);
+      svg+=`<text x="${round(p.x+4)}" y="${round(p.y-3)}" font-size="6.5" fill="var(--muted)">${esc((n.branch||'').slice(0,1))}</text>`;
+    });
+    anomalies.slice(0,8).forEach(n=>{
+      const p=pos(n), idx=idxMap.get(n.id);
+      svg+=`<circle cx="${round(p.x+5)}" cy="${round(p.y-5)}" r="4.6" fill="var(--panel)"></circle><text x="${round(p.x+5)}" y="${round(p.y-2.7)}" text-anchor="middle" font-size="6" fill="var(--panel-ink)" data-anomaly-index="${idx}">${idx}</text>`;
+    });
+  }
+  svg+='</svg>';
+  container.innerHTML=`<div class="thumb-wrap" data-thumb data-thumb-tier="${tier}" data-thumb-nodes="${copy.length}" data-thumb-anomalies="${anomalies.length}" data-thumb-omitted="${omitted}" data-readonly="true" role="img" aria-label="${tier} 拓扑缩略">${svg}<span class="thumb-hint">${tier} · ${copy.length} 节点${omitted?' · +'+omitted:''}</span></div>`;
+  const wrap=container.querySelector('[data-thumb]');
+  if(wrap && (tier==='M0'||tier==='M1')){
+    wrap.addEventListener('click',ev=>{ev.stopPropagation();openM2(opts.entry||{round:187,title:'当前回合',nodes,current:true});});
+  }
+  return {omitted,anomalies:anomalies.length};
+}
+function openM2(entry){
+  const nodes=Array.isArray(entry.nodes)?entry.nodes:(entry.mini||currentNodes);
+  m2Modal.hidden=false;
+  $('#m2Title').textContent=`回合拓扑图 · #${entry.round||187}`;
+  $('#m2Sub').textContent='M2 · 回合拓扑图 · 只读 · 无标签、无缩放、无拖拽、无终止';
+  const box=$('#m2Thumb'); box.innerHTML='';
+  const res=renderThumb(box,'M2',nodes,{entry});
+  const anomalies=nodes.filter(isAnomaly).sort((a,b)=>a.depth-b.depth||(a.id<b.id?-1:1));
+  $('#m2List').innerHTML=anomalies.slice(0,8).map((n,i)=>`<div class="m2-item"><span class="m2-idx">${i+1}</span><span class="m2-name">${esc(displayId(n))} · ${esc(n.short||n.name)}</span><span class="m2-state">${STATE_ZH[n.state]}</span></div>`).join('')||'<div class="m2-foot">本回合无异常节点</div>';
+  $('#m2Foot').textContent=`异常 ${anomalies.length} · 省略 ${res.omitted} · 点空白关闭`;
+}
+function closeM2(){m2Modal.hidden=true;}
+
+// ── replay ────────────────────────────────────────────────
+function openReplay(entry){
+  closeAllOverlays();
+  archiveView.hidden=true;
+  S.replay=entry; S.scene='replay'; S.readonly=true;
+  S.meta={round:'#'+entry.round,state:'只读回放',title:entry.title,prompt:'快照 VM · live 事件不改变回放 DOM',elapsed:entry.dur,turnKey:`ses_root${entry.round}#round_msg_${1900+entry.round}`};
+  const nodes=makeMini(entry.nodes||entry.mini?.length||20,entry.seed||entry.round);
+  nodes.forEach(n=>{n.turnKey=S.meta.turnKey;});
+  prepareScene(nodes, baseLFor('large'));
+  fitCamera(false);
+  renderTree();
+  replayBanner.hidden=false;
+  $('#replayText').textContent=`只读回放 · #${entry.round} · ${entry.title}`;
+  S.selected=null;S.focus=null;S.camStack=[];
+  updateUI(); solveLabels();
+}
+
+// ── node card / hover ─────────────────────────────────────
+/* Minimal, dependency-free Markdown renderer for the two raw panels. */
+function mdRender(src){
+  const inline=s=>esc(s)
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  const lines=String(src||'').split('\n');
+  let html='', inList=false;
+  const closeList=()=>{if(inList){html+='</ul>';inList=false;}};
+  for(const raw of lines){
+    const line=raw.trimEnd();
+    if(!line.trim()){closeList();continue;}
+    const h=line.match(/^#{1,4}\s+(.*)$/);
+    if(h){closeList();html+=`<h4>${inline(h[1])}</h4>`;continue;}
+    const li=line.match(/^[-*]\s+(.*)$/);
+    if(li){if(!inList){html+='<ul>';inList=true;}html+=`<li>${inline(li[1])}</li>`;continue;}
+    closeList();
+    if(line.startsWith('>')){html+=`<p>${inline(line.replace(/^>\s?/,''))}</p>`;continue;}
+    html+=`<p>${inline(line)}</p>`;
+  }
+  closeList();
+  return html;
+}
+function parentLabel(n){
+  if(!n.parent) return '人类（主会话）';
+  const p=nodeById.get(n.parent);
+  return p?p.name:'上级';
+}
+function inputMarkdown(n){
+  if(n.depth===0) return S.meta.prompt;
+  return `${parentLabel(n)} 交给 **${n.name}** 的原文：\n\n- 目标：${n.short}\n- 交付：${n.last}\n- 约束：不改生产代码；先取证再闭合；完成后向父级汇报\n\n> 回合 ${S.meta.turnKey}`;
+}
+function outputMarkdown(n){
+  if(n.humanTerminated || (n.state==='cancelled' && n.termCode)){
+    const txt=n.termText || (n.termCode?TERM_ZH[n.termCode]:'');
+    if(txt) return {kind:'terminated',md:`## 人类终止\n- 理由：${txt}\n- 终止类型：human_terminated (${n.termCode||'human_note'})\n\n父级回执只走结构化 tool-result。`};
+    return {kind:'terminated',md:`人类终止（无理由）\n\n- 终止类型：human_terminated\n- reason_code = null · reason_text = null\n\n事实归因可确证：是人类终止，不是 timeout / error。`};
+  }
+  if(n.state==='failed') return {kind:'failed',md:`## 执行失败\n本节点没有最终汇报。\n\n- 最后命令：${n.last}`};
+  if(n.bucket==='completed') return {kind:'completed',md:n.rawOutput || `已完成 **${n.short}**。\n\n- 耗时 ${formatElapsed(n)} · 工具 ${n.tools}\n- 结论：${n.last}\n- 交接：无未闭合项`};
+  if(n.state==='blocked') return {kind:'running',md:`**工作中…**\n\n- 当前受阻：${n.last}\n- 尚未产生最终汇报`};
+  if(n.state==='unknown') return {kind:'running',md:`**工作中…**\n\n- 证据不足：${n.last}\n- 尚未产生最终汇报`};
+  return {kind:'running',md:`**工作中…**\n\n- 当前：${n.last}`};
+}
+function ioPanel(kind,n){
+  const out=kind==='input'?{kind:'input',md:inputMarkdown(n)}:outputMarkdown(n);
+  const firstLine=out.md.split('\n').map(s=>s.trim()).filter(s=>s && !/^#/.test(s))[0]||'—';
+  const preview=firstLine.replace(/[*>`]/g,'').replace(/\s+/g,' ').trim().slice(0,72);
+  const label=kind==='input'?'原始任务':'给父级的汇报';
+  return `<details class="io-panel" data-panel="${kind}" data-output-kind="${out.kind}">
+    <summary><b>${label}</b><span class="io-preview" data-panel-preview>${esc(preview)}</span></summary>
+    <div class="io-md" data-panel-md>${mdRender(out.md)}</div>
+  </details>`;
+}
+function canTerminate(n){
+  return !S.readonly && n && n.depth>0 && ['running','blocked','requested'].includes(n.state) && !S.terminated.has(n.id);
+}
+function openNodeCard(id){
+  const n=nodeById.get(id);
+  if(!n) return;
+  S.selected=id; S.focus=id;
+  const readonly=S.readonly;
+  const term=canTerminate(n);
+  const jumpDisabled=readonly||n.depth===0||!n.session;
+  nodeCard.hidden=false;
+  nodeCard.innerHTML=`
+    <div class="card-top">
+      <div style="min-width:0;flex:1">
+        <div class="card-title">${esc(n.name)}</div>
+        <div class="card-sub"><span class="card-status" data-anomaly="${isAnomaly(n)?'1':'0'}">${STATE_ZH[n.state]}</span>${n.upstreamTerminated?' 上游已终止':''}${readonly?' · 只读':''}</div>
+      </div>
+      <button class="card-close" data-card-close title="关闭">×</button>
+    </div>
+    <div class="card-rows">
+      <div><span>上级</span><b>${esc(parentLabel(n))}</b></div>
+      <div><span>分支</span><b>${esc(n.branch)}</b></div>
+      <div><span>耗时</span><b>${formatElapsed(n)}</b></div>
+      <div><span>工具量</span><b>${n.tools}</b></div>
+    </div>
+    <div class="card-last">最后命令：${esc(n.last)}</div>
+    ${ioPanel('input',n)}
+    ${ioPanel('output',n)}
+    <div class="card-actions">
+      <button class="primary" data-jump-session ${jumpDisabled?'aria-disabled="true" disabled':''} title="${readonly?'历史只读：跳转已禁用':(n.depth===0?'主会话无需跳转':(n.session?'只读查看该 subagent 会话':'尚未建立会话'))}">跳转会话 →</button>
+      ${term?'<button class="danger" data-terminate>终止</button>':''}
+    </div>
+    ${readonly?'<div class="card-note">历史 / 回放只读：终止与跳转均不可用。</div>':''}
+    <div class="card-note">点选自动聚焦 · 空白回退一级 · Esc 关闭</div>`;
+  positionCard();
+}
+function positionCard(){
+  if(nodeCard.hidden||!S.selected) return;
+  const n=nodeById.get(S.selected);
+  if(!n) return;
+  const o=nodeScreen(n);
+  const cw=nodeCard.offsetWidth||272, ch=nodeCard.offsetHeight||190;
+  let x=o.right+16;
+  if(x+cw>innerWidth-10) x=o.left-cw-16;
+  x=clamp(x,10,innerWidth-cw-10);
+  let y=o.cy-ch/2;
+  y=clamp(y,INSET_TOP+10,innerHeight-INSET_BOTTOM-ch-10);
+  nodeCard.style.left=x+'px'; nodeCard.style.top=y+'px';
+}
+function closeCard(){
+  if(S.cardTimer){clearTimeout(S.cardTimer);S.cardTimer=null;}
+  nodeCard.hidden=true; nodeCard.innerHTML='';
+}
+function showHoverCard(id){
+  const n=nodeById.get(id);
+  if(!n||S.fs===false&&S.selected===id) return;
+  hoverCard.hidden=false;
+  hoverCard.innerHTML=`
+    <div class="h-title">${esc(n.name)}</div>
+    <div class="h-state">${esc(displayId(n))} · ${STATE_ZH[n.state]}</div>
+    <div class="h-field" data-hover-field="runtime"><span>运行时长</span><b>${formatElapsed(n)}</b></div>
+    <div class="h-field" data-hover-field="tools"><span>工具量</span><b>${n.tools}</b></div>
+    <div class="h-field" data-hover-field="last"><span>最后命令</span><b>${esc(n.last)}</b></div>`;
+  positionHoverCard(id);
+}
+function positionHoverCard(id){
+  const n=nodeById.get(id);
+  if(!n||hoverCard.hidden) return;
+  const o=nodeScreen(n);
+  const w=hoverCard.offsetWidth||180, h=hoverCard.offsetHeight||80;
+  let x=o.right+10; if(x+w>innerWidth-8) x=o.left-w-10; x=clamp(x,8,innerWidth-w-8);
+  let y=clamp(o.cy-h/2,INSET_TOP+10,innerHeight-INSET_BOTTOM-h-10);
+  hoverCard.style.left=x+'px'; hoverCard.style.top=y+'px';
+}
+function hideHoverCard(){hoverCard.hidden=true;hoverCard.innerHTML='';}
+function setHover(id){
+  S.hoverId=id; document.body.dataset.hoverId=id||'';
+  if(id){
+    scheduleSolve(0);
+    if(S.hoverTimer) clearTimeout(S.hoverTimer);
+    S.hoverTimer=setTimeout(()=>{showHoverCard(id);scheduleSolve(0);},220);
+  }else{
+    if(S.hoverTimer){clearTimeout(S.hoverTimer);S.hoverTimer=null;}
+    hideHoverCard(); scheduleSolve(0);
+  }
+}
+
+// ── focus / camera interaction ────────────────────────────
+function focusSetBBox(n){
+  const set=[];
+  subtreeOf(n).forEach(x=>set.push(x));
+  ancestorsOf(n.id).forEach(x=>set.push(x));
+  return worldBBox(set.filter(x=>!x.hidden));
+}
+function applySelection(id){
+  $$('.node',world).forEach(el=>{el.dataset.selected=(el.dataset.node===id)?'1':'0';});
+}
+function focusNode(id, opts={}){
+  const n=nodeById.get(id);
+  if(!n) return;
+  S.camStack.push({k:S.cam.k,tx:S.cam.tx,ty:S.cam.ty,selected:S.selected,focus:S.focus});
+  if(S.camStack.length>8) S.camStack.shift();
+  S.selected=id; S.focus=id;
+  applySelection(id);
+  const bbox=focusSetBBox(n);
+  const safe=getSafeRect();
+  const pad=S.fs?32:(innerWidth<=1100?24:48);
+  const kfit=Math.min((safe.w-2*pad)*.72/bbox.w,(safe.h-2*pad)*.72/bbox.h);
+  // Click always means node focus, never "fit whole graph": keep a floor.
+  let k=clamp(kfit,1.35,1.8);
+  const r=n._r||{beta:.85,wl:n.worldL||S.baseL};
+  const ax=n.x, ay=n.y - (r.beta*(n.worldL||S.baseL))/2;
+  const target={k,tx:safe.x+safe.w*.5-ax*k,ty:safe.y+safe.h*.5-ay*k};
+  applyFocusDim();
+  hideHoverCard();
+  updateLegend();
+  if(S.cardTimer){clearTimeout(S.cardTimer);S.cardTimer=null;}
+  animateCam(target,320,()=>{
+    renderTree();
+    applyFocusDim();
+    solveLabels();
+    if(opts.openCard!==false){
+      openNodeCard(id);
+      positionCard();
+    }
+  });
+}
+function returnOne(){
+  closeCard();
+  const prev=S.camStack.pop();
+  S.selected=null;S.focus=null;
+  applySelection(null);
+  hideHoverCard();
+  if(prev){
+    animateCam({k:prev.k,tx:prev.tx,ty:prev.ty},280,()=>{renderTree();solveLabels();updateLegend();});
+  }else{
+    fitCamera(true);
+  }
+  updateLegend();
+}
+function fitAll(){
+  S.camStack=[];S.selected=null;S.focus=null;closeCard();hideHoverCard();
+  applySelection(null);
+  fitCamera(true);updateLegend();
+}
+function selectOnly(id){
+  S.selected=id;S.focus=null;
+  applySelection(id);
+  updateLegend();
+  renderTree();
+  solveLabels();
+  if(id) setTimeout(()=>{if(S.selected===id)openNodeCard(id);},30);
+}
+
+function lowerZoom(factor,px,py){
+  const k0=S.cam.k;
+  const k=clamp(k0*factor,.6,2.4);
+  px=px??innerWidth/2; py=py??innerHeight/2;
+  const tx=px-(px-S.cam.tx)*k/k0;
+  const ty=py-(py-S.cam.ty)*k/k0;
+  setCam({k,tx,ty});
+  S.camStack=[];
+  scheduleSolve(160);
+  if(lodTimer) clearTimeout(lodTimer);
+  lodTimer=setTimeout(()=>{renderTree();solveLabels();},190);
+}
+
+// ── termination / receipt ─────────────────────────────────
+function modalOpen(){return !termModal.hidden;}
+function openTermModal(){
+  const n=nodeById.get(S.termTarget||S.selected);
+  if(!n||!canTerminate(n)) return;
+  S.termTarget=n.id; S.termScope='subtree'; S.termReason=null; S.termCustom=''; S.submitting=false;
+  $('#termTitle').textContent=`终止 ${n.name}`;
+  $('#termSub').textContent=`${displayId(n)} · ${STATE_ZH[n.state]}。只终止该子代理；不会写入父会话的对话消息，也不会打断父线程。`;
+  termModal.hidden=false;
+  $$('[data-term-reason]',termModal).forEach(el=>el.classList.remove('selected'));
+  $$('input[name="termReason"]',termModal).forEach(el=>el.checked=false);
+  const scopeRow=$('#termScopeRow');
+  scopeRow.style.display=n.leaf?'none':'grid';
+  if(n.leaf){S.termScope='node';}
+  $$('[data-term-scope]',termModal).forEach(el=>{
+    const on=el.dataset.termScope===S.termScope;
+    el.classList.toggle('selected',on);
+    const input=el.querySelector('input'); if(input) input.checked=on;
+  });
+  $('#termCustomWrap').hidden=true;
+  $('#termCustom').value='';
+  $('#termCharCount').textContent='0';
+  $('#termConsequence').innerHTML=consequenceHtml(n,S.termScope);
+  $('#termConfirm').disabled=true;
+  $('#termConfirm').textContent='确认终止';
+  $('#termConfirm').style.opacity='';
+}
+function consequenceHtml(n,scope){
+  const set=scope==='subtree'?(subtreeOf(n)):[n];
+  const kill=set.filter(x=>x===n ? ['running','blocked','requested'].includes(x.state) : ['running','requested'].includes(x.state));
+  const completed=set.filter(x=>x.bucket==='completed').length;
+  const blocked=set.filter(x=>x.bucket==='blocked'&&x!==n).length;
+  const run=kill.filter(x=>x.state==='running'||x.state==='spawning'||x.state==='settling').length;
+  const req=kill.filter(x=>x.state==='requested').length;
+  const blk=kill.filter(x=>x.state==='blocked').length;
+  return `将终止 <b>${run}</b> 个运行中 + <b>${blk}</b> 个阻塞中 + <b>${req}</b> 个已请求<br>`+
+    `<b>${completed}</b> 个已完成保留 · <b>${blocked}</b> 个阻塞保留（标上游已终止）<br>`+
+    `影响 <b>${set.length}</b> 个节点${scope==='node'?'（仅当前，下级可能成为孤儿）':''}`;
+}
+function validReason(){
+  if(!S.termReason) return false;
+  if(S.termReason==='human_note') return S.termCustom.trim().length>0;
+  return true;
+}
+function refreshTermState(){
+  $$('[data-term-reason]',termModal).forEach(el=>el.classList.toggle('selected',el.dataset.termReason===S.termReason));
+  $('#termCustomWrap').hidden=S.termReason!=='human_note';
+  $('#termConfirm').disabled=!validReason()||S.submitting;
+  $('#termConsequence').innerHTML=consequenceHtml(nodeById.get(S.termTarget),S.termScope);
+}
+function finalizeTermination(){
+  const target=nodeById.get(S.termTarget);
+  if(!target) {termModal.hidden=true;return;}
+  const set=S.termScope==='subtree'?subtreeOf(target):[target];
+  const kill=[];
+  set.forEach(n=>{
+    if(n===target){kill.push(n);n.state='cancelled';n.bucket='terminated';}
+    else if(n.bucket==='running'||n.bucket==='requested'){kill.push(n);n.state='cancelled';n.bucket='terminated';}
+    else if(n.bucket==='blocked'){n.upstreamTerminated=true;}
+  });
+  const affected=kill.filter(n=>n!==target).map(n=>n.id);
+  const reason=S.termReason;
+  let code=null, text=null;
+  if(reason==='direction_drift'){code='direction_drift';text='方向不对了';}
+  else if(reason==='insufficient_evidence'){code='insufficient_evidence';text='证据不够，没法确认';}
+  else if(reason==='human_withdrawal'){code='human_withdrawal';text='我不需要了，计划变了';}
+  else if(reason==='human_note'){code='human_note';text=S.termCustom.trim();}
+  kill.forEach(n=>{
+    n.humanTerminated=true;
+    n.termCode=code;
+    n.termText=(reason==='none'?null:text);
+  });
+  const confirmed='2026-10-22 14:32:18';
+  const completedBranches=S.sceneNodes.filter(n=>n.depth===1&&n.bucket==='completed').slice(0,2);
+  const receipts=[];
+  completedBranches.forEach((b,i)=>{
+    receipts.push({
+      id:'rcpt_'+target.id+'_'+(i+1),kind:'task_result',branch:b.id,target:b.id,status:'completed',
+      actor:'subagent',cause:'completed',reason_code:null,reason_text:null,confirmed_at:confirmed,
+      evidence:[{kind:'task_result',id:'msg_'+(1840+i),source:'kernel',at:confirmed}],
+      scope:'subtree',affected:[],delivery:'tool_result',renderer_visibility:'hidden',
+      parent:{user_messages_added:0,interrupted:false,turn_state:'continued'}
+    });
+  });
+  const termReceipt={
+    id:'rcpt_'+target.id+'_term',kind:'task_terminated',branch:target.branch,target:target.id,status:'terminated',
+    actor:'human',cause:'human_terminated',reason_code:code,reason_text:text,confirmed_at:confirmed,
+    evidence:[
+      {kind:'action_receipt',id:'act_'+target.id,source:'renderer',at:confirmed},
+      {kind:'idle_confirm',id:'idle_'+target.id,source:'guard',at:confirmed}
+    ],
+    scope:S.termScope,affected,delivery:'tool_result',renderer_visibility:'hidden',
+    parent:{user_messages_added:0,interrupted:false,turn_state:'continued'},
+    requested_at:confirmed,reveal_no_reason:reason==='none'
+  };
+  receipts.push(termReceipt);
+  S.receipts=receipts;
+  S.terminated.add(target.id);
+  termModal.hidden=true;
+  closeCard();
+  hideHoverCard();
+  S.selected=null;S.focus=null;
+  const drawn=S.sceneNodes.filter(n=>!n.hidden);
+  renderTree();
+  updateUI();
+  solveLabels();
+  openReceiptDrawer();
+  if(reason==='none') toast('已确证：人类终止（无理由） · 已确证 ≠ timeout / ≠ error');
+  else toast('已终止 '+target.id+' · 回执只走 tool_result');
+  clockSeed++;
+}
+function evidenceKind(r){
+  if(r.kind==='task_terminated') return '终止回执';
+  return '完成回执';
+}
+function renderReceipts(){
+  const body=$('#receiptBody');
+  const hasTerm=S.receipts.some(r=>r.kind==='task_terminated');
+  const term=S.receipts.find(r=>r.kind==='task_terminated');
+  const noReason=term&&term.reason_code===null&&term.reason_text===null;
+  const cards=S.receipts.map(r=>{
+    const isTerm=r.kind==='task_terminated';
+    const reason=isTerm?(r.reason_code===null?'人类终止（无理由）':`${r.reason_code} · ${r.reason_text}`):'completed';
+    return `<div class="receipt-card" data-receipt-kind="${r.kind}" data-receipt-delivery="${r.delivery}">
+      <div class="rc-head"><span class="rc-kind">${isTerm?'task_terminated':'task_result'}</span>${esc(r.branch||'—')} · ${esc(friendlyId(r.target||''))}
+        <span class="rc-status ${isTerm?'term':'good'}">${isTerm?'terminated':'completed'}</span></div>
+      <div class="rc-line">actor=<b>${r.actor}</b> · cause=<b>${r.cause}</b></div>
+      ${isTerm?`<div class="rc-line">reason_code=<b>${r.reason_code===null?'null':esc(r.reason_code)}</b> · reason_text=<b>${r.reason_text===null?'null':esc(r.reason_text)}</b></div>`:''}
+      ${isTerm&&r.reason_code===null?'<div class="rc-line">归因：<b>人类终止（无理由）</b></div>':''}
+      ${isTerm?`<div class="rc-line">scope=<b>${r.scope}</b> · affected=<b>[${esc((r.affected||[]).map(friendlyId).join(', '))}]</b></div>`:''}
+      <div class="rc-line">confirmed_at=<b>${esc(r.confirmed_at||'null')}</b> · evidence=<b>${(r.evidence||[]).length}</b></div>
+      <div class="rc-line">delivery=<b>${r.delivery}</b> · renderer=<b>${r.renderer_visibility}</b></div>
+    </div>`;
+  }).join('');
+  const raw=S.receipts.map(r=>JSON.stringify(r,null,2)).join('\n');
+  body.innerHTML=`
+    <div class="badges">
+      <span class="badge good" data-receipt-badge="structured">structured tool-result</span>
+      <span class="badge" data-receipt-badge="user-messages">user_messages_added: 0</span>
+      <span class="badge" data-receipt-badge="parent-interrupted">parent_interrupted: false</span>
+      <span class="badge" data-receipt-badge="delivery">delivery=tool_result</span>
+      <span class="badge" data-receipt-badge="visibility">renderer_visibility=hidden</span>
+    </div>
+    <div class="parent-note"><b>父会话 user 消息差集 = 0</b>（按 message id 集合）· <b>prompt 调用 = 0</b> · 父回合同样保持 <b>continued</b>，未被中断。<br>以下回执不出现在父会话聊天流，只落在 tool_result / 渲染层抽屉。</div>
+    <div class="sect">三条独立回执 · A/B 完成 + ${esc(term?.branch||'C')} 终止并存</div>
+    ${cards}
+    <div class="sect">父会话只读投影（无 user 气泡）</div>
+    <div class="eventlist">assistant  · 并行委派 A / B / C
+tool       · A task_result completed
+tool       · B task_result completed
+tool       · ${esc(term?.branch||'C')} task_terminated  (renderer hidden)</div>
+    <div class="sect">事件流白名单</div>
+    <div class="eventlist">human.terminate.requested   { target: ${esc(term?.target||'—')}, scope: ${esc(term?.scope||'—')}, reason_code: ${term?(term.reason_code===null?'null':esc(term.reason_code)):'—'} }
+human.terminate.confirmed   { confirmed_at: ${esc(term?.confirmed_at||'—')}, evidence_ids: 2 }
+subagent.${esc(term?.target||'—')}.cascade  { affected: [${esc((term?.affected||[]).join(', '))}] }
+parent.receipt.delivered    { delivery: "tool_result", renderer: "hidden" }
+parent.turn.continued       { parent_turn_state: "continued" }</div>
+    ${noReason?'<div class="rc-line" style="margin-top:8px">人类终止（无理由） · reason_code=null · reason_text=null · actor=human · cause=human_terminated<br><b>已确证 ≠ timeout / ≠ error</b></div>':''}
+    <details class="raw"><summary>原始 JSON · ${S.receipts.length} 条</summary><pre></pre></details>`;
+  body.querySelector('pre').textContent=raw;
+  document.body.dataset.receipt=hasTerm?'1':'0';
+  document.body.dataset.receiptState=hasTerm?'task_terminated':'';
+  document.body.dataset.userMessagesAdded='0';
+  document.body.dataset.parentInterrupted='false';
+  document.body.dataset.promptCalls='0';
+  document.body.dataset.parentUserMsgDiff='0';
+}
+function openReceiptDrawer(){
+  if(!S.receipts.length) return;
+  closeDrawers();
+  renderReceipts();
+  receiptDrawer.hidden=false;
+  S.drawerOpen=true;
+  updateLabelHUD([],0,0,0);
+  scheduleSolve(0);
+}
+
+// ── drawers / detail ──────────────────────────────────────
+function closeDrawers(){
+  receiptDrawer.hidden=true;detailDrawer.hidden=true;
+  S.drawerOpen=false;
+  scheduleSolve(0);
+}
+// ── gov detail ────────────────────────────────────────────
+function openGovDetail(member){
+  closeDrawers();
+  $('#detailTitle').textContent=member.name;
+  $('#detailSub').textContent=`治理成员 · ${member.state} · 只读详情`;
+  $('#detailBody').innerHTML=`<div class="badges">
+      <span class="badge">governance</span>
+      <span class="badge ${member.state==='blocked'?'term':(member.state==='completed'?'good':'')}">${member.state}</span>
+    </div>
+    <dl class="kv">
+      <dt>族 / 角色</dt><dd>${esc(member.family||'Geass')} · ${esc(member.role||'治理')}</dd>
+      <dt>相对深度</dt><dd>${member.rel} · 绝对深度 ${member.rel+1}</dd>
+      <dt>状态 / 时长</dt><dd>${member.state} · ${member.dur}</dd>
+      <dt>最后命令</dt><dd>${esc(member.last)}</dd>
+    </dl>
+    <div class="sect">治理边界</div>
+    <div class="parent-note">治理节点不进入业务主树布局，不计入业务统计，也不抢占业务相机。此处只读；如需回到主树，使用「定位业务父节点」。</div>`;
+  $('#detailLocate').hidden=false;
+  $('#detailLocate').dataset.parent=member.parent||'R';
+  detailDrawer.hidden=false;
+  S.drawerOpen=true;
+  scheduleSolve(0);
+}
+
+// ── jump ──────────────────────────────────────────────────
+function openJump(id){
+  const n=nodeById.get(id);
+  if(!n||S.readonly||!n.session) return;
+  S.jumpReturn={cam:{...S.cam},selected:S.selected,focus:S.focus,scene:S.scene};
+  closeCard(); hideHoverCard(); closeDrawers();
+  const chain=[]; let cur=n;
+  while(cur){chain.unshift(cur.id);cur=cur.parent?nodeById.get(cur.parent):null;}
+  $('#jumpPath').textContent=chain.map(id=>{const x=nodeById.get(id);return x?displayId(x):id;}).join(' / ');
+  $('#jumpBody').innerHTML=`
+    <div class="jmsg assistant"><div class="who">SYSTEM</div><div class="bubble">只读查看 <b>${esc(n.name)}</b> 的 subagent 会话。navChain 已带上根→目标，返回时恢复集群树相机，不重跑聚焦动画。</div></div>
+    <div class="jmsg assistant"><div class="who">${esc(displayId(n))} · ASSISTANT</div><div class="bubble">正在处理：${esc(n.last)}。当前状态 ${STATE_ZH[n.state]}，${formatElapsed(n)}，工具调用 ${n.tools} 次。</div></div>
+    <div class="jmsg tool"><div class="who">TOOL RESULT</div><div class="bubble">{ "ok": true, "node": "${esc(n.id)}", "bucket": "${esc(n.bucket)}", "session": "${esc(n.session)}" }</div></div>
+    <div class="jmsg assistant"><div class="who">${esc(n.id)} · ASSISTANT</div><div class="bubble">这里展示的是只读会话摘要；不提供终止、重派或留言入口。历史回放同样只读。</div></div>`;
+  $('#jumpBody').insertAdjacentHTML('beforeend', '<div class="card-note" data-production-jump-note>生产约束：跳转目标是真实 eureka 子会话 session_id；禁止创建/打开集群树映射会话。</div>');
+  jumpView.hidden=false;
+  S.navCount++; document.body.dataset.navCount=String(S.navCount);
+  toast('NAVIGATE_SUBAGENT → '+n.session+'（模拟，1 次）');
+}
+function returnFromJump(){
+  jumpView.hidden=true;
+  if(S.jumpReturn){
+    setCam(S.jumpReturn.cam);
+    S.selected=S.jumpReturn.selected;S.focus=S.jumpReturn.focus;
+    renderTree();applyFocusDim();solveLabels();
+    if(S.selected) setTimeout(()=>{if(S.selected)openNodeCard(S.selected);},60);
+    S.jumpReturn=null;
+  }
+}
+
+// ── fullscreen / theme ────────────────────────────────────
+function enterFs(){
+  if(S.scene==='archive'||S.scene==='idle'){
+    toast('归档 / 非集群视图不进入全屏；请回到当前回合或大宽度场景。');
+    return;
+  }
+  if(innerWidth<600){
+    toast('面板宽度不提供全屏面；全屏请用 1600 / 1280 / 1100 视口。');
+    return;
+  }
+  if(S.fs) return;
+  S.beforeFs={cam:{...S.cam},selected:S.selected,focus:S.focus};
+  S.fs=true;
+  document.body.dataset.fs='true';
+  $('#fsBtn').textContent='退出全屏';
+  govDock.hidden=true;
+  closeDrawers();
+  updateUI();
+  fitCamera(true);
+  setTimeout(()=>{renderTree();updateUI();solveLabels();},340);
+  try{
+    if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+  }catch(e){}
+}
+function exitFs(restore=true){
+  if(!S.fs) return;
+  hideHoverCard();
+  S.fs=false;
+  document.body.dataset.fs='false';
+  document.body.classList.remove('gov-open');
+  if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+  if(restore && S.beforeFs){
+    S.selected=null;S.focus=null;
+    setCam(S.beforeFs.cam);
+    closeCard();
+    applySelection(null);
+    renderTree();
+    updateUI();
+    solveLabels();
+  }else{
+    S.selected=null;S.focus=null;
+    applySelection(null);
+    renderTree();updateUI();solveLabels();
+  }
+  $('#fsBtn').textContent='全屏';
+  S.beforeFs=null;
+}
+function toast(msg){
+  toastEl.textContent=msg;
+  toastEl.hidden=false;
+  clearTimeout(toastEl._t);
+  toastEl._t=setTimeout(()=>{toastEl.hidden=true;},2600);
+}
+
+// ── overlays ──────────────────────────────────────────────
+function closeAllOverlays(){
+  closeCard();hideHoverCard();closeDrawers();closeM2();
+  termModal.hidden=true;jumpView.hidden=true;replayBanner.hidden=true;
+  govDock.dataset.open='false';
+  document.body.classList.remove('gov-open');
+  archiveView.hidden=true;idleNote.hidden=true;
+}
+function govMarkup(){
+  return GOV.families.map(f=>`<div class="gov-family" data-gov-family="${f.id}">
+    <div class="gov-fhead"><span>${f.id}</span><span>· ${f.role}</span><span style="margin-left:auto">${f.members.length}</span></div>
+    ${f.members.map(m=>`<button class="gov-member" data-gov-member="${m.id}" data-state="${m.state}">
+      <span class="nm" style="padding-left:${m.rel*7}px">${esc(m.name)}</span><span class="st">${m.state}</span>
+    </button>`).join('')}
+  </div>`).join('');
+}
+function initGov(){
+  govBody.innerHTML=govMarkup();
+  $$('.gov-member',govBody).forEach(b=>{
+    const m=findGovMember(b.dataset.govMember);
+    if(m) b.addEventListener('click',ev=>{ev.stopPropagation();openGovDetail(m);});
+  });
+  $('[data-gov-toggle]').addEventListener('click',ev=>{
+    ev.stopPropagation();
+    if(S.fs){
+      document.body.classList.toggle('gov-open');
+      const open=document.body.classList.contains('gov-open');
+      govDock.dataset.open=open?'true':'false';
+      $('[data-gov-toggle]').setAttribute('aria-expanded',open?'true':'false');
+      return;
+    }
+    const open=govDock.dataset.open!=='true';
+    govDock.dataset.open=open?'true':'false';
+    $('[data-gov-toggle]').setAttribute('aria-expanded',open?'true':'false');
+    scheduleSolve(0);
+  });
+}
+function findGovMember(id){
+  for(const f of GOV.families) for(const m of f.members) if(m.id===id) return {...m,family:f.id,role:f.role};
+  return null;
+}
+
+// ── events ────────────────────────────────────────────────
+function onTreePointerDown(e){
+  if(e.button!==0) return;
+  const g=e.target.closest('[data-node]');
+  press={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,node:g?g.dataset.node:null};
+  treeSvg.classList.add('dragging');
+  try{treeSvg.setPointerCapture(e.pointerId);}catch(err){}
+}
+function onTreePointerMove(e){
+  if(!press) return;
+  const dx=e.clientX-press.x, dy=e.clientY-press.y;
+  if(!press.moved && Math.hypot(dx,dy)>4){press.moved=true;S.camStack=[];}
+  if(press.moved){
+    setCam({k:S.cam.k,tx:S.cam.tx+(e.clientX-press.lastX),ty:S.cam.ty+(e.clientY-press.lastY)});
+    press.lastX=e.clientX;press.lastY=e.clientY;
+  }
+}
+function onTreePointerUp(e){
+  if(!press) return;
+  treeSvg.classList.remove('dragging');
+  try{treeSvg.releasePointerCapture(e.pointerId);}catch(err){}
+  const moved=press.moved, nodeId=press.node;
+  press=null;
+  if(moved){
+    S.lastDragAt=performance.now();
+    scheduleSolve(160);
+    if(lodTimer) clearTimeout(lodTimer);
+    lodTimer=setTimeout(()=>{renderTree();solveLabels();},190);
+    return;
+  }
+  if(nodeId){handleNodeClick(nodeId);}
+  else {handleBlankClick();}
+}
+function handleNodeClick(id){
+  const n=nodeById.get(id);
+  if(!n) return;
+  // A real click is always a focus intent; drag is handled separately.
+  focusNode(id);
+}
+function handleBlankClick(){
+  if(!nodeCard.hidden){closeCard();if(S.focus) returnOne();return;}
+  if(S.focus){returnOne();return;}
+  if(S.selected){S.selected=null;S.focus=null;applySelection(null);renderTree();updateLegend();solveLabels();return;}
+  if(S.fs){/* stay */ return;}
+}
+function onTreeWheel(e){
+  e.preventDefault();
+  S.lastWheelAt=performance.now();
+  lowerZoom(e.deltaY<0?1.12:.89,e.clientX,e.clientY);
+}
+function onTreeHoverIn(e){
+  const g=e.target.closest('[data-node]');
+  if(!g) return;
+  if(S.hoverId===g.dataset.node) return;
+  setHover(g.dataset.node);
+}
+function onTreeHoverOut(e){
+  const g=e.target.closest('[data-node]');
+  if(!g) return;
+  if(g.contains(e.relatedTarget)) return;
+  setHover(null);
+}
+function onTreeDouble(e){
+  const g=e.target.closest('[data-node]');
+  if(!g) return;
+  e.preventDefault();
+  const n=nodeById.get(g.dataset.node);
+  if(!n) return;
+  let br=n; while(br.parent && br.depth>1) br=nodeById.get(br.parent);
+  focusNode(br.id,{openCard:true});
+}
+function onDelegatedClick(e){
+  const b=e.target.closest('button');
+  if(!b) return;
+  if(b.matches('[data-card-close]')){e.stopPropagation();closeCard();return;}
+  if(b.matches('[data-jump-session]')){
+    e.stopPropagation();
+    if(b.disabled||b.getAttribute('aria-disabled')==='true') return;
+    openJump(S.selected);return;
+  }
+  if(b.matches('[data-terminate]')){
+    e.stopPropagation();
+    if(b.disabled) return;
+    S.termTarget=S.selected;
+    openTermModal();return;
+  }
+  if(b.matches('[data-close-drawer]')){e.stopPropagation();closeDrawers();return;}
+  if(b.matches('[data-return-cluster]')){e.stopPropagation();returnFromJump();return;}
+  if(b.matches('[data-m2-close]')){e.stopPropagation();closeM2();return;}
+  if(b.matches('[data-replay-back]')){e.stopPropagation();setScene('archive');return;}
+  if(b.matches('[data-replay-current]')){e.stopPropagation();setScene('current');return;}
+  if(b.matches('#detailLocate')){
+    e.stopPropagation();
+    let pid=b.dataset.parent||'R';
+    if(!nodeById.has(pid)){
+      const br=S.sceneNodes.find(n=>n.depth===1&&n.branch===pid);
+      const root=S.sceneNodes.find(n=>n.depth===0);
+      pid=br?br.id:(root?root.id:pid);
+    }
+    closeDrawers();
+    if(nodeById.has(pid)){setScene(S.scene==='replay'?'current':S.scene);focusNode(pid);}
+    return;
+  }
+}
+function bindEvents(){
+  treeSvg.addEventListener('pointerdown',onTreePointerDown);
+  treeSvg.addEventListener('pointermove',onTreePointerMove);
+  treeSvg.addEventListener('pointerup',onTreePointerUp);
+  treeSvg.addEventListener('pointercancel',()=>{press=null;treeSvg.classList.remove('dragging');});
+  treeSvg.addEventListener('wheel',onTreeWheel,{passive:false});
+  treeSvg.addEventListener('pointerover',onTreeHoverIn);
+  treeSvg.addEventListener('pointerout',onTreeHoverOut);
+  treeSvg.addEventListener('dblclick',onTreeDouble);
+  treeSvg.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){const g=e.target.closest('[data-node]');if(g)handleNodeClick(g.dataset.node);}
+  });
+  document.addEventListener('click',onDelegatedClick);
+  $$('.scene-btn').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.sceneBtn==='fullscreen'){
+      if(S.scene!=='large') setScene('large');
+      if(!S.fs) enterFs();
+      return;
+    }
+    setScene(b.dataset.sceneBtn);
+  }));
+  $('#fsBtn').addEventListener('click',()=>{S.fs?exitFs(true):enterFs();});
+  $('#resetBtn').addEventListener('click',resetAll);
+  $('#fitBtn').addEventListener('click',fitAll);
+  $('#zoomIn').addEventListener('click',()=>lowerZoom(1.16));
+  $('#zoomOut').addEventListener('click',()=>lowerZoom(.86));
+  $('#govChip').addEventListener('click',()=>{
+    if(S.scene==='idle') return;
+    if(S.fs){document.body.classList.toggle('gov-open');govDock.dataset.open=document.body.classList.contains('gov-open')?'true':'false';return;}
+    govDock.hidden=false;
+    const open=govDock.dataset.open!=='true';
+    govDock.dataset.open=open?'true':'false';
+    $('[data-gov-toggle]').setAttribute('aria-expanded',open?'true':'false');
+    scheduleSolve(0);
+  });
+  $('#receiptChip').addEventListener('click',()=>{if(S.receipts.length)openReceiptDrawer();else toast('本回合还没有终止回执');});
+  $('#statusCounts').addEventListener('click',e=>{
+    const b=e.target.closest('[data-status-count]');
+    if(!b) return;
+    toggleFilter(b.dataset.statusCount);
+  });
+  $('#legendOverflowChip').addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!S.fs) return;
+    S.anomalyOnly=!S.anomalyOnly;
+    S.filter=null;
+    document.body.dataset.filter=S.anomalyOnly?'anomaly':'';
+    $('#legendOverflowChip').setAttribute('aria-pressed',S.anomalyOnly?'true':'false');
+    updateLegend();applyFilter();
+    toast(S.anomalyOnly?'只显示异常节点；再次点击恢复':'恢复全部节点');
+  });
+  termModal.addEventListener('click',e=>{
+    if(e.target===termModal && !S.submitting){termModal.hidden=true;}
+    const reasonRow=e.target.closest('[data-term-reason]');
+    if(reasonRow){
+      S.termReason=reasonRow.dataset.termReason;
+      refreshTermState();
+      return;
+    }
+    const scopeRow=e.target.closest('[data-term-scope]');
+    if(scopeRow){
+      S.termScope=scopeRow.dataset.termScope;
+      $$('[data-term-scope]',termModal).forEach(el=>{
+        const on=el.dataset.termScope===S.termScope;
+        el.classList.toggle('selected',on);
+        const input=el.querySelector('input');if(input)input.checked=on;
+      });
+      refreshTermState();
+      return;
+    }
+  });
+  $('#termCustom').addEventListener('input',e=>{
+    S.termCustom=e.target.value;
+    $('#termCharCount').textContent=String(e.target.value.length);
+    refreshTermState();
+  });
+  $('#termCancel').addEventListener('click',()=>{if(!S.submitting)termModal.hidden=true;});
+  $('#termConfirm').addEventListener('click',()=>{
+    if(!validReason()||S.submitting) return;
+    S.submitting=true;
+    $('#termConfirm').disabled=true;
+    $('#termConfirm').textContent='终止中…';
+    setTimeout(()=>{S.submitting=false;finalizeTermination();},420);
+  });
+  m2Modal.addEventListener('click',e=>{if(e.target===m2Modal)closeM2();});
+  document.addEventListener('keydown',onKey);
+  window.addEventListener('resize',onResize);
+  document.addEventListener('fullscreenchange',()=>{
+    if(!document.fullscreenElement && S.fs){exitFs(true);}
+  });
+  const rmq=matchMedia('(prefers-reduced-motion: reduce)');
+  if(rmq.addEventListener) rmq.addEventListener('change',e=>{S.reduced=e.matches;renderTree();scheduleSolve(0);});
+}
+let press=null;
+
+function onKey(e){
+  if(e.key==='Escape'){
+    if(!termModal.hidden){if(!S.submitting)termModal.hidden=true;return;}
+    if(!m2Modal.hidden){closeM2();return;}
+    if(!receiptDrawer.hidden||!detailDrawer.hidden){closeDrawers();return;}
+    if(!jumpView.hidden){returnFromJump();return;}
+    if(!nodeCard.hidden){closeCard();return;}
+    if(S.focus){returnOne();return;}
+    if(S.fs){exitFs(true);return;}
+    return;
+  }
+  if(e.key==='0'){fitAll();return;}
+  if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')) return;
+  if(e.key==='+'||e.key==='='){lowerZoom(1.14);}
+  if(e.key==='-'){lowerZoom(.88);}
+}
+function onResize(){
+  if(resizeTimer) clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{
+    stage.dataset.stageW=String(innerWidth);stage.dataset.stageH=String(innerHeight);
+    if(S.scene==='archive') return;
+    if(S.scene==='idle'){
+      prepareScene(idleNodes, baseLFor('idle'));fitCamera(false);renderTree();updateUI();solveLabels();return;
+    }
+    const base=baseLFor(S.scene==='replay'?'large':S.scene);
+    prepareScene(S.sceneNodes,base);
+    S.selected=null;S.focus=null;S.camStack=[];
+    fitCamera(false);renderTree();updateLegend();solveLabels();
+  },140);
+}
+
+function resetAll(){
+  currentNodes=buildCurrent();
+  largeNodes=buildLarge();
+  idleNodes=buildIdle();
+  S.receipts=[];S.terminated.clear();S.navCount=0;S.filter=null;S.anomalyOnly=false;S.fs=false;S.beforeFs=null;
+  document.body.classList.remove('gov-open');
+  if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+  document.body.dataset.receipt='0';document.body.dataset.navCount='0';
+  closeAllOverlays();
+  $('#receiptBody').innerHTML='';
+  $('#detailBody').innerHTML='';
+  document.body.dataset.receiptState='';
+  setScene('current');
+  toast('已重置样张');
+}
+
+// ── init ──────────────────────────────────────────────────
+function init(){
+  currentNodes=buildCurrent();
+  largeNodes=buildLarge();
+  idleNodes=buildIdle();
+  initGov();
+  bindEvents();
+  document.body.dataset.cubeVersion=CUBE_VERSION;
+  document.body.dataset.sample='v10-converged';
+  document.body.dataset.recipe='V10.3';
+  document.body.dataset.maxFull=String(MAXFULL);
+  document.body.dataset.noIcons='1';
+  document.body.dataset.bg='idle';
+  stage.dataset.stageW=String(innerWidth);stage.dataset.stageH=String(innerHeight);
+  stage.dataset.stageInsetTop=String(INSET_TOP);stage.dataset.stageInsetBottom=String(INSET_BOTTOM);
+  document.body.dataset.stageW=String(innerWidth);document.body.dataset.stageH=String(innerHeight);
+  setScene('current');
+}
+init();
+
+})();
+</script>
+</body>
+</html>

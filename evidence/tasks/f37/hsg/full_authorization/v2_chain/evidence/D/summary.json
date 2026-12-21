@@ -1,0 +1,424 @@
+{
+  "schema": "v2-chain-d1-summary/v1",
+  "role": "leaf D1 · v2 fixtures + pre-migration audit baseline",
+  "closed_unit": "D1",
+  "not_claimed": "group closure / D2 matrix / migration",
+  "write_surface": [
+    "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/**",
+    "test_reports/f37/hsg/full_authorization/v2_chain/evidence/D/**",
+    "test_reports/f37/hsg/full_authorization/v2_chain/tests/d1_baseline_check.py"
+  ],
+  "forbidden_surfaces_untouched": [
+    "test_reports/f37/hsg/h14/documents/**",
+    "public/**",
+    "modules/**",
+    ".eureka/**",
+    ".anchors/**",
+    ".trae/**",
+    "prompt",
+    "Cherry"
+  ],
+  "fixtures": {
+    "staging_dir": "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/staging_v2",
+    "classification": "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/staging_v2/classification.json",
+    "documents": {
+      "v2_rel_a.md": {
+        "claim_id": "fixture.v2.a",
+        "schema": "anchor-header/v2",
+        "scope": "f37/homura-s-gun",
+        "relations": [
+          {
+            "type": "supports",
+            "target": "fixture.v2.b"
+          }
+        ],
+        "body_hash": "sha256:f467882995d6d6d47ce1abfae962f49e6c6cd230b883759e9e11c588df2670ef",
+        "evidence": [
+          {
+            "kind": "file",
+            "ref": "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/staging_v2/evidence_a.txt",
+            "hash": "sha256:57d27d0a4aca1f9e88248ea2c9758465bbb49aab82520669e47035ab8a39dec8"
+          }
+        ],
+        "sha256": "9eaa4b64c1dbea409637cb4897bd659cb3e616792c422202573bdf80fee8ca5d"
+      },
+      "v2_rel_b.md": {
+        "claim_id": "fixture.v2.b",
+        "schema": "anchor-header/v2",
+        "scope": "f37/homura-s-gun",
+        "relations": [
+          {
+            "type": "refines",
+            "target": "fixture.v2.a"
+          },
+          {
+            "type": "depends_on",
+            "target": "fixture.v2.zzz",
+            "unresolved": true
+          }
+        ],
+        "body_hash": "sha256:5951f65c2586d39ed1ae2357237e28592ed2b983cf0d72b8225926326bdd790e",
+        "evidence": [
+          {
+            "kind": "file",
+            "ref": "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/staging_v2/evidence_b.txt",
+            "hash": "sha256:c4d09b0db75e61838e4ee9b164faf9a2f66f0b712949be1f59022ee7b9859a23"
+          }
+        ],
+        "sha256": "8b036e7e64813e2ab90c10202f60e90bfd3addf92c4152b7e328e6bc1f816abc"
+      },
+      "v2_norel.md": {
+        "claim_id": "fixture.v2.c",
+        "schema": "anchor-header/v2",
+        "scope": "f37/homura-s-gun",
+        "relations": [],
+        "body_hash": "sha256:f337621e2d4f4bf2d8e94607026d03b7ffe62e4634d897de5022d11b20e14a27",
+        "evidence": [
+          {
+            "kind": "file",
+            "ref": "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/staging_v2/evidence_c.txt",
+            "hash": "sha256:751ca0def1a3e5b34a76c524206af609623a890cb66156fad562a380d5ad2058"
+          }
+        ],
+        "sha256": "acf387eb9326cd601859be0e0597439cd80f201e35ecbe072b8296cc330e330f"
+      }
+    },
+    "green_verification": {
+      "mode": "green",
+      "docs": [
+        "v2_norel.md",
+        "v2_rel_a.md",
+        "v2_rel_b.md"
+      ],
+      "invalid": [
+        "invalid_nine_relations.md",
+        "invalid_relation_note.md",
+        "invalid_self_reference.md",
+        "invalid_target_path.md",
+        "invalid_v1_with_relations.md"
+      ],
+      "body_hash": {
+        "v2_rel_a.md": true,
+        "v2_rel_b.md": true,
+        "v2_norel.md": true
+      },
+      "failures": [],
+      "verdict": "PASS",
+      "wall_seconds": 0.274
+    }
+  },
+  "invalid_fixtures": {
+    "dir": "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/invalid_v2",
+    "readme": "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/invalid_v2/README.md",
+    "cases": {
+      "invalid_v1_with_relations.md": {
+        "expected_rule": "AH-SCHEMA",
+        "pointer": "/claims/0/relations",
+        "sha256": "2154a32fd010e85e7d24bb3a5b8b489a13bf94040687539dae8f15fcb1a0fa89"
+      },
+      "invalid_self_reference.md": {
+        "expected_rule": "L-10 (relation_self_reference)",
+        "pointer": "/claims/0/relations/0/target",
+        "sha256": "dd787efb9c83c0f9da6d1c150fc35ed55266aae0ad0ef6886dee701a653d3de1"
+      },
+      "invalid_target_path.md": {
+        "expected_rule": "AH-SCHEMA",
+        "pointer": "/claims/0/relations/0/target",
+        "sha256": "27fff02839767b7f467ebb99b1edbca9f589bbb9a9b15f7791a722f1b07229a0"
+      },
+      "invalid_nine_relations.md": {
+        "expected_rule": "AH-SCHEMA",
+        "pointer": "/claims/0/relations",
+        "sha256": "73d1f050976ed2a19ebe5b5590cff2daa2caa5a5d511729581f2118e8a64d49f"
+      },
+      "invalid_relation_note.md": {
+        "expected_rule": "AH-SCHEMA",
+        "pointer": "/claims/0/relations/0/note",
+        "sha256": "7c467d0b2c7145e164aa50c009f223b1dd80ae823324a2c217da73fffd7b6af9"
+      }
+    },
+    "note": "Expectations follow GROUP_CONTRACT §1; leaf A owns the actual validator verdicts."
+  },
+  "audit_baseline": {
+    "baseline": "test_reports/f37/hsg/full_authorization/v2_chain/evidence/D/baseline_pre/baseline_pre.json",
+    "snapshot_sha256": "59872cbc365eef687446eccf3ac1281b3f931b7f225430ceb53274687938fd3b",
+    "snapshot_root": "sha256:874ec35b5d2330d410c391aa4cf0f785c001a90da2194447c5c03c4aa2d309a8",
+    "snapshot_views_geometry": {
+      "constellation": {
+        "nodes": 46,
+        "edges": 44,
+        "node_count": 46,
+        "edge_count": 44,
+        "root": "sha256:874ec35b5d2330d410c391aa4cf0f785c001a90da2194447c5c03c4aa2d309a8"
+      },
+      "task": {
+        "nodes": 47,
+        "edges": 46,
+        "node_count": 47,
+        "edge_count": 46,
+        "root": "sha256:874ec35b5d2330d410c391aa4cf0f785c001a90da2194447c5c03c4aa2d309a8"
+      },
+      "evidence": {
+        "nodes": 101,
+        "edges": 228,
+        "node_count": 101,
+        "edge_count": 228,
+        "root": "sha256:874ec35b5d2330d410c391aa4cf0f785c001a90da2194447c5c03c4aa2d309a8"
+      },
+      "time": {
+        "nodes": 46,
+        "edges": 87,
+        "node_count": 46,
+        "edge_count": 87,
+        "root": "sha256:874ec35b5d2330d410c391aa4cf0f785c001a90da2194447c5c03c4aa2d309a8"
+      },
+      "responsibility": {
+        "nodes": 50,
+        "edges": 95,
+        "node_count": 50,
+        "edge_count": 95,
+        "root": "sha256:874ec35b5d2330d410c391aa4cf0f785c001a90da2194447c5c03c4aa2d309a8"
+      }
+    },
+    "audit_exit_code": 0,
+    "audit_counts": {
+      "PASS": 2,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0,
+      "STALL": 0,
+      "TIMEOUT": 0
+    },
+    "audit_verdict": "PASS",
+    "audit_recomputed_root": "sha256:874ec35b5d2330d410c391aa4cf0f785c001a90da2194447c5c03c4aa2d309a8",
+    "red_first": {
+      "exit_code": 0,
+      "case_count": 7,
+      "passed": 7,
+      "failed": 0,
+      "all_passed": true,
+      "two_run": {
+        "red": [
+          "red-body-hash-declared",
+          "red-body-byte-tamper",
+          "red-evidence-hash",
+          "red-status",
+          "red-relations-on-v1"
+        ],
+        "green": [
+          "green-baseline"
+        ],
+        "red_all_failed_as_expected": true,
+        "green_passed": true
+      },
+      "originals_unchanged": true,
+      "cleanup": {
+        "temp_root": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\f37_audit_gen_red_wdjr3fqn",
+        "removed": true
+      },
+      "cases": [
+        {
+          "id": "green-baseline",
+          "verdict": "PASS",
+          "expected_verdict": "PASS",
+          "passed": true,
+          "undecidable_reasons": []
+        },
+        {
+          "id": "red-body-hash-declared",
+          "verdict": "FAIL",
+          "expected_verdict": "FAIL",
+          "passed": true,
+          "undecidable_reasons": []
+        },
+        {
+          "id": "red-body-byte-tamper",
+          "verdict": "FAIL",
+          "expected_verdict": "FAIL",
+          "passed": true,
+          "undecidable_reasons": []
+        },
+        {
+          "id": "red-evidence-hash",
+          "verdict": "FAIL",
+          "expected_verdict": "FAIL",
+          "passed": true,
+          "undecidable_reasons": []
+        },
+        {
+          "id": "red-status",
+          "verdict": "FAIL",
+          "expected_verdict": "FAIL",
+          "passed": true,
+          "undecidable_reasons": []
+        },
+        {
+          "id": "red-relations-on-v1",
+          "verdict": "FAIL",
+          "expected_verdict": "FAIL",
+          "passed": true,
+          "undecidable_reasons": []
+        },
+        {
+          "id": "v2-dualread-not-truth",
+          "verdict": "UNDECIDABLE",
+          "expected_verdict": "UNDECIDABLE",
+          "passed": true,
+          "undecidable_reasons": [
+            "v2_semantics_not_implemented"
+          ]
+        }
+      ],
+      "redfirst_sha256": "957ebb0537f268d5323951b69ecdd8d2779f1ffd66a97e92dbb81b7552064b62"
+    },
+    "v2_conclusion": {
+      "verdict": "UNDECIDABLE",
+      "expected_verdict": "UNDECIDABLE",
+      "undecidable_reasons": [
+        "v2_semantics_not_implemented"
+      ],
+      "checks": [
+        {
+          "check": "relation_count",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        }
+      ],
+      "quote": "v2-dualread-not-truth: verdict=UNDECIDABLE (undecidable_reasons=[v2_semantics_not_implemented]); relation plumbing works (relation_count=1) but no v2 truth is computed. RED cases mutate only temp copies; the real documents are hash-verified unchanged before/after (originals_unchanged). v2 is parsed for plumbing only and yields UNDECIDABLE, never a fabricated v2 truth.",
+      "not_written_as": "PASS"
+    }
+  },
+  "f40": {
+    "generator": {
+      "evidence": "test_reports/f37/hsg/full_authorization/v2_chain/evidence/D/baseline_pre/f40_gen",
+      "run_id": "20261119T051911Z_36340",
+      "counts": {
+        "PASS": 1,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "UNDECIDABLE": 0,
+        "STALL": 0,
+        "TIMEOUT": 0
+      },
+      "exit_code": 0
+    },
+    "green": {
+      "evidence": "test_reports/f37/hsg/full_authorization/v2_chain/evidence/D/baseline_pre/f40_check_green",
+      "run_id": "20261119T051924Z_26032",
+      "counts": {
+        "PASS": 1,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "UNDECIDABLE": 0,
+        "STALL": 0,
+        "TIMEOUT": 0
+      },
+      "exit_code": 0
+    },
+    "red": {
+      "evidence": "test_reports/f37/hsg/full_authorization/v2_chain/evidence/D/baseline_pre/f40_check_red",
+      "run_id": "20261119T051925Z_12772",
+      "counts": {
+        "PASS": 1,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "UNDECIDABLE": 0,
+        "STALL": 0,
+        "TIMEOUT": 0
+      },
+      "exit_code": 0,
+      "counterfactuals": [
+        {
+          "label": "red_body_hash",
+          "raised": true,
+          "detail": "body_hash is not the wrong sentinel"
+        },
+        {
+          "label": "red_valid_doc_invalid",
+          "raised": true,
+          "detail": "valid v2 document unexpectedly reported invalid"
+        },
+        {
+          "label": "red_evidence_hash",
+          "raised": true,
+          "detail": "evidence hash unexpectedly mismatched"
+        },
+        {
+          "label": "red_classification",
+          "raised": true,
+          "detail": "classification unexpectedly has entries"
+        },
+        {
+          "label": "red_invalid_v1_with_relations.md",
+          "raised": true,
+          "detail": "invalid_v1_with_relations.md unexpectedly valid"
+        },
+        {
+          "label": "red_invalid_self_reference.md",
+          "raised": true,
+          "detail": "invalid_self_reference.md unexpectedly valid"
+        },
+        {
+          "label": "red_invalid_target_path.md",
+          "raised": true,
+          "detail": "invalid_target_path.md unexpectedly valid"
+        },
+        {
+          "label": "red_invalid_nine_relations.md",
+          "raised": true,
+          "detail": "invalid_nine_relations.md unexpectedly valid"
+        },
+        {
+          "label": "red_invalid_relation_note.md",
+          "raised": true,
+          "detail": "invalid_relation_note.md unexpectedly valid"
+        },
+        {
+          "label": "red_invalid_marker",
+          "raised": true,
+          "detail": "nine-relation fault is not reported as too long"
+        },
+        {
+          "label": "red_relation_note_shape",
+          "raised": true,
+          "detail": "note-carrying relation unexpectedly accepted"
+        }
+      ]
+    },
+    "audit": {
+      "evidence": "test_reports/f37/hsg/full_authorization/v2_chain/evidence/D/baseline_pre/f40_audit",
+      "run_id": "20261119T051451Z_34872",
+      "counts": {
+        "PASS": 2,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "UNDECIDABLE": 0,
+        "STALL": 0,
+        "TIMEOUT": 0
+      },
+      "exit_code": 0
+    }
+  },
+  "consumer_hints": {
+    "validator": "python modules/模块13_Homura-s-Gun.../validators/anchor_validate.py <fixture paths> (repo-root default already = D:/eureka_agent, so evidence refs resolve)",
+    "validator_doc_dir": "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/staging_v2",
+    "validator_invalid_dir": "test_reports/f37/hsg/full_authorization/v2_chain/fixtures/invalid_v2",
+    "producer": "python modules/模块13_Homura-s-Gun.../ui/real_snapshot.py --documents-dir <staging> --classification <staging>/classification.json --out <evidence> --no-write",
+    "producer_classification_key": "path stem (v2_rel_a / v2_rel_b / v2_norel)",
+    "check_script": "test_reports/f37/hsg/full_authorization/v2_chain/tests/d1_baseline_check.py",
+    "check_script_sha256": "3547e35587c2473e95122906cab9888d9a665f35c46b22713555e12d158f7ae5"
+  },
+  "out_of_scope": [
+    "D2 evidence matrix (validator/producer real runs) — lead resumes this leaf",
+    "v2 migration of the 44 documents",
+    "Homura writer / .anchors landing"
+  ],
+  "residuals": [
+    "audit_generator v2 truth stays UNDECIDABLE (v2_semantics_not_implemented) — recorded, not upgraded",
+    "1 evidence hash stale in f31-architecture-audit (source-side, pre-existing)",
+    "44/44 asserted_status mismatch and 2 lifecycle differences still need human mapping ruling (pre-existing, K4/K5)",
+    "An earlier red-mode run reported RED_NOT_PROVEN before the relation counterfactual was fixed; its evidence directory was overwritten by the corrected run. Reproduced only from the session transcript, not claimed as evidence."
+  ],
+  "gate_packet": null
+}

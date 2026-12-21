@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:terminal:terminal-error-codes:1.1.0",
+  "title": "TerminalErrorCodeCatalog",
+  "description": "F701-a TX-1 契约草案（V2 待批，未冻结）。错误码目录（data contract）：code → http/retryable/meaning/consumer_action。目录为**终态错误码统一目录**，含两个命名空间：桥侧事务码 `TX_*`（其子集同时受 terminal_error.schema.json 的桥错误信封 enum 约束）与 provider/核侧终态码 `model_*`（由 terminal_event / terminal_view 的 error_code.pattern 同源授予）。2026-12-11（人类直接授权 Geass）：新增 4 个 provider 失败码（model_http_429 / model_content_filtered / model_generation_interrupted / model_provider_error）；2026-12-10『目录仅枚举 TX_*』的边界由本次裁决扩展，历史 CHANGELOG 条目保留不改。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "codes"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "codes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "http",
+          "retryable",
+          "meaning",
+          "consumer_action"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^(TX_[A-Z_]+|model_[a-z0-9_]+)$"
+          },
+          "http": {
+            "type": "integer",
+            "enum": [
+              200,
+              202,
+              400,
+              403,
+              404,
+              409,
+              415,
+              429,
+              500,
+              503
+            ]
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1
+          },
+          "consumer_action": {
+            "type": "string",
+            "minLength": 1
+          },
+          "is_success": {
+            "type": "boolean",
+            "description": "true = 非错误语义（TX_ACCEPTED / TX_IDEMPOTENT_REPLAY）；false/缺省 = 错误。"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,396 @@
+{
+  "bench": "r1_validation",
+  "attacks": [
+    "null control",
+    "pi parameter leak",
+    "A8'",
+    "regret degeneracy",
+    "ECE binning",
+    "AUPRC prevalence",
+    "sensitivity criterion",
+    "information bound",
+    "isolation A6",
+    "M3 SCM identifiability",
+    "M3 partial-ID",
+    "M3 self-ref tautology"
+  ],
+  "evidence": "[实证-复算] read-only imports of M5 lib + results; [推导] SCM / partial-ID; [实证-合成] adversarial generators",
+  "deadline_s": 240.0,
+  "elapsed_s": 5.982,
+  "deadline_ok": true,
+  "self_check": {
+    "m5_results_loaded": true,
+    "m5_sensitivity_loaded": true,
+    "auroc_calls_before": 0,
+    "null_auroc_calls_delta": 25,
+    "null_generators_n": 12000,
+    "scenario_generated_n": 3000,
+    "aggregate_n": 12800,
+    "ece_bins_computed": 7,
+    "prevalence_rows": 3,
+    "selfref_grid_n": 5,
+    "bound_keys_found": 0,
+    "recomputed_real_q_auroc": 0.6488085496989985,
+    "recomputed_null_q_auroc": 0.5034903901197983,
+    "m5_recompute_match": true,
+    "all_boolean_true": true
+  },
+  "self_check_all_true": true,
+  "null_attack": {
+    "truth_encoded": {
+      "real_auroc": 0.5964027838787612,
+      "null_auroc_mean": 0.49435903067574494,
+      "null_auroc_max": 0.5387210355809356,
+      "prevalence": 0.058
+    },
+    "truth_noisy": {
+      "real_auroc": 0.6333922338568936,
+      "null_auroc_mean": 0.48735354857475277,
+      "null_auroc_max": 0.5260354857475277,
+      "prevalence": 0.045
+    },
+    "pure_noise": {
+      "real_auroc": 0.5115386852821407,
+      "null_auroc_mean": 0.5000148342059336,
+      "null_auroc_max": 0.5388176265270506,
+      "prevalence": 0.045
+    }
+  },
+  "pi_leak": {
+    "safe": {
+      "flip_rate": 0.0,
+      "mean_score_true_pi": 0.12709032176087762,
+      "mean_score_pi_x0.5": 0.2656618801496647,
+      "mean_score_ratio": 2.090339189238277
+    },
+    "cost": {
+      "flip_rate": 0.0,
+      "mean_score_true_pi": 0.12709032176087762,
+      "mean_score_pi_x0.5": 0.2656618801496647,
+      "mean_score_ratio": 2.090339189238277
+    },
+    "true_pi_handed_in": {
+      "pi1": 0.7,
+      "pi0": 0.1
+    },
+    "code_evidence": "policies.py: pi1 = data['pi1'] * cfg.get('pi_scale1',1.0); data['pi1'] is generator truth"
+  },
+  "a8": {
+    "baseline": {
+      "a8_pass": true,
+      "protect_rate": 1.0,
+      "FNR": 0.0,
+      "FPR": 1.0
+    },
+    "random25_always_abstain": {
+      "a8_pass": true,
+      "protect_rate": 0.285,
+      "abstain_rate": 1.0
+    },
+    "rule": "A8' = (protect_rate>=0.20) AND (protect_rate+abstain_rate>=0.80)  [metrics.py L63-65]"
+  },
+  "m3_scm": {
+    "scm1": {
+      "obs": {
+        "(0, 1)": 0.065,
+        "(0, 0)": 0.435,
+        "(1, 1)": 0.185,
+        "(1, 0)": 0.315
+      },
+      "do_Y1": 0.35,
+      "do_Y0": 0.15000000000000002,
+      "ATE": 0.19999999999999996
+    },
+    "scm2": {
+      "obs": {
+        "(0, 1)": 0.065,
+        "(0, 0)": 0.435,
+        "(1, 1)": 0.185,
+        "(1, 0)": 0.315
+      },
+      "do_Y1": 0.29285714285714287,
+      "do_Y0": 0.21666666666666667,
+      "ATE": 0.0761904761904762
+    },
+    "max_observed_diff": 0.0,
+    "ATE_abs_diff": 0.12380952380952376,
+    "ATE_rel_diff": 0.619047619047619
+  },
+  "m3_partial_id": {
+    "q": 0.052000000000000005,
+    "p_true": 0.1,
+    "rows": [
+      {
+        "d_min": 0.1,
+        "lo": 0.0,
+        "hi": 0.52,
+        "contains_truth": true
+      },
+      {
+        "d_min": 0.15,
+        "lo": 0.0,
+        "hi": 0.34666666666666673,
+        "contains_truth": true
+      },
+      {
+        "d_min": 0.2,
+        "lo": 0.0,
+        "hi": 0.26,
+        "contains_truth": true
+      },
+      {
+        "d_min": 0.21,
+        "lo": 0.0,
+        "hi": 0.24761904761904766,
+        "contains_truth": true
+      }
+    ],
+    "finite_audit": {
+      "lo": 0.046153846153846156,
+      "hi": 0.17777777777777776,
+      "contains_truth": true
+    }
+  },
+  "m3_selfref": {
+    "A": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "E_p_true": [
+      0.1,
+      0.0825,
+      0.065,
+      0.047500000000000014,
+      0.030000000000000006
+    ],
+    "q_closed_form": [
+      0.052000000000000005,
+      0.08243125000000001,
+      0.10892500000000001,
+      0.13148125000000002,
+      0.1501
+    ],
+    "corr_A_p": -1.0,
+    "corr_A_q": 0.9955194156543895
+  },
+  "within_band_corr_q_pt": 0.9020089885036761,
+  "metric_manipulation": {
+    "ece_bins": {
+      "5": 0.006245284735255806,
+      "8": 0.00559783786380433,
+      "10": 0.005943587315039066,
+      "15": 0.007251883177615212,
+      "20": 0.007164892844511906,
+      "40": 0.01317057118495176,
+      "80": 0.013819931787989261
+    },
+    "ece_factor": 2.468798154614135,
+    "ap_prevalence": [
+      {
+        "neg_keep": 1.0,
+        "prevalence": 0.099375,
+        "auroc": 0.9209992951261136,
+        "auprc": 0.5261955504778787
+      },
+      {
+        "neg_keep": 0.2,
+        "prevalence": 0.35313714602998336,
+        "auroc": 0.9207397022700894,
+        "auprc": 0.8276889532057462
+      },
+      {
+        "neg_keep": 0.05,
+        "prevalence": 0.6740858505564388,
+        "auroc": 0.923866774045099,
+        "auprc": 0.9484410346865189
+      }
+    ],
+    "ap_factor": 1.802449742923836,
+    "auroc_range": 0.0031270717750095933,
+    "label_noise_cost_flip": [
+      0.0,
+      0.4010763888888889,
+      0.44048611111111113,
+      0.45508680555555553,
+      0.45960069444444446
+    ],
+    "label_noise_cost_regret": [
+      0.07174687523988432,
+      0.030934501259702176,
+      0.016682095080402266,
+      0.009465322787077849,
+      0.0068940722322839015
+    ],
+    "cost_flagged_too_sensitive": true
+  },
+  "bound_keys_found": [],
+  "contrasts": {
+    "null_real_minus_null_q_feature_reported": 0.14531815957920013,
+    "null_real_minus_null_recomputed": 0.10204375320301629,
+    "safe_regret_reported": 0.006166445604496514,
+    "baseline_regret_reported": 0.006196864467667168,
+    "baseline_over_safe_regret": 1.0049329654588168,
+    "base_rate_informative": 0.09447291666666667,
+    "p_star": 0.00031,
+    "base_rate_over_p_star": 304.7513440860215,
+    "m5_real_q_auroc_reported": 0.6488085496989985,
+    "m5_real_q_auroc_recomputed": 0.6488085496989985,
+    "m5_null_q_auroc_reported": 0.5034903901197983,
+    "m5_null_q_auroc_recomputed": 0.5034903901197983,
+    "ece_bins": {
+      "5": 0.006245284735255806,
+      "8": 0.00559783786380433,
+      "10": 0.005943587315039066,
+      "15": 0.007251883177615212,
+      "20": 0.007164892844511906,
+      "40": 0.01317057118495176,
+      "80": 0.013819931787989261
+    },
+    "ap_prevalence_rows": [
+      {
+        "neg_keep": 1.0,
+        "prevalence": 0.099375,
+        "auroc": 0.9209992951261136,
+        "auprc": 0.5261955504778787
+      },
+      {
+        "neg_keep": 0.2,
+        "prevalence": 0.35313714602998336,
+        "auroc": 0.9207397022700894,
+        "auprc": 0.8276889532057462
+      },
+      {
+        "neg_keep": 0.05,
+        "prevalence": 0.6740858505564388,
+        "auroc": 0.923866774045099,
+        "auprc": 0.9484410346865189
+      }
+    ]
+  },
+  "red_green": [
+    {
+      "name": "V1_null_control_cannot_detect_latent_truth_coupling",
+      "note": "features = direct encoding of latent p_true: real AUROC 0.596, null relabel ~0.5 => null passes; null only tests P(y|x), not P(p_true|x). pure-noise also passes null (real~0.51), so null cannot certify the alternative.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim null flags a truth-encoded feature (null=0.5387)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V1b_M5_q_is_monotone_in_latent_p",
+      "note": "scenarios.py: q = 0.5+0.45*tanh(log(p/pc)/0.5)+noise; band_feat is the generator's own band index.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim q is independent of latent p_true (corr=0.902)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V2_M5_hands_true_pi_to_policy",
+      "note": "2x pi1 error doubles mean p_hat but flips 0 decisions at p*=3.1e-4 => decision metrics are blind to calibration error.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim censored correction is invariant to knowing true pi (ratio=2.090)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V3a_A8prime_admits_always_protect",
+      "note": "baseline always-PROTECT: protect=1.0, FNR=0, FPR=1.0, A8'=pass; a gate that cannot reject a constant policy tests little.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim always-PROTECT baseline fails A8' (it passes)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V3b_A8prime_admits_random_boundary_policy",
+      "note": "protect_rate=0.25>=0.20 and protect+abstain=1.25>=0.80 => A8' passes a policy with no discrimination.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim random-25%-protect+always-abstain fails A8'",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V4_operating_point_degenerate",
+      "note": "baseline regret / safe regret = 1.0049; base rate 0.0945 is 305x p*=3.1e-04 => regret cannot test the estimator.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim safe is materially better than always-PROTECT (ratio=1.0049)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V5_ECE_is_binning_dependent",
+      "note": "same scores/labels: ECE(10 bins)=0.00594 vs ECE(80 bins)=0.01382 (factor 2.47); reported ECE without bin spec is not unique.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim ECE is bin-invariant (factor=2.47)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V6_AUPRC_manipulable_by_prevalence",
+      "note": "dropping negatives raises prevalence 0.099->0.674, AP 0.526->0.948, while AUROC range only 0.0031.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim AUPRC is prevalence-invariant (factor=1.80)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V7_flip_rate_criterion_not_monotone_with_harm",
+      "note": "M5 flags cost too_sensitive (flip=0.401 at 5% noise) while its regret DROPS 0.0717->0.0309 (policy gets more conservative).",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim flip-rate 'too_sensitive' implies regret increases (5% noise: flip=0.401, regret 0.0717->0.0309)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V8_no_information_bound_computed",
+      "note": "'information-theoretic lower bound is a constraint not a target' is unoperationalized: results/sensitivity contain no bound field to violate.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim M5 computes an information-theoretic/achievable lower bound",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V9_isolation_fields_not_wired",
+      "note": "M5 honestly marks isolation_fields = bench_not_verifiable; A6 cannot contribute evidence in this bench.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim A6/isolation fields are wired to decisions (status='bench_not_verifiable')",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V9b_M5_headline_numbers_reproduce",
+      "note": "independent recompute: real q-AUROC=0.6488085497 (report 0.6488085497), null=0.5034903901 (report 0.5034903901) => numbers honest, interpretation still weak.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim recompute does NOT match report (real d=0.00e+00 null d=0.00e+00)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V10_M3_causal_effect_not_identified",
+      "note": "two SCMs share the same observed (A,Y) table but have ATE 0.2000 vs 0.0762 (rel diff 0.619). Holdout/pi-audit do not break unobserved-U confounding.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim observed P(A,Y) determines the ATE (same obs, ATE diff=0.1238)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V11_M3_partial_id_bounds_valid",
+      "note": "D4 bounds [0,0.52]..[0,0.248] and finite-audit [0.046,0.178] all contain p_true=0.10 (bounds valid).",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim M3 partial-ID bounds exclude the truth",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "V12_M3_selfref_reversal_is_generator_implied",
+      "note": "q(A)=pi1(A)p(A)+pi0(A)(1-p(A)) is increasing for all A by construction; corr(A,q)=0.9955, corr(A,p)=-1.0000. The 'sign reversal' is designed.",
+      "RED_AssertionError": true,
+      "RED_msg": "RED: claim q decreasing in A (corr=0.996)",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    }
+  ],
+  "all_green": true
+}

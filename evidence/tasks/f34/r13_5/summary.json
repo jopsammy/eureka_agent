@@ -1,0 +1,555 @@
+{
+ "campaign": "R13.5",
+ "generated_at": "2026-11-13 11:11:28",
+ "gate": {
+  "id": "A0-wiring",
+  "verdict": "PASS",
+  "checks": {
+   "W-A-new-kernel-healthy": true,
+   "W-B-f34-path-uses-new-kernel": true,
+   "W-C-old-kernel-not-in-path": true,
+   "W-D-flag-readback": true,
+   "W-E-a-main-kernel-separate": true
+  },
+  "evidence": "wiring_fix/wiring_audit_post.json",
+  "pre_verdict": "WIRING_FAIL"
+ },
+ "outcome": "PROVIDER_FIX_PASS / R13.5_PARTIAL(BLOCKED: prokaryon no task/bash)",
+ "performance_arms": "SKIPPED(WIRING_FAIL) per R13_5_GUIDE §5/§9",
+ "questions": {
+  "Q1_f701_wired": "YES — A0-wiring post PASS (W-A..W-E); real end-to-end turn PASS via prokaryon 23336",
+  "Q2_a_main_moved": "B-old F34 A_main p50 131.9 / p95 184.2 (n=21); B-new F34 A_main UNDECIDABLE (prokaryon lacks task/bash ⇒ no delegated child in single-tier prompt); A_main_kernel p50 6.7 / p95 8.3 (n=21), kept separate",
+  "Q3_170ms_unattributed": "B-old per-sample identity max abs err 0.0 ms (21/21); 170ms remains a p50-additivity artifact; B-new segment decomposition not measurable (no delegated child)",
+  "Q4_d_commit_composition": "LOCATION 110.5 (ON) / 108.0 (OFF), stable fast/slow; composition (React render/commit/DOM/layout/styled/dev) UNDECIDABLE (Profiler/feature-off arms skipped)",
+  "Q5_d_dom_slow_cluster": "LOCATION nailed: slow samples commit→DOM 273.1 (ON) / 268.6 (OFF) vs fast 18.8/26.9; cause (post-commit streaming/second commit/observer/paint/GC) UNDECIDABLE (trace/quiescent arms skipped)",
+  "Q6_h8": "H8-direct still FALSIFIED for the 170ms; H8-indirect UNDECIDABLE (B-new F34 A_main unmeasurable; A_main_kernel not a substitute)"
+ },
+ "old_kernel_r13_reanalysis": {
+  "source": "R13 existing raw (old kernel 4096); read-only; not a new arm",
+  "identity": {
+   "on_n": 21,
+   "on_max_abs_err": 0.0,
+   "off_n": 22,
+   "off_max_abs_err": 0.0
+  },
+  "on": {
+   "n": 21,
+   "p50_B_render": 303.1,
+   "sum_segment_p50s": 135.7,
+   "fast": {
+    "n": 12,
+    "D_total": 268.9,
+    "A_main": 110.2,
+    "B_render": 146.1,
+    "f2s": 4.2,
+    "s2st": 0.3,
+    "s2c": 114.0,
+    "c2u": 18.8,
+    "D_commit": 114.0,
+    "D_DOM": 18.8
+   },
+   "slow": {
+    "n": 9,
+    "D_total": 523.3,
+    "A_main": 121.5,
+    "B_render": 384.0,
+    "f2s": 1.9,
+    "s2st": 0.3,
+    "s2c": 109.2,
+    "c2u": 273.1,
+    "D_commit": 109.2,
+    "D_DOM": 273.1
+   }
+  },
+  "off": {
+   "n": 22,
+   "p50_B_render": 150.4,
+   "sum_segment_p50s": 139.4,
+   "fast": {
+    "n": 17,
+    "D_total": 253.4,
+    "A_main": 104.6,
+    "B_render": 146.0,
+    "f2s": 2.6,
+    "s2st": 0.4,
+    "s2c": 110.3,
+    "c2u": 26.9,
+    "D_commit": 110.3,
+    "D_DOM": 26.9
+   },
+   "slow": {
+    "n": 5,
+    "D_total": 486.0,
+    "A_main": 108.6,
+    "B_render": 363.4,
+    "f2s": 1.7,
+    "s2st": 0.3,
+    "s2c": 99.4,
+    "c2u": 268.6,
+    "D_commit": 99.4,
+    "D_DOM": 268.6
+   }
+  }
+ },
+ "hypotheses": {
+  "H7": "WIRING PASS (post); F34 A_main transfer to new kernel remains UNDECIDABLE due to prokaryon missing task/bash, not wiring",
+  "H4": "PARTIAL (p50-additivity artifact identified; per-sample identity exact; R13 AB switch defect already known)",
+  "H1": "FALSIFIED for the 170ms (frame→store ~2ms, flat fast/slow)",
+  "H8": "direct FALSIFIED for 170ms; indirect UNDECIDABLE (B-new F34 A_main unmeasurable)",
+  "H2": "LOCATION store→commit ~110ms; composition UNDECIDABLE (not run)",
+  "H10": "UNDECIDABLE (feature-off not run)",
+  "H3": "LOCATION commit→DOM slow cluster ~270ms; cause UNDECIDABLE (not run)",
+  "H9": "UNDECIDABLE (trace/rAF/GC not run)",
+  "H5": "NOT_RUN (no clean ON/OFF same-sample; no new-kernel arm)",
+  "H6": "NOT_RUN (dev vs production not run)"
+ },
+ "unattributed_ms_per_sample_max": 0.0,
+ "p50_gap_artifact_ms": {
+  "on": 167.4,
+  "off": 11.0
+ },
+ "r14_decision": "Provider fixed / e2e turn PASS. R13.5 blocked: R14 must first add prokaryon task/bash (or equivalent governed child path) and faithful A0/A1/A2 instrumentation; no renderer optimization on current data.",
+ "environment": {
+  "shared_kernel": {
+   "port": 4096,
+   "pid": 29028
+  },
+  "shared_bridge": {
+   "port": 8770,
+   "pid": 17960
+  },
+  "human_cherry": 23333,
+  "dev_started": false,
+  "cleanup_needed": false
+ },
+ "gn004": {
+  "submission_id": "f34-r13_5-causal-closeout-20261113",
+  "child_session_id": "ses_e2dd137f3ffed64Ob4MHpqH4Tj",
+  "status": "execution_failed",
+  "conclusion": "当前不可判定",
+  "reason": "未取得 GN-004 子会话结论文本"
+ },
+ "provider_fix": {
+  "status": "PASS",
+  "real_provider_turn": true,
+  "session": "ses_dnsu6mklcled52cnu2zupzq5",
+  "text": "OK",
+  "model": "deepseek-flash",
+  "usage": {
+   "prompt_tokens": 33,
+   "completion_tokens": 12,
+   "total_tokens": 45
+  },
+  "old_kernel_404": true,
+  "contract": "provider_fix/provider_contract.json",
+  "evidence": "provider_fix/e2e/e2e_result.json",
+  "task_ids": [
+   "ses_e2d796e5bffeg9FFjhay1mEJPl",
+   "ses_e2d705824ffeFrXX1lX0Daeh1l"
+  ]
+ },
+ "r13_5_arms": {
+  "B-old": "PASS n=21",
+  "B-new-F34-A_main": "UNDECIDABLE(no_task_tool)",
+  "B-new-A_main_kernel": "PASS n=21",
+  "B-new-nplus": "SKIPPED(condition)",
+  "A0-static": "BLOCKED(no_faithful_instrumentation)",
+  "A1-frame-only": "BLOCKED(no_faithful_instrumentation)",
+  "A2-quiescent": "BLOCKED(no_faithful_instrumentation)"
+ },
+ "unattributed_note": "B-old only; B-new not measurable ⇒ not 0",
+ "p10": {
+  "generated_at": "2026-11-13T13:11:28",
+  "slow_threshold_ms": 95.73,
+  "slow_threshold_basis": {
+   "a0_static_d_dom_p99_ms": 65.726,
+   "margin_ms": 30.0,
+   "note": "A0-static P9 n=100; A2 p99 recorded in parallel and never silently replaces this judge",
+   "a2_quiescent_p99_ms_parallel": 337.1,
+   "a2_parallel_note": "P9 A2 n=3 (after-commit) p99 is recorded in parallel; n=3 and it contains the slow cluster under test, so it is not a noise floor and must not silently change the judge."
+  },
+  "arms": {
+   "b_new": {
+    "status": "UNDECIDABLE",
+    "status_reason": "f34_a_main_face_absent:delegated_child_exists_in_truth_db_but_is_absent_from_router_session_status_and_cherry_agents_db",
+    "n_attempts": 7,
+    "n_valid": 0
+   },
+   "b_new_nplus": {
+    "status": "SKIPPED(condition)",
+    "status_reason": "condition requires B-new F34 A_main p50 < 131.9; B-new A_main p50 = null (face absent). A_main_kernel is not a substitute.",
+    "n_attempts": null,
+    "n_valid": null
+   },
+   "a1_frame_only": {
+    "status": "UNDECIDABLE",
+    "status_reason": "instructed B-new stack: no UI-terminable delegated child -> the terminal-only filter observed 0 chunks; no renderer target",
+    "n_attempts": 2,
+    "n_valid": 0
+   },
+   "a2_quiescent": {
+    "status": "BLOCKED",
+    "status_reason": "instructed B-new stack: (a) no UI-terminable delegated child; (b) two F40 attempts stopped by the hard resource floor avail<6144MB during dev startup",
+    "n_attempts": 2,
+    "n_valid": 0
+   }
+  },
+  "supplementary": {
+   "a1_frame_only_oldkernel": {
+    "n_attempts": 0,
+    "status_counts": {},
+    "p9_formal_n3": {
+     "status": "PASS",
+     "n_samples": 3,
+     "n_ok": 3,
+     "file": "D:\\eureka_agent\\test_reports\\f34\\r13_5\\raw\\a1_frame_only\\a1_frame_only_20261113_120820.jsonl",
+     "arm_verdict": {
+      "mode": "terminal-only",
+      "verdict": "PASS",
+      "reason": null,
+      "stats": {
+       "mode": "terminal-only",
+       "total": 13,
+       "passed": 3,
+       "dropped": 10,
+       "unknown": 0,
+       "terminal": 3,
+       "byKind": {
+        "nonterminal": 7,
+        "terminal": 3,
+        "lifecycle": 3
+       },
+       "droppedByKind": {
+        "nonterminal": 7,
+        "lifecycle": 3
+       }
+      }
+     },
+     "D_DOM": {
+      "n": 3,
+      "p50": 270.8,
+      "p95": 316.9,
+      "p99": 321.0,
+      "min": 257.1,
+      "max": 322.0,
+      "values": [
+       322.0,
+       270.8,
+       257.1
+      ]
+     },
+     "D_commit": {
+      "n": 3,
+      "p50": 115.9,
+      "p95": 126.7,
+      "p99": 127.7,
+      "min": 109.6,
+      "max": 127.9,
+      "values": [
+       127.9,
+       115.9,
+       109.6
+      ]
+     },
+     "A_main": {
+      "n": 3,
+      "p50": 104.3,
+      "p95": 116.5,
+      "p99": 117.6,
+      "min": 89.0,
+      "max": 117.9,
+      "values": [
+       117.9,
+       104.3,
+       89.0
+      ]
+     },
+     "B_render": {
+      "n": 3,
+      "p50": 389.1,
+      "p95": 447.5,
+      "p99": 452.7,
+      "min": 368.3,
+      "max": 454.0,
+      "values": [
+       454.0,
+       389.1,
+       368.3
+      ]
+     },
+     "identity_7metric": {
+      "formula": "A_main + B_render == D_total",
+      "n_evaluable": 3,
+      "n_unevaluable": 0,
+      "max_abs_err": 0.0,
+      "values": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "identity_4seg": {
+      "formula": "frame_to_stream+stream_to_store+store_to_commit+commit_to_ui == B_render",
+      "n_evaluable": 3,
+      "max_abs_err": 0.0,
+      "values": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "slow_samples": [
+      322.0,
+      270.8,
+      257.1
+     ],
+     "n_slow": 3,
+     "dom_stable": null,
+     "dom_claim": null
+    }
+   },
+   "a2_quiescent_oldkernel": {
+    "n_attempts": 0,
+    "status_counts": {},
+    "blocked_reason": "resource_avail_low",
+    "p9_formal_n3": {
+     "status": "PASS",
+     "n_samples": 3,
+     "n_ok": 3,
+     "file": "D:\\eureka_agent\\test_reports\\f34\\r13_5\\raw\\a2_quiescent\\a2_quiescent_20261113_121303.jsonl",
+     "arm_verdict": {
+      "mode": "after-commit",
+      "verdict": "PASS",
+      "reason": null,
+      "dom_stable": false,
+      "dom_claim": "changed_by_non_chunk_path",
+      "total": 5,
+      "passed": 3,
+      "dropped": 2,
+      "quiescent": true,
+      "trigger": "dom_flip",
+      "commitAt": 1794543180776.2,
+      "child": "session_1794543176819_l9zinj3qf",
+      "watchTimeout": false,
+      "frozen": true,
+      "stylePresent": true,
+      "turns": 2,
+      "cumDropped": 4,
+      "cumEngaged": 2,
+      "dropped_total": 6
+     },
+     "D_DOM": {
+      "n": 3,
+      "p50": 282.7,
+      "p95": 332.6,
+      "p99": 337.1,
+      "min": 21.8,
+      "max": 338.2,
+      "values": [
+       338.2,
+       21.8,
+       282.7
+      ]
+     },
+     "D_commit": {
+      "n": 3,
+      "p50": 115.2,
+      "p95": 201.1,
+      "p99": 208.8,
+      "min": 102.1,
+      "max": 210.7,
+      "values": [
+       210.7,
+       102.1,
+       115.2
+      ]
+     },
+     "A_main": {
+      "n": 3,
+      "p50": 129.8,
+      "p95": 134.3,
+      "p99": 134.7,
+      "min": 127.7,
+      "max": 134.8,
+      "values": [
+       129.8,
+       134.8,
+       127.7
+      ]
+     },
+     "B_render": {
+      "n": 3,
+      "p50": 518.2,
+      "p95": 549.6,
+      "p99": 552.4,
+      "min": 401.0,
+      "max": 553.1,
+      "values": [
+       553.1,
+       518.2,
+       401.0
+      ]
+     },
+     "identity_7metric": {
+      "formula": "A_main + B_render == D_total",
+      "n_evaluable": 3,
+      "n_unevaluable": 0,
+      "max_abs_err": 0.0,
+      "values": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "identity_4seg": {
+      "formula": "frame_to_stream+stream_to_store+store_to_commit+commit_to_ui == B_render",
+      "n_evaluable": 3,
+      "max_abs_err": 0.0,
+      "values": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "slow_samples": [
+      338.2,
+      282.7
+     ],
+     "n_slow": 2,
+     "dom_stable": false,
+     "dom_claim": "changed_by_non_chunk_path"
+    }
+   }
+  },
+  "hypotheses": {
+   "H7": {
+    "verdict": "WIRING_PASS / A_MAIN_TRANSFER_UNDECIDABLE",
+    "evidence": "A0-wiring W-A..W-E PASS; B-new child exists in truth DB (nonce hit + terminal) but is absent from router /session/status (n=1) and from cherry agents.db -> no F34 single-tier target",
+    "red_first": "smoke child-exists / nonce-text two-run PASS (non-existence raises)"
+   },
+   "H1": {
+    "verdict": "FALSIFIED_FOR_OLD_170MS / UNDECIDABLE_ON_B_NEW",
+    "evidence": "P6 B-old frame->stream p50 3.0ms, flat; B-new frame->store unmeasurable (no termination frame)"
+   },
+   "H8": {
+    "verdict": "DIRECT_FALSIFIED / INDIRECT_UNDECIDABLE",
+    "evidence": "P6 per-sample identity exact (max 0.0ms); new-kernel A_main comparison lacks a measurable B-new A_main"
+   },
+   "H2": {
+    "verdict": "LOCATION_STORE_TO_COMMIT / COMPOSITION_UNDECIDABLE",
+    "evidence": "P6 B-old store->commit p50 165.5ms vs A0-static d_commit p50 16.85ms / p99 60.20ms -> not a single React commit; feature-off arms not run"
+   },
+   "H10": {
+    "verdict": "UNDECIDABLE",
+    "evidence": "labels/rails/camera feature-off not run"
+   },
+   "H3": {
+    "verdict": "FALSIFIED_AS_SOLE_CAUSE(P9 n=3) / P10_N21_UNDECIDABLE",
+    "evidence": "P9 A2 n=3 after stopping post-commit chunks + CSS: D_DOM 338.2/21.8/282.7ms, dom_stable=false; the slow cluster survives quiescence, so post-commit chunk/CSS is not the driver"
+   },
+   "H9": {
+    "verdict": "UNDECIDABLE_NARROWED",
+    "evidence": "remaining non-chunk commit path (observer/second commit/paint/GC) survives quiescence; no trace/periodogram instrumentation"
+   },
+   "H4": {
+    "verdict": "DEVICE_PASS / CROSS_ARM_UNDECIDABLE",
+    "evidence": "red-first oracles (arm consistency, frame pairing, duplicate/old frames) two-run PASS; B-old identity max abs err 0.0ms; B-new unattributed unevaluable (null, never 0)"
+   },
+   "H5": {
+    "verdict": "SKIPPED(condition)",
+    "evidence": "B-new F34 A_main p50 null -> pre-registered N++ condition unmet"
+   },
+   "H6": {
+    "verdict": "NOT_RUN",
+    "evidence": "dev vs production build not in P10 scope"
+   }
+  },
+  "unattributed": {
+   "b_old_max_abs_err_ms": 0.0,
+   "b_old_n": 21,
+   "b_new": null,
+   "b_new_reason": "no OK sample; identity unevaluable (null, not 0)",
+   "limit_ms": 30.0,
+   "b_old_exceeds_limit": false
+  },
+  "r14_decision": "R14 must first restore a measurable F34 single-tier target on prokaryon: (1) register task children in cherry with parent/title (bridge synthesizer needs info.parentID + the '(@<agent> subagent)' title signature) AND (2) make child sessions visible to the router status map; then rerun B-new n>=21. (3) rerun A1/A2 n>=21 on a faithful live renderer stack under the memory floor. No renderer optimization from current data; do not change the N++ default.",
+  "outcome": "P10: B-new F34 A_main UNDECIDABLE(ui target absent); B-new-nplus SKIPPED(condition); A1 UNDECIDABLE; A2 BLOCKED(resource + ui target); A0 reused n=100; no renderer optimization"
+ },
+ "generated_at_p10": "2026-11-13T13:11:28",
+ "p12": {
+  "generated_at": "2026-11-13T14:34:35",
+  "child_registration": "REGISTERED_LIVE",
+  "arms": {
+   "b_new": {
+    "status": "BLOCKED(resource_avail_low)",
+    "n_valid": 0,
+    "n_attempts": 0,
+    "A_main": {
+     "n": 0,
+     "p50": null,
+     "p95": null
+    },
+    "reason": "adapter avail floor 6144MB; measured dips to 6069-6140MB during the smoke case (dev stack steady state ~6.33-6.86GB)"
+   },
+   "b_new_nplus": {
+    "status": "SKIPPED(condition)",
+    "n": 0,
+    "reason": "condition needs B-new F34 A_main p50 < 131.9; A_main null (no OK sample)"
+   },
+   "a1_frame_only": {
+    "status": "NOT_RUN(BLOCKED_RESOURCE)",
+    "n": 0
+   },
+   "a2_quiescent": {
+    "status": "NOT_RUN(BLOCKED_RESOURCE)",
+    "n": 0
+   },
+   "a0_static": {
+    "status": "PASS(P9 n=100, reused)",
+    "n": 100,
+    "slow_threshold_ms": 95.73
+   }
+  },
+  "file": "D:\\eureka_agent\\test_reports\\f34\\r13_5\\analysis\\p12_summary.json"
+ },
+ "p13": {
+  "generated_at": "2026-11-13T15:47:16",
+  "arms": {
+   "b_new": 21,
+   "a1_frame_only": 21,
+   "a2_quiescent": 21
+  },
+  "b_new_A_main": {
+   "p50": 183.0,
+   "p95": 1360.8
+  },
+  "b_new_A_main_kernel": {
+   "p50": 23.0,
+   "p95": 39.1
+  },
+  "main_side_gap_p50": 152.1,
+  "nplus": "SKIPPED(condition)",
+  "unattributed": {
+   "max_abs_err_ms": 0.0,
+   "limit_ms": 30.0,
+   "exceeds_limit": false,
+   "unevaluable_arms": [
+    "b_new_nplus"
+   ]
+  },
+  "resource_gate": {
+   "n_cases": 35,
+   "floor_mb": 6144.0,
+   "avail_before_min_mb": 8913.2,
+   "avail_before_max_mb": 12126.6,
+   "avail_case_min_mb": 8124.2,
+   "below_floor_cases": 0,
+   "case_wall_max_s": 110.5,
+   "n_trims": 47,
+   "trim_gain_sum_mb": 30260,
+   "trim_gain_max_mb": 1527
+  },
+  "child_gate": "REGISTERED_LIVE_LITERAL",
+  "file": "D:\\eureka_agent\\test_reports\\f34\\r13_5\\analysis\\p13_summary.json"
+ }
+}

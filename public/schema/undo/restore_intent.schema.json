@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/undo/restore_intent.schema.json",
+  "title": "URSL RestoreIntent（灾难恢复意图）契约模板",
+  "description": "URSL 语义契约的 RestoreIntent 结构模板（P4.1；2026-11-05 落位 public 契约）。本类型即 restore（disaster-recovery 面），不是 UndoIntent：无 mode 字段；目标由系统选最后可验证安全点，人类只决定是否接受；不表达『撤销某个动作』。成功判据 = 系统不变量（目标 MD5 复原、邻域/排除面不变、applied==affected、capability 消耗、tombstone 不复活、journal/ROOT 一致、coverage 诚实），不计 U1–U12。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约模板首版；结构真相源 = spec.md §4.6/§4.8）。版本常量 v=eureka.restore.intent/1。additionalProperties:false：未知字段即非法载荷；特别地 mode 字段会被拒绝（restore 是类型本身，不是 mode）。 2026-11-05 V-URSL-2 人类批准 + s0601 public 落位：仅 $id/$ref 路径映射与落位状态注记变更，结构/枚举/不变量零变更。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "request_id", "actor", "checkpoint_ref", "policy"],
+  "properties": {
+    "v": {
+      "const": "eureka.restore.intent/1",
+      "description": "DTO 版本常量；不接受其他版本。"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "请求信封 ID。"
+    },
+    "actor": {
+      "const": "system",
+      "description": "DR 目标由系统选；固定 system，不接受 human/agent 以 UndoIntent 口径表达 DR。"
+    },
+    "session_id": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "目标会话 id（可 null：系统级恢复）。"
+    },
+    "checkpoint_ref": {
+      "$ref": "#/definitions/CheckpointRef"
+    },
+    "policy": {
+      "$ref": "#/definitions/Policy"
+    }
+  },
+  "definitions": {
+    "CheckpointRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "root"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "root": { "type": "string", "minLength": 1 }
+      },
+      "description": "最后可验证安全点引用（系统选）。"
+    },
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allow_partial", "max_latency_ms"],
+      "properties": {
+        "allow_partial": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否接受 partial 覆盖的恢复结果。"
+        },
+        "max_latency_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "执行器软 deadline（毫秒）；0 = 无 deadline。"
+        }
+      },
+      "description": "DR 策略；无 mode 字段。"
+    }
+  }
+}

@@ -1,0 +1,1346 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>f27 集群树 · 视觉样张（图例 / 呼吸 / F3-F4）</title>
+<style>
+  :root{
+    --bg:#0f1115;
+    --bg-2:#14171c;
+    --panel:#171a20;
+    --panel-2:#1c2027;
+    --panel-3:#222733;
+    --line:#2a303b;
+    --line-soft:#232831;
+    --text:#dfe4ec;
+    --text-2:#a7b0bf;
+    --text-3:#7b8494;
+    --accent:#9d8cff;
+    --accent-soft:rgba(157,140,255,.14);
+    --running:#4aa8ff;
+    --succeeded:#3ddc97;
+    --failed:#ff6b7a;
+    --blocked:#f5b544;
+    --unknown:#8b93a1;
+    --mono:"Cascadia Mono","Consolas","SFMono-Regular",monospace;
+    --sans:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 420px at 20% -10%, rgba(157,140,255,.075), transparent 65%),
+      radial-gradient(800px 380px at 90% 0%, rgba(74,168,255,.055), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:13px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit;cursor:pointer}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .page{max-width:1320px;margin:0 auto;padding:30px 30px 72px}
+
+  /* ---------- page head ---------- */
+  .page-head{display:flex;justify-content:space-between;gap:28px;align-items:flex-start;padding-bottom:24px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.015em;margin:10px 0 9px}
+  .lede{max-width:780px;margin:0;color:var(--text-2);font-size:13px}
+  .lede b{color:var(--text);font-weight:600}
+  .head-side{display:flex;flex-direction:column;align-items:flex-end;gap:9px;white-space:nowrap}
+  .stamp{font-family:var(--mono);font-size:10.5px;color:var(--text-3)}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text-2);font-size:10.5px}
+  .pill--ok{border-color:rgba(61,220,151,.28);background:rgba(61,220,151,.07);color:#9be9c6}
+  .pill--warn{border-color:rgba(245,181,68,.28);background:rgba(245,181,68,.06);color:#f0cd8b}
+  .pill--bad{border-color:rgba(255,107,122,.35);background:rgba(255,107,122,.07);color:#ffb3bb}
+  .dot{display:inline-block;width:8px;height:8px;flex:0 0 8px;border-radius:50%;position:relative}
+  .dot.running{border:2px solid var(--running);background:transparent}
+  .dot.succeeded{background:var(--succeeded)}
+  .dot.failed{width:7px;height:7px;flex-basis:7px;border-radius:1px;background:var(--failed);transform:rotate(45deg)}
+  .dot.blocked{width:7px;height:7px;flex-basis:7px;border-radius:2px;background:var(--blocked)}
+  .dot.unknown{border:1.5px dashed var(--unknown);background:transparent}
+
+  /* ---------- shared section ---------- */
+  .section{margin-top:36px}
+  .section-head{display:flex;align-items:flex-start;gap:16px;margin-bottom:15px}
+  .section-num{font-family:var(--mono);font-size:11px;color:var(--accent);padding-top:5px;width:24px;flex:0 0 24px}
+  .section-head h2{font-size:16px;font-weight:600;margin:0 0 4px;letter-spacing:-.005em}
+  .section-head p{margin:0;color:var(--text-3);font-size:12px;max-width:820px}
+  .section-tools{margin-left:auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+  .dataset{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 15px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(180deg,rgba(255,255,255,.018),transparent),var(--panel)}
+  .dataset-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
+  .dataset-items{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+  .dataset-item{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-2)}
+  .dataset-item b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .dataset-note{margin-left:auto;color:var(--text-3);font-size:10.5px}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--panel);gap:2px}
+  .tab{border:0;background:transparent;color:var(--text-3);padding:6px 11px;border-radius:6px;font-size:11.5px;line-height:1.2}
+  .tab:hover{color:var(--text-2)}
+  .tab[aria-selected="true"]{background:var(--panel-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+
+  /* ---------- legend panels ---------- */
+  .legend-stage{display:grid;gap:18px}
+  .panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.16)}
+  .panel[data-visible="false"]{display:none}
+  .panel-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:16px 18px 12px;border-bottom:1px solid var(--line-soft)}
+  .panel-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--accent)}
+  .panel-head h3{margin:0;font-size:14px;font-weight:600}
+  .panel-head p{margin:0;color:var(--text-3);font-size:11.5px}
+  .panel-body{padding:18px}
+  .panel-body--tight{padding:14px}
+  .panel-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 18px;border-top:1px solid var(--line-soft);color:var(--text-3);font-size:10.5px}
+  .panel-foot b{color:var(--text-2);font-weight:500}
+
+  /* ---------- A: current indented tree ---------- */
+  .fake-panel{max-width:540px;margin:0 auto;border:1px solid var(--line);border-radius:10px;background:var(--bg-2);overflow:hidden}
+  .fake-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line-soft)}
+  .fp-title{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600}
+  .fp-title .glyph{display:inline-flex;width:18px;height:18px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:5px;color:var(--text-3)}
+  .fp-title .count{color:var(--text-3);font-weight:400;font-size:10.5px;font-family:var(--mono)}
+  .fp-live{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-size:10.5px}
+  .stats-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--line-soft);font-size:10.5px;color:var(--text-3)}
+  .stat{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+  .stat b{color:var(--text);font-weight:600}
+  .stat[data-stat="running"] b{color:#9bd2ff}
+  .stat[data-stat="succeeded"] b{color:#9be9c6}
+  .stat[data-stat="failed"] b{color:#ffb3bb}
+  .stats-sub{padding:0 12px 9px;color:var(--text-3);font-size:10px}
+  .stats-sub b{color:var(--text-2);font-weight:500}
+  .tree-A{padding:4px 6px 10px}
+  .sect-label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 4px;color:var(--text-3);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
+  .sect-label em{font-style:normal;font-family:var(--mono);letter-spacing:0}
+  .rowA{display:flex;align-items:center;gap:7px;height:30px;padding:0 8px;border-radius:6px;position:relative;outline:none}
+  .rowA:hover{background:var(--panel-2)}
+  .rowA--root{background:rgba(255,255,255,.018)}
+  .rowA .chev{width:11px;flex:0 0 11px;color:var(--text-3);font-size:8px;text-align:center}
+  .rowA .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  .rowA .meta{color:var(--text-3);font-family:var(--mono);font-size:9.5px;white-space:nowrap}
+  .rowA .state{width:40px;flex:0 0 40px;text-align:right;font-size:9.5px;white-space:nowrap}
+  .s-running{color:#8fcbff}
+  .s-succeeded{color:#9be9c6}
+  .s-failed{color:#ffb3bb}
+  .s-blocked{color:#f0cd8b}
+  .s-unknown{color:#a4acb9}
+  .branch{margin-left:13px;padding-left:8px;border-left:1px solid var(--line)}
+  .fake-panel-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--line-soft);color:var(--text-3);font-size:9.5px}
+
+  /* ---------- B: geometric canvas ---------- */
+  .canvas-wrap{border:1px solid var(--line);border-radius:10px;background:#12151a;overflow:hidden}
+  .cluster-canvas{display:block;width:100%;height:auto}
+  .cluster-canvas text{font-family:var(--sans);user-select:none}
+  .g-node{cursor:pointer}
+  .g-node rect.node-body{fill:#1a1e25;stroke:#2b313b;stroke-width:1;transition:stroke .15s ease}
+  .g-node:hover rect.node-body{stroke:#4a5261}
+  .g-node .node-name{fill:var(--text);font-size:10.5px;font-weight:500}
+  .g-node .node-state{font-size:9px}
+  .g-node .node-bar{opacity:.9}
+  .node-bar.s-running,.node-dot.s-running{fill:var(--running)}
+  .node-bar.s-succeeded,.node-dot.s-succeeded{fill:var(--succeeded)}
+  .node-bar.s-failed,.node-dot.s-failed{fill:var(--failed)}
+  .node-bar.s-blocked,.node-dot.s-blocked{fill:var(--blocked)}
+  .node-bar.s-unknown,.node-dot.s-unknown{fill:var(--unknown)}
+  .node-state.s-running{fill:#8fcbff}
+  .node-state.s-succeeded{fill:#9be9c6}
+  .node-state.s-failed{fill:#ffb3bb}
+  .node-state.s-blocked{fill:#f0cd8b}
+  .node-state.s-unknown{fill:#a4acb9}
+  .edge{fill:none;stroke:#313846;stroke-width:1.2}
+  .edge.is-active{stroke:rgba(74,168,255,.42);stroke-width:1.5}
+  .canvas-legend-box{fill:rgba(20,23,28,.86);stroke:var(--line);stroke-width:1}
+  .canvas-legend-title{fill:var(--text-3);font-size:9px;letter-spacing:.12em}
+  .canvas-legend-label{fill:var(--text-2);font-size:9.5px}
+  .canvas-meta{fill:var(--text-3);font-size:9.5px}
+
+  /* ---------- C: compromise ---------- */
+  .c-shell{max-width:660px;margin:0 auto;display:grid;gap:10px}
+  .c-key{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);font-size:10px;color:var(--text-3)}
+  .key-title{font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;font-size:9px}
+  .key-chip{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;color:var(--text-2)}
+  .key-chip b{color:var(--text);font-weight:600}
+  .key-total{margin-left:auto;font-family:var(--mono);color:var(--text-3)}
+  .c-box{border:1px solid var(--line);border-radius:10px;background:var(--bg-2);overflow:hidden}
+  .c-box + .c-box{margin-top:8px}
+  .c-boxhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line-soft);color:var(--text-3);font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+  .c-boxhead .tag{font-family:var(--mono);letter-spacing:0;text-transform:none;font-size:9px;color:var(--text-3)}
+  .c-children{display:grid;gap:3px;margin-left:15px;padding-left:10px;border-left:1px solid var(--line);padding-top:3px;padding-bottom:4px}
+  .c-root-inner{padding:5px 7px 7px}
+  .c-cluster{border:1px dashed #343c49;border-radius:8px;padding:3px 5px 5px;background:rgba(255,255,255,.012);position:relative}
+  .c-cluster[data-group="f27"]{border-color:rgba(157,140,255,.36);background:rgba(157,140,255,.035)}
+  .c-cluster-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 3px;color:var(--text-3);font-size:9px}
+  .c-cluster-head .tag{color:var(--accent);font-family:var(--mono);font-size:8.5px}
+  .c-node{display:flex;align-items:center;gap:7px;height:28px;padding:0 7px;border-radius:5px;position:relative}
+  .c-node:hover{background:var(--panel-2)}
+  .c-children > .c-node::before,.c-cluster > .c-node::before{content:"";position:absolute;left:-11px;top:50%;width:10px;border-top:1px solid var(--line)}
+  .c-cluster > .c-node::before{display:none}
+  .c-node .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+  .c-node .c-state{font-size:9px;white-space:nowrap}
+  .c-node--root{height:29px}
+  .c-bar-wrap{margin-top:2px}
+  .c-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--panel-2)}
+  .c-bar span{height:100%;min-width:2px}
+  .c-bar .seg-running{background:rgba(74,168,255,.75)}
+  .c-bar .seg-succeeded{background:rgba(61,220,151,.68)}
+  .c-bar .seg-failed{background:rgba(255,107,122,.72)}
+  .c-bar .seg-blocked{background:rgba(245,181,68,.72)}
+  .c-bar .seg-unknown{background:rgba(139,147,161,.55)}
+  .c-bar-labels{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;color:var(--text-3);font-size:9.5px;font-variant-numeric:tabular-nums}
+
+  /* ---------- breathing ---------- */
+  .seg-controls{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--panel);gap:2px}
+  .seg-controls button{border:0;background:transparent;color:var(--text-3);padding:6px 10px;border-radius:6px;font-size:11px}
+  .seg-controls button[aria-pressed="true"]{background:var(--panel-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+  .freeze{display:inline-flex;align-items:center;gap:6px;color:var(--text-3);font-size:10.5px;user-select:none;cursor:pointer}
+  .freeze input{accent-color:var(--accent)}
+  .breath-stage{border:1px solid var(--line);border-radius:12px;background:var(--bg-2);padding:14px;display:grid;gap:13px}
+  .navbar-sim{display:flex;align-items:center;gap:3px;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#101318}
+  .nav-item{color:var(--text-3);font-size:11.5px;padding:0 8px}
+  .nav-spacer{flex:1}
+  .cluster-trigger{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--text-2);position:relative}
+  .cluster-trigger:hover{background:var(--panel-2)}
+  .cluster-trigger svg{display:block;opacity:.9}
+  .breath-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--text-3);opacity:.55;position:relative;flex:0 0 8px}
+  .breath-dot::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid var(--running);opacity:0}
+  .trigger-count{font-family:var(--mono);font-size:9.5px;color:var(--text-3);border:1px solid var(--line);border-radius:999px;padding:1px 5px;line-height:1.3}
+  [data-breathing="active"] .breath-dot{background:var(--running);opacity:1;box-shadow:0 0 8px rgba(74,168,255,.45)}
+  [data-breathing="active"] .breath-dot::after{animation:pulse-ring 2.4s cubic-bezier(.22,.61,.36,1) infinite}
+  [data-breathing="active"] .trigger-count{color:#9bd2ff;border-color:rgba(74,168,255,.34);background:rgba(74,168,255,.08)}
+  [data-breathing="inactive"] .trigger-count{opacity:.6}
+  @keyframes pulse-ring{
+    0%{transform:scale(.72);opacity:.58}
+    72%{transform:scale(2.15);opacity:0}
+    100%{transform:scale(2.15);opacity:0}
+  }
+  .entry-caption{margin:8px 2px 0;color:var(--text-3);font-size:10px}
+  .entry-caption b{color:var(--text-2);font-weight:500}
+  .stage-split{height:1px;background:var(--line-soft)}
+  .stage-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+  .stage-parent{display:flex;align-items:center;gap:7px;font-size:11.5px}
+  .stage-parent .meta{color:var(--text-3);font-size:9.5px;font-family:var(--mono)}
+  .group-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;color:var(--text-3);font-size:9.5px;font-variant-numeric:tabular-nums;background:var(--panel-2)}
+  [data-breathing="active"] .stage-header{border-color:rgba(74,168,255,.3);animation:header-breathe 2.8s ease-in-out infinite}
+  [data-breathing="active"] .group-badge{color:#9bd2ff;border-color:rgba(74,168,255,.32);background:rgba(74,168,255,.07)}
+  @keyframes header-breathe{
+    0%,100%{box-shadow:0 0 0 0 rgba(74,168,255,.18)}
+    50%{box-shadow:0 0 0 4px rgba(74,168,255,.055)}
+  }
+  .stage-body{min-height:86px;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:3px 0 0}
+  .active-list{display:flex;flex-wrap:wrap;gap:6px}
+  .active-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);font-size:10.5px;color:var(--text-2)}
+  .active-chip .mini-meta{color:var(--text-3);font-size:9px;font-family:var(--mono)}
+  .active-chip--root{opacity:.7}
+  .empty-slot{display:flex;align-items:center;gap:8px;min-height:54px;padding:11px 12px;border:1px dashed var(--line);border-radius:8px;color:var(--text-3);font-size:10.5px;background:rgba(255,255,255,.008)}
+  .empty-slot .dot{opacity:.45}
+  [data-breathing="inactive"] .active-list{display:none}
+  [data-breathing="active"] .empty-slot{display:none}
+  .stage-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--text-3);font-size:9.5px}
+  .stage-note code{font-family:var(--mono);color:var(--text-2);background:var(--panel-2);border:1px solid var(--line-soft);border-radius:4px;padding:1px 4px}
+
+  .tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+  .tier-card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:11px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+  .tier-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tier-top h4{margin:0;font-size:11.5px;font-weight:600}
+  .tier-top .rule{font-family:var(--mono);font-size:9px;color:var(--accent);white-space:nowrap}
+  .tier-card p{margin:0;color:var(--text-3);font-size:10px}
+  .tier-demo{min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px;border:1px solid var(--line-soft);border-radius:7px;background:var(--bg-2)}
+  .mini-entry{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .mini-entry .left{display:flex;align-items:center;gap:6px;color:var(--text-2);font-size:10.5px}
+  .mini-badge{font-size:9px;color:#9bd2ff;border:1px solid rgba(74,168,255,.3);background:rgba(74,168,255,.07);border-radius:999px;padding:2px 6px}
+  .mini-group{display:flex;flex-direction:column;gap:5px}
+  .mini-group-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:var(--text-2);padding:3px 5px;border:1px solid var(--line-soft);border-radius:5px}
+  .mini-group-head .count{font-size:9px;color:#9bd2ff}
+  .mini-dots{display:flex;align-items:center;gap:7px;padding-left:6px}
+  .mini-dots .item{display:inline-flex;align-items:center;gap:4px;font-size:9px;color:var(--text-3)}
+  .ratio-demo{display:flex;flex-direction:column;gap:5px}
+  .ratio-line{display:flex;flex-direction:column;gap:3px}
+  .ratio-track{height:6px;border-radius:3px;background:var(--panel-3);position:relative;overflow:visible}
+  .ratio-fill{height:100%;border-radius:3px;background:rgba(74,168,255,.55)}
+  .ratio-fill.dim{background:rgba(139,147,161,.32)}
+  .ratio-threshold{position:absolute;top:-3px;bottom:-3px;left:50%;border-left:1px dashed rgba(255,255,255,.35)}
+  .ratio-caption{display:flex;justify-content:space-between;gap:6px;font-size:9px;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .ratio-caption b{color:var(--text-2);font-weight:500}
+  .tier-foot{margin-top:auto;color:var(--text-3);font-size:9px}
+
+  /* ---------- confirm ---------- */
+  .confirm-demo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+  .confirm-tree{border:1px solid var(--line);border-radius:10px;background:var(--bg-2);padding:10px}
+  .confirm-row{display:flex;align-items:center;gap:7px;height:32px;padding:0 8px;border-radius:6px;position:relative}
+  .confirm-row--parent{color:var(--text-3)}
+  .confirm-row--parent .nm{color:var(--text-2)}
+  .confirm-row--target{background:var(--panel-2);border:1px solid var(--line);margin-top:2px;transition:opacity .15s ease}
+  .confirm-row--target[data-status="failed"]{opacity:.72}
+  .confirm-row .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+  .confirm-row .meta{color:var(--text-3);font-family:var(--mono);font-size:9px}
+  .confirm-row .state{width:38px;text-align:right;font-size:9px}
+  .row-btn{border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--text-3);padding:2px 7px;font-size:9.5px}
+  .row-btn:hover{border-color:#48505e;color:var(--text-2)}
+  .row-btn:disabled{opacity:.42;cursor:not-allowed}
+  .inline-confirm{margin:6px 0 0 18px;padding:8px;border:1px solid rgba(255,107,122,.28);border-radius:8px;background:rgba(255,107,122,.045);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .inline-confirm .scope{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--bg)}
+  .scope button{border:0;background:transparent;color:var(--text-3);padding:4px 7px;font-size:9.5px}
+  .scope button[aria-pressed="true"]{background:var(--panel-3);color:var(--text)}
+  .inline-confirm input{flex:1 1 150px;min-width:110px;height:26px;padding:0 8px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--text);font-size:10.5px;outline:none}
+  .inline-confirm input::placeholder{color:var(--text-3)}
+  .inline-confirm input:focus{border-color:rgba(157,140,255,.55)}
+  .btn{border:1px solid var(--line);border-radius:5px;background:var(--panel-2);color:var(--text-2);padding:4px 9px;font-size:10px}
+  .btn:hover{border-color:#48505e;color:var(--text)}
+  .btn--danger{border-color:rgba(255,107,122,.3);background:rgba(255,107,122,.1);color:#ffb3bb}
+  .btn--danger:hover{background:rgba(255,107,122,.16);color:#ffd0d5}
+  .confirm-hint{flex:1 1 100%;margin:2px 0 0;padding-left:2px;color:var(--text-3);font-size:9.5px}
+  .confirm-hint b{color:var(--succeeded);font-weight:500}
+  .message-count{margin-left:auto;color:var(--text-3);font-family:var(--mono);font-size:9px}
+  .inline-result{margin:6px 0 0 18px;padding:8px 9px;border:1px solid rgba(61,220,151,.24);border-radius:8px;background:rgba(61,220,151,.055);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .inline-result .ok{display:inline-flex;align-items:center;gap:5px;color:#9be9c6;font-size:10.5px;font-weight:600}
+  .inline-result .meta{color:var(--text-3);font-size:9.5px}
+  .inline-result .tag{font-size:8.5px;color:var(--text-3);border:1px solid var(--line);border-radius:999px;padding:1px 5px;margin-left:auto}
+  [data-phase="confirming"] .when-terminated{display:none}
+  [data-phase="terminated"] .when-confirming{display:none}
+  .parent-inbox{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 11px;display:flex;flex-direction:column;gap:7px}
+  .inbox-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text-3);font-size:9px;letter-spacing:.08em;text-transform:none}
+  .inbox-head .tag{font-family:var(--mono);letter-spacing:0;text-transform:none;color:var(--text-3);font-size:8.5px}
+  .inbox-body{border:1px solid var(--line-soft);border-radius:7px;background:var(--bg-2);padding:9px 10px;font-size:10.5px;color:var(--text-2);min-height:64px;display:flex;flex-direction:column;gap:4px;justify-content:center}
+  .inbox-body .quote{color:var(--text);font-size:10.5px}
+  .inbox-body .muted{color:var(--text-3);font-size:9.5px}
+  .inbox-note{color:var(--text-3);font-size:9px}
+  .confirm-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:11px}
+  .confirm-controls .caption{margin-left:auto;color:var(--text-3);font-size:9.5px}
+
+  /* ---------- notes / comparison ---------- */
+  .notes-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+  .note-card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:13px 14px}
+  .note-card h4{margin:0 0 7px;font-size:11.5px;font-weight:600}
+  .note-card p,.note-card li{color:var(--text-3);font-size:10.5px}
+  .note-card p{margin:0}
+  .note-card ul{margin:0;padding-left:16px;display:grid;gap:4px}
+  .note-card b{color:var(--text-2);font-weight:500}
+  .cmp-table{width:100%;border-collapse:collapse;font-size:10.5px}
+  .cmp-table th,.cmp-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  .cmp-table th{color:var(--text-3);font-weight:500;font-size:9.5px;letter-spacing:.04em}
+  .cmp-table td{color:var(--text-2)}
+  .cmp-table td:first-child{color:var(--text-3);white-space:nowrap}
+  .cmp-table tr:last-child td{border-bottom:0}
+  .limits{display:grid;gap:6px;margin-top:12px;padding:11px 13px;border:1px solid rgba(245,181,68,.2);border-radius:9px;background:rgba(245,181,68,.035);color:var(--text-3);font-size:10px}
+  .limits b{color:#f0cd8b;font-weight:500}
+
+  details.anchors{margin-top:14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:0 12px}
+  details.anchors summary{cursor:pointer;padding:10px 0;color:var(--text-2);font-size:10.5px}
+  details.anchors code{font-family:var(--mono);font-size:9.5px;color:var(--text-2);background:var(--bg-2);border:1px solid var(--line-soft);border-radius:4px;padding:1px 4px}
+  .anchor-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 18px;padding:0 0 12px;color:var(--text-3);font-size:9.5px}
+  .anchor-list code{white-space:nowrap}
+  .page-footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--text-3);font-size:9.5px}
+
+  /* ---------- freeze (screenshot helper) ---------- */
+  .is-frozen .breath-dot::after,
+  .is-frozen .stage-header,
+  .is-frozen .group-badge{animation-delay:-0.35s !important;animation-play-state:paused !important}
+  @media (prefers-reduced-motion: reduce){
+    .breath-dot::after,.stage-header{animation:none !important}
+  }
+  @media (max-width:980px){
+    .tier-grid{grid-template-columns:1fr}
+    .confirm-demo,.notes-grid{grid-template-columns:1fr}
+    .page-head{flex-direction:column}
+    .head-side{align-items:flex-start}
+  }
+</style>
+</head>
+<body data-legend="A" data-breathing="inactive" data-confirm="confirming">
+<div class="page">
+
+  <header class="page-head" data-anchor="page-head">
+    <div>
+      <div class="eyebrow">f27 · agent cluster tree / visual sample</div>
+      <h1>集群树视觉样张 <span style="color:var(--text-3);font-weight:400">· 图例 / 呼吸 / F3-F4</span></h1>
+      <p class="lede">
+        同一组假数据（<b>12 节点</b>：根 + 2 层，含运行中 / 已完成 / 被终止 / 阻塞 / 未知）在
+        <b>A 现状缩进树</b>、<b>B 几何画布</b>、<b>C 折中</b> 三套图例下的静态呈现；另含呼吸两态与
+        F3/F4 行内终止确认条。全部为本地静态页，<b>不连产品 dev、不读真实会话、不修改任何产品代码</b>。
+      </p>
+    </div>
+    <div class="head-side">
+      <span class="stamp" data-anchor="build-stamp">static sample · 2026-10-21</span>
+      <a href="perf.html" data-anchor="link-perf">→ 打开性能样张 perf.html</a>
+      <span class="pill" id="selfcheck" data-anchor="selfcheck" data-ok="pending">
+        <span class="dot unknown"></span><span data-field="selfcheck-text">样张自检中…</span>
+      </span>
+      <span class="pill pill--warn">候选阈值 / 图例 / 呼吸阈值均未裁决</span>
+    </div>
+  </header>
+
+  <section class="section" data-anchor="dataset-section">
+    <div class="dataset" data-anchor="dataset" data-total="12" data-subagent-total="11">
+      <span class="dataset-label">共用假数据</span>
+      <span class="dataset-items">
+        <span class="dataset-item" data-status="running"><span class="dot running"></span>运行中 <b>3</b></span>
+        <span class="dataset-item" data-status="succeeded"><span class="dot succeeded"></span>已完成 <b>3</b></span>
+        <span class="dataset-item" data-status="failed"><span class="dot failed"></span>被终止 <b>2</b></span>
+        <span class="dataset-item" data-status="blocked"><span class="dot blocked"></span>阻塞 <b>1</b></span>
+        <span class="dataset-item" data-status="unknown"><span class="dot unknown"></span>未知 <b>2</b></span>
+        <span class="dataset-item">子代理合计 <b>11</b></span>
+      </span>
+      <span class="dataset-note">A / B / C 信息一致；B 仅重排为几何布局 · 节点 12（含根 1；状态统计不含根，产品口径）</span>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="legend-section">
+    <div class="section-head">
+      <div class="section-num">01</div>
+      <div>
+        <h2>图例三套</h2>
+        <p>切换 A / B / C；「全部」用于同屏对照。三套都使用上面的 12 个节点，只改变结构表达与信息密度。</p>
+      </div>
+      <div class="section-tools">
+        <div class="tabs" role="tablist" aria-label="图例样张" data-anchor="legend-tabs">
+          <button class="tab" role="tab" data-control="legend-A" aria-selected="true">A 现状缩进树</button>
+          <button class="tab" role="tab" data-control="legend-B" aria-selected="false">B 几何画布</button>
+          <button class="tab" role="tab" data-control="legend-C" aria-selected="false">C 折中</button>
+          <button class="tab" role="tab" data-control="legend-all" aria-selected="false">全部</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend-stage" id="legend-stage" data-anchor="legend-stage">
+      <!-- ================= A ================= -->
+      <article class="panel" id="panel-A" data-anchor="legend-A" data-variant="A" data-visible="true" role="tabpanel" aria-label="图例 A 现状缩进树">
+        <header class="panel-head">
+          <span class="panel-kicker">LEGEND A</span>
+          <h3>现状缩进树</h3>
+          <p>分节 + 缩进 + 状态点 + 统计行；最接近现役左栏委派区。</p>
+        </header>
+        <div class="panel-body panel-body--tight">
+          <div class="fake-panel" data-anchor="legend-A-tree">
+            <div class="fake-panel-head">
+              <div class="fp-title"><span class="glyph">▤</span> 集群树 <span class="count">12</span></div>
+              <div class="fp-live"><span class="dot running"></span> 3 运行中</div>
+            </div>
+            <div class="stats-row" data-anchor="legend-A-stats" data-total="11">
+              <span class="stat" data-stat="running"><span class="dot running"></span>运行中 <b>3</b></span>
+              <span class="stat" data-stat="succeeded"><span class="dot succeeded"></span>已完成 <b>3</b></span>
+              <span class="stat" data-stat="failed"><span class="dot failed"></span>被终止 <b>2</b></span>
+              <span class="stat" data-stat="total">总计 <b>11</b></span>
+            </div>
+            <div class="stats-sub">阻塞 <b>1</b> · 未知 <b>2</b>（样张扩展计数；产品现行统计行仅 4 项；根不计入统计）</div>
+
+            <div class="tree-A" role="tree" aria-label="集群树缩进样张">
+              <div class="sect-label"><span>主会话</span><em>1</em></div>
+              <div class="rowA rowA--root" role="treeitem" aria-level="1" tabindex="0" data-node-id="root" data-status="running" data-depth="0">
+                <span class="chev">▾</span>
+                <span class="dot running" aria-hidden="true"></span>
+                <span class="nm">主会话 · eureka</span>
+                <span class="meta">root</span>
+                <span class="state s-running">运行中</span>
+              </div>
+
+              <div class="sect-label"><span>委派子代理</span><em>11</em></div>
+              <div role="group">
+                <div class="rowA" role="treeitem" aria-level="2" tabindex="0" data-node-id="f24" data-status="running" data-depth="1">
+                  <span class="chev">▾</span>
+                  <span class="dot running" aria-hidden="true"></span>
+                  <span class="nm">f24 · 核调度</span>
+                  <span class="meta">1 子</span>
+                  <span class="state s-running">运行中</span>
+                </div>
+                <div class="branch" role="group">
+                  <div class="rowA" role="treeitem" aria-level="3" tabindex="0" data-node-id="f24-a" data-status="succeeded" data-depth="2">
+                    <span class="chev"></span>
+                    <span class="dot succeeded" aria-hidden="true"></span>
+                    <span class="nm">f24-a · 基线</span>
+                    <span class="meta">8s</span>
+                    <span class="state s-succeeded">已完成</span>
+                  </div>
+                </div>
+
+                <div class="rowA" role="treeitem" aria-level="2" tabindex="0" data-node-id="f27" data-status="running" data-depth="1">
+                  <span class="chev">▾</span>
+                  <span class="dot running" aria-hidden="true"></span>
+                  <span class="nm">f27 · 集群树</span>
+                  <span class="meta">2 子</span>
+                  <span class="state s-running">运行中</span>
+                </div>
+                <div class="branch" role="group">
+                  <div class="rowA" role="treeitem" aria-level="3" tabindex="0" data-node-id="f27-a" data-status="running" data-depth="2">
+                    <span class="chev"></span>
+                    <span class="dot running" aria-hidden="true"></span>
+                    <span class="nm">f27-a · 图例</span>
+                    <span class="meta">进行中</span>
+                    <span class="state s-running">运行中</span>
+                  </div>
+                  <div class="rowA" role="treeitem" aria-level="3" tabindex="0" data-node-id="f27-b" data-status="succeeded" data-depth="2">
+                    <span class="chev"></span>
+                    <span class="dot succeeded" aria-hidden="true"></span>
+                    <span class="nm">f27-b · 呼吸</span>
+                    <span class="meta">12s</span>
+                    <span class="state s-succeeded">已完成</span>
+                  </div>
+                </div>
+
+                <div class="rowA" role="treeitem" aria-level="2" tabindex="0" data-node-id="f30" data-status="succeeded" data-depth="1">
+                  <span class="chev"></span>
+                  <span class="dot succeeded" aria-hidden="true"></span>
+                  <span class="nm">f30 · 路由</span>
+                  <span class="meta">31s</span>
+                  <span class="state s-succeeded">已完成</span>
+                </div>
+
+                <div class="rowA" role="treeitem" aria-level="2" tabindex="0" data-node-id="f31" data-status="failed" data-depth="1">
+                  <span class="chev">▾</span>
+                  <span class="dot failed" aria-hidden="true"></span>
+                  <span class="nm">f31 · 对账</span>
+                  <span class="meta">1 子</span>
+                  <span class="state s-failed">被终止</span>
+                </div>
+                <div class="branch" role="group">
+                  <div class="rowA" role="treeitem" aria-level="3" tabindex="0" data-node-id="f31-a" data-status="failed" data-depth="2">
+                    <span class="chev"></span>
+                    <span class="dot failed" aria-hidden="true"></span>
+                    <span class="nm">f31-a · 复核</span>
+                    <span class="meta">终态</span>
+                    <span class="state s-failed">被终止</span>
+                  </div>
+                </div>
+
+                <div class="rowA" role="treeitem" aria-level="2" tabindex="0" data-node-id="f32" data-status="blocked" data-depth="1">
+                  <span class="chev"></span>
+                  <span class="dot blocked" aria-hidden="true"></span>
+                  <span class="nm">f32 · 闸门</span>
+                  <span class="meta">等待</span>
+                  <span class="state s-blocked">阻塞</span>
+                </div>
+
+                <div class="rowA" role="treeitem" aria-level="2" tabindex="0" data-node-id="f33" data-status="unknown" data-depth="1">
+                  <span class="chev">▾</span>
+                  <span class="dot unknown" aria-hidden="true"></span>
+                  <span class="nm">f33 · 锚点</span>
+                  <span class="meta">1 子</span>
+                  <span class="state s-unknown">未知</span>
+                </div>
+                <div class="branch" role="group">
+                  <div class="rowA" role="treeitem" aria-level="3" tabindex="0" data-node-id="f33-a" data-status="unknown" data-depth="2">
+                    <span class="chev"></span>
+                    <span class="dot unknown" aria-hidden="true"></span>
+                    <span class="nm">f33-a · 抽检</span>
+                    <span class="meta">—</span>
+                    <span class="state s-unknown">未知</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="fake-panel-foot"><span>共 12 节点（11 子代理 + 根）· 运行 3 · 最近活动 12s 前</span><span>状态点 + 文案双编码</span></div>
+          </div>
+        </div>
+        <footer class="panel-foot">
+          <span><b>观察点</b>：分节与缩进承担结构；状态点 + 文案 + 统计行承担状态。</span>
+          <span>样张宽 <b>540px</b> · 产品面板 <b>380px</b>（A 可缩至 380）</span>
+        </footer>
+      </article>
+
+      <!-- ================= B ================= -->
+      <article class="panel" id="panel-B" data-anchor="legend-B" data-variant="B" data-visible="false" role="tabpanel" aria-label="图例 B 几何画布" hidden>
+        <header class="panel-head">
+          <span class="panel-kicker">LEGEND B</span>
+          <h3>几何画布</h3>
+          <p>节点 + 连线 + 状态色 + 图例；结构最直观，画布宽度成本最高。</p>
+        </header>
+        <div class="panel-body">
+          <div class="canvas-wrap" data-anchor="legend-B-canvas">
+            <svg class="cluster-canvas" viewBox="0 0 1160 460" role="img" aria-label="集群树几何画布：根节点、6 个一级子代理、5 个二级子代理，节点颜色表示状态">
+              <defs>
+                <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                  <path d="M32 0H0V32" fill="none" stroke="#1f242d" stroke-width="1"></path>
+                </pattern>
+              </defs>
+              <rect width="1160" height="460" fill="#12151a"></rect>
+              <rect width="1160" height="460" fill="url(#grid)" opacity="0.5"></rect>
+              <g class="edges" data-anchor="legend-B-edges"></g>
+              <g class="nodes" data-anchor="legend-B-nodes"></g>
+              <g class="canvas-meta" transform="translate(24,403)">
+                <text class="canvas-meta">12 节点（含根）· 2 层 · 3 子代理运行中</text>
+                <text class="canvas-meta" y="16">几何重排不改信息；连线只表达父子</text>
+              </g>
+              <g data-anchor="legend-B-key" transform="translate(730,372)">
+                <rect class="canvas-legend-box" width="400" height="64" rx="8"></rect>
+                <text class="canvas-legend-title" x="14" y="17">状态图例 · 子代理 11 + 根 1</text>
+                <g transform="translate(14,35)">
+                  <circle class="node-dot s-running" cx="3.5" cy="3.5" r="3.5"></circle>
+                  <text class="canvas-legend-label" x="12" y="7">运行中</text>
+                  <text class="canvas-legend-label" x="49" y="7">3</text>
+
+                  <circle class="node-dot s-succeeded" cx="73.5" cy="3.5" r="3.5"></circle>
+                  <text class="canvas-legend-label" x="82" y="7">已完成</text>
+                  <text class="canvas-legend-label" x="119" y="7">3</text>
+
+                  <rect class="node-dot s-failed" x="142" y="0" width="7" height="7" rx="1" transform="rotate(45 145.5 3.5)"></rect>
+                  <text class="canvas-legend-label" x="154" y="7">被终止</text>
+                  <text class="canvas-legend-label" x="191" y="7">2</text>
+
+                  <rect class="node-dot s-blocked" x="214" y="0" width="7" height="7" rx="2"></rect>
+                  <text class="canvas-legend-label" x="226" y="7">阻塞</text>
+                  <text class="canvas-legend-label" x="252" y="7">1</text>
+
+                  <circle class="node-dot s-unknown" cx="278.5" cy="3.5" r="3.5" fill="none" stroke="#8b93a1" stroke-width="1.5" stroke-dasharray="2 1.6"></circle>
+                  <text class="canvas-legend-label" x="287" y="7">未知</text>
+                  <text class="canvas-legend-label" x="313" y="7">2</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <footer class="panel-foot">
+          <span><b>观察点</b>：连线让层级一眼可读；颜色编码需图例兜底。</span>
+          <span>画布 <b>1160 × 460</b> · 产品面板 <b>380px</b> 需缩放 / 平移</span>
+        </footer>
+      </article>
+
+      <!-- ================= C ================= -->
+      <article class="panel" id="panel-C" data-anchor="legend-C" data-variant="C" data-visible="false" role="tabpanel" aria-label="图例 C 折中" hidden>
+        <header class="panel-head">
+          <span class="panel-kicker">LEGEND C</span>
+          <h3>折中</h3>
+          <p>缩进树 + 轻量连线 / 分组框 / 状态图例；保留行扫描，同时补结构与配比。</p>
+        </header>
+        <div class="panel-body">
+          <div class="c-shell" data-anchor="legend-C-tree">
+            <div class="c-key" data-anchor="legend-C-key">
+              <span class="key-title">状态</span>
+              <span class="key-chip"><span class="dot running"></span>运行中 <b>3</b></span>
+              <span class="key-chip"><span class="dot succeeded"></span>已完成 <b>3</b></span>
+              <span class="key-chip"><span class="dot failed"></span>被终止 <b>2</b></span>
+              <span class="key-chip"><span class="dot blocked"></span>阻塞 <b>1</b></span>
+              <span class="key-chip"><span class="dot unknown"></span>未知 <b>2</b></span>
+              <span class="key-total">子代理 11 · 根 1</span>
+            </div>
+
+            <div class="c-box c-box--root">
+              <div class="c-boxhead"><span>主会话</span><span class="tag">root</span></div>
+              <div class="c-root-inner">
+                <div class="c-node c-node--root" data-node-id="root" data-status="running" data-depth="0">
+                  <span class="dot running" aria-hidden="true"></span>
+                  <span class="nm">主会话 · eureka</span>
+                  <span class="c-state s-running">运行中</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="c-box c-box--delegation">
+              <div class="c-boxhead"><span>委派子树</span><span class="tag">11 节点</span></div>
+              <div class="c-children">
+                <div class="c-cluster" data-group="f24">
+                  <div class="c-cluster-head"><span>子树 · 2</span><span>f24</span></div>
+                  <div class="c-node" data-node-id="f24" data-status="running" data-depth="1">
+                    <span class="dot running" aria-hidden="true"></span>
+                    <span class="nm">f24 · 核调度</span>
+                    <span class="c-state s-running">运行中</span>
+                  </div>
+                  <div class="c-children">
+                    <div class="c-node" data-node-id="f24-a" data-status="succeeded" data-depth="2">
+                      <span class="dot succeeded" aria-hidden="true"></span>
+                      <span class="nm">f24-a · 基线</span>
+                      <span class="c-state s-succeeded">已完成</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="c-cluster" data-group="f27">
+                  <div class="c-cluster-head"><span>子树 · 3</span><span class="tag">本支线</span></div>
+                  <div class="c-node" data-node-id="f27" data-status="running" data-depth="1">
+                    <span class="dot running" aria-hidden="true"></span>
+                    <span class="nm">f27 · 集群树</span>
+                    <span class="c-state s-running">运行中</span>
+                  </div>
+                  <div class="c-children">
+                    <div class="c-node" data-node-id="f27-a" data-status="running" data-depth="2">
+                      <span class="dot running" aria-hidden="true"></span>
+                      <span class="nm">f27-a · 图例</span>
+                      <span class="c-state s-running">运行中</span>
+                    </div>
+                    <div class="c-node" data-node-id="f27-b" data-status="succeeded" data-depth="2">
+                      <span class="dot succeeded" aria-hidden="true"></span>
+                      <span class="nm">f27-b · 呼吸</span>
+                      <span class="c-state s-succeeded">已完成</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="c-node" data-node-id="f30" data-status="succeeded" data-depth="1">
+                  <span class="dot succeeded" aria-hidden="true"></span>
+                  <span class="nm">f30 · 路由</span>
+                  <span class="c-state s-succeeded">已完成</span>
+                </div>
+
+                <div class="c-cluster" data-group="f31">
+                  <div class="c-cluster-head"><span>子树 · 2</span><span>f31</span></div>
+                  <div class="c-node" data-node-id="f31" data-status="failed" data-depth="1">
+                    <span class="dot failed" aria-hidden="true"></span>
+                    <span class="nm">f31 · 对账</span>
+                    <span class="c-state s-failed">被终止</span>
+                  </div>
+                  <div class="c-children">
+                    <div class="c-node" data-node-id="f31-a" data-status="failed" data-depth="2">
+                      <span class="dot failed" aria-hidden="true"></span>
+                      <span class="nm">f31-a · 复核</span>
+                      <span class="c-state s-failed">被终止</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="c-node" data-node-id="f32" data-status="blocked" data-depth="1">
+                  <span class="dot blocked" aria-hidden="true"></span>
+                  <span class="nm">f32 · 闸门</span>
+                  <span class="c-state s-blocked">阻塞</span>
+                </div>
+
+                <div class="c-cluster" data-group="f33">
+                  <div class="c-cluster-head"><span>子树 · 2</span><span>f33</span></div>
+                  <div class="c-node" data-node-id="f33" data-status="unknown" data-depth="1">
+                    <span class="dot unknown" aria-hidden="true"></span>
+                    <span class="nm">f33 · 锚点</span>
+                    <span class="c-state s-unknown">未知</span>
+                  </div>
+                  <div class="c-children">
+                    <div class="c-node" data-node-id="f33-a" data-status="unknown" data-depth="2">
+                      <span class="dot unknown" aria-hidden="true"></span>
+                      <span class="nm">f33-a · 抽检</span>
+                      <span class="c-state s-unknown">未知</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="c-bar-wrap" data-anchor="legend-C-bar">
+              <div class="c-bar" role="img" aria-label="子代理状态配比：运行中 3、已完成 3、被终止 2、阻塞 1、未知 2（共 11；根另计）">
+                <span class="seg-running" style="width:27.273%" title="运行中 3 / 27%"></span>
+                <span class="seg-succeeded" style="width:27.273%" title="已完成 3 / 27%"></span>
+                <span class="seg-failed" style="width:18.182%" title="被终止 2 / 18%"></span>
+                <span class="seg-blocked" style="width:9.091%" title="阻塞 1 / 9%"></span>
+                <span class="seg-unknown" style="width:18.181%" title="未知 2 / 18%"></span>
+              </div>
+              <div class="c-bar-labels">
+                <span>运行 3 · 27%</span><span>完成 3 · 27%</span><span>终止 2 · 18%</span><span>阻塞 1 · 9%</span><span>未知 2 · 18%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="panel-foot">
+          <span><b>观察点</b>：行扫描 + 分组框 + 配比条；状态图例从树里独立出来。</span>
+          <span>样张宽 <b>660px</b> · 产品面板 <b>380px</b>（C 需压缩分组框/标签）</span>
+        </footer>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="breathing-section">
+    <div class="section-head">
+      <div class="section-num">02</div>
+      <div>
+        <h2>呼吸态入口</h2>
+        <p>F5：未激活时灰占位、不呼吸；集群活跃（over-threshold）时呼吸。下方可切换两态，并对照三种触发口径的视觉差异。</p>
+      </div>
+      <div class="section-tools">
+        <div class="seg-controls" role="group" aria-label="呼吸态切换" data-anchor="breathing-controls">
+          <button type="button" data-control="breathing-inactive" aria-pressed="true">inactive · 灰占位</button>
+          <button type="button" data-control="breathing-active" aria-pressed="false">active · 呼吸</button>
+        </div>
+        <label class="freeze"><input type="checkbox" data-control="freeze" id="freeze"> 定格动画（截图用）</label>
+      </div>
+    </div>
+
+    <div class="breath-stage" data-anchor="breathing-stage" data-breathing="inactive">
+      <div>
+        <div class="navbar-sim" aria-label="AgentNavbar 入口样张">
+          <span class="nav-item">会话</span>
+          <span class="nav-item">文件</span>
+          <span class="nav-spacer"></span>
+          <button type="button" class="cluster-trigger" data-anchor="breathing-trigger" data-breathing="false" aria-label="集群树（未激活）" title="集群树">
+            <span class="breath-dot" aria-hidden="true"></span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12h-8"></path><path d="M21 6H8"></path><path d="M21 18h-8"></path><path d="M3 6v4c0 1.1.9 2 2 2h3"></path><path d="M3 10v6c0 1.1.9 2 2 2h3"></path>
+            </svg>
+            <span class="trigger-count" data-field="trigger-count" aria-hidden="true">0</span>
+          </button>
+        </div>
+        <p class="entry-caption">
+          AgentNavbar 唯一挂点 · <b data-field="entry-state">inactive：灰点、无动画</b> ·
+          计数徽标为样张附加（产品入口按钮本身不带计数）
+        </p>
+      </div>
+
+      <div class="stage-split" aria-hidden="true"></div>
+
+      <div>
+        <div class="stage-header" data-anchor="breathing-parent-header">
+          <span class="stage-parent">
+            <span class="dot running" aria-hidden="true"></span>
+            主会话 · eureka
+            <span class="meta" data-field="parent-meta">子代理 running=0 / 11</span>
+          </span>
+          <span class="group-badge" data-anchor="breathing-badge"><span class="breath-dot" aria-hidden="true" style="width:6px;height:6px;flex-basis:6px"></span><span data-field="badge-text">0 活跃</span></span>
+        </div>
+        <div class="stage-body">
+          <div class="active-list" data-anchor="breathing-active-list">
+            <span class="active-chip"><span class="dot running"></span>f24 · 核调度 <span class="mini-meta">running</span></span>
+            <span class="active-chip"><span class="dot running"></span>f27 · 集群树 <span class="mini-meta">running</span></span>
+            <span class="active-chip"><span class="dot running"></span>f27-a · 图例 <span class="mini-meta">running</span></span>
+          </div>
+          <div class="empty-slot" data-anchor="breathing-placeholder">
+            <span class="dot unknown" aria-hidden="true"></span>
+            无活跃子代理 · 灰占位、不呼吸（保持入口存在与布局稳定）
+          </div>
+        </div>
+        <div class="stage-note" style="margin-top:8px">
+          <span>当前示例：<code data-field="breathing-scenario">running=0 · 0 / 11</code></span>
+          <span>触发口径见下方三档；<b style="color:var(--text-2);font-weight:500">本样张不预设哪一档生效</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tier-grid" data-anchor="breathing-tiers">
+      <article class="tier-card" data-anchor="breathing-tier-gte1" data-tier="gte1">
+        <div class="tier-top"><h4>档一 · ≥ 1</h4><span class="rule">running ≥ 1</span></div>
+        <div class="tier-demo">
+          <div class="mini-entry">
+            <span class="left"><span class="breath-dot" style="background:var(--running);box-shadow:0 0 8px rgba(74,168,255,.45)"></span> 集群树</span>
+            <span class="mini-badge">1 活跃</span>
+          </div>
+          <div class="mini-dots"><span class="item"><span class="dot running"></span>f27-a 运行中</span><span class="item">父组头不额外强调</span></div>
+        </div>
+        <p>最小触发：只要有一个运行中的子代理，入口即呼吸。视觉变化最克制，也最容易被日常运行长期点亮。</p>
+        <div class="tier-foot">观察：长期常亮时，呼吸是否仍能传递“有活跃”的信息？</div>
+      </article>
+
+      <article class="tier-card" data-anchor="breathing-tier-gte2" data-tier="gte2">
+        <div class="tier-top"><h4>档二 · ≥ 2</h4><span class="rule">running ≥ 2</span></div>
+        <div class="tier-demo">
+          <div class="mini-group">
+            <div class="mini-group-head"><span>主会话 · eureka</span><span class="count"><span class="breath-dot" style="width:6px;height:6px;flex-basis:6px;background:var(--running)"></span> 2 活跃</span></div>
+            <div class="mini-dots">
+              <span class="item"><span class="dot running"></span>f24</span>
+              <span class="item"><span class="dot running"></span>f27</span>
+              <span class="item">组头 + 计数徽标一起呼吸</span>
+            </div>
+          </div>
+        </div>
+        <p>把“只有一个在跑”与“成组在跑”区分开：入口与父组头同时呼吸，计数徽标提供量级。</p>
+        <div class="tier-foot">观察：双点是否足够区分于档一，而不需要更强的动效？</div>
+      </article>
+
+      <article class="tier-card" data-anchor="breathing-tier-ratio" data-tier="ratio">
+        <div class="tier-top"><h4>档三 · 比例</h4><span class="rule">例：≥ 50%</span></div>
+        <div class="tier-demo">
+          <div class="ratio-demo">
+            <div class="ratio-line">
+              <div class="ratio-track"><span class="ratio-fill" style="width:60%"></span><span class="ratio-threshold"></span></div>
+              <div class="ratio-caption"><span>3 / 5 = <b>60%</b></span><span class="s-running">触发</span></div>
+            </div>
+            <div class="ratio-line">
+              <div class="ratio-track"><span class="ratio-fill dim" style="width:25%"></span><span class="ratio-threshold"></span></div>
+              <div class="ratio-caption"><span>1 / 4 = <b>25%</b></span><span>不触发（灰占位）</span></div>
+            </div>
+          </div>
+        </div>
+        <p>按“活跃子节点 / 子节点总数”判定，比例线可避免大集群因个别长任务长期常亮；代价是口径更复杂，需要解释分母。</p>
+        <div class="tier-foot">示例阈值 50% 仅为视觉演示，不是候选裁决。</div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="confirm-section">
+    <div class="section-head">
+      <div class="section-num">03</div>
+      <div>
+        <h2>F3 / F4 · 行内终止确认条</h2>
+        <p>F3 终止节点（node / subtree），F4 可选给上级留言；空留言终止照常成功。可切换“确认中 / 空留言终止 / 带留言终止”三态。</p>
+      </div>
+      <div class="section-tools">
+        <div class="seg-controls" role="group" aria-label="F3/F4 状态切换" data-anchor="confirm-controls">
+          <button type="button" data-control="confirm-confirming" aria-pressed="true">确认中</button>
+          <button type="button" data-control="confirm-empty" aria-pressed="false">空留言终止</button>
+          <button type="button" data-control="confirm-message" aria-pressed="false">带留言终止</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="confirm-demo" data-anchor="confirm-demo" data-phase="confirming" data-message="empty">
+      <div class="confirm-tree" data-anchor="confirm-tree">
+        <div class="confirm-row confirm-row--parent">
+          <span class="dot running" aria-hidden="true"></span>
+          <span class="nm">f27 · 集群树</span>
+          <span class="meta">上级 · 主会话</span>
+        </div>
+        <div class="confirm-row confirm-row--target" data-anchor="confirm-target-row" data-node-id="f27-c" data-status="running" data-message="empty">
+          <span class="chev" style="width:10px;color:var(--text-3);font-size:8px">▾</span>
+          <span class="dot running" aria-hidden="true" data-field="target-dot"></span>
+          <span class="nm">f27-c · 性能</span>
+          <span class="meta">3 子</span>
+          <span class="state s-running" data-field="target-state">运行中</span>
+          <button type="button" class="row-btn" data-control="confirm-open" data-anchor="confirm-open">终止</button>
+        </div>
+
+        <div class="inline-confirm when-confirming" data-anchor="confirm-bar" role="group" aria-label="终止 f27-c · 性能">
+          <span class="scope" role="group" aria-label="终止范围">
+            <button type="button" aria-pressed="true" data-control="scope-node">仅此节点</button>
+            <button type="button" aria-pressed="false" data-control="scope-subtree">含子树</button>
+          </span>
+          <input type="text" data-anchor="confirm-message-input" data-control="confirm-message-input" placeholder="向上级留言（可选）" aria-label="向上级留言（可选）" autocomplete="off">
+          <span class="message-count" data-field="message-count">0 字</span>
+          <button type="button" class="btn btn--danger" data-control="confirm-run" data-anchor="confirm-run">确认终止</button>
+          <button type="button" class="btn" data-control="confirm-cancel">取消</button>
+          <p class="confirm-hint" data-field="confirm-hint">留空 → 上级只收到终止事实，<b>终止照常成功</b>；非空 → 终止成功并向上级投递 1 条留言。</p>
+        </div>
+
+        <div class="inline-result when-terminated" data-anchor="confirm-result" data-result="success" role="status">
+          <span class="ok">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+            <span data-field="result-text">已确认终态（被终止）</span>
+          </span>
+          <span class="meta" data-field="result-meta">未附留言 · 上级已记录终止事实</span>
+          <span class="tag">终态不可逆</span>
+        </div>
+      </div>
+
+      <aside class="parent-inbox" data-anchor="confirm-parent-inbox" data-message="empty" data-phase="confirming">
+        <div class="inbox-head"><span>上级视角 · f27</span><span class="tag" data-field="inbox-tag">等待中</span></div>
+        <div class="inbox-body" data-field="inbox-body">
+          <span class="muted">尚未终止 · 等待确认</span>
+          <span class="inbox-note">F4：留言是可选附加，不阻塞 F3</span>
+        </div>
+        <div class="inbox-note" data-field="inbox-note">空留言时，上级收到的是“终止事实”，不是空消息。</div>
+      </aside>
+    </div>
+
+    <div class="confirm-controls">
+      <span class="caption">节点 f27-c 的“终止”按钮打开行内确认条；点“确认终止”按当前输入决定空留言 / 带留言。</span>
+    </div>
+
+    <div class="limits" data-anchor="confirm-limits">
+      <span><b>样张边界</b>：确认条按现役 `ClusterTreeNode` 的 scope / message / confirm / cancel 结构重绘，未接真实 hook 与 IPC。</span>
+      <span>投递失败态（fail-loud `role="alert"`）与“自然完成竞态”未在此样张内展开；它们属于产品行为，不属视觉裁决。</span>
+    </div>
+  </section>
+
+  <section class="section" data-anchor="reading-notes">
+    <div class="section-head">
+      <div class="section-num">04</div>
+      <div>
+        <h2>读图提示（只列差异，不替裁决）</h2>
+        <p>以下为样张内可直接看到的事实；是否采用某套图例 / 某个呼吸口径 / 某个 F6 阈值，仍由人类裁决。</p>
+      </div>
+    </div>
+    <div class="notes-grid">
+      <div class="note-card">
+        <h4>三套图例的可观察差异</h4>
+        <table class="cmp-table">
+          <thead><tr><th>维度</th><th>A 缩进树</th><th>B 几何画布</th><th>C 折中</th></tr></thead>
+          <tbody>
+            <tr><td>信息密度</td><td>高</td><td>低</td><td>中</td></tr>
+            <tr><td>结构可读性</td><td>靠缩进隐含</td><td>连线直接表达</td><td>连线 + 分组框</td></tr>
+            <tr><td>行扫描</td><td>最熟悉</td><td>需先定位</td><td>保留行扫描</td></tr>
+            <tr><td>宽度成本</td><td>低（380px 可）</td><td>高（1160px 画布）</td><td>低—中（660px 样张）</td></tr>
+            <tr><td>大 N 路径</td><td>行虚拟化直接</td><td>需缩放 / 平移</td><td>行虚拟化 + 轻连线</td></tr>
+            <tr><td>主要风险</td><td>结构感弱</td><td>窄面板放不下</td><td>连线增多后变噪</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note-card">
+        <h4>样张限制</h4>
+        <ul>
+          <li><b>假数据</b>：12 个节点为视觉演示，不来自真实会话。</li>
+          <li><b>A 为重绘</b>：贴近现役左栏的“分节 / 缩进 / 状态点 / 统计行”，不是像素级复刻。</li>
+          <li><b>B 的画布宽度</b>：现役面板宽度为 380px；本页为便于审阅按 1160px 全宽展示，真正落地需要缩放 / 平移或紧凑布局。</li>
+          <li><b>呼吸计数徽标</b>：产品入口按钮本身只有呼吸点 + 图标；徽标是样张为演示三档而加。</li>
+          <li><b>主题</b>：样张只做暗色，未做明色适配。</li>
+        </ul>
+      </div>
+    </div>
+
+    <details class="anchors" data-anchor="anchor-index">
+      <summary>data-* 锚点索引（截图 / MDLT 定位用）</summary>
+      <div class="anchor-list">
+        <span><code>page-head</code> · <code>selfcheck</code> · <code>dataset</code></span>
+        <span><code>legend-section</code> · <code>legend-tabs</code> · <code>legend-stage</code></span>
+        <span><code>legend-A</code> · <code>legend-A-tree</code> · <code>legend-A-stats</code></span>
+        <span><code>legend-B</code> · <code>legend-B-canvas</code> · <code>legend-B-nodes</code> · <code>legend-B-key</code></span>
+        <span><code>legend-C</code> · <code>legend-C-tree</code> · <code>legend-C-key</code> · <code>legend-C-bar</code></span>
+        <span><code>breathing-section</code> · <code>breathing-stage</code> · <code>breathing-trigger</code></span>
+        <span><code>breathing-badge</code> · <code>breathing-active-list</code> · <code>breathing-placeholder</code></span>
+        <span><code>breathing-tiers</code> · <code>breathing-tier-gte1|gte2|ratio</code></span>
+        <span><code>confirm-demo</code> · <code>confirm-target-row</code> · <code>confirm-bar</code></span>
+        <span><code>confirm-message-input</code> · <code>confirm-result</code> · <code>confirm-parent-inbox</code></span>
+        <span><code>reading-notes</code> · <code>anchor-index</code></span>
+        <span>节点锚：<code>[data-node-id="f27"]</code>；状态：<code>[data-status="running"]</code></span>
+      </div>
+    </details>
+  </section>
+
+  <footer class="page-footer" data-anchor="page-footer">
+    <span>f27 visual_review · static sample · 不连 dev / 核 / 桥 · 不改产品代码</span>
+    <span><a href="perf.html">perf.html</a> · <a href="REPORT.md">REPORT.md</a></span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var NODES = [
+    { id:'root',   name:'主会话 · eureka', state:'running',   depth:0, parent:null },
+    { id:'f24',    name:'f24 · 核调度',    state:'running',   depth:1, parent:'root' },
+    { id:'f27',    name:'f27 · 集群树',    state:'running',   depth:1, parent:'root' },
+    { id:'f30',    name:'f30 · 路由',      state:'succeeded', depth:1, parent:'root' },
+    { id:'f31',    name:'f31 · 对账',      state:'failed',    depth:1, parent:'root' },
+    { id:'f32',    name:'f32 · 闸门',      state:'blocked',   depth:1, parent:'root' },
+    { id:'f33',    name:'f33 · 锚点',      state:'unknown',   depth:1, parent:'root' },
+    { id:'f24-a',  name:'f24-a · 基线',    state:'succeeded', depth:2, parent:'f24' },
+    { id:'f27-a',  name:'f27-a · 图例',    state:'running',   depth:2, parent:'f27' },
+    { id:'f27-b',  name:'f27-b · 呼吸',    state:'succeeded', depth:2, parent:'f27' },
+    { id:'f31-a',  name:'f31-a · 复核',    state:'failed',    depth:2, parent:'f31' },
+    { id:'f33-a',  name:'f33-a · 抽检',    state:'unknown',   depth:2, parent:'f33' }
+  ];
+  var LABEL = { running:'运行中', succeeded:'已完成', failed:'被终止', blocked:'阻塞', unknown:'未知' };
+  var EXPECTED = { running:3, succeeded:3, failed:2, blocked:1, unknown:2, total:11 };
+
+  var $ = function(sel, root){ return (root || document).querySelector(sel); };
+  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  /* ---------- B: render geometric canvas from the same 12 nodes ---------- */
+  var B_POS = {
+    root:   { x:490, y:40,  w:180, h:44, cx:580 },
+    f24:    { x:30,  y:150, w:150, h:40, cx:105 },
+    f27:    { x:217.5,y:150,w:150, h:40, cx:292.5 },
+    f30:    { x:405, y:150, w:150, h:40, cx:480 },
+    f31:    { x:592.5,y:150,w:150, h:40, cx:667.5 },
+    f32:    { x:780, y:150, w:150, h:40, cx:855 },
+    f33:    { x:967.5,y:150,w:150, h:40, cx:1042.5 },
+    'f24-a':{ x:30,  y:310, w:140, h:40, cx:100 },
+    'f27-a':{ x:190, y:310, w:140, h:40, cx:260 },
+    'f27-b':{ x:345, y:310, w:140, h:40, cx:415 },
+    'f31-a':{ x:597.5,y:310,w:140, h:40, cx:667.5 },
+    'f33-a':{ x:972.5,y:310,w:140, h:40, cx:1042.5 }
+  };
+
+  function svgEl(name, attrs){
+    var el = document.createElementNS('http://www.w3.org/2000/svg', name);
+    Object.keys(attrs || {}).forEach(function(k){ el.setAttribute(k, attrs[k]); });
+    return el;
+  }
+
+  function renderB(){
+    var svg = $('#panel-B svg.cluster-canvas');
+    if (!svg) return;
+    var edgesG = svg.querySelector('.edges');
+    var nodesG = svg.querySelector('.nodes');
+    if (!edgesG || !nodesG) return;
+    edgesG.textContent = '';
+    nodesG.textContent = '';
+
+    NODES.forEach(function(n){
+      if (!n.parent) return;
+      var p = B_POS[n.parent];
+      var c = B_POS[n.id];
+      if (!p || !c) return;
+      var x1 = p.cx, y1 = p.y + p.h;
+      var x2 = c.cx, y2 = c.y;
+      var mid = (y1 + y2) / 2;
+      var path = svgEl('path', {
+        d: 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + mid + ', ' + x2 + ' ' + mid + ', ' + x2 + ' ' + y2,
+        'class': 'edge' + (n.state === 'running' ? ' is-active' : ''),
+        'data-from': n.parent,
+        'data-to': n.id
+      });
+      edgesG.appendChild(path);
+    });
+
+    NODES.forEach(function(n){
+      var pos = B_POS[n.id];
+      if (!pos) return;
+      var cy = pos.h / 2;
+      var g = svgEl('g', {
+        'class': 'g-node',
+        transform: 'translate(' + pos.x + ',' + pos.y + ')',
+        'data-node-id': n.id,
+        'data-status': n.state,
+        'data-depth': n.depth,
+        role: 'listitem'
+      });
+      var title = svgEl('title', {});
+      title.textContent = n.name + '（' + LABEL[n.state] + '）';
+      g.appendChild(title);
+      g.appendChild(svgEl('rect', { 'class':'node-body', width:pos.w, height:pos.h, rx:8 }));
+      g.appendChild(svgEl('rect', { 'class':'node-bar s-' + n.state, x:0, y:8, width:3, height:pos.h - 16, rx:1.5 }));
+      g.appendChild(svgEl('circle', { 'class':'node-dot s-' + n.state, cx:16, cy:cy, r:3.5 }));
+      var name = svgEl('text', { 'class':'node-name', x:26, y:cy + 3.5 });
+      name.textContent = n.name;
+      g.appendChild(name);
+      var st = svgEl('text', { 'class':'node-state s-' + n.state, x:pos.w - 9, y:cy + 3, 'text-anchor':'end' });
+      st.textContent = LABEL[n.state];
+      g.appendChild(st);
+      nodesG.appendChild(g);
+    });
+  }
+
+  /* ---------- state setters ---------- */
+  var state = { legend:'A', breathing:'inactive', freeze:false, confirm:'confirming', message:'' };
+
+  function setLegend(v){
+    state.legend = v;
+    document.body.dataset.legend = v;
+    $$('.tab[data-control^="legend-"]').forEach(function(btn){
+      btn.setAttribute('aria-selected', btn.getAttribute('data-control') === 'legend-' + v ? 'true' : 'false');
+    });
+    $$('.panel[data-variant]').forEach(function(panel){
+      var visible = (v === 'all') || (panel.getAttribute('data-variant') === v);
+      panel.dataset.visible = visible ? 'true' : 'false';
+      panel.hidden = !visible;
+      panel.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    });
+    return state;
+  }
+
+  function setBreathing(v){
+    state.breathing = v;
+    document.body.dataset.breathing = v;
+    var stage = $('[data-anchor="breathing-stage"]');
+    if (stage) stage.dataset.breathing = v;
+    var trigger = $('[data-anchor="breathing-trigger"]');
+    if (trigger) {
+      trigger.dataset.breathing = v === 'active' ? 'true' : 'false';
+      trigger.setAttribute('aria-label', v === 'active' ? '集群树（运行中）' : '集群树（未激活）');
+    }
+    var count = $('[data-field="trigger-count"]');
+    if (count) count.textContent = v === 'active' ? '3' : '0';
+    var badge = $('[data-field="badge-text"]');
+    if (badge) badge.textContent = v === 'active' ? '3 活跃' : '0 活跃';
+    var parentMeta = $('[data-field="parent-meta"]');
+    if (parentMeta) parentMeta.textContent = v === 'active' ? '子代理 running=3 / 11' : '子代理 running=0 / 11';
+    var entry = $('[data-field="entry-state"]');
+    if (entry) entry.textContent = v === 'active' ? 'active：运行点呼吸 + 计数' : 'inactive：灰点、无动画';
+    var scenario = $('[data-field="breathing-scenario"]');
+    if (scenario) scenario.textContent = v === 'active' ? 'running=3（3 / 11 = 27%）' : 'running=0 · 0 / 11';
+    $$('[data-control="breathing-inactive"], [data-control="breathing-active"]').forEach(function(btn){
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-control') === 'breathing-' + v ? 'true' : 'false');
+    });
+    return state;
+  }
+
+  function setFreeze(on){
+    state.freeze = !!on;
+    document.body.classList.toggle('is-frozen', state.freeze);
+    document.body.dataset.frozen = state.freeze ? 'true' : 'false';
+    var box = $('#freeze');
+    if (box) box.checked = state.freeze;
+    return state;
+  }
+
+  function setConfirmControl(active){
+    $$('[data-control^="confirm-"]').forEach(function(btn){
+      var c = btn.getAttribute('data-control');
+      if (c === 'confirm-confirming' || c === 'confirm-empty' || c === 'confirm-message') {
+        btn.setAttribute('aria-pressed', c === active ? 'true' : 'false');
+      }
+    });
+  }
+
+  function setConfirm(phase, message){
+    state.confirm = phase;
+    state.message = message || '';
+    var demo = $('[data-anchor="confirm-demo"]');
+    if (!demo) return state;
+    var isTerminated = phase === 'terminated';
+    var hasMessage = state.message.trim() !== '';
+
+    demo.dataset.phase = phase;
+    demo.dataset.message = hasMessage ? 'present' : 'empty';
+    document.body.dataset.confirm = phase;
+
+    var row = $('[data-anchor="confirm-target-row"]');
+    var dot = $('[data-field="target-dot"]');
+    var label = $('[data-field="target-state"]');
+    if (row) {
+      row.dataset.status = isTerminated ? 'failed' : 'running';
+      row.dataset.message = hasMessage ? 'present' : 'empty';
+    }
+    if (dot) dot.className = 'dot ' + (isTerminated ? 'failed' : 'running');
+    if (label) {
+      label.className = 'state ' + (isTerminated ? 's-failed' : 's-running');
+      label.textContent = isTerminated ? '被终止' : '运行中';
+    }
+    var openBtn = $('[data-control="confirm-open"]');
+    if (openBtn) {
+      openBtn.disabled = isTerminated;
+      openBtn.title = isTerminated ? '已终止（终态不可逆）' : '终止节点（可选上级留言）';
+    }
+
+    var input = $('[data-control="confirm-message-input"]');
+    if (input) input.value = state.message;
+    var count = $('[data-field="message-count"]');
+    if (count) count.textContent = state.message.length + ' 字';
+    var hint = $('[data-field="confirm-hint"]');
+    if (hint && !isTerminated) {
+      hint.innerHTML = hasMessage
+        ? '将终止节点并向上级投递 <b>' + state.message.length + ' 字</b>留言；终止成功不依赖留言投递。'
+        : '留空 → 上级只收到终止事实，<b>终止照常成功</b>；非空 → 终止成功并向上级投递 1 条留言。';
+    }
+
+    var resultText = $('[data-field="result-text"]');
+    var resultMeta = $('[data-field="result-meta"]');
+    if (resultText) resultText.textContent = '已确认终态（被终止）';
+    if (resultMeta) resultMeta.textContent = hasMessage ? '并已向上级留言 · 投递成功' : '未附留言 · 上级已记录终止事实';
+
+    var inbox = $('[data-anchor="confirm-parent-inbox"]');
+    var inboxTag = $('[data-field="inbox-tag"]');
+    var inboxBody = $('[data-field="inbox-body"]');
+    var inboxNote = $('[data-field="inbox-note"]');
+    if (inbox) {
+      inbox.dataset.message = hasMessage ? 'present' : 'empty';
+      inbox.dataset.phase = phase;
+    }
+    if (inboxTag) inboxTag.textContent = isTerminated ? '已收到' : '等待中';
+    if (inboxBody) {
+      if (!isTerminated) {
+        inboxBody.innerHTML = '<span class="muted">尚未终止 · 等待确认</span><span class="inbox-note">F4：留言是可选附加，不阻塞 F3</span>';
+      } else if (hasMessage) {
+        inboxBody.innerHTML = '<span class="muted">收到 1 条来自 f27-c 的留言</span><span class="quote">“' + escapeHtml(state.message) + '”</span>';
+      } else {
+        inboxBody.innerHTML = '<span class="muted">收到：子节点 f27-c 已终止（无留言）</span><span class="inbox-note">空留言 = 终止照常成功，不产生空消息</span>';
+      }
+    }
+    if (inboxNote) {
+      inboxNote.textContent = isTerminated
+        ? (hasMessage ? '留言已落上级会话；终止事实与留言是两条可复算记录。' : '上级只收到终止事实；“无留言”是合法结果。')
+        : '空留言时，上级收到的是“终止事实”，不是空消息。';
+    }
+    setConfirmControl(phase === 'terminated' ? (hasMessage ? 'confirm-message' : 'confirm-empty') : 'confirm-confirming');
+    return state;
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+    });
+  }
+
+  /* ---------- controls ---------- */
+  $$('.tab[data-control^="legend-"]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      setLegend(btn.getAttribute('data-control').replace('legend-', ''));
+    });
+  });
+  $$('[data-control="breathing-inactive"], [data-control="breathing-active"]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      setBreathing(btn.getAttribute('data-control').replace('breathing-', ''));
+    });
+  });
+  var freeze = $('#freeze');
+  if (freeze) freeze.addEventListener('change', function(){ setFreeze(freeze.checked); });
+
+  $$('[data-control="confirm-confirming"]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setConfirm('confirming', ''); });
+  });
+  $$('[data-control="confirm-empty"]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setConfirm('terminated', ''); });
+  });
+  $$('[data-control="confirm-message"]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setConfirm('terminated', '采样偏慢，先停；证据留在 visual_review。'); });
+  });
+  $$('[data-control="confirm-open"]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setConfirm('confirming', ''); });
+  });
+  $$('[data-control="confirm-cancel"]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setConfirm('confirming', ''); });
+  });
+  $$('[data-control="confirm-run"]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var input = $('[data-control="confirm-message-input"]');
+      setConfirm('terminated', input ? input.value : '');
+    });
+  });
+  $$('[data-control="scope-node"], [data-control="scope-subtree"]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      $$('[data-control="scope-node"], [data-control="scope-subtree"]').forEach(function(b){
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+    });
+  });
+  $$('[data-control="confirm-message-input"]').forEach(function(input){
+    input.addEventListener('input', function(){
+      var count = $('[data-field="message-count"]');
+      if (count) count.textContent = input.value.length + ' 字';
+      var hint = $('[data-field="confirm-hint"]');
+      if (hint) {
+        hint.innerHTML = input.value.trim() !== ''
+          ? '将终止节点并向上级投递 <b>' + input.value.length + ' 字</b>留言；终止成功不依赖留言投递。'
+          : '留空 → 上级只收到终止事实，<b>终止照常成功</b>；非空 → 终止成功并向上级投递 1 条留言。';
+      }
+    });
+  });
+
+  /* ---------- self-check: same data across A/B/C ---------- */
+  function countVariant(v){
+    var scope = $('[data-anchor="legend-' + v + '"]');
+    if (!scope) return { rows:0, counts:{}, rootStatus:null };
+    var rows = $$('[data-node-id]', scope);
+    var counts = {};
+    var rootStatus = null;
+    rows.forEach(function(r){
+      if (r.getAttribute('data-node-id') === 'root') { rootStatus = r.dataset.status; return; }
+      var s = r.dataset.status;
+      counts[s] = (counts[s] || 0) + 1;
+    });
+    return { rows: rows.length, counts: counts, rootStatus: rootStatus };
+  }
+
+  function runSelfCheck(){
+    var variants = ['A','B','C'].map(function(v){
+      return { v:v, result:countVariant(v) };
+    });
+    var problems = [];
+    variants.forEach(function(x){
+      if (x.result.rows !== 12) problems.push(x.v + ' 节点数=' + x.result.rows);
+      if (x.result.rootStatus !== 'running') problems.push(x.v + ' 根状态=' + x.result.rootStatus);
+      Object.keys(EXPECTED).forEach(function(k){
+        if (k === 'total') return;
+        if ((x.result.counts[k] || 0) !== EXPECTED[k]) problems.push(x.v + '.' + k + '=' + (x.result.counts[k] || 0));
+      });
+    });
+    var ok = problems.length === 0;
+    var el = $('#selfcheck');
+    var text = $('[data-field="selfcheck-text"]');
+    if (el) {
+      el.dataset.ok = ok ? 'true' : 'false';
+      el.className = 'pill ' + (ok ? 'pill--ok' : 'pill--bad');
+      var dot = el.querySelector('.dot');
+      if (dot) dot.className = 'dot ' + (ok ? 'succeeded' : 'failed');
+    }
+    if (text) text.textContent = ok ? '样张自检：12 节点 × 3 变体 · 子代理计数一致' : '样张自检失败：' + problems.join(' / ');
+    return { ok: ok, problems: problems, variants: variants, expected: EXPECTED };
+  }
+
+  /* ---------- public API for screenshots / MDLT ---------- */
+  window.__SAMPLE__ = {
+    setLegend: setLegend,
+    setBreathing: setBreathing,
+    setFreeze: setFreeze,
+    setConfirm: setConfirm,
+    selfCheck: runSelfCheck,
+    state: function(){ return JSON.parse(JSON.stringify(state)); },
+    nodes: function(){ return NODES.map(function(n){ return Object.assign({}, n); }); }
+  };
+
+  renderB();
+  setLegend('A');
+  setBreathing('inactive');
+  setConfirm('confirming', '');
+  var check = runSelfCheck();
+  window.__SAMPLE_READY__ = true;
+  window.__SAMPLE_SELFCHECK__ = check;
+  if (!check.ok) console.error('[f27-visual-sample] self-check failed', check);
+})();
+</script>
+</body>
+</html>

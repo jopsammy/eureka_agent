@@ -1,0 +1,31 @@
+{
+  "point": "B9",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "长跑多会话提示词",
+      "expr": "ctx[\"sessions_created\"] > ctx[\"sessions_cap\"]",
+      "expect": true
+    },
+    {
+      "ring": "_sessions 有界",
+      "expr": "ctx[\"sessions_size\"] <= ctx[\"sessions_cap\"]",
+      "expect": true
+    },
+    {
+      "ring": "无界残留（RED 反事实）",
+      "expr": "ctx[\"sessions_size\"] > ctx[\"sessions_cap\"]",
+      "expect": false
+    },
+    {
+      "ring": "淘汰后读面正确",
+      "expr": "ctx[\"read_after_eviction_correct\"] == True",
+      "expect": true
+    }
+  ]
+}

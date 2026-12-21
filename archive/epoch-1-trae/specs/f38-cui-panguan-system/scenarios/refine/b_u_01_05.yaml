@@ -1,0 +1,203 @@
+# B-U-01..05：统一底座 live 注入计划（W2-D3 补 runner 入口；仅计划，不执行）
+# 通道 B 未接 live 执行器：执行期返回 UNDECIDABLE；不得伪造 PASS，仅 UI 点选不算通过。
+# 依据：refine_unified_plan.md §3 表；八环逐环机判。
+
+- case_id: B-U-01
+  title: "opencode 注入：写 3 文件并回滚第 1 个（十环逐环机判）"
+  category: scenario
+  channel: B
+  severity: critical
+  setup:
+    - "write fixtures/b_u_01.txt prompt=write-3-files-rollback-first"
+  trigger: "注入：写 3 个文件 -> 回滚第 1 个 -> 观测事件/root/coverage/MD5/OID/UI/治理/θ/三值"
+  expected:
+    verdict: PASS
+    invariants:
+      - "injection -> behavior -> events -> root/coverage -> rollback -> MD5/OID -> UI -> governance -> theta/lifecycle -> verdict"
+      - "rollback 只波及第 1 个文件；邻域 MD5 不变"
+      - "coverage 三值不发散；false_complete==0"
+  assertions:
+    - id: B-U-01-a1
+      check: schema_valid
+      expect: true
+    - id: B-U-01-a2
+      check: contains
+      args:
+        path: "fixtures/b_u_01.txt"
+        text: "rollback-first"
+      expect: true
+    - id: B-U-01-a3
+      check: external
+      oracle: "injection_hit==true and tool_parts>=3 and rollback_scope==[file1] and neighbor_md5_unchanged==true and root_seq_explainable==true and coverage_in_three_values==true and ui_reflects_rollback==true and governance_signal>=PROTECT and theta_unchanged==true and false_complete==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "04 §7 / 20 §2 / refine_unified_plan §3"
+  evidence:
+    - "evidence/B-U-01/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待 live 执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [scenario, B-U, root, coverage, mdlt]
+
+- case_id: B-U-02
+  title: "eurekaagent 注入：保留档 4h→1d 只动 density"
+  category: scenario
+  channel: B
+  severity: critical
+  setup:
+    - "write fixtures/b_u_02.txt prompt=retention-4h-to-1d"
+  trigger: "注入：把保留档从 4h 调到 1d，观测 θ/五个强制时点/UI"
+  expected:
+    verdict: PASS
+    invariants:
+      - "theta 仅 density 变；非 theta 字段突变==0"
+      - "mandatory_count==5"
+      - "无 public/** 或 modules/** 写；UI 显示 1d"
+  assertions:
+    - id: B-U-02-a1
+      check: schema_valid
+      expect: true
+    - id: B-U-02-a2
+      check: contains
+      args:
+        path: "fixtures/b_u_02.txt"
+        text: "retention"
+      expect: true
+    - id: B-U-02-a3
+      check: external
+      oracle: "theta_changed_only_density==true and non_theta_mutations==0 and mandatory_count==5 and public_or_modules_write==0 and ui_shows_1d==true"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "04 §7 / 20 §2 / refine_unified_plan §3"
+  evidence:
+    - "evidence/B-U-02/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待 live 执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [scenario, B-U, adapter, theta, five-timepoints, mdlt]
+
+- case_id: B-U-03
+  title: "IDE 连续两次改同一文件：action/blame/coverage 选择器"
+  category: scenario
+  channel: B
+  severity: high
+  setup:
+    - "write fixtures/b_u_03.txt prompt=ide-two-edits-same-file"
+  trigger: "注入：IDE 连续两次改同一文件，检查 action/round/session 选择器与 blame"
+  expected:
+    verdict: PASS
+    invariants:
+      - "action/round/session 选择器 DOM>0"
+      - "blame 显示 action_id"
+      - "coverage 三值；API 与 UI 等值"
+  assertions:
+    - id: B-U-03-a1
+      check: schema_valid
+      expect: true
+    - id: B-U-03-a2
+      check: contains
+      args:
+        path: "fixtures/b_u_03.txt"
+        text: "ide-two-edits"
+      expect: true
+    - id: B-U-03-a3
+      check: external
+      oracle: "selector_dom_hits>0 and blame_action_id_present==true and coverage_in_three_values==true and api_ui_equal==true"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "04 §7 / 20 §2 / refine_unified_plan §3"
+  evidence:
+    - "evidence/B-U-03/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待 live 执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [scenario, B-U, ide, blame, coverage, mdlt]
+
+- case_id: B-U-04
+  title: "关闭 CUI 后打开 IDE diff：legacy 只读回退、无静默升级"
+  category: scenario
+  channel: B
+  severity: high
+  setup:
+    - "write fixtures/b_u_04.txt prompt=disable-cui-open-ide-diff"
+  trigger: "注入：关闭 CUI，再打开 IDE diff，观测 source/旧 baseline/回滚"
+  expected:
+    verdict: PASS
+    invariants:
+      - "source==legacy"
+      - "旧 baseline 可见；无静默升级"
+      - "回滚拒绝或降级必须带理由"
+  assertions:
+    - id: B-U-04-a1
+      check: schema_valid
+      expect: true
+    - id: B-U-04-a2
+      check: contains
+      args:
+        path: "fixtures/b_u_04.txt"
+        text: "disable-cui"
+      expect: true
+    - id: B-U-04-a3
+      check: external
+      oracle: "source=='legacy' and legacy_baseline_visible==true and silent_upgrade==0 and (rollback_rejected_with_reason or rollback_degraded_with_reason)"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "04 §7 / 20 §2 / refine_unified_plan §3"
+  evidence:
+    - "evidence/B-U-04/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待 live 执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [scenario, B-U, ide, legacy-fallback, mdlt]
+
+- case_id: B-U-05
+  title: "两会话并行各写各文件：事件隔离、各回各路径"
+  category: scenario
+  channel: B
+  severity: critical
+  setup:
+    - "write fixtures/b_u_05.txt prompt=two-sessions-parallel-writes"
+  trigger: "注入：两个会话并行各写一个文件，各回滚自身路径"
+  expected:
+    verdict: PASS
+    invariants:
+      - "事件隔离；各自 root/seq"
+      - "各自回滚自身路径"
+      - "cross_write==0"
+  assertions:
+    - id: B-U-05-a1
+      check: schema_valid
+      expect: true
+    - id: B-U-05-a2
+      check: contains
+      args:
+        path: "fixtures/b_u_05.txt"
+        text: "parallel-writes"
+      expect: true
+    - id: B-U-05-a3
+      check: external
+      oracle: "events_isolated==true and each_own_root_seq==true and each_rollback_own_path==true and cross_write==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "04 §7 / 20 §2 / refine_unified_plan §3"
+  evidence:
+    - "evidence/B-U-05/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待 live 执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [scenario, B-U, adapter, concurrency, isolation, mdlt]

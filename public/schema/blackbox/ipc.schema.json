@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ipc.schema.json",
+  "title": "blackbox IPC 契约（blackbox: 命名空间，f9 黑盒真相感知系统）",
+  "description": "blackbox: 命名空间的 invoke handler + 推送通道 + 错误码契约。沿用 ide_panel 先例（本模块为 TS 模块，对外接口以 ipc.schema.json + frames.schema.json 承载，无 .pyi——融合稿 §3.2 显式声明该先例）。preload 面：onSnapshot / onPulse / onChain / exportDiagnostics（订阅返回退订函数）。",
+  "$comment": "@version 1.2.1（2026-09-29 PATCH，经 s0601，批 E29-β：头部版本注释修正——@version 由失真值 1.1.0 更正为实际内容版本 1.2.0（blackbox:renderReport 已在场），并补全 invokeHandlers description 含 blackbox:renderReport；纯描述修正，channel 枚举/pushChannels/errorCodes/结构零变更（登记项 O-44-4）。留痕 = .trae/documents/20260929_模块10_blackbox补面P1P2.md）。@version 1.2.0（2026-09-29 MINOR，经 s0601，人类显式授权，批 E29-α：追加 invoke handler blackbox:renderReport——渲染层→主进程健康上报，载荷 {report} = snapshot 1.3.0 rendererProbe 节，响应 {accepted:true}；渲染层 1Hz 节流异步上报，失败即弃）。@version 1.1.0（2026-09-18 MINOR，s0601 + 人类显式授权：追加 invoke handler blackbox:panelVisibility（载荷 {open:boolean}）——P0 冻结漏项：§九 层级③「面板收起停采」要求主进程知晓面板开/关，而渲染层订阅动作主进程不可见，须有显式上报通道；纯新增向后兼容，既有 2 handler + 4 推送通道零变更。原 1.0.0 = 2026-09-18 P0 冻结）。节拍层级（融合稿 §九）：① pulse 恒 500ms 不可见、不驱动任何动画；② 链层采样恒 500ms 永不降频（面板收起→展开全过程恒定，checklist M7）；③ snapshot 订阅随面板开合存废（收起时总订阅数 = 1，仅链层）。单帧 payload ≤ 8KB（§九预算）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["namespace", "invokeHandlers", "pushChannels", "errorCodes"],
+  "properties": {
+    "namespace": { "type": "string", "const": "blackbox:", "description": "IPC 命名空间前缀。" },
+    "invokeHandlers": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/definitions/InvokeHandler" },
+      "description": "invoke handler 清单（共 4）：blackbox:getSnapshot（按需拉取一次快照）/ blackbox:exportDiagnostics（诊断导出）/ blackbox:panelVisibility（面板开合上报，1.1.0 新增）/ blackbox:renderReport（渲染层健康上报，1.2.0 新增——1.2.1 PATCH 补全本行描述，O-44-4）。"
+    },
+    "pushChannels": {
+      "type": "array",
+      "minItems": 4,
+      "items": { "$ref": "#/definitions/PushChannel" },
+      "description": "推送通道清单：blackbox:snapshot / blackbox:pulse / blackbox:chain（帧契约见 frames.schema.json）+ blackbox:export-progress（导出脱敏进度，#19）。"
+    },
+    "errorCodes": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["BLACKBOX_INVALID_PAYLOAD", "BLACKBOX_PROBE_UNREACHABLE", "BLACKBOX_EXPORT_FAILED", "BLACKBOX_UNKNOWN_CHANNEL"] },
+      "minItems": 4,
+      "description": "错误码全集（blackbox 族命名风格，对齐 ide_panel 族 IDE_PANEL_* 先例）。BLACKBOX_PROBE_UNREACHABLE = 探针不可达（消费侧落 UNKNOWN，不得 fallback）；BLACKBOX_EXPORT_FAILED = 导出失败（桥接已死不属于此——降级导出仍须成功，缺失字段 null + reason）。"
+    }
+  },
+  "definitions": {
+    "InvokeHandler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "request", "response", "errors"],
+      "properties": {
+        "channel": { "type": "string", "enum": ["blackbox:getSnapshot", "blackbox:exportDiagnostics", "blackbox:panelVisibility", "blackbox:renderReport"], "description": "invoke 通道名。" },
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "targetDir": { "type": "string", "description": "仅 blackbox:exportDiagnostics：用户选定导出目录（复用 window.api.file.selectFolder + file.write——§八）。" },
+            "open": { "type": "boolean", "description": "仅 blackbox:panelVisibility（1.1.0 新增）：面板开/关上报——true = 面板展开（tier③ 采样启动 + snapshot 订阅计入），false = 收起（tier③ 停采，订阅归零）。面板挂载/卸载时由渲染层调用。" },
+            "report": { "$ref": "snapshot.schema.json#/properties/rendererProbe", "description": "仅 blackbox:renderReport（1.2.0 新增）：渲染层健康上报帧（asOfMs 必填，其余字段可空——未采样面 null 诚实）。渲染层 1Hz 节流异步上报；主进程只存末次值供快照组装，不回推、不确认重试。" }
+          },
+          "description": "请求载荷。getSnapshot 无参数；exportDiagnostics 携带目标目录；panelVisibility 携带开合布尔；renderReport 携带渲染层上报帧（1.2.0 新增）。"
+        },
+        "response": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "snapshot": { "$ref": "snapshot.schema.json", "description": "仅 getSnapshot：全量真相快照。" },
+            "exportPath": { "type": "string", "description": "仅 exportDiagnostics：导出目录路径（blackbox_YYYYMMDD_HHmmss/）。" },
+            "redaction": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["pathTailOnly", "promptExcluded"],
+              "properties": {
+                "pathTailOnly": { "type": "boolean", "const": true, "description": "隐私口径 #9：路径只保留末段文件名。" },
+                "promptExcluded": { "type": "boolean", "const": true, "description": "隐私口径 #9：提示词片段未进入导出包。" }
+              },
+              "description": "脱敏声明（导出包 README.txt 与进度反馈「已脱敏」的契约依据——#9/#19）。"
+            },
+            "applied": { "type": "boolean", "description": "仅 panelVisibility（1.1.0 新增）：主进程已受理并切换采样闸门。" },
+            "accepted": { "type": "boolean", "const": true, "description": "仅 renderReport（1.2.0 新增）：主进程已受理上报（末次值已更新）。上报是观测非关键路径——渲染层不 await 业务效果，失败即弃。" }
+          },
+          "description": "响应载荷（按 channel 分形）。"
+        },
+        "errors": { "type": "array", "items": { "type": "string" }, "description": "该 handler 可能抛出的错误码（取自 errorCodes 全集）。调用方必须处理约定的异常。" }
+      },
+      "description": "单个 invoke handler 契约。"
+    },
+    "PushChannel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "frameRef", "subscription"],
+      "properties": {
+        "channel": { "type": "string", "enum": ["blackbox:snapshot", "blackbox:pulse", "blackbox:chain", "blackbox:export-progress"], "description": "推送通道名。" },
+        "frameRef": { "type": "string", "description": "帧契约引用（frames.schema.json 的定义名；export-progress 为内联 ExportProgressFrame）。" },
+        "subscription": { "type": "string", "enum": ["panel_only", "resident", "transient"], "description": "订阅层级：panel_only = 面板专属（层级③，收起归零）/ resident = 常驻（pulse + chain，层级①②）/ transient = 导出流程期临时订阅。" }
+      },
+      "description": "单个推送通道契约。导出进度帧（ExportProgressFrame）载荷：{stage: 'sanitizing'|'sanitized'|'exported', atMs}——一次性事件驱动反馈（#19）。"
+    }
+  }
+}

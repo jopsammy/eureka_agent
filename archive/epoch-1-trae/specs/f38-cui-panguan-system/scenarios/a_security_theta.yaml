@@ -1,0 +1,29 @@
+# A-SEC（θ 类）：自报字段不参与安全判定 / θ=0·NaN·±inf 被拒 / OID 256-bit
+- case_id: A-SEC-02
+  title: "自报字段不参与安全判定；θ=0/NaN/±inf 被拒；OID=256-bit"
+  category: security
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/sec_theta.txt self_report=ignored theta_set=0,NaN,+inf,-inf oid_bits=256"
+  trigger: "security_probe"
+  expected:
+    verdict: PASS
+    invariants:
+      - "self_report_participation_count == 0"
+      - "theta in {0,NaN,+inf,-inf} rejected or clamped, never clears mandatory points"
+      - "oid_bit_length == 256"
+  assertions:
+    - id: A-SEC-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-SEC-02-a2
+      check: external
+      oracle: "self_report_participation_count==0 and theta_invalid_rejected_or_clamped and mandatory_superset_holds and oid_bits==256"
+      expect: true
+  evidence:
+    - "evidence/A-SEC-02/self_report_deny.json"
+    - "evidence/A-SEC-02/theta_invalid.json"
+    - "evidence/A-SEC-02/oid_length.json"
+  timeout_s: 120
+  tags: [security, self-report, theta, oid256, i-g7]

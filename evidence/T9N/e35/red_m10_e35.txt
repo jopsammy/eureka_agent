@@ -1,0 +1,300 @@
+$ pnpm.cmd test src/collector/__tests__/e35errsem.test.ts
+cwd=d:\eureka_agent\modules\模块10_黑盒真相感知
+exit=1
+
+--- STDOUT ---
+
+> @eureka/blackbox@1.0.0 test D:\eureka_agent\modules\模块10_黑盒真相感知
+> vitest run "src/collector/__tests__/e35errsem.test.ts"
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/eureka_agent/modules/模块10_黑盒真相感知[39m
+
+ [31m❯[39m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts [2m([22m[2m20 tests[22m[2m | [22m[31m18 failed[39m[2m)[22m[32m 18[2mms[22m[39m
+[31m   [31m×[31m E35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22mREGISTRY_VERSION = 1.1.0（E35 MINOR）[39m[32m 7[2mms[22m[39m
+[31m     → expected '1.0.3' to be '1.1.0' // Object.is equality[39m
+[31m   [31m×[31m E35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22m探针数 = 11（既有 9 条零删改 + 新增 2 条）[39m[32m 2[2mms[22m[39m
+[31m     → expected 9 to be 11 // Object.is equality[39m
+[31m   [31m×[31m E35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22mBRG-HIST-ERRSEM 逐字段钉死（历史端点 · 无效 id 哨兵 · expectStatus [502,504]）[39m[32m 1[2mms[22m[39m
+[31m     → expected undefined to be defined[39m
+[31m   [31m×[31m E35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22mBRG-ABORT-ERRSEM 逐字段钉死（abort 端点 · POST · 同语义）[39m[32m 0[2mms[22m[39m
+[31m     → expected undefined to be defined[39m
+[31m   [31m×[31m E35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22m哨兵 id 处于核 ses_* 命名空间之外（永不撞真实会话 → 无效 id 语义稳定）[39m[32m 0[2mms[22m[39m
+[31m     → Cannot read properties of undefined (reading 'endpoint')[39m
+   [32m✓[39m E35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22m不变量：expectStatus 在场 ⇒ verdictRules 不含 http_5xx（全量探针，防双口径冲突；逆命题不设——无 expectStatus 的探针可含 http_5xx）[32m 0[2mms[22m[39m
+[31m   [31m×[31m E35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m502（无效 id · 核不可达/会话未知 fail-closed）→ ACTIVE（分支确证存活）[39m[32m 1[2mms[22m[39m
+[31m     → Cannot read properties of undefined (reading 'verdictRules')[39m
+[31m   [31m×[31m E35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m504（核超时 fail-closed）→ ACTIVE[39m[32m 0[2mms[22m[39m
+[31m     → Cannot read properties of undefined (reading 'verdictRules')[39m
+[31m   [31m×[31m E35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m200（executor ok 路径 = 200-空/静默成功形态）→ FAILED（D-T9B-1 fail-open 复辟信号——判别力反事实）[39m[32m 0[2mms[22m[39m
+[31m     → Cannot read properties of undefined (reading 'T_idle_ms')[39m
+[31m   [31m×[31m E35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22mtcp_refused（桥死）→ FAILED；tcp_timeout / probe_self_failure → UNKNOWN（机械映射不破）[39m[32m 0[2mms[22m[39m
+[31m     → Cannot read properties of undefined (reading 'verdictRules')[39m
+[31m   [31m×[31m E35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m500（5xx 但 ∉ expectStatus）→ UNKNOWN（http_5xx 未声明 → fail-closed 不猜，不误报 FAILED）[39m[32m 0[2mms[22m[39m
+[31m     → Cannot read properties of undefined (reading 'verdictRules')[39m
+[31m   [31m×[31m E35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m404（端点形状漂移）→ UNKNOWN（field_missing 未声明）[39m[32m 0[2mms[22m[39m
+[31m     → Cannot read properties of undefined (reading 'verdictRules')[39m
+   [32m✓[39m E35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m旧消费者降级（零回归）：既有探针 expectStatus 全缺省，判读与 1.0.3 逐字相同[32m 0[2mms[22m[39m
+[31m   [31m×[31m E35 ③：编排接线（tier3 调度 + enabledWhen 闸门 + reason 注记）[2m > [22m502 实测：runPanelTier 后探针态 ACTIVE，reason 带 expect_status_match，observation 保留原始事实[39m[32m 2[2mms[22m[39m
+[31m     → expected null not to be null[39m
+[31m   [31m×[31m E35 ③：编排接线（tier3 调度 + enabledWhen 闸门 + reason 注记）[2m > [22m200 实测（fail-open 形态）：探针态 FAILED，reason 指明 outside_expectStatus[39m[32m 0[2mms[22m[39m
+[31m     → Cannot read properties of null (reading 'state')[39m
+[31m   [31m×[31m E35 ③：编排接线（tier3 调度 + enabledWhen 闸门 + reason 注记）[2m > [22menabledWhen 闸门：implemented=false → ABSENT（不执行）[39m[32m 0[2mms[22m[39m
+[31m     → Cannot read properties of null (reading 'state')[39m
+[31m   [31m×[31m E35 ④：运行期参数化探针机制（endpointTemplate + params + fail-closed 解析）[2m > [22mRUNTIME_PARAMS 顶层节在册（policy/sources/sseDiscipline/staticLimitation 四键）[39m[32m 0[2mms[22m[39m
+[31m     → expected undefined to be defined[39m
+[31m   [31m×[31m E35 ④：运行期参数化探针机制（endpointTemplate + params + fail-closed 解析）[2m > [22mresolveEndpointTemplate：全参有值 → 绑定产物（回写禁令之外——纯函数无副作用）[39m[32m 1[2mms[22m[39m
+[31m     → expected 'undefined' to be 'function' // Object.is equality[39m
+[31m   [31m×[31m E35 ④：运行期参数化探针机制（endpointTemplate + params + fail-closed 解析）[2m > [22mresolveEndpointTemplate：任一占位无值 → null（fail-closed：not_instrumented 语义，禁猜测禁伪造）[39m[32m 0[2mms[22m[39m
+[31m     → resolve is not a function[39m
+[31m   [31m×[31m E35 ④：运行期参数化探针机制（endpointTemplate + params + fail-closed 解析）[2m > [22mresolveEndpointTemplate：无占位模板 → 原样返回[39m[32m 0[2mms[22m[39m
+[31m     → resolve is not a function[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m18 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (20)[39m
+[2m   Start at [22m 06:17:17
+[2m   Duration [22m 1.11s[2m (transform 117ms, setup 0ms, collect 177ms, tests 18ms, environment 0ms, prepare 176ms)[22m
+
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- STDERR ---
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 18 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22mREGISTRY_VERSION = 1.1.0（E35 MINOR）
+[31m[1mAssertionError[22m: expected '1.0.3' to be '1.1.0' // Object.is equality[39m
+
+Expected: [32m"1.[7m1.0[27m"[39m
+Received: [31m"1.[7m0.3[27m"[39m
+
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m70:39[22m[39m
+    [90m 68| [39mdescribe('E35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）', () …
+    [90m 69| [39m  [34mit[39m([32m'REGISTRY_VERSION = 1.1.0（E35 MINOR）'[39m[33m,[39m () [33m=>[39m {
+    [90m 70| [39m    [34mexpect[39m([33mRegistry[39m[33m.[39m[33mREGISTRY_VERSION[39m)[33m.[39m[34mtoBe[39m([32m'1.1.0'[39m)
+    [90m   | [39m                                      [31m^[39m
+    [90m 71| [39m  })
+    [90m 72| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22m探针数 = 11（既有 9 条零删改 + 新增 2 条）
+[31m[1mAssertionError[22m: expected 9 to be 11 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 11[39m
+[31m+ 9[39m
+
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m74:27[22m[39m
+    [90m 72| [39m
+    [90m 73| [39m  [34mit[39m([32m'探针数 = 11（既有 9 条零删改 + 新增 2 条）'[39m[33m,[39m () [33m=>[39m {
+    [90m 74| [39m    [34mexpect[39m([33mPROBES[39m[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m11[39m)
+    [90m   | [39m                          [31m^[39m
+    [90m 75| [39m    [35mconst[39m ids [33m=[39m [33mPROBES[39m[33m.[39m[34mmap[39m((p) [33m=>[39m p[33m.[39mid)
+    [90m 76| [39m    [34mexpect[39m(ids)[33m.[39m[34mtoContain[39m([32m'BRG-HIST-ERRSEM'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22mBRG-HIST-ERRSEM 逐字段钉死（历史端点 · 无效 id 哨兵 · expectStatus [502,504]）
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m86:15[22m[39m
+    [90m 84| [39m  it('BRG-HIST-ERRSEM 逐字段钉死（历史端点 · 无效 id 哨兵 · expectStatus [502,504]）'…
+    [90m 85| [39m    [35mconst[39m e [33m=[39m [33mPROBES[39m[33m.[39m[34mfind[39m((p) [33m=>[39m p[33m.[39mid [33m===[39m [32m'BRG-HIST-ERRSEM'[39m)
+    [90m 86| [39m    [34mexpect[39m(e)[33m.[39m[34mtoBeDefined[39m()
+    [90m   | [39m              [31m^[39m
+    [90m 87| [39m    [34mexpect[39m(e[33m![39m[33m.[39mendpoint)[33m.[39m[34mtoBe[39m([33mHIST_EP[39m)
+    [90m 88| [39m    [34mexpect[39m(e[33m![39m[33m.[39mkind)[33m.[39m[34mtoBe[39m([32m'http'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22mBRG-ABORT-ERRSEM 逐字段钉死（abort 端点 · POST · 同语义）
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m101:15[22m[39m
+    [90m 99| [39m  [34mit[39m([32m'BRG-ABORT-ERRSEM 逐字段钉死（abort 端点 · POST · 同语义）'[39m[33m,[39m () [33m=>[39m {
+    [90m100| [39m    [35mconst[39m e [33m=[39m [33mPROBES[39m[33m.[39m[34mfind[39m((p) [33m=>[39m p[33m.[39mid [33m===[39m [32m'BRG-ABORT-ERRSEM'[39m)
+    [90m101| [39m    [34mexpect[39m(e)[33m.[39m[34mtoBeDefined[39m()
+    [90m   | [39m              [31m^[39m
+    [90m102| [39m    [34mexpect[39m(e[33m![39m[33m.[39mendpoint)[33m.[39m[34mtoBe[39m([33mABORT_EP[39m)
+    [90m103| [39m    [34mexpect[39m(e[33m![39m[33m.[39mkind)[33m.[39m[34mtoBe[39m([32m'http'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ①：两条静态错误语义探针在册（BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM）[2m > [22m哨兵 id 处于核 ses_* 命名空间之外（永不撞真实会话 → 无效 id 语义稳定）
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'endpoint')[39m
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m111:48[22m[39m
+    [90m109| [39m  [34mit[39m([32m'哨兵 id 处于核 ses_* 命名空间之外（永不撞真实会话 → 无效 id 语义稳定）'[39m[33m,[39m () [33m=>[39m {
+    [90m110| [39m    [35mfor[39m ([35mconst[39m id [35mof[39m [[32m'BRG-HIST-ERRSEM'[39m[33m,[39m [32m'BRG-ABORT-ERRSEM'[39m]) {
+    [90m111| [39m      [35mconst[39m ep [33m=[39m [33mPROBES[39m[33m.[39m[34mfind[39m((p) [33m=>[39m p[33m.[39mid [33m===[39m id)[33m![39m[33m.[39mendpoint [33m??[39m [32m''[39m
+    [90m   | [39m                                               [31m^[39m
+    [90m112| [39m      [34mexpect[39m(ep)[33m.[39m[34mtoContain[39m([32m'e35-errsem-invalid'[39m)
+    [90m113| [39m      [34mexpect[39m(ep)[33m.[39mnot[33m.[39m[34mtoMatch[39m([36m/\/ses_/[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m502（无效 id · 核不可达/会话未知 fail-closed）→ ACTIVE（分支确证存活）
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'verdictRules')[39m
+[36m [2m❯[22m verdictOf src/collector/verdict.ts:[2m52:16[22m[39m
+    [90m 50| [39m  [35mif[39m ([33m![39moutcome[33m.[39mok) {
+    [90m 51| [39m    [90m// verdictRuleSet 机械映射；条目未声明该观测 → UNKNOWN（fail-closed，不猜）[39m
+    [90m 52| [39m    if (!entry.verdictRules.includes(outcome.observation)) return 'UNK…
+    [90m   | [39m               [31m^[39m
+    [90m 53| [39m    [35mreturn[39m [33mVERDICT_RULE_SET[39m[outcome[33m.[39mobservation]
+    [90m 54| [39m  }
+[90m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m135:12[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m504（核超时 fail-closed）→ ACTIVE
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'verdictRules')[39m
+[36m [2m❯[22m verdictOf src/collector/verdict.ts:[2m52:16[22m[39m
+    [90m 50| [39m  [35mif[39m ([33m![39moutcome[33m.[39mok) {
+    [90m 51| [39m    [90m// verdictRuleSet 机械映射；条目未声明该观测 → UNKNOWN（fail-closed，不猜）[39m
+    [90m 52| [39m    if (!entry.verdictRules.includes(outcome.observation)) return 'UNK…
+    [90m   | [39m               [31m^[39m
+    [90m 53| [39m    [35mreturn[39m [33mVERDICT_RULE_SET[39m[outcome[33m.[39mobservation]
+    [90m 54| [39m  }
+[90m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m140:12[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m200（executor ok 路径 = 200-空/静默成功形态）→ FAILED（D-T9B-1 fail-open 复辟信号——判别力反事实）
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'T_idle_ms')[39m
+[36m [2m❯[22m verdictOf src/collector/verdict.ts:[2m55:13[22m[39m
+    [90m 53| [39m    [35mreturn[39m [33mVERDICT_RULE_SET[39m[outcome[33m.[39mobservation]
+    [90m 54| [39m  }
+    [90m 55| [39m  [35mif[39m (entry[33m.[39m[33mT_idle_ms[39m [33m===[39m [35mnull[39m) [35mreturn[39m [32m'ACTIVE'[39m
+    [90m   | [39m            [31m^[39m
+    [90m 56| [39m  [35mif[39m (lastActivityAtMs [33m===[39m [35mnull[39m) [35mreturn[39m [32m'IDLE'[39m
+    [90m 57| [39m  return nowMs - lastActivityAtMs <= entry.T_idle_ms ? 'ACTIVE' : 'IDL…
+[90m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m145:12[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22mtcp_refused（桥死）→ FAILED；tcp_timeout / probe_self_failure → UNKNOWN（机械映射不破）
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'verdictRules')[39m
+[36m [2m❯[22m verdictOf src/collector/verdict.ts:[2m52:16[22m[39m
+    [90m 50| [39m  [35mif[39m ([33m![39moutcome[33m.[39mok) {
+    [90m 51| [39m    [90m// verdictRuleSet 机械映射；条目未声明该观测 → UNKNOWN（fail-closed，不猜）[39m
+    [90m 52| [39m    if (!entry.verdictRules.includes(outcome.observation)) return 'UNK…
+    [90m   | [39m               [31m^[39m
+    [90m 53| [39m    [35mreturn[39m [33mVERDICT_RULE_SET[39m[outcome[33m.[39mobservation]
+    [90m 54| [39m  }
+[90m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m149:12[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m500（5xx 但 ∉ expectStatus）→ UNKNOWN（http_5xx 未声明 → fail-closed 不猜，不误报 FAILED）
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'verdictRules')[39m
+[36m [2m❯[22m verdictOf src/collector/verdict.ts:[2m52:16[22m[39m
+    [90m 50| [39m  [35mif[39m ([33m![39moutcome[33m.[39mok) {
+    [90m 51| [39m    [90m// verdictRuleSet 机械映射；条目未声明该观测 → UNKNOWN（fail-closed，不猜）[39m
+    [90m 52| [39m    if (!entry.verdictRules.includes(outcome.observation)) return 'UNK…
+    [90m   | [39m               [31m^[39m
+    [90m 53| [39m    [35mreturn[39m [33mVERDICT_RULE_SET[39m[outcome[33m.[39mobservation]
+    [90m 54| [39m  }
+[90m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m156:12[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ②：expectStatus 判读（错误语义分支——502/504 vs 200-空）[2m > [22m404（端点形状漂移）→ UNKNOWN（field_missing 未声明）
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'verdictRules')[39m
+[36m [2m❯[22m verdictOf src/collector/verdict.ts:[2m52:16[22m[39m
+    [90m 50| [39m  [35mif[39m ([33m![39moutcome[33m.[39mok) {
+    [90m 51| [39m    [90m// verdictRuleSet 机械映射；条目未声明该观测 → UNKNOWN（fail-closed，不猜）[39m
+    [90m 52| [39m    if (!entry.verdictRules.includes(outcome.observation)) return 'UNK…
+    [90m   | [39m               [31m^[39m
+    [90m 53| [39m    [35mreturn[39m [33mVERDICT_RULE_SET[39m[outcome[33m.[39mobservation]
+    [90m 54| [39m  }
+[90m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m161:12[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ③：编排接线（tier3 调度 + enabledWhen 闸门 + reason 注记）[2m > [22m502 实测：runPanelTier 后探针态 ACTIVE，reason 带 expect_status_match，observation 保留原始事实
+[31m[1mAssertionError[22m: expected null not to be null[39m
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m193:19[22m[39m
+    [90m191| [39m    [35mawait[39m o[33m.[39m[34mrunPanelTier[39m()
+    [90m192| [39m    [35mconst[39m r [33m=[39m o[33m.[39m[34mresultOf[39m([32m'BRG-HIST-ERRSEM'[39m)
+    [90m193| [39m    [34mexpect[39m(r)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()
+    [90m   | [39m                  [31m^[39m
+    [90m194| [39m    [34mexpect[39m(r[33m![39m[33m.[39mstate)[33m.[39m[34mtoBe[39m([32m'ACTIVE'[39m)
+    [90m195| [39m    [34mexpect[39m(r[33m![39m[33m.[39mobservation)[33m.[39m[34mtoBe[39m([32m'http_5xx'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ③：编排接线（tier3 调度 + enabledWhen 闸门 + reason 注记）[2m > [22m200 实测（fail-open 形态）：探针态 FAILED，reason 指明 outside_expectStatus
+[31m[1mTypeError[22m: Cannot read properties of null (reading 'state')[39m
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m211:15[22m[39m
+    [90m209| [39m    [35mawait[39m o[33m.[39m[34mrunPanelTier[39m()
+    [90m210| [39m    [35mconst[39m r [33m=[39m o[33m.[39m[34mresultOf[39m([32m'BRG-ABORT-ERRSEM'[39m)
+    [90m211| [39m    [34mexpect[39m(r[33m![39m[33m.[39mstate)[33m.[39m[34mtoBe[39m([32m'FAILED'[39m)
+    [90m   | [39m              [31m^[39m
+    [90m212| [39m    [34mexpect[39m([33mString[39m(r[33m![39m[33m.[39mreason))[33m.[39m[34mtoContain[39m([32m'outside_expectStatus'[39m)
+    [90m213| [39m  })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ③：编排接线（tier3 调度 + enabledWhen 闸门 + reason 注记）[2m > [22menabledWhen 闸门：implemented=false → ABSENT（不执行）
+[31m[1mTypeError[22m: Cannot read properties of null (reading 'state')[39m
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m220:15[22m[39m
+    [90m218| [39m    [35mawait[39m o[33m.[39m[34mrunPanelTier[39m()
+    [90m219| [39m    [35mconst[39m r [33m=[39m o[33m.[39m[34mresultOf[39m([32m'BRG-HIST-ERRSEM'[39m)
+    [90m220| [39m    [34mexpect[39m(r[33m![39m[33m.[39mstate)[33m.[39m[34mtoBe[39m([32m'ABSENT'[39m)
+    [90m   | [39m              [31m^[39m
+    [90m221| [39m    [34mexpect[39m(r[33m![39m[33m.[39menabled)[33m.[39m[34mtoBe[39m([35mfalse[39m)
+    [90m222| [39m  })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ④：运行期参数化探针机制（endpointTemplate + params + fail-closed 解析）[2m > [22mRUNTIME_PARAMS 顶层节在册（policy/sources/sseDiscipline/staticLimitation 四键）
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m230:16[22m[39m
+    [90m228| [39m  it('RUNTIME_PARAMS 顶层节在册（policy/sources/sseDiscipline/staticLimitati…
+    [90m229| [39m    const rp = (Registry as { RUNTIME_PARAMS?: Record<string, unknown>…
+    [90m230| [39m    [34mexpect[39m(rp)[33m.[39m[34mtoBeDefined[39m()
+    [90m   | [39m               [31m^[39m
+    [90m231| [39m    expect(Object.keys(rp!).sort()).toEqual(['policy', 'sources', 'sse…
+    [90m232| [39m    [90m// E33 吸收：SSE 纪律入契约（禁攒缓冲形态；Read timed out = 客户端语义噪声）[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ④：运行期参数化探针机制（endpointTemplate + params + fail-closed 解析）[2m > [22mresolveEndpointTemplate：全参有值 → 绑定产物（回写禁令之外——纯函数无副作用）
+[31m[1mAssertionError[22m: expected 'undefined' to be 'function' // Object.is equality[39m
+
+Expected: [32m"[7mf[27mun[7mction[27m"[39m
+Received: [31m"un[7mdefined[27m"[39m
+
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m240:23[22m[39m
+    [90m238| [39m  [34mit[39m([32m'resolveEndpointTemplate：全参有值 → 绑定产物（回写禁令之外——纯函数无副作用）'[39m[33m,[39m () [33m=>[39m {
+    [90m239| [39m    const fn = (Registry as { resolveEndpointTemplate?: unknown }).res…
+    [90m240| [39m    [34mexpect[39m([35mtypeof[39m fn)[33m.[39m[34mtoBe[39m([32m'function'[39m)
+    [90m   | [39m                      [31m^[39m
+    [90m241| [39m    const resolve = fn as (t: string, v: Record<string, string>) => st…
+    [90m242| [39m    [34mexpect[39m(
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ④：运行期参数化探针机制（endpointTemplate + params + fail-closed 解析）[2m > [22mresolveEndpointTemplate：任一占位无值 → null（fail-closed：not_instrumented 语义，禁猜测禁伪造）
+[31m[1mTypeError[22m: resolve is not a function[39m
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m251:12[22m[39m
+    [90m249| [39m    const resolve = (Registry as { resolveEndpointTemplate: (t: string…
+    [90m250| [39m      [33m.[39mresolveEndpointTemplate
+    [90m251| [39m    expect(resolve('GET http://x/api/session/{sessionId}/message', {})…
+    [90m   | [39m           [31m^[39m
+    [90m252| [39m    expect(resolve('GET http://x/api/session/{sessionId}/message', { o…
+    [90m253| [39m  })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/18]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e35errsem.test.ts[2m > [22mE35 ④：运行期参数化探针机制（endpointTemplate + params + fail-closed 解析）[2m > [22mresolveEndpointTemplate：无占位模板 → 原样返回
+[31m[1mTypeError[22m: resolve is not a function[39m
+[36m [2m❯[22m src/collector/__tests__/e35errsem.test.ts:[2m258:12[22m[39m
+    [90m256| [39m    const resolve = (Registry as { resolveEndpointTemplate: (t: string…
+    [90m257| [39m      [33m.[39mresolveEndpointTemplate
+    [90m258| [39m    expect(resolve('GET http://127.0.0.1:8770/healthz', {})).toBe('GET…
+    [90m   | [39m           [31m^[39m
+    [90m259| [39m  })
+    [90m260| [39m})
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/18]⎯[22m[39m
+

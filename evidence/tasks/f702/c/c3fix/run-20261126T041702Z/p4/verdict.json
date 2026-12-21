@@ -1,0 +1,39 @@
+{
+  "task": "F702-C3-FIX-G12",
+  "run": "test_reports/f702/c/c3fix/run-20261126T041702Z",
+  "verdict": "已闭合",
+  "closure_level": "mechanism+live",
+  "independent_review": "待独立复核",
+  "p0": {
+    "native_503": "TX_UNAVAILABLE: /state 契约不变量违反: [\"未知键: ['run_start_seq']\"]",
+    "has_run_start_seq_in_STATE_VIEW_KEYS": false,
+    "has_run_start_seq_in_TERMINAL_VIEW_KEYS": false,
+    "real_kernel_state_shape": "compat (SessionMeta.frame) with top-level run_start_seq; no native markers",
+    "real_compat_pre_fix": "200 but run_start_seq dropped by _tx_state_from_compat"
+  },
+  "metrics": {
+    "m1_native_200_value": {"verdict": "PASS", "evidence": "p3/f40_green2 m1a={status:200,run_start_seq:5}"},
+    "m1b_compat_200_value": {"verdict": "PASS", "evidence": "p3/f40_green2 m1b={status:200,run_start_seq:5}"},
+    "m2_kernel_preferred": {"verdict": "PASS", "evidence": "p3/f40_green2 m2={scope:rs5,bp4:40,kernel:5}"},
+    "m3_fallback_and_no_seal": {"verdict": "PASS", "evidence": "p3/f40_green2 m3a=rs40; m3b=null/no_seal"},
+    "m4_12_non_null": {"verdict": "PASS", "evidence": "bp4 12/12; kernel 12/12; all_match_expected"},
+    "m5_zero_state_preread": {"verdict": "PASS", "evidence": "state_calls_during_observe=0"},
+    "m6_regressions": {"verdict": "PASS", "suites": ["R15", "BP-4", "C1", "A3", "E12"]},
+    "m7_live": {"verdict": "PASS", "evidence": "p3/f40_live real kernel state=200 run_start_seq=0; cleanup ports/pids closed"}
+  },
+  "red_first": {
+    "red": {"all_red": true, "arms": ["m1a 503", "m1b null", "m2 rs40"]},
+    "green": {"all_green": true}
+  },
+  "untouched": {
+    "public_schema": "sha256 identical",
+    "router_py": "sha256 identical",
+    "http_api_py": "sha256 identical",
+    "execution_py": "changed by parallel T-exec/E2 branch, not by C3-FIX"
+  },
+  "residual": [
+    "判定 owner != 实现者：待独立复核",
+    "C3 latent-503 表述校正：真实 compat 前不 503（仅丢值）；native 注入才 503",
+    "live 仅覆盖无需 prompt 的 /state；run 内 UI读->终态 runId 全链未 live（面-D/面-E）"
+  ]
+}

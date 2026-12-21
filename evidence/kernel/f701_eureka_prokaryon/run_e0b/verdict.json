@@ -1,0 +1,254 @@
+{
+  "round": "E0b",
+  "experiment": "E0b",
+  "owner": "E0B-VERDICT",
+  "owner_note": "independent; not A0-REWORK (implementer), not E0B-ANALYSIS, not E0B-METER",
+  "owner_independence": {
+    "implementers": ["A0-REWORK"],
+    "analysis_owner": "E0B-ANALYSIS",
+    "gm_lead": "E0B-METER",
+    "owner_not_in": true
+  },
+  "superseded_excluded": ["run_e0b/_superseded/**"],
+  "inputs": [
+    "run_e0b/threshold_manifest.json",
+    "run_e0b/baseline_reference.json",
+    "run_e0b/baseline/real_r1/M2LOOP.baseline.json",
+    "run_e0b/baseline/real_r2/M2LOOP.baseline.json",
+    "run_e0b/baseline/fake_n20_r1/M2LOOP.baseline.json",
+    "run_e0b/baseline/fake_n20_r2/M2LOOP.baseline.json",
+    "run_e0b/baseline/fake_n50_r1/M2LOOP.baseline.json",
+    "run_e0b/m1m3/base/M1.baseline.json",
+    "run_e0b/m1m3/base/M3.baseline.json",
+    "run_e0b/m1m3/a0/M1.fixed.json",
+    "run_e0b/m1m3/a0/M3.fixed.json",
+    "run_e0b/treatment/final_real_n20_r1/M2LOOP.fixed.json",
+    "run_e0b/treatment/final_real_n20_r2/M2LOOP.fixed.json",
+    "run_e0b/treatment/final_fake_n20_r1/M2LOOP.fixed.json",
+    "run_e0b/treatment/final_fake_n20_r2/M2LOOP.fixed.json",
+    "run_e0b/treatment/final_fake_n100_r1/M2LOOP.fixed.json",
+    "prereg_e0b/E0b_prereg.json",
+    "run_0/verdict.json (old E0; sha256 registered only, NOT merged into this judgement)",
+    "EXCLUDED: run_e0b/_superseded/** (invalid early runs; see _superseded/README.md)"
+  ],
+  "inputs_judged": ["M1", "M2", "M3", "M4"],
+  "scope": ["M1", "M2", "M3", "M4"],
+  "manifest_backlink": {
+    "primary": "run_e0b/threshold_manifest.json",
+    "primary_manifest_id": "f701_e0b_primary@1",
+    "baseline_reference": "run_e0b/baseline_reference.json",
+    "prereg": "prereg_e0b/E0b_prereg.json",
+    "authority_note": "Thresholds are taken ONLY from threshold_manifest.json (unchanged: m1_ratio 0.900728, m2_ratio 1.3333, queue_bound 40, mem_threshold 8.811/1.2777/1.1002). baseline_reference.json is a provenance backlink."
+  },
+  "per_metric": {
+    "M1": {
+      "metric": "A_main_kernel",
+      "raw": {
+        "p50_fixed_ms": 31.5,
+        "p50_base_ms": 409.0,
+        "ratio": 0.07701711491442543,
+        "p95_fixed_ms": 58.2,
+        "p95_base_ms": 460.50000000000006,
+        "terminal_ok_fixed": true,
+        "additional_ok_fixed": true
+      },
+      "threshold": {
+        "m1_ratio": 0.900728,
+        "require_treat_p50_ms_le": 368.398,
+        "source": "threshold_manifest.json#/metrics/A_main_kernel"
+      },
+      "computation": "p50_fixed/p50_base = 31.5/409.0 = 0.07701711491442543 <= 0.900728 AND additional_ok_fixed=true AND terminal_ok_fixed=true; 31.5 ms <= 368.398 ms also holds",
+      "pass": true,
+      "fail_component": null,
+      "inputs": {
+        "fixed": "run_e0b/m1m3/a0/M1.fixed.json",
+        "baseline": "run_e0b/m1m3/base/M1.baseline.json"
+      }
+    },
+    "M2": {
+      "metric": "throughput_queue (E0b definition: completed_sessions_per_s)",
+      "raw": {
+        "cps_fixed": 17.2,
+        "cps_fixed_reps": [17.6, 16.8],
+        "cps_base": 0.3,
+        "ratio": 57.333333333333336,
+        "queue_depth_max_fixed": 20,
+        "queue_bound": 40,
+        "queue_bounded": true,
+        "capped_fixed": false,
+        "turns_failed_fixed": 0
+      },
+      "threshold": {
+        "m2_ratio": 1.333333,
+        "queue_bound": 40,
+        "require_treat_cps_ge": 0.4,
+        "source": "threshold_manifest.json#/metrics/throughput_queue"
+      },
+      "computation": "cps_fixed/cps_base = 17.2/0.3 = 57.333333333333336 >= 1.333333 AND queue_depth_max_fixed=20 <= 40; also 17.2 >= 0.4",
+      "pass": true,
+      "aux_fake": {
+        "pair": "final_fake_n20_r1/r2",
+        "cps": [40.6, 38.4],
+        "mean": 39.5,
+        "queue_depth_max": [15, 17],
+        "note": "fake-provider analog for the real primary; PASS by the same rule"
+      },
+      "inputs": {
+        "fixed": [
+          "run_e0b/treatment/final_real_n20_r1/M2LOOP.fixed.json",
+          "run_e0b/treatment/final_real_n20_r2/M2LOOP.fixed.json"
+        ],
+        "baseline": "threshold_manifest.json baseline_completed_sessions_per_s=0.3 (= mean of baseline/real_r1 0.4 and baseline/real_r2 0.2)"
+      },
+      "fail_component": null
+    },
+    "M3": {
+      "metric": "memory_per_session",
+      "raw": {
+        "mem_fixed_mb_per_session": {
+          "1": 2.6953125,
+          "10": 0.548046875,
+          "100": 0.056640625
+        },
+        "mem_base_mb_per_session": {
+          "1": 0.734375,
+          "10": 0.277734375,
+          "100": 0.10017578125
+        }
+      },
+      "threshold": {
+        "mem_threshold_mb": {
+          "1": 8.811,
+          "10": 1.2777,
+          "100": 1.1002
+        },
+        "source": "threshold_manifest.json#/metrics/memory_per_session"
+      },
+      "computation": "forall N in [1,10,100]: mem_fixed[N] <= mem_threshold[N] => 2.6953125<=8.811 AND 0.548046875<=1.2777 AND 0.056640625<=1.1002 => true",
+      "per_n_pass": {"1": true, "10": true, "100": true},
+      "pass": true,
+      "caveat": "baseline M3 file status=UNDECIDABLE (instrument_selfcheck_not_established: rss_readable_for_all_tree_pids); its values feed R4 threshold derivation, but M3_pass itself compares fixed vs absolute mem_threshold and the fixed file is PASS",
+      "fail_component": null,
+      "inputs": {
+        "fixed": "run_e0b/m1m3/a0/M3.fixed.json",
+        "baseline": "run_e0b/m1m3/base/M3.baseline.json"
+      }
+    },
+    "M4": {
+      "metric": "crash_recovery",
+      "raw": {
+        "affected_ratio_fixed": 1.0,
+        "affected_ratio_base": 1.0,
+        "fail_closed_fixed": true,
+        "recovery_bounded_fixed": true,
+        "measured_in_e0b": false
+      },
+      "threshold": {
+        "affected_ratio_base": 1.0,
+        "fail_closed_required": true,
+        "recovery_bounded_required": true,
+        "source": "threshold_manifest.json#/metrics/crash_recovery (沿用 E0, fixture_limited)"
+      },
+      "computation": "affected_fixed(1.0) <= affected_base(1.0) AND fail_closed(true) AND recovery_bounded(true) => true",
+      "pass": true,
+      "caveat": "run_e0b has no M4 probe evidence; values inherited from manifest.metrics.crash_recovery.baseline (E0 fixture_limited, all arms affected=1.0), NOT independently re-measured in E0b",
+      "fail_component": null
+    }
+  },
+  "result": "met",
+  "result_reason": "All four mechanical criteria pass (M1 0.0770<=0.9007; M2 57.33>=1.333 and queue 20<=40; M3 all N within absolute thresholds; M4 1.0<=1.0 with fail_closed/recovery_bounded), so per the mechanical rule result=met. The pre-registration timing gate now HOLDS: baseline.end < manifest.mtime < final_fixed.start (final arm re-run after manifest), so the met is certified as pre-registered.",
+  "certification": {
+    "timing_gate_ok": true,
+    "certifiable_as_preregistered": true,
+    "result_if_timing_gate_enforced": "met",
+    "note": "Timing gate satisfied: baseline.end 14:50:29Z < manifest.mtime 14:50:49Z < final_fixed.start 15:16:16Z. Treatment arm re-run after the manifest (final_fake/final_real), so thresholds were frozen before the judged treatment. No evidence/threshold/analysis altered."
+  },
+  "n100": {
+    "n_declared_100": 100,
+    "baseline": {
+      "status": "BLOCKED",
+      "observed_completed_sessions": 0,
+      "observed_queue_depth_max": 100,
+      "observed_turn_elapsed_ms_gt": 13000,
+      "real_n100_run": false,
+      "note": "baseline/fake_n100_r1 is not present as a live baseline dir; the N=100 baseline attempts live under run_e0b/_superseded/fake_r1|fake_r2 and are BLOCKED (completed=0, queue=100). They are used ONLY to establish 'baseline N=100 unobserved', NOT as judged M1-M4 input.",
+      "evidence": [
+        "run_e0b/_superseded/fake_r1/M2LOOP.baseline.json",
+        "run_e0b/_superseded/fake_r2/M2LOOP.baseline.json"
+      ]
+    },
+    "treatment_a0": {
+      "status": "MEASURED_FAKE",
+      "cps": 44.8,
+      "queue_depth_max": 39,
+      "file": "run_e0b/treatment/final_fake_n100_r1/M2LOOP.fixed.json"
+    },
+    "m2_at_n100": "UNDECIDABLE",
+    "rule": "baseline has no N=100 observation (completed=0, queue=100, turns >13s) => M2 at N=100 cannot be judged; the A0 N=100 number (44.8 cps) MUST NOT substitute the baseline."
+  },
+  "scope_basis": "M2 judged at N=20 (both arms measurable). N=100 M2 is UNDECIDABLE (baseline unobserved) and is excluded from the judged scope.",
+  "timing_gate": {
+    "requirement": "baseline.end < manifest.mtime < final_fixed.start",
+    "baseline_start_ms": 1794321482000,
+    "baseline_start_iso": "2026-11-10T14:38:02+00:00",
+    "baseline_end_ms": 1794322229000,
+    "baseline_end_iso": "2026-11-10T14:50:29+00:00",
+    "manifest_mtime_ms": 1794322249684,
+    "manifest_mtime_iso": "2026-11-10T14:50:49.684+00:00",
+    "final_fixed_start_ms": 1794323776000,
+    "final_fixed_start_iso": "2026-11-10T15:16:16+00:00",
+    "final_fixed_end_ms": 1794323860000,
+    "final_fixed_end_iso": "2026-11-10T15:17:40+00:00",
+    "baseline_end_lt_manifest": true,
+    "manifest_lt_final_fixed_start": true,
+    "primary_ok": true,
+    "final_adaptive_start_ms": null,
+    "final_adaptive_start_iso": null,
+    "secondary_gate": "manifest.mtime < final_adaptive.start",
+    "secondary_ok": null,
+    "secondary_reason": "no adaptive arm in E0b",
+    "basis": {
+      "baseline_start": "min(started_at) over consumed baseline cases: M2 baseline real_r1 14:38:02Z",
+      "baseline_end": "max(finished_at) over consumed baseline cases from their time_wall.json: real_r1 14:38:30Z, real_r2 14:39:00Z, fake_n20_r1 14:42:19Z, fake_n20_r2 14:42:47Z, fake_n50_r1 14:43:16Z, M1 base 14:47:55Z, M3 base 14:50:29Z -> 2026-11-10T14:50:29Z",
+      "manifest_mtime": "actual file mtime of run_e0b/threshold_manifest.json = 1794322249684 ms (embedded manifest_mtime_ms identical)",
+      "final_fixed_start": "min(started_at) over final_fixed cases from their time_wall.json: final_fake_n20_r1 15:16:16Z, final_fake_n20_r2 15:16:30Z, final_fake_n100_r1 15:16:44Z, final_real_n20_r1 15:17:08Z, final_real_n20_r2 15:17:25Z -> 2026-11-10T15:16:16Z"
+    },
+    "violation": null
+  },
+  "old_e0_verdict_untouched": true,
+  "old_e0_verdict_path": "run_0/verdict.json",
+  "old_e0_verdict_sha256": "d75b7917cb1a93a8e87ccfda35423db5e43b1d74e1ff97d6063ad22c7313d41c",
+  "red_green_side_by_side": true,
+  "red_green_basis": {
+    "script": "test_reports/f701_eureka_prokaryon/metrics/redfirst.py",
+    "manifest": "test_reports/f701_eureka_prokaryon/metrics/probe_manifest.json#/red_first",
+    "keys": ["A_main_kernel", "throughput_queue", "memory_per_session", "crash_recovery"],
+    "note": "Shared red-first harness (16 keys) inherited from E0; E0b verdict itself does not re-run redfirst, red/green side-by-side is carried by the shared harness per metric."
+  },
+  "evidence_unchanged": true,
+  "evidence_sha256": {
+    "run_e0b/threshold_manifest.json": "de897b1b09348ee7556517ffc42f750e113e82c9316768d032919bc4e8aa2865",
+    "run_e0b/baseline_reference.json": "4b371928ec120b0262bcaf279fdd57bd3edd9b59dbdb933dc2d05f2b7be91d0e",
+    "run_e0b/baseline/real_r1/M2LOOP.baseline.json": "22d224a80468a6b513fe3fc887e35b4e4a799888886a6be82f0f1c94724e6f08",
+    "run_e0b/baseline/real_r2/M2LOOP.baseline.json": "4a11228ca918fe81c1a88e44714cbd244cb915630215361a6f184ed30ad95921",
+    "run_e0b/m1m3/base/M1.baseline.json": "b1ca5c1ea89f8663f796e439d43dc1c31838d1d3e75b56dad70ef104d2cacd30",
+    "run_e0b/m1m3/base/M3.baseline.json": "525db3396456814dee308e6f686dda2ed94f465ad3f22b771798d21fde868420",
+    "run_e0b/m1m3/a0/M1.fixed.json": "fb630b42de955060b919d51b0cc5133e52f60a989b9de98af49e8b99328c03bf",
+    "run_e0b/m1m3/a0/M3.fixed.json": "e6e9160c4d1fafa3e1133970227b65660af24d8c48835de7af2834f5ecdd9fe5",
+    "run_e0b/treatment/final_real_n20_r1/M2LOOP.fixed.json": "2f5f791712b8024e9966cb9029599dab391d8a9e875e8094851389164c793ff6",
+    "run_e0b/treatment/final_real_n20_r2/M2LOOP.fixed.json": "4ee076bb8b4c6ffd60202fcd85909679261e892d5fa2e89e3c273001d9f345f5",
+    "run_e0b/treatment/final_fake_n20_r1/M2LOOP.fixed.json": "86a507890cf118a1b917aca4d68d426c22fd52d197fa3bc232dc850e10e4f28e",
+    "run_e0b/treatment/final_fake_n20_r2/M2LOOP.fixed.json": "a84fab2536af7e3c331d221b7b4218264b86580ad8d7bd511b0b8a9e8be00d45"
+  },
+  "notes": [
+    "[superseded excluded] run_e0b/_superseded/** is NOT a judged input (invalid early treatment: A0 no key / runner-off caliber mismatch; invalid baseline N=100 attempts). See _superseded/README.md. It is referenced ONLY for the N=100 unobservability fact.",
+    "[timing gate now holds] baseline.end(1794322229000) < manifest.mtime(1794322249684) < final_fixed.start(1794323776000) => primary_ok=true. Final treatment arm re-run after the manifest.",
+    "[M2 fixed] Real N=20 primary = final_real_n20_r1/r2 (17.6, 16.8 -> 17.2 cps, queue 20, billable 88/84, turns_failed 0, capped=False). Fake analog final_fake_n20_r1/r2 (40.6, 38.4 -> 39.5 cps, queue 15/17) passes identically.",
+    "[N=100] Not judged. Baseline N=100 BLOCKED (completed=0, queue=100) from _superseded/fake_r1|r2 (live baseline/fake_n100_r1 absent). A0 final_fake_n100_r1 = 44.8 cps registered only; must not substitute baseline. scope_basis=N=20.",
+    "[M3 baseline caliber] m1m3/base/M3.baseline.json status=UNDECIDABLE (instrument_selfcheck_not_established: rss_readable_for_all_tree_pids). Its values feed R4 threshold derivation; M3_pass compares fixed vs absolute thresholds and the fixed file is PASS.",
+    "[M2 baseline caliber] manifest baseline_completed_sessions_per_s=0.3 = mean(0.4,0.2) from baseline/real_r1 (PASS) and baseline/real_r2 (status FAIL: window_share 0.068966<0.07, cps 0.2).",
+    "[M4 inherited] No E0b M4 probe; uses manifest.metrics.crash_recovery.baseline (E0 fixture_limited, affected=1.0, fail_closed=true, recovery_bounded=true).",
+    "[no analysis basis] No ANALYSIS conclusion used; every judged value is read directly from raw run_e0b JSON (12 hashed files) + threshold_manifest.json.",
+    "[delta vs last round] Only M2 fixed evidence moved to final_real/final_fake reruns and timing_gate primary_ok false->true (certification now true). Metric values: M2 cps mean still 17.2, queue 20; M1/M3/M4 unchanged; result met in both rounds."
+  ]
+}

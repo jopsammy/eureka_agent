@@ -1,0 +1,108 @@
+{
+  "stamp": "20261118_111954",
+  "scope": "B governance three-family stability rerun x3 on parentCherry rebuild (dev-58)",
+  "premise": {
+    "kernel": {"pid": 9712, "port": 23336, "kernelBaseUrl": "http://127.0.0.1:23336"},
+    "bridge": {"pid": 21836, "port": 8770, "healthz": 200},
+    "dev58": {"electron": 12936, "api": 23391, "cdp": 9391, "vite": "33308/5231", "start_dev": 15292},
+    "parentCherry_build": "out-offset-58 main bundle: parentCherrySessionId=11, parentCherryId=17",
+    "shared_4096": "FREE",
+    "human_cherry_23333": "running (19856) — untouched"
+  },
+  "craft_read_6": {
+    "at": "2026-11-18T11:19:54+08:00",
+    "craft": "10_机器活测与对账手册.md L1582-1621 (B-85..B-89) + L1894-1968 (B-101..B-108) re-read",
+    "agents": "AGENTS.md §4.13 MDLT v2 + v46 walls + F40 + four values",
+    "recorded_in": "each run mdlt_run.json.craft_reads.craft_read_6"
+  },
+  "runs": [
+    {
+      "run": "B_run1",
+      "verdict": "FAIL",
+      "elapsed_s": 7.2,
+      "kernel_children": 3,
+      "kernel_families": ["geass", "gn004", "homura"],
+      "local_children": 3,
+      "local_parent_is_new_root": true,
+      "local_parent_via_parentCherry": 0,
+      "local_mirror_rows": 0,
+      "dom_families": ["geass", "gn004", "homura"],
+      "dom_key_count": 3,
+      "budget_rejected": 0,
+      "aep_409": false,
+      "spawn_503": true,
+      "sse_drop": false,
+      "failure": {
+        "where": "Geass prompt_async",
+        "http": 503,
+        "code": "EUREKA_NOT_READY",
+        "detail": "write channel unreachable; /internal/lease/acquire [WinError 10048] transient_exhausted",
+        "submission": "MDLT-CONC-B-112006-Geass -> execution_failed (child session created, prompt never delivered)",
+        "timeline": "2026-11-18 11:20:12.976/.977",
+        "note": "All three rings were visible, but any 503 => FAIL per instruction; the Geass child never ran."
+      },
+      "evidence": "B_run1/ + B_run1/spawn_503_timeline.json"
+    },
+    {
+      "run": "B_run2",
+      "verdict": "PASS",
+      "elapsed_s": 7.0,
+      "kernel_children": 3,
+      "kernel_families": ["geass", "gn004", "homura"],
+      "local_children": 3,
+      "local_parent_is_new_root": true,
+      "local_parent_via_parentCherry": 0,
+      "local_mirror_rows": 0,
+      "dom_families": ["geass", "gn004", "homura"],
+      "dom_key_count": 3,
+      "budget_rejected": 0,
+      "aep_409": false,
+      "spawn_503": false,
+      "sse_drop": false,
+      "evidence": "B_run2/"
+    },
+    {
+      "run": "B_run3",
+      "verdict": "PASS",
+      "elapsed_s": 7.3,
+      "kernel_children": 3,
+      "kernel_families": ["geass", "gn004", "homura"],
+      "local_children": 3,
+      "local_parent_is_new_root": true,
+      "local_parent_via_parentCherry": 0,
+      "local_mirror_rows": 0,
+      "dom_families": ["geass", "gn004", "homura"],
+      "dom_key_count": 3,
+      "budget_rejected": 0,
+      "aep_409": false,
+      "spawn_503": false,
+      "sse_drop": true,
+      "sse_drop_note": "SSE drop at 11:21:14; left panel still showed 3 family badges and local rows were canonical (parent_session_id=root, no mirror rows)",
+      "evidence": "B_run3/"
+    }
+  ],
+  "stability": "2/3 PASS (run1 FAIL: kernel spawn prompt 503 EUREKA_NOT_READY; run2/run3 PASS)",
+  "parentCherry_assessment": {
+    "exercised": false,
+    "reason": "No mirror rows were produced in any of the three runs (local_mirror_rows=0; parent_session_id=root directly), so the parentCherry self-heal path was never triggered.",
+    "sse_drop_left_panel": "run3 had an SSE drop but the left panel was not empty (canonical rows already registered). Cannot attribute this to parentCherry; the canonical path sufficed.",
+    "verdict": "parentCherry self-heal = 当前不可判定（未触发）"
+  },
+  "budget_rejected_total": 0,
+  "aep_409": false,
+  "environment": "unchanged; no restart of dev/bridge/core; no cleanup; 23333 untouched",
+  "gate_package": {
+    "kind": "kernel write-channel lease 503 under concurrent governance spawn (product) + parentCherry path unverified",
+    "evidence": [
+      "B_run1/spawn_503_timeline.json (HTTP 503, WinError 10048, Geass prompt_async)",
+      "B_run1/script_result.json rings.bridge_scan.spawn_503_samples + rings.ledger.submissions",
+      "B_run3/script_result.json rings.bridge_scan (SSE drop) + rings.local.children_raw (canonical parent rows)"
+    ],
+    "root_cause": "Concurrent governance spawns create child sessions, then prompt delivery hits the kernel write-channel lease acquire; the lease port is transiently exhausted ([WinError 10048] only one usage of each socket address), so prompt_async returns 503 EUREKA_NOT_READY and the submission goes execution_failed. The child session exists but never runs.",
+    "suggested_fix": [
+      "Kernel/lease: serialize or pool the /internal/lease/acquire write-channel sockets; retry on WinError 10048 with bounded backoff (currently transient_exhausted=true and no retry).",
+      "Bridge: on EUREKA_NOT_READY for prompt delivery, retry prompt_async after the lease is released instead of failing the submission immediately.",
+      "parentCherry self-heal: needs a targeted fault injection that forces the mirror path (parent terminal before subagent-start publish) to prove parentCherrySessionId anchoring; current runs never produced mirror rows."
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+# f42 TUI MDLT · shell recipe
+# Ground truth: headless probes 2026-11-26 against release eureka-tui.exe (100x30).
+# Pure-UI cases use bridge=dead to isolate from the global SSE durable replay.
+cases:
+  - id: "sh.home_shell"
+    domain: "shell"
+    semantic_ids: ["SH-001", "SH-007"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "eureka-tui", screen: home}
+      - {type: contains_at, text: "长程实践 Agent · TUI", screen: home}
+      - {type: contains_at, text: "输入消息开始", screen: home}
+      - {type: contains_at, text: "›", screen: home}
+      - {type: contains_at, text: "Enter 发送", screen: home}
+      - {type: nonblank_rows, min: 12, screen: home}
+
+  - id: "sh.startup_loading"
+    domain: "shell"
+    semantic_ids: ["SH-002"]
+    priority: "P0"
+    bridge: "dead"
+    startup_ms: 600
+    steps:
+      - {type: observe, label: load}
+    assertions:
+      - {type: contains_at, text: "连接桥服务", screen: load}
+      - {type: contains_at, text: "加载中", screen: load}
+
+  - id: "sh.help_dialog"
+    domain: "shell"
+    semantic_ids: ["SH-036", "SH-028"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/help"}
+      - {type: send_key, key: Enter}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 5000}
+      - {type: observe, label: help}
+      - {type: send_key, key: Esc, settle_ms: 350}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "信息", screen: help}
+      - {type: contains_at, text: "命令:", screen: help}
+      - {type: contains_at, text: "/retarget", screen: help}
+      - {type: contains_at, text: "/switch", screen: help}
+      - {type: not_contains, text: "信息", screen: closed}
+
+  - id: "sh.new_returns_home"
+    domain: "shell"
+    semantic_ids: ["SH-010", "DG-098"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/new"}
+      - {type: send_key, key: Enter}
+      # /new no longer toasts (app.rs:1007-1023). Observable: clean Home, no toast.
+      - {type: wait, ms: 500}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "输入消息开始", screen: home}
+      - {type: contains_at, text: "›", screen: home}
+      - {type: not_contains, text: "已回到", screen: home}
+      - {type: not_contains, text: "提示", screen: home}
+
+  - id: "sh.command_palette"
+    domain: "shell"
+    semantic_ids: ["SH-027"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Ctrl-P}
+      - {type: wait, until: {contains: "命令面板"}, timeout_ms: 4000}
+      - {type: observe, label: palette}
+    assertions:
+      - {type: contains_at, text: "命令面板", screen: palette}
+      - {type: contains_at, text: "/help", screen: palette}
+      - {type: contains_at, text: "/quit", screen: palette}
+
+  - id: "sh.leader_sequence"
+    domain: "shell"
+    semantic_ids: ["SH-020"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Ctrl-X}
+      - {type: wait, until: {contains: "leader:"}, timeout_ms: 4000}
+      - {type: observe, label: leader}
+    assertions:
+      - {type: contains_at, text: "leader:", screen: leader}
+      - {type: contains_at, text: "? 键位", screen: leader}
+      - {type: contains_at, text: "Esc 取消", screen: leader}
+
+  - id: "sh.slash_completion"
+    domain: "shell"
+    semantic_ids: ["SH-028", "PR-056"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/he"}
+      - {type: wait, until: {contains: "补全"}, timeout_ms: 4000}
+      - {type: observe, label: comp}
+    assertions:
+      - {type: contains_at, text: "补全", screen: comp}
+      - {type: line_regex, regex: "/help", screen: comp}
+
+  - id: "sh.esc_safe"
+    domain: "shell"
+    semantic_ids: ["SH-026", "SH-024"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Esc, settle_ms: 500}
+      - {type: observe, label: after_esc}
+    assertions:
+      - {type: contains_at, text: "Enter 发送", screen: after_esc}
+      - {type: contains_at, text: "›", screen: after_esc}
+
+  - id: "sh.exit_ctrlq"
+    domain: "shell"
+    semantic_ids: ["SH-049"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Ctrl-Q, settle_ms: 900}
+      - {type: observe, label: final}
+    assertions:
+      # Ctrl-Q is the safe quit path (Ctrl-C only clears when non-empty).
+      - {type: process_exited, exit_code: 0, screen: final}
+
+  - id: "sh.error_toast"
+    domain: "shell"
+    semantic_ids: ["SH-056"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "hi", enter: true}
+      - {type: wait, until: {contains: "建会话失败"}, timeout_ms: 12000}
+      - {type: observe, label: err}
+    assertions:
+      - {type: contains_at, text: "建会话失败", screen: err}
+      - {type: contains_at, text: "提示", screen: err}

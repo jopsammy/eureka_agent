@@ -1,0 +1,227 @@
+--- u1_governance_ledger.py.orig
++++ u1_governance_ledger.py
+@@ -11,9 +11,12 @@
+ update/delete 能力，从结构上保证 append-only 语义。
+ """
+ 
++import contextlib
++import errno
+ import json
+ import logging
+ import os
++import time
+ import uuid as uuid_mod
+ from datetime import datetime
+ from typing import Literal, TypedDict
+@@ -37,6 +40,24 @@
+ # `manifest_stale` 并记日志，**绝不阻断 append**（append-only 脊梁优先）。
+ _MANIFEST_STALE = False
+ _MANIFEST_LAST_ERROR = None
++
++# Wave 5 · L-U1（2026-12-05）：共享账本跨进程写。默认开启；`EUREKA_LEDGER_SHARED_WRITE=0`
++# 回退逐字节旧行为（无跨进程锁，单写者拓扑）。锁文件默认与账本同目录 `events.jsonl.lock`
++# （`EUREKA_LEDGER_LOCK_PATH` 覆盖，禁止落 public/）。有界等待默认 10s（`EUREKA_LEDGER_LOCK_WAIT_S`）。
++_SHARED_WRITE_ENV = "EUREKA_LEDGER_SHARED_WRITE"
++_LOCK_PATH_ENV = "EUREKA_LEDGER_LOCK_PATH"
++_LOCK_WAIT_ENV = "EUREKA_LEDGER_LOCK_WAIT_S"
++_DEFAULT_LOCK_WAIT_S = 10.0
++_LOCK_POLL_INTERVAL_S = 0.02
++# 同进程串行化「文件锁 → append → manifest」整段：避免同进程多线程忙轮询 OS 锁，
++# 并保持与 manifest `_UPDATE_LOCK` 的固定锁序（先本锁，后 manifest 锁）。
++_SHARED_WRITE_LOCK = None  # type: ignore[assignment]
++try:  # 延迟构造，便于既有单测在没有 threading 依赖时仍可导入
++    import threading as _threading
++
++    _SHARED_WRITE_LOCK = _threading.Lock()
++except Exception:  # pragma: no cover - threading 为标准库，正常不会失败
++    _SHARED_WRITE_LOCK = None
+ 
+ # W1-05（f37/B7）：读侧降级。默认轻量校验（与写侧契约检测力等价、成本 ~µs/行）；
+ # `EUREKA_LEDGER_STRICT=1` 回退逐行 jsonschema 并在坏行处抛 ReplayError。
+@@ -107,6 +128,23 @@
+     """治理事件写入失败（append 失败）。"""
+ 
+ 
++class LedgerLockTimeoutError(LedgerWriteError):
++    """共享账本跨进程锁等待超时（显式错误，不得静默丢事件）。
++
++    Attributes:
++        lock_path: 超时的锁文件路径。
++        wait_seconds: 本次允许的最长等待秒数。
++    """
++
++    def __init__(self, lock_path: str, wait_seconds: float) -> None:
++        self.lock_path = lock_path
++        self.wait_seconds = wait_seconds
++        super().__init__(
++            f"获取共享账本写锁超时（{wait_seconds:g}s）: {lock_path}"
++            "（未写入事件；检查是否存在持锁进程或增大 EUREKA_LEDGER_LOCK_WAIT_S）"
++        )
++
++
+ class CheckpointNotFoundError(Exception):
+     """回放目标 checkpoint 不存在或日志为空。"""
+ 
+@@ -258,6 +296,116 @@
+ # ---------------------------------------------------------------------------
+ # 内部实现（data_file 可注入，供测试以临时目录隔离，不污染真实 data/）
+ # ---------------------------------------------------------------------------
++def _shared_write_enabled() -> bool:
++    """共享账本跨进程写是否开启（`EUREKA_LEDGER_SHARED_WRITE`，默认 1=开）。
++
++    `=0` 回退逐字节旧行为：不加跨进程锁（仅推荐单写者拓扑）。
++    """
++    value = os.environ.get(_SHARED_WRITE_ENV, "1").strip().lower()
++    return value not in ("0", "false", "off", "no")
++
++
++def _lock_wait_seconds() -> float:
++    """跨进程锁有界等待秒数（`EUREKA_LEDGER_LOCK_WAIT_S`，默认 10；非法/负值退默认）。"""
++    raw = os.environ.get(_LOCK_WAIT_ENV)
++    if raw is None or str(raw).strip() == "":
++        return _DEFAULT_LOCK_WAIT_S
++    try:
++        value = float(str(raw).strip())
++    except (TypeError, ValueError):
++        return _DEFAULT_LOCK_WAIT_S
++    return value if value >= 0 else _DEFAULT_LOCK_WAIT_S
++
++
++def _lock_path_for(data_file: str) -> str:
++    """锁文件路径：默认账本同目录 `<账本>.lock`；`EUREKA_LEDGER_LOCK_PATH` 覆盖。"""
++    override = os.environ.get(_LOCK_PATH_ENV)
++    if override:
++        return override
++    return data_file + ".lock"
++
++
++def _ensure_lock_file(lock_path: str) -> None:
++    """确保锁文件存在且至少 1 字节（win32 字节区间锁需要可锁字节）。"""
++    directory = os.path.dirname(lock_path)
++    if directory:
++        os.makedirs(directory, exist_ok=True)
++    try:
++        if os.path.exists(lock_path) and os.path.getsize(lock_path) > 0:
++            return
++    except OSError:
++        pass
++    # 空文件 / 不存在：追加 1 个零字节（并发下最多多出几字节，无害）。
++    with open(lock_path, "a+b") as f:
++        f.seek(0, os.SEEK_END)
++        if f.tell() == 0:
++            f.write(b"\0")
++            f.flush()
++
++
++def _try_acquire_lock(fd: int) -> bool:
++    """尝试非阻塞独占锁第 0 字节；失败（被占用）返回 False。"""
++    if os.name == "nt":
++        import msvcrt
++
++        try:
++            os.lseek(fd, 0, os.SEEK_SET)
++            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
++            return True
++        except OSError:
++            return False
++    import fcntl
++
++    try:
++        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        return True
++    except OSError as exc:
++        if exc.errno in (errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES):
++            return False
++        raise
++
++
++def _release_lock(fd: int) -> None:
++    """释放第 0 字节锁（best-effort；进程退出时 OS 亦会释放）。"""
++    try:
++        if os.name == "nt":
++            import msvcrt
++
++            os.lseek(fd, 0, os.SEEK_SET)
++            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
++        else:
++            import fcntl
++
++            fcntl.flock(fd, fcntl.LOCK_UN)
++    except OSError:
++        pass
++
++
++@contextlib.contextmanager
++def _interprocess_lock(lock_path: str, wait_seconds: float):
++    """跨进程独占锁（Windows `msvcrt` / POSIX `fcntl.flock`，有界等待，finally 释放）。
++
++    超时抛 `LedgerLockTimeoutError`（显式，不静默丢事件）；进程崩溃时 OS 释放 advisory 锁。
++    """
++    _ensure_lock_file(lock_path)
++    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o666)
++    acquired = False
++    try:
++        deadline = time.monotonic() + max(0.0, float(wait_seconds))
++        while True:
++            if _try_acquire_lock(fd):
++                acquired = True
++                break
++            if time.monotonic() >= deadline:
++                raise LedgerLockTimeoutError(lock_path, wait_seconds)
++            time.sleep(_LOCK_POLL_INTERVAL_S)
++        yield
++    finally:
++        if acquired:
++            _release_lock(fd)
++        os.close(fd)
++
++
+ def _manifest_enabled() -> bool:
+     value = os.environ.get("EUREKA_B7_MANIFEST", "1").strip().lower()
+     return value not in ("0", "false", "off", "no")
+@@ -297,16 +445,35 @@
+     _validate_event(event)
+ 
+     data_dir = os.path.dirname(data_file)
+-    try:
+-        os.makedirs(data_dir, exist_ok=True)
+-        # newline="\n" 固定行分隔符，保证跨平台 JSONL 行独立
+-        with open(data_file, "a", encoding="utf-8", newline="\n") as f:
+-            f.write(json.dumps(event, ensure_ascii=False) + "\n")
+-    except OSError as exc:
+-        raise LedgerWriteError(f"治理事件写入文件失败: {data_file} ({exc})") from exc
+-    # W1-03（f37/B7）：append 成功 → best-effort 更新完整性侧车（失败不阻断）。
+-    if update_manifest:
+-        _feed_manifest(data_file, manifest_path)
++
++    def _write_and_feed() -> None:
++        try:
++            os.makedirs(data_dir, exist_ok=True)
++            # newline="\n" 固定行分隔符，保证跨平台 JSONL 行独立
++            with open(data_file, "a", encoding="utf-8", newline="\n") as f:
++                f.write(json.dumps(event, ensure_ascii=False) + "\n")
++        except OSError as exc:
++            raise LedgerWriteError(f"治理事件写入文件失败: {data_file} ({exc})") from exc
++        # W1-03（f37/B7）：append 成功 → best-effort 更新完整性侧车（失败不阻断）。
++        # Wave 5 · L-U1：manifest 更新与 append 处于**同一临界区**（同一跨进程锁），
++        # 使共享账本下 manifest 侧车与账本一致、无交叉覆盖。
++        if update_manifest:
++            _feed_manifest(data_file, manifest_path)
++
++    if _shared_write_enabled():
++        # 同进程串行化在前，跨进程文件锁在后（固定锁序：本锁 → manifest `_UPDATE_LOCK`）。
++        lock = _SHARED_WRITE_LOCK
++        if lock is not None:
++            with lock:
++                with _interprocess_lock(_lock_path_for(data_file), _lock_wait_seconds()):
++                    _write_and_feed()
++        else:  # pragma: no cover - threading 不可用时的退化路径
++            with _interprocess_lock(_lock_path_for(data_file), _lock_wait_seconds()):
++                _write_and_feed()
++    else:
++        # 回退开关：逐字节旧行为（无跨进程锁；仅推荐单写者拓扑）。
++        _write_and_feed()
++
+     # N2 U1 自报（f9-blackbox 存量 U-2 补埋，2026-09-21）：账本落盘成功 = U1
+     # 真实活动；延迟 import + 静默降级（观测面故障不得阻断留痕脊梁）。
+     try:

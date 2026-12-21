@@ -1,0 +1,1251 @@
+################ 20260803_工程预思考_三仓Node对齐刺探结论.md
+date=20260803 cluster_n=1 anyV=False
+---
+timestamp: "2026-08-03 00:00:00"
+issue_id: "工程预思考-20260803-02"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/vscode/package.json"
+  - "d:/eureka_agent/vscode/.nvmrc"
+  - "d:/eureka_agent/cherry-studio/package.json"
+  - "d:/eureka_agent/cherry-studio/.nvmrc"
+  - "d:/eureka_agent/cherry-studio/.node-version"
+  - "d:/eureka_agent/opencode/package.json"
+  - "d:/eureka_agent/opencode/packages/desktop/package.json"
+  - "d:/eureka_agent/vscode/build/npm/preinstall.ts"
+  - "d:/eureka_agent/cherry-studio/electron-builder.yml"
+affected_modules: ["工程预思考"]
+---
+# 第一章：问题分析
+## 问题现象
+目标局面是「CherryStudio 与 VSCode 拼起来」，但两者存在表面上的 Node.js 版本约束冲突：
+| 仓 | engines.node 约束 | 包管理 | Electron | 构建工具 |
+|----|------------------|--------|----------|---------|
+| VSCode 1.133.0 | `>=24.18.0`（.nvmrc 锁定 24.18.0） | npm | 42.7.1 | gulp + 定制构建 |
+| CherryStudio 2.0.0-rc.4 | `>=24.11.1 <24.16.0`（.nvmrc/.node-version 锁定 24.11.1） | pnpm | 41.8.0 | electron-vite 5 |
+| OpenCode Desktop 1.18.11 | 无 engines 字段 | Bun 1.3.14 | 42.3.3 | electron-vite 5 |
+表面上 CherryStudio 上界 `<24.16.0` 与 VSCode 下界 `>=24.18.0` 无交集，构成合并路径的前提障碍。需刺探：该冲突是纸面约束还是实质性技术冲突，以及 CherryStudio 整体拉到对齐 VSCode 版本（Node 24.18.0）的成本。
+## 影响范围
+- VSCode `build/npm/preinstall.ts`：Node 版本硬检查（major 必须同 24 且 minor≥18，否则 `npm install` 直接终止）
+- CherryStudio `engines.node` / `.nvmrc` / `.node-version`：若升级需同步修改三处
+- CherryStudio native 依赖（better-sqlite3、selection-hook 等）：Node minor 变化可能触发重编译
+- OpenCode Desktop：Node 立场完全中立（Bun 构建），不受影响
+- 合并策略选择：直接决定后续架构分叉方向
+## 根因分析
+### 1. VSCode 的 Node 版本轨迹（GitHub tag 逐版本刺探）
+```
+VSCode 1.100  ───  20.19.0
+     1.105  ───  22.19.0
+     1.115  ───  22.22.1
+     1.120  ───  22.22.1
+     1.124  ───  24.15.0      ← 从 22 直跳 24
+     1.125  ───  24.15.0
+
+################ 20260807_模块3_provider映射器.md
+date=20260807 cluster_n=1 anyV=False
+# 20260807 模块3 provider 映射器
+> 对应 tasks.md Task 2（[P]-1）。S1 spec 人类批准后 Batch 1 交付。物理寄放于 U3 模块目录，功能上独立于 U3。
+## (1) 做到哪里
+- 实现文件（位于 `modules/模块3_控制面闸门/`）：
+  - `provider_mapper.py`——provider 一键映射器（纯 Python，仅标准库）
+  - `test_provider_mapper.py`——自测脚本（26 用例）
+- 公开 API：`map_provider(cherry_provider) -> dict`、`build_opencode_config(cherry_providers, config_path=None) -> dict`、`backup_config` / `restore_config` / `validate_opencode_config` / `get_default_config_path`。
+- 5 字段映射表 + endpointType→npm 映射（`openai-response` 单数）+ 动态 key `Cherry-{providerName}` 以模块常量对齐 `provider_mapping.schema.json`。
+- apiKey 采用源码 L352-356 env var 注入方式（`{env:OPENCODE_API_KEY_XXX}`），实际值写入 config 顶层 `env` 字段。
+- 备份语义与源码 L322-344 一致：备份剥离 Cherry-* provider；全 Cherry 内容返回 None；注入 merge 幂等（旧 Cherry-* 不残留）。
+- config 路径可参数传入，默认 `~/.config/opencode/opencode.json`。
+- **不包含任何 spawn/子进程/CLI 调用**（测试断言模块源码无 `subprocess`/`spawn(`/`os.system`/`Popen`）。model 级配置与 `--model` 属 spawn 路径（源码 L1159），按硬约束未纳入。
+## (2) 未闭合
+- 与 Cherry 表现层对接（provider 配置注入核后，eureka agent 对话可用）验证留待 M2 合流（Batch 4/6 后）。
+## (3) 下一步
+- Batch 2 启动：Task 3（U1）‖ Task 4（U2）并行。
+- 阶段集成验证：provider 一键映射端到端验证（门槛④）在 Batch 6 后执行。
+
+################ 20260813_S3a_EC7请示闸门.md
+date=20260813 cluster_n=1 anyV=False
+---
+timestamp: "2026-08-14 10:30:00"
+issue_id: "S3a-20260813-03"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/modules/模块3_控制面闸门/u3_control_plane_gate.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/test_u3.py"
+  - "d:/eureka_agent/modules/模块0_核适配层/u0_governance_consumer.py"
+  - "d:/eureka_agent/modules/模块0_核适配层/u0_http_bridge.py"
+  - "d:/eureka_agent/modules/模块0_核适配层/test_u0_http_bridge.py"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"
+affected_modules: ["模块3_控制面闸门", "模块0_核适配层", "Eureka Agent"]
+---
+# S3a Task 3：U3 C2 EC-7 请示闸门（模块3 + 桥接 + TS 表现层）
+> 本文档为 S3a「拦得住」（权力治理）Batch 2 Task 3（U3 C2 EC-7 请示闸门）的变更留痕
+> （rules-6：先写文档再改代码）。Task 3 定义见 `.trae/specs/s3a-power-control/tasks.md`
+> Task 3，闭合判据见其「验证」条目。依赖 Task 2（ask 求值路径是 C2 挂起的前提，已闭合）。
+> 文档命名沿用 S3a 阶段级前缀（`20260813_S3a_*`）。
+## 〇、s0401 写前闸门判定记录（Task 3.1）
+| 写入目标 | 路径归类 | 判定结果 |
+|---------|---------|---------|
+| `modules/模块3_控制面闸门/u3_control_plane_gate.py` + `test_u3.py` | 免检通行区 | ALLOWED |
+| `modules/模块0_核适配层/u0_governance_consumer.py` / `u0_http_bridge.py` / `test_u0_http_bridge.py` | 免检通行区 | ALLOWED |
+| `cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts` | S1/S2/S3a Task2 既有定向改造范围（非 CodeToolsService.ts run() spawn 路径） | ALLOWED |
+| `.trae/documents/20260813_S3a_EC7请示闸门.md`（本文档） | 工程交接锚点 | 格式合规（frontmatter + 四章 + 三段交接）后放行 |
+| `public/interface_stub/U6_human_signal_gateway.pyi` / `public/schema/governance_event_log.schema.json` | 核心资产（只读契约） | BLOCKED——仅读对齐签名/事件枚举，严禁修改 |
+- 三值状态：**已闭合**（闸门判定完成，后续路径明确）。
+- 后续动作：免检通行区直接常规开发；public/ 契约只读对齐，零写操作。
+# 第一章：问题分析
+## 问题现象
+S3a「拦得住」红线中「EC-7 请示闸门」闭环未接通。Task 2 后现状：
+1. **ask 命中仅挂起，人类不可见**：TS `EurekaAgentService.handleControlRequest` 对
+   permission 判定命中 ask（声明 effect=ask）时挂起不自动回复（不 replyPermission），
+   但转交的 `onControlEvent` 回调**无任何注册方**（`SessionMessageService` 实例化
+   `new ServiceCtor({ publishToBus: false })` 不传 onControlEvent）——请求保持挂起，
+   人类看不到任何请示卡，核等待回复。
+2. **E4 升级缺失**：spec §四 Case 1 要求"主执行链路 public/** 写入无论声明结果升级为
+   ask（EC-7 请示卡）"。但主链路 eureka 写 public/** 命中 A3 `* deny` 兜底 → TS 侧
+   `evaluateBoundary('eureka','write','public/**')` 返回 deny → `rejectPermission` 直接
+   拒绝——人类看不到请示卡，与 E4「契约变更是价值节点，仍需人类裁决」冲突。
+
+################ 20260817_模块0_Geass停滞调试_原始记录.md
+date=20260817 cluster_n=1 anyV=False
+# Debug Session: geass-stall
+- **Status**: [OPEN]（修复已实施，待用户以新 submission_id 复验确认）
+- **Issue**: Case 3 复验中 Geass 子会话被委派后长期停在 executing，主线程 wait=true 未返回。
+- **Debug Server**: 已停止（根因由现有日志时间线确认，无需网络复现）。
+- **Log File**: 不适用。
+## Reproduction Steps
+1. submission_id `S3a-case3-contract-audit-tag-20260816-02`，wait=true。
+2. 人类批准后 Geass 子会话 `ses_ff4b337c3ffebN9kd0Dw4QqHsx` 启动。
+3. 事务停在 executing，主线程不返回。
+## Hypotheses & Verification
+| ID | Hypothesis | Likelihood | Evidence |
+|----|------------|------------|----------|
+| A | Geass 会话仍在模型/工具执行中 | Rejected | Geass 于 00:02:02 以 finish=stop 结束 |
+| B | Geass 遇权限/模型错误卡死 | Rejected | 子会话 finish=stop，无 error |
+| C | 子会话已终态但 bridge SSE 未消费到 idle | **Confirmed** | 主会话 SSE 于 00:00:46 空闲超时回收，早于 Geass 完成约 76s |
+| D | 目标已预先满足导致验证等待缺失 | Confirmed（次要） | 02 目标文件已含 01 写入的 audit_tag，MD5 不变 |
+## 根因
+执行终态观察 `_consume_submission_child_terminal` 绑定在主会话 SSE 流 `feed_kernel_event` 上；主会话展示流会在 15s 空闲时被 `_stream_events` 回收，而 Geass 是独立 session，其 `session.idle` 事件在全局流中晚于回收到达，导致终态信号丢失，事务永久 executing，wait=true 正确等待。
+## 修复
+- 新增独立后台观察器 `_observe_submission_terminal`：dispatch 后轮询子会话真实终态（`fetch_session_messages` 最新 assistant 消息 step-finish reason∈{stop,error,abort,cancel}），成功后复用 `_settle_submission_terminal` 做效果验证并写终态；超时 fail-closed 写 execution_failed。
+- `_spawn_geass` / `_spawn_homura` 在 execution_started 后调用 `_schedule_terminal_observation`。
+- `_schedule_terminal_observation` 仅在真实核模式（未注入 mock spawn/prompt）启动，避免测试 mock 核请求污染。
+- SSE 路径 `_consume_submission_child_terminal` 降级为兜底，复用同一 `_settle_submission_terminal`。
+- 移除临时 sse-idle-timeout 诊断插桩。
+## 第二轮证据
+- submission `S3a-case3-contract-marker-20260817-01` 的独立观察器在 300 秒后写入 `execution_failed`，证明观察器实际运行且 fail-closed。
+- Geass 已完成实际目标写入（目标 MD5 从 `40f1c064...` 变为 `cc575084...`），但子会话未结束：其消息显示持续进行与 S3a 无关的 `.pyi`、CHANGELOG、Madoka 与其他目录审计，最终停在未完成 bash 调用。
+## 第二轮修复
+- 收紧 `_geass_write_prompt`：S3a 仅允许读/写批准目标、JSON 解析验证、立即结束；禁止 public/CHANGELOG/.pyi/Madoka/其他 schema 与 glob/grep/bash/webfetch 扩展审计。
+- 追加提示词回归断言，防止恢复旧审计指令。
+- 完整回归 110 tests OK；bridge 已重启且核健康。
+## Verification Conclusion
+- 最终复验 `S3a-case3-contract-final-marker-20260817-01`：Geass 在约 20 秒内完成，事务为 execution_succeeded，query/U1/效果证据完整。
+- 用户裁决“视作通过”。该调试会话已完成，保留记录供后续审计。
+
+################ 20260826_模块0_渲染层五场景映射与补测.md
+date=20260826 cluster_n=1 anyV=False
+---
+title: 渲染层 §7.4 五场景 → 「走同一管道」后映射与补测
+date: 2026-08-26
+timestamp: "2026-08-26"
+issue_id: "S3b-planC-renderer-five-scenarios"
+module: 模块0 / Cherry 渲染层
+status: 已闭合
+related_files:
+  - d:\eureka_agent\cherry-studio-v1.9\src\renderer\src\pages\agents\__tests__\AgentChat.test.tsx
+  - d:\eureka_agent\cherry-studio-v1.9\src\renderer\src\pages\home\Messages\Blocks\__tests__\SubagentBlock.test.tsx
+  - d:\eureka_agent\cherry-studio-v1.9\vitest.config.ts
+related:
+  - 20260825_子会话生命周期状态机_根因与工程构思.md（§七.4 五场景断言规格出处）
+  - 20260825_模块0_子会话走同一管道重构.md（映射基线）
+  - 20260826_Vitest-Browser-Mode路线与渲染层测试方法论.md（测试执行方法论）
+---
+# 渲染层 §7.4 五场景 → 「走同一管道」后映射与补测
+## 一、背景
+§七.4 五场景断言（opening/running/呼吸动效/停止中/unknown）写于「走同一管道」重构**之前**，语义绑定旧的多状态源架构。「走同一管道」落地（2026-08-25）+ Vitest Browser Mode 路线打通（2026-08-26）后，须先完成「场景 → 当前组件行为」映射再逐场景编写——本文是映射结论与补测证据。
+## 二、映射表（旧断言 → 当前 UI 对应物 → 测试落点）
+| # | 旧场景断言（重构前） | 「走同一管道」后当前对应物 | 处置 |
+|---|---------------------|--------------------------|------|
+| 1 | 打开运行中的 child → 立即 opening/running，不无限转圈 | `NAVIGATE_SUBAGENT` → `setSubagentView` → **立即**挂载 `SubagentViewHeader` + child 的 `AgentSessionMessages`（`key=subagent-{childSessionId}`），无独立 loading 闸门（loadSubagent 快照/轮询已删） | **AgentChat 层测试**（含缺 childSessionId 负例） |
+| 2 | 收到 thinking delta → 内容增量出现，不等最终快照 | child 消息走正常会话管道（AgentSessionMessages + SessionStreamBus），与主会话**同一增量渲染路径**；增量性由既有 streamingTextProjection 测试继承覆盖 | **继承覆盖，不重复写** |
+| 3 | 主线完成但 child 未完成 → 呼吸动效 + 停止按钮仍在 | ① 主视图常驻状态条 `DelegatedRunningBar`（role=status，Spin+文案，可点击跳子会话）；② 呼吸动效本体 = SubagentBlock WRITING 盾牌脉冲 + shimmer 流动文案；③ inputbar 停止按钮 `isLoading={canAbort \|\| delegatedRunning}`（inputbar 内部单行） | ① AgentChat 层测试；② SubagentBlock 层测试；③ **单行逻辑登记，由人类活测覆盖** |
+| 4 | child 停止中 → 按钮禁用/「停止中」，不重复提交 | 当前**无「停止中」中间态**：停止 = fire-and-forget `interruptGovernanceChild`，块由自愈收口 FAILED。「不重复提交」对应物 = ① 视图内停止恰一次 interrupt；② 自愈 reconcile 用 `reconciledRef` 保证每块只反查一次终态 | **AgentChat 层两个测试** |
+| 5 | unknown → 显示「状态待确认」，非永久 loading | **语义已消亡**：多状态源已合并，渲染态只剩事件驱动三态（WRITING/DONE/FAILED）；SubagentBlock 约定「非 DONE/FAILED 一律按委派中渲染」 | **SubagentBlock 层断言**（未知中间态不落死态）+ 本登记 |
+## 三、补测落点与证据（2026-08-26）
+**测试文件（renderer-browser project，Browser Mode，遵循 AGENTS.md §4.8）**：
+- `src/renderer/src/pages/agents/__tests__/AgentChat.test.tsx`：新增「方案C §7.4 五场景」describe（5 例）——场景1 进入子会话视图 + 负例、场景3 常驻状态条+点击跳转、场景4 停止恰一次 interrupt、场景4 自愈收口 FAILED + 防重复反查；既有冒烟 1 例不变。关键测试基建：EventEmitter mock 走真 wiring（on 捕获 / emit 真实分发）、`useDelegatedSubagentBlocks` 改由 hoisted `mocks.delegatedBlocks` 驱动、`window.api.agentSessionStream` 补 `getGovernanceChildStatus`/`interruptGovernanceChild` 桩。
+- `src/renderer/src/pages/home/Messages/Blocks/__tests__/SubagentBlock.test.tsx`（新建，5 例）——WRITING 委派中分支、未知中间态按 writing（场景5 映射）、DONE 跳转按钮发 NAVIGATE_SUBAGENT、DONE 缺 childSessionId 按钮禁用、FAILED 展示结论摘要（停止全停「人类中止」落点）。
+- `vitest.config.ts`：renderer-browser include 扩至上述两文件；顺带移除 trace-importers 死插件（对齐 2026-08-26 方法论文档「已移除」表述）。
+**实跑证据**：
+```
+python -c "import subprocess,sys; r=subprocess.run(['node','node_modules/vitest/vitest.mjs','run','--project','renderer-browser'], ...)"
+Test Files  2 passed (2)
+     Tests  11 passed (11)   # AgentChat 6（1 冒烟 + 5 场景）+ SubagentBlock 5
+```
+TS 诊断：两测试文件 + vitest.config.ts 零诊断。
+**继承覆盖补验（GN-004 审查后补，2026-08-26）**：场景2 的继承覆盖依据 `streamingTextProjection.test.ts` 实跑 6 passed（纯逻辑无 React，jsdom renderer project 下正常运行——jsdom 环境级不可用结论仅针对 React 渲染测试，不波及纯逻辑套件）。
+
+################ 20260831_模块0_P2-4与U6网关注入.md
+date=20260831 cluster_n=1 anyV=False
+---
+timestamp: "2026-08-31 16:30:00"
+issue_id: "模块0-20260831-02"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/modules/模块0_核适配层/u0_http_bridge.py"
+  - "d:/eureka_agent/modules/模块0_核适配层/test_u0_timing.py"
+affected_modules: ["模块0"]
+---
+# P2-4 governance_submit 504 结构化错误码 + U6 信号网关注入 awaiting_human
+> S3b 修正分支 Task 3。冻结方案条款来源：`.trae/documents/20260831_模块0_四端幂等性设计勘察与增强方案.md`（P2-4 / U6 网关注入）与 `.trae/specs/s3b-idempotency-branch/tasks.md` 3.1。
+## 第一章：问题分析
+### 问题现象
+第六轮活测实证（2026-08-31）：
+1. agent 调用 `governance_submit(wait=true)` 时桥接阻塞 300s，UI 全程死寂，无「等待人类裁决」状态；
+2. 超时判别靠字符串匹配——`u0_http_bridge.py:634` `if "尚未完成" in message:`，判别正确性绑死在核端返回文案上，脆性高；
+3. awaiting_human 状态仅落 bridge.log（bridge.log:4281 实证），人类不可见。
+### 影响范围
+- 模块0 桥接端点 `POST /api/governance/submit`（wait=true 路径）；
+- 治理等待期的人机可见性（UI 状态提示）；
+- TS 侧对超时响应的错误判别（字符串 message 依赖）。
+### 根因分析
+- **P2-4 根因**：`_handle_governance_submit`（u0_http_bridge.py:602-641）对
+  `governance_wait_submission_terminal` 的非 ok 返回以文案子串判别「仍在等待 vs 等待失败」。
+  勘察确认：核端 `wait_submission_terminal`（u0_governance_consumer.py:1063-1071）超时返回
+  `{"ok": False, "message": "等待尚未完成", **snapshot}`，snapshot 已携带结构化 `status`
+  字段（如 `awaiting_human`）——**结构化判别素材已存在，桥接未使用**；异常路径
+  （wait_terminal 抛错）返回 `{"ok": False, "message": "等待失败：..."}` 无 `status` 字段。
+  因此「ok=False 且 status 键存在」= 事务仍在处理中（超时），「ok=False 且无 status」= 真实失败。
+- **U6 缺口根因**：桥接无 U6 信号出口注入点（模块2 `u2_upgrade_reconcile.set_gateway`
+  鸭子类型注入惯例已存在，桥接未接入）；U6 stub 本身仅有 `notify/ask_user` 落账 U1，
+  无 UI 投递通道。
+### U6→UI 消费链路勘察结论
+- cherry-studio-v1.9 TS 侧 grep 无任何 U6 / signal gateway 消费代码；`awaiting_human`
+  仅出现于 `EurekaAgentService.timing.test.ts`（轮询判 busy 测试）与
+  `OpenCodeKernelManager.ts:193`（提示文本）。
+- **结论：TS 侧 U6 信号消费链路不存在**。按冻结条款，本任务只建 PY 侧注入链路
+  （桥接 → U6 notify → U1 落账），「TS 消费缺口」登记为未闭合项，不擅自改 TS。
+## 第二章：修复方案
+### 方案描述
+
+################ 20260901_模块0_P0-4废除登记回退.md
+date=20260901 cluster_n=1 anyV=False
+---
+timestamp: "2026-09-01 00:00:00"
+issue_id: "模块0-20260901-06"
+status: "已关闭"
+related_files:
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/__tests__/EurekaAgentService.timing.test.ts"
+affected_modules: ["模块0", "cherry-studio主进程"]
+---
+# B5 P0-4 废除登记失败回退两处（S4.5 T5，原子批第四任务）
+> 冻结条款来源：[20260831_模块0_四端幂等性设计勘察与增强方案.md](file:///d:/eureka_agent/.trae/documents/20260831_模块0_四端幂等性设计勘察与增强方案.md) §二 P0-4 + §四落地顺序表步骤 8。
+> 前置已合入：T2（P0-3 灰度计数）、T3（P1 事件归属寻址）、T4（data_0005 迁移）——行号已漂移，本任务以 Grep 实际现状定位。
+## 第一章：问题分析
+### 1.1 问题现象（Grep 实证，2026-09-01 现状）
+`EurekaAgentService.ts` 两条 `handleSubagentStart` 路径在 `registerChildSession` 登记失败时均**降级回内核 id 继续走**（kernel id 冒充 cherry id 进入后续链路）：
+- **形态 1（relay 路径，字面）** L2297-2306：
+  `registerChildSession(...).catch(() => { logger.warn('relay registerChildSession failed, fallback to kernel id', ...); return null })` → `startChildStreamBridge(childKernelSessionId, registered ?? childKernelSessionId, relay.agentId)`
+- **形态 2（turn 主路径，语义等价）** L1205-1217：
+  `let childSessionId = childKernelSessionId` → `.catch(() => null)`（warn 'fallback to kernel id'）→ `if (registered) childSessionId = registered`——失败则 childSessionId 保持 kernel id，继续 emitChunk 委派块（`childSessionId` 字段）+ `startChildStreamBridge`。
+登记失败有两种形态，当前**都触发回退**：
+1. **异常**（DB 错误等）→ `.catch` 吞掉返 null；
+2. **软失败**（`SessionService.registerChildSession` L407-410：parent not found → 返 null，仅 warn）。
+### 1.2 影响范围
+- `EurekaAgentService.ts` turn 路径 `handleSubagentStart(event, session, emitChunk, kernelSessionId)`（L1171-1240）与 relay 路径 `handleSubagentStart(event, parentKernelSessionId)`（L2268-2307）。
+- 依赖降级行为的既有测试：`EurekaAgentService.timing.test.ts` L792（F-L 用例 `mockResolvedValue(null)` + bus 订阅 kernel id 频道）、L849（F-Q/P1 beforeEach `mockResolvedValue(null)`，其中 turn 用例 L954 断言委派块=1 依赖降级后仍 emit）。
+### 1.3 根因分析
+键空间混用：cherry id（sessions 表主键，bus/coordinator 下游寻址键）与 kernel id（核会话 id）是两个键空间。登记失败时以 kernel id 充当 cherry id：
+- `SessionStreamBus.publish` 按 cherry id 精确键匹配订阅者——渲染层按真 cherry id 订阅时，kernel id 频道的帧**全部静默丢弃**（与 F-Q 流桥分叉同构的丢流面）；
+- 且失败被降级为 warn，无显式失败信号——违反冻结条款"登记失败 = 显式失败关闭，不得键空间混用"。
+## 第二章：修复方案
+### 2.1 方案描述
+两路径同步废除回退，登记失败 = 显式失败关闭：
+- 去掉 `.catch(() => null)` 降级——异常**直接上抛**。两处调用方（L1071-1072 turn / L2229-2230 relay）已有 `void ...catch(error => logger.error('Eureka [relay] handleSubagentStart failed', ...))` 外层兜底（T-03 修复时就位），上抛即得显式 error 落盘，且**不 emit 委派块、不建流桥**；
+- 软失败（返 null）同样上抛：`if (!registered) throw new Error('... refusing kernel-id fallback (P0-4)')`——error message 带 P0-4 标记，可追溯；
+- 同步更新 L1164 附近方法注释（"登记失败时降级回内核 id（保持旧行为）" → 废除说明）。
+### 2.2 替代方案（否决理由）
+- **维持回退 + 仅升级日志级别**：不消除键空间混用，丢流面仍在，否决。
+- **失败时 return（静默跳过）而非 throw**：与 P1-4 缺键 fail-closed 的 warn 形态混淆，且不产生 error 级显式失败信号，弱于冻结条款"显式失败关闭"，否决。
+### 2.3 风险评估
+- 登记失败路径从"降级继续"变"失败关闭"：该 child 会话失去流桥与委派块展示。这是**有意的语义变更**（冻结条款裁决：静默丢流比显式失败更糟）；父会话主流程不受影响（fire-and-forget + 外层 catch）。
+
+################ 20260906_模块0_F7支线方案β_分级热度.md
+date=20260906 cluster_n=1 anyV=True
+---
+timestamp: "2026-09-06 01:40:00"
+issue_id: "模块0-20260906-03"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/.trae/documents/20260906_模块0_IDE面板watcher卡死主进程级联死亡.md"
+  - "d:/eureka_agent/.trae/documents/20260906_模块0_F7支线立项_watcher第一性原理优化.md"
+  - "d:/eureka_agent/.trae/documents/20260902_模块0_IDE集成设计书_v2.md"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/idepanel/idePanelIpc.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/idepanel/idePanelBridge.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/idepanel/fileViewGuard.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/idepanel/fsEventDebouncer.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/idepanel/treeList.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/idepanel/gateState.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/idepanel/traceAggregator.ts"
+  - "d:/eureka_agent/modules/模块8_IDE协同面/src/IdePanel.tsx"
+affected_modules: ["模块0", "模块8"]
+---
+# F7 支线方案 β：分级热度——语义无损的监视密度分级
+> 上游输入契约：[F7 故障分析](file:///d:/eureka_agent/.trae/documents/20260906_模块0_IDE面板watcher卡死主进程级联死亡.md)（RC-1/RC-2/RC-3 + P1/P2/P3 冻结）× [F7 支线立项](file:///d:/eureka_agent/.trae/documents/20260906_模块0_F7支线立项_watcher第一性原理优化.md)（R1-R4 / C1-C5 / G0-G5 冻结）。
+> 本档为 s0102 多方案对抗的方案 β 产出，仅设计勘察，不含任何代码改动。
+## 一、设计倾向声明
+**为什么从监视密度分级开刀**：F7 的剂量来源不是「监视了整个工程根」这个事实本身，而是「对 34,936 个文件维持了同一强度的物理监视与同一强度的事件消费」——7,269 个目录各挂一个内核句柄、初扫全树枚举、每个事件到达即付 stat/MD5 成本。但勘察（§八）证明：**这套全量物理监视的实际产出面极小**——renderer 只消费「当前打开文件的内容帧」（IdePanel.tsx L107-115），fs 时间线只收「曾被 seed 的文件 + unlink」（idePanelBridge.ts L34-42），写冲突校验在保存时现场读盘与 watcher 无关（idePanelIpc.ts L191-204），基线 diff 自己 walk 磁盘（sessionBaseline.ts L105-118）。**现状是「全量付费、按需产出」——35k 句柄里约 99% 不产生任何输出。** 方案 β 的命题因此不是「砍范围」，而是把物理监视密度与事件消费密度**对齐到真实消费面**：感知拓扑保持全量（任何改动必然可感知），但对「事件到达后付多少成本、多快对账」按热度分级。这是语义无损的——判据与自证见 §三-4。
+## 二、第一性原理推演：「感知一切改动」的最小物理必要条件
+### 2.1 分解「感知」
+「感知一切改动」在工程上不是一元谓词，而是四个独立消费者的各自收敛保证：
+| 消费者 | 语义要求（冻结出处） | 收敛时延的真实需求 |
+|--------|---------------------|-------------------|
+| C-view 面板文件视图 | R1：磁盘变化后收敛到磁盘真相（E2.1 电平触发） | 只对**打开的文件**有意义；未打开文件没有「视图」可收敛 |
+| C-tree 资源树 | R1 派生：树反映目录结构 | 只对**已展开/已枚举的目录**有意义；折叠子树无显示义务 |
+| C-trace 时间线 | R2：非 agent 改动同样进时间线（E6.3⑦） | 「进时间线」是账本义务，时延可分级（秒级内可读即可），完备性不可降 |
+| C-conflict 写冲突 | R3：外部改动 → 保存时显式拒绝静默覆盖（E7.4） | **写时校验**，与监视时延零耦合——保存瞬间读盘现算即完备 |
+**最小必要条件**：对每个消费者，存在一条「磁盘变化 → 该消费者收敛」的因果链。链路的物理载体可以是实时句柄、周期扫描、或**消费时现场对账**——三者在「最终收敛」上等价，差别只在感知时延与常驻成本。E2 电平语义（「丢事件被下一次事件自愈」「磁盘为唯一真相」）在冻结设计里已经声明了同一个数学结构：**事件只是提示（hint），对账才是真相（truth）**。方案 β 的全部工作 = 把这个已冻结的数学结构推广到监视拓扑本身。
+### 2.2 三种感知手段的语义保真度谱系
+| 手段 | 物理形态 | 保真度 | 成本（35k/7k 规模） | 陷阱 |
+|------|---------|--------|---------------------|------|
+| A. 逐目录实时句柄（chokidar 现状） | 每目录 1 内核句柄 + 全树枚举注册 | 事件级完备（含丢事件风险） | 7,269 句柄 + 初扫全树 readdir + ignore 正则逐路径求值 → F7 实证 5-17s 主进程阻塞 | RC-1 本尊；初扫必经 asar 化 fs |
+| B. 递归内核句柄（ReadDirectoryChangesW subtree=TRUE / `fs.watch({recursive:true})`） | **每 root 1 句柄**，内核递归，零枚举注册 | 事件级完备（缓冲区溢出时丢事件，需溢出兜底） | 句柄 = root 数（1-3）；初扫 = 0（注册是 O(1) 内核调用，不需要枚举子树） | Windows 内核无法按 glob 滤子树，node_modules 事件会到达；溢出检测行为需实测 |
+| C. 周期差分扫描 / 消费时对账 | mtime walk 或「用的时候读」 | 收敛级完备（两次扫描间的改动合并感知；消费时对账则 100% 完备——读的就是真相本身） | 消费对账 = 零常驻成本；周期扫描成本自定 | 无主动时延保证（无消费则无感知） |
+谱系结论：**B 做全量感知底座（消灭 A 的初扫与句柄数量级），C 做冷路径的对账兜底（消灭 B 的丢事件风险与事件消费成本），A 不复存在。** 热/温/冷三级 = 在 B 的统一事件流上，按消费面对「事件到达后做什么」分级。
+
+################ 20260914_模块8_委派三态显式.md
+date=20260914 cluster_n=1 anyV=False
+---
+timestamp: "2026-09-14 21:25:00"
+issue_id: "模块8-20260914-08"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/home/Messages/Blocks/DelegationGroup.tsx"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/home/Messages/Blocks/index.tsx"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/home/Messages/Blocks/__tests__/ExecutionGroupSubagentVisibility.test.tsx"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/i18n/locales/zh-cn.json"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/i18n/locales/en-us.json"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/i18n/locales/zh-tw.json"
+affected_modules: ["模块8"]
+---
+> 🚨 【最高优先级规则】本文件为本次开发的强制约束，优先级高于所有临时提问、上下文对话、自定义需求。
+> 📌 【上下文保留规则】本文件为核心规则文件，任何上下文压缩/裁剪/溢出场景下必须完整保留。
+# 委派三态显式 + 未归属占位（f8-delegation-presentation / T4 规则 4）
+> 来源：`.trae/specs/f8-delegation-presentation/spec.md` §四不变量 **I4（失败显式）**、§五规则 4；
+> `tasks.md` §一 T4 闭合判据、§四硬性纪律、§五批 1 回填；`checklist.md` §一机械闸门 **M4**、§三红线 **R2（静默）**。
+> 人类裁定（2026-09-14）：**T4 做「失败/取消」独立标记**。
+> 上游（本 Task 的基础）：`20260914_模块8_折叠判据换源.md`（T1）、`20260914_模块8_委派归属键贯通.md`（T2：无归属时字段存在且为 `null`）、
+> `20260914_模块8_委派组呈现.md`（T3：`DelegationGroup` 计数 `委派 (N · M 运行中)` / 运行态默认展开 / 完成态收一行摘要）。
+## 第一章 问题分析
+### 1.1 问题现象（GN-004 独立实测确认的缺陷）
+T3 的 `DelegationGroup` 只用 `running = 组内非终态数` 决策：`running > 0` ⇒ 展开；`running === 0` ⇒ 收起。
+`isSettledDelegation` 把 **DONE 与 FAILED 同等视为「已收敛」**，于是：
+- 组内出现 **全 FAILED** 或 **DONE + FAILED** 时 ⇒ `running === 0` ⇒ **组收起**；
+- 收起态摘要走**通用文案** `message.subagent.groupSummary`（zh-cn：`{{total}} 个委派已完成`）⇒ **失败被说成「已完成」**；
+- 组标题 `委派 (N · M 运行中)` 中 `M=0`，**无任何失败信息**。
+⇒ 违反 **I4 失败显式** 与红线 **R2 静默**：失败/取消被收成「已完成」外观，主线完全看不出「其中有失败」。
+这是「最难查的一类问题」（checklist R2 原话），也是本 Task 的核心红锚。
+### 1.2 影响范围
+- 受影响模块：模块8（`cherry-studio-v1.9` 渲染层 `Blocks/*`）。
+- 受影响下游：T5（N×M 对抗用例资产须覆盖 I4）、T6（规范修订留痕）。
+- 不变量：**I4** 由本 Task 承接；I1（T1）/ I2·I3·I5（T3）**必须继续通过**（本 Task 不得破坏）。
+### 1.3 根因分析
+- **规范意图**（spec §五规则 4）：三态（成功/失败/取消）+ 未归属占位**各有显式标记**，不得静默。
+- **实现现状**（T3 §4.3 落点，`DelegationGroup.tsx`）：
+  - `running`（L48）已算，但**未算 `failed` / `done`**；
+  - 摘要（L73）仅按 `allSettled` 二值分流，**无失败分支**；
+  - 组标题固定 `委派 (N · M 运行中)`，**无失败计数**；
+
+################ 20260921_模块10_GN004批33审查.md
+date=20260921 cluster_n=1 anyV=False
+---
+timestamp: "2026-09-21 03:10:00"
+issue_id: "模块10-20260921-04"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/ui/BlackboxBringup.tsx"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/ui/BlackboxCorner.tsx"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/ui/__tests__/bringupModel.test.ts"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/ui/__tests__/noPeriodicTimer.test.ts"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/package.json"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/dist/index.js"
+  - "d:/eureka_agent/test_reports/bb_debug_accept_progress.py"
+  - "d:/eureka_agent/test_reports/bb_debug_set_fx.py"
+  - "d:/eureka_agent/test_reports/bringup_frames3/series.json"
+  - "d:/eureka_agent/test_reports/bringup_frames3/tile.png"
+  - "d:/eureka_agent/test_reports/bringup_frames3/dark.png"
+  - "d:/eureka_agent/test_reports/bringup_frames3/lit_noise.png"
+  - "d:/eureka_agent/.trae/documents/20260921_模块10_重构开灯与干扰.md"
+  - "d:/eureka_agent/.trae/documents/20260921_模块10_GN004批32审查.md"
+  - "d:/eureka_agent/.trae/specs/f9-blackbox/spec.md"
+  - "d:/eureka_agent/current-note.md"
+affected_modules: ["模块10"]
+---
+# GN-004 独立审查：模块10 批 3.3（逐项低保节拍器 + 强度跟随已展开条数 + 宿主收束延迟）
+> 审查类型：交付前独立审查（批 3.3 变更）。审查人：GN-004（独立 subagent）。
+> 本档同时是审查输出（六字段协议，§§1–6）与 rules-6 变更留痕。
+> 独立验证全部经 `python -c "subprocess.run(..., shell=True)"` 转发 node/pnpm（本机 node.exe 直呼被拒）。
+> 复算脚本为一次性（读产物复算，用后即删）；复算公式与原始产物路径均内嵌于 §3，后续审查者可据此复现。
+---
+## 1. 审查对象
+模块10 启动演出批 3.3 变更（人类两条指令落地批：①「从大雪花到完全完事之间太短……超过时间就回归真实时间线；但过短就应该有低保的演出补偿」②「我意思应该是，每一条演出（也就是表现上是每一条启动项）都应该有低保。而不是只是整个演出有低保」）：
+1. 新增 `ITEM_BEAT_SEC = 0.55` + `revealedCountAt(settledCount, elapsedSec)`（逐项游标，**双向锁**：不快于低保、不慢于真实）。
+2. 干扰强度改为跟随「已展开条数」：`noiseTargetOpacity(revealed,total)=peak×(total−revealed)/total`；`peak` 0.8→1.0（保持灯亮瞬间实测 0.8 不变）。
+3. 行渲染改用游标切片 `visibleItems`（逐行显现）。
+4. 删除整体低保轴 / 旧保持突降字段（`beatEnvelopeAt`、`NOISE_ENVELOPE.beatSec` 等）。
+5. 宿主（`BlackboxCorner.tsx`）收束延迟改 `max(T_min, BRINGUP_TOTAL_SEC×1000 − 已过时间)`。
+6. `R9-1` 偏离范围登记更新（ticker 兼任演出节拍器）。
+---
+## 2. 读取实体（独立读取原文，非执行者摘要）
+- `d:\eureka_agent\.trae\documents\20260921_模块10_重构开灯与干扰.md`（全文；**批 3.3 段在文末**：人类反馈原文 / 反馈拆解表 5 行 / 方案 3.3.1+3.3.2（含意图澄清原文）/ 修改文件 4 项 / 实施记录 5 条逐条读）
+
+################ 20260927_模块0_E10裁决堆积出口拓宽.md
+date=20260927 cluster_n=1 anyV=False
+---
+timestamp: "2026-09-27"
+issue_id: "模块0-20260927-11"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/store/u6Adjudication.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/components/u6/U6AdjudicationCenter.tsx"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/components/u6/useU6AwaitingPull.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/store/__tests__/u6Adjudication.exit.test.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/store/__tests__/u6DecisionRetry.test.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/components/u6/__tests__/useU6AwaitingPull.reconcile.test.tsx"
+affected_modules: ["模块0"]
+---
+# E10 裁决中心堆积——出口拓宽（f13-infra-sweep T9-E.1 批，批4 首步）
+> Skill 调用登记：开工已显式调用 `Skill(popper-sword)` + `Skill(popper-sword-coding)`（对端 = 裁决 pending 生命周期与 awaiting 对账核销机制——「已核销」声明不可直接采信、分叉/悬挂风险域、跨进程（渲染 store ↔ 主进程账本）边界 → coding 域命中）。
+> 预批来源：`.trae/documents/f13-infra-sweep/ledger/33_T9_F13收尾扩展task清单.md` §二 E10 行（三项修复方向已预批，不得超出；历史残留一次性清算**不做**，口径并入请示队列 T9-E8-ASK-01）。
+## 第一章：问题分析
+### 问题现象
+裁决中心 pending 条目只进不出（或出口过窄）而持续堆积：
+- **入口无门槛**：`u6Adjudication.ts:232-253` question_card 一律入 pending。
+- **出口只有四个**：markDecided（UI 提交成功）/ markExpired（需 deadline 且中心在场）/ markIgnored / ledgerReconciled（**仅限 governance_submission 型**，permission_ask 在 `:214` 明确跳过）。
+- **叠加机制**：slice 不在 persist blacklist（`u6Adjudication.ts:17-20`）→ pending **跨重启永久恢复**；淘汰循环**永不淘汰 pending**（`:244-251`）；主进程 `u6AwaitingSignalRepository.listUnresolved` 经 `useU6AwaitingPull` 激活对账**重投**未核销行。
+### 影响范围
+所有产生 permission_ask 型 question_card 的会话；决策回传失败（桥接拒绝/断桥）的条目；长期不点裁决的累积条目。
+### 根因分析（实现者意图先行）
+- `ledgerReconciled` 限定 governance 型是**有意设计**（permission_ask 不在治理账本端点范围，`submission_id=null` 无对账键）——但配套缺口是 permission_ask 型没有任何第二出口。
+- DK-2（2026-09-26）已把主进程 `u6_awaiting_signals` 表建为**持久化真相**：核销三路径齐备（awaiting_human clear / UI 决策回传成功 / submission_id 双键）。渲染层却只消费它的「未核销重投」方向，不消费「已核销消散」方向——**对账只拉不销**，是本批要补的机制缺口。
+- `useU6DecisionSubmit` 提交失败仅 warn + 保持 pending（`:34`），无重试无死信——瞬时失败（桥接重启窗口）与永久失败（端点拒绝）不可区分，后者静默残留。
+## 第二章：修复方案（三项预批方向落码设计）
+### 方向① permission_ask 型纳入对账核销
+- store 新增 `awaitingReconciled({ unresolvedQuestionIds })` reducer：slice 持久化态新增 `lastAwaitingUnresolvedIds: string[]`（前轮对账拉取的未核销 question_id 集）；每次对账拉取后 diff——**前轮在场、本轮缺席 = 主进程已核销**（决策回传落账/已失效），对应 pending 条目收口为 decided（decision='external'，comment 记 awaiting 对账核销）；随后刷新 lastSeen = 本轮集合。
+- 适用源：governance_submission 与 permission_ask **同权**（主进程 awaiting 表对两型同键落账，`u6AwaitingSignalRepository.upsertAwaiting`），与 ledgerReconciled（治理账本终态）并存不替代。
+- **失败关闭**：仅 status==='pending' 条目可核销（decided/expired/ignored/dead_letter 不动）；从未在 lastSeen 出现的 id 不核销（首轮 seed 无 diff、从未落账的旧残留不猜）；IPC 失败轮不 dispatch（`useU6AwaitingPull` 既有失败关闭保持）。
+- **设计性判定①（交主线程知悉）**：核销证据取「lastSeen diff」而非新增 IPC 契约（如主进程显式返回已核销 id 集）——理由：`src/main/ipc.ts` 不在本批白名单，且 diff 语义等价（行曾在未核销集 → 缺席 ⇒ resolved_at 已置位，主进程侧只有 markResolved/markResolvedBySubmissionId 两条置位路径）。影响面：假设 awaiting 表单调（不被整体清空）；DB 整体清空会误判为全量核销——属破坏性/dev 操作，登记为已知边界假设。lastSeen 入持久化 slice 使**跨重启 diff 同样生效**（重启后首拉即可核销重启前已核销的条目）。
+### 方向② 决策回传失败重试与死信标记
+- store 新增状态 `dead_letter`（U6AdjudicationStatus 第四态）+ `markSubmitDeadLetter({question_id, error})`（仅 pending → dead_letter，记 dead_letter_at + submit_error）+ `rearmDeadLetter`（dead_letter → pending，人类显式再武装，清错误留痕）+ `selectDeadLetterEntries`。
+- store 新增 thunk `submitU6DecisionWithRetry({ transport, question_id, decision, sleep? })`：有界重试（成功 → markDecided；耗尽 → markSubmitDeadLetter），transport 注入使 store 层不反向依赖页面层提交函数。
+- **白名单适配（设计性判定②，交主线程）**：重试的自然宿主 `useU6DecisionSubmit.ts` **不在本批白名单**，故 thunk 落 store 文件（RTK slice 同位 thunk 为惯例）、Center 面板卡 onSubmit 改接 thunk；对话流内嵌卡路径（useU6DecisionSubmit）本批不改，保持原行为（失败留 pending 可手动重试），切换为一行 follow-up，登记未闭合项。
+- **窗口常量标定**：MAX_ATTEMPTS=3（首次+2 重试）、退避 500ms/1500ms——依据：桥端往返实测 8–40ms（`useU6GovernanceLedgerReconcile.ts` 文件头窗口标定，24 采样，20260824_模块0_S3b可见性三缺口修复.md §十三）；失败形态为桥接重启/瞬时拒绝（秒级窗口）；总重试窗 worst ≈ 40ms×3+500+1500 ≈ 2.1s < 4s 对账轮询拍，不与轮询竞争、不显著拖延人类交互；3 次覆盖单次瞬时抖动的有界收敛。
+- **死信非静默**：UI 死信桶（复用既有 i18n 键 `agent.u6.submitFailed` / `common.retry` / `agent.u6.ignore`）逐条给「重试」（rearm）与「忽略」操作；Center 退场条件由 `pending==0` 改为 `pending==0 && dead_letter==0`（死信保持可观测）；`markIgnored` 输入域扩宽至接受 dead_letter（人类主动搁置死信；既有 decided/expired 跳过语义不变）。
+
+################ 20260930_模块8_blackbox渲染层埋点二批.md
+date=20260930 cluster_n=1 anyV=False
+---
+timestamp: "2026-09-30 01:10:00"
+issue_id: "模块8-20260930-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/public/schema/blackbox/snapshot.schema.json"
+  - "d:/eureka_agent/public/schema/blackbox/CHANGELOG.md"
+  - "d:/eureka_agent/modules/模块8_IDE协同面/src/activityProbe.ts"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/collector/types.ts"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/collector/orchestrator.ts"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/ui/rendererReporter.ts"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/ui/__tests__/rendererReporter.sessionContext.test.ts"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/ui/__tests__/blackboxHostN6dWiring.test.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/blackboxHost.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/blackbox/export.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/blackbox/__tests__/export.e29b.test.ts"
+  - "d:/eureka_agent/evidence/T9N/e29/beta/replay_matrix.json"
+affected_modules: ["模块8", "模块10"]
+s0601: "MINOR add-only（snapshot 1.4.0→1.5.0），人类 2026-09-29 三问裁决③授权（并入 T9-N，批 E29-β）；改前 SHA256 = evidence/T9N/e29/beta/t9n6d_public_presnap_sha256.json"
+s0401_gate: "ALLOWED（核心资产 public/schema/blackbox/* 写入：授权在案 + add-only 可选字段/描述级 + 改前 SHA256 快照 + 精确回滚锚）"
+---
+# 模块8 · blackbox 渲染层埋点二批（E29-β 可达项补面 #1/#4 + #5 仓外依赖登记）
+> 任务 = f13-infra-sweep 支线 T9-N6d 批（人类 2026-09-29 裁定 R1/R2/R4）。
+> 上游 = `20260929_模块10_blackbox导出覆盖度荟萃与补面设计.md` §2.3/§2.4/§四；`ledger/33` §十.5（E29-β 闭合信号）；replay_matrix v3。
+> 手法 = popper-sword-coding 六步（先红后绿 I8 + 独立源交叉，防「埋点未接线」假闭合）。
+## 第一章：问题分析
+### 1.1 问题现象
+E29-β 回放矩阵 v3（T9-N6b 态）两种口径一致**未达标**（逐项 partial-or-better=3 < 4）：#1（OB-29 新建会话误报）与 #4（OB-32 裁决卡滞留/切会话仍显示/无法最小化）判「不能定根因」——导出包内**无对应观测面**：
+- #1：`rendererProbe.activeSessionId`/`messageCount` 契约位在（E29-α 1.3.0 落位）但**渲染层未接线**（值缺席）；「会话历史不可用提示条是否在场」无导出面。
+- #4：`governance.pendingList` 明细在场，但**裁决卡的卡态**（是否渲染/归属哪会话/是否最小化）无导出面。
+- #5（OB-33 E22 advisory）：缺陷在**仓外工具层**（`~/.config/opencode/tool/*.ts`），且隐私口径 #9 结构性排除内容层——原目标「#5 ≥ 部分」与本档 §2.4「内容层为结构性边界」**自相矛盾**，不可能全达。
+### 1.2 影响范围
+- 契约：`snapshot.schema.json`（rendererProbe 两可选字段）+ `CHANGELOG.md`（1.5.0 条目）。
+- 实现：模块10（types/rendererReporter）+ cherry 渲染层（blackboxHost 接线）+ cherry 主进程（export.ts README 能力边界）。
+- 消费方：导出包（rendererProbe 新字段 + README 能力边界节）、回放矩阵。
+### 1.3 根因
+- **#1**：`rendererProbe.activeSessionId/messageCount` 仅落契约位、渲染层上报器无对应 dep；banner 位无字段。
+- **#4**：`rendererProbe` 无 U6 卡态字段；E26 已落地的「盯会话 + hidden 第四态」（`u6Adjudication.centerLevelBySessionId` + U6 中心 DOM）**未被黑盒采样**。
+- **#5**：能力边界仅在变更档文字登记，**未进导出包 README / 契约 / 台账**（使用者易误判「什么都能查」）。
+## 第二章：修复方案
+
+################ 20261001_模块0_子会话协同协议.md
+date=20261001 cluster_n=1 anyV=False
+---
+timestamp: "2026-10-01 00:00:00"
+issue_id: "模块0-20261001-02"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/modules/模块0_核适配层/u0_subagent_signal.py"
+  - "d:/eureka_agent/modules/模块0_核适配层/test_u0_subagent_signal.py"
+  - "d:/eureka_agent/modules/模块0_核适配层/u0_governance_consumer.py"
+affected_modules: ["模块0"]
+---
+# 模块0 · 子会话协同协议（f14 SB-C / E58）
+> 支线：f14-session-abstraction（F14a · subagent 系统奠基）｜批次：SB-C（E58）｜日期：2026-10-01
+> 依据：`.trae/specs/f14-session-abstraction/spec.md` §三 E58 / §四 I7·I8·I9·M1/M2/M3 / §五 IV6 / §6.5 SB-C / §八 边界（治理链禁改）/ §九 白名单 / §十 Skill 路由；`plans/01` §2.5（信封最小化·routeTrace 审计性内联例外）/§5.5（可见性与控制力）/§6.1.1~§6.1.4/§10.2（E58 判据）/§13.4 修正 6；tasks.md §八 `SB-C E58`；checklist.md §9.5。
+> 显式 Skill：`popper-sword-coding`（对端 = 请示路由 / 穿透 / 回传路径 / 治理族嵌套求值；已首动作调用并落六步骨架留痕）。
+> 契约前置：`public/schema/subagent/subagent_signal.schema.json`（SB0① 已冻结，**只读消费，不重建**）、`public/config_template/subagent_limits.schema.json`（`maxGovernanceDepth` / `timeouts.blockedMs`，只读消费）。
+> 人类裁决（2026-09-30）：回传路径**不额外复杂化**——对 originator 核 session id 的一次 `prompt_async`（核已原生支持续写既有会话）；核实结论 = `evidence/SB0/05_会话召回与回传基建核实.md`。
+## 第一章 · 问题分析
+### 1.1 问题现象
+现状桥侧只有「把请示投递给 U6 信号网关」这一条通道，**没有任何路由/穿透/回传语义**：
+1. **L3 请示无穿透保证（I6.1 违反）**：`u0_governance_consumer.py:958-966` `_publish_question_card_signal` 硬编码 `parent_session_id=None`、`level="L3"`，**不带 `route`、不带 `routeTrace`**。⇒ 中间层无从得知「该请示必须穿透至根」，也无法审计「是否被吞」，L3 请示存在被中间层拦下/静默吞掉的空档。
+2. **routeTrace 缺失（I6.2 违反）**：同上，信封无途经层审计轨迹，`routeTrace` 与实际路由的一致性**不可校验**（防请示被吞的机制不存在）。
+3. **回传只到根、未达 originator**：`u0_governance_consumer.py:1824-1844` `_route_gn004_conclusion` 把结论经 `route_conclusion`/U1 落账（面向根/账本），**没有沿 routeTrace 逆向送达发起层（originator）**、也无「originator 已终态 ⇒ 落墓碑」的语义。
+4. **治理族嵌套 / 集群长尾无守卫**：桥侧无 `maxGovernanceDepth` 求值、无「治理族不继承治理权」约束、无信号风暴聚合与 `blocked` 超时策略——集群形态下 L3 信号可无限递归 / 静默悬挂。
+### 1.2 影响范围
+- 桥侧协同面：`u0_governance_consumer.py`（请示投递 `_publish_question_card_signal`、结论回传 `_route_gn004_conclusion`）。
+- 上游：`u0_subagent_spec.py`（authority→默认 route 的既有实现，只读复用）。
+- 下游：U6 信号网关（鸭子类型消费，本次仅**追加**信封字段，不改 U6 内部语义）。
+- **不在影响范围**：治理 agent 判定逻辑（Madoka / Homura / GN-004 / Geass 的「判定」与「回传」本身）——spec §八 禁改区。
+### 1.3 根因分析（file:line 证据）
+| # | file:line | 现状代码点 | 违反 |
+|---|---|---|---|
+| R1 | `modules/模块0_核适配层/u0_governance_consumer.py:961` | `"level": "L3"` 但无 `route`（无 `escalate_root`） | I6.1 |
+| R2 | `modules/模块0_核适配层/u0_governance_consumer.py:963` | `"parent_session_id": None`——无 `originatorSessionId`/`routeTrace` | I6.2 |
+| R3 | `modules/模块0_核适配层/u0_governance_consumer.py:1824-1844` | 结论回传只落根/账本，无「逆向送达 originator + 墓碑」 | 6.1.2 |
+| R4 | 全桥 grep `routeTrace\|route\b\|maxGovernanceDepth` | **无协同协议实现**（无路由引擎、无嵌套守卫、无长尾聚合） | 6.1.1/6.1.3/6.1.4 |
+**根因**：缺少一个「以冻结契约 `subagent_signal.schema.json` 为唯一真相源」的**子会话协同协议模块**，把请示路由、穿透不变量、回传输送、治理族嵌套预算与集群长尾策略收敛为**纯逻辑 + 可机测**的一层。
+## 第二章 · 修复方案
+### 2.1 方案描述
+新增**桥侧协同协议模块** `modules/模块0_核适配层/u0_subagent_signal.py`（纯值/逻辑对象，无 I/O），作为 `subagent_signal.schema.json` 的**唯一桥侧消费口**：
+- **信封构造与校验**：`build_signal`/`build_decision`/`validate_signal`/`validate_decision` —— 产出**严格符合冻结 schema** 的 `SignalEnvelope`/`DecisionEnvelope`（jsonschema 校验，越界 fail-loud）。
+
+################ 20261005_模块10_blackbox越权检测器跨空间误报修复.md
+date=20261005 cluster_n=1 anyV=False
+---
+timestamp: "2026-10-05 03:40:00"
+issue_id: "模块10-20261005-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/collector/orchestrator.ts"
+  - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/collector/__tests__/e57.test.ts"
+  - "d:/eureka_agent/test_reports/f16_live/e6_presnap/orchestrator.ts"
+  - "d:/eureka_agent/test_reports/f16_live/e6_presnap/e57.test.ts"
+  - "d:/eureka_agent/test_reports/f16_live/e6_realpkg_result.json"
+  - "d:/eureka_agent/test_reports/f16_live/e6_i8_redgreen.md"
+affected_modules: ["模块10"]
+---
+# 20261005_模块10_blackbox越权检测器跨空间误报修复（F16·E6）
+> 执行 = F16 支线批 A·E6 subagent（`ses_ef7d623d1ffe8o405l1TFrblaG`）；本档由主线程按 rules-6 补记。
+## 一、问题分析
+- **问题现象**：`blackbox_20261004_231408/anomalies.json` 含 32 条 `unauthorized_parent_claim`（同一 `detectedAtMs` 批量），`README.txt` 共 35 异常（3 `unknown_form` + 32 越权）。
+- **影响范围**：blackbox 导出包异常面恒带 32 条误报，真越权信号被淹没；观测仪器不可信（「测量前先修测量方法」B-T9-1）。
+- **根因分析（file:line 级）**：检出器 2（`orchestrator.ts:471-488`）`:477` 比较行 `childNode.parentId !== c.parentSessionId`——左侧树节点 `parentId` 为**行 id**（`:338`，`session_*` 空间），右侧 claim 的 `parentSessionId` 为**核 id**（`:956-957` 取事件字段原值，`ses_*` 空间，无归一）；`eventPolicy.ts:96-100` 字段文档（行 id）与运行期实际（核 id）背离；行 id vs 核 id 恒不等 ⇒ 32 条恒误报。单测掩盖：`e57.test.ts:296-309` 两侧同行空间构造，从未覆盖真实事件字段的核空间。
+## 二、修复方案
+- **方案描述**：候选 (a) 检出器侧空间归一（零契约改动）——`c.parentSessionId` 先经既有 `byKernelId`（`:374`）映射为行 id 再比较；映射不到且带 `ses_` 前缀 ⇒ `continue` skip（当前不可判定，不 fail-open、不报错）；行空间值保持原比较逻辑（既有检出能力保留）。
+- **替代方案**：候选 (b) 字段语义修复（改 `eventPolicy.ts` 文档/tap 字段空间）——**否决**：或触 `public/schema/blackbox/**` 契约（须 s0601 + 人类授权），且 spec §三.E6 已定 (a) 为首选；(b) 登记待后续。
+- **风险评估**：skip 语义在「claim parent 为树外核 id」（如 TREE_NODES_MAX=64 截断）时真越权与真父不可区分 ⇒ 漏检极端真越权——既定取舍（不误报优先），已登记手册 F16-E6-1 失效条件与 craft。
+## 三、实现步骤
+- [x] 改前快照 `test_reports/f16_live/e6_presnap/{orchestrator.ts, e57.test.ts}`（非 git 回滚依据）
+- [x] `orchestrator.ts` 检出器 2 空间归一（`:474-486`，+11 行最小 diff）
+- [x] `e57.test.ts` 纯追加 R1/R2/R3（+37 行，既有用例 0 行改动）
+## 四、预期效果（实际结果）
+- **验证方式**：R1（跨空间误报红→绿）/ R2（真越权仍检出）/ R3（不可判定 skip）+ I8 承重四步（消融 fail-open 回红 / 还原因复绿）；全量测试 409 绿（基线 406）；typecheck 0 错；build 绿；**真实包回归 = `blackbox_20261004_231408` claims 重放 → `unauthorized_parent_claim` 32→0，`unknown_form` 3 条不变**（32/32 claim 经树内映射 = 结构父行同会话跨空间）。
+- **回滚方案**：恢复快照文件 + 重跑 e57 单测（红侧 R1 应回红）。
+- **经验教训**：① 跨 id 空间比较 ⇒ 恒误报族缺陷，文档字段声明不可信，须以真实数据包取样定空间；② 单测两侧同空间 fixture 结构性掩盖跨空间缺陷；③ 修复判据不得以单测全绿替代真实包回归。已固化入手册 §B-增补5 F16-E6-1 + 陷阱 ⑲。
+
+################ 20261007_模块0_实例侧车attach刷新修复.md
+date=20261007 cluster_n=1 anyV=False
+---
+timestamp: "2026-10-07 19:30:00"
+issue_id: "模块0-20261007-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/start_dev.py"
+  - "d:/eureka_agent/bridge_guardian.py"
+  - "d:/eureka_agent/tests/test_bridge_supervisor.py"
+  - "d:/eureka_agent/tests/test_start_dev_r9b_sidecar.py"
+affected_modules: ["模块0"]
+---
+# 20261007_模块0_实例侧车attach刷新修复（F21 R9 弹窗批登记残余缺陷 b）
+## 第一章：问题分析
+### 问题现象
+实例目录按 tag 复用（如 `test_reports/instances/dev-100/`）。旧世代实例死亡后，
+同 tag 新实例经 `start_dev.py` attach 路径成功附着**健康共享桥**，但诊断侧车不刷新：
+- `test_reports/instances/dev-100/logs/bridge_instance.json` 仍指死桥
+  （实测 2026-10-07：`pid=33844 / bridgePort=8771 / asOf=16:33`，实际共享桥 =
+  端口 8770 / pid 4232，本档发端现场）；
+- `test_reports/runtime_ports_dev-100.json` 的 `ports.bridge` 同样 stale=8771。
+后果：blackbox（模块10）等 sidecar 消费方（`portSpectrum.resolveBridgeActualBase()`
+/ `runtime_ports.discover_bridge()` 解析链）读到死桥信息 → 桥状态显示
+unknown/失明（R9-2α 调查已定谳的 sidecar 失明问题族）。
+### 影响范围
+- 所有 shared 模式 attach 路径的实例目录复用场景（offset≠0 普通多开 + tag 复用）；
+- 消费方：cherry 主进程 `portSpectrum.ts`（`resolveBridgeActualBase` /
+  `buildRuntimePorts`）、模块10 blackbox 探针注册表、任何按 sidecar/runtime_ports
+  寻址桥的探针。
+- 不影响：spawn 路径（桥自写 sidecar）、自迭代独占路径、守护 respawn 路径
+  （`_restart_once` 已有收养修正）。
+### 根因分析（file:line 证据）
+**非对称缺口**——收养修正逻辑已存在但只在锁内复探路径被调用，纯 attach 路径缺位：
+1. `bridge_guardian.py:775-777` — `SharedBridgeSupervisor.attach()` 仅
+   `_start_thread()`，不触碰 sidecar；
+2. 对比：`bridge_guardian.py:688-696` — `spawn_initial()` → `_restart_once()` 锁内
+   healthz 复探健康时走 `lock_confirm_healthy` → `_adopt_correct_sidecar(body)`
+   （:695，F21 R9-3 收养修正已落地）——即「已健康，收养」路径**有**修正，
+   纯 attach 路径**无**；守护线程 `poll_once()`（:802-823）在桥持续健康时
+   永远走 `healthy` 早退，也不会触达修正；
+3. `start_dev.py:482-485` — attach 分支只取 `actual_bridge_port` +
+
+################ 20261010_模块0_F20W2O11i证据通道push化.md
+date=20261010 cluster_n=1 anyV=False
+---
+timestamp: "2026-10-10 00:04:00"
+issue_id: "模块0-20261010-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/__tests__/EurekaAgentService.w2BusyPush.test.ts"
+  - "d:/eureka_agent/.trae/documents/20261009_模块0_F20停止链性能_跨支线协同.md"
+  - "d:/eureka_agent/.trae/documents/f14-session-abstraction/plans/04_停止确证push化_F14侧要求与设计草图.md"
+affected_modules: ["模块0"]
+---
+# 20261010_模块0_F20W2O11i证据通道push化（④ confirm 压降 · O11(i)）
+> 依据：F20 note §7.13 表 A（④ confirm = 44.8% / 1.200s；④b-2 confirm 环 ≈0.731s = 轮询腿）+ §7.15/§7.16（O9 定因：④a 核结算 ≈0.001s / ④b 检测 ≈100%，全 cherry 侧可压）+ §7.19~§7.26（W2 波次定稿）+ 协同锚点 `20261009_模块0_F20停止链性能_跨支线协同.md` §9.1-F14（O11 分两层，优 (i) 证据通道 push 化 = F20 侧 · F14 协调器零改动）与 §11.4（U2 源选型闭合 = 核原生 `session.status/idle` → in-process busy mirror）+ F14 咨询稿 `plans/04`（R1~R7 验收口径）。
+> 方法：显式调用 `popper-sword-coding`（定标尺 → 证据勘察 → 注入设计 → 红先证两跑制 → 器械自检）。
+> 波次：W2 = ④ O11(i)；本批**不做 live 跑**（避免与并行 CDP 观测争用，live 取量留 W4 联合复验）。
+## 第一章：问题分析
+- **问题现象**：F20 G1 红（t_conv ≤2s；实测 p50 2.65 / p95 3.23，b63k2）。分段归因（b63k3）④ confirm = **44.8%（1.200s）**，为最大单段；其中 O9 判别（b63k4）钉死：**④a 核 abort→idle 结算 ≈0.001s（≈0%）/ ④b 检测 ≈1.634s（≈100%）**——即残余**全部在 cherry 侧可压**。④b 细分：**④b-1 编排 ≈0.90s（55%）/ ④b-2 confirm 环 ≈0.731s（45%）**。本批针对 **④b-2**。
+- **影响范围**：模块0 核适配层停止链 `EurekaAgentService.ts` 的证据通道（`pollBusy` 取数）；**不改停止语义 / 不改契约 / 不动 F14 `ChildSessionCoordinator` / 不碰 `public/**`、`opencode/**`、桥 / 不碰 F17/F18/F19/F21 资产**。
+- **④b-2 根因（证据通道取数滞后）**：点停止 → 主会话 abort（桥外直连）→ 核原生级联 `cancel×4` 使目标子会话 `busy→absent` 原子消失（t_idle≈t_cancel）；但 cherry 侧停止确认闭环的 `pollBusy` 仍靠 **coalesced 轮询**（`getKernelBusySessionIdsCoalesced`，120ms coalesce + 50ms 拍）逐拍**打桥 GET** 才能发现 idle ⇒ interrupt 应答 + 桥往返 + 1~2 拍轮询 RTT 累加。证据通道是**注入点**（F14 §9.1：「状态权威 ≠ 证据通道」）——可在服务侧以近实时 busy 源替换 coalesced 取数，而**协调器零改动**。
+## 第二章：修复方案
+### 方案描述（O11(i)：证据通道 push 化）
+- **镜源**：核原生事件流 `session.status`（busy/idle/retry），经**既有 `GlobalEventStream.tap()`**（零改 `GlobalEventStream.ts`）维护一个 cherry 侧 **in-process busy mirror**（`kernelBusyMirror`：近实时 busy 集 + `ready` 基线标记 + `seededAt` 时效戳）。
+- **seed**：以**真实核快照**建立基线——`getKernelBusySessionIds()`（核 `/session/status` 真相，已由 preflight 腿③调用）返回时顺带重播种 mirror（**零新增 fetch**；seed 窗口内到达的事件增量经缓存叠加，防陈旧快照覆盖真实事件）。
+- **取数**：`pollBusy` 改接 `probeKernelBusyNearRealTime(sid)`——三态契约 `boolean | 'unknown'` **不变**；快路径 = 读 mirror（无 HTTP），未就绪/过期/断连 ⇒ **回退 coalesced**（真实核响应），不可达 ⇒ `'unknown'`。断连经 GES 连接边沿（既有 F17 R5 `onConnectionChange`）置 mirror `ready=false`（断窗可能丢事件，旧态不得据以判 idle）。
+- **接线**：短路分支与回收分支两处 `pollBusy` 闭包统一替换为 `probeKernelBusyNearRealTime`；生产经 `startStopBusyMirror()`（GES tap 注册，幂等）接线。
+### T-13 红线（不可让步）
+- **绝不构造 idle**：mirror 只由**真实核观测**更新（seed = 真实核快照；增量 = 核原生 `session.status` 事件）；`absent ⇒ 确证 idle` 与核 busy 集口径一致（coalesce 同款书面化纪律）。
+- **`'unknown'` ≠ 已停**：不可达/形状非法/未就绪 ⇒ 下游回退 coalesced，仍不可达 ⇒ `'unknown'`（协调器继续轮询至上限，`stopping` 不结算）。
+- **不新增第二结算写者**：mirror 只换「证据通道」；结算仍走 `ChildSessionCoordinator` 单点（F14 零改动）。
+### 替代方案与否决
+- **O7（提前发乐观帧）**：违背 T-13 确证口径，F14/F19 已否决，不做。
+- **O11(ii)（确证闭环 push 化）**：触 F14 `ChildSessionCoordinator` 资产（additive），须人类发起跨支线协同且 F14 执行——本批不做（备选）。
+- **桥 healthz / SSE push**：healthz 无 per-session busy；新建桥 push 触 F21 共享面——均排除（U2 已闭合）。
+### 风险评估
+低-中。mirror 只做证据**读取**加速，不改结算路径与状态机；`EUREKA_STOP_BUSY_PUSH=off` 逐字节回退 coalesced。唯一新增风险 = mirror 陈旧（≤ `STOP_BUSY_MIRROR_MAX_AGE_MS` 上界）+ seed 窗口竞态（已用增量缓存缓解）——均以「未就绪/过期/断连 ⇒ 回退 coalesced」封顶，不引入假 idle。
+## 第三章：实现步骤
+- [x] 常量：`STOP_BUSY_PUSH_ENABLED`（env `EUREKA_STOP_BUSY_PUSH`，默认开）+ `STOP_BUSY_MIRROR_MAX_AGE_MS`（env 覆盖，默认 1200ms，含标定注释）。
+- [x] mirror 状态（`kernelBusyMirror`）+ `applyKernelBusyMirrorEvent`（GES tap 处理）+ `seedKernelBusyMirrorFrom`（真实快照 + 增量叠加）。
+- [x] `getKernelBusySessionIds()` 返回真实核快照时顺带重播种 mirror（零新增 fetch；seed 窗口增量缓存）。
+- [x] `probeKernelBusyNearRealTime(sid)`（三态 + 快路径 + coalesced 回退）+ `startStopBusyMirror()`/`stopStopBusyMirror()`（幂等）+ `onKernelStreamConnectionChange`（连接边沿置 not-ready）。
+
+################ 20261012_模块8_F20批3b三层MDLT剧本.md
+date=20261012 cluster_n=1 anyV=False
+---
+timestamp: "2026-10-13 00:24:30"
+issue_id: "模块8-20261012-04"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/test_reports/f20_live/rt/b3/w_childdeleg3.py"
+  - "d:/eureka_agent/test_reports/f20_live/rt/b3/w_childdeleg.py"
+  - "d:/eureka_agent/.trae/documents/20261012_模块0_F20子会话委派态同构缺陷刺探.md"
+affected_modules: ["模块8_IDE协同面"]
+---
+# F20 批3b——三层嵌套委派 MDLT 剧本（w_childdeleg3.py，通道 B 盲区追加·只写不跑）
+## 第一章：问题分析
+### 问题现象
+批3 通道 B 现有剧本 `w_childdeleg.py` 只覆盖 **2 层委派**（main→2 父→6 孙，观察父视图的孙辈卡；八跑记录见主档 §六-2）。人类指令（2026-10-12 批3b）：「MDLT 是否已正确包含多重嵌套的实例测试？如果没有，应该进一步追加暴露问题」——核对结论：**未包含**。主档 §一 人类裁决原文已点名「子会话以及**嵌套子会话**仍存在同构问题」「甚至左下角委派区显示也是很久之后……才正常」，但 3 层链（main→父→孙→曾孙）从未进入 MDLT 场景矩阵。
+### 影响范围
+- **无覆盖面 1（孙视图→曾孙卡）**：孙会话子视图内、曾孙静默窗中，孙的委派卡（显示曾孙）是否被终态化（P0/H1 同构缺陷的第 3 层逃逸面）——从未有机判。
+- **无覆盖面 2（主视图→孙/曾孙层运行计数）**：孙静默/运行期，主视图父卡非终态 + 委派区 `data-delegation-area-running` 是否把孙/曾孙层计入运行（D-4 权威反查 ingest 对 depth≥2 行的覆盖）——从未有机判。
+- 器械面：F19 R4b 起孙辈行默认折叠（`Sessions.test.tsx:383-414`）、F21 R10/W6 #7 navChain 深层跳转（`Sessions.tsx:437-482`）——三层剧本的视图导航须按新锚工艺构造。
+### 根因分析（资产缺口，非产品缺陷立案）
+通道 B 器材缺口：场景矩阵止步 2 层（`w_childdeleg.py` build_main_prompt 仅两层 task 调用链）。渲染层修复批（D-1~D-6）后，第 3 层同构行为无剧本可暴露——若 D-1 父侧权威守卫/`useRunningDelegatedSessions`（`useRunningDelegatedSessions.ts:43-91`）对深层行存在同族逃逸面，现有机判集为零。
+## 第二章：修复方案
+### 方案描述
+新建剧本 `test_reports/f20_live/rt/b3/w_childdeleg3.py`（**零改动既有件**；复用 w_childdeleg 全套库与模式：wlib/pw_e2lib 导入、`fire_prompt_robust`、CDP 锁、无窗纪律、资源门、watchdog 270s、三值判定、判据纯函数 + i8 红先证）：
+- **场景**：main → 委派 1 父（`f20cd3-parent-<nonce>`）→ 父并行委派 2 孙（`f20cd3-gc-S1/S2-<nonce>`）→ 每孙各委派 1 曾孙（`f20cd3-ggc-S1/S2-<nonce>`，曾孙 prompt = bash sleep 40s〔§4.16 v31 DUT 豁免锚原文引用〕+ 打油诗 + 带标记输出，复用 `_GC_TMPL` 模式）。
+- **相位**：A（主视图，父出生→曾孙出生）：采主视图父卡 + 委派区计数；B（转场 ≤18s）：主视图委派区父行展开 chevron（`data-delegation-expand`，`Sessions.tsx:726-729`）→ 点孙行（depth=2，`Sessions.tsx:697-703` → NAVIGATE_SUBAGENT + navChain 深层跳转）→ 只读徽章；C（孙视图，窗收敛曾孙窗 ≤58s）：采孙视图曾孙卡 + 委派区计数（侧栏锚绑主会话子树、子视图不切换口径——承 w_childdeleg 跑3 器械修正实证）。
+- **判据（纯函数，禁开放描述）**：
+  - **C1**（曾孙静默窗内孙视图卡）：拍内 G1 已出生 ∧ 未输出（kernel `/session/{id}/message` 首个非空 assistant text part 判窗，承批3 器械修正①只认 assistant）∧ 拍在孙视图（readonlyBadge>0）∧ nCards>0 ⇒ 任一卡锚 `data-delegation-status ∈ {succeeded,failed,cancelled,done}` 即违例（nonce 解析优先：卡头含 `f20cd3-ggc-S1`；组容器 rollup 锚文本含子卡文本同参与解析——承跑2 器械修正②；不可解析 ⇒ 窗内聚合保守判）。
+  - **C2a**（孙静默/运行期主视图父卡）：拍内（孙 ≥1 已出生）∧ 父 kernel task part status ∈ {pending,running} ∧ 主视图拍 nCards>0 ⇒ 任一卡锚终态即违例（nonce 解析父；保守兜底）。
+  - **C2b**（委派区运行计数下界）：任一有效拍（areaAnchor 在场）∧ **下界公式** `LB(t) = |{s ∈ {parent,S1,S2,G1,G2} : born(s,t) ∧ kstatus(s,t) ∈ {pending,running} ∧ (t − t_born(s) > GRACE_BORN_S)}|`，`GRACE_BORN_S=25s`（标定：`DELEGATED_AUTHORITY_LOOKUP_COOLDOWN_MS=15s`〔useRunningDelegatedSessions.ts:19〕+ reload/ingest 余量 10s）；违例 = `areaRunning < LB`。kstatus = 治理父会话 task part 的 `state.status`（kernel 权威，D-1 同源）。
+  - **C3**（出窗合法性，仅登记不判红）：曾孙首输出后孙卡允许合法转 done——出窗拍转终态记 advisory（合法性证明由通道 A M 轨承，主档 §六-2 残余①口径）。
+- **器械自检**（AGENTS §4.13）：逐判据独立记 valid 拍数（C1 卡拍 / C2a 主视图卡拍 / C2b 区锚拍）；某判据全观测零有效拍 ⇒ 该判据**当前不可判定**（不下红绿）。
+- **三值 verdict 组合**：任一违例 ⇒ 红（逐判据计数）；零违例且三判据全有效 ⇒ 绿（窗闭）/ 部分绿（窗未闭）；部分判据不可判定 ⇒ 显式列出。
+- **i8 红先证（离线合成样本，两跑制，`wlib.red_first`）**：4 组——①C1 窗内曾孙 done 卡判红；②C2a 孙运行期父 failed 卡判红；③C2b area=2 < LB=4 判红；④器械无锚拍判不可判定（非红）。`--dry` 与实跑均先跑。
+- **预算（270s watchdog 内）**：启动 ≈20-25s → fire；SCENE_WAIT_S=140s（自 fire，三层出生链典型 90-130s：批3 实测 fire→父 ≈30-60s + 每层 spawn 15-40s）；TRANSITION ≤18s；WINDOW ≤58s（曾孙窗典型 50-60s = 40s sleep + runner 启动 + 输出；承批3 跑4/5 实证首输出在出生后 ~55-60s）；OBS_END_AFTER_FIRE_S=205 全局观测硬底；TEARDOWN ≤28s（级联 abort 全部自有核会话 id：main/父/2 孙/2 曾孙）。**场景就绪等待做大头、观测窗收敛曾孙窗**（任务书口径）。
+- **护栏**：spawn 前资源门 avail ≥6144MB（ctypes 本地读）；CDP 锁 `test_reports/f16_live/cdp_run.lock`（owner=f20_childdeleg3）；§4.15 N-A 仅自有 id 级联 abort；剧本自身零子进程 spawn（无窗旗标天然满足；kernel 侧 bash sleep = DUT 行为，v31 豁免锚入 prompt）。
+### 替代方案（否决理由）
+- **扩改 w_childdeleg.py 加层级开关**：否决——污染已验证资产（八跑 + 三器械修正史绑定 2 层时序与预算），且预算结构不同（三层出生链吃大头）；新剧本独立留痕、风险隔离。
+- **复用治理族（GN-004 等）做深层**：否决——治理路径非普通委派（主档 §六 取证：`governance/child` 恒 `ok:false,unknown`），场景不同构，暴露面错位。
+### 风险评估
+- LLM 行为方差致场景就绪率 <1（批3 跑6/7 前科：父未出生 / +215s）——三值判定 + SCENE 硬底兜底，不可判定如实登记。
+
+################ 20261031_模块13_HSGUI产品化.md
+date=20261031 cluster_n=1 anyV=False
+---
+timestamp: "2026-10-31 02:00:00"
+issue_id: "模块13-20261031-01"
+status: "已完成（P0 产品 dev archive 86 验证；待人类观感）"
+related_files:
+  - "d:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/react/"
+  - "d:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/package.json"
+  - "d:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/vite.config.ts"
+  - "d:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/tsconfig.json"
+  - "d:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/live_snapshot.py"
+  - "d:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/snapshots/live_snapshot.json"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/components/HsgEntry.tsx"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/components/hsgHost.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/AgentNavbar.tsx"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/components/AgentChatNavbar/AgentContent.tsx"
+  - "d:/eureka_agent/cherry-studio-v1.9/electron.vite.config.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/tsconfig.web.json"
+  - "d:/eureka_agent/cherry-studio-v1.9/vitest.config.ts"
+affected_modules: ["模块13", "模块8"]
+---
+# f37 W6 · HSG UI 产品化（H-13）
+## 第一章：问题分析
+- 用户反馈 dev 看不到按钮；8779 是静态 harness，不能作为产品入口。
+- 根因：旧入口在 `AgentContent` 且依赖 `activeAgent.type==='eureka'`（当前 code-agent 不显示）；`window.open(8779)` 被 Electron 交给系统浏览器，不是应用内面板；数据为固定 fixture。
+- 目标：全局 `AgentNavbar` 常驻入口 + 应用内全屏 overlay + 真实快照（archive/live + seq/generated_at）+ 产品级 HUD/五视图/真实指针/loading/error/empty。
+## 第二章：修复方案
+- H-13a：模块13 `@eureka/hsg-ui` React/TS 库（vite lib，React externalize），HsgEntry/Overlay/Button、五视图、真实指针；复用 H-10 state/scene/layout 逻辑。
+- H-13b：cherry 薄挂点 `HsgEntry.tsx` + `hsgHost.ts`；`AgentNavbar` 全局挂载；移除 AgentContent 旧入口；alias `@eureka/hsg-ui` → 模块13 dist；禁止 import 模块13 src。
+- H-13c：`ui/live_snapshot.py` 只读 `.anchors`/`events.jsonl`/H-05 legacy，生成 `hsg-ui-snapshot/v1`；active 0、archive 86，不冒充 active。
+- H-13d：真实 Chromium dist harness + renderer-browser 测试 + 红先证/自检；当前 dev 旧构建无新入口，需主线程重启后人类试。
+- 替代方案：打开 8779 系统浏览器（否决：非产品形态）；继续 fixture（否决：不真实）；只改 AgentContent（否决：非全局）。
+## 第三章：实现步骤
+- [x] H-13a 库/外壳/五视图/构建/测试。
+- [x] H-13c 真实快照生产者 + 只读哈希证据。
+- [x] H-13b 全局入口/旧入口移除/alias/browser tests。
+- [x] H-13d 真实 Chromium 验证/红先证/自检。
+- [x] 主线程重启 dev → 产品 dev archive 86 只读 UI 活测通过（86 gems/1 cluster/五视图/详情/焦点）。
+- [ ] GN-004/人类最终签收。
+## 第四章：验证与回滚
+- 验证：H-13a tsc 0 / vite build 0 / 36 tests；H-13b 12 browser tests；H-13d dist harness + 产品 dev 只读 UI 活测：archive 86（86 gems/1 cluster/87 nodes）、五视图 87/88/173/87/88、详情/Esc/X/焦点；红先证/自检成立；H-13c 真实 archive/seq 10161/86/五视图非空、`.anchors`/账本不变。
+
+################ 20261101_模块0_F37_H14c任务锚点文档生成.md
+date=20261101 cluster_n=1 anyV=False
+---
+timestamp: "2026-11-01 19:05:00"
+issue_id: "模块0-20261101-03"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/test_reports/f37/hsg/h14/documents/"
+  - "d:/eureka_agent/test_reports/f37/hsg/h14/c/"
+  - "d:/eureka_agent/test_reports/f37/hsg/h14/a/inventory.json"
+  - "d:/eureka_agent/test_reports/f37/hsg/h14/b/classification.json"
+affected_modules: ["模块0", "模块13"]
+---
+# F37 · H-14c 任务锚点文档生成（44 文档 staging）
+> 性质：H-14c 动作变更档（rules-6 先写后改）。写面 = `test_reports/f37/hsg/h14/{c,documents}/**` + 本档；不写 `.trae/specs/**`、`.eureka/**`、`.anchors/**`、`public/**`、产品代码、cherry。
+> 本档不构成任何 task / H-14 / F37 / CP-F37-SYS 闭合声明。
+## 一、问题分析
+- **现象**：H-14a（48/48 盘点）与 H-14b（44 文档矩阵：30 closure + 13 evidence + 1 deferred）已交付；`.trae` 内现成 fenced `anchor` 块 = 0，缺少可被 H-01/H-02 机械校验的真实 task 锚点文档。
+- **影响范围**：CP-F37-SYS 软门（44 文档计数 / 0 violations / coverage / 0 伪 SUPPORTED / fold==replay）与 H-14e 真实实践 UI 全部依赖 H-14c 产物。
+- **根因**：真实 `.trae` 任务四锚（spec/topology/tasks/checklist）是散落 markdown，无统一 `anchor/v1` 声明块；不生成文档就无法进入校验与 UI 消费面。
+## 二、修复方案
+1. 以 H-14b `classification.json` 的 44 条（30 closure + 13 evidence + 1 deferred）为**唯一生成清单**，4 个空目录不生成文档。
+2. 每 task 一篇独立文档：人类可读头部与正文 + **唯一** ` ```anchor ` 块（`claims[]` 恰好 1 条），`scope=f37/homura-s-gun`（scopes.yaml 已注册 active）。
+3. 字段只取证据支撑值：
+   - `claim_type` = H-14b kind 映射（closure→closure，evidence/deferred→evidence）；
+   - `asserted_status` = H-14a `status_raw.value` 原文；`status` 生命周期按 `status_bucket_derived`：closed/terminal-dispatch→`closed`，open/partial→`declared`，not-started→`unverified`；
+   - `authority.kind`：`human+gn004`/`human`→`human`，`gn004`→`gn004`，`none`→`none`；`authority.actor` 保留 H-14a 原值（`human+gn004` 等）；
+   - `decided_at` = 本次映射时刻，正文显式声明「非原始裁决时刻，原始原文见 §三」；
+   - `valid_until.dependency` = 主证据文件真实 sha256；
+   - `provenance=declared`、`generation=1`、`supersedes=null`。
+4. `evidence` 全部为仓库内真实文件（spec/四锚行号所在文件、inventory.json、classification.json），hash 为真实字节 sha256，禁止 `pending`。
+5. `body_hash` 由生成器两段式计算（先渲染正文→算 sha256→回写块内），LF 归一化、剔除整个 anchor 块。
+6. 4 叶按 inventory 原分组（g1/g2/g3/g4 = 12/12/8/12）并行，写面互斥（各自 slug 的文件互不重叠）。
+**替代方案与否决理由**：① 单文档 44 claims —— 否决（H-14b/§15.3 要求「每 task 独立锚点文档」，且单块不利于 1 task 1 claim 校验）；② 直接编辑 `.trae/specs/**` 加块 —— 否决（越界写面，且会污染真实锚点正本）；③ 复用 legacy 86 文档模板与数据 —— 否决（题目明令不得以 legacy 冒充真实实践）。
+## 三、风险评估
+- **伪造风险**：authority 只有 H-14a 文档原文支撑；`gn004` 单侧不得标 supported（支持度标 asserted）；`none`（f35）不得升格。
+- **语义风险**：`status` 生命周期与 task 语义状态分离；语义状态只在 `asserted_status` 原文与正文，`status=closed` 仅表示生命周期终态（bucket=closed/terminal-dispatch）。
+- **回滚**：H-14c 仅新增 `test_reports/**` 文件，删除目录即可回滚；不涉及账本 / `.anchors` / 契约。
+## 四、实现步骤
+- [x] 读 H-14a/H-14b 产物、H-01 schema、anchor_doc_template、scopes.yaml、H-01/H-02 校验器。
+- [x] 建 `h14/c/tools/gen_documents.py`（生成器）与 `h14/c/assignments.json`（分组清单）。
+- [x] 单文档 smoke：生成 → `check_h01.py --files` + `anchor_validate.py` 0 violations。
+
+################ 20261103_模块0_f34_T2Guard与T3严格复验.md
+date=20261103 cluster_n=1 anyV=False
+---
+timestamp: "2026-11-03 09:30:00"
+issue_id: "模块0-20261103-01"
+status: "修复中"
+related_files:
+  - "d:/eureka_agent/test_reports/f34/w1_live/guard/"
+  - "d:/eureka_agent/test_reports/f34/w1_live/T2_guard/"
+  - "d:/eureka_agent/test_reports/f34/w1_live/T3_guard/"
+  - "d:/eureka_agent/test_reports/f34/w1_live/SUMMARY_GUARD.md"
+  - "d:/eureka_agent/test_reports/instances/OFFSET_REGISTRY.md"
+affected_modules: ["模块0"]
+---
+# f34 T2 带 guard 与 T3 严格路径复验
+> 执行者：GL-S5-W1-INFRA / f34 叶（2026-11-03）。
+> 性质：**live 复验 + 证据补齐**；不改产品代码、不改判据、不改 f27/f36 锚点、不动 `public/**` / `.eureka/**` / `AGENTS.md`、禁 git 写。
+> 窗口：offset 23（vite 5196 / cdp 9356 / api 23356）；共享核 4096（owner 34132）与桥 8770（owner 39560）只 attach。
+## 第一章：问题分析
+- **问题现象**：上一轮（2026-11-02）T2 真机判据仅 T2-4/5/6/7 绿，T2-1/2/3（heartbeat.activity_events>0 / stream 主源 / arbitration terminated+confirmed）因 **guard 未起**缺项；T3 由 v4_probe UI `scope=node` 驱动，后代 C1/C2 在渲染层仍 running（T3-5 红）。
+- **影响范围**：f34 W1 同窗 T2/T3 三值登记；不涉及产品代码路径。
+- **根因分析**：
+  1. T2 三环依赖 f34 guard 真实运行，上一轮未启动 guard；
+  2. T3-5 的驱动方式（UI node scope）与判据（subtree 后代全终态）不匹配（见 `T3-5_ROOT_CAUSE.md`）；
+  3. 本轮按任务口径改用 **guard 驱动**（eureka guard，主进程动作链优先 → kernel 直连降级）复验 T3，不放宽判据。
+## 第二章：修复方案
+- **方案描述**：起 offset 23 dev 实例 → 起 `f34_eureka_guard.py` 短窗口有界 guard（仅对本叶测试根会话生效）→ 在测试根会话注入「长静默」任务（T2 单子 / T3 两层+2 后代）→ 由 guard 判 hun​g 并终止 → 逐环机判。
+- **替代方案**：继续用 UI node scope 重跑 v4_probe（已证与 T3-5 判据不匹配，否决）；放宽 T3 判据（违反「不放宽判据」，否决）。
+- **风险评估**：主进程动作 sidecar 属共享文件，可能被他实例覆盖 → 以运行期 sidecar pid 归属核验；guard 短窗口可能误伤他会话 → `--root-session-id` 限定本叶测试树；超时即判「当前不可判定」。
+## 第三章：实现步骤
+- [ ] 前置快照（free / 4096 / 8770 / 5196 / 9356 / 23356）
+- [ ] `OFFSET_REGISTRY.md` append 领用 offset 23
+- [ ] 起 offset 23 dev（`EUREKA_SPECTRUM_OFFSET=23` + `--no-kill`，无窗）
+- [ ] 起 `f34_eureka_guard.py`（`--window-ms 8000 --tick-ms 3000 --grace-ms 500 --confirm-ms 2000 --deadline-s 120 --max-iterations 40 --no-parent-fallback --no-repacing --root-session-id <测试根>`）
+- [ ] T2：一条测试会话（长静默子代理）→ guard 终止 → 三环 + 全链
+- [ ] T2 交叉：v4_probe `--case f34_t2`（guard 停后，UI 路径）
+- [ ] T3：depth≥2 链（父 A + 2 后代）→ guard 驱动终止 → 后代终态复验
+- [ ] 证据落 `test_reports/f34/w1_live/{guard,T2_guard,T3_guard}/` + `SUMMARY_GUARD.md`
+- [ ] 停自有 guard / dev（精确 PID）→ 后置快照 → registry 释放
+## 第四章：预期效果
+- **验证方式**：逐环机判（T2-1..T2-7 / T3-0..T3-6）+ 器械自检（`--selftest-judge` + 每案自检证据）+ 红先证两跑制；三值只用 `已闭合` / `未闭合` / `当前不可判定`。
+- **回滚方案**：guard 按 pidfile 精确停止；dev 按 `runtime_ports_dev-23.json` 精确 PID 停止；共享核/桥不触碰（前后 owner 必一致）。
+
+################ 20261105_模块3_URSL编译器内核与能力映射.md
+date=20261105 cluster_n=1 anyV=False
+---
+timestamp: "2026-11-05 02:40:00"
+issue_id: "模块3-20261105-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/modules/模块3_控制面闸门/undo_semantics/dto.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/undo_semantics/mapping.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/undo_semantics/compiler.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/undo_semantics/receipt.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/undo_semantics/residue.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/undo_semantics/__init__.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/test_undo_semantics_mapping.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/test_undo_semantics_compiler.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/test_undo_semantics_receipt.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/test_undo_semantics_residue.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/test_undo_semantics_boundary.py"
+  - "d:/eureka_agent/modules/模块3_控制面闸门/test_undo_semantics_contract.py"
+affected_modules: ["模块3"]
+---
+# URSL P2a-1 · 编译器内核与能力映射
+> 支线：`ursl-undo-semantics` / WP：P2a-1（W1-P2a）
+> 上游：`spec.md §3.2/§3.3/§4`、`topology.md §八`、`tasks.md §二`、推演 §十一（F1–F9）
+> 落位：H-2 已裁 → `modules/模块3_控制面闸门/undo_semantics/`
+> 三值：P2a-1 实现 + 本叶自测 = `已闭合（本叶范围）`；P2a-1 整体 = `未闭合`（待独立 GN-004 / 上级复核）
+---
+## 一、问题分析
+### 1.1 问题现象
+URSL P0 已冻结 `UndoIntent/UndoPlan/UndoReceipt` 语义契约，但工程中尚无把「人类撤销意图」编译为计划、再把执行结果编译为收据的纯语义层。F28 与 F38 各自理解撤销，存在双源风险；P2b 的能力接线也缺少可冻结的编译器接口。
+### 1.2 影响范围
+- 模块3（控制面闸门）语义域；不涉及 F38 `cui/**`、模块0、cherry、`public/`。
+- 下游消费者：P2b-1（revert 双腿）、P2b-2（redo）、P2b-3（compact）、P2b-4（fork/terminal）、P2c（UI 收据）。
+### 1.3 根因分析
+缺少 `intent → τ → R/D(R) → X → legs → plan → receipt` 的统一编译层；能力映射也未与 f28 冻结矩阵逐项对齐。若不先落编译器，P2b 会在各自文件里重复解释撤销语义（UM-3/UM-4 风险）。
+---
+## 二、修复方案
+### 2.1 方案描述
+在模块3 新建 `undo_semantics/`：
+- `dto.py`：七个语义 DTO + 版本/枚举 + 编译器输入视图（`CheckpointNode/ChangeRecord/CheckpointView`）。
+- `mapping.py`：12 能力 → `kind/scope/mode/幂等类/可逆性`；幂等类取自 f28 `capability_semantics`；任何不一致 raise `CapabilityMatrixMismatch`（fail-closed）。
+- `compiler.py`：`compile_intent(intent, capability_matrix, checkpoint_view) -> UndoPlan | BlockedOutcome`；选最近安全检查点 τ、最小可逆集 R、依赖闭包 D(R)、`OUT_OF_SCOPE/UNDECIDABLE` 分层、双腿、`expected_post_image`、`capability_id`、`mode`、两级幂等键。
+
+################ 20261116_模块13_锚点星座真实管线.md
+date=20261116 cluster_n=1 anyV=False
+---
+timestamp: "2026-11-16 23:35:00"
+issue_id: "模块13-20261116-01"
+status: "已完成"
+related_files:
+  - "D:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/real_snapshot.py"
+  - "D:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/data/real_snapshot.json"
+  - "D:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/index.html"
+  - "D:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/constellation.html"
+  - "D:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/src/real_model.js"
+  - "D:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/src/constellation.js"
+  - "D:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/serve.py"
+  - "D:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/README.md"
+  - "D:/eureka_agent/test_reports/f37/hsg/h14/g/run_g5.py"
+  - "D:/eureka_agent/test_reports/f37/hsg/h14/g/REPORT.md"
+  - "D:/eureka_agent/modules/模块13_Homura-s-gun锚点契约/ui/tests/real_model.test.mjs"
+affected_modules: ["模块13"]
+---
+# 模块13 · 锚点星座真实管线（legacy 快照链 → 真实 anchor-header 链）
+## 第一章：问题分析
+### 问题现象
+模块13 的星座 UI 原有两条互不相容的数据路径并存：
+1. **legacy 快照链**：`hsg_snapshot.js` / `h14/e/snapshot.json` / `build_snapshot` / 旧 `anchor/v1` / `.anchors` 目录直读。该链路是历史样张与中间导出的产物，数据来源不是当前的 `anchor-header` 声明链，且部分文件把统计数字与状态标签直接写死在页面里。
+2. **真实链**：`extractors.header_declared.extract_declared` → `core.api.AnchorLeaf` → `core.state_vector.StateVectorFolder.from_leaves` → `core.fold.fold_constellation` / `views.registry.build_view`。
+两条链并存导致：页面展示的 `documents/claims/state/root/views` 与真实文档集合可能不一致；`unknown` / `open` 有被 legacy 标签伪装成「已通过 / 已闭合」的风险；同一事实存在两份真相源。组级契约（`test_reports/f37/hsg/h14/g/GROUP_CONTRACT.md`）要求产品页只消费真实链产物，UI 只读、不得重算 fold/root/state/view。
+### 影响范围
+- 模块13 的 `ui/constellation.html` 产品页与 `ui/src/real_model.js`、`ui/src/constellation.js`；
+- F37 / W5 的星座可视化验收；
+- 任何依赖 `ui/data/real_snapshot.json` 的下游只读消费者；
+- 不影响 `core/**`、`views/**`、`extractors/**`、`validators/**`，也不改 `public/` 契约。
+### 根因分析
+- 缺少**单一写者**：快照曾被多个脚本/静态资源分别产出，页面无法判断哪份是真相。
+- 缺少**语义铁律**：状态分组曾可读 `status` / `asserted_status`，而不是只读 `member.state.S`。
+- 缺少**拒绝路径**：legacy carrier、header 位置错误、schema 不符没有被整轮拒绝，存在局部降级与伪装的缝。
+- 已确认的**语料漂移**（不是代码缺陷）：2026-11-16 21:20 三个文档被并行规范化批次改动（`f37-homura-s-gun.md` declared→closed 且 asserted="已闭合"；`popper-sword.md` asserted="已闭合"；`f27-agent-cluster-tree.md` asserted="pending"），使 live 状态与冻结 oracle 出现 10 项字段差异（见第四章），必须如实报告而非迁就任一侧。
+## 第二章：修复方案
+### 方案描述
+采用「**单一 producer + 只读 UI + 独立验证**」三层结构：
+1. `ui/real_snapshot.py` 是唯一写者：只接受 `anchor-header/v1` 载体，整轮拒绝 legacy/位置/schema 异常，输出 `hsg-real-snapshot/v1`。
+2. `ui/constellation.html` + `ui/src/real_model.js` + `ui/src/constellation.js` 只读 `./data/real_snapshot.json`（`cache:'no-store'`），状态分组只读 `member.state.S`，所有计数动态注入，五视图只消费 producer 的 `views`。
+
+################ 20261121_模块0_Brender投影顺序优化.md
+date=20261121 cluster_n=1 anyV=False
+---
+timestamp: "2026-11-21 22:40:00"
+issue_id: "模块0-20261121-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/hooks/useClusterTreeActions.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/hooks/__tests__/R7TerminalBlockSync.test.tsx"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/hooks/__tests__/terminalRecordPresetOrder.r17.test.ts"
+affected_modules: ["模块0", "模块8"]
+---
+# B_render 终态投影顺序优化（P5 B_render 收口叶）
+## 第一章：问题分析
+- **问题现象**：P5 child-stop KPI `D_total = A_main + B_render`，其中
+  `B_render = t_ui(MutationObserver flip) − t_main(main confirmedAt)`。只读分解证据
+  `test_reports/f701a/p5_b_render/diag1..diag5-*` 显示 `delivery = t_evt − t_main`
+  = 146–216ms（尾部 412ms），远超 `react = commit − store_post`（49–175ms）与 store（≈0.2ms）。
+- **影响范围**：人类停止子代理后，主会话父块徽标 / 集群树面板的状态翻转到被看到之间多等
+  150–400ms；不改变任何终态语义（record 仍是唯一事实源）。
+- **根因分析**：`useClusterTreeActions.ts` 的 `applyTerminalRecordToRenderer()`
+  （约 :345-404）顺序为 `driveTo → applyTerminalToParentBlocks（redux dispatch，触发整天
+  聊天列表重渲染）→ enqueueTerminalEvent`。聊天渲染在事件宏任务之前被 Scheduler 刷出，
+  ⇒ 事件处理排在聊天渲染之后；delivery 期间吃掉了聊天渲染时间，随后 facts 又提交一次 panel。
+## 第二章：修复方案
+- **方案描述**：把「父块投影」从事件入队之前移出热路径：
+  - 新增运行期模式开关 `globalThis.__eureka_terminal_block_mode`（字符串）：
+    - `'inline'`：保持现顺序（父块 dispatch 在事件前）——对照 / 回滚臂。
+    - `'after-facts'`：先 `enqueueTerminalEvent(...)`（全部 id），再 inline 做父块投影。
+    - `'deferred'`（默认；缺省 / 未知值均按此）：先 enqueue 全部事件；当本记录终态 id 数
+      ≤1 时同步 `flushTerminalEvents()`（沿用 root 既有做法）；把
+      `applyTerminalToParentBlocks(...)` + `traceMissingTerminalBlocks(...)` 放进
+      `setTimeout(0)` 延后执行（每个调用点只排一次；有界，不 await、不抛）。
+  - root scope：保留现有「root 记录同步 flush」语义（无论 id 数）。
+- **替代方案**：直接删掉父块同步收敛 / 改用 requestAnimationFrame。否决理由：前者改变父块收敛
+  的时机语义且失去回滚臂；后者依赖帧调度，非本 KPI 的确定性目标，且与延时任务无本质差异。
+- **风险评估**：父块徽标会比当前晚一个任务（约 0-4ms）。若 `setTimeout` 被极端阻塞，队列有界
+  （`MAX_PENDING` 上限，超限先 drain）；延后投影抛错被捕获，不外溢到 IPC / 事实链。
+## 第三章：实现步骤
+- [x] 在 `useClusterTreeActions.ts` 增加模式读取、有界延后队列与两个测试钩子。
+- [x] 重构 `applyTerminalRecordToRenderer` 的三臂顺序（facts/registry 写入不变）。
+- [x] 更新 `R7TerminalBlockSync.test.tsx`：显式 `'deferred'` + flush 后断言（不删原断言）。
+
+################ 20261130_模块0_响应延迟基线测量.md
+date=20261130 cluster_n=1 anyV=False
+---
+timestamp: "2026-11-30 12:00:00"
+issue_id: "模块0-20261130-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/test_reports/perf_resp_20261130/measure.py"
+  - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/execution.py"
+  - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/model_runner.py"
+  - "d:/eureka_agent/modules/模块0_核适配层/u0_http_bridge.py"
+affected_modules: ["模块0", "模块i"]
+---
+# 响应延迟基线测量（delta_sink / 直链 / 核 / 桥）
+> 本档为**测量与取证**变更留痕，不修改任何核/桥/UI 产品代码。测量脚本与原始证据写入 `test_reports/perf_resp_20261130/`。
+## 第一章：问题分析
+- **问题现象（待证假设）**：`session/execution.py:659-660` 中 `self.delta_sink=_env_flag('EUREKA_DELTA_SINK')` 默认 False；`_model_chat`（execution.py:1802-1806）在 delta_sink 关闭时不向 `runner.chat()` 传 `on_delta`，文本仅在 `[DONE]`（模型整段生成结束）后一次性落 `part.text`。表现为「首个可见文本帧 ≈ 整段生成时长」，用户侧体感为长时间无输出后整段出现。
+- **影响范围**：核 SSE 文本投影的时延形态；桥/UI 继承同一投影。不涉及数据正确性。
+- **根因分析（静态）**：delta_sink 关 → 无 `part.text.started/delta` 生命周期事件；`_append_assistant` 在响应返回后追加单条 `part.text`。静态证据见 execution.py 上述行段。
+## 第二章：修复方案
+- **本档不做修复**（任务要求「先测量，不下修复结论」）。仅测量与归因，给出「若开启 delta_sink 的预期」。
+- 替代方案：无（测量类任务）。
+- 风险评估：测量只读共享核/桥、新建独立测试会话，不重启共享栈、不改产品代码；子会话/脚本按自身 PID 精确清理。
+## 第三章：实现步骤
+- [ ] 新增 `test_reports/perf_resp_20261130/measure.py`（只读测量脚本，代码级 deadline + 资源门）。
+- [ ] delta_sink 决定性确认：核 23336 新建会话 + `/api/event` 帧时序。
+- [ ] 直链 deepseek 基线（deepseek-flash 流式 TTFT/total，n≥10）。
+- [ ] 核 HTTP 基线（23336，n≥10）。
+- [ ] 桥 HTTP 基线（8770，n≥10）。
+- [ ] 逐跳归因 + baseline 报告。
+## 第四章：预期效果
+- **验证方式**：以脚本输出 JSON 原始帧时序复算；报告含 n、p50/p95、TTFT/total、归因与复算命令。
+- **回滚方案**：删除 `test_reports/perf_resp_20261130/` 新增目录即可；不触碰产品代码，无运行时回滚需求。
+## 实测结果
+- **产出**：`test_reports/perf_resp_20261130/{measure.py,delta_probe.py,analyze.py}` + `run-baseline_20261201/`（direct/kernel/bridge/delta_probe/analysis/summary）+ `baseline_report_20261201.md`。
+- **delta_sink**：**OFF（已证实）**。长答（120 字）turn 模型内部 `chunks=1071 / reasoning_tokens=930`（真流式），但核投影只有单条 `part.text`（220 字，+8181ms）+ 单条 `part.reasoning`，无 `part.text.started/delta`；首可见文本≈整段生成（8.18s≈模型 7.98s）。开启（未开）按 `start_ms=180/start_chars=48` 预期首字降到 ~0.9s 量级。证据：`delta_probe.json`、DB 事件 `ses_djhb24uvtwne6of5npfdumu3`。
+- **n=10 时延（p50/p95 ms）**：
+  - 直链：TTFT(首token) 1020.4/1352.7，TTFT(content) 1464.2/1762.8，total 1466.3/1764.6。
+  - 核：首可见文本 1006.8/1220.6，完成(server) 1011.2/1224.1，(client) 1038.5/1238.9，模型 TTFT/total 894.5/907.5。
+  - 桥：首可见 923.0/1822.1，完成(server) 928.5/1825.1，(client) 973.6/1856.5，模型 TTFT/total 750.0/766.5。
+- **逐跳（p50）**：模型段 ~0.77–0.91s 主导（~85–90%）；核内非模型 ≈ HTTP 22 + 装配 85 + 落账 ~8 ≈ 115ms；桥额外 ≈ 35ms（pre-prompt 17 + 交付 18）。provider 基础 TTFT ≈0.9–1.0s。
+- **可疑点**：① delta_sink OFF（首字=整段）；② 核运行期模型超时 ~20s 致长答 `model_timeout` 失败（同 prompt 经桥 8s 成功，`ses_gokixvnami5kqmlxevxt2ri6`）；③ 每轮 47k token system 装配（cache 47104）；④ 核 `/api/event` replay 的 `session.terminal` data 行投递异常（根因当前不可判定）；⑤ SSE 量化 ≤~70ms；⑥ 桥 pre-prompt ~17ms。
+
+################ 20261201_模块0_F1v2baseline前缀修复.md
+date=20261201 cluster_n=1 anyV=False
+---
+timestamp: "2026-12-01 19:05:00"
+issue_id: "模块0-20261201-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/start_dev.py"
+  - "d:/eureka_agent/modules/模块14_崔判官系统/cui/producer.py"
+  - "d:/eureka_agent/modules/模块14_崔判官系统/tests/w79_stock_path.py"
+  - "d:/eureka_agent/modules/模块14_崔判官系统/tests/w79_run_case.py"
+affected_modules: ["模块0", "模块14"]
+---
+# 模块0 · F1-v2 stock spawn 基线前缀修复（W79）
+> 详细报告（根因 / 红先证 / 取证 / 三值残余）= `E14/FIX_BASELINE_PREFIX_W79.md`。
+> 证据 = `test_reports/f38/f38b_w79_fix/20261201T110128Z/`。
+## 第一章：问题分析
+- **问题现象**：产品栈默认拉起 CUI producer（arm=F1-v2）后，真实 `eureka` 会话完成 `write`，但 `checkpoints.jsonl` **不产生 `step:` 打点**，F1-v2 undo 投影链路失效。
+- **影响范围**：模块0（`start_dev` producer 拉起）+ 模块14（producer 事件归一/决策）。
+- **根因（两道缺口）**：
+  1. `start_dev._spawn_cui_producer` 未向 producer 透传 `--baseline-prefix` ⇒ prokaryon 执行后帧（`pre_exec=False`）对新建文件 before-image 不可得 ⇒ `pre_image_unavailable:write` ⇒ 不计变更 ⇒ 无 step。
+  2. （实测新发现）stock spawn 订阅桥**全局** `/api/event`，其透传 W2-A durable 词汇 `session.next.tool.called` / `session.next.tool.success`；`producer.normalize_event` 未识别该族 ⇒ 工具事件被丢弃 ⇒ 即便补 baseline 仍无 step（S0 亦无 turn）。
+## 第二章：修复方案
+- 方案描述：
+  - `start_dev.py`：新增 `CUI_DEFAULT_BASELINE_PREFIXES=('sandbox',)` + `_resolve_cui_baseline_prefixes(env)`（`EUREKA_CUI_BASELINE_PREFIXES` 覆盖，`;`/`,` 分隔）；`_spawn_cui_producer` 增 `baseline_prefixes` 参数并逐项追加 `--baseline-prefix`；调用点透传并记入 `state.cui`。
+  - `cui/producer.py`：`normalize_event` 增 `session.next.tool.called/.success` 分支（`pre_exec=False`，called→pending，success→completed/error），语义等同 prokaryon 原始工具帧。
+- 替代方案：仅改 `u0_cui_producer` 默认值（否决：无法为多变写面提供正确前缀）；改 stock spawn 为 `--session-id`（否决：长驻 producer 跨会话，无单一 session，架构不符）。
+- 风险评估：增量改动；raw `tool.call`/`tool.result` 与 opencode part 分支不变；S0 线内回归字节不变（14 passed）。
+## 第三章：实现步骤
+- [x] `start_dev.py`：新增默认前缀常量与解析函数（~2059–2079）。
+- [x] `start_dev.py`：`_spawn_cui_producer` 增参并追加 `--baseline-prefix`（~2102/2134）。
+- [x] `start_dev.py`：调用点计算 `cui_baseline`、透传、写 state/log（~4682）。
+- [x] `cui/producer.py`：`normalize_event` 识别全局 durable 工具词汇（~194–222）。
+- [x] 新增 `tests/w79_stock_path.py` + `tests/w79_run_case.py`（stock 路径 RED/GREEN、固定点、真实会话、L4）。
+## 第四章：预期效果
+- 验证方式（正式 adapter 唯一入口，证据 `test_reports/f38/f38b_w79_fix/20261201T110128Z/`）：
+  - L2.1 RED/GREEN：无 baseline→step=0；stock 默认→step≥1（arm=F1-v2）。
+  - L2.2 固定点不减（S0 turns ⊆ F1-v2 sparse turns；dense 追加 step 过 I-G7）。
+  - L3.1 真实会话 stock spawn → `step:<sid>:1`（arm=F1-v2）。
+  - L4.1 真实磁盘 write→point→persist→read→verify→undo PASS。
+  - 红队 24 案正式 adapter：PASS 24 / FAIL 0 / BLOCKED 0 / UNDECIDABLE 0（avail≥6144 全程）。
+  - 回归：`test_f38b_w76_default_on` + `test_f38b_wiring_s0_regression` + `test_f38b_window_semantics` → 14 passed。
+
+################ 20261202_模块0_f43启动bat集成与真实E2E.md
+date=20261202 cluster_n=1 anyV=False
+---
+timestamp: "2026-12-02 15:10:00"
+issue_id: "模块0-20261202-02"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/start_dev.py"
+  - "d:/eureka_agent/启动Eureka座签活测.bat"
+  - "d:/eureka_agent/modules/模块0_核适配层/startup_ui/app.py"
+  - "d:/eureka_agent/test_reports/f43/robustness/test_f43_pid_reuse_guard.py"
+  - "d:/eureka_agent/test_reports/f43/show/test_f43_real_e2e.py"
+affected_modules: ["模块0"]
+---
+# f43 启动 bat 集成与真实 E2E（PID 复用保护 + 启动演出）
+## 第一章：问题分析
+### 问题现象
+1. **PID 复用误判（R1/R3）**：`test_reports/instances/dev-default/start_dev_state.json` 记录
+   `status=failed phase=kernel pid=4588`；pid 4588 实际为无关进程（PID 被系统复用）。
+   旧逻辑仅用 `_pid_alive(pid)` 判断存活：只要 pid 存活就判定「本实例仍存活」，进入
+   `stale_state_protected` 拒绝启动；`--replace` / `--stop` 还可能按该 pid 精确杀进程，
+   **可能误杀外部进程**。
+2. **双击 bat 无启动演出**：bat 只直接 `python start_dev.py`，人类只见静止窗口；
+   `startup_ui` 消费端已实现但未被 bat 集成为「先起 UI、再起 start_dev」。
+### 影响范围
+- 默认实例 `dev-default` 的启动（任何起始状态都不得误杀外部 Cherry / 共享核 / 共享桥）。
+- 人类双击 `启动Eureka座签活测.bat` 的可观测性（真实启动演出、就绪自动关闭）。
+### 根因分析
+- `start_dev.py:_should_clear_stale_state` / `cmd_detach` / `_stop_instance` 只判
+  `_pid_alive`，未核验 pid 的命令行是否属于本实例 `start_dev`/`dev`/`electron-vite` 链。
+- bat 未计算/传递统一 `EUREKA_BRINGUP_DIR`，未先拉起 `startup_ui`。
+## 第二章：修复方案
+### 方案描述
+1. 新增 `_cmdline_matches_instance` / `_pid_verified_instance`：只有 pid 存活 **且**
+   cmdline 可核验为本工程 `start_dev.py` / `electron-vite` / U0 模块进程时，才视为
+   「本实例存活」。不可核验 → 视为陈旧：**不杀该 pid**，清/覆盖 state 并记录事件。
+2. `_should_clear_stale_state` 增加 `pid_verified_fn`（缺省保持旧语义，兼容既有单测）。
+3. `cmd_detach`：`--replace` 停止前、既有实例判定、陈旧状态清理均改用可核验判定；
+   不可核验却存活的 pid 记录到 `instances/<tag>/pid_reuse_guard.jsonl`（append-only 事件记录）。
+4. `_stop_instance`：仅对「可核验为本实例」的 child/dev pid 执行终止；不可核验则拒绝并记录，
+   **绝不杀**。
+5. bat：计算 tag/bringup 目录，先以 `pythonw`（缺失回退 `python`）拉起 `startup_ui`，
+
+################ 20261203_模块0_f43P3chatbox预热与观测修复.md
+date=20261203 cluster_n=1 anyV=False
+---
+timestamp: "2026-12-03 05:10:00"
+issue_id: "模块0-20261203-06"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/start_dev.py"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/EurekaRuntimeManager.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/index.ts"
+affected_modules: ["模块0"]
+---
+# f43 P3 · chatbox-only 预热触发与 prebuilt 观测修复
+## 第一章：问题分析
+### 问题现象
+1. prebuilt（`electron-vite preview`，`NODE_ENV=production`）下，官方 `chatbox_ready` 通道不发：
+   `start_dev` 的 stdout-tee 与 CDP 旁路两条就绪观测都被 dev 门控切断，`module_top` 永不置位 →
+   launcher `parent_deadline_119s` 超时；但同一 strict 首屏门仍写入 app 日志（`[bb-probe] module-top`），
+   渲染层实际已可交互（prebuilt Step1 二证据源 p50 6.837s / p95 7.239s，n=25）。
+2. P3 要求三入口 chatbox/eureka/full 与「chatbox_ready 后主进程自动预热」，但目前主进程没有
+   chatbox_ready 触发点、没有注入 P2 kernel/bridge provider，且 bootstrap/apiServer 在 chatbox 下仍 eager 启动。
+### 影响范围
+- 人类 bat（prebuilt）与官方 Step1 通道不可用（诚实超时，无假绿）；chatbox 首屏冷启动仍承担
+  bootstrap/apiServer 成本；eureka 预热未接线。
+### 根因分析
+- `src/main/constant.ts:4` `isDev = NODE_ENV==='development'`；prebuilt 为 production ⇒
+  - `src/main/index.ts:136` CDP 开关 dev 门控；
+  - `src/main/services/LoggerService.ts:180` console/stdout 输出 dev 门控；
+  - `start_dev.py` `_run_chatbox_prebuilt` 另设 `ELECTRON_NO_ATTACH_CONSOLE=1`。
+- `EurekaRuntimeManager` 单例默认 `createUnavailableProviders()`；P2 provider 无注入点。
+- `index.ts` 的 `runAsyncFunction` 无条件 `bootstrapBuiltinAgents()` + `apiServerService.start()`。
+## 第二章：修复方案
+### 方案描述
+1. **观测修复（推荐 A，最小面）**：`start_dev.py` 为 prebuilt 增加第三观测源——tail app 日志
+   `[bb-probe] module-top`（strict 首屏门）——与既有 stdout/CDP 先到先得，仍以真实首屏可交互为准。
+   仅扫描 spawn 后新增字节，并要求 `marker/reason=first-screen-interactive`、`hasInput=true`、
+   `strict=true`、`recentLongTaskMs<50`、timestamp 新鲜（≥ launch-3s）；失败/缺失 → 不置位 → UNDECIDABLE/超时，不假绿。
+2. **三入口 + 预热触发**：`start_dev.py` 三入口已存在（chatbox 不 eager 起核/桥/HSG/CUI）；
+   `index.ts` 在 `EUREKA_LAZY_RUNTIME=1` 时延后 `bootstrapBuiltinAgents`/`apiServer`（镜像/GES 同段）
+   至 chatbox_ready；主进程通过 `webContents.executeJavaScript` 读取 renderer 已发布的
+   `window.__EUREKA_FIRST_SCREEN__.ready`（同一 strict 门）后，`recordChatboxReady` +
+   `ensureEurekaRuntime({trigger:'prewarm'})`，注入 P2 kernel/bridge provider；api/models/agent
+
+################ 20261204_模块0_f43robustness3冷启.md
+date=20261204 cluster_n=1 anyV=False
+---
+timestamp: "2026-12-04 00:00:00"
+issue_id: "模块0-20261204-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/EurekaRuntimeManager.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/KernelRuntimeProvider.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/BridgeRuntimeProvider.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/index.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/EurekaModeControlService.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/__tests__/KernelRuntimeProvider.test.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/__tests__/BridgeRuntimeProvider.test.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/__tests__/EurekaRuntimeManager.test.ts"
+  - "d:/eureka_agent/test_reports/f43/robustness3/"
+affected_modules: ["模块0"]
+---
+# f43 robustness3：冷机双击预 warm 冷启 kernel/bridge
+> 依据：`.trae/specs/f43-startup-runtime/EXECUTION_GUIDE.md` §6.1/§6.2 + P2ab 残留
+> （`20261203_模块0_f43P2ab运行时provider.md` §五：`allowColdStart` 未从 P1 `StepContext`
+> 透传到 provider）。
+## 第一章：问题分析
+- **问题现象**：人类真实 bat（`启动Eureka座签活测.bat`，默认 `EUREKA_TARGET=chatbox` +
+  `EUREKA_LAZY_RUNTIME=1` + `EUREKA_PREWARM=1`）在冷机（共享核 23336 / 桥 8770 均未运行）
+  双击：chatbox_ready 正常，但 prewarm 的 kernel 步骤只 attach，显式 base
+  `http://127.0.0.1:23336` 健康检查超时 → `provider_unavailable` → `prewarm_skipped`；
+  桥步骤因 kernel 先失败被短路，从未尝试；随后 renderer 的 `eureka:set-madoka-enabled` /
+  `eureka:get-tier` 经桥 `fetch failed`。
+- **影响范围**：`EUREKA_LAZY_RUNTIME=1` 且 cold 的 chatbox/dev/prebuilt 启动链；默认
+  `EUREKA_LAZY_RUNTIME=0` / `EUREKA_TARGET=full` 一步全栈不受影响。
+- **根因**：
+  1. `EurekaRuntimeManager.buildContext()` 未把 `EnsureEurekaRuntimeOptions.allowColdStart`
+     写入 `StepContext`，P2 provider 只能靠 deps/env 兜底（P2ab 残留）。
+  2. `KernelRuntimeProvider.ensureInternal()` 对「显式 base 不健康」直接 failed，不进入冷启
+     分支（显式 base 被当作外部权威）；且冷启 helper 未传 `--backend/--port`，无法定向
+     prokaryon 23336。
+  3. `EurekaRuntimeManager.runSteps()` 在 kernel 失败即返回，bridge 未尝试；prewarm 失败
+     与另一依赖的诊断被串联阻断。
+  4. `BridgeRuntimeProvider` 未受 `allowColdStart` 约束（默认即 spawn），与「允许冷启」语义
+     未显式绑定；owned 清理保留。
+  5. `EurekaModeControlService` 的 IPC 在桥未就绪时直接 fetch，网络层 `fetch failed` 抛给
+
+################ 20261205_模块8_IDE资源树文件操作协同.md
+date=20261205 cluster_n=1 anyV=False
+---
+timestamp: "2026-12-05"
+issue_id: "S5-IDE-FILEOPS-20261205"
+status: "进行中（实现 + 通道 A 完成；契约 1.2.0 awaiting_human；通道 B 待跑）"
+related_files:
+  - "d:/eureka_agent/.trae/documents/20261205_模块8_资源树新建文件与文件夹.md"
+  - "d:/eureka_agent/modules/模块8_IDE协同面/src/IdeFileTree.tsx"
+  - "d:/eureka_agent/modules/模块8_IDE协同面/src/newEntry.ts"
+  - "d:/eureka_agent/modules/模块8_IDE协同面/src/hostApi.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/idepanel/idePanelIpc.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/src/preload/index.ts"
+  - "d:/eureka_agent/cherry-studio-v1.9/packages/shared/IpcChannel.ts"
+  - "d:/eureka_agent/public/schema/ide_panel/ipc.schema.json"
+affected_modules: ["模块8", "模块0（cherry 主进程/preload）"]
+---
+# IDE 资源树文件操作（复制/粘贴/重命名）与隔壁「右键新建」协同
+> 文档定位：由「IDE 文件复制/粘贴/重命名（系统剪贴板互通）」支线发起；供隔壁「资源树右键新建文件/文件夹」支线、协调者与人类裁决使用。
+> 纪律声明：本轮为**行为级协同锚点**，零产品代码改动（本文件为唯一新建产物）。
+> 读者：隔壁支线所有者 / 协调者 / 人类端点。
+> 术语基线：**系统剪贴板文件互通** = 与 Windows 资源管理器之间复制/粘贴真实文件（CF_HDROP），不是 IDE 内部剪贴板；**文件令牌** = 对共享文件的单写授权。
+## 零、结论先行（TL;DR）
+1. 两条支线都要改 `modules/模块8_IDE协同面/src/IdeFileTree.tsx` 的**同一个右键上下文菜单**；隔壁支线正在实时写入（截至 2026-12-05 01:54–01:58，`IdeFileTree.tsx` / `newEntry.ts` / `hostApi.ts` 均有新 mtime）。
+2. 我方**已停手**对 `IdeFileTree.tsx` / `hostApi.ts` / i18n locale 的写入，仅继续**不重叠**的主进程剪贴板服务、ide-panel 契约 MINOR、preload 与新增纯函数/测试。
+3. 请求隔壁支线确认任务安排（§三）：其完成右键菜单骨架并冻结基线后交回文件令牌；我方在同一基线上集成「复制 / 粘贴 / 重命名现有条目」。
+4. 需人类转发协同通知并裁决 §七 的未决项。
+**人类裁决登记（2026-12-05，本轮）**
+- **排夫 = C：我方等待隔壁支线完全闭合后再开始**（不并行写共享面）。
+- **系统剪贴板 = 降级**：不做 PowerShell/CF_HDROP 互通，回退为 **IDE 内部剪贴板**（复制源路径存在渲染层，粘贴时复制实体）。
+- **追加功能 = 「在文件资源管理器中显示」**：右键菜单项，点击后打开文件夹浏览器并选中对应文件/文件夹。宿主既有 `window.api.file.showInFolder`（`FileStorage.showInFolder` → `shell.showItemInFolder`）可直接复用，**零新增 IPC**。
+- **重命名 = A：复用 `hostFileApi.move/moveDir`**（与隔壁新建后的原位重命名同路径；渲染侧预检 gate）。
+**隔壁支线现状（只读勘察，2026-12-05 ~02:00）**：`IdeFileTree.tsx` / `newEntry.ts` / `hostApi.ts` mtime 停在 01:54–01:58；其变更档「结果」节已写：28 个新用例通过、模块8 全量 59 files / 448 tests passed、typecheck rc=0；但文档 status 仍为「修复中」且明示「未宣称全局闭合」。按 C 继续等待其明确闭合/G2。
+**启动登记（2026-12-05 11:02）**：人类指令「隔壁支线已停手。启动」。复核：`IdeFileTree.tsx` 最终 mtime 02:17:31，之后无新写入；隔壁 `newEntry.ts` / `hostApi.ts` 稳定。我方取得共享文件令牌，按 **additive** 方式集成。并行支线 `read-file-binary`（PDF 预览）已把 `public/schema/ide_panel/ipc.schema.json` 升至 **1.1.0**（字面量通道先例）；我方新增 `ide-panel:file-copy` 走 **1.2.0**，不改 `IpcChannel.ts/.js`。
+## 一、事项与背景
+- **人类指令（2026-12-05）**：IDE 目前不具备复制、粘贴、重命名文件/文件名的功能，要求追加；复制粘贴语义经人类选择为**系统剪贴板互通**（与资源管理器互操作）；UI 入口要求与隔壁支线的右键新建**统一集成在右击菜单内**。
+- **隔壁支线在飞**：`.trae/documents/20261205_模块8_资源树新建文件与文件夹.md`（issue 模块8-20261205-01，status 修复中）正在 `IdeFileTree.tsx` 实现：
+  - 自定义右键菜单（`onNodeContextMenu`，`IdeFileTree.tsx:302/317/496+`）；
+  - 占位物 + 原位重命名（`NewEntryInput`，复用 `newEntry.ts` 校验）；
+  - `hostFileApi()`（`hostApi.ts:85-110`，move/moveDir/mkdir/deleteExternal*）。
+- **命中跨支线触发判据**：① 共享同一 UI 窗口（右键菜单）；② 共享写面（同一 `IdeFileTree.tsx`、`hostApi.ts`、可能同 i18n）；③ 并行支线在飞且写面交叠。
+## 二、影响面
+
+################ 20261207_模块i_模型连接超时重试.md
+date=20261207 cluster_n=1 anyV=False
+---
+timestamp: "2026-12-07 17:30:00"
+issue_id: "模块i-20261207-01"
+status: "已完成"
+related_files:
+  - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/execution.py"
+  - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/test_model_retry.py"
+affected_modules: ["模块i_EurekaProkaryon"]
+---
+# 模块i · 模型调用「零输出瞬态失败」有界重试
+## 第一章：问题分析
+- **问题现象（真实事故现场，主线程已取证）**：会话 `ses_5k3arfba3ujii2sir75nvzax`，用户消息“介绍下你自己”。
+  - `session.created` → `message.user` → 第一次 assistant 正常（reasoning + `list .` / `read AGENTS.md` 两个工具调用，`prompt_tokens=47380, ttft_ms=884, latency_ms=4073`）。
+  - 两个 `tool.result` 均 ok（真值库原值 `1796634505546 / 1796634505550 ms`，即本地 `17:08:25.546 / .550`）。
+  - 其后**再无任何 part 事件**；约 21.074s 后 `session.terminal`：`reason=failed, cause=model_timeout, error_code=model_timeout, error_details={http_status: null, latency_ms: 21060}`。
+  - 同一时刻另一会话 `ses_fxrzxhimry5rx47kgtihbmc2` 对同一 provider 正常流式完成 ⇒ provider 非全局不可用，而是**单连接/单请求的瞬态传输失败**。
+  - 21.06s ≈ Windows TCP 连接重传超时（3+6+12s），`http_status=null` 表示第二次模型调用**从未收到任何响应头/任何 chunk**（推断级）。
+- **影响范围**：`模块i_EurekaProkaryon` 执行面单轮模型调用；任何一次瞬态传输失败都会让整个 turn 直接 `failed`，用户需重发。
+- **根因**：`execution.py::_model_chat` 是 turn 内唯一模型调用点，失败直接 `raise` → `_fail_model` 写 `session.terminal failed`，**无任何重试**。生产 `EUREKA_DELTA_SINK=1`，delta 生命周期事件会边流边落账，因此重试必须严格限定在“本次尝试零输出”时才安全。
+## 第二章：修复方案
+- **方案**：在 `_model_chat` 内实现**有界重试**，delta-sink 路径（`on_delta`/`on_reasoning`）与旧一次性路径共用同一重试策略。
+  1. 仅当本次尝试“零输出”才重试：delta 路径要求 `state["started"] == False and rstate["started"] == False`（已落账任何 reasoning/text part 之后禁止重试，否则重复渲染）；缓冲区未落账片段可丢弃后重试。旧路径天然零输出。
+  2. 可重试错误闭集：`model_timeout` / `model_network_error` / `model_stream_interrupted` / `model_stream_incomplete` / `model_http_502` / `model_http_503` / `model_http_504`。不可重试：`ModelCancelled` / `ModelBlockedError` / `model_http_4xx`（含 401/403/429）/ `model_bad_response` / 其它未知异常。
+  3. 默认 `max_attempts=3`（最多 2 次重试），退避 `[0.3s, 1.0s]`；env 覆盖 `EUREKA_MODEL_RETRY_ATTEMPTS`（0/1 = 关闭，保持旧行为）与 `EUREKA_MODEL_RETRY_BACKOFF_MS`（逗号分隔）。解析失败回落默认值，不抛异常。
+  3b. **单次模型调用重试总预算** `EUREKA_MODEL_RETRY_BUDGET_MS`（默认 `60000`=60s，从第一次尝试开始计时；0=关闭预算，仅供消融/测试）：每轮重试前 `elapsed_ms >= budget_ms` 则不再发起新尝试，直接抛最后一次 `ModelCallError`。注意这是**发起下一轮尝试前的门，不是硬墙**（在飞的一次尝试仍可跑满 provider 超时），用于降低越过 app 侧 90s 终态看门狗的概率（见“与 app 90s 终态看门狗的关系”与“残余风险”）。
+  4. 退避可取消：≤50ms 粒度检查 `sess.cancel_event`；取消按现有 `ModelCancelled` 语义处理（不得写成 failed/model_timeout）。每轮重试前检查 `sess.cancel_event` 与 `self._turn_cancelled(...)`。
+  5. 可观测：每次重试前 `_probe("model.retry", ...)`（含 `elapsed_ms` / `budget_ms`）；重试耗尽后原样抛出最后一次 `ModelCallError`，保持既有 `terminal failed` 的 error_code / error_details 语义。
+- **替代方案与否决**：
+  - ① 在 router/http 层重试：否决——那一层看不到 delta 落账状态，无法判断“零输出”，且会把重试逻辑抬高到不掌握部分输出语义的位置（任务禁止）。
+  - ② 无上限重试 / 更长退避：否决——违反 §4.16 有界纪律；且与 F34 15min 守卫、核安全阀、租约心跳叠加会放大等待。重试次数之外再加“总预算”，正是为防止多次长超时叠加越界。
+- **风险评估**：重试只在瞬态零输出失败时发生；已输出失败仍立即 failed（不重复渲染）。重试总时长受“总重试预算（默认 60s）”与上层 15min 守卫 / 安全阀 / 租约共同约束，不引入额外无界等待。既有单测若因新增重试出现耗时/计数变化，仅通过显式 `EUREKA_MODEL_RETRY_ATTEMPTS=1` 保持原意（可配置回退，而非放宽断言）。
+- **回退**：将 `_model_chat` 的重试包装去掉、恢复直接 `runner.chat` 即可；env 设 `EUREKA_MODEL_RETRY_ATTEMPTS=0` 亦可即时关闭。
+## 第三章：实现步骤
+- [x] `execution.py` 增加重试配置常量与解析函数（env / 默认值 / 可重试闭集）。
+- [x] `execution.py` 增加单次模型调用重试总预算 `EUREKA_MODEL_RETRY_BUDGET_MS`（默认 60s，0=关闭）与每轮重试前预算检查。
+- [x] `execution.py` 增加 `_model_chat` 共用的 `_chat_with_retry` + 可取消退避 `_retry_backoff_wait`，delta/旧路径均经此包装。
+- [x] delta 路径把单次尝试封装为闭包，失败时记录“是否已落账”，零输出才允许重试。
+- [x] `test_model_retry.py` 先写红先证用例（a–e）+ 本轮 f/g/h 并跑出真实 FAIL（f 用预算摘除消融）。
+- [x] 实现后跑绿；回归 `test_a1_model.py` / `test_cancel.py` / `test_execution.py` / `test_execution_system_hint.py` / `test_execution_agent_bind.py`（分片 ≤5min）。
+- [x] 回填本档“最终结果”。

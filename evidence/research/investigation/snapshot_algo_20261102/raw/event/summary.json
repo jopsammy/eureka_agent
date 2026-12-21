@@ -1,0 +1,72 @@
+{
+  "leaf": "L-EVENT",
+  "generated_at_local": "2026-11-02",
+  "write_surface": ["test_reports/investigation/snapshot_algo_20261102/L-EVENT.md", "test_reports/investigation/snapshot_algo_20261102/raw/event/*"],
+  "db": {
+    "opencode.db": {"bytes": 16514498560, "wal_bytes": 35736912, "mtime": "2026-11-02 11:31:19", "role": "active v1 core"},
+    "opencode-dev.db": {"bytes": 673296384, "mtime": "2026-11-01 18:29:13", "role": "v2 durable events (109 tool.called total)"},
+    "opencode-local.db": {"bytes": 552960, "role": "negligible (2026-08-24)"}
+  },
+  "schema": {
+    "event": ["id text PK", "aggregate_id text NOT NULL", "seq integer NOT NULL", "type text NOT NULL", "data text NOT NULL"],
+    "event_sequence": ["aggregate_id text PK", "seq integer NOT NULL", "owner_id text (all NULL)"],
+    "indexes": ["UNIQUE(aggregate_id,seq)", "(aggregate_id,type,seq)"],
+    "seq_contiguous_0_to_counter": {"prod": "1564/1564 aggregates", "dev": "3697/3697 aggregates"},
+    "rowid_monotonic_with_seq": {"aggregates_checked": 6, "rows": 173292}
+  },
+  "counts_prod": {
+    "event_rows": 1733026,
+    "aggregates": 1564,
+    "part_max_rowid": 450083,
+    "message_max_rowid": 106070,
+    "tool_parts": 134308,
+    "tool_status": {"completed": 133052, "error": 1210, "running": 41, "pending": 5},
+    "tools": {"bash": 61118, "read": 30561, "edit": 21784, "write": 8378, "grep": 6946, "glob": 1914, "task": 1542, "todowrite": 875, "skill": 627, "question": 242, "webfetch": 192, "governance_query": 61, "websearch": 27, "governance_submit": 27, "invalid": 12},
+    "event_types": {"message.part.updated.1": 1205287, "message.updated.1": 415625, "session.updated.1": 109983, "session.created.1": 1564, "message.removed.1": 338},
+    "session_next_events": 0,
+    "patch_parts": 1097,
+    "patch_parts_last_time": "2026-10-26 22:14"
+  },
+  "counts_dev": {
+    "event_rows": 162636,
+    "aggregates": 3697,
+    "tool_called": 109,
+    "tool_success": 80,
+    "tool_failed": 22,
+    "tool_called_no_settle": 7,
+    "called_tool_dist": {"read": 42, "edit": 18, "grep": 17, "glob": 10, "bash": 8, "write": 6, "webfetch": 3, "apply_patch": 3, "question": 2},
+    "input_fidelity": {"edit_oldString_newString": "18/18", "write_content": "6/6", "apply_patch_patchText": "3/3"},
+    "outputPaths": {"present": 80, "non_empty": 0}
+  },
+  "fidelity_v1": {
+    "event_carries_full_input": "3747/3748 parts (1 = aborted write with input {} and no effect)",
+    "earliest_snapshot_with_input_status": {"running": 2721, "total": 2721},
+    "pending_snapshot_has_input": false,
+    "edit_oldString_newString": "3071/3071 + 475/475",
+    "write_content": "1044/1044 + 127/127"
+  },
+  "bash": {
+    "spread_sample_sessions": 220,
+    "spread_tool_parts": 18336,
+    "spread_bash": 7928,
+    "spread_write_like_strict": 613,
+    "spread_write_like_loose": 763,
+    "manual_audit_40": {"confirmed_write": 23, "false_positive": 7, "undecidable_truncated": 10},
+    "refined_real_write_rate_range": [0.044, 0.064],
+    "projected_real_write_bash_calls": [2689, 3912]
+  },
+  "coverage": {
+    "write_class_tool_calls": 30162,
+    "write_class_share_of_tool_calls": 0.2246,
+    "self_contained_write_calls": 8378,
+    "delta_edit_calls": 21784,
+    "effect_coverage_upper_bound": [0.885, 0.918],
+    "self_contained_coverage": 0.25
+  },
+  "dangling": {
+    "prod_gt_1h_total": 41,
+    "by_tool": {"task": 23, "bash": 13, "edit": 3, "write": 1, "read": 1},
+    "share_of_tool_parts": 0.00031,
+    "write_class_share": 0.00013
+  }
+}

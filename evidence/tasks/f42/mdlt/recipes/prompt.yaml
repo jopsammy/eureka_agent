@@ -1,0 +1,578 @@
+# f42 TUI MDLT · prompt recipe (W1)
+# Ground truth: headless ConPTY probes 2026-11-26 against release eureka-tui.exe (100x30).
+# Pure-UI cases use bridge=dead to isolate from the global SSE durable replay.
+# Key facts (empirically confirmed via F42_KEYLOG):
+#   Ctrl-J (0x0a) -> Enter+CONTROL ; plain Enter (0x0d) -> Enter (no modifier)
+#   ConPTY strips ESC[200~/201~ and delivers paste content as plain keys (no Event::Paste on Windows)
+#   CSI 1;5C/D -> Right/Left+CONTROL ; CSI 1;3C/D -> Alt ; ESC CR -> Enter+ALT
+cases:
+  # ---- PR-002 / PR-001 : insert + multiline growth ----
+  - id: "pr.type_insert"
+    domain: "prompt"
+    semantic_ids: ["PR-002", "PR-001", "SH-024"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "hello", settle_ms: 250}
+      - {type: observe, label: typed}
+    assertions:
+      - {type: contains_at, text: "› hello", screen: typed}
+      - {type: contains_at, text: "hello", row: 27, screen: typed}
+      - {type: contains_at, text: "Enter 发送", screen: typed}
+
+  - id: "pr.type_insert_mid"
+    domain: "prompt"
+    semantic_ids: ["PR-002"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "ac"}
+      - {type: send_key, key: Left}
+      - {type: send_text, text: "b", settle_ms: 250}
+      - {type: observe, label: edited}
+    assertions:
+      - {type: contains_at, text: "› abc", screen: edited}
+      - {type: contains_at, text: "Enter 发送", screen: edited}
+
+  # ---- PR-003 / PR-006 : cursor + delete ----
+  - id: "pr.cursor_edit"
+    domain: "prompt"
+    semantic_ids: ["PR-003", "PR-006"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "abc"}
+      - {type: send_key, key: Left}
+      - {type: send_key, key: Left, settle_ms: 100}
+      - {type: send_text, text: "X", settle_ms: 250}
+      - {type: observe, label: edited}
+    assertions:
+      - {type: contains_at, text: "› aXbc", screen: edited}
+
+  - id: "pr.cursor_home_end"
+    domain: "prompt"
+    semantic_ids: ["PR-003", "PR-020"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "abc"}
+      - {type: send_key, key: Home}
+      - {type: send_text, text: "X"}
+      - {type: send_key, key: End}
+      - {type: send_text, text: "Y", settle_ms: 250}
+      - {type: observe, label: edited}
+    assertions:
+      - {type: contains_at, text: "› XabcY", screen: edited}
+
+  - id: "pr.delete_forward"
+    domain: "prompt"
+    semantic_ids: ["PR-006"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "abc"}
+      - {type: send_key, key: Home}
+      - {type: send_key, key: Delete, settle_ms: 250}
+      - {type: observe, label: deleted}
+    assertions:
+      - {type: contains_at, text: "› bc", screen: deleted}
+      - {type: not_contains, text: "› abc", screen: deleted}
+
+  - id: "pr.backspace"
+    domain: "prompt"
+    semantic_ids: ["PR-005"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "abc"}
+      - {type: send_key, key: Backspace, settle_ms: 250}
+      - {type: observe, label: bs}
+    assertions:
+      - {type: contains_at, text: "› ab", screen: bs}
+      - {type: not_contains, text: "› abc", screen: bs}
+
+  - id: "pr.backspace_empty_safe"
+    domain: "prompt"
+    semantic_ids: ["PR-005"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Backspace, settle_ms: 250}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "›", screen: after}
+      - {type: contains_at, text: "Enter 发送", screen: after}
+      - {type: not_contains, text: "建会话失败", screen: after}
+
+  # ---- PR-007 : newline (LF / Ctrl-J / Alt-Enter), no submit ----
+  - id: "pr.newline_multiline"
+    domain: "prompt"
+    semantic_ids: ["PR-007", "PR-001"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "line1"}
+      - {type: send_key, key: Ctrl-J}
+      - {type: send_text, text: "line2", settle_ms: 300}
+      - {type: observe, label: multi}
+    assertions:
+      - {type: contains_at, text: "› line1", screen: multi}
+      - {type: contains_at, text: "line2", screen: multi}
+      - {type: contains_at, text: "Enter 发送", screen: multi}
+      - {type: not_contains, text: "建会话失败", screen: multi}
+
+  - id: "pr.newline_alt_enter"
+    domain: "prompt"
+    semantic_ids: ["PR-007"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "aaa"}
+      - {type: send_raw, seq: "\u001b\r", settle_ms: 200}
+      - {type: send_text, text: "bbb", settle_ms: 300}
+      - {type: observe, label: multi}
+    assertions:
+      - {type: contains_at, text: "› aaa", screen: multi}
+      - {type: contains_at, text: "bbb", screen: multi}
+      - {type: not_contains, text: "建会话失败", screen: multi}
+
+  - id: "pr.multiline_grow"
+    domain: "prompt"
+    semantic_ids: ["PR-001"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "line01"}
+      - {type: send_key, key: Ctrl-J}
+      - {type: send_text, text: "line02"}
+      - {type: send_key, key: Ctrl-J}
+      - {type: send_text, text: "line03", settle_ms: 300}
+      - {type: observe, label: grown}
+    assertions:
+      - {type: contains_at, text: "line01", screen: grown}
+      - {type: contains_at, text: "line02", screen: grown}
+      - {type: contains_at, text: "line03", screen: grown}
+      - {type: contains_at, text: "Enter 发送", screen: grown}
+
+  - id: "pr.multiline_scroll_cap"
+    domain: "prompt"
+    semantic_ids: ["PR-001"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "line01", char_delay_ms: 15}
+      - {type: send_key, key: Ctrl-J, settle_ms: 60}
+      - {type: send_text, text: "line02", char_delay_ms: 15}
+      - {type: send_key, key: Ctrl-J, settle_ms: 60}
+      - {type: send_text, text: "line03", char_delay_ms: 15}
+      - {type: send_key, key: Ctrl-J, settle_ms: 60}
+      - {type: send_text, text: "line04", char_delay_ms: 15}
+      - {type: send_key, key: Ctrl-J, settle_ms: 60}
+      - {type: send_text, text: "line05", char_delay_ms: 15}
+      - {type: send_key, key: Ctrl-J, settle_ms: 60}
+      - {type: send_text, text: "line06", char_delay_ms: 15}
+      - {type: send_key, key: Ctrl-J, settle_ms: 60}
+      - {type: send_text, text: "line07", char_delay_ms: 15}
+      - {type: send_key, key: Ctrl-J, settle_ms: 60}
+      - {type: send_text, text: "line08", char_delay_ms: 15}
+      - {type: send_key, key: Ctrl-J, settle_ms: 60}
+      - {type: send_text, text: "line09", char_delay_ms: 15}
+      - {type: send_key, key: Ctrl-J, settle_ms: 60}
+      - {type: send_text, text: "line10", char_delay_ms: 15, settle_ms: 200}
+      # Bounded re-observation (not a relaxation): wait for the last line to be
+      # painted, then for the startup "文件索引就绪" toast to clear the hint row so
+      # "Enter 发送" is visible before the final snapshot. Never asserts less.
+      - {type: wait, until: {contains: "line10"}, timeout_ms: 5000}
+      - {type: wait, until: {contains: "Enter 发送"}, timeout_ms: 6500}
+      - {type: observe, label: capped}
+    assertions:
+      - {type: contains_at, text: "line10", screen: capped}
+      - {type: contains_at, text: "line03", screen: capped}
+      - {type: not_contains, text: "line01", screen: capped}
+      - {type: contains_at, text: "Enter 发送", screen: capped}
+
+  # ---- PR-008 / PR-011 : submit vs blank noop ----
+  - id: "pr.enter_submit_feedback"
+    domain: "prompt"
+    semantic_ids: ["PR-008"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "hi", enter: true}
+      - {type: wait, until: {contains: "建会话失败"}, timeout_ms: 12000}
+      - {type: observe, label: err}
+    assertions:
+      - {type: contains_at, text: "建会话失败", screen: err}
+      - {type: contains_at, text: "提示", screen: err}
+      - {type: not_contains, text: "› hi", screen: err}
+
+  - id: "pr.blank_submit_noop"
+    domain: "prompt"
+    semantic_ids: ["PR-011", "PR-008"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Enter, settle_ms: 700}
+      - {type: observe, label: after}
+    assertions:
+      - {type: not_contains, text: "建会话失败", screen: after}
+      - {type: contains_at, text: "›", screen: after}
+
+  - id: "pr.blank_whitespace_submit"
+    domain: "prompt"
+    semantic_ids: ["PR-011"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "   ", enter: true, settle_ms: 700}
+      - {type: observe, label: after}
+    assertions:
+      - {type: not_contains, text: "建会话失败", screen: after}
+      - {type: contains_at, text: "›", screen: after}
+
+  # ---- PR-015 / SH-026 : Ctrl-C clear + two-stage exit ----
+  - id: "pr.ctrl_c_clear"
+    domain: "prompt"
+    semantic_ids: ["PR-015"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "abc"}
+      - {type: send_key, key: Ctrl-C, settle_ms: 350}
+      - {type: observe, label: cleared}
+    assertions:
+      - {type: not_contains, text: "abc", row: 27, screen: cleared}
+      - {type: contains_at, text: "›", screen: cleared}
+
+  - id: "pr.ctrl_c_empty_safe"
+    domain: "prompt"
+    semantic_ids: ["PR-015", "SH-026"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Ctrl-C, settle_ms: 600}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "再按 Ctrl-C 退出", screen: after}
+      - {type: contains_at, text: "›", screen: after}
+
+  # ---- PR-037 / PR-038 : input history ----
+  - id: "pr.history_prev"
+    domain: "prompt"
+    semantic_ids: ["PR-037"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/help"}
+      - {type: send_key, key: Enter}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 5000}
+      - {type: send_key, key: Esc, settle_ms: 350}
+      - {type: send_key, key: Up, settle_ms: 350}
+      - {type: observe, label: recalled}
+    assertions:
+      - {type: contains_at, text: "› /help", screen: recalled}
+      - {type: contains_at, text: "Enter 执行", screen: recalled}
+
+  - id: "pr.history_prev_empty_safe"
+    domain: "prompt"
+    semantic_ids: ["PR-037"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Up, settle_ms: 350}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "›", screen: after}
+      - {type: not_contains, text: "› /help", screen: after}
+      - {type: contains_at, text: "Enter 发送", screen: after}
+
+  - id: "pr.history_next"
+    domain: "prompt"
+    semantic_ids: ["PR-037", "PR-038"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/help"}
+      - {type: send_key, key: Enter}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 5000}
+      - {type: send_key, key: Esc, settle_ms: 350}
+      - {type: send_key, key: Up, settle_ms: 300}
+      - {type: send_key, key: Down, settle_ms: 300}
+      - {type: observe, label: after}
+    assertions:
+      - {type: not_contains, text: "› /help", screen: after}
+      - {type: contains_at, text: "›", screen: after}
+
+  - id: "pr.history_next_fresh_noop"
+    domain: "prompt"
+    semantic_ids: ["PR-038"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Down, settle_ms: 300}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "›", screen: after}
+      - {type: contains_at, text: "Enter 发送", screen: after}
+
+  # ---- PR-043 : paste (bracketed + raw multi-line) ----
+  - id: "pr.bracketed_paste"
+    domain: "prompt"
+    semantic_ids: ["PR-043"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_paste, text: "PASTE1\nPASTE2", settle_ms: 400}
+      - {type: observe, label: pasted}
+    assertions:
+      - {type: contains_at, text: "PASTE1", screen: pasted}
+      - {type: contains_at, text: "PASTE2", screen: pasted}
+      - {type: contains_at, text: "Enter 发送", screen: pasted}
+      - {type: not_contains, text: "建会话失败", screen: pasted}
+
+  - id: "pr.raw_multiline"
+    domain: "prompt"
+    semantic_ids: ["PR-043"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_raw, seq: "AA\nBB", settle_ms: 400}
+      - {type: observe, label: pasted}
+    assertions:
+      - {type: contains_at, text: "AA", screen: pasted}
+      - {type: contains_at, text: "BB", screen: pasted}
+      - {type: not_contains, text: "建会话失败", screen: pasted}
+
+  - id: "pr.paste_single_line"
+    domain: "prompt"
+    semantic_ids: ["PR-043"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_paste, text: "SOLO", settle_ms: 400}
+      - {type: observe, label: pasted}
+    assertions:
+      - {type: contains_at, text: "› SOLO", screen: pasted}
+      - {type: not_contains, text: "建会话失败", screen: pasted}
+
+  # ---- PR-052 : IME (platform-limited) ----
+  - id: "pr.ime_platform"
+    domain: "prompt"
+    semantic_ids: ["PR-052"]
+    priority: "P0"
+    bridge: "dead"
+    expected:
+      status: "UNDECIDABLE(platform)"
+      undecidable_if: {contains: "›"}
+      undecidable_reason: "UNDECIDABLE(platform): ConPTY cannot drive a system IME composition session"
+    steps:
+      - {type: send_text, text: "nihao", settle_ms: 300}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "›", screen: after}
+
+  # ---- PR-056 : slash completion ----
+  - id: "pr.slash_completion"
+    domain: "prompt"
+    semantic_ids: ["PR-056"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/he"}
+      - {type: wait, until: {contains: "补全"}, timeout_ms: 4000}
+      - {type: observe, label: comp}
+    assertions:
+      - {type: contains_at, text: "补全", screen: comp}
+      - {type: line_regex, regex: "/help", screen: comp}
+
+  - id: "pr.slash_bare"
+    domain: "prompt"
+    semantic_ids: ["PR-056"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/"}
+      - {type: wait, until: {contains: "补全"}, timeout_ms: 4000}
+      - {type: observe, label: comp}
+    assertions:
+      - {type: contains_at, text: "补全", screen: comp}
+      - {type: line_regex, regex: "/help", screen: comp}
+
+  - id: "pr.slash_tab_complete"
+    domain: "prompt"
+    semantic_ids: ["PR-056", "PR-061"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/he"}
+      - {type: wait, until: {contains: "补全"}, timeout_ms: 4000}
+      - {type: send_key, key: Tab, settle_ms: 350}
+      - {type: observe, label: filled}
+    assertions:
+      - {type: contains_at, text: "› /help", screen: filled}
+      - {type: not_contains, text: "项 (Tab)", screen: filled}
+
+  - id: "pr.slash_esc_close"
+    domain: "prompt"
+    semantic_ids: ["PR-056", "PR-062"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/he"}
+      - {type: wait, until: {contains: "补全"}, timeout_ms: 4000}
+      - {type: send_key, key: Esc, settle_ms: 350}
+      - {type: observe, label: after}
+    assertions:
+      - {type: not_contains, text: "项 (Tab)", screen: after}
+      - {type: contains_at, text: "› /he", screen: after}
+
+  # ---- P1 editing: word move / line deletes / vertical ----
+  - id: "pr.word_move"
+    domain: "prompt"
+    semantic_ids: ["PR-024", "PR-003"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "foo bar"}
+      - {type: send_raw, seq: "\u001b[1;5D", settle_ms: 200}
+      - {type: send_text, text: "X", settle_ms: 250}
+      - {type: observe, label: edited}
+    assertions:
+      - {type: contains_at, text: "› foo Xbar", screen: edited}
+
+  - id: "pr.ctrl_w_delete_word"
+    domain: "prompt"
+    semantic_ids: ["PR-034"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "foo bar"}
+      - {type: send_key, key: Ctrl-W, settle_ms: 250}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "› foo", screen: after}
+      - {type: not_contains, text: "bar", screen: after}
+      - {type: not_contains, text: "foow", screen: after}
+
+  - id: "pr.ctrl_u_delete_line_start"
+    domain: "prompt"
+    semantic_ids: ["PR-032"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "abc def"}
+      - {type: send_key, key: Ctrl-U, settle_ms: 250}
+      - {type: observe, label: after}
+    assertions:
+      - {type: not_contains, text: "abc", screen: after}
+      - {type: contains_at, text: "›", screen: after}
+      - {type: not_contains, text: "abc defu", screen: after}
+
+  - id: "pr.ctrl_k_delete_line_end"
+    domain: "prompt"
+    semantic_ids: ["PR-031"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "ab"}
+      - {type: send_key, key: Ctrl-J}
+      - {type: send_text, text: "cd"}
+      - {type: send_key, key: Ctrl-A}
+      - {type: send_key, key: Ctrl-K, settle_ms: 300}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "ab", screen: after}
+      - {type: not_contains, text: "cd", screen: after}
+      - {type: contains_at, text: "Enter 发送", screen: after}
+
+  - id: "pr.cursor_vertical"
+    domain: "prompt"
+    semantic_ids: ["PR-004"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "ab"}
+      - {type: send_key, key: Ctrl-J}
+      - {type: send_text, text: "cd"}
+      - {type: send_key, key: Up, settle_ms: 250}
+      - {type: send_text, text: "X", settle_ms: 250}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "abX", screen: after}
+      - {type: contains_at, text: "cd", screen: after}
+
+  # ---- P1 feedback / misc ----
+  - id: "pr.esc_clears_input"
+    domain: "prompt"
+    semantic_ids: ["PR-015"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "abc"}
+      - {type: send_key, key: Esc, settle_ms: 350}
+      - {type: observe, label: after}
+    assertions:
+      - {type: not_contains, text: "› abc", screen: after}
+      - {type: contains_at, text: "›", screen: after}
+
+  - id: "pr.quit_command"
+    domain: "prompt"
+    semantic_ids: ["PR-012"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "quit", enter: true, settle_ms: 900}
+      - {type: observe, label: final}
+    assertions:
+      - {type: process_exited, exit_code: 0, screen: final}
+
+  - id: "pr.cjk_insert"
+    domain: "prompt"
+    semantic_ids: ["PR-099", "PR-002"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "你好世界", settle_ms: 300}
+      - {type: observe, label: cjk}
+    assertions:
+      - {type: contains_at, text: "› 你好世界", screen: cjk}
+      - {type: contains_at, text: "Enter 发送", screen: cjk}
+
+  - id: "pr.footer_hints"
+    domain: "prompt"
+    semantic_ids: ["PR-090"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: observe, label: idle}
+    assertions:
+      - {type: contains_at, text: "Enter 发送", screen: idle}
+      - {type: contains_at, text: "Ctrl-J 换行", screen: idle}
+      - {type: contains_at, text: "Ctrl-B 侧栏", screen: idle}
+      - {type: contains_at, text: "/help", screen: idle}
+
+  - id: "pr.footer_cwd"
+    domain: "prompt"
+    semantic_ids: ["PR-091"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: observe, label: idle}
+    assertions:
+      - {type: contains_at, text: "eureka_agent", screen: idle}
+      - {type: contains_at, text: "idle", screen: idle}
+
+  - id: "pr.completion_disables_history"
+    domain: "prompt"
+    semantic_ids: ["PR-040", "PR-059"]
+    priority: "P1"
+    bridge: "dead"
+    steps:
+      - {type: send_text, text: "/he"}
+      - {type: wait, until: {contains: "项 (Tab)"}, timeout_ms: 4000}
+      - {type: send_key, key: Down, settle_ms: 200}
+      - {type: send_key, key: Up, settle_ms: 200}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "› /he", screen: after}
+      - {type: contains_at, text: "项 (Tab)", screen: after}

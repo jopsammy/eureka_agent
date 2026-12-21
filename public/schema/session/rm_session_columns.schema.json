@@ -1,0 +1,569 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:session:rm-session-columns:1.2.0",
+  "title": "RmSessionMigrationColumns",
+  "description": "rm_session 迁移列契约（模块17 会话状态机四轴）。本对象是「迁移相关列」的投影视图，不是整张表：只约束 new 列（run_id / run_start_seq / lifecycle / liveness / suspend_kind / terminal_locked / terminal_resumable）与 legacy 兼容列（state / terminal_reason）；其它既有列不在此契约内（additionalProperties=false 指本视图列集固定）。新列为权威；state 由 lifecycle 派生、terminal_reason 与 lifecycle 同值，二者均降级为只读兼容列，新写者不得直接写。transport 不落 rm_session（设计 §九 列清单不含），属链路运行期轴。1.2.0（2026-12-15）补齐 12-14 L1 契约漂移：新增 optional `run_start_seq`（实际 DDL NOT NULL DEFAULT 0；payload 省略按 0 解释，add-only 不加入 required 以兼容既有 1.1.0 行载荷）；新增 x-run-start-seq 说明。1.1.0（2026-12-13 裁决 V3/V4：新增 run 维终态隔离说明；terminal_locked/terminal_resumable 仅作用于当前 run_id；旧 run 迟到 terminal 不得改写；$ref 跟随 session-lifecycle 2.0.0。MINOR：行形状不变，新增 x-* 语义）。1.0.2（2026-12-13 裁决 A：session.status(status=idle) ⇒ lifecycle=starting，state 派生 starting→idle 自洽）。1.0.1（2026-12-13 裁决纠正：session.status.status 沿用 busy|idle，busy 派生 lifecycle=running；本契约 state 派生 running→busy 不变）。1.0.0 首轮冻结（同日，人类显式授权直拉 Geass 落盘）。",
+  "$comment": "@version 1.2.0（2026-12-15 MINOR：新增 optional run_start_seq 对齐 projector.py RM_SESSION_AXES_COLUMNS / RM_DDL（列：run_start_seq INTEGER NOT NULL DEFAULT 0）；加入 x-run-start-seq；不新增 required、不改变既有字段/派生语义）。1.1.0（2026-12-13 MINOR 裁决 V3/V4：新增 run 维终态隔离；rm_session.run_id = 当前 run；terminal_locked/terminal_resumable 仅作用于该 run；旧 run 迟到 terminal 不得改写；$ref 升至 session-lifecycle 2.0.0。依据 = 人类裁决「红队 6 漏洞全修；V3/V4 走 s0601/Geass」+ 红队 RT-V3/V4）。1.0.2（2026-12-13 PATCH 裁决 A：session.status(status=idle) ⇒ lifecycle=starting；state 派生 starting→idle 自洽；$ref 1.0.2）。1.0.1（2026-12-13 PATCH 裁决纠正：session.status.status 枚举 running|idle → busy|idle；state 派生 running→busy 不变）。1.0.0 首轮冻结（2026-12-13；设计依据 = .trae/documents/20261213_模块17_会话状态机四轴reducer设计.md §九/§十）。迁移必须幂等（只改本契约列、可重跑）；legacy 矛盾行按 terminal_reason 归正。",
+  "version": "1.2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_id",
+    "run_id",
+    "lifecycle",
+    "liveness",
+    "suspend_kind",
+    "terminal_locked",
+    "terminal_resumable",
+    "state",
+    "terminal_reason"
+  ],
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "主键；既有列，不在迁移改动范围。"
+    },
+    "run_id": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "NEW。run 级单调计数；初始 run 通常为 0，resume 时 +1。NOT NULL DEFAULT 0。"
+    },
+    "run_start_seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "NEW（1.2.0，optional 兼容）。当前 run 起点边界 seq（上一终态事件 seq；run 1 = 0）。实际 DDL：INTEGER NOT NULL DEFAULT 0。payload 省略时按 0 解释（legacy 单 run 语义）；不得省略迁移脚本写库。仅 L1 契约漂移补齐，不改变 reducer 既有语义。"
+    },
+    "lifecycle": {
+      "$ref": "urn:eureka:session:session-lifecycle:2.0.0#/definitions/lifecycle",
+      "description": "NEW。权威生命周期轴；由单一 reducer 从事件账本投影写入。"
+    },
+    "liveness": {
+      "anyOf": [
+        {
+          "$ref": "urn:eureka:session:session-lifecycle:2.0.0#/definitions/liveness"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "NEW。仅 lifecycle=running 非空；其余为 NULL。"
+    },
+    "suspend_kind": {
+      "anyOf": [
+        {
+          "$ref": "urn:eureka:session:session-lifecycle:2.0.0#/definitions/suspend_kind"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "NEW。仅 liveness=suspended 非空；其余为 NULL。"
+    },
+    "terminal_locked": {
+      "type": "integer",
+      "enum": [
+        0,
+        1
+      ],
+      "description": "NEW。终态单调锁存守卫（SQLite INTEGER 0/1）：lifecycle ∈ 终态 ⇔ 1。仅作用于当前 run_id；run_id != 当前 run 的旧 run 迟到 terminal 不得置位/改写。reducer 对 session.status（status=busy|idle）的更新以 WHERE terminal_locked=0 守卫。"
+    },
+    "terminal_resumable": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "NEW。仅 lifecycle=interrupted 有意义：1=true（可续）/0=false（用户显式 stop，永久）；NULL=legacy 迁移未回填/不可判定（不得解释为 true）。非 interrupted 必须 NULL。仅作用于当前 run_id；旧 run 迟到 terminal 不得改写。新事件/新投影侧必须显式 0|1。"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "busy",
+        "terminal"
+      ],
+      "description": "LEGACY 兼容列（只读）。由 lifecycle 派生：starting→idle / running→busy / completed|failed|interrupted→terminal。新写者不得直接写。"
+    },
+    "terminal_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "completed",
+        "failed",
+        "interrupted",
+        null
+      ],
+      "description": "LEGACY 兼容列（只读）。终态时与 lifecycle 同值；非终态为 NULL。只在进终态那次写，之后不覆盖/不清空。"
+    }
+  },
+  "allOf": [
+    {
+      "description": "liveness 仅在 lifecycle=running 有意义：running ⇒ 非空；非 running ⇒ NULL。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "running"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "liveness": {
+            "$ref": "urn:eureka:session:session-lifecycle:2.0.0#/definitions/liveness"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "liveness": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "description": "suspend_kind 仅在 liveness=suspended 有意义：suspended ⇒ 非空；非 suspended ⇒ NULL。",
+      "if": {
+        "properties": {
+          "liveness": {
+            "const": "suspended"
+          }
+        },
+        "required": [
+          "liveness"
+        ]
+      },
+      "then": {
+        "properties": {
+          "suspend_kind": {
+            "$ref": "urn:eureka:session:session-lifecycle:2.0.0#/definitions/suspend_kind"
+          }
+        },
+        "required": [
+          "suspend_kind"
+        ]
+      },
+      "else": {
+        "properties": {
+          "suspend_kind": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "description": "终态单调锁存：terminal_locked=1 ⇔ lifecycle ∈ {completed,failed,interrupted}；非终态 ⇒ 0。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "enum": [
+              "completed",
+              "failed",
+              "interrupted"
+            ]
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "terminal_locked": {
+            "const": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "terminal_locked": {
+            "const": 0
+          }
+        }
+      }
+    },
+    {
+      "description": "terminal_resumable 仅 lifecycle=interrupted 有意义：interrupted ⇒ 0|1|NULL（NULL 仅 legacy 未回填）；非 interrupted ⇒ NULL。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "interrupted"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "terminal_resumable": {
+            "enum": [
+              0,
+              1,
+              null
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "terminal_resumable": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "description": "state 派生（只读）：starting → idle。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "starting"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "idle"
+          }
+        }
+      }
+    },
+    {
+      "description": "state 派生（只读）：running → busy。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "running"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "busy"
+          }
+        }
+      }
+    },
+    {
+      "description": "state 派生（只读）：terminal 三值 → terminal。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "enum": [
+              "completed",
+              "failed",
+              "interrupted"
+            ]
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "description": "terminal_reason 兼容列：completed → completed。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "completed"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "terminal_reason": {
+            "const": "completed"
+          }
+        }
+      }
+    },
+    {
+      "description": "terminal_reason 兼容列：failed → failed。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "terminal_reason": {
+            "const": "failed"
+          }
+        }
+      }
+    },
+    {
+      "description": "terminal_reason 兼容列：interrupted → interrupted。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "interrupted"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "terminal_reason": {
+            "const": "interrupted"
+          }
+        }
+      }
+    },
+    {
+      "description": "terminal_reason 兼容列：非终态 → NULL。",
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "enum": [
+              "starting",
+              "running"
+            ]
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "terminal_reason": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "x-columns": {
+    "new": {
+      "run_id": {
+        "sql": "INTEGER NOT NULL DEFAULT 0",
+        "writable_by": "reducer"
+      },
+      "run_start_seq": {
+        "sql": "INTEGER NOT NULL DEFAULT 0",
+        "writable_by": "reducer",
+        "default_semantics": "run 1 = 0；后续 run 边界 = 上一终态事件 seq；与 event_run_terminal.run_start_seq 同源（event/store.py 计算，projector.py 落 rm_session）。",
+        "evidence": [
+          "modules/模块i_EurekaProkaryon/readmodel/projector.py:151-160",
+          "modules/模块i_EurekaProkaryon/readmodel/projector.py:174-180",
+          "modules/模块i_EurekaProkaryon/readmodel/projector.py:1292-1296",
+          "modules/模块i_EurekaProkaryon/readmodel/projector.py:1635-1641"
+        ]
+      },
+      "lifecycle": {
+        "sql": "TEXT NOT NULL",
+        "enum": [
+          "starting",
+          "running",
+          "completed",
+          "failed",
+          "interrupted"
+        ],
+        "writable_by": "reducer"
+      },
+      "liveness": {
+        "sql": "TEXT NULL",
+        "enum": [
+          "active",
+          "suspended",
+          "stalled"
+        ],
+        "writable_by": "reducer"
+      },
+      "suspend_kind": {
+        "sql": "TEXT NULL",
+        "enum": [
+          "task",
+          "question",
+          "io",
+          "phase"
+        ],
+        "writable_by": "reducer"
+      },
+      "terminal_locked": {
+        "sql": "INTEGER NOT NULL DEFAULT 0 CHECK (terminal_locked IN (0,1))",
+        "writable_by": "reducer"
+      },
+      "terminal_resumable": {
+        "sql": "INTEGER NULL CHECK (terminal_resumable IN (0,1))",
+        "writable_by": "reducer",
+        "null_semantics": "legacy 迁移未回填/不可判定；新写入必须 0|1"
+      }
+    },
+    "legacy_read_only": {
+      "state": {
+        "sql": "TEXT NOT NULL",
+        "enum": [
+          "idle",
+          "busy",
+          "terminal"
+        ],
+        "derived_from": "lifecycle",
+        "writable": false
+      },
+      "terminal_reason": {
+        "sql": "TEXT NULL",
+        "enum": [
+          "completed",
+          "failed",
+          "interrupted"
+        ],
+        "writable": false,
+        "note": "只在进终态那次写；不覆盖/不清空；非终态 NULL"
+      }
+    },
+    "not_persisted": {
+      "transport": {
+        "reason": "第四轴属链路运行期状态；设计 §九 的 rm_session 迁移列清单不含 transport，故不落库"
+      }
+    }
+  },
+  "x-state-derivation": {
+    "starting": "idle",
+    "running": "busy",
+    "completed": "terminal",
+    "failed": "terminal",
+    "interrupted": "terminal"
+  },
+  "x-state-derivation-note": "starting→idle 与 session.status(status=idle)⇒lifecycle=starting 自洽；running→busy 与 session.status(status=busy)⇒lifecycle=running 自洽；禁止 running+state=idle。",
+  "x-event-status-mapping": {
+    "busy": "lifecycle=running（原始 status 字段沿用 busy；state 派生 busy；不强制运行期改发 running）",
+    "idle": "lifecycle=starting（turn 结束/等下一句，回待命；state 派生 idle）",
+    "running": "只读别名 → busy；消费者可归一化，写者不得发射"
+  },
+  "x-terminal-run-isolation": {
+    "current_run_column": "run_id",
+    "terminal_scope": "terminal_locked / terminal_resumable 仅作用于 run_id 指向的当前 run",
+    "late_old_run_rule": "session.terminal 的 run_id != 当前 run_id ⇒ 丢弃（不得改写 lifecycle / terminal_locked / terminal_resumable）",
+    "idempotency_key": [
+      "session_id",
+      "run_id",
+      "terminal_seq"
+    ],
+    "rm_terminal_unique_key": [
+      "session_id",
+      "run_id"
+    ],
+    "alignment": "rm_session.run_id = rm_terminal.run_id（当前 run 的终态行）；rm_terminal 可保留历史 run 行",
+    "source_findings": [
+      "RT-V3",
+      "RT-V4"
+    ]
+  },
+  "x-rm-terminal-consistency": {
+    "rm_terminal_unique_key": [
+      "session_id",
+      "run_id"
+    ],
+    "rule": "rm_session 只保留当前 run；rm_terminal 按 (session_id, run_id) 保留每 run 终态；读面必须按 run_id 对齐，禁止用旧 run 的 rm_terminal 行解释当前 run 的 rm_session。"
+  },
+  "x-run-start-seq": {
+    "column": "run_start_seq",
+    "meaning": "当前 run 的起点边界（上一 session.terminal 的 seq；首个 run = 0）。",
+    "alignment": "与 event_run_terminal(aggregate_id, run_start_seq) / 核帧 run_start_seq 同源；与 session_state_view.run_id（字符串身份 rs<run_start_seq>）区别于 session_lifecycle.run_id（整数 run 计数）。",
+    "source_findings": [
+      "L1-3 / S6"
+    ]
+  },
+  "x-migration-rules": {
+    "idempotent": true,
+    "scope": "只改本契约列；不改其它列；可重跑",
+    "mapping": [
+      {
+        "when": "state = 'idle'",
+        "set": {
+          "lifecycle": "starting",
+          "liveness": null,
+          "suspend_kind": null,
+          "terminal_locked": 0,
+          "terminal_resumable": null
+        }
+      },
+      {
+        "when": "state = 'busy' AND terminal_reason IS NULL",
+        "set": {
+          "lifecycle": "running",
+          "liveness": "active",
+          "suspend_kind": null,
+          "terminal_locked": 0,
+          "terminal_resumable": null
+        }
+      },
+      {
+        "when": "state = 'terminal' AND terminal_reason IN ('completed','failed','interrupted')",
+        "set": {
+          "lifecycle": "$terminal_reason",
+          "liveness": null,
+          "suspend_kind": null,
+          "terminal_locked": 1,
+          "terminal_resumable": null
+        },
+        "note": "terminal_resumable 保持 NULL = legacy 未回填/不可判定；不得臆测 true。"
+      },
+      {
+        "when": "state = 'busy' AND terminal_reason IS NOT NULL",
+        "note": "存量矛盾行（做完却判进行中）按 terminal_reason 归正；terminal_resumable 保持 NULL = legacy 未回填/不可判定，不得臆测 true。",
+        "set": {
+          "lifecycle": "$terminal_reason",
+          "liveness": null,
+          "suspend_kind": null,
+          "terminal_locked": 1,
+          "terminal_resumable": null
+        }
+      }
+    ],
+    "guards": [
+      "state NOT IN ('idle','busy','terminal') ⇒ BLOCKED（未知旧值，不得猜测）",
+      "state = 'terminal' AND terminal_reason IS NULL ⇒ BLOCKED（无法归正，人工核实）",
+      "state = 'terminal' AND terminal_reason NOT IN ('completed','failed','interrupted') ⇒ BLOCKED"
+    ],
+    "post_conditions": [
+      "state = x-state-derivation[lifecycle]",
+      "terminal_locked = 1 ⇔ lifecycle ∈ {completed,failed,interrupted}",
+      "terminal_reason = lifecycle（终态）/ NULL（非终态）"
+    ],
+    "open_items": [
+      "legacy interrupted 行的 terminal_resumable 回填默认值未裁决：本批保持 NULL（= 迁移未回填/不可判定），不得解释为 true；新事件/新投影必须显式 0|1。",
+      "legacy state='busy' 行的 liveness 回填默认值未裁决：本批示例映射用 active（避免迁移瞬间误杀），但可能掩盖真实 stalled；迁移脚本落地前须由人类裁决。",
+      "legacy run_id 回填默认 0；若存量存在多 run 历史，需事件侧回算，本批未定。"
+    ]
+  }
+}

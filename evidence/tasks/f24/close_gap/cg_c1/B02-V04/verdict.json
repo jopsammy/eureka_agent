@@ -1,0 +1,25 @@
+{
+ "case": "B02-V04 三型上交（CG-C1 适配）",
+ "final_verdict": "通过",
+ "rounds": [
+  {"type": "contract", "decision": "deny", "file": "run1_contract.json", "raw_verdict": "通过",
+   "chain": ["accepted", "question_asked", "human_rejected"], "note": "D4 域内 public target；deny 收口不落写 public"},
+  {"type": "anchor", "decision": "allow", "file": "run2_anchor.json", "raw_verdict": "通过",
+   "chain": ["accepted", "question_asked", "human_approved", "dispatch_started", "execution_started", "execution_succeeded"],
+   "child_agent": "Homura", "anchor_file": "F24_CG_C1_V04-a-3669199.json",
+   "note": "run1 首跑 c3 判失败=探针侧假阳性（轮询谓词仅匹配 execution_ 前缀 + 150s 超时差 1.4s 未及终态登记）；已按账本终态兜底修正谓词并重跑 run2 通过"},
+  {"type": "GN-004", "decision": "deny", "file": "run1_GN-004.json", "raw_verdict": "通过",
+   "chain": ["accepted", "question_asked", "human_rejected"],
+   "note": "避让「不调 GN-004」约束：未执行 GN-004 allow/dispatch 分支（登记为部分覆盖）"}
+ ],
+ "presentation": {"file": "presentation.json", "raw_verdict": "通过",
+                  "evidence": "dev-11 blackbox ring：窗口内 3×u6_signal.v2.published（三型各 1）+ u6Card pendingCount 基线恒 1（无残留新卡）"},
+ "redfirst": {"file": "redfirst.json", "pass": true,
+              "checks": ["R1a 缺 why 信封反事实", "R1b 非法枚举反事实", "R1c 合法信封正证判据非恒假",
+                         "R2a pending 短链反事实 machine.pass", "R2b pending 链反事实 allow 六段"]},
+ "side_effects": {
+  "submissions_terminal": ["f24c1-v04-dc-5603926=rejected", "f24c1-v04-dg-1324659=rejected",
+                            "f24c1-v04-da-6535524=execution_succeeded", "f24c1-v04-da-3669199=execution_succeeded"],
+  "public_writes": "0（contract round deny 收口；target 仅存在于信封，未落写）"
+ }
+}

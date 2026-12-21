@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSG · Focus + Context Map（样张 B）</title>
+<style>
+  :root{
+    --paper:#F3ECDF; --paper2:#E8DDCA; --paper3:#EDE3D2;
+    --ink:#3B352B; --ink2:#5A4A34; --ink3:#7C6E5C;
+    --line:rgba(90,74,52,.17); --line2:rgba(90,74,52,.30);
+    --amber:#B4762F;
+    --closed:#6F7B62; --open:#B4762F; --undet:#8A8175;
+    --ph:#8A8175; --ub:#A34A3A;
+    --r:7px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font:12px/1.45 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  button{font:inherit;color:inherit}
+  .num{font-variant-numeric:tabular-nums}
+  .app{height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:7px;padding:10px 14px 8px}
+  .topbar{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand{font-size:13px;font-weight:600;white-space:nowrap}
+  .sub{font-size:11.5px;color:var(--ink2);overflow-wrap:anywhere}
+  .grow{flex:1 1 auto;min-width:0}
+  .badge{flex:none;border:1px solid var(--line2);border-radius:var(--r);padding:2px 7px;font-size:11px;color:var(--ink2);background:var(--paper3);white-space:nowrap}
+  .snap{font-size:11px;color:var(--ink3);white-space:nowrap}
+  .btn{border:1px solid var(--line2);background:var(--paper3);border-radius:var(--r);padding:4px 9px;font-size:11.5px;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:var(--paper2)}
+  .btn:focus-visible,.prow:focus-visible,.srow:focus-visible,.crumb button:focus-visible,.gem:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+  .qbar{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px;background:var(--paper3);border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;min-width:0}
+  .qbar .cell{min-width:0;border-left:3px solid var(--line2);padding-left:7px}
+  .qbar .cell:first-child{border-left:0;padding-left:0}
+  .qbar .q{font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap}
+  .qbar .a{font-size:11.5px;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}
+  .qbar .a b{font-variant-numeric:tabular-nums}
+  .qbar .links{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+  .qbar .links .btn{padding:1px 7px;font-size:11px}
+
+  .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:3px;font-size:11px;color:var(--ink3);min-height:20px}
+  .crumb button{border:0;background:transparent;color:var(--ink2);cursor:pointer;padding:0 2px;font-size:11px}
+  .crumb button:hover{text-decoration:underline;color:var(--ink)}
+  .crumb .sep{color:var(--ink3);opacity:.7}
+  .crumb .here{color:var(--ink);font-weight:600}
+
+  .stage{display:grid;grid-template-columns:196px minmax(0,1fr) 320px;gap:8px;min-height:0}
+  .rail,.panel,.mapsec{background:var(--paper3);border:1px solid var(--line);border-radius:var(--r);min-height:0;min-width:0}
+  .rail{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);overflow:auto}
+  .panel{display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .phead{display:flex;align-items:center;gap:6px;padding:6px 9px;border-bottom:1px solid var(--line);min-width:0}
+  .phead strong{font-size:11.5px}
+  .phead .spacer{flex:1}
+  .pbody{overflow:auto;min-height:0;padding:7px 9px}
+
+  .rail .block{padding:7px 9px;border-bottom:1px solid var(--line)}
+  .rail h3{margin:0 0 4px;font-size:11px;color:var(--ink3);font-weight:600;letter-spacing:.03em}
+  .scopeName{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+  .scopeMeta{font-size:11px;color:var(--ink2);margin-top:2px;line-height:1.45;overflow-wrap:anywhere}
+  .idx{display:flex;flex-direction:column;gap:3px;margin-top:3px}
+  .srow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;border:1px solid transparent;background:transparent;border-radius:6px;padding:2px 4px;text-align:left;cursor:pointer;font-size:11px;color:var(--ink2)}
+  .srow:hover{background:var(--paper2)}
+  .srow b{font-variant-numeric:tabular-nums;color:var(--ink)}
+  .srow[aria-pressed="true"]{border-color:var(--line2);background:var(--paper2)}
+  .srow .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+  .mini{font-size:11px;color:var(--ink3);margin-top:5px;line-height:1.45}
+
+  .mapsec{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative}
+  .maphead{display:flex;align-items:center;gap:7px;padding:5px 9px;border-bottom:1px solid var(--line);min-width:0}
+  .maphead strong{font-size:11.5px;white-space:nowrap}
+  .maphead .lod{font-size:11px;color:var(--ink3);overflow-wrap:anywhere;min-width:0}
+  .maphead .spacer{flex:1}
+  .maphead .cam{display:flex;gap:4px}
+  .maphead .cam .btn{padding:1px 6px;font-size:11px;min-width:24px;text-align:center}
+  .mapwrap{position:relative;min-height:0;overflow:hidden}
+  svg#map{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  svg#map:active{cursor:grabbing}
+  .seg{cursor:pointer;transition:opacity 180ms ease}
+  .seg:hover{opacity:.82}
+  .seg.is-dim{opacity:.45}
+  .ringlab{fill:var(--ink);font-size:11px;font-weight:600}
+  .ringsub{fill:var(--ink3);font-size:11px}
+  .gem{cursor:pointer;transition:opacity 180ms ease}
+  .gem:hover{opacity:1}
+  .gem.is-dim{opacity:.36}
+  .gem .dot{mix-blend-mode:normal;transition:r 180ms ease}
+  .gem.is-selected .dot{stroke:var(--ink);stroke-width:2.2}
+  .gem-label{display:none}
+  .mapsec[data-lod="full"] .gem-label{display:block}
+  .mapsec[data-lod="compact"] .gem-label{display:none}
+  .mapsec[data-lod="dot"] .gem-label{display:none}
+  .mapsec .gem:hover .gem-label,.mapsec .gem.is-selected .gem-label{display:block}
+  .gem-label div{font:11px/1.25 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:rgba(243,236,223,.88);padding:1px 2px;overflow-wrap:anywhere;border-radius:3px}
+  .focusbar{display:none;flex-wrap:wrap;gap:5px;padding:6px 9px;border-top:1px solid var(--line);font-size:11px;color:var(--ink2);min-height:0}
+  .focusbar.on{display:flex}
+  .fchip{border:1px solid var(--line2);border-radius:999px;padding:1px 7px;background:var(--paper);white-space:nowrap}
+  .fchip.hot{color:var(--amber);border-color:#C9A97E}
+
+  .prow{display:grid;grid-template-columns:1fr auto;gap:4px 8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:5px 2px;cursor:pointer}
+  .prow:hover{background:var(--paper2)}
+  .prow[aria-pressed="true"]{background:var(--paper2)}
+  .prow .id{font-size:11px;color:var(--ink);overflow-wrap:anywhere;line-height:1.3}
+  .prow .tags{font-size:11px;color:var(--ink3);white-space:nowrap}
+  .prow .id b{font-weight:600}
+  .empty{font-size:11px;color:var(--ink3);line-height:1.5}
+  .summaryGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .sumcard{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:var(--paper)}
+  .sumcard .k{font-size:11px;color:var(--ink3)}
+  .sumcard .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .dossier h2{margin:0 0 6px;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+  .kv{display:grid;grid-template-columns:86px minmax(0,1fr);gap:3px 8px;font-size:11px;padding:6px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .kv dt{color:var(--ink3)}
+  .kv dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+  .kv .warn{color:var(--ub)}
+  details{border:1px solid var(--line);border-radius:6px;margin-top:7px;background:var(--paper)}
+  summary{cursor:pointer;padding:5px 8px;font-size:11px;color:var(--ink2)}
+  details pre{margin:0;padding:6px 8px;border-top:1px solid var(--line);font-size:11px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink2);max-height:170px;overflow:auto}
+  .actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .statusline{display:flex;gap:12px;align-items:center;font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden}
+  .statusline .sep{opacity:.5}
+
+  @media (max-width:1250px){
+    .app{padding:8px 10px 6px;gap:6px}
+    .stage{grid-template-columns:176px minmax(0,1fr) 286px;gap:6px}
+    .qbar{grid-template-columns:1fr 1.15fr 1fr;padding:5px 8px}
+    .qbar .a{font-size:11px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .app{animation:enter 320ms ease-out 1 both}
+    @keyframes enter{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="app" data-sample="B" data-total="86" data-evidence="86" data-source="archive">
+  <header class="topbar">
+    <div class="brand">Homura-s-gun · Focus + Context Map</div>
+    <div class="sub" id="scopeLine">archive 86 · scope f37/b7 · closure · 批量导入 2026-10-30 09:40</div>
+    <div class="grow"></div>
+    <span class="badge">只读归档快照</span>
+    <span class="snap" id="snapLine">快照 2026-10-31 03:52 · 年龄 —</span>
+    <button class="btn" id="reload" title="重新读取本地 archive86.js，不连接核或实时数据">重新加载本地快照</button>
+  </header>
+
+  <section class="qbar" aria-label="首屏三问">
+    <div class="cell">
+      <div class="q">① 这是什么</div>
+      <div class="a">archive <b>86</b> 条 · scope <b>f37/b7</b> · claim_type closure · 批量导入 2026-10-30 09:40（1 批）</div>
+    </div>
+    <div class="cell">
+      <div class="q">② 有没有问题</div>
+      <div class="a">状态 <b>74 不可判定 / 8 未闭合 / 4 已闭合</b>；桶 <b>62 placeholder / 12 open / 12 unbacked</b>；authority none <b>86</b>；evidence <b>86/86</b>；<b>0 supported</b></div>
+    </div>
+    <div class="cell">
+      <div class="q">③ 先看哪</div>
+      <div class="a">外环的 <b>8 未闭合</b>、内环的 <b>12 unbacked</b>；点环段进入精确清单。
+        <div class="links"><button class="btn" data-filter-status="未闭合">8 未闭合</button><button class="btn" data-filter-bucket="legacy_unbacked">12 无证据</button></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="crumb" id="crumb" aria-label="面包屑"></div>
+
+  <main class="stage">
+    <aside class="rail">
+      <div class="block">
+        <h3>范围 scope</h3>
+        <div class="scopeName">f37/b7 :: closure</div>
+        <div class="scopeMeta">86 条 claim · 1 个簇 · 只读归档<br>导入批次 2026-10-30 09:40</div>
+      </div>
+      <div class="block">
+        <h3>断言状态 asserted_status（外环）</h3>
+        <div class="idx">
+          <button class="srow" data-filter-status="未闭合" aria-pressed="false"><span><span class="sw" style="background:var(--open)"></span>未闭合</span><b data-count="8">8</b></button>
+          <button class="srow" data-filter-status="已闭合" aria-pressed="false"><span><span class="sw" style="background:var(--closed)"></span>已闭合</span><b data-count="4">4</b></button>
+          <button class="srow" data-filter-status="当前不可判定" aria-pressed="false"><span><span class="sw" style="background:var(--undet)"></span>当前不可判定</span><b data-count="74">74</b></button>
+        </div>
+      </div>
+      <div class="block">
+        <h3>桶 bucket（内环）</h3>
+        <div class="idx">
+          <button class="srow" data-filter-bucket="legacy_unbacked" aria-pressed="false"><span><span class="sw" style="background:var(--ub)"></span>unbacked 无证据</span><b data-count="12">12</b></button>
+          <button class="srow" data-filter-bucket="legacy_open" aria-pressed="false"><span><span class="sw" style="background:var(--open)"></span>open 开放</span><b data-count="12">12</b></button>
+          <button class="srow" data-filter-bucket="legacy_placeholder" aria-pressed="false"><span><span class="sw" style="background:var(--ph)"></span>placeholder 占位</span><b data-count="62">62</b></button>
+        </div>
+      </div>
+      <div class="block" style="border-bottom:0">
+        <h3>结论</h3>
+        <div class="mini">authority none <b data-count="86">86</b>（责任缺口）<br>evidence <b data-count="86">86/86</b> 存在<br>supported <b data-count="0">0</b><br>归档 status 不代表已闭合。</div>
+      </div>
+    </aside>
+
+    <section class="mapsec" id="mapsec" data-lod="dot" data-focus="false">
+      <div class="maphead">
+        <strong>cluster glyph</strong>
+        <span class="lod" id="lodLine">自动 LOD —</span>
+        <span class="spacer"></span>
+        <span class="cam"><button class="btn" id="zoomOut" title="相机缩小">−</button><button class="btn" id="zoomIn" title="相机放大">＋</button><button class="btn" id="fit" title="适配视口">适配</button></span>
+      </div>
+      <div class="mapwrap">
+        <svg id="map" viewBox="0 0 640 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="簇 glyph：外环为断言状态 74/8/4，内环为桶 62/12/12；另有 12 个关键 claim 宝石。">
+          <g id="viewport">
+            <g id="rings"></g>
+            <g id="gems"></g>
+            <g id="center">
+              <text class="ringlab" x="320" y="234" text-anchor="middle">86</text>
+              <text class="ringsub" x="320" y="250" text-anchor="middle">claims · archive</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="focusbar" id="focusbar"></div>
+    </section>
+
+    <aside class="panel">
+      <div class="phead"><strong id="panelTitle">总览</strong><span class="spacer"></span><span class="snap" id="panelMeta"></span></div>
+      <div class="pbody" id="panelBody"></div>
+    </aside>
+  </main>
+
+  <footer class="statusline">
+    <span>快照 seq <b class="num">10161</b></span><span class="sep">·</span>
+    <span>生成 2026-10-31 03:52</span><span class="sep">·</span>
+    <span>导入批次 2026-10-30 09:40（1 批，不是时间演化）</span><span class="sep">·</span>
+    <span>只读归档，不是实时数据</span><span class="sep">·</span>
+    <span id="footAge">年龄 —</span>
+  </footer>
+</div>
+
+<script src="../../data/archive86.js"></script>
+<script>
+(function(){
+  "use strict";
+  const A = window.HSG_ARCHIVE;
+  const STATUS_ORDER = ["未闭合","已闭合","当前不可判定"];
+  const BUCKET_ORDER = ["legacy_unbacked","legacy_open","legacy_placeholder"];
+  const BUCKET_LABEL = {legacy_placeholder:"placeholder 占位", legacy_open:"open 开放", legacy_unbacked:"unbacked 无证据"};
+  const IMPORT_BATCH = "2026-10-30 09:40";
+  const GEM_R = 9, GEM_ORBIT = 196;
+  const toneOfStatus = s => s==="未闭合" ? "open" : s==="已闭合" ? "closed" : "undet";
+  const colorOfStatus = s => s==="未闭合" ? "#B4762F" : s==="已闭合" ? "#6F7B62" : "#8A8175";
+  const colorOfBucket = b => b==="legacy_unbacked" ? "#A34A3A" : b==="legacy_open" ? "#B4762F" : "#8A8175";
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  const claims = A.claims.slice();
+  const byId = new Map(claims.map(c => [c.id, c]));
+  const state = {filter:null, selected:null, panelScroll:0};
+  const keyClaims = claims.filter(c => c.asserted_status!=="当前不可判定");
+  const $ = id => document.getElementById(id);
+
+  function checkCounts(){
+    const s = STATUS_ORDER.map(k => claims.filter(c => c.asserted_status===k).length); // 8,4,74
+    const b = BUCKET_ORDER.map(k => claims.filter(c => c.bucket===k).length); // 12,12,62
+    const ok = claims.length===86 && s[0]===8 && s[1]===4 && s[2]===74 && b[0]===12 && b[1]===12 && b[2]===62;
+    if (!ok) {
+      const d = document.createElement("div");
+      d.style.cssText = "border:1px solid #A34A3A;color:#A34A3A;border-radius:7px;padding:4px 8px;font-size:11px";
+      d.textContent = "数据自检失败：status " + s.join("/") + "；bucket " + b.join("/") + "。不要相信本页结论。";
+      document.querySelector(".qbar").before(d);
+    }
+  }
+
+  function ageText(){
+    const t = Date.parse(A.generated_at);
+    if (!isFinite(t)) return "年龄不可判定";
+    const d = Date.now()-t;
+    if (d<0) return "快照时间晚于本机时钟（请核对）";
+    const m = Math.floor(d/60000);
+    if (m<60) return m+" 分钟前";
+    const h = Math.floor(m/60);
+    return h<48 ? h+" 小时 "+(m%60)+" 分前" : Math.floor(h/24)+" 天前";
+  }
+
+  function ringHTML(r,w,items,rot){
+    const C = 2*Math.PI*r;
+    let acc = 0;
+    return items.map(it=>{
+      const len = C*it.n/86;
+      const off = -acc; acc += len;
+      return '<circle class="seg" data-filter-' + (it.kind==="status"?"status":"bucket") + '="' + esc(it.value) + '" cx="320" cy="240" r="' + r + '" fill="none" stroke="' + it.color + '" stroke-width="' + w + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (C-len).toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" transform="rotate(' + rot + ' 320 240)"></circle>';
+    }).join("");
+  }
+
+  function buildRings(){
+    const outer = STATUS_ORDER.map(s => ({kind:"status",value:s,n:claims.filter(c=>c.asserted_status===s).length,color:colorOfStatus(s)}));
+    const inner = BUCKET_ORDER.map(b => ({kind:"bucket",value:b,n:claims.filter(c=>c.bucket===b).length,color:colorOfBucket(b)}));
+    $("rings").innerHTML =
+      ringHTML(156,26,outer,-90) + ringHTML(114,20,inner,-90);
+  }
+
+  function buildGems(){
+    const sorted = keyClaims.slice().sort((a,b)=>{
+      const oa = a.asserted_status==="未闭合"?0:1, ob = b.asserted_status==="未闭合"?0:1;
+      return oa-ob || a.id.localeCompare(b.id);
+    });
+    $("gems").innerHTML = sorted.map((c,i)=>{
+      const ang = (-90 + i*(360/sorted.length))*Math.PI/180;
+      const x = 320 + GEM_ORBIT*Math.cos(ang);
+      const y = 240 + GEM_ORBIT*Math.sin(ang);
+      const right = x < 320;
+      const lx = right ? 13 : -163, ly = -19;
+      return '<g class="gem" data-id="' + esc(c.id) + '" transform="translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')" tabindex="0" role="button" aria-label="' + esc(c.anchor_id) + '">' +
+        '<circle class="dot" r="' + GEM_R + '" fill="' + colorOfStatus(c.asserted_status) + '" stroke="#F3ECDF" stroke-width="1.6"></circle>' +
+        '<circle r="17" fill="transparent"></circle>' +
+        '<foreignObject class="gem-label" x="' + lx + '" y="' + ly + '" width="150" height="46"><div xmlns="http://www.w3.org/1999/xhtml" data-marker="claim">' + esc(c.anchor_id) + '</div></foreignObject>' +
+        '</g>';
+    }).join("");
+  }
+
+  function matches(c, f){
+    if (!f) return true;
+    return f.kind==="status" ? c.asserted_status===f.value : c.bucket===f.value;
+  }
+
+  function renderChips(){
+    const bits = ['<button data-crumb="root">全部</button>','<span class="sep">›</span>','<button data-crumb="scope">f37/b7</button>'];
+    if (state.filter) {
+      const label = state.filter.kind==="status" ? "状态：" + state.filter.value : "桶：" + state.filter.value;
+      bits.push('<span class="sep">›</span><button data-crumb="filter">' + esc(label) + '</button>');
+    }
+    if (state.selected) bits.push('<span class="sep">›</span><span class="here">' + esc(byId.get(state.selected).anchor_id) + '</span>');
+    $("crumb").innerHTML = bits.join("");
+  }
+
+  function renderRings(){
+    document.querySelectorAll(".seg").forEach(s => {
+      const f = state.filter;
+      const dim = f && !(f.kind==="status" ? s.dataset.filterStatus===f.value : s.dataset.filterBucket===f.value);
+      s.classList.toggle("is-dim", !!dim);
+    });
+    document.querySelectorAll(".srow").forEach(b => {
+      const on = state.filter && (state.filter.kind==="status" ? b.dataset.filterStatus===state.filter.value : b.dataset.filterBucket===state.filter.value);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    document.querySelectorAll(".gem").forEach(g => {
+      const c = byId.get(g.dataset.id);
+      g.classList.toggle("is-dim", !matches(c, state.filter) || (state.selected && state.selected!==c.id));
+      g.classList.toggle("is-selected", state.selected===c.id);
+    });
+    $("mapsec").dataset.focus = state.selected ? "true" : "false";
+  }
+
+  function prowHTML(c){
+    return '<button class="prow" data-id="' + esc(c.id) + '" aria-pressed="' + (state.selected===c.id) + '">' +
+      '<span class="id">' + esc(c.anchor_id) + '</span><span class="tags">' + esc(c.asserted_status) + ' · ' + esc(c.bucket.replace("legacy_","")) + '</span></button>';
+  }
+
+  function showOverview(){
+    const dos = document.querySelector(".panel");
+    $("panelTitle").textContent = "总览";
+    $("panelMeta").textContent = "12 个关键 claim";
+    $("panelBody").innerHTML =
+      '<div class="empty">外环 = 断言状态 74 / 8 / 4；内环 = 桶 62 / 12 / 12。默认只放 <b>12 个关键 claim</b>（8 未闭合 + 4 已闭合），其余 74 条聚合在环上。</div>' +
+      '<div class="summaryGrid">' +
+        '<div class="sumcard"><div class="k">先看</div><div class="v" style="color:var(--open)">8</div><div class="k">未闭合</div></div>' +
+        '<div class="sumcard"><div class="k">再看</div><div class="v" style="color:var(--ub)">12</div><div class="k">unbacked 无证据</div></div>' +
+      '</div>' +
+      '<div style="margin-top:8px;font-size:11px;color:var(--ink2)">关键 claim（12）</div>' +
+      keyClaims.map(prowHTML).join("");
+    document.querySelectorAll(".prow").forEach(el => el.onclick = () => selectClaim(el.dataset.id));
+  }
+
+  function showList(){
+    const f = state.filter;
+    const list = claims.filter(c => matches(c, f));
+    const label = f.kind==="status" ? "状态：" + f.value : "桶：" + f.value;
+    $("panelTitle").textContent = label + " · " + list.length + " 条";
+    $("panelMeta").textContent = "精确清单（列表）";
+    $("panelBody").innerHTML = list.map(prowHTML).join("") || '<div class="empty">无匹配 claim。</div>';
+    document.querySelectorAll(".prow").forEach(el => el.onclick = () => selectClaim(el.dataset.id));
+  }
+
+  function selectClaim(id){
+    const c = byId.get(id); if (!c) return;
+    state.selected = id; state.panelScroll = $("panelBody").scrollTop;
+    const groupStatus = claims.filter(x => x.asserted_status===c.asserted_status).length;
+    const sib = claims.length-1, groupSib = groupStatus-1;
+    $("focusbar").className = "focusbar on";
+    $("focusbar").innerHTML =
+      '<span class="fchip">祖先 f37/b7 :: closure</span>' +
+      '<span class="fchip">同 scope 其他 ' + sib + ' 条</span>' +
+      '<span class="fchip hot">本组 ' + esc(c.asserted_status) + ' ' + groupStatus + ' 条 · 其他 ' + groupSib + '</span>' +
+      '<span class="fchip">证据 文件名存在 86/86</span>' +
+      '<span class="fchip">generation ' + c.generation + ' · 无前驱/后继</span>';
+    $("panelTitle").textContent = "Claim 卷宗";
+    $("panelMeta").textContent = "";
+    $("panelBody").innerHTML =
+      '<div class="dossier">' +
+      '<h2>' + esc(c.anchor_id) + '</h2>' +
+      '<dl class="kv">' +
+        '<dt>claim id</dt><dd>' + esc(c.id) + '</dd>' +
+        '<dt>claim_type</dt><dd>' + esc(c.claim_type) + '</dd>' +
+        '<dt>asserted_status</dt><dd>' + esc(c.asserted_status) + '</dd>' +
+        '<dt>observed_status</dt><dd>未观测（归档快照）</dd>' +
+        '<dt>bucket</dt><dd>' + esc(BUCKET_LABEL[c.bucket]) + '</dd>' +
+        '<dt>authority</dt><dd class="warn">none（责任缺口，86/86）</dd>' +
+        '<dt>evidence</dt><dd>文件存在（86/86）；<span class="warn">未核验为支撑（0 supported）</span></dd>' +
+        '<dt>scope</dt><dd>' + esc(c.scope) + '</dd>' +
+        '<dt>generation</dt><dd>' + c.generation + '（无前驱/后继）</dd>' +
+        '<dt>导入批次</dt><dd>' + IMPORT_BATCH + '（1 批）</dd>' +
+        '<dt>source_file</dt><dd>' + esc(c.source_file) + '</dd>' +
+      '</dl>' +
+      '<details><summary>原文与断言（折叠）</summary><pre>' + esc(JSON.stringify(c,null,2)) + '</pre></details>' +
+      '<details><summary>证据与出处（折叠）</summary><pre>evidence_ref: ' + esc(c.evidence_ref) + '\nevidence_hash: ' + esc(c.evidence_hash) + '\ncontent_hash: ' + esc(c.content_hash) + '\n状态：文件存在，未核验为支撑</pre></details>' +
+      '<div class="actions"><button class="btn" id="back">返回清单</button><button class="btn" id="copy">复制 claim id</button></div>' +
+      '<p class="empty" style="margin-top:7px">归档只读；选中、筛选与清单位置在返回后保留。</p>' +
+      '</div>';
+    $("back").onclick = back;
+    $("copy").onclick = () => {
+      try { navigator.clipboard.writeText(c.id); } catch(e){}
+      $("copy").textContent = "已复制"; setTimeout(()=>{ const b=$("copy"); if(b) b.textContent="复制 claim id"; },1200);
+    };
+    renderChips(); renderRings();
+    requestAnimationFrame(()=>{ $("panelBody").scrollTop = 0; });
+  }
+
+  function back(){
+    state.selected = null;
+    $("focusbar").className = "focusbar";
+    $("focusbar").innerHTML = "";
+    renderChips(); renderRings();
+    if (state.filter) showList(); else showOverview();
+    requestAnimationFrame(()=>{ $("panelBody").scrollTop = state.panelScroll; });
+  }
+
+  function setFilter(kind, value){
+    if (state.filter && state.filter.kind===kind && state.filter.value===value) state.filter = null;
+    else state.filter = {kind, value};
+    state.selected = null;
+    $("focusbar").className = "focusbar"; $("focusbar").innerHTML = "";
+    renderChips(); renderRings();
+    if (state.filter) showList(); else showOverview();
+  }
+
+  function resetAll(){
+    state.filter = null; state.selected = null;
+    $("focusbar").className = "focusbar"; $("focusbar").innerHTML = "";
+    renderChips(); renderRings(); showOverview();
+  }
+
+  buildRings(); buildGems(); checkCounts(); renderChips(); renderRings(); showOverview();
+  const age = ageText();
+  $("snapLine").textContent = "快照 2026-10-31 03:52 · 年龄 " + age;
+  $("footAge").textContent = "年龄 " + age;
+  $("reload").onclick = () => location.reload();
+
+  document.addEventListener("click", e => {
+    const s = e.target.closest("[data-filter-status]");
+    if (s) { setFilter("status", s.dataset.filterStatus); return; }
+    const b = e.target.closest("[data-filter-bucket]");
+    if (b) { setFilter("bucket", b.dataset.filterBucket); return; }
+    const cr = e.target.closest("[data-crumb]");
+    if (cr) {
+      if (cr.dataset.crumb==="root" || cr.dataset.crumb==="scope") resetAll();
+      else if (cr.dataset.crumb==="filter") { state.filter = null; state.selected = null; $("focusbar").className="focusbar"; $("focusbar").innerHTML=""; renderChips(); renderRings(); showOverview(); }
+      return;
+    }
+    const g = e.target.closest(".gem");
+    if (g) { selectClaim(g.dataset.id); }
+  });
+  $("gems").addEventListener("keydown", e => {
+    const g = e.target.closest(".gem");
+    if (g && (e.key==="Enter"||e.key===" ")) { e.preventDefault(); selectClaim(g.dataset.id); }
+  });
+
+  // camera: continuous zoom/pan + fit; LOD derived from on-screen gem radius (no mode buttons)
+  const svg = $("map"), viewport = $("viewport"), mapsec = $("mapsec");
+  let k = 1, tx = 0, ty = 0;
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  function updateLOD(){
+    const rect = svg.getBoundingClientRect();
+    const sf = rect.width/640;
+    const sr = GEM_R*k*sf;
+    const lod = sr>=18 ? "full" : sr>=12 ? "compact" : "dot";
+    mapsec.dataset.lod = lod;
+    $("lodLine").textContent = "自动 LOD " + lod + " · 宝石屏显半径约 " + sr.toFixed(1) + "px（按屏幕尺寸，不按档位）";
+    $("lodLine").setAttribute("data-lod", lod);
+  }
+  function apply(){ viewport.setAttribute("transform", "translate(" + tx + " " + ty + ") scale(" + k + ")"); updateLOD(); }
+  function zoomAt(px, py, f){
+    const nk = clamp(k*f, 0.55, 3);
+    const ratio = nk/k;
+    tx = px-(px-tx)*ratio; ty = py-(py-ty)*ratio; k = nk; apply();
+  }
+  function zoomCenter(f){ zoomAt(320,240,f); }
+  svg.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    const px = (e.clientX-r.left)/r.width*640;
+    const py = (e.clientY-r.top)/r.height*480;
+    zoomAt(px, py, Math.exp(-e.deltaY*0.0012));
+  }, {passive:false});
+  let drag = null;
+  svg.addEventListener("pointerdown", e => {
+    if (e.target.closest(".gem") || e.target.closest(".seg")) return;
+    drag = {x:e.clientX, y:e.clientY, tx, ty, w:svg.getBoundingClientRect().width};
+    try { svg.setPointerCapture(e.pointerId); } catch(_e){}
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const s = 640/drag.w;
+    tx = drag.tx + (e.clientX-drag.x)*s;
+    ty = drag.ty + (e.clientY-drag.y)*s;
+    apply();
+  });
+  const endDrag = () => { drag = null; };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  $("zoomIn").onclick = () => zoomCenter(1.25);
+  $("zoomOut").onclick = () => zoomCenter(1/1.25);
+  $("fit").onclick = () => { k = 1; tx = 0; ty = 0; apply(); };
+  window.addEventListener("resize", updateLOD);
+  apply();
+})();
+</script>
+</body>
+</html>

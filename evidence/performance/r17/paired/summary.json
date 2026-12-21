@@ -1,0 +1,60 @@
+{
+ "schema": "r17.w3.summary.v1",
+ "leaf": "W3 (measurement)",
+ "ts": "2026-11-19T20:10:00+08:00",
+ "instance": {
+  "offset": 70, "tag": "dev-70",
+  "ports": {"vite": 5243, "cdp": 9403, "api": 23403, "bridge": 8781, "kernel": 23342},
+  "shared_surfaces": {"23336": "pid 10508 read-only attach", "8770": "pid 23188 read-only attach",
+                       "23333": "untouched", "4096": "untouched"}
+ },
+ "verdicts": {
+  "device_ready": "PASS",
+  "c2_preboot_link": "PASS",
+  "main_arm_pair_c0_c2": "BLOCKED (no valid pair)",
+  "c0_baseline": "UNDECIDABLE (n=0 valid)",
+  "product_kpi_D_total_root_stop": "UNDECIDABLE (root node has no terminal DOM state)",
+  "aux_child_stop": "PASS (1 valid, auxiliary only)",
+  "identity_D_total_eq_A_main_plus_B_render": "UNDECIDABLE (no main-process frame timestamp)",
+  "invariants_I1_I2_I3": "PASS (both samples)",
+  "c2_paired_gain": "UNDECIDABLE"
+ },
+ "attempts": {
+  "main_arm": {"attempted": 6, "gate_hits": 1, "valid": 0,
+                "cases": ["w3-p01-c0","w3-p02-c2","w3-p03-c0","w3-p04-c0","w3-p05-c0","w3-p06-c2"]},
+  "aux_arm": {"attempted": 6, "valid": 1, "cases": ["w3-a01-child","w3-a02-child","w3-a03-child",
+                                                     "w3-a04-child","w3-a05-child","w3-a06-child"]}
+ },
+ "valid_samples": [
+  {"case": "w3-a02-child", "arm": "auxiliary_child_stop", "c2_state": "on(product_default)",
+   "node_count": 10, "label_count": 3, "busy_n_at_stop": 3,
+   "t_stop": 1795089458605.4, "t_ui": 1795089459041.5999, "D_total_ms": 436.2,
+   "D_ingress_ms": 185.1, "D_render_dom_ms": 251.1,
+   "terminal_count": 1, "dom_flip_target": true, "selfcheck_ok": true,
+   "evidence": "test_reports/r17/paired/w3-a02-child/child_stop.json"}
+ ],
+ "gate_hit_but_no_kpi_tui": [
+  {"case": "w3-p02-c2", "c2_state": "on", "node_count": 10, "label_count": 3, "busy_n": 2,
+   "terminal_count": 1, "root_dom_flip": false,
+   "root_cluster_terminal_event_ms": 412.2, "first_descendant_dom_flip_ms": 690.1,
+   "D_ingress_ms": 411.2, "D_render_dom_ms": 278.9,
+   "evidence": "test_reports/r17/paired/w3-p02-c2/paired_stop.json"}
+ ],
+ "redfirst": {
+  "file": "test_reports/r17/paired/redfirst_analysis.json",
+  "all_pair_ok": true,
+  "predicates": ["P1_gate", "P2_terminal_eq_1", "P3_dtotal_range", "P4_identity_le_2ms", "P5_c2_override"]
+ },
+ "walls": {"case_max_s": 80.7, "case_limit_s": 118, "stall_or_timeout": 0},
+ "resources": {"avail_min_mb": 10596.9, "adapter_rss_max_mb": 28.5, "child_rss_max_mb": 128.2},
+ "cleanup": {"verdict": "PASS", "residue": [], "ports_free": [5243, 9403, 23403, 23404, 8781, 23342],
+             "shared_owner_unchanged": true, "evidence": "test_reports/r17/paired/cleanup_final.json"},
+ "residual": [
+  {"id": "R-1", "item": "root-stop has no root terminal DOM (KPI semantics)", "owner": "human adjudication / product semantics"},
+  {"id": "R-2", "item": "AEP lease 30s vs render lag -> narrow gate window", "owner": "kernel change (BLOCKED write surface -> gate package)",
+   "evidence": "modules/模块i_EurekaProkaryon/aep/controller.py:104"},
+  {"id": "R-3", "item": "model delegation variance (tree 1/8/9 nodes)", "owner": "measurement variance"},
+  {"id": "R-4", "item": "root_not_resolved 2/6 (aux)", "owner": "instrument D-T2 (W2 harness)"},
+  {"id": "R-5", "item": "A_main not measurable (no main-process terminal frame timestamp)", "owner": "main process/bridge (BLOCKED -> gate package)"}
+ ]
+}

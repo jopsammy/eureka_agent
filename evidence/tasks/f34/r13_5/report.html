@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>R13.5 因果诊断报告</title>
+<style>body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;margin:0;background:#f7fafc;color:#1a202c;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding:26px 20px 60px}h1{font-size:25px;margin:0 0 6px}
+h2{font-size:18px;margin:28px 0 10px;border-left:5px solid #2b6cb0;padding-left:10px}
+.banner{background:#fff5f5;border:1px solid #feb2b2;border-radius:8px;padding:14px 16px;margin:18px 0}
+.banner b{color:#c53030}table{border-collapse:collapse;width:100%;background:#fff;font-size:12.5px;margin:8px 0}
+th,td{border:1px solid #e2e8f0;padding:5px 7px;text-align:left}th{background:#edf2f7}
+code{background:#edf2f7;padding:1px 4px;border-radius:3px}.small{font-size:12px;color:#4a5568}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;color:#fff;font-size:11.5px}.bad{background:#c53030}.ok{background:#2f855a}.unk{background:#b7791f}</style></head><body><div class="wrap">
+<h1>F34 R13.5 · 一次过因果诊断</h1>
+<div class="small">生成 2026-11-13 07:53:45 · N++/旧核 R13 数据的只读再分析 + F701 接线审计</div>
+<div class="banner"><b>判定：WIRING_FAIL。</b>A0-wiring 硬门失败（W-A…W-E 全 FAIL）⇒ 按 guide §5/§9 停止，性能臂 SKIPPED。<br>
+<b>170ms「未归属」= 测量伪影</b>：逐样本 <code>B_render = frame→store + store→commit + commit→DOM</code> 严格成立（ON 21/21、OFF 22/22，max err 0.0）；真正的额外在慢样本 <b>commit→DOM 273.1ms</b>。<br>
+<b>A_main 未转移</b>：R13 A_main 117.9 属旧核 4096；F701 <code>A_main_kernel</code> 31.5 为不同语义，未混算。</div>
+<h2>0. A0-wiring（硬门）</h2><table><tr><th>断言</th><th>结果</th></tr><tr><td>W-A-new-kernel-listening</td><td>FAIL</td></tr><tr><td>W-B-runtime-wiring</td><td>FAIL</td></tr><tr><td>W-C-old-kernel-not-in-path</td><td>FAIL</td></tr><tr><td>W-D-flag-readback</td><td>FAIL</td></tr><tr><td>W-E-a-main-separated</td><td>FAIL</td></tr></table>
+<div class="small">独立复核叶 <code>ses_e2ddb89eaffeMLn8tH0GIKvtZM</code>：对抗性搜索后同判 WIRING_FAIL（置信 0.97）；补充：U0 探 <code>/api/health</code>，prokaryon 仅 <code>/healthz</code>；两点 kernel-side reply 未实现；compat 全 proposal。</div>
+<h2>1. 七/段指标（R13-raw(old)；ON n=21 / OFF n=22）</h2><table><tr><th>段</th><th>ON p50</th><th>OFF p50</th></tr><tr><td>A_main</td><td>117.9</td><td>105.9</td></tr><tr><td>f2s</td><td>2.4</td><td>2.1</td></tr><tr><td>s2st</td><td>0.3</td><td>0.4</td></tr><tr><td>s2c</td><td>110.5</td><td>108.0</td></tr><tr><td>c2u</td><td>22.5</td><td>28.9</td></tr><tr><td>B_render</td><td>303.1</td><td>150.4</td></tr><tr><td>D_total</td><td>439.6</td><td>263.8</td></tr></table>
+<div class="small">ON 快/慢（D_DOM≤200/&gt;200）：快 n=12 D_total 268.9 / B 146.1 / c2u 18.8；慢 n=9 D_total 523.3 / B 384.0 / c2u 273.1。<br>
+ON p50 B_render 303.1 − 段 p50 和 135.7 = 167.4（伪影，不是段）。</div>
+<h2>2. 假设判定</h2><table><tr><th>ID</th><th>判定</th><th>证据</th></tr>
+<tr><td>H7</td><td><span class="tag ok">CONFIRMED</span></td><td>新核 0 运行期引用；旧核 4096；F701「核侧仅登记未联调」「不宣称可替代旧核」「V6 未裁」</td></tr>
+<tr><td>H4</td><td><span class="tag unk">PARTIAL</span></td><td>p50 伪影已证；AB 切臂 STALL 已知；新核臂未跑</td></tr>
+<tr><td>H1</td><td><span class="tag bad">FALSIFIED(170ms)</span></td><td>frame→store 2.4/2.1ms，慢样本 1.9/1.7</td></tr>
+<tr><td>H8</td><td><span class="tag bad">direct FALSIFIED</span> / <span class="tag unk">indirect UNDECIDABLE</span></td><td>旧核直接段在 A_main；frame→store 不随慢模式变；新核 A/B 未跑</td></tr>
+<tr><td>H2/H10</td><td><span class="tag unk">位置成立/构成 UNDECIDABLE</span></td><td>store→commit 110.5/108.0 稳定；Profiler/feature-off 未跑</td></tr>
+<tr><td>H3/H9</td><td><span class="tag unk">位置成立/原因 UNDECIDABLE</span></td><td>慢簇 = c2u 273.1/268.6；trace/quiescent 未跑</td></tr>
+<tr><td>H5/H6</td><td><span class="tag bad">NOT_RUN</span></td><td>无干净 ON/OFF 同样本；dev/prod 未跑</td></tr></table>
+<h2>3. R14 决策</h2>
+<ul><li><b>先修 F701 接线</b>（9 项，见 <code>decision.md §3</code>）：起服务、<code>/api/health</code> 对齐、显式 backend/flag、lease/guardian、两点 reply、compat、映射、F34 器械双指标。</li>
+<li><b>接线后第二目标</b>：commit→DOM 慢簇（位置已锁定 ~270ms），trace/quiescent/observer/二次 commit 归因。</li>
+<li><b>不做</b>：普通 renderer 微优化；p50 相加分解；把旧核/N++ 数据当新核收益。</li></ul>
+<h2>4. 证据</h2><ul><li><code>wiring_audit.json</code>、<code>raw/wiring/wiring_evidence.txt</code>、<code>analysis/r13_raw_identity.json</code></li>
+<li><code>redfirst.json</code>（真实审计红 + 合成 fixture 绿）；<code>summary.json</code>；<code>decision.md</code></li>
+<li>未启动 dev、未跑新 live、未改产品/冻结区；性能臂 SKIPPED。</li></ul>
+<div class="small">自包含；无外链。不自批闭合，交 GN-004 独立复核。</div>
+</div></body></html>

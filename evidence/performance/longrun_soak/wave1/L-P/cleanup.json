@@ -1,0 +1,40 @@
+{
+  "role": "L-P 投影/性能增长",
+  "cleanup_at": "2026-12-05 02:40 (approx)",
+  "own_instances": [
+    {
+      "run": "http_bench 10000",
+      "server_pid": 39404,
+      "shard_pids": [3076, 31588, 36068],
+      "port": 26200,
+      "final_state": "server+shards gone; port 26200 free"
+    },
+    {
+      "run": "http_bench 100000",
+      "server_pid": 18812,
+      "shard_pids": [2696, 36736, 39824],
+      "port": 26200,
+      "final_state": "server+shards gone; port 26200 free"
+    },
+    {
+      "run": "http_bench 1000000",
+      "server_pid": 33632,
+      "shard_pids": [3916, 11672, 32756],
+      "port": 26200,
+      "final_state": "server killed by RSS watchdog @950.7MB; shards gone; port 26200 free"
+    }
+  ],
+  "isolated_port_range_checked": "26200-26219",
+  "isolated_ports_listening_after": [],
+  "own_pids_alive_after": [],
+  "shared_stack_untouched": {
+    "note": "全程未向共享栈发请求、未启停任何共享进程；仅按本脚本记录 PID 精确清理自有实例。",
+    "kernel_23336": {"pid": 37500, "matches_campaign_baseline": true},
+    "bridge_8770": {"pid": 38020, "matches_campaign_baseline": true},
+    "hsg_8779": {"pid": 39180, "matches_campaign_baseline": true},
+    "cherry_38252": {"listening": false, "note": "检查时未监听（非本叶操作；本叶从未接触）"}
+  },
+  "orchestration_note": "http_bench 自带代码级 deadline(280s) + server RSS 看门狗(950MB) + finally 精确清理；direct/materialize 自带 RSS 看门狗 + os._exit(42) 保护。",
+  "avail_mb_after": 10161,
+  "port_closed": true
+}

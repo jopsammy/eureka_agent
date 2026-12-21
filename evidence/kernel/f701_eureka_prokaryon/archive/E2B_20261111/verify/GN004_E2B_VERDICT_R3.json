@@ -1,0 +1,163 @@
+{
+  "schema": "gn004.e2b_review_r3/1",
+  "reviewer": "GN-004",
+  "review_object": "F701 / E2b — NEW N=50/100 scale evidence (post-verdict) + R2 SOFT-1/2/3 fixes; N=20 not re-run",
+  "reviewed_at": "2026-11-11",
+  "evidence_modified": false,
+  "verdict": "警示放行",
+  "verdict_en": "CAUTION-PASS",
+  "scope": "N=50/100 exploratory capacity points only (MEASURED_EXPLORATORY); W1=fake kernel arch, W2=real deepseek-flash. Does NOT approve V5 and does NOT claim FULL.",
+  "value_direction": {
+    "status": "PASS",
+    "note": "Spec Why = limited-scope architecture-performance evidence for V5. Report keeps N=50/100 as capacity points, marks baseline_collapsed, and states Not-claimed boundaries; no drift to a speedup/extensibility narrative. Residual drift risk only in fig geometry (SOFT-R3-3)."
+  },
+  "hard": [],
+  "soft": [
+    {
+      "id": "SOFT-R3-1",
+      "level": "SOFT",
+      "conditions": ["EC-3", "EC-6"],
+      "finding": "The two replacement cells are labelled 'same-parameter rerun' in E2B_REPORT.md (0.2/0.3/5), E2B_GATES.md (G9a), e2b_stats.json (superseded / superseded_cells) and E2B_CORRECTIONS.md, but the argv differ: w1_n50_base --steady-ms 60000 --poll-ms 100 -> w1_n50_base_b --steady-ms 30000 --poll-ms 200; w1_n100_fixed 60000/100 -> w1_n100_fixed_b 30000/200. That parameter change is the direct cause of the W1 30 s vs 60 s window mismatch.",
+      "evidence": [
+        "e2b/scale/w1_n50_base/case/w1_n50_base/cmd.json (steady 60000, poll 100)",
+        "e2b/scale/w1_n50_base_b/case/w1_n50_base_b/cmd.json (steady 30000, poll 200)",
+        "e2b/scale/w1_n100_fixed/case/w1_n100_fixed/cmd.json (steady 60000, poll 100)",
+        "e2b/scale/w1_n100_fixed_b/case/w1_n100_fixed_b/cmd.json (steady 30000, poll 200)",
+        "e2b/report/E2B_REPORT.md lines 31-32 / 46 / 229",
+        "e2b/report/E2B_GATES.md line 24",
+        "e2b/stats/e2b_stats.json superseded_cells",
+        "e2b/report/E2B_CORRECTIONS.md superseded_scale"
+      ],
+      "impact": "Numbers themselves are real and the mismatch is flagged as window_mismatch; but the method disclosure is factually wrong and hides that the baseline window was shortened in the rerun.",
+      "action": "Restate as: same n/provider/offset, but steady window 60->30 s and poll 100->200 ms; explain the W1 window mismatch follows from this."
+    },
+    {
+      "id": "SOFT-R3-2",
+      "level": "SOFT",
+      "conditions": ["EC-3", "EC-6", "SC-3"],
+      "finding": "W2 fixed-arm degradation is attributed to 'WinError 10048 socket exhaustion', but the 200 sampled errors are dominated by EUREKA_SHARD_DOWN: 166/200 (N=50) and 175/200 (N=100); WinError10048 only 30 and 12. Also baseline incomplete turns are recorded as outcomes.aborted (W1 N=50 64/80; W1 N=100 192/193; W2 N=50 51/75) and never shown, while turns_failed=0 for baselines makes it read as treatment-only failure.",
+      "evidence": [
+        "e2b/scale/w2_n50_fixed/M2LOOP.fixed.json evidence.detail.errors (SHARD_DOWN 166, 10048 30, NOT_READY 4)",
+        "e2b/scale/w2_n100_fixed/M2LOOP.fixed.json evidence.detail.errors (SHARD_DOWN 175, 10048 12, NOT_READY 13)",
+        "e2b/scale/w2_n50_fixed/M2LOOP.fixed.json evidence.detail.outcomes {completed 229, error 302, failed 10}",
+        "e2b/scale/w2_n100_fixed/M2LOOP.fixed.json evidence.detail.outcomes {completed 208, error 2209, failed 15}",
+        "e2b/scale/w1_n50_base_b/M2LOOP.baseline.json outcomes {aborted 64, completed 16}",
+        "e2b/scale/w1_n100_base/M2LOOP.baseline.json outcomes {aborted 192, completed 1}",
+        "e2b/scale/w2_n50_base/M2LOOP.baseline.json outcomes {aborted 51, completed 24}",
+        "e2b/report/E2B_REPORT.md 3.3-3 / 7-10"
+      ],
+      "impact": "Reinforces 'lower bound' conclusion, but misattributes a treatment-side shard-layer failure to a socket/environment problem; failure rates (N=50 ~57.7%, N=100 ~91.4%) are not stated.",
+      "action": "Disclose error composition (shard-down dominant), baseline aborted counts and failure rates; keep 'degraded lower bound, not capacity' wording."
+    },
+    {
+      "id": "SOFT-R3-3",
+      "level": "SOFT",
+      "conditions": ["SC-2", "EC-3", "EC-6"],
+      "finding": "fig2 and fig8 draw connected lines across N=20/50/100 (make_e2b_charts.py fig2 ax1.plot(xs, cps_b, \"o-\") / ax2.plot(xs, cps_t2, \"s-\"); fig8 ax.plot(xs, base, \"o-\")), and fig8 tick labels print x63.1 / x1892 / x78. Text says 'NOT a scaling curve' and collapsed points carry red X, but geometry is still a curve.",
+      "evidence": [
+        "e2b/report/make_e2b_charts.py lines 234-235, 248-249, 266-267, 562, 574-576",
+        "e2b/report/charts/fig2_n_sweep.png (existence, 141298 bytes)",
+        "e2b/report/charts/fig8_scale_capacity.png (existence, 80817 bytes)",
+        "e2b/report/E2B_REPORT.md 3.3-1 / 7-1"
+      ],
+      "impact": "'No extensibility curve' holds in text/tables but not in figure geometry; a screenshot of fig8 can be read as an N-scaling curve.",
+      "action": "Use scatter/broken lines with an explicit guide-only label, or drop the connecting lines; keep collapsed markers and footnote."
+    },
+    {
+      "id": "OBS-R3-4",
+      "level": "observation",
+      "conditions": ["EC-3", "SC-2"],
+      "finding": "Generation order is inverted: E2B_REPORT.md 17:38:13, e2b_selfcheck.py 17:39:50, charts 17:40, but final e2b_stats.json is 17:41:33. Report section 9 claims all numbers are read from e2b_stats.json, yet the report predates the final stats write.",
+      "evidence": [
+        "os.stat mtimes: report 17:38:13 / selfcheck 17:39:50 / charts 17:40:19-23 / stats 17:41:33",
+        "e2b/stats/e2b_stats.json generated_at 2026-11-11T17:41:33+08:00",
+        "e2b/report/E2B_REPORT.md section 9"
+      ],
+      "impact": "D-T5 stale-artifact risk; recomputed values match, so likely an idempotent stats rerun, but provenance is not provable from timestamps.",
+      "action": "Re-run in order stats -> charts -> report -> selfcheck and record the ordered mtimes/exit codes."
+    },
+    {
+      "id": "OBS-R3-5",
+      "level": "observation",
+      "conditions": ["EC-3"],
+      "finding": "The two excluded cells are labelled STALL per inner M2LOOP.status=STALL/judgement=undecidable, while the outer adapter result is FAIL(reason=nonzero_exit:2) and case/summary counts.STALL=0.",
+      "evidence": [
+        "e2b/scale/w1_n50_base/M2LOOP.baseline.json status=STALL",
+        "e2b/scale/w1_n50_base/case/w1_n50_base/result.json status=FAIL reason=nonzero_exit:2",
+        "e2b/scale/w1_n50_base/case/summary.json counts.STALL=0",
+        "e2b/scale/w1_n100_fixed (same pattern)"
+      ],
+      "impact": "Exclusion/judgement is correct; only naming consistency is off (inner STALL vs adapter FAIL).",
+      "action": "Document the mapping between inner-metric STALL and adapter-level FAIL."
+    },
+    {
+      "id": "OBS-R3-6",
+      "level": "observation",
+      "conditions": ["EC-3"],
+      "finding": "Report section 3.1 column 'events/s (window)' is events_per_s_window (includes invalid events), while section 3.2 'effective ratio' is effective_per_s (excludes invalid). For W2 N=50 baseline the gap is material (748/30=24.93 vs 14.9; in-window invalid 345).",
+      "evidence": [
+        "e2b/scale/w2_n50_base/M2LOOP.baseline.json effective_invalid_in_window=345, events_in_window=748, effective_per_s=14.9, events_per_s_window=24.933",
+        "e2b/stats/e2b_stats.json metrics.N_SCALE.workloads.W2.cells[1]",
+        "e2b/report/E2B_REPORT.md 3.1 / 3.2"
+      ],
+      "impact": "No conclusion change; cross-column quoting can conflate two rates. The invalid-count semantics are inherited from the N=20 diaglib and not re-adjudicated here.",
+      "action": "Label both columns explicitly (raw events/s vs effective events/s) in the N table."
+    }
+  ],
+  "resolved": [
+    {
+      "id": "SOFT-1",
+      "from": "R2",
+      "status": "resolved",
+      "evidence": [
+        "e2b/report/E2B_REPORT.md 0.1 (two distinct trees, not merged)",
+        "e2b/stats/e2b_stats.json superseded[0..1]",
+        "recomputed e2b/treatment real_loop_r1..3 turns_failed=170/169/158",
+        "recomputed e2/treatment real_loop_r1..3 turns_failed=0/0/0",
+        "e2b/report/e2b_selfcheck.py L129-146"
+      ],
+      "note": "Correct superseded set is e2b/treatment/* (pre-AR1) + e2/treatment/* (E2-era), listed separately; judged inputs are treatment_v2 + valid scale cells only."
+    },
+    {
+      "id": "SOFT-2",
+      "from": "R2",
+      "status": "resolved",
+      "evidence": [
+        "e2b/report/E2B_REPORT.md 0.4",
+        "e2b/stats/e2b_stats.json sem_source {status BASELINE_REUSED_FROM_E2, e2b own BLOCKED(resource) avail 6133.0/6110.1/6114.0}",
+        "e2b/report/e2b_selfcheck.py L148-158 (raw status=BLOCKED 3/3)"
+      ],
+      "note": "E2b own baseline SEM was BLOCKED(resource) with no data; SEM baseline reuses e2/baseline/sem_r1..3 (same pristine binary/prompts) and is disclosed."
+    },
+    {
+      "id": "SOFT-3",
+      "from": "R2",
+      "status": "resolved",
+      "evidence": [
+        "e2b/report/E2B_REPORT.md 2.4",
+        "e2b/stats/e2b_stats.json data_quality[D-T2]",
+        "e2b/report/e2b_selfcheck.py L160-174"
+      ],
+      "note": "M4 selfcheck instance_not_shared_kernel registered as D-T2 candidate; shared_pids informational only, not a gate input; isolation carried by killed_pid_not_shared_kernel + owner check."
+    }
+  ],
+  "unverified": [
+    "e2b_selfcheck.py red-first 4/4 not re-run; source verified read-only (no write calls) with no explicit code-level wall (static recompute, sub-second); its assertions do not cover baseline outcomes.aborted symmetry.",
+    "PNG pixels not visually inspected; fig2/fig8 cross-N connecting lines determined from make_e2b_charts.py source geometry (plot \u0022o-\u0022/\u0022s-\u0022).",
+    "Provider throttling vs local socket / shard-down split cannot be fully separated without provider-side logs; only observable error composition is reported.",
+    "Whether report/charts consumed the FINAL e2b_stats.json is not provable from timestamps (report 17:38 < stats 17:41); recomputed values match.",
+    "warmup_ready_all=false in every N=50/100 cell is taken as declared; warmup readiness internals not re-checked.",
+    "Inherited from R2: M1 full-n per-sample not reproducible from JSON (5 recorded); SEM baseline reuse of E2; Cliff's delta at n=3 is direction-only."
+  ],
+  "notes": [
+    "Blind recomputation of all 8 valid scale cells matches the reported values: W1 0.533/16/30s, 33.667/2020/60s, 0.016667/1/60s, 31.533/946/30s; W2 0.8/24/30s, 7.633/229/30s (turns_failed 312), 0.133/4/30s, 10.4/208/20s (turns_failed 2224).",
+    "Baseline-collapse handling verified: stats baseline_collapsed=true and ratio_valid_like_for_like=false for all 4 N>20 cells; G9=MEASURED_EXPLORATORY, G9a/G9b=NO EXCEED CONCLUSION; report/HTML state denominator artefact.",
+    "Window comparison: W1 N=50 30/60, W1 N=100 60/30, W2 N=50 30/30 (correctly same), W2 N=100 30/20; N=20=5 s. Per-cell same_window flags correct.",
+    "Time wall verified: N=50 case=480 s, N=100 case=900 s, human_approved=true, approval_ref=E2b-human-preauthorized-20261111, wall_violation=false; max actual 83.3 s, so no >5 min actual run and no unapproved overrun. Prereg time_wall.approved_overrun_s records N50=480/N100=900.",
+    "N=20 untouched verified: verdict.json 16:40:06 and all N=20 M2LOOP/M1/M3/M4 <=16:40:06, earlier than R2 (16:52:28) and the scale runs (17:13-17:22); verdict.result=met; n_scale still BLOCKED(unverified_declaration).",
+    "Claim boundaries verified in MD, HTML and gates: world-class/SOTA/replace old core/FULL/cross-workload composite/N>20 extensibility/unbounded/infinite appear only inside the explicit Not-claimed / caveat sentences.",
+    "Provider policy verified: run_case.py --provider default=fake; W1 fixed arms omit --provider (thus fake), W2 fixed pass --provider real.",
+    "Verdict level is CAUTION-PASS, not BLOCK: no fabricated evidence, no bypass of a predefined closure signal, no gate PASS claimed for N>20, no N=20 rewrite. SOFT-R3-1/2 must reach the human before V5 quoting.",
+    "This review does not approve V5 and does not claim FULL; N=50/100 remain exploratory capacity points only."
+  ]
+}

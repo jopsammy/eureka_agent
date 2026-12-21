@@ -1,0 +1,203 @@
+{
+  "contract_id": "architecture_contract@1",
+  "task": "F701",
+  "module": "modules/模块i_EurekaProkaryon",
+  "version": "1.2.0",
+  "status": "draft-for-downstream",
+  "frozen": false,
+  "round": "A1",
+  "supersedes": "architecture_contract@0",
+  "base_contract": "contracts/architecture_contract@0.json",
+  "change_scope": "incremental (A0 -> A1); A0 四平面 / AEP / 五不变量 / 回滚点保持不变；1.1.0 = F702-E1 事件类型集扩展（生命周期）；1.2.0 = 工具面（edit/patch/question 入册、f701 移出生产、写面简化为仅 public/ 保护）",
+  "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-11-25",
+      "type": "MINOR",
+      "change": "event_types_final：durable_min_set 增补 part.text.started / part.text.delta / part.text.ended（delta 由合成路径升为生产事件集成员）；删除 forbidden_in_ledger 中 delta 排除条；ordering_invariant 改为显式双形（单条终态形 或 started→delta*→ended 生命周期形，二选一互斥）；model_execution_plane 协议与轮次文案改为 provider stream（默认开启）与文本双形",
+      "reason": "F702-E1 公共事件契约 public/schema/prokaryon/event_envelope.schema.json 1.1.0 已落盘（2026-11-25，经 s0601 MINOR，人类 V2 批准 2026-11-24）；模块内契约需与公共权威对齐，允许流式文本生命周期",
+      "impact": "向后兼容 MINOR：旧单条 part.text 终态与旧合成 delta 载荷仍合法；事件信封 11 字段 / DDL / append 协议 / 终态语义零改动；消费者按 type 分流（未知类型降级）"
+    },
+    {
+      "version": "1.1.1",
+      "date": "2026-11-30",
+      "type": "PATCH",
+      "change": "tool_whitelist.allowed 更正为实际 13 工具（f701_echo/task/bash/read/write/governance_submit/skill/grep/glob/list/websearch/webfetch/attach_file）；denied 更正为 ['public/ 写入（非 Geass）','任意未登记工具名']；新增 bash_is_open_shell/public_protection；tool_loop_bound 更正为无硬上限（DEFAULT_MAX_TOOL_ROUNDS=None）；model_execution_plane.default_model 更正为 deepseek-flash（对齐 model_runner.DEFAULT_MODEL）",
+      "reason": "独立复核 A/R2a 证实契约与实现严重不一致（实现 13 工具 / bash 全开 shell / 无 tool 轮次上限 / deepseek-flash）；本修正使契约如实反映实现，不改变实现语义",
+      "impact": "PATCH：纯契约文本对齐实现，无下游行为变更；消费者读到的白名单 / 默认模型 / 轮次口径与真实运行一致"
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-07",
+      "type": "MINOR",
+      "change": "tool_whitelist.allowed 改为 15 工具（task/bash/read/write/edit/patch/question/governance_submit/skill/grep/glob/list/websearch/webfetch/attach_file）；f701_echo 移出生产面（仅 EUREKA_TEST_TOOL_F701=1 测试开关下动态注入，保留实现）；删除写/编辑路径前缀矩阵，唯一工具级硬约束 = 非 Geass 写/编辑/打补丁 public/** 拒绝并引导 Geass(s0601)；read 面全agent全仓可读",
+      "reason": "人类 2026-12-07 裁决 D3/D4/D5（工具面修复 W2 组级基线 G-TOOL-1）：Prokaryon 需具备 write/edit/patch/question 能力，权限简化为仅 public/ 保护，f701_echo 移出生产面",
+      "impact": "f701_echo 仅供测试，生产模型不再可见/可调度；新增 edit/patch/question 为纯扩展；写面由「治理三族前缀矩阵」放宽为「所有 agent 除 public/ 可写」——下游若依赖旧矩阵仅作规则/流程约束，不得依赖工具级拒绝"
+    }
+  ],
+  "authority_refs": [
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §六（不变量 I-1..I-5 / J1..J12）",
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §七（四平面与 AEP）",
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §九（权威层级）",
+    "contracts/architecture_contract@0.json（A0 基线）",
+    "contracts/truth_hot_contract@0.json（事件信封 / append / terminal 恰好一次）"
+  ],
+  "a1_increments": {
+    "durable_event_session_created": {
+      "type": "session.created",
+      "durable": true,
+      "aggregate_id": "session_id",
+      "fencing_token": "lease.fencing_token（create 成功路径已持有 lease）",
+      "seq": "由账本分配（新会话 = 0）",
+      "data_schema": {
+        "session_id": "string (ses_*; = aggregate_id)",
+        "agent": "string",
+        "model_provider": "string",
+        "model_id": "string",
+        "created_at_ms": "int (epoch ms)"
+      },
+      "write_point": "session/execution.py ExecutionService.create_session 成功路径（lease 获得后，恰一次）",
+      "idempotency": [
+        "同 session 重复 create（本地已知）→ 200 返回既有帧，不再 append",
+        "账本已有 session.created（重启 / 接手）→ skip append，复用既有 seq/appended_at_ms",
+        "并发同 id create 串行化；跨进程由 lease/fencing 保证单写者",
+        "任何路径都不得产生第二条 session.created"
+      ],
+      "fail_closed": "append 失败（网关不可用 / fencing 拒绝）→ 释放 lease（尽力）并抛错；会话不进入可用态，不静默吞掉",
+      "why": "出生事实必须入账（诊断轮 E0 实证缺口：账本只有 message.user / part.text.delta / session.terminal）"
+    },
+    "event_types_final": {
+      "durable_min_set": [
+        "session.created",
+        "message.user",
+        "message.assistant",
+        "part.text",
+        "part.text.started",
+        "part.text.delta",
+        "part.text.ended",
+        "tool.call",
+        "tool.result",
+        "session.terminal"
+      ],
+      "forbidden_in_ledger": [
+        "状态帧类事件（idle/busy/terminal 状态迁移、version 变化等）——状态帧仍只走 GET /session/{id}/state，不入账"
+      ],
+      "ordering_invariant": "session.created → message.user → message.assistant → 文本双形二选一〔单条终态形：part.text ｜ 生命周期形：part.text.started → part.text.delta* → part.text.ended〕 → session.terminal（无 tool 路径；per-aggregate seq 连续；同一 (message_id, part_id) 两形互斥、不得混用）"
+    },
+    "model_execution_plane": {
+      "owner": "新核自己调用 provider（不经 opencode）",
+      "module": "session/model_runner.py + session/builtin_tools.py",
+      "wire_in": "aep/shard_worker.py（EUREKA_MODEL_RUNNER=active，默认）",
+      "provider": {
+        "protocol": "OpenAI-compatible POST {base}/chat/completions（provider 支持 stream，默认开启）",
+        "default_base_url": "https://api.deepseek.com",
+        "base_url_env": "F701_MODEL_BASE",
+        "default_model": "deepseek-flash",
+        "model_env": "F701_MODEL",
+        "timeout_env": "F701_MODEL_TIMEOUT_S (default 60)",
+        "enable_env": "F701_MODEL_ENABLED (default true)"
+      },
+      "credential_policy": {
+        "source": "仅 env DEEPSEEK_API_KEY",
+        "forbidden": ["读取 auth.json", "写入/复制密钥到磁盘", "把密钥写入事件 data / 日志 / healthz"],
+        "missing": "BLOCKED(model_credential_missing)：不发起调用、不写 message.assistant / part.text，只写 session.terminal(reason=failed, data.error_code=model_credential_missing)"
+      },
+      "turn_flow": [
+        "message.user 入账（prompt 受理时）",
+        "调用 provider（provider 支持 stream，默认开启；单条终态时聚合后落账，生命周期形见 part.text.started/delta/ended）",
+        "追加 message.assistant（最终态一条）+ 文本二选一〔单条终态形：part.text ｜ 生命周期形：part.text.started → part.text.delta* → part.text.ended；delta 允许窗口合并落账〕",
+        "若返回 tool_calls：执行白名单工具集（task / bash / read / write / edit / patch / question / governance_submit / skill / grep / glob / list / websearch / webfetch / attach_file）→ 追加 tool.call / tool.result → 继续调用 provider（无硬轮次上限，直到模型不再请求工具 / 触发终态）→ 最终 message.assistant + part.text",
+        "追加 session.terminal(reason=completed)"
+      ],
+      "tool_whitelist": {
+        "allowed": ["task", "bash", "read", "write", "edit", "patch", "question", "governance_submit", "skill", "grep", "glob", "list", "websearch", "webfetch", "attach_file"],
+        "denied": ["public/ 写入/编辑/补丁（非 Geass）", "任意未登记工具名", "f701_echo（生产面；仅测试开关动态注入）"],
+        "denied_semantics": "未登记工具名返回 {ok:false, error_code:tool_not_allowed} 并写 tool.result；public/ 写入/编辑/补丁非 Geass 由 write/edit/patch 工具层拒绝（返回拒绝理由并引导 Geass(s0601)）；均不抛异常、不越权",
+        "bash_is_open_shell": true,
+        "public_protection": "write/edit/patch 工具层拒绝非 Geass 写 public/（工具层，不是 OS 只读；bash 全开）。其余路径（.anchors/** / .eureka/** / 根 AGENTS.md / current-note.md / sandbox 等）不设工具级路径限制，写者归属由规则/流程约束",
+        "read_face": "所有 agent 全仓可读（边界仅 _resolve_in_root：禁 .. / symlink / 出仓绝对路径）",
+        "tool_loop_bound": "无硬上限（DEFAULT_MAX_TOOL_ROUNDS=None）"
+      },
+      "tool_loop_bound": "无硬上限（DEFAULT_MAX_TOOL_ROUNDS=None）",
+      "observability_required_per_call": [
+        "usage.prompt_tokens",
+        "usage.completion_tokens",
+        "usage.total_tokens",
+        "latency_ms",
+        "http_status",
+        "model"
+      ],
+      "failure_semantics": [
+        "HTTP 失败 → session.terminal(reason=failed, data.error_code=model_http_<status>)",
+        "超时（默认 60s）→ session.terminal(reason=failed, data.error_code=model_timeout)",
+        "网络错误 → model_network_error；协议错误 → model_bad_response；内部异常 → model_internal_error",
+        "任何失败都不得伪造成功，也不得留下 busy 悬挂"
+      ]
+    },
+    "terminal_data_extension": {
+      "added_fields": ["error_code (string|null)", "error_details (object|null)"],
+      "compat": "MINOR（新增可选字段；reason/terminal_seq/fencing_token/interrupt_id/final_message_id/failed_shard_id 保持不变）",
+      "write_path": "EventPort.request_terminal(..., error_code, error_details) → gateway /internal/event/terminal → event.store.terminal"
+    },
+    "healthz_extension": {
+      "model": "{mode: active|legacy, enabled, credential_present, blocked_reason, model, base_url, timeout_ms}",
+      "counters_added": [
+        "model_calls_total",
+        "model_tokens_prompt",
+        "model_tokens_completion",
+        "model_failures_total"
+      ],
+      "secret_policy": "healthz 永不包含密钥 / 密钥长度 / 指纹"
+    },
+    "api_compatibility": {
+      "unchanged_shapes": [
+        "POST /session",
+        "POST /session/{id}/prompt",
+        "POST /session/{id}/interrupt",
+        "GET /session/{id}/state",
+        "GET /session",
+        "GET /session/{id}/message",
+        "GET /api/event",
+        "GET /healthz",
+        "AEP /aep/*"
+      ],
+      "prompt_behavior_change": "从「只发事实」变为「发事实 + 执行模型」；响应码仍 202（异步）",
+      "create_response": "201（首次）/ 200（幂等重放）/ 409（同 id 不同 agent/model）；首次 create 帧 seq = 0（session.created）"
+    },
+    "non_regression": {
+      "M1": "interrupt → 静止 + session.terminal 恰一次（回归用例仍绿）",
+      "M3": "每分片真实 PID / 进程树（回归用例仍绿）",
+      "M4": "分片 kill → 受影响 session fail-closed + 隔离（回归用例仍绿）",
+      "AEP-1..5": "lease/fencing/放置/迁移语义未改（AEP 回归用例仍绿）"
+    },
+    "test_evidence": {
+      "unit": "session/test_a1_model.py（11 例，本地 fake OpenAI，零费用）",
+      "fake_provider": "arms/fake_openai_server.py（ok/tool/http500/slow）",
+      "regression": "session/test_execution.py / aep/test_aep.py / event/**",
+      "smoke": "arms/smoke_a1.py（真 provider；无 DEEPSEEK_API_KEY → BLOCKED, 0 calls）"
+    },
+    "rollback": {
+      "R-A1": "移除 model_runner 注入（runner=None 即回到合成事实路径）+ 不回写 session.created 之外的新事件类型；M1/M3/M4 与账本信封不变",
+      "R-A1_note": "〔F702-E1 起〕part.text.started / part.text.delta / part.text.ended 生命周期入生产事件集；上条 R-A1 仅指 A1 时点（runner=None 合成路径），F702-E1 后 delta 生命周期为受支持生产能力，回滚改用 E2 的 delta_sink=None（见 F702-E1 变更档 / public event_envelope 1.1.0）"
+    }
+  },
+  "unchanged_from_a0": [
+    "四平面最小切片",
+    "AEP 控制器 / 放置 / drain-handoff / 五不变量",
+    "真相热面信封 11 字段 / append-only / 去重 / fencing / terminal 恰好一次",
+    "读模型只读投影与重建",
+    "错误码闭集与 HTTP 端点形状"
+  ],
+  "out_of_scope_for_a1": [
+    "流式 token 输出（SSE 仅消费 durable 账本）",
+    "多轮 tool 循环（> 1 轮）（〔注记〕实现已无 tool 轮次硬上限，DEFAULT_MAX_TOOL_ROUNDS=None；本 out-of-scope 仅指 A1 时点未做多轮工具编排规划）",
+    "真实 provider 的成本 / 限流治理",
+    "opencode 内核改动（零改动）",
+    "public/ 契约写入（只出增量说明）",
+    "〔注记〕F702-E1 起 delta 生命周期（part.text.started/delta/ended）入生产事件集；本 out-of-scope 仅指 A1 时点（A1 早期实现未接流式 token 输出）"
+  ],
+  "global_anchor_closeout": {
+    "G2": "N/A",
+    "reason": "本包为子代理执行包，不写 current-note；G2 全局锚点同步归主线程 closeout"
+  }
+}

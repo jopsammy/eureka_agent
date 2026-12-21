@@ -1,0 +1,290 @@
+{
+  "case_id": "gb2v-undo",
+  "verdict": "PASS",
+  "counts": {
+    "PASS": 24,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "UNDECIDABLE": 0
+  },
+  "checks": [
+    {
+      "id": "fixture.publish",
+      "verdict": "PASS",
+      "detail": "真实发布 checkpoint seq=1 root=4f289fd87dfc@1",
+      "evidence": {
+        "seq": 1,
+        "root": "4f289fd87dfc9bcc5c2c88c44f85013cfe072402ea2c3a1c8ae9d45ab984151e"
+      }
+    },
+    {
+      "id": "bridge.start",
+      "verdict": "PASS",
+      "detail": "私有桥 @12541 pid=23148 kernel=http://127.0.0.1:23336",
+      "evidence": {
+        "sidecar": {
+          "schemaVersion": "1.0.0",
+          "ready": true,
+          "instanceTag": "dev-default",
+          "pid": 23148,
+          "bridgeHost": "127.0.0.1",
+          "bridgePort": 12541,
+          "boundAtMs": 1795014685352,
+          "kernelBaseUrl": "http://127.0.0.1:23336",
+          "runtimePortsFile": "",
+          "modeControlTokenPath": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\gb2v-undo-fwtxwpo8\\mode_token.txt",
+          "spectrumOffset": "0",
+          "selfIteration": false,
+          "asOf": "2026-11-18T23:11:25.352249+08:00"
+        }
+      }
+    },
+    {
+      "id": "fixture.lock_pre",
+      "verdict": "PASS",
+      "detail": "请求前 lock.json 不存在（本请求前面没有残留持锁）: {\"exists\": false}",
+      "evidence": {
+        "exists": false
+      }
+    },
+    {
+      "id": "undo.http",
+      "verdict": "PASS",
+      "detail": "POST undo -> 200 (216ms, lock 采样 83 次/命中 20 次)",
+      "evidence": {
+        "status": 200,
+        "body_head": "{\"v\": \"eureka.undo.receipt/1\", \"receipt_id\": \"rcpt_b94d02df29414c459e0d8e38ce60aae5\", \"request_id\": \"ui-verify-undo-1\", \"request_intent_key\": \"d07a2199d29e0426d18eb58ae7d1e8c1434475fc5a43d1055247313d118a7e31\", \"undo_key\": \"ea220d46bf5fa567bac68d3d6be91d77e9b1eedd8153fd937f4ec98e931d3c35\", \"capability_key\": null, \"capability_id\": \"undo:eb2e817769587cd94d20d8c5f3b27d3d\", \"session_id\": \"ses_gb2verify_undo\", \"target\": {\"seq\": 1, \"root\": \"4f289fd87dfc9bcc5c2c88c44f85013cfe072402ea2c3a1c8ae9d45ab984151e\", \"coverage\": \"complete\"}, \"applied\": [], \"conflict\": [], \"skipped\": [], \"legs\": {\"session\": {\"applied\": [], \"conflict\": [], \"skipped\": [], \"status\": \"ok\"}, \"artifact\": {\"applied\": [], \"conflict\": [], \"skipped\": [], \"status\": \"ok\"}}, \"residuals\": [], \"out_of_scope\": [], \"undecidable\": [], \"verdict\": \"complete\", \"new_ref\": {\"root\": \"4f289fd87dfc9bcc5c2c88c44f85013cfe072402ea2c3a1c8ae9d45ab984151",
+        "lock_samples": 83,
+        "lock_hits": [
+          [
+            214555.33,
+            {
+              "exists": true,
+              "pid": 23148,
+              "instance_id": "pid-23148-2d28b2adc5b9",
+              "raw_keys": [
+                "acquired_at",
+                "heartbeat_at",
+                "hostname",
+                "instance_id",
+                "lease_expires_at",
+                "lease_ttl_ms",
+                "op",
+                "pid",
+                "v",
+                "worktree"
+              ]
+            }
+          ],
+          [
+            214555.335,
+            {
+              "exists": true,
+              "pid": 23148,
+              "instance_id": "pid-23148-2d28b2adc5b9",
+              "raw_keys": [
+                "acquired_at",
+                "heartbeat_at",
+                "hostname",
+                "instance_id",
+                "lease_expires_at",
+                "lease_ttl_ms",
+                "op",
+                "pid",
+                "v",
+                "worktree"
+              ]
+            }
+          ],
+          [
+            214555.337,
+            {
+              "exists": true,
+              "pid": 23148,
+              "instance_id": "pid-23148-2d28b2adc5b9",
+              "raw_keys": [
+                "acquired_at",
+                "heartbeat_at",
+                "hostname",
+                "instance_id",
+                "lease_expires_at",
+                "lease_ttl_ms",
+                "op",
+                "pid",
+                "v",
+                "worktree"
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "undo.top_level_object",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 顶层即收据对象（渲染层 extractUrslPayload 同级语义；不包 data）",
+      "evidence": null
+    },
+    {
+      "id": "undo.target_echo",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; target.seq/root 与发布的 checkpoint 逐字一致",
+      "evidence": null
+    },
+    {
+      "id": "undo.status_and_verdict",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; status=applied verdict=complete（非 blocked）",
+      "evidence": null
+    },
+    {
+      "id": "undo.applied_shape",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; applied 为列表 / legs 为对象（list / dict）",
+      "evidence": null
+    },
+    {
+      "id": "undo.lock_during_request",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 请求期间 lock.json 存在且 holder == 桥 pid（[23148]）",
+      "evidence": null
+    },
+    {
+      "id": "undo.lock_released_after",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 请求结束后不持锁: {\"exists\": false}",
+      "evidence": null
+    },
+    {
+      "id": "undo.executor_invoked_once",
+      "verdict": "PASS",
+      "detail": "journal undo_execution 行数 0 -> 1（首次执行确实落到 CUI）",
+      "evidence": {
+        "before": 0,
+        "after": 1
+      }
+    },
+    {
+      "id": "undo.replay_noop",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 同 intent 二次提交 -> status=noop（回放，不重复执行）",
+      "evidence": null
+    },
+    {
+      "id": "undo.replay_no_double_exec",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 二次提交未新增 undo_execution（1 == 1）",
+      "evidence": null
+    },
+    {
+      "id": "undo.replay_keeps_receipt",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 回放仍是 200 + eureka.undo.receipt/1",
+      "evidence": null
+    },
+    {
+      "id": "recovery.http",
+      "verdict": "PASS",
+      "detail": "POST recovery -> 200 (v=eureka.recovery.receipt/1)",
+      "evidence": {
+        "status": 200,
+        "body_head": "{\"v\": \"eureka.recovery.receipt/1\", \"receipt_id\": \"rec_bcf326a5705b44b5bac1b3ef04e3527b\", \"request_id\": \"ui-verify-recovery-1\", \"request_intent_key\": \"b28f0766807b7234532a6bde785a0bc47fb81b2f8fdb2b18f7d6956fcafd364d\", \"recovery_key\": \"2bd46ec15d22812fb66d7b8b31a3489a846b87ff5b07cb29b71574831f26fd9f\", \"session_id\": \"ses_gb2verify_undo\", \"target\": {\"seq\": 2, \"root\": \"4f289fd87dfc9bcc5c2c88c44f85013cfe072402ea2c3a1c8ae9d45ab984151e\", \"coverage\": \"complete\"}, \"applied\": [], \"conflict\": [], \"skipped\": [], \"coverage\": \"complete\", \"quarantine\": {\"applied\": false, \"branch_id\": \"main\", \"checkpoints\": []}, \"rto_ms\": null, \"sa\": null, \"verdict\": \"complete\", \"status\": \"applied\", \"ts\": \"2026-11-18T15:11:25.855Z\", \"cancelled\": false, \"preempted\": false}"
+      }
+    },
+    {
+      "id": "recovery.receipt_version",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; recovery 收据 v=eureka.recovery.receipt/1（status=applied）",
+      "evidence": null
+    },
+    {
+      "id": "lock.held_by_other",
+      "verdict": "PASS",
+      "detail": "本探测进程持锁 pid=29712（lock={\"exists\": true, \"pid\": 29712, \"instance_id\": \"pid-29712-c9046c97c0df\", \"raw_keys\": [\"acquired_at\", \"heartbeat_at\", \"hostname\", \"instance_id\", \"lease_expires_at\", \"lease_ttl_ms\", \"op\", \"pid\", \"v\", \"worktree\"]}）",
+      "evidence": {
+        "exists": true,
+        "pid": 29712,
+        "instance_id": "pid-29712-c9046c97c0df",
+        "raw_keys": [
+          "acquired_at",
+          "heartbeat_at",
+          "hostname",
+          "instance_id",
+          "lease_expires_at",
+          "lease_ttl_ms",
+          "op",
+          "pid",
+          "v",
+          "worktree"
+        ]
+      }
+    },
+    {
+      "id": "undo.write_locked_blocked",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 他进程持锁 -> status=blocked reason=write_locked（v=eureka.undo.blocked/1, http=200）",
+      "evidence": null
+    },
+    {
+      "id": "lock.released_by_holder",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 持锁进程释放后 lock.json 消失: {\"exists\": false}",
+      "evidence": null
+    },
+    {
+      "id": "undo.fake_checkpoint_blocked",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 不存在的 checkpoint ref -> http=200 status=blocked reason=no_scope_dominance（不伪 applied）",
+      "evidence": null
+    },
+    {
+      "id": "bridge.stop",
+      "verdict": "PASS",
+      "detail": "私有桥清理 port_closed=True bridge_alive=False",
+      "evidence": {
+        "port": 12541,
+        "stop_flow_rc": 0,
+        "stop_flow_out": "{\"stopped\": true, \"guardPath\": \"C:\\\\Users\\\\jopsa\\\\AppData\\\\Local\\\\Temp\\\\gb2v-undo-fwtxwpo8\\\\guard.json\", \"guardPid\": 29972, \"guardKilled\": true, \"bridgePid\": 23148, \"bridgeKilled\": true, \"pidfileRemoved\": true, \"b7WorkerPid\": null, \"b7WorkerKilled\": false}\n",
+        "port_closed": true,
+        "bridge_pid_alive_after": false,
+        "guardian_pid_alive_after": false
+      }
+    },
+    {
+      "id": "empty.http",
+      "verdict": "PASS",
+      "detail": "空工作区 turn 撤销 -> 200 (v=eureka.undo.blocked/1)",
+      "evidence": {
+        "status": 200,
+        "body_head": "{\"v\": \"eureka.undo.blocked/1\", \"request_id\": \"ui-verify-noturn\", \"session_id\": \"ses_gb2verify_undo\", \"status\": \"blocked\", \"reason\": \"no_previous_turn\", \"evidence\": {\"ref\": null, \"turns\": []}, \"ts\": \"1970-01-01T00:00:00+00:00\"}"
+      }
+    },
+    {
+      "id": "empty.blocked_actionable",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 无已发布 checkpoint -> blocked reason=no_previous_turn 可行动（不是 200 伪收据）",
+      "evidence": null
+    },
+    {
+      "id": "empty.bridge_stop",
+      "verdict": "PASS",
+      "detail": "空夹具私有桥清理 port_closed=True bridge_alive=False",
+      "evidence": {
+        "port": 13814,
+        "stop_flow_rc": 0,
+        "stop_flow_out": "{\"stopped\": true, \"guardPath\": \"C:\\\\Users\\\\jopsa\\\\AppData\\\\Local\\\\Temp\\\\gb2v-undo-empty-2idwq82w\\\\guard.json\", \"guardPid\": 33856, \"guardKilled\": true, \"bridgePid\": 7952, \"bridgeKilled\": true, \"pidfileRemoved\": true, \"b7WorkerPid\": null, \"b7WorkerKilled\": false}\n",
+        "port_closed": true,
+        "bridge_pid_alive_after": false,
+        "guardian_pid_alive_after": false
+      }
+    }
+  ],
+  "avail_mb_at_end": 10503,
+  "fixture_ref": {
+    "seq": 1,
+    "root": "4f289fd87dfc9bcc5c2c88c44f85013cfe072402ea2c3a1c8ae9d45ab984151e"
+  },
+  "workspace": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\gb2v-undo-fwtxwpo8\\ws",
+  "data_dir": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\gb2v-undo-fwtxwpo8\\cui",
+  "holder_process_alive": true
+}

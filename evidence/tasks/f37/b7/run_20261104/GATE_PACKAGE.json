@@ -1,0 +1,45 @@
+{
+  "type": "gate_package",
+  "from": "S5 f37 B7 推进叶 (run_20261104)",
+  "blocked_face": "f27 CP-V-Value 前置：B7 稳定门共享 8770 单窗口同时 5/5",
+  "current": {
+    "shared_8770": "B7-1/B7-2/B7-5 已闭合；B7-3/B7-4 当前不可判定（2 被动 SSE 客户端 + bridge idle 20.3%）",
+    "private_isolated": "B7-1..B7-5 全绿（real kernel 4096 + real model turn; 0 clients）",
+    "f27_prereq": "未满足（严格共享单窗口口径）"
+  },
+  "evidence": {
+    "shared": [
+      "runs/run1.json",
+      "runs/idle_baseline.json",
+      "runs/shared_run1_rejudge.json"
+    ],
+    "private": [
+      "runs/private_run1.json",
+      "runs/private_run2.json",
+      "runs/private_run3.json",
+      "runs/private_idle_15s.json"
+    ],
+    "red_first": "selftest/redgreen.json"
+  },
+  "options": [
+    {
+      "id": "A",
+      "desc": "人类接受组合证据（shared B7-1/2/5 + private B7-3/4）→ f27 CP-V-Value 前置判满足，恢复 r9 live V2a/V2b/V3/V4 + [V]"
+    },
+    {
+      "id": "B",
+      "desc": "要求共享 8770 单窗口 5/5 → 按 §4.15 跨支线协同，暂停/断开 offset-30 dev 与代理的 2 个被动 SSE 客户端，取得 0 客户端窗口后复跑 shared probe；期间前置保持未满足"
+    },
+    {
+      "id": "C",
+      "desc": "保守维持未满足，仅登记技术面 5/5；f27 继续只读窗口"
+    }
+  ],
+  "recommended": "A 或 B；技术面已 5/5，C 会无谓拖延",
+  "contract_change_needed": false,
+  "cross_branch_needed": true,
+  "cross_branch_reason": "共享 8770 的被动客户端属于 offset-30 dev 与代理；清场/暂停须 §4.15 协同，不得单方 kill",
+  "no_product_code_change": true,
+  "no_public_change": true,
+  "no_shared_restart": true
+}

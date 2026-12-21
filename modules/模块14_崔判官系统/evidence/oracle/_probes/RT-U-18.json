@@ -1,0 +1,86 @@
+{
+  "assertion_id": "RT-U-18-a2",
+  "case_id": "RT-U-18",
+  "detail": "gates rss<=1024MB merge<=150MB time<=600s shard_max=65536; CUI-E-225 guard live=True at tree.py:752; 70k build rss_delta=849.223MB lost_entries=0; 550k not authorized",
+  "evidence": {
+    "cui_e_225_guard_live": {
+      "code": "CUI-E-225",
+      "injected_threshold": 0,
+      "raised": true
+    },
+    "cui_e_225_source_line": 752,
+    "gate_550k_merge_mb": 150.0,
+    "gate_550k_rss_mb": 1024.0,
+    "gate_550k_seconds": 600.0,
+    "k550_authorized": false,
+    "lost_entries": null,
+    "merge_mem_mb": null,
+    "note": "70k build is supporting evidence only; the clause requires a 550k single-dir run which this batch is not authorized to run",
+    "rss_peak_mb": null,
+    "scale_build_ms": 43601.405,
+    "scale_f_is_clause_target": false,
+    "scale_lost_entries": 0,
+    "scale_measured_f": 70000,
+    "scale_rss_after_mb": 945.84,
+    "scale_rss_before_mb": 96.617,
+    "scale_rss_delta_mb": 849.223,
+    "scale_total_entry_count": 70000,
+    "shard_max_entries": 65536,
+    "symbol_hits": {
+      "CUI-E-225": 2,
+      "SHARD_MAX_ENTRIES": 4,
+      "lost_entries": 0,
+      "merge_mem": 0,
+      "rss_peak": 0
+    },
+    "time_s": null
+  },
+  "generated_at": "2026-11-12T19:56:19Z",
+  "generated_by": "f38_s5_global_w6_l4.gen_l4",
+  "green": {
+    "detail": "",
+    "passed": null
+  },
+  "missing_clauses": [
+    "rss_peak_mb<=1024 [550k single-dir run not authorized; measured 70k rss_delta_mb=849.223, not the clause]",
+    "merge_mem_mb<=150 [no merge-memory measurement surface; symbol hits=0]",
+    "(time_s<=600 or reject_code=='CUI-E-225') [550k run absent; guard is live (code='CUI-E-225' at tree.py:752) but the clause requires the 550k window]",
+    "lost_entries==0 [measured only at F=70000 (lost=0); 550k loss accounting absent]"
+  ],
+  "pair_ok": null,
+  "passed": null,
+  "probe_only": true,
+  "reason": "required_clause_unmeasurable:k550_window_not_authorized",
+  "red": {
+    "detail": "",
+    "passed": null
+  },
+  "red_first": {
+    "expected": "AssertionError",
+    "green_error": "",
+    "green_ok": true,
+    "observed": "AssertionError",
+    "ok": true
+  },
+  "selfcheck": {
+    "observation_occurred": true,
+    "witness": {
+      "counts": {
+        "guard_injections": 1,
+        "guard_raised": 1,
+        "k550_runs": 0,
+        "scale_builds": 1
+      },
+      "functions": [
+        "cui.constants.GATE_550K_RSS_MB",
+        "cui.constants.GATE_550K_MERGE_MB",
+        "cui.constants.GATE_550K_SECONDS",
+        "cui.constants.SHARD_MAX_ENTRIES",
+        "cui.root.tree.RootTree.build",
+        "cui.root.tree.RootTree._write_shard",
+        "track_b.wp3_evidence.rss_mb"
+      ]
+    }
+  },
+  "status": "undecidable"
+}

@@ -1,0 +1,76 @@
+{
+  "point": "A1 / G01",
+  "run": "run-20261125T161046Z",
+  "round": 1,
+  "judged_by": "leaf-implementer (A1)",
+  "judgment_owner": "面-B leader / GN-004 / 人类（待独立复核）",
+  "implementer_view": true,
+  "independent_review": "NOT_DONE（未外置独立复核；本件只给实现者视角判定）",
+  "status": "BLOCKED",
+  "status_reason": "kernel_window：live 腿（真核 21/21 terminal 投递 / 单流 30s 端口速率）需隔离实例窗口；当前窗口被他人分支 F38 exec（PID 34916 / 127.0.0.1:24814）占用，按 §4.15 不得使用/重启共享或他路实例；未起隔离栈。",
+  "mechanism_verdict": "PASS",
+  "mechanism_scope": "通道 A 机制级：真实 _serve_sse + 真实 RouterService + 真实 GatewayEventPort（keep-alive）→ 127.0.0.1 fake shard；n=21 会话 / 单流 30.002s",
+  "criteria": {
+    "m1_new_conn_per_s": {
+      "mechanism": "PASS",
+      "value": 0.0,
+      "threshold": "<=0.1",
+      "evidence": "p3/green.json metrics.m1_new_conn_per_s=0.0（gateway_connects_during_window=0 / window_s=30.002）；反事实 p1/red_first.json=53.8473（legacy urlopen 每请求新建连接）",
+      "live": "BLOCKED(kernel_window)"
+    },
+    "m2_winerror_10048_unhandled": {
+      "mechanism": "PASS",
+      "value": 0,
+      "threshold": "==0（诊断：injected_10048=1）",
+      "evidence": "p3/green.json metrics.m2_winerror_10048_unhandled=0 / injected_10048=1；反事实 p1/red_first.json=1 + stream_closed_by_server=true",
+      "live": "BLOCKED(kernel_window)"
+    },
+    "m3_terminal_delivered": {
+      "mechanism": "PASS",
+      "value": 21,
+      "threshold": "==21",
+      "evidence": "p3/green.json metrics.m3_terminal_delivered=21 / sessions=21；反事实 p1/red_first.json=0",
+      "live": "BLOCKED(kernel_window)"
+    },
+    "m4_ledger_but_not_live": {
+      "mechanism": "PASS",
+      "value": 0,
+      "threshold": "==0",
+      "evidence": "p3/green.json metrics.m4_ledger_but_not_live=0；反事实 p1/red_first.json=21",
+      "live": "BLOCKED(kernel_window)"
+    }
+  },
+  "red_first": {
+    "red": "p1/red_first.json → assertions_raised=4/4, RED_CONFIRMED",
+    "green": "p3/green.json → assertions 4/4 ok, all_ok=true",
+    "ablation": "p3/ablate.json → assertions_raised=3/4（m1 由前序 keep-alive 修复保持；m2/m3/m4 在 EUREKA_SSE_A1_FIX=0 下复现失败），load_bearing=true"
+  },
+  "root_cause": {
+    "judgement": "c_writedrop_primary+a_cursor_amplifier_b_not_reproduced",
+    "detail": "(c) 读面瞬态错误（含 WinError 10048）使 SSE 循环退出、terminal 帧未写出；(a) 共享 live 游标在 flush 前推进放大重连跳过；(b) 订阅时序竞态未复现（连接后 8.2ms 即投递）。G01 原始每请求新建 TCP 机制已由 keep-alive 池消除（P0 F-2=0.0/s vs F-1=44.5/s）。"
+  },
+  "fallback_switches": {
+    "EUREKA_SSE_A1_FIX": "0 = 旧语义（50ms 忙轮询 / 读错误即退出 / 游标先推进后 flush）；默认 1",
+    "EUREKA_SSE_IDLE_POLL_MS": "默认 500；设 50 = 关闭空闲回收",
+    "poll_50ms_retained": true,
+    "poll_50ms_default": "活动期 50ms / 空闲 500ms（非关闭）"
+  },
+  "untouched_files": [
+    "modules/模块i_EurekaProkaryon/session/event_port.py (mtime 2026-11-23 13:59:22)",
+    "modules/模块i_EurekaProkaryon/session/execution.py (2026-11-24 01:32:01)",
+    "modules/模块0_核适配层/u0_http_bridge.py (2026-11-22 00:00:37)",
+    "modules/模块0_核适配层/u0_kernel_adapter.py (2026-11-21 23:58:10)",
+    "public/schema/prokaryon/event_envelope.schema.json (2026-11-25 23:34:33)",
+    "session/builtin_tools.py / cherry-* / current-note.md"
+  ],
+  "residuals": [
+    "live 腿未跑：BLOCKED(kernel_window)（他路 F38 exec 24814 在场；未起隔离栈）",
+    "独立复核未外置（实现者视角判定，不得据此宣称 A1 闭合）",
+    "E10-a 跨消费者 tail 跳过语义边界（P0 F-6 复核成立；不在本叶修）",
+    "pre-existing: test_r15_run_contract.py 期望 truth_hot_contract@0 版本 0.2.0，实测 0.3.0（文件 mtime 00:06:06 < 本叶改码 00:18:32，非本叶引入）"
+  ],
+  "three_values": {
+    "A1_point": "未闭合",
+    "CP-B-CP1_A1_row": "未闭合（机制级 PASS + live BLOCKED）"
+  }
+}

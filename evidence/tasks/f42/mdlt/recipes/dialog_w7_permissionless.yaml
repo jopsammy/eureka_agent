@@ -1,0 +1,59 @@
+# f42 TUI MDLT · W7 7E-2 · permission semantics counter-proof (human ruling 2026-11-27).
+#
+# Permission/authorization semantics do NOT exist in the product (cut, not deferred).
+# These are counter-proof cases: inject a LEGACY permission frame and prove the TUI
+#   - shows no decision UI (no "治理问询" card, no old "裁决 [permission]" box),
+#   - does not block input (keys still reach the composer),
+#   - produces no decision receipt (mock bridge on 127.0.0.1:8774 records zero
+#     governance replies; any unexpected reply is answered 500 and would surface as
+#     "裁决提交失败" and fail the assertions here),
+#   - keeps running with no error surface (no panic / no session error).
+cases:
+  - id: "w7.permission_legacy_frame_no_ui"
+    domain: "dialog"
+    semantic_ids: ["DG-040", "DG-041", "SS-053"]
+    priority: "P0"
+    exe: "D:/eureka_agent/modules/模块16_TUI终端面/target/debug/eureka-tui.exe"
+    bridge: "http://127.0.0.1:8774/permon"
+    cols: 120
+    rows: 34
+    startup_ms: 1400
+    steps:
+      - {type: wait, ms: 900}
+      - {type: observe, label: injected}
+      - {type: send_text, text: "probe", settle_ms: 250}
+      - {type: observe, label: alive}
+    assertions:
+      - {type: not_contains, text: "治理问询", screen: injected}
+      - {type: not_contains, text: "Permission required", screen: injected}
+      - {type: not_contains, text: "裁决已提交", screen: injected}
+      - {type: contains_at, text: "probe", screen: alive}
+      - {type: not_contains, text: "治理问询", screen: alive}
+      - {type: not_contains, text: "裁决提交失败", screen: alive}
+      - {type: not_contains, text: "建会话失败", screen: alive}
+      - {type: not_contains, text: "panic", screen: alive}
+
+  - id: "w7.permission_legacy_no_receipt"
+    domain: "dialog"
+    semantic_ids: ["DG-040", "SS-053"]
+    priority: "P0"
+    exe: "D:/eureka_agent/modules/模块16_TUI终端面/target/debug/eureka-tui.exe"
+    bridge: "http://127.0.0.1:8774/permonly"
+    cols: 120
+    rows: 34
+    startup_ms: 1400
+    steps:
+      - {type: wait, ms: 900}
+      - {type: send_text, text: "a", settle_ms: 150}
+      - {type: send_text, text: "2", settle_ms: 150}
+      - {type: send_text, text: "r", settle_ms: 250}
+      - {type: observe, label: keys}
+    assertions:
+      # a / 2 / r are ordinary composer keys when (correctly) no permission UI
+      # exists. If a permission card were still created these keys would be
+      # consumed as decision keys (allow / deny / dismiss) and never reach the box.
+      - {type: contains_at, text: "a2r", screen: keys}
+      - {type: not_contains, text: "治理问询", screen: keys}
+      - {type: not_contains, text: "裁决已提交", screen: keys}
+      - {type: not_contains, text: "裁决提交失败", screen: keys}
+      - {type: not_contains, text: "Permission required", screen: keys}

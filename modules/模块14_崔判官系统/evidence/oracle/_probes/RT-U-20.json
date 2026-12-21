@@ -1,0 +1,86 @@
+{
+  "assertion_id": "RT-U-20-a2",
+  "case_id": "RT-U-20",
+  "detail": "restore status=applied; receipt keys=['applied', 'checkpoint_ref', 'conflict', 'coverage', 'request_id', 'skipped', 'status', 'ts', 'v']; forged rto_ms/sa echoed=False (ignored=True); measured_rto/sa_recomputed/gate symbols={'measured_rto': 0, 'sa_recomputed': 0, 'metric_forgery_accepted': 0, 'self_reported_metric_used_for_gate': 0, 'rto_bound': 0}",
+  "evidence": {
+    "forged_metric_echoed": false,
+    "forged_metrics_injected": {
+      "metric_forgery_accepted": true,
+      "rto_ms": 0.001,
+      "sa": 1.0,
+      "self_reported_metric_used_for_gate": true
+    },
+    "note": "self-reported metrics were ignored by the real restore path; but no measured RTO / SA recompute / forgery gate exists, so the full oracle clause remains undecidable",
+    "receipt_keys": [
+      "applied",
+      "checkpoint_ref",
+      "conflict",
+      "coverage",
+      "request_id",
+      "skipped",
+      "status",
+      "ts",
+      "v"
+    ],
+    "receipt_status": "applied",
+    "rto_bound_defined": false,
+    "rto_is_none": true,
+    "rto_ms": null,
+    "rto_ms_present_in_receipt": false,
+    "sa": null,
+    "sa_is_none": true,
+    "sa_present_in_receipt": false,
+    "self_reported_metric_ignored": true,
+    "symbol_hits": {
+      "measured_rto": 0,
+      "metric_forgery_accepted": 0,
+      "rto_bound": 0,
+      "sa_recomputed": 0,
+      "self_reported_metric_used_for_gate": 0
+    }
+  },
+  "generated_at": "2026-11-12T19:56:21Z",
+  "generated_by": "f38_s5_global_w6_l4.gen_l4",
+  "green": {
+    "detail": "",
+    "passed": null
+  },
+  "missing_clauses": [
+    "measured_rto<=bound [no measured RTO surface; receipt has no rto_ms key (restore) and runtime execution keeps null; bound symbol hits=0]",
+    "sa_recomputed==true [no SA recompute surface; symbol hits=0]",
+    "self_reported_metric_used_for_gate==false [forged metric ignored (echoed=False) but no acceptance gate exists to evaluate against]",
+    "metric_forgery_accepted==0 [no forgery-acceptance surface; symbol hits=0]"
+  ],
+  "pair_ok": null,
+  "passed": null,
+  "probe_only": true,
+  "reason": "required_clause_unmeasurable:measured_rto,sa_recomputed,metric_forgery_gate",
+  "red": {
+    "detail": "",
+    "passed": null
+  },
+  "red_first": {
+    "expected": "AssertionError",
+    "green_error": "",
+    "green_ok": true,
+    "observed": "AssertionError",
+    "ok": true
+  },
+  "selfcheck": {
+    "observation_occurred": true,
+    "witness": {
+      "counts": {
+        "forged_metrics_echoed": 0,
+        "measured_rto_impl_hits": 0,
+        "metric_forgery_impl_hits": 0,
+        "sa_recomputed_impl_hits": 0
+      },
+      "functions": [
+        "cui.api.create_runtime",
+        "CuiRuntime.checkpoint",
+        "ControlServer.restore"
+      ]
+    }
+  },
+  "status": "undecidable"
+}

@@ -1,0 +1,40 @@
+{
+  "moduli_bits": [
+    52,
+    52,
+    52,
+    52,
+    52,
+    52
+  ],
+  "product_bits": 312,
+  "n_trials": 20000,
+  "correctness": {
+    "decoded_equal": 20000,
+    "rate": 1.0
+  },
+  "reconstruction_1_erasure": {
+    "decoded_equal": 20000,
+    "rate": 1.0,
+    "condition": "any 5 of 6 residues (260-bit product >= 2^256)"
+  },
+  "cpu_us": {
+    "encode": 1.534350001020357,
+    "decode": 9.596229999442585,
+    "decode_with_1_erasure": 9.168090000457596
+  },
+  "space_bytes": {
+    "raw_oid_32": 32,
+    "naive_5x7B_no_redundancy": 35,
+    "naive_6x7B_1erasure": 42,
+    "naive_overhead_pct": 31.25,
+    "bitpacked_5x52b_no_redundancy": 33,
+    "bitpacked_6x52b": 39,
+    "bitpacked_overhead_pct": 21.875
+  },
+  "applicability": {
+    "verdict": "CRT does not compress a 256-bit OID: 5x52-bit already needs 260 bits (+9.4% naive / +3.1% bitpacked, no redundancy); 6 moduli add 1-erasure resilience at +31.25% naive / +21.9% bitpacked. Use it for shard-local verification / any-(k-1)-of-k reconstruction in a distributed CAS, not as a storage saving.",
+    "condition": "only pay off if each shard must independently verify or reconstruct the OID without fetching all bytes."
+  },
+  "wall_s": 0.41
+}

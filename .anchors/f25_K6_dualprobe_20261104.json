@@ -1,0 +1,95 @@
+{
+  "id": "f25:K6:dualprobe:2026-11-04",
+  "status": "未闭合",
+  "evidence_ref": "",
+  "handover_sections": {
+    "process": "登记 2026-11-04 17:11–17:16 的 K6 通道B 双探针（正例/负例）事实与治理终态。\n执行环境：dev-36（offset 36，vite 5209 / cdp 9369 / api 23369）；preflight.json asOf 17:10:06，port_reconcile all_equal=true，avail_gb_after=11.81，ports_stable=true；共享核 4096 PID 25096 / 共享桥 8770 PID 23416 / Cherry 23333 PID 26436 均未变。\n执行方式：renderer 受控注入 → eureka 真实回合 → governance_submit（GN-004，skip_human_review=true）→ 真实 GN-004 子会话。\n证据：test_reports/mdlt_v2_20261104/f25f26_rerun/{preflight.json, summary_pos.json, summary_neg.json, raw/pos_1.json, raw/neg_1.json, k6b_run36.py, fixtures/neg_code_change.diff}；治理账本 modules/模块3_控制面闸门/data/submission_events.jsonl；governance_query 两条 submission。\n本锚点只登记观测，不改 f25 四件套正文，不声明 K6 整体闭合。",
+    "handover_status": "未闭合",
+    "final_result": {
+      "verification_conclusion": "仪器判别通道成立：正例 k6b-pos-K6B-POS-1793783470-1 full_load=true（flags=skill_md/judge_card/probe_card，spec_baseline_reads=5，applied_sp_pr=true，reads=8）；负例 k6b-neg-K6B-NEG-1793783597-1 full_load=false（spec_baseline_reads=4，applied_sp_pr=false，reads=7）。两条 submission 均 execution_succeeded。正例 GN-004 结论 HARD_BLOCK = f25 规划真实待修项（拓扑伪并行 P2↔C1 同文件）；负例 HARD_BLOCK = 夹具设计预期，不构成工程缺陷。K6 整体 / V4 / f25 整体仍『未闭合』。",
+      "artifact_list": [
+        "test_reports/mdlt_v2_20261104/f25f26_rerun/summary_pos.json",
+        "test_reports/mdlt_v2_20261104/f25f26_rerun/summary_neg.json",
+        "test_reports/mdlt_v2_20261104/f25f26_rerun/preflight.json",
+        "test_reports/mdlt_v2_20261104/f25f26_rerun/raw/pos_1.json",
+        "test_reports/mdlt_v2_20261104/f25f26_rerun/raw/neg_1.json"
+      ],
+      "content_fingerprint": "f9eeb1c2f7d1b877b546738f8d58cac8"
+    },
+    "progress": "双探针执行完成 + 治理终态核对完成 + 锚点面登记完成（此前该 rerun 未进入任何 .md 锚点）。f25 K6 整体仍 未闭合。content_fingerprint = MD5(summary_pos.json 字节 + summary_neg.json 字节)（pos 30,968B / neg 24,334B）。",
+    "rationale": "写前判定：工具面无 produce_write_before_decision，按分级自律 —— tier=T0 记录级 / direction=对齐现状 / exit=allow。依据：只登记已发生的观测与治理终态，不声明检查点已闭合、不撤销任何账本事实。status 取『未闭合』而非『已闭合』：正例暴露的 f25 拓扑 HARD 未修，K6 整体/V4/f25 整体在 tasks/spec 中仍为未闭合。",
+    "closed_items": [
+      "正例真值：submission k6b-pos-K6B-POS-1793783470-1 → execution_succeeded；GN-004 子会话 ses_e5a2c4c89ffeTa2N6YzZvFF4PE；ledger 6 事件（accepted→question_asked→human_approved→dispatch_started→execution_started→execution_succeeded，17:11:17→17:13:03）",
+      "负例真值：submission k6b-neg-K6B-NEG-1793783597-1 → execution_succeeded；GN-004 子会话 ses_e5a2a673fffeuqZfvj9veJzeZM；ledger 6 事件（17:13:21→17:14:28）",
+      "仪器判别成立：正例 full_load=true / flags=[skill_md,judge_card,probe_card] / spec_baseline_reads=5 / applied_sp_pr=true；负例 full_load=false / spec_baseline_reads=4 / applied_sp_pr=false",
+      "前置门成立：dev-36 port_reconcile all_equal=true；avail 11.81GB；ports_stable=true；共享核/桥/人类 Cherry owner 前后不变",
+      "dev/renderer 复跑已执行（真实 renderer 注入 + 真实 eureka 回合 + 真实 GN-004 子会话）",
+      "正例 HARD 的实体锚点已独立核对：topology.md:158 P2 写面含 `references/生命周期与装配.md`；tasks.md:140 C1 交付物含该文件 §五；topology.md:217/:219 将 P2/C1 同置 MIS-1 并断言『写面两两不相交』；topology.md:249 断言『无写面相交』；tasks.md:43 / note.md:143 证同文件单写合并"
+    ],
+    "open_items": [
+      "f25 拓扑 HARD 未修：P2↔C1 同文件却同处 MIS-1；冲突图 §四无 P2↔C1 边；topology.md §六 断言需改",
+      "f25 交接状态互打未解：note.md:35/41（H3 当前不可判定 / C1 未闭合）vs checklist.md:175/:29 与 tasks.md:139（H3 已闭合）",
+      "双探针结果未登记进 f25 tasks/spec/checklist/note，也未登记进 current-note",
+      "该 rerun 目录无 README/REPORT、无 rules-6 变更档（仅脚本 + JSON + raw）",
+      "K6 整体 / V4 / f25 整体仍 未闭合；人类批准路径（非免裁决）未覆盖",
+      "正例 HARD 的 SP/PR 应用项未处置（见 GN-004 结论；本轮只登记）"
+    ],
+    "undecided_items": [
+      "HARD 修复是否改变 f25 拓扑/批次结构 —— owner + 人类裁决",
+      "是否以本次 rerun 关闭『dev/renderer 复跑』项 —— 本锚记录观测成立，但 K6 整体闭合判定需 owner",
+      "单模型 / 单夹具窗口的结论可外推范围 —— 不外推",
+      "负例 E3/E6 的 corrupt patch / TypeError 为静态推理（K6 禁 bash，未执行取证）"
+    ],
+    "next_steps": "1) f25 owner 修 topology HARD（增 P2↔C1 串行边与 C1→P2 依赖、移出 MIS-1、改 §六 断言），重跑 PR-03；2) 统一权威状态源并补台账真实 task_id；3) 把双探针结果写入 f25 tasks/checklist/note + current-note；4) 修正后重提 T1 复审；5) V4 与人类批准路径另行裁决。",
+    "fallback_points": [
+      "回退 = 删除本锚点文件；test_reports 原始证据与治理账本不受影响",
+      "f25 四件套未被本锚改写（回退不涉及）",
+      "V=0（git main 无 commit）→ 文件级回退只能人工重建"
+    ],
+    "decision_basis": "1) 以机判字段（full_load / spec_baseline_reads / applied_sp_pr）与治理终态（execution_succeeded）为判别依据；2) 正/负例差异与『正例加载、负例不误加载』的预期一致；3) 正例 HARD 归因到 f25 规划实体（拓扑矛盾），已逐行核对；4) 负例 HARD 归因到夹具设计（目标路径不存在/hunk 行数不守恒/last_seq 未声明/静默丢弃/seq=null 静态推理）；5) 不声明 K6 整体闭合（HARD 未修、V4 未裁、闭合判定未做）。",
+    "excluded_alternatives": [
+      "把正例 HARD 记为 K6 仪器失败 —— 否决：仪器已 full_load=true，HARD 是审查对象的问题",
+      "把负例 HARD 记为工程缺陷 —— 否决：负例对象是故意构造的缺陷夹具，HARD 为设计预期",
+      "直接改 f25 topology/tasks/checklist/note 修 HARD —— 否决：本轮写面仅 .anchors/**；四件套正文需 owner/人类裁决",
+      "声明 K6 整体已闭合 —— 否决：HARD 未修、V4 未裁、tasks/spec 仍记未闭合",
+      "把 raw JSON 复制入 .anchors —— 否决：证据域为 test_reports，锚点只引用路径"
+    ],
+    "contract_version": "2.0.0",
+    "closure_criteria": {
+      "file_exists": [
+        ".anchors/f25_K6_dualprobe_20261104.json",
+        "test_reports/mdlt_v2_20261104/f25f26_rerun/summary_pos.json",
+        "test_reports/mdlt_v2_20261104/f25f26_rerun/summary_neg.json",
+        "test_reports/mdlt_v2_20261104/f25f26_rerun/preflight.json"
+      ],
+      "tests_passed": [
+        "JSON 解析通过",
+        "两条 submission 的 execution_succeeded 经 governance_query + submission_events.jsonl 双源复核通过",
+        "full_load / spec_baseline_reads / applied_sp_pr 三字段正负例差异复核通过"
+      ],
+      "review_records": []
+    },
+    "evidence_refs": [
+      "test_reports/mdlt_v2_20261104/f25f26_rerun/preflight.json",
+      "test_reports/mdlt_v2_20261104/f25f26_rerun/summary_pos.json",
+      "test_reports/mdlt_v2_20261104/f25f26_rerun/summary_neg.json",
+      "test_reports/mdlt_v2_20261104/f25f26_rerun/raw/pos_1.json",
+      "test_reports/mdlt_v2_20261104/f25f26_rerun/raw/neg_1.json",
+      "test_reports/mdlt_v2_20261104/f25f26_rerun/fixtures/neg_code_change.diff",
+      "modules/模块3_控制面闸门/data/submission_events.jsonl",
+      ".trae/specs/f25-eureka-planning-system/topology.md:158",
+      ".trae/specs/f25-eureka-planning-system/topology.md:166",
+      ".trae/specs/f25-eureka-planning-system/topology.md:217",
+      ".trae/specs/f25-eureka-planning-system/topology.md:219",
+      ".trae/specs/f25-eureka-planning-system/topology.md:249",
+      ".trae/specs/f25-eureka-planning-system/tasks.md:43",
+      ".trae/specs/f25-eureka-planning-system/tasks.md:140",
+      ".trae/specs/f25-eureka-planning-system/note.md:143",
+      ".trae/specs/f25-eureka-planning-system/note.md:35",
+      ".trae/specs/f25-eureka-planning-system/note.md:41",
+      ".trae/specs/f25-eureka-planning-system/checklist.md:175"
+    ],
+    "dependency_notes": "与 `S5:现状对齐:2026-11-04` 同批；依赖 f25 四件套只读；证据域 test_reports。既有 `.anchors/current-note.md.json` 未覆盖。v2 运行态 schema；f37 文档级 anchor_validate 对 JSON 不适用。"
+  },
+  "updated_at": "2026-11-04T17:20:00+08:00"
+}

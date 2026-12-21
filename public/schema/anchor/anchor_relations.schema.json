@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-relation:v2",
+  "title": "Eureka anchor relation edge (anchor-relation/v2)",
+  "$comment": "@version 1.0.0 | landed in public/schema/anchor/ on 2026-11-19 via s0601 package test_reports/f37/hsg/full_authorization/contract_v2/ + human explicit authorization (user 2026-11-19 direct authorization: direct Geass landing) -> Geass write -> CHANGELOG. Claim-level relation item schema for anchor-header/v2. Direction is FIXED: current claim (source) -> target claim id. `target` MUST be a stable claim id reference, NOT a document path / subject id / scope (path separators are rejected structurally). Six relation types only: supersedes | refines | depends_on | supports | contradicts | implements. Derived edges (part_of / at_time / cluster membership / shares_source / owned_by) and free-text notes, sources, evidence refs are deliberately NOT expressible here (additionalProperties:false rejects them). `target_generation` optionally pins an exact generation; omitted = resolve current active generation. `unresolved=true` marks a target that is temporarily outside the current index/reader set; it MUST NOT be replaced or guessed. Self-reference (target == the enclosing claim id) is a VALIDATOR duty (schema cannot compare the sibling claim id), same class as v1 L-08 self-reference; the contract test enforces it semantically. Note: `supersedes` on the claim remains the authoritative generation-correction field; a projection may derive one supersedes edge from it and `relations[]` MUST NOT duplicate that same edge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "target"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "supersedes",
+        "refines",
+        "depends_on",
+        "supports",
+        "contradicts",
+        "implements"
+      ],
+      "$comment": "Finite six-value vocabulary. Anything else (notably derived edges like part_of/at_time/owned_by) is rejected; never guessed."
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "$comment": "Stable claim id reference (e.g. h14.task.<slug>). Intentionally stricter than v1 claim.id: NO '/' or '\\\\' path separators, so a document path such as test_reports/.../x.md cannot masquerade as a claim id. A path/scope/subject-id target is != a claim id and is rejected structurally."
+    },
+    "target_generation": {
+      "type": "integer",
+      "minimum": 1,
+      "$comment": "Optional exact generation pin. Omitted = current active generation resolved by the reader. Never inferred from file names/timestamps."
+    },
+    "unresolved": {
+      "type": "boolean",
+      "$comment": "Optional. true = target is temporarily outside the current index/reader set. It MUST NOT cause substitution or guessing of target; only an explicit unresolved marker is allowed."
+    }
+  }
+}

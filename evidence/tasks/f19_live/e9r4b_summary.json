@@ -1,0 +1,51 @@
+{
+ "case": "F19 R4b：reload 后 restore 重复落库（R4a-3 逐会话占位检查 fail-open）收口",
+ "change_doc": "d:/eureka_agent/.trae/documents/20261006_模块0_F19R4嵌套呈现三缺口.md §5.6-5",
+ "date": "2026-10-06 ~ 2026-10-07",
+ "root_cause": [
+  "机制链①：视图打开时 restore 补产帧（restored:true，含 childSessionId）成为新 assistant 消息流的首个内容帧（messageThunk isContentBearingChunk 含 raw subagent-start）→ materializeAssistant → LLM_RESPONSE_CREATED → UNKNOWN 占位块（baseCallbacks.ts:135-140）",
+  "机制链②：handleSubagentStart 走 placeholder 分支 ⇒ 落库 id = 占位 uuid——create.ts:362 的确定性键 blk_subagent_<child> 被绕过；BlockManager placeholder rekey 只认 FIFO 身份（text/tool），SUBAGENT 无身份 ⇒ 不触发（BlockManager.ts:476-486）",
+  "机制链③：R4a-3 hasRestoredBlockInTopic 依赖 store 内旧块 + messages 水合（subagentCallbacks.ts:153-167）——reload 冷启动早期 fail-open（旧块不在 store / 其承载消息被核快照 REPLACE 掉）⇒ 第二块以新 uuid put ⇒ 新行（Dexie 按 id upsert 无法吸收非同键写入）",
+  "实证形状：两行均 uuid（22b12b81… / 8f726204…）与机制链② 互证（childSessionId 在场时仅 placeholder 分支产 uuid）；唯一确定性行 blk_subagent_session_1791298629507_0wx1dscz9 来自非占位路径"
+ ],
+ "fix": {
+  "b_deterministic_key": "BlockManager.smartBlockUpdate 增可选 preferredId（placeholder 首块转换时与 FIFO 身份同权参与 rekey）；subagentCallbacks placeholder 分支传 newBlock.id（childSessionId 在场）——live / restored 两路统一 blk_subagent_<child> id 空间 ⇒ put 同键 upsert 不增行",
+  "c_identity_convergence": "persistSubagentBlockCreated put 后按 (metadata.topicId, childSessionId) 清除其它 id 存量行（legacy uuid 行收敛；幂等；表能力缺失/测试替身 fail-soft 跳过）"
+ },
+ "changed_files": {
+  "subagentCallbacks.ts": "228957645BD7F30560093F871D9556827B4F81223CAF7B58A92B4BBF4DFE4B75",
+  "BlockManager.ts": "22C36442DF4B401C75B762CFE3CCBE938BF6DAB5F79DF5F74125DFD23C29BAF4",
+  "SubagentReloadRestoreDedup.f19r4b.test.ts (new)": "1FFE7042C420F75880DAE33A45F2D5D8D345CD6FD5ADCF19E07CF5894B9C840C"
+ },
+ "presnap": "e9r4b_presnap.json（改前 SHA256 + e9r4b_presnap/*.pre）+ e9r4b_sha256_postfix.json（终态 SHA256）",
+ "evidence": {
+  "unit_red": "e9r4b_red1.log —— 4 failed / 4（T1 expected 2 to be 1；T2 expected 3 to be 1；T3 uuid id；T4 finish pairing undefined）；T1 内器械自检「首视图确已落 1 行」通过（断言型 AssertionError）",
+  "unit_green": "e9r4b_final_unit2.log —— 4/4 passed（终态代码）",
+  "ablation_b": "e9r4b_abl_b.log —— 摘 preferredId ⇒ 4 failed（ph-r4b-2 / ph-r4b-legacy / ph-r4b-live id 断言 + finish 失效）",
+  "ablation_c": "e9r4b_abl_c.log —— 摘同身份收敛 ⇒ 仅 T2 failed（3 != 1）；T1/T3/T4 绿 ⇒ 两修复点可分离、各承重",
+  "regression_jsdom": "e9r4b_reg_jsdom_final2.log —— 219/219（26 文件；基线 215 + 新增 4，零损）",
+  "regression_browser": "e9r4b_reg_browser_final2.log —— 62/62（F18 受面 39/39 = Sessions 9 + f18a2 6 + f18a3 8 + f18a5 5 + useDelegatedSessions 11）",
+  "typecheck_node": "e9r4b_typecheck_node.log —— exit=0",
+  "typecheck_web": "e9r4b_typecheck_web.log —— exit=0",
+  "lint_changed_files": "oxlint --deny-warnings（3 文件）0 warnings / 0 errors（含顺手消毒 1 处既有不必要断言，类型级、零运行期影响）",
+  "live_run_pure": {
+   "json": "e9r4b_live_reload_dedup_20261006_233932.json",
+   "note": "纯 reload→重开主视图流（主进程首订阅）：before=2 legacy uuid 行；restore 对目标会话发射（23:39:57 主进程日志）；after=1 行 blk_subagent_session_1791298564612_iceaqi15p（同身份收敛 + 确定性键）",
+   "selfcheck": "reload×2（timeOrigin+nav=reload）、restore 发射、DOM 锚>0、Dexie 读 ok"
+  },
+  "live_run_frozen": {
+   "json": "e9r4b_live_reload_dedup_20261007_000720.json",
+   "note": "终态代码；两循环均 reload + renderer unsubscribe→subscribe 重放补产触发（主进程 activeSubscriptions 进程生命周期缓存早退，sessionStreamIpc.ts:44——探针显式重放与视图重开同机制）；两循环目标 restore 均发射；行恒 1（确定性键 upsert，messageId 随当前视图），无增长",
+   "verdict": "PASS（全部器械自检 true）"
+  },
+  "live_run_prior": "e9r4b_live_reload_dedup_20261007_000224.json（同一探针，lint 消毒前一次运行，PASS；结果同型）"
+ },
+ "residual_boundaries": [
+  "修复前产生的 legacy 重复行仅在该 child 下一次 start（restore/live）时被收敛——未被再次触达的历史行仍留在 Dexie（用户可见层由 E4/R1 胜者去重恒显 1，无损）",
+  "finish/reconcile 的兜底 upsert（persistDelegationBlockFields 记录不存在时 put）理论上可在收敛后重新落回旧 id 行（需该旧行仍有在途写，极窄窗口）——登记边界，不在本批扩面",
+  "live 复核的 restore 触发在主进程 activeSubscriptions 已缓存时被早退吸收（进程生命周期）——纯 reload 流仅在主进程重启后/首次订阅时重发射；机测以 unsubscribe→subscribe 显式重放，已在证据注明"
+ ],
+ "environment_notes": [
+  "并行 F20 代理持有 CDP 锁并一度阻断本批 live 复核（23:43~00:02）——一次探针进程因工具超时被杀留下 stale 锁（已被锁机制按 expected 超时回收），本批零 dev 进程操作；期间无产品失败被采信"
+ ]
+}

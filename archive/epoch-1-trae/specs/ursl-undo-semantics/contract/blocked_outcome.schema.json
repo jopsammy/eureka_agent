@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/blocked_outcome.schema.json",
+  "title": "URSL BlockedOutcome（显式阻塞终态）契约模板",
+  "description": "URSL 语义契约的 BlockedOutcome 结构模板（P4.1 扩展；不是 public 契约）。BLOCKED 是独立终态，不产出 UndoReceipt、不产出 UndoPlan；不得用 verdict=undecidable 冒充。reason 枚举逐项对齐 modules/模块3_控制面闸门/undo_semantics/dto.py 的 BlockedReason（含 P0 新增 recovery_in_progress、control_version_unsupported 与 2026-11-05 单写锁批次新增 write_locked）。evidence 只承载判定所需最小证据。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约扩展；结构真相源 = spec.md §4.7 + dto.py BlockedReason）。版本常量 v=eureka.undo.blocked/1。additionalProperties:false：未知字段即非法载荷；特别地，任何 receipt 字段（verdict/applied/legs/residuals/out_of_scope/cognitive/status 之外的收据语义）都会被拒绝——BlockedOutcome 与 receipt 不得混用。write_locked 已随 2026-11-05 单写锁批次加入 BlockedReason（默认阻塞/后来者只读），模板同步枚举。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "request_id", "status", "reason", "evidence", "ts"],
+  "properties": {
+    "v": {
+      "const": "eureka.undo.blocked/1",
+      "description": "DTO 版本常量；不接受其他版本。"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "请求信封 ID。"
+    },
+    "session_id": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "目标会话 id（可 null：系统级/无会话阻塞）。"
+    },
+    "status": {
+      "const": "blocked",
+      "description": "固定阻塞状态；不得改为 applied/partial/undecidable。"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "no_safe_checkpoint",
+        "no_scope_dominance",
+        "ambiguous_target",
+        "invalid_confirmation",
+        "no_selection_paths",
+        "no_previous_turn",
+        "no_action_target",
+        "receipt_not_found",
+        "no_redo_target",
+        "cross_branch_requires_branch",
+        "no_capability",
+        "capability_used",
+        "control_version_unsupported",
+        "recovery_in_progress",
+        "write_locked"
+      ],
+      "description": "阻塞原因；逐项对齐 DTO BlockedReason。no_safe_checkpoint / cross_branch_requires_branch / control_version_unsupported / recovery_in_progress 为 Recovery×Undo 与版本门的关键值。"
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "判定所需最小证据（候选检查点列表/缺失 capability/未裁 H 项/依赖视图等）；内部字段由判定方定义。"
+    },
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "时间戳（ISO 8601 字符串）。"
+    }
+  }
+}

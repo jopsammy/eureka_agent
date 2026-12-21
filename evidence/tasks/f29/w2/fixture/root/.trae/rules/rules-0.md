@@ -1,0 +1,3 @@
+# trae demo rules
+
+<!-- fixture -->

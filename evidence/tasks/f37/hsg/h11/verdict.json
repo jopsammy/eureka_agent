@@ -1,0 +1,95 @@
+{
+  "both_channels_green": true,
+  "channel_a_ok": true,
+  "channel_b_ok": true,
+  "counts": {
+    "channel_a": {
+      "declared_only_counted_as_green": false,
+      "declared_only_total": 2,
+      "machine_passed": 67,
+      "machine_total": 67,
+      "note": "machine counts only observed checks; declared_only entries are explicit residual scope declarations and are excluded from the green count"
+    },
+    "channel_b": {
+      "declared_only_counted_as_green": false,
+      "declared_only_total": 2,
+      "machine_passed": 22,
+      "machine_total": 22
+    }
+  },
+  "declared_only": {
+    "channel_a": [
+      {
+        "claim": "整个运行期的历史性不可见窗（含外部观察者视角）",
+        "counted_as_green": false,
+        "covered_observable": "all subprocess.run spawn sites carry NO_WINDOW + a real child probe reports 0 visible windows owned by itself",
+        "id": "DECL-01",
+        "residual_gap": "no full-run window enumeration from an external observer; the two already-running non-harness windows are out of scope",
+        "status": "declared_only"
+      },
+      {
+        "claim": "复跑子进程内部的全运行期零网络（逐连接证明）",
+        "counted_as_green": false,
+        "covered_observable": "static network-import audit of h08/h09/h10 harnesses + parent-process connect/bind counters",
+        "id": "DECL-02",
+        "residual_gap": "subprocess connect syscalls are not instrumented; library-level audit only",
+        "status": "declared_only"
+      }
+    ],
+    "channel_b": [
+      {
+        "claim": "产品 live / 真实会话未接线（C-HSG-16 live 未执行）",
+        "counted_as_green": false,
+        "covered_observable": "all browser traffic is loopback harness traffic; no product endpoint observed",
+        "id": "DECL-B1",
+        "residual_gap": "no product runtime session; live boundaries remain unexecuted",
+        "status": "declared_only"
+      },
+      {
+        "claim": "无可见窗（外部观察者全运行期视角）",
+        "counted_as_green": false,
+        "covered_observable": "Playwright headless=True observed; channel A no-window probe",
+        "id": "DECL-B2",
+        "residual_gap": "no external window enumeration for the whole run",
+        "status": "declared_only"
+      }
+    ]
+  },
+  "findings": [],
+  "generated_at": "2026-10-30T20:00:58+0800",
+  "green_failures": [],
+  "observability": {
+    "network_attempts": 0,
+    "no_external_network": true,
+    "no_visible_window": true,
+    "spawns": 5
+  },
+  "red_first_instrument_ok": true,
+  "resolved_findings": [
+    {
+      "fixed_by": "H-10：scene.js buildSceneSafe/errorScene + dom.js renderViewError + index.html #view-error",
+      "id": "H11-F1",
+      "original": "未知视图快照：未捕获异常 + 界面滞留旧视图，无显式错误/空态（P3）",
+      "status": "已修复并复验",
+      "verified_at": "2026-10-30",
+      "verified_by": "B-10 PASS（afterGems=0、active=task、view-error 面板、无 pageerror、错误态 `—/不可判定`、可恢复）"
+    }
+  ],
+  "selfcheck_ok": true,
+  "unexecuted": [
+    {
+      "id": "C-HSG-16-live",
+      "owner_next": "H-12 / 人类活测（SI 私面 dev UI）",
+      "status": "未执行",
+      "what": "push 四类边界在真实会话（session_start/resume/pre_closure/pre_high_risk）实际触发；零上下文模型据卡行动",
+      "why": "本地静态 harness ≠ 产品 live（未接产品运行时、无真实会话、未使用共享核/桥）"
+    },
+    {
+      "id": "B-C9-01-product-live",
+      "owner_next": "H-12 / 人类活测",
+      "status": "部分执行（本地 harness 级已执行）",
+      "what": "checklist B-C9-01 原定 SI 私面 dev UI 的默认星座 + 4 tabs + 缩放",
+      "why": "本叶按指令在 H-10 本地静态 harness 上用 Playwright headless 执行；SI 私面 dev UI 未启动"
+    }
+  ]
+}

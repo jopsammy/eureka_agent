@@ -1,0 +1,179 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R14 终止链报告（BLOCKED）</title>
+<style>
+:root{--bg:#0f1115;--fg:#e7e9ee;--muted:#9aa2b1;--card:#171a21;--line:#262b36;
+--ok:#2ecc71;--bad:#e74c3c;--na:#9aa2b1;--block:#f39c12;--acc:#4aa3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
+font:14px/1.6 "Segoe UI",system-ui,sans-serif}
+header{padding:24px 28px;border-bottom:1px solid var(--line);background:#12151b}
+h1{margin:0 0 6px;font-size:21px}h2{margin:28px 0 10px;font-size:17px;color:#cfd6e4}
+h3{margin:16px 0 6px;font-size:14px;color:var(--muted)}
+main{max-width:1120px;margin:0 auto;padding:8px 20px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+.chip{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;
+border:1px solid transparent}
+.chip.ok{background:rgba(46,204,113,.14);color:var(--ok);border-color:rgba(46,204,113,.35)}
+.chip.bad{background:rgba(231,76,60,.15);color:var(--bad);border-color:rgba(231,76,60,.4)}
+.chip.na{background:rgba(154,162,177,.13);color:var(--na);border-color:rgba(154,162,177,.35)}
+.chip.block{background:rgba(243,156,18,.14);color:var(--block);border-color:rgba(243,156,18,.4)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600}
+code,kbd{background:#0b0d11;border:1px solid var(--line);border-radius:5px;padding:1px 5px;
+font-family:Consolas,monospace;font-size:12px}
+.note{color:var(--muted)}.warn{border-left:3px solid var(--block);padding-left:12px}
+.danger{border-left:3px solid var(--bad);padding-left:12px}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:4px 14px;font-size:13px}
+.kv div:nth-child(odd){color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+nav a{color:var(--acc);text-decoration:none;margin-right:14px;font-size:13px}
+</style></head><body>
+<header>
+<h1>R14 终止链报告 · 2026-11-17 · dev-60 / offset 60</h1>
+<div>判定条：D_total&lt;300ms = <span class="chip na">UNDECIDABLE</span> ｜ R14-A = <span class="chip block">BLOCKED</span> ｜ R14-B = <span class="chip block">BLOCKED</span> ｜ R14-C = <span class="chip na">UNDECIDABLE</span> ｜ R14-D = <span class="chip na">UNDECIDABLE</span></div>
+<div class="note" style="margin-top:6px">baseline_id = <b>R13.5c</b>（n=21） ｜ 本次有效样本 = <b>0</b> ｜
+campaign = <span class="chip block">BLOCKED</span></div>
+</header>
+<main>
+<nav><a href="#s0">S0 结论</a><a href="#s1">S1 方法</a><a href="#s2">S2/S3 分解</a>
+    <a href="#s4">S4 统计</a><a href="#s5">S5 七类</a><a href="#s6">S6 R14</a>
+    <a href="#s6b">S6b 红先证</a><a href="#s6c">S6c 图目录</a><a href="#s7">S7 残余</a><a href="#s8">S8 证据</a><a href="#s9">S9 附录</a></nav>
+
+<div class="card warn" data-assert="never-proven-not-failure">
+<b>「本轮未证明的不是失败」声明：</b>`UNDECIDABLE` / `BLOCKED` 只说明本轮没有取得可判定证据，
+<b>既不证明通过，也不证明失败</b>；本报告不把任何 BLOCKED 写成 0 ms 或绿。
+</div>
+
+<h2 id="s0">S0 结论</h2>
+<div class="card">
+<p><b>campaign 判定：</b><span class="chip block">BLOCKED</span> <span class="note">reason_code=resource_avail_low</span></p>
+<p><b>发生了什么：</b>dev-60 在 offset 60（vite 5233 / cdp 9393 / api 23393）成功 attach 共享桥 8770 +
+prokaryon 核 23336；但 F40 唯一入口在 smoke 案（1 case）执行到 10.76s 时，系统可用内存
+<b>6067.3 MB &lt; 6144 MB</b> 下限，适配器按 §4.13/§4.16 资源门判 <code>BLOCKED(resource_avail_low)</code>，
+<b>未注入任何提示词</b>，因此 R14 无有效样本。</p>
+<p><b>附加观测（归因补充）：</b>同轮 smoke progress 记录 CDP <code>WinError 10061</code>（9393 未就绪），dev stdout 仍有 <code>Redux store not ready</code> / kernel session list HTTP 400；本轮是「资源下探 + CDP 未就绪」双条件，重跑前须加 CDP 就绪门。</p>
+<p><b>为什么不重试：</b>R14_RUN_SPEC §6 与任务边界均规定「F40 前置失败 → BLOCKED，清理，不重试」。</p>
+<p><b>本轮不宣称：</b>f34 闭合、R14-A/B/C/D 达标、D_total&lt;300ms 成立——全部未取得证据。</p>
+<p class="note">器械自检：适配器资源采样为真实采样（avail_mb_min=6067.3，floor=6144.0），资源门触发点=注入前；
+start_dev 成功证据见 environment.json；清理 PASS（见 S1/S7）。</p>
+</div>
+
+<h2 id="s1">S1 方法与可比性</h2>
+<div class="card">
+<div class="kv">
+<div>实例</div><div>dev-60（offset 60）：vite 5233 / cdp 9393 / api 23393</div>
+<div>共享面（只读 attach）</div><div>bridge 8770（owner 30180）→ prokaryon kernel 23336（owner 29576）</div>
+<div>记录位</div><div>4096（未监听）/ 23333（人类 Cherry，未运行）——均未触碰</div>
+<div>不触碰</div><div>dev-58 PERSIST（5231/9391/23391）、Homura UI 28548、隔壁 dev 8688/34464</div>
+<div>采样</div><div>计划 n=21（single tier，每 case 1 sample）；实际 n=0（smoke 被资源门 BLOCKED）</div>
+<div>器械</div><div>F40 唯一入口 <code>test_entry_adapter.py</code>（case 120s / whole 120s / step 30s / stall 30s）</div>
+<div>探针</div><div><code>r14/harness/probe_r14.py</code>（R13.5b 探针字节副本，仅改 offset 常量）</div>
+<div>模型</div><div>served model id = <b>deepseek-flash</b>（v47 固定，未替换）</div>
+<div>基线</div><div>R13.5c（n=21，直接重读 R13.5b 标记）</div>
+<div>口径偏差</div><div class="warn">spec 期望的共享核 4096 未监听；实际共享核为 8770 背后的 23336（prokaryon），
+只读 attach、owner 前后不变。可比较性因此受「共享核实例不同」影响，已登记。</div>
+</div>
+</div>
+
+<h2 id="s2">S2/S3 分解（B_render / A_main）</h2>
+<div class="card">
+<p>本轮无样本，B_render / A_main 分解不可计算。基线（R13.5c）如下，仅作对照：</p>
+<table><tr><th>指标</th><th>基线 p50</th><th>基线 p95</th><th>基线 n</th><th>R14 p50</th><th>R14 p95</th><th>R14 n</th></tr>
+<tr><td>D_total</td><td>352.1</td><td>532.7</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+<tr><td>A_main</td><td>118.9</td><td>196.1</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+<tr><td>B_render</td><td>190.6</td><td>467.7</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+<tr><td>D_commit</td><td>132.2</td><td>233.6</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+<tr><td>D_DOM</td><td>36.0</td><td>69.3</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+<tr><td>preflight</td><td>36.0</td><td>64.0</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+<tr><td>post_idle</td><td>39.0</td><td>78.0</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+<tr><td>A_main_kernel</td><td>29.1</td><td>47.7</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+<tr><td>decide_to_kind</td><td>11.5</td><td>21.9</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+<tr><td>pre_dispatch</td><td>4.2</td><td>6.2</td><td>21</td><td>—</td><td>—</td><td>0</td></tr>
+</table>
+<p class="note">R14 列全部为 —（null），不是 0。B_render 五段和属 definitional；A_main_kernel 是严格子区间。</p>
+</div>
+
+<h2 id="s4">S4 统计与剔除</h2>
+<div class="card"><p>n=0，无离群/剔除统计。分位数不可加；不做单样本结论。</p></div>
+
+<h2 id="s5">S5 七类矩阵</h2>
+<div class="card"><p>七类 = <span class="chip na">NOT_RUN</span>
+<span class="note">R14 范围按 spec O-2 = A/B/C/D；七类未授权重跑。R11 仅附录 BASELINE(R11)，不与 R14 混算。</span></p></div>
+
+<h2 id="s6">S6 R14-A/B/C/D</h2>
+<div class="card">
+<table>
+<tr><th>项</th><th>判定</th><th>原因</th><th>观测面</th></tr>
+<tr><td>R14-A preflight 10–15ms + 机制</td><td><span class="chip block">BLOCKED</span></td><td>资源门（未注入）</td><td>可用（pf_* 腿 + bridge readCoalesce 计数）</td></tr>
+<tr><td>R14-B post_idle p95≤100（尾条件下）</td><td><span class="chip block">BLOCKED</span></td><td>资源门（未注入）</td><td>可用（mirror_probe branch/ageMs + confirm/wake）</td></tr>
+<tr><td>R14-C D_commit≤80 + 布局同构</td><td><span class="chip na">UNDECIDABLE</span></td><td>observability_missing:layout_hash,label_count</td><td><b>缺</b> layout_hash / label_count → 等价性不可证</td></tr>
+<tr><td>R14-D G5 / G8 / D_DOM</td><td><span class="chip na">UNDECIDABLE</span></td><td>vocab_unfrozen / commit_seq,longtask 缺失</td><td>G5 可用；G8 词表未冻结；commit_seq / longtask 缺失</td></tr>
+</table>
+<p class="note">R14-A/B 未注入即被资源门拦截 → BLOCKED；R14-C/D 即使有样本也受观测面限制（UNDECIDABLE 结构性）。</p>
+</div>
+
+<h2 id="s6b">S6b 红先证（判据非恒真）</h2>
+<div class="card"><p>redfirst.json：<b>通过/19</b> 项通过（RED=反事实不通过，GREEN=正向通过）。
+覆盖 A（无机制不得 PASS）、B（未触发尾条件不得 PASS）、C（1px 漂移破坏同构）、D（缺 finish / 伪 sid / seq）。</p>
+<p class="note">来源：<code>r14/redfirst.json</code>（离线、确定性；不依赖 live）。</p></div>
+
+<h2 id="s6c">S6c 图目录（M1–M7 主图 + S1–S8 辅图）</h2><div class="card"><table><tr><th>图</th><th>回答的问题</th><th>状态</th><th>原因</th></tr><tr><td>M1</td><td>D_total distribution vs 300ms gate</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>M2</td><td>B_render endpoint conservation + segments</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>M3</td><td>A_main segments incl. status/truth legs</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>M4</td><td>case-level waterfall / tail ladder</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>M5</td><td>A/B paired effect vs baseline</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>M6</td><td>seven-tier matrix</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>M7</td><td>R14-A/B/C/D target vs measured</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>S1</td><td>B_render tail scatter</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>S2</td><td>R14-A preflight internals</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>S3</td><td>R14-B mirror path + post_idle split</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>S4</td><td>R14-C label phase + equivalence</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>S5</td><td>R14-D D_DOM / seq / longtask</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>S6</td><td>observability matrix G5/G8/guard</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>S7</td><td>coverage / source timeline</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr>
+<tr><td>S8</td><td>stats appendix</td><td><span class="chip block">BLOCKED</span></td><td>no_samples (campaign blocked pre-injection)</td></tr></table><p class="note">图不由数据生成时禁止手写数字；本轮全部 BLOCKED(no_samples)，不绘制任何 p50/p95 或 0 ms。</p></div>
+<h2 id="s7">S7 残余与未判定</h2>
+<div class="card danger">
+<p><b>本轮唯一阻断：</b>系统可用内存 6067 MB &lt; 6144 MB（smoke 案注入前）。</p>
+<p><b>最小补证清单：</b></p>
+<ul>
+<li>释放约 ≥1 GB 常驻内存（当前相邻重实例：dev-58 PERSIST ≈1.1GB + 多个 opencode 宿主 ≈5.5GB），
+或在宿主空闲窗口重跑；dev-60 自身树 ≈4.1GB（node/vite 2.65GB + electron ≈0.9GB）。</li>
+<li>重跑命令：<code>python test_reports/f34/r14/harness/run_r14.py --start-dev</code> →
+<code>--smoke</code> → <code>--cases 5 --case-start 1</code> …（每批 ≤5min，共 21 case）。</li>
+<li>R14-C 补证：在探针中新增 <code>layout_hash</code>（label 最终坐标稳定哈希）+ <code>label_count</code>；
+否则 C 永远只能 UNDECIDABLE(observability_missing)。</li>
+<li>R14-D 补证：冻结 G8 finish 词表；开启并采集 <code>commit_seq_len</code> 与 longtask；
+G5 需桥/核双端点三时点（间隔 600ms &gt; 500ms TTL）。</li>
+</ul>
+<p><b>GN-004：</b>未复核（本报告为运行叶自述，不自我批准）。</p>
+</div>
+
+<h2 id="s8">S8 证据索引</h2>
+<div class="card">
+<table><tr><th>EV</th><th>路径</th><th>证明什么</th></tr>
+<tr><td>EV-01</td><td><code>r14/harness/launch.json</code></td><td>dev-60 三口 READY + 共享桥/核健康</td></tr>
+<tr><td>EV-02</td><td><code>r14/harness/r14_state.json</code></td><td>preflight（avail/owners/bridge/kernel）</td></tr>
+<tr><td>EV-03</td><td><code>r14/f40/p14_smoke_r14_0/01_probe_r14.py/result.json</code></td><td>F40 BLOCKED(resource_avail_low)</td></tr>
+<tr><td>EV-04</td><td><code>r14/f40/p14_smoke_r14_0/01_probe_r14.py/resources.json</code></td><td>avail_mb_min=6067.3 &lt; 6144</td></tr>
+<tr><td>EV-05</td><td><code>r14/harness/cleanup.json</code></td><td>清理 PASS；共享 owner 不变</td></tr>
+<tr><td>EV-06</td><td><code>r14/redfirst.json</code></td><td>判据红先证 19/19</td></tr>
+<tr><td>EV-07</td><td><code>r14/baseline.json</code></td><td>baseline_id=R13.5c 常量</td></tr>
+</table>
+<p class="note">完整索引见 <code>r14/evidence_index.json</code>（EV-01..EV-11）。</p>
+</div>
+
+<h2 id="s9">S9 附录</h2>
+<div class="card">
+<p><b>口径优先级：</b>R14 spec（本仓 R14_RUN_SPEC.md）&gt; report_design &gt; r13_5b/report §3 &gt; r13_5c/contract。</p>
+<p><b>已知边界：</b>B_render 端点一致性是 definitional；A_main_kernel 非核总耗时；F40 case PASS ≠ 器械自检 PASS；
+guard 面在 prokaryon 上旧定义不适用。</p>
+<p><b>清理：</b>只按自起 PID 树 taskkill /T /F；共享 8770(30180)/23336(29576) 前后一致；
+4096/23333 始终未监听；avail 恢复至 10468 MB。</p>
+<p><b>未闭合声明：</b>本报告由 R14 运行叶生成；GN-004 复核 ≠ 产品闭合；所有结论限于本节范围。</p>
+</div>
+<footer class="note" style="margin-top:24px">
+本报告由 R14 运行叶生成 · 2026-11-17T09:56:23 · 数据哈希见 summary/per_sample · 无外部 CDN（自包含）。
+</footer>
+</main></body></html>

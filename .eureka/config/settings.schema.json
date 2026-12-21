@@ -1,0 +1,150 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "eureka/config/settings.schema.json",
+  "title": "Eureka runtime settings (v1.0.0)",
+  "description": "eureka 运行时设置（f29 WP5 / E6）。优先级 = 项目级 `.eureka/config/settings.json` > 全局级 `~/.eureka/config/settings.json` > 内置默认；按文件整体生效，不做逐键混合。治理档位（贤者/疯狂等）不在本契约内，归 f26 / U7。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "scope", "eureka", "migration", "mask", "anchor_hotload", "naming"],
+  "properties": {
+    "schema_version": {
+      "description": "本契约版本。",
+      "const": "1.0.0",
+      "default": "1.0.0"
+    },
+    "scope": {
+      "description": "本文件所在层。文件级优先级由加载器按 scope 判定（project 先于 global）。",
+      "type": "string",
+      "enum": ["project", "global"],
+      "default": "project"
+    },
+    "eureka": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["initialized"],
+      "properties": {
+        "initialized": {
+          "description": "工程根是否已完成 `.eureka/` 初始化（六对标物骨架就位）。",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "migration": {
+      "description": "迁移态：pending（未决定/待迁移）、migrated（已迁移）、compat（不迁移，直接兼容源配置）。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "sources", "migrated_pairs"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["pending", "migrated", "compat"],
+          "default": "compat"
+        },
+        "sources": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["trae", "opencode"] },
+          "minItems": 1,
+          "uniqueItems": true,
+          "default": ["trae", "opencode"]
+        },
+        "migrated_pairs": {
+          "description": "已迁移的六对标物子集；compat/pending 可为空，migrated 必须非空（见 allOf）。",
+          "type": "array",
+          "items": { "$ref": "#/definitions/pair" },
+          "uniqueItems": true,
+          "default": []
+        }
+      }
+    },
+    "mask": {
+      "description": "源配置加载面：mask（源不进上下文）、dual_projection（eureka 真相源 + 源只读投影）、compat（两者都加载）。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "targets"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["mask", "dual_projection", "compat"],
+          "default": "compat"
+        },
+        "targets": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["trae", "opencode"] },
+          "uniqueItems": true,
+          "default": ["trae", "opencode"]
+        }
+      }
+    },
+    "anchor_hotload": {
+      "description": "全局锚点热加载（E8）：默认保守（off/conservative），full 须人类显式选择。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "anchors"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["off", "conservative", "full"],
+          "default": "off"
+        },
+        "anchors": {
+          "description": "需要默认全局加载的锚点（仓库相对路径）；mode=off 时允许为空。",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "default": []
+        }
+      }
+    },
+    "naming": {
+      "description": "会话命名（E9/E10）：自动命名开关与提示词引用（提示词本体另文件承载）。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["auto", "prompt_ref"],
+      "properties": {
+        "auto": {
+          "type": "boolean",
+          "default": true
+        },
+        "prompt_ref": {
+          "type": "string",
+          "minLength": 1,
+          "default": "config/naming-prompt.md"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "mask": { "properties": { "mode": { "enum": ["mask", "dual_projection"] } } } }
+      },
+      "then": {
+        "properties": { "migration": { "properties": { "mode": { "const": "migrated" } } } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "migration": { "properties": { "mode": { "const": "migrated" } } } }
+      },
+      "then": {
+        "properties": { "migration": { "properties": { "migrated_pairs": { "minItems": 1 } } } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "anchor_hotload": { "properties": { "mode": { "enum": ["conservative", "full"] } } } }
+      },
+      "then": {
+        "properties": { "anchor_hotload": { "properties": { "anchors": { "minItems": 1 } } } }
+      }
+    }
+  ],
+  "definitions": {
+    "pair": {
+      "description": "六对标物之一。",
+      "type": "string",
+      "enum": ["rules", "skills", "agents", "specs", "config", "documents"]
+    }
+  }
+}

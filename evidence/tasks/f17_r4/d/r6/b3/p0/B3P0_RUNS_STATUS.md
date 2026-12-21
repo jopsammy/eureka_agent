@@ -1,0 +1,154 @@
+- 2026-10-08 18:17:19 [seq] B3P0ON 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 18:22:25 [seq] B3P0ON runtime-timeout
+- 2026-10-08 18:22:34 [seq] B3P0ON 守卫 VIOLATION:[{"port": "23334", "before": [], "after": ["14540"]}, {"port": "5173", "before": [], "after": ["19996"]}, {"port": "8770", "before": [], "after": ["19800"]}, {"port": "9333", "before": [], "after": ["14540"]}]
+- 2026-10-08 18:22:57 [seq] B3P0ON 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 18:27:44 [seq] B3P0ON 守卫 VIOLATION:[{"port": "4096", "before": [], "after": ["21192"]}]
+- 2026-10-08 18:27:44 [seq] B3P0ON 全部完成：attempts=1 valid=[0]
+- 2026-10-08 18:33:09 [seq] B3P0ON 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 18:50:28 [seq] B3P0ON 守卫 OK
+- 2026-10-08 18:50:28 [seq] B3P0ON 全部完成：attempts=1 valid=[1]
+- 2026-10-08 18:54:46 [seq] B3P0ONB 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 18:57:02 [seq] B3P0ONB ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-08 18:57:11 [seq] B3P0ONB 守卫 VIOLATION:[{"port": "4096", "before": ["8892"], "after": ["15064"]}]
+- 2026-10-08 18:58:06 [seq] B3P0ONB 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 19:02:39 [seq] B3P0ONB 守卫 OK
+- 2026-10-08 19:02:39 [seq] B3P0ONB 全部完成：attempts=1 valid=[0]
+- 2026-10-08 19:03:40 [seq] B3P0ONC 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 19:15:00 [seq] B3P0ONC 守卫 OK
+- 2026-10-08 19:15:00 [seq] B3P0ONC 全部完成：attempts=1 valid=[4]
+- 2026-10-08 21:01:50 [seq] B3ATTR 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-08 21:20:41 [seq] B3ATTR 守卫 OK
+- 2026-10-08 21:20:41 [seq] B3ATTR 全部完成：attempts=1 valid=[3]
+- 2026-10-08 21:21:48 [seq] B3ATTR2 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-08 21:33:06 [seq] B3ATTR2 守卫 VIOLATION:[{"port": "4096", "before": ["12660"], "after": ["24360"]}]
+- 2026-10-08 21:33:06 [seq] B3ATTR2 全部完成：attempts=1 valid=[2]
+- 2026-10-08 21:36:23 [seq] B3SYNTH 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-08 21:41:30 [seq] B3SYNTH runtime-timeout
+- 2026-10-08 21:41:39 [seq] B3SYNTH 守卫 OK
+- 2026-10-08 21:44:21 [seq] B3SYNTH 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-08 21:52:27 [seq] B3SYNTH runtime-timeout
+- 2026-10-08 21:52:36 [seq] B3SYNTH 守卫 OK
+- 2026-10-08 23:09:46 [seq] B3P1ON 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-08 23:16:19 [seq] B3P1ON 守卫 OK
+- 2026-10-08 23:16:19 [seq] B3P1ON 全部完成：attempts=1 valid=[2]
+- 2026-10-08 23:17:13 [seq] B3P1AB 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-08 23:19:24 [seq] B3P1AB ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-08 23:19:33 [seq] B3P1AB 守卫 OK
+- 2026-10-08 23:19:45 [seq] B3P1ABb2 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-08 23:26:35 [seq] B3P1ABb2 守卫 VIOLATION:[{"port": "4096", "before": ["24360"], "after": ["28172"]}]
+- 2026-10-08 23:26:35 [seq] B3P1ABb2 全部完成：attempts=1 valid=[2]
+- 2026-10-08 23:29:28 [seq] B3P1ABc 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-08 23:36:06 [seq] B3P1ABc 守卫 VIOLATION:[{"port": "4096", "before": ["28172"], "after": ["24080"]}]
+- 2026-10-08 23:36:06 [seq] B3P1ABc 全部完成：attempts=1 valid=[0]
+- 2026-10-08 23:38:24 [seq] B3P1ABd 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-08 23:44:58 [seq] B3P1ABd 守卫 VIOLATION:[{"port": "4096", "before": ["24080"], "after": ["25784"]}]
+- 2026-10-08 23:44:58 [seq] B3P1ABd 全部完成：attempts=1 valid=[0]
+- 2026-10-08 23:49:23 [seq] B3P1ST1B 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-08 23:57:29 [seq] B3P1ST1B runtime-timeout
+- 2026-10-08 23:57:38 [seq] B3P1ST1B 守卫 OK
+- 2026-10-09 00:01:49 [seq] B3P1ST1Bb2 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-09 00:09:14 [seq] B3P1ST1Bb2 守卫 VIOLATION:[{"port": "4096", "before": ["23900"], "after": ["13620"]}]
+- 2026-10-09 00:09:14 [seq] B3P1ST1Bb2 全部完成：attempts=1 valid=[2]
+- 2026-10-09 00:12:31 [seq] B3P1ABe 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-09 00:21:38 [seq] B3P1ABe 守卫 OK
+- 2026-10-09 00:21:38 [seq] B3P1ABe 全部完成：attempts=1 valid=[0]
+- 2026-10-09 00:27:25 [seq] B3P1ABf 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-09 00:36:20 [seq] B3P1ABf 守卫 VIOLATION:[{"port": "4096", "before": ["13620"], "after": ["24460"]}]
+- 2026-10-09 00:36:20 [seq] B3P1ABf 全部完成：attempts=1 valid=[0]
+- 2026-10-09 00:41:06 [seq] B3P1ABg 开始（slot=0 arm=A mode=long rounds=2 off=False）
+- 2026-10-09 00:48:05 [seq] B3P1ABg 守卫 VIOLATION:[{"port": "4096", "before": ["24460"], "after": ["16552"]}]
+- 2026-10-09 00:48:05 [seq] B3P1ABg 全部完成：attempts=1 valid=[1]
+- 2026-10-09 01:10:16 [seq] B3LOC 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 01:15:59 [seq] B3LOC 守卫 OK
+- 2026-10-09 01:15:59 [seq] B3LOC 全部完成：attempts=1 valid=[1]
+- 2026-10-09 01:19:17 [seq] B3LOC2 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 01:23:49 [seq] B3LOC2 守卫 OK
+- 2026-10-09 01:23:49 [seq] B3LOC2 全部完成：attempts=1 valid=[1]
+- 2026-10-09 01:30:00 [seq] B3LOC3 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 01:34:30 [seq] B3LOC3 守卫 OK
+- 2026-10-09 01:34:30 [seq] B3LOC3 全部完成：attempts=1 valid=[1]
+- 2026-10-09 02:08:08 [seq] B3LOC4 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 02:10:16 [seq] B3LOC4 ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-09 02:10:25 [seq] B3LOC4 守卫 OK
+- 2026-10-09 02:10:36 [seq] B3LOC4b 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 02:15:10 [seq] B3LOC4b 守卫 OK
+- 2026-10-09 02:15:10 [seq] B3LOC4b 全部完成：attempts=1 valid=[1]
+- 2026-10-09 02:17:02 [seq] B3LOC4c 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 02:21:28 [seq] B3LOC4c 守卫 OK
+- 2026-10-09 02:21:28 [seq] B3LOC4c 全部完成：attempts=1 valid=[1]
+- 2026-10-09 02:22:44 [seq] B3LOC4d 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 02:27:11 [seq] B3LOC4d 守卫 OK
+- 2026-10-09 02:27:11 [seq] B3LOC4d 全部完成：attempts=1 valid=[1]
+- 2026-10-09 02:27:39 [seq] B3LOC4e 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 02:32:10 [seq] B3LOC4e 守卫 OK
+- 2026-10-09 02:32:10 [seq] B3LOC4e 全部完成：attempts=1 valid=[1]
+- 2026-10-09 02:32:27 [seq] B3LOC4f 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 02:36:54 [seq] B3LOC4f 守卫 OK
+- 2026-10-09 02:36:54 [seq] B3LOC4f 全部完成：attempts=1 valid=[1]
+- 2026-10-09 02:51:30 [seq] B3ABL1 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 02:53:08 [seq] B3ABL1 ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-09 02:53:17 [seq] B3ABL1 守卫 OK
+- 2026-10-09 02:53:21 [seq] B3ABL1b 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 02:55:02 [seq] B3ABL1b ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-09 02:55:11 [seq] B3ABL1b 守卫 OK
+- 2026-10-09 02:55:26 [seq] B3ABL1c 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 02:57:08 [seq] B3ABL1c ENV-UNOBSERVABLE：rAF 节流未解除（rate=1.0/s）——测量环境不成立，中止本轮（非产品判定）
+- 2026-10-09 02:57:16 [seq] B3ABL1c 守卫 OK
+- 2026-10-09 02:57:57 [seq] B3ABL1d 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 03:02:21 [seq] B3ABL1d 守卫 OK
+- 2026-10-09 03:02:21 [seq] B3ABL1d 全部完成：attempts=1 valid=[1]
+- 2026-10-09 03:03:36 [seq] B3ABL2 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 03:08:18 [seq] B3ABL2 守卫 OK
+- 2026-10-09 03:08:18 [seq] B3ABL2 全部完成：attempts=1 valid=[1]
+- 2026-10-09 03:11:03 [seq] B3ABL3 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 03:15:28 [seq] B3ABL3 守卫 OK
+- 2026-10-09 03:15:28 [seq] B3ABL3 全部完成：attempts=1 valid=[1]
+- 2026-10-09 03:16:18 [seq] B3ABL4 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 03:20:41 [seq] B3ABL4 守卫 OK
+- 2026-10-09 03:20:41 [seq] B3ABL4 全部完成：attempts=1 valid=[1]
+- 2026-10-09 03:34:34 [seq] B3ABL5 开始（slot=0 arm=A mode=long rounds=4 off=False）
+- 2026-10-09 03:45:01 [seq] B3ABL5b 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 03:49:08 [seq] B3ABL5b 守卫 OK
+- 2026-10-09 03:49:08 [seq] B3ABL5b 全部完成：attempts=1 valid=[1]
+- 2026-10-09 03:49:52 [seq] B3ABL5c 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 03:53:52 [seq] B3ABL5c 守卫 OK
+- 2026-10-09 03:53:52 [seq] B3ABL5c 全部完成：attempts=1 valid=[1]
+- 2026-10-09 03:54:51 [seq] B3ABL5d 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 03:58:51 [seq] B3ABL5d 守卫 OK
+- 2026-10-09 03:58:51 [seq] B3ABL5d 全部完成：attempts=1 valid=[1]
+- 2026-10-09 04:00:26 [seq] B3ABL6 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 04:05:00 [seq] B3ABL6 守卫 OK
+- 2026-10-09 04:05:00 [seq] B3ABL6 全部完成：attempts=1 valid=[1]
+- 2026-10-09 04:05:21 [seq] B3ABL6b 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 04:09:53 [seq] B3ABL6b 守卫 OK
+- 2026-10-09 04:09:53 [seq] B3ABL6b 全部完成：attempts=1 valid=[1]
+- 2026-10-09 04:10:48 [seq] B3ABL6c 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 04:15:25 [seq] B3ABL6c 守卫 OK
+- 2026-10-09 04:15:25 [seq] B3ABL6c 全部完成：attempts=1 valid=[1]
+- 2026-10-09 04:27:11 [seq] B3R7ABL1 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 04:32:06 [seq] B3R7ABL1 守卫 OK
+- 2026-10-09 04:32:06 [seq] B3R7ABL1 全部完成：attempts=1 valid=[1]
+- 2026-10-09 04:32:17 [seq] B3R7ABL2 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 04:37:23 [seq] B3R7ABL2 守卫 OK
+- 2026-10-09 04:37:23 [seq] B3R7ABL2 全部完成：attempts=1 valid=[1]
+- 2026-10-09 17:10:03 [seq] B3P2A 开始（slot=0 arm=A mode=long rounds=1 off=False）
+- 2026-10-09 17:14:46 [seq] B3P2A 守卫 OK
+- 2026-10-09 17:14:46 [seq] B3P2A 全部完成：attempts=1 valid=[0]
+- 2026-10-09 17:39:04 [b3p2fix] B3P2RED 开始（slot=0 gate_default=0）
+- 2026-10-09 17:40:01 [b3p2fix] B3P2RED 守卫 OK
+- 2026-10-09 17:40:42 [b3p2fix] B3P2RED 开始（slot=0 gate_default=0）
+- 2026-10-09 17:41:37 [b3p2fix] B3P2RED 守卫 OK
+- 2026-10-09 17:43:09 [b3p2fix] B3P2GREEN 开始（slot=0 gate_default=0）
+- 2026-10-09 17:44:20 [b3p2fix] B3P2GREEN 守卫 OK
+- 2026-10-09 17:45:06 [b3p2fix] B3P2GREEN2 开始（slot=0 gate_default=0）
+- 2026-10-09 17:46:15 [b3p2fix] B3P2GREEN2 守卫 OK
+- 2026-10-09 17:46:37 [b3p2fix] B3P2RED2 开始（slot=0 gate_default=0）
+- 2026-10-09 17:47:44 [b3p2fix] B3P2RED2 守卫 OK
+- 2026-10-09 17:48:08 [b3p2fix] B3P2GREEN3 开始（slot=0 gate_default=0）
+- 2026-10-09 17:49:12 [b3p2fix] B3P2GREEN3 守卫 OK
+- 2026-10-09 17:49:43 [b3p2fix] B3P2GREEN4 开始（slot=0 gate_default=0）
+- 2026-10-09 17:50:50 [b3p2fix] B3P2GREEN4 守卫 OK
+- 2026-10-09 18:03:12 [b3p2fix] B3P2VERIFYA 开始（slot=0 gate_default=0）
+- 2026-10-09 18:04:20 [b3p2fix] B3P2VERIFYA 守卫 OK
+- 2026-10-09 18:04:33 [b3p2fix] B3P2VERIFYB 开始（slot=0 gate_default=1）
+- 2026-10-09 18:05:40 [b3p2fix] B3P2VERIFYB 守卫 OK

@@ -1,0 +1,130 @@
+{
+  "phase": "C",
+  "asOf": "2026-11-04 07:33:55",
+  "tag": "dev-31-f38mdlt",
+  "targets": {
+    "cdp": 9364,
+    "vite": "5204",
+    "api": 23364
+  },
+  "items": {
+    "selfcheck_prewarm": {
+      "ok": true,
+      "woken": [],
+      "errors": []
+    },
+    "port_reconcile": {
+      "runtime_ports_api": 23364,
+      "renderer_apiServerActualPort": 23364,
+      "main_getStatus_config_port": 23364,
+      "actual_listen_port": 23364,
+      "actual_listen_owners": [
+        26028
+      ],
+      "all_equal": true,
+      "getStatus_running": true
+    },
+    "agent_api": {
+      "/health": {
+        "status": 200,
+        "body_head": "{\"status\":\"ok\",\"timestamp\":\"2026-11-03T23:33:57.273Z\",\"version\":\"1.0.0\"}"
+      },
+      "/api/health": {
+        "status": 404,
+        "body_head": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/health</pre>\n</body>\n</html>\n"
+      },
+      "/v1/agents": {
+        "status": 200,
+        "body_head": "{\"data\":[{\"id\":\"agent_1793748605398_2q6effycs\",\"type\":\"eureka\",\"name\":\"eureka\",\"description\":\"Eureka Agent (Eukaryon-governed) - 工作目录 d:\\\\eureka_agent\",\"accessible_paths\":[\"d:\\\\eureka_agent\"],\"instructions\":\"You are Eureka, an assistant governed by the Eukaryon governance layer. Answer in the user's",
+        "auth": "x-api-key"
+      },
+      "health_route_note": "app.ts:88 defines GET /health; /api/health is 404 by design (recorded for transparency)"
+    },
+    "eureka": {
+      "before": {
+        "madokaEnabled": false,
+        "state": "chatbox",
+        "phase": "idle",
+        "visible": true,
+        "hash": ""
+      },
+      "clicked": true,
+      "method": "ui_click[data-madoka-switch]",
+      "after": {
+        "madokaEnabled": true,
+        "state": "eureka",
+        "phase": "engaging",
+        "hash": "#/agents",
+        "toast": null
+      },
+      "elapsed_s": 1.9,
+      "click_detail": {
+        "found": true,
+        "tag": "SPAN",
+        "role": "switch",
+        "cls": "sc-fCgucg gcJALp"
+      }
+    },
+    "route": {
+      "hash": "#/agents",
+      "url": "http://127.0.0.1:5204/#/agents"
+    },
+    "agent_api_after_engage": {
+      "status": 200
+    },
+    "provider_config": {
+      "kernel_config": {
+        "path": "C:\\Users\\jopsa\\.config\\opencode\\opencode.json",
+        "exists": true,
+        "apiKey_present": true,
+        "default_model": "Cherry-deepseek/deepseek-flash",
+        "providers": [
+          {
+            "id": "Cherry-deepseek",
+            "has_apiKey": true,
+            "type": "@ai-sdk/openai-compatible"
+          }
+        ]
+      },
+      "eureka_agents": [
+        {
+          "id": "agent_1793748605398_2q6effycs",
+          "name": "eureka",
+          "model": ""
+        }
+      ],
+      "api_server_config_apiKey_present": true,
+      "ok": true
+    },
+    "input": {
+      "textareas_visible": 2,
+      "has_main_textarea": true,
+      "main_placeholder": "在这里输入消息，按 Enter 发送 - @ 选择路径， / 选择命令",
+      "send_buttons": 7,
+      "send_buttons_enabled": 5,
+      "toast_error": [],
+      "hash": "#/agents"
+    },
+    "resource": {
+      "free_mb": 8396,
+      "free_ok": true,
+      "probe_rss_mb": 49.5,
+      "probe_rss_ok": true,
+      "dev31_tree_rss_mb": 1380.5,
+      "dev31_tree_processes": 7,
+      "note": "'instance RSS <1GB' enforced on the MDLT harness process (leak guard); dev-31 process-tree RSS reported separately (dev stack ~GBs by design per AGENTS)."
+    }
+  },
+  "verdict": "PASS",
+  "blocked_code": null,
+  "notes": [],
+  "blocked_reason_map": {
+    "port_mismatch": "runtime_ports/renderer/getStatus/listen not all equal to 23364",
+    "agent_api": "/api/health or /v1/agents != 200",
+    "eureka_off": "settings.madokaEnabled stayed false after real UI toggle",
+    "route": "route not #/agents after eureka engage / UI nav",
+    "provider_config": "kernel provider apiKey absent or no eureka agent",
+    "ui_not_ready": "textarea/send button/toast not ready",
+    "resource": "free<6144MB or harness RSS>=1GB"
+  }
+}

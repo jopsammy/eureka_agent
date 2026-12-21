@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>集群树 · 等轴测求解器场 · f27 样张</title>
+<style>
+  :root {
+    --bg: #0b0b0c;
+    --ink: #e8e4dc;
+    --ink-dim: #8a857c;
+    --line: rgba(232, 228, 220, 0.26);
+    --line-dim: rgba(232, 228, 220, 0.12);
+    --blue: #8fa3c8;
+    --red: #c0392b;
+    --amber: #b8862e;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wrap { width: 380px; padding: 12px 12px 10px; }
+  .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .head h1 { font-size: 13px; font-weight: 650; margin: 0; letter-spacing: .08em; }
+  .head .sub { font-size: 9px; color: var(--ink-dim); letter-spacing: .12em; }
+  .badge { margin-left: auto; font-size: 8px; letter-spacing: .12em; color: var(--ink-dim); border: 1px solid var(--line-dim); padding: 2px 5px; border-radius: 2px; }
+  .legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; font-size: 9px; color: var(--ink-dim); }
+  .legend .it { display: inline-flex; align-items: center; gap: 4px; }
+  .legend svg { display: block; overflow: visible; }
+  .stage {
+    position: relative; overflow: auto; height: 306px;
+    border-top: 1px solid var(--line-dim); border-bottom: 1px solid var(--line-dim);
+    background:
+      radial-gradient(120% 80% at 28% 20%, rgba(143,163,200,.055), transparent 60%),
+      linear-gradient(180deg, #0d0e10, #0b0b0c 70%);
+    cursor: grab;
+  }
+  .stage:active { cursor: grabbing; }
+  .stage svg { display: block; }
+  .grid { stroke: rgba(150,175,200,.075); stroke-width: .7; }
+  .grid-major { stroke: rgba(150,175,200,.12); stroke-width: .7; }
+  .rail { fill: none; stroke: rgba(232,228,220,.24); stroke-width: .9; }
+  .rail-hot { fill: none; stroke: rgba(143,163,200,.55); stroke-width: 1; }
+  .rail-dead { fill: none; stroke: rgba(192,57,43,.55); stroke-width: .9; stroke-dasharray: 2 2; }
+  .floor { fill: rgba(0,0,0,.45); stroke: rgba(232,228,220,.08); stroke-width: .8; }
+  .ring { fill: none; stroke: rgba(232,228,220,.20); stroke-width: .8; }
+  .ring-hot { fill: none; stroke: rgba(143,163,200,.42); stroke-width: .9; }
+  .cube { cursor: pointer; }
+  .cube .ft { fill: #f0ece3; }
+  .cube .fl { fill: #cdc8bd; }
+  .cube .fr { fill: #a4a096; }
+  .cube[data-state="running"] .ft,
+  .cube[data-state="running"] .fl,
+  .cube[data-state="running"] .fr { fill: none; stroke: #e8e4dc; stroke-width: 1.1; stroke-linejoin: round; }
+  .cube[data-state="completed"] .ft { fill: #f0ece3; }
+  .cube[data-state="completed"] .fl { fill: #cdc8bd; }
+  .cube[data-state="completed"] .fr { fill: #a4a096; }
+  .cube[data-state="terminated"] .ft { fill: var(--red); }
+  .cube[data-state="terminated"] .fl { fill: rgba(192,57,43,.72); }
+  .cube[data-state="terminated"] .fr { fill: rgba(192,57,43,.46); }
+  .cube[data-state="blocked"] .ft { fill: rgba(184,134,46,.75); }
+  .cube[data-state="blocked"] .fl { fill: rgba(184,134,46,.48); }
+  .cube[data-state="blocked"] .fr { fill: rgba(184,134,46,.32); }
+  .cube[data-state="unknown"] .ft { fill: rgba(232,228,220,.20); stroke: rgba(232,228,220,.38); stroke-width: .8; }
+  .cube[data-state="unknown"] .fl { fill: rgba(232,228,220,.12); stroke: rgba(232,228,220,.30); stroke-width: .8; }
+  .cube[data-state="unknown"] .fr { fill: rgba(232,228,220,.07); stroke: rgba(232,228,220,.26); stroke-width: .8; }
+  .cube:hover .ft { stroke: #fff; stroke-width: 1.5; }
+  .lbl { cursor: pointer; }
+  .lbl .plate { fill: rgba(11,11,12,.9); stroke: rgba(232,228,220,.16); stroke-width: .8; }
+  .lbl:hover .plate { stroke: rgba(232,228,220,.55); }
+  .lbl .t { fill: #e8e4dc; font-size: 10.5px; font-weight: 600; }
+  .lbl .s { fill: #8a857c; font-size: 8.5px; }
+  .lbl.left .t, .lbl.left .s { text-anchor: end; }
+  .solver-tag { fill: #8a857c; font-size: 8px; letter-spacing: .14em; }
+  .rootlbl .t { font-size: 12px; letter-spacing: .06em; }
+  .rootlbl .plate { fill: rgba(20,20,22,.94); stroke: rgba(232,228,220,.3); }
+  .rootlbl .s { font-size: 8.5px; letter-spacing: .08em; }
+  .tick { stroke: rgba(232,228,220,.22); stroke-width: .8; }
+  .solver-core { fill: rgba(232,228,220,.05); stroke: rgba(232,228,220,.24); stroke-width: .9; }
+  .solver-dot { fill: #e8e4dc; }
+  .hint { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 9px; color: var(--ink-dim); line-height: 1.6; }
+  .hint b { color: var(--ink); font-weight: 600; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 7px; font-size: 9px; color: var(--ink-dim); }
+  .stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tip { position: fixed; z-index: 20; pointer-events: none; opacity: 0; background: #141416; border: 1px solid var(--line); border-radius: 3px; padding: 7px 9px; font-size: 10px; line-height: 1.55; max-width: 240px; transition: opacity .12s; }
+  .tip.on { opacity: 1; }
+  .tip b { font-size: 11px; }
+  .tip .m { color: var(--ink-dim); font-size: 9px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>集群树</h1><span class="sub">SOLVER FIELD / 等轴测</span>
+    <span class="badge">MOCKUP · 非权威</span>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="stage" id="stage">
+    <svg id="svg" width="380" height="306" role="img" aria-label="等轴测子代理集群树"></svg>
+  </div>
+  <div class="hint">
+    <span><b>左→右</b> 层级 · <b>上→下</b> 先序 · <b>方块</b> 状态</span>
+    <span>悬停看增量</span>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+(function () {
+  "use strict";
+  const NODES = [
+    { id: "root", parent: null, label: "主会话", sub: "eureka · 求解器", state: "running", role: "根" },
+    { id: "w1", parent: "root", label: "工作包甲", sub: "worker · 运行中", state: "running", role: "worker" },
+    { id: "w1a", parent: "w1", label: "甲一", sub: "worker · 已完成", state: "completed", role: "worker" },
+    { id: "w1b", parent: "w1", label: "甲二", sub: "worker · 已完成", state: "completed", role: "worker" },
+    { id: "w1c", parent: "w1", label: "甲三", sub: "worker · 运行中", state: "running", role: "worker" },
+    { id: "w2", parent: "root", label: "工作包乙", sub: "reviewer · 阻塞", state: "blocked", role: "reviewer" },
+    { id: "w2a", parent: "w2", label: "乙一", sub: "reviewer · 已完成", state: "completed", role: "reviewer" },
+    { id: "w2b", parent: "w2", label: "乙二", sub: "reviewer · 被终止", state: "terminated", role: "reviewer" },
+    { id: "w3", parent: "root", label: "工作包丙", sub: "worker · 被终止", state: "terminated", role: "worker" },
+    { id: "w3a", parent: "w3", label: "丙一", sub: "worker · 未知", state: "unknown", role: "worker" },
+    { id: "w3b", parent: "w3", label: "丙二", sub: "worker · 未知", state: "unknown", role: "worker" },
+    { id: "w4", parent: "root", label: "工作包丁", sub: "explorer · 运行中", state: "running", role: "explorer" }
+  ];
+  const byId = new Map(NODES.map(n => [n.id, n]));
+  const children = new Map();
+  for (const n of NODES) {
+    if (!n.parent) continue;
+    if (!children.has(n.parent)) children.set(n.parent, []);
+    children.get(n.parent).push(n);
+  }
+  const root = NODES.find(n => !n.parent);
+  const order = [];
+  (function dfs(n) { order.push(n); (children.get(n.id) || []).forEach(dfs); })(root);
+
+  // ---- layout solver: tidy tree in isometric projection ----
+  const leafGap = 31, depthGap = 68, top = 64, left = 28;
+  let cursor = 0;
+  const pos = new Map();
+  function place(n) {
+    const kids = children.get(n.id) || [];
+    let y;
+    if (kids.length === 0) {
+      y = cursor * leafGap;
+      cursor += 1;
+    } else {
+      const ys = kids.map(place);
+      y = (ys[0] + ys[ys.length - 1]) / 2;
+    }
+    const depth = (function d(x) { let k = 0; while (x.parent) { k++; x = byId.get(x.parent); } return k; })(n);
+    // isometric lift: deeper nodes ride slightly up; y remains the primary order axis
+    const sx = left + depth * depthGap;
+    const sy = top + y - depth * 8;
+    pos.set(n.id, { x: sx, y: sy, depth });
+    return y;
+  }
+  place(root);
+  pos.get(root.id).y = 0; // solver apex: root sits above the fan, never over a branch label
+  const maxDepth = Math.max(...[...pos.values()].map(p => p.depth));
+  const maxY = Math.max(...[...pos.values()].map(p => p.y));
+  const svg = document.getElementById("svg");
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+    return e;
+  };
+  const height = Math.max(306, maxY + 54);
+  svg.setAttribute("height", height);
+  svg.setAttribute("viewBox", `0 0 380 ${height}`);
+
+  // grid / floor
+  const defs = el("defs");
+  const pat = el("pattern", { id: "grid", width: 22, height: 22, patternUnits: "userSpaceOnUse" });
+  pat.appendChild(el("path", { d: "M22 0H0V22", class: "grid", fill: "none" }));
+  defs.appendChild(pat); svg.appendChild(defs);
+  svg.appendChild(el("rect", { x: 0, y: 0, width: 380, height, fill: "url(#grid)", opacity: .55 }));
+  // horizon / floor line
+  svg.appendChild(el("path", { d: `M0 ${height - 18} H380`, class: "grid-major" }));
+
+  const railLayer = el("g", { "data-layer": "rails" });
+  const nodeLayer = el("g", { "data-layer": "nodes" });
+  svg.appendChild(railLayer); svg.appendChild(nodeLayer);
+
+  function center(id, lift) {
+    const p = pos.get(id);
+    return { x: p.x + 7, y: p.y - (lift || 0) };
+  }
+  for (const n of order) {
+    if (!n.parent) continue;
+    const a = center(n.parent, 4), b = center(n.id, 4);
+    const c1 = a.x + 18, c2 = b.x - 18;
+    const path = el("path", {
+      d: `M${a.x} ${a.y} C${c1} ${a.y} ${c2} ${b.y} ${b.x} ${b.y}`,
+      class: n.state === "terminated" ? "rail-dead" : (n.state === "running" ? "rail-hot" : "rail"),
+      "data-cluster-rail": n.id
+    });
+    railLayer.appendChild(path);
+  }
+
+  function cube(x, y, state, size) {
+    const s = size || 12;
+    const g = el("g", { class: "cube", "data-state": state, "data-cluster-iso-node": "" });
+    // iso cube: top diamond + two side faces; y is the top vertex
+    g.appendChild(el("polygon", { points: `${x},${y - s * .55} ${x + s},${y} ${x},${y + s * .55} ${x - s},${y}`, class: "ft" }));
+    g.appendChild(el("polygon", { points: `${x - s},${y} ${x},${y + s * .55} ${x},${y + s * 1.45} ${x - s},${y + s * .9}`, class: "fl" }));
+    g.appendChild(el("polygon", { points: `${x + s},${y} ${x},${y + s * .55} ${x},${y + s * 1.45} ${x + s},${y + s * .9}`, class: "fr" }));
+    return g;
+  }
+
+  // root solver core: base rings + larger cube + apex mark
+  const rp = pos.get(root.id);
+  const solver = el("g", { "data-cluster-solver": "true", "data-cluster-node": root.id, "data-cluster-state": root.state, "data-cluster-depth": 0 });
+  solver.appendChild(el("ellipse", { cx: rp.x + 7, cy: rp.y + 20, rx: 26, ry: 8, class: "solver-core" }));
+  solver.appendChild(el("ellipse", { cx: rp.x + 7, cy: rp.y + 20, rx: 18, ry: 5.5, class: "ring-hot" }));
+  solver.appendChild(el("path", { d: `M${rp.x + 7} ${rp.y - 30} v10`, class: "tick" }));
+  solver.appendChild(cube(rp.x + 7, rp.y, root.state, 17));
+  nodeLayer.appendChild(solver);
+
+  function label(n, x, y) {
+    const depth = pos.get(n.id).depth;
+    const leftSide = depth === 1;
+    const w = leftSide ? 74 : 168;
+    const h = 26;
+    const lx = leftSide ? x - 19 - w : x + 19;
+    const ly = y - 13;
+    const g = el("g", {
+      class: "lbl" + (leftSide ? " left" : ""),
+      "data-cluster-node": n.id,
+      "data-cluster-state": n.state,
+      "data-cluster-depth": depth
+    });
+    g.appendChild(el("rect", { x: lx, y: ly, width: w, height: h, rx: 2, class: "plate" }));
+    const anchorX = leftSide ? lx + w - 7 : lx + 7;
+    g.appendChild(el("path", { d: `M${leftSide ? lx + w : lx} ${y} H${leftSide ? x - 7 : x + 7}`, class: "tick" }));
+    const t = el("text", { x: anchorX, y: ly + 11, class: "t" });
+    t.textContent = n.label;
+    g.appendChild(t);
+    const s = el("text", { x: anchorX, y: ly + 21, class: "s" });
+    s.textContent = n.sub;
+    g.appendChild(s);
+    return g;
+  }
+
+  for (const n of order) {
+    if (!n.parent) continue;
+    const p = pos.get(n.id);
+    const g = cube(p.x + 7, p.y, n.state, 12);
+    g.setAttribute("data-cluster-state", n.state);
+    g.setAttribute("data-cluster-depth", p.depth);
+    g.setAttribute("data-cluster-bucket", n.state);
+    g.addEventListener("mouseenter", (ev) => showTip(ev, n));
+    g.addEventListener("mousemove", moveTip);
+    g.addEventListener("mouseleave", hideTip);
+    nodeLayer.appendChild(g);
+    const lab = label(n, p.x + 7, p.y);
+    lab.addEventListener("mouseenter", (ev) => showTip(ev, n));
+    lab.addEventListener("mousemove", moveTip);
+    lab.addEventListener("mouseleave", hideTip);
+    nodeLayer.appendChild(lab);
+  }
+  // root: solver tag above the core; no label plate competing with branches
+  const solverTag = el("text", { x: 6, y: 44, class: "solver-tag" });
+  solverTag.textContent = "SOLVER / 主会话";
+  nodeLayer.appendChild(solverTag);
+
+  // legend: cube glyph + count; space itself maps state
+  const counts = {};
+  for (const n of NODES) if (n.parent) counts[n.state] = (counts[n.state] || 0) + 1;
+  const legendItems = [
+    ["running", "运行"],
+    ["completed", "完成"],
+    ["terminated", "终止"],
+    ["blocked", "阻塞"],
+    ["unknown", "未知"]
+  ];
+  const legend = document.getElementById("legend");
+  for (const [state, text] of legendItems) {
+    const item = document.createElement("span"); item.className = "it";
+    const s = document.createElementNS(NS, "svg");
+    s.setAttribute("width", 13); s.setAttribute("height", 13); s.setAttribute("viewBox", "0 0 14 14");
+    const g = cube(7, 6, state, 4);
+    s.appendChild(g); item.appendChild(s);
+    const tx = document.createElement("span"); tx.textContent = `${text} ${counts[state] || 0}`; item.appendChild(tx);
+    legend.appendChild(item);
+  }
+  const stats = document.getElementById("stats");
+  stats.innerHTML = `<span>子代理 <b>${NODES.length - 1}</b></span><span>层级 <b>${maxDepth}</b></span><span>根 <b>求解器</b></span><span>空间 = 层级 / 先序</span>`;
+
+  const tip = document.getElementById("tip");
+  function showTip(ev, n) {
+    tip.innerHTML = `<b>${n.label}</b><div class="m">${n.sub} · depth ${pos.get(n.id).depth}</div>`;
+    tip.classList.add("on"); moveTip(ev);
+  }
+  function moveTip(ev) { tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 14) + "px"; }
+  function hideTip() { tip.classList.remove("on"); }
+
+  window.__ISO_SELFCHECK__ = {
+    ok: document.querySelectorAll('[data-cluster-node]').length === NODES.length,
+    nodes: document.querySelectorAll('[data-cluster-node]').length,
+    cubes: document.querySelectorAll('[data-cluster-iso-node]').length,
+    solver: document.querySelectorAll('[data-cluster-solver]').length,
+    rails: document.querySelectorAll('[data-cluster-rail]').length,
+    maxDepth, height
+  };
+})();
+</script>
+</body>
+</html>

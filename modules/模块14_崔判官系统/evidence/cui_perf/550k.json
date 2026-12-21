@@ -1,0 +1,119 @@
+{
+  "dual_mouth": {
+    "reason": "T_norm / T_shard_sum require the full 550k fixture; not produced",
+    "status": "[未实测]"
+  },
+  "extrapolation": "none (no projection is treated as a measurement)",
+  "full_550k": {
+    "gate_s": 600.0,
+    "merge_mem_mb": 150.0,
+    "note": "the 20k scale is not evidence for the 550k gate",
+    "reason": "full 550k normalized run was not executed in this leaf",
+    "rss_hard_mb": 1024.0,
+    "status": "[未实测]"
+  },
+  "hypothesis": {
+    "h0": "bounded LRU + external merge builds 550k unique blobs within 600s / 150MB",
+    "h1": "timeout / memory blowup / naive flush",
+    "id": "H-550K",
+    "judgement": "full 550k is NOT measured here; only a controlled scale is measured"
+  },
+  "meta": {
+    "domain": "550k",
+    "environment": {
+      "avail_mb_at_start": 8281.2,
+      "cpu_logical": 16,
+      "git_available": true,
+      "machine": "AMD64",
+      "os": "Windows-11-10.0.26200-SP0",
+      "processor": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+      "python": "3.13.5",
+      "python_impl": "CPython",
+      "ram_mb": 28356.9,
+      "rust_available": false,
+      "zstandard_available": true
+    },
+    "evidence_grade": "[实证-工具]",
+    "experiment_prereg_id": "CUI-PANGUAN-PREREG-20261103-v1",
+    "fc_status": "未闭合",
+    "note": "local measurement evidence only; not an FC26/FC29 closure claim",
+    "prereg_id": "CUI-PANGUAN-PERF-PREREG-20261104-v1",
+    "registered_at": "2026-11-04T01:23:06+08:00",
+    "run_at": "2026-11-05T11:42:37+08:00",
+    "run_id": "20261105T034237Z",
+    "samples": {
+      "full_550k_n": 550000,
+      "scaled_n": 50000
+    },
+    "single_run_deadline_s": 300.0,
+    "stop_rules": {
+      "S-1": "single test / replay <= 300s; >300s needs explicit human exemption",
+      "S-10": "never write UNDECIDABLE / [未实测] as PASS",
+      "S-2": "do not spawn unless available memory >= 6144MB (target 8192MB)",
+      "S-3": "process RSS > 1GB or available < 6GB => stop and report",
+      "S-4": "sustained CPU 100% / worsening resources => stop and report",
+      "S-5": "two consecutive undecidable checkpoints => escalate",
+      "S-6": "bounded concurrency / no unbounded loop / deadline mandatory",
+      "S-7": "subprocesses must be windowless",
+      "S-8": "never kill processes; never restart shared kernel 4096 / bridge 8770",
+      "S-9": "write only evidence/test_reports, never project source",
+      "S-P1": "any single physical run > 300s => stop, split, or request exemption",
+      "S-P2": "550k RSS > 1GB or avail < 6GB => stop (same as S-3)",
+      "S-P3": "p95 > 2x p50 or CV > 0.5 for 3 runs => unstable, do not judge product",
+      "S-P4": "missing self-check => UNDECIDABLE, do not report product red/green",
+      "S-P5": "post-hoc threshold/metric/outlier change => invalidate batch",
+      "S-P6": "git deadline / blocked checkpoint => stop; never block checkpoint"
+    }
+  },
+  "redgreen": [
+    {
+      "detail": {
+        "limit_s": 300.0,
+        "total_s": 24.731288099996164
+      },
+      "green_passed": true,
+      "name": "K550-SCALED-TIME-S1",
+      "pair_ok": true,
+      "red_assertion_error": true
+    },
+    {
+      "detail": {
+        "limit_mb": 1024.0,
+        "peak_mb": 819.2421875
+      },
+      "green_passed": true,
+      "name": "K550-SCALED-RSS-HARD",
+      "pair_ok": true,
+      "red_assertion_error": true
+    }
+  ],
+  "result": "pass",
+  "scaled_run": {
+    "build_s": 24.1571,
+    "n": 50000,
+    "peak_rss_mb": 819.2,
+    "put_s": 0.5742,
+    "root_total_entry_count": 50000,
+    "rss_after_mb": 805.2,
+    "status": "[缩规模]",
+    "total_s": 24.7313,
+    "within_1gb": true,
+    "within_5min": true
+  },
+  "selfcheck": {
+    "command": "python tests/test_cui_perf_migration.py TestScaled550k -v",
+    "deadline_ok": true,
+    "entries_actual": 50000,
+    "entries_expected": 50000,
+    "fixture_sha256": "8c747a7c780fb518f325a1018cb8f3a1fe35a5e407bd94bff9fafd5cf7ff4b4e",
+    "root_total_entry_count": 50000,
+    "rss_sample_present": true
+  },
+  "thresholds": {
+    "full_time_gate_s": 600.0,
+    "merge_mem_gate_mb": 150.0,
+    "rss_hard_mb": 1024.0,
+    "rss_target_mb": 256.0,
+    "target_time_s": 300.0
+  }
+}

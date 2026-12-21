@@ -1,0 +1,94 @@
+{
+  "round": "R17-CLEAN2",
+  "date": "2026-11-20",
+  "role": "R17-CLEAN2 new mid-layer (independent; not old R17 lead, not TREE-FIX)",
+  "recipe": "test_reports/r17_clean/RECIPE.md",
+  "constraints": {
+    "no_product_ui_changes": true,
+    "no_c2_or_tree_algorithm_changes": true,
+    "shared_stack_not_restarted": true,
+    "offset_59_untouched": true,
+    "pid_tree_cleanup_only": true
+  },
+  "receipt_frozen": {"offset": 77, "userData": "userData-77", "kernelData": "kernel-data-77", "bridge": 8788, "kernel": 23349, "provision_each_start": true, "no_fallback_8781_23342": true},
+  "verdicts": {
+    "bringup": "PASS (kernel 38900/23349 + bridge 8252/8788 + dev READY; readiness 8/8; ownership ok; preflight PASS)",
+    "clean_restart": "PASS (provision sessions 199->0; disk 102925MB; avail-at-dev-ready 8477MB)",
+    "tree_gate": "PASS (9/9 valid samples: node>=10, label=2, root_busy=true, kernel_session_count~11; stable-gate fix live-proven: gate only on 3 consecutive stable wanted polls, no node=1<->10 oscillation)",
+    "sampling_clean_valid": "9 valid (strict) = 5xC2 + 4xC0; attempted 18; invalid 9 (not counted in denominator); n=9 < 21 target -> PARTIAL / BLOCKED(insufficient-n by yield)",
+    "D_total_ms_p50": 1002.5,
+    "D_total_ms_stats_all": {"n": 9, "min": 776.0, "p50": 1002.5, "p95": 1691.7, "max": 1830.0, "mean": 1155.4},
+    "D_total_ms_stats_c2": {"n": 5, "min": 776.0, "p50": 946.4, "p95": 1672.9, "max": 1830.0, "mean": 1104.4},
+    "D_total_ms_stats_c0": {"n": 4, "min": 974.7, "p50": 1209.0, "p95": 1473.9, "max": 1484.2, "mean": 1219.2},
+    "A_main_ms_stats": {"n": 9, "min": 119.2, "p50": 199.0, "p95": 649.2, "max": 738.9, "mean": 272.7},
+    "B_render_ms_stats": {"n": 9, "min": 410.5, "p50": 838.0, "p95": 1480.1, "max": 1679.3, "mean": 882.7},
+    "D_commit_ms_stats": {"n": 8, "min": 59.1, "p50": 114.0, "p95": 202.3, "max": 215.7, "mean": 125.5},
+    "D_DOM_ms_stats": {"n": 8, "min": 0.6, "p50": 16.7, "p95": 264.4, "max": 270.2, "mean": 84.9},
+    "B_render_decomp": {
+      "notify_gap_ms": {"n": 9, "min": 242.4, "p50": 748.9, "p95": 1264.7, "max": 1593.0, "mean": 706.7},
+      "render_ms": {"n": 9, "min": -16.9, "p50": 114.3, "p95": 445.4, "max": 460.8, "mean": 176.0},
+      "post_paint_ms": {"n": 7, "min": 12.0, "p50": 184.6, "p95": 442.4, "max": 469.9, "mean": 220.7},
+      "interpretation": "B_render dominated by notify_gap (t_main confirmed -> root React render_start) ~749ms p50; actual React render ~114ms p50. Corroborates 'product UI is not the root cause'."
+    },
+    "under_300ms": "FAIL (D_total p50 1002.5ms; 9/9 samples >= 776ms; not a PASS). Formal C5 requires n>=21 (n=9) -> insufficient-n residual, but direction unambiguous.",
+    "physical_remaining": "ESTIMATE (not a measured PASS): if notify_gap eliminated -> D_total ~= A_main+render ~= 313ms median / ~184ms best; eliminating notify_gap requires main-process/bridge change = OUT OF SCOPE (gate item).",
+    "invariants": "PASS (9/9: terminal=1, selfcheck ok, root DOM flip true, ids unique, commit_seq present, identity |D_total-(A+B)|<=2 abs_err=0)",
+    "injection_hardening_red_first": "PASS (evidence/redfirst_classify.json all_pass=true; 8 counterfactual RED + 4 positive GREEN)",
+    "cleanup": "PASS (residue=[]; own 5250/9410/23410/8788/23349 all free; shared 8770/23336/23333/8779 unchanged; offset-59 untouched)",
+    "write_surface": "PASS (no public//kernel/bridge-source/product-renderer/main/current-note writes)"
+  },
+  "sampling": {
+    "generation": "clean (post-restart; provision sessions 199->0)",
+    "n_attempted": 18, "n_valid": 9, "n_valid_strict": 9, "n_invalid": 9, "n_paired_pairs": 4,
+    "by_arm": {"c2": {"attempted": 9, "valid": 5, "valid_strict": 5}, "c0": {"attempted": 9, "valid": 4, "valid_strict": 4}},
+    "invalid_reasons": {"invalid(root_idle_before_gate)": 2, "timing_decomp_total_wall_exceeded_100.0s": 2, "c2_override_not_established": 2, "capture_install_failed": 3},
+    "dirty_reference_precast": {"c2_valid": 3, "c0_valid": 2, "note": "pre-restart stack; cited only as reference, not as clean pool"},
+    "valid_samples": [
+      {"case_id": "cl2e-101-c2", "D_total": 776.0, "A_main": 138.8, "B_render": 637.2, "D_commit": 116.8, "D_DOM": 0.6, "notify_gap": 522.9, "render_ms": 114.3, "root_ui": true},
+      {"case_id": "cl2e-104-c0", "D_total": 1415.5, "A_main": 234.3, "B_render": 1181.2, "D_commit": 177.5, "D_DOM": 253.7, "notify_gap": 758.8, "render_ms": 422.4, "root_ui": true},
+      {"case_id": "cl2f-105-c2", "D_total": 1044.3, "A_main": 206.3, "B_render": 838.0, "D_commit": 71.0, "D_DOM": 1.5, "notify_gap": 772.3, "render_ms": 65.7, "root_ui": true},
+      {"case_id": "cl2f-106-c0", "D_total": 974.7, "A_main": 119.2, "B_render": 855.5, "D_commit": null, "D_DOM": null, "notify_gap": 673.6, "render_ms": 181.9, "root_ui": true},
+      {"case_id": "cl2g-107-c2", "D_total": 946.4, "A_main": 199.0, "B_render": 747.4, "D_commit": 59.1, "D_DOM": 118.7, "notify_gap": 764.3, "render_ms": -16.9, "root_ui": true},
+      {"case_id": "cl2g-108-c0", "D_total": 1484.2, "A_main": 738.9, "B_render": 745.3, "D_commit": 215.7, "D_DOM": 270.2, "notify_gap": 284.5, "render_ms": 460.8, "root_ui": true},
+      {"case_id": "cl2g-109-c2", "D_total": 925.2, "A_main": 514.7, "B_render": 410.5, "D_commit": 153.8, "D_DOM": 30.1, "notify_gap": 242.4, "render_ms": 168.1, "root_ui": true},
+      {"case_id": "cl2h-111-c0", "D_total": 1002.5, "A_main": 152.2, "B_render": 850.3, "D_commit": 111.3, "D_DOM": 1.4, "notify_gap": 748.9, "render_ms": 101.4, "root_ui": true},
+      {"case_id": "cl2h-112-c2", "D_total": 1830.0, "A_main": 150.7, "B_render": 1679.3, "D_commit": 99.0, "D_DOM": 3.3, "notify_gap": 1593.0, "render_ms": 86.3, "root_ui": true}
+    ]
+  },
+  "resource": {
+    "hard_gate_mb": 6144, "threshold_lowered": false,
+    "with_stack_avail_observed_mb": {"min": 7189, "dev_ready": 8477},
+    "driver_rss_limit_mb": 1024,
+    "time_walls": {"case_s": 112, "whole_s": 120, "step_s": 30, "stall_s": 30, "batch_whole_s": 300}
+  },
+  "performance_iteration": {
+    "product_code_changes": 0,
+    "reason": "dispatch constraint: product UI not the root cause; do not change C2/tree algorithm; clean R17 only",
+    "cumulative_gain_ms": 0,
+    "outcome": "clean baseline + decomposition locating notify_gap as the dominant B_render term"
+  },
+  "residuals": [
+    "n=9 < 21: real-model fan-out hit rate ~50% (root_idle_before_gate x2, 100s timeout x2) + single-instance degradation after ~10 heavy cases (capture_install_failed x3, c2_override_not_established x2). Reaching 21 needs more attempts + periodic controlled restart.",
+    "D_total < 300ms NOT met (p50 1002.5ms). Dominant term = notify_gap ~749ms (main-process terminal confirm -> root React render_start), a main/bridge change face -> gate item, not authorized this batch.",
+    "High B_render variance (410-1679ms) tracks instance state (accumulated sessions) and notify scheduling jitter; clean reference should use low-accumulation cases (first case 776ms).",
+    "Index 104 reused across cl2e and cl2f (distinct case_ids; not a retry of the same sample) - bookkeeping note.",
+    "GN-004 independent observation not raised this round (not a closure prerequisite).",
+    "build_tree_r17.py:48 CHERRY_DB hard-coded base DB (carried); db_nodes=0 in-case; used R17_PANEL_REFRESH=kernel."
+  ],
+  "write_surface_check": {
+    "wrote": [
+      "test_reports/r17_clean2/**",
+      "test_reports/r17/_harness/probe_r17.py (inject_robust hardened-send fallback; Enter success path unchanged)",
+      ".trae/documents/20261120_模块0_R17CLEAN2注入硬化.md (rules-6 change doc)",
+      "test_reports/r17/REPORT.md + test_reports/r17/GATE.json (R17-CLEAN2 pointer)",
+      ".trae/specs/r17-dtotal-under-300/{tasks.md,note.md} (R17-CLEAN2 sections)"
+    ],
+    "not_wrote": ["public/**", "kernel source", "bridge source", "cherry renderer/main (product)", "current-note.md", "offset-59", "shared kernel/bridge (23336/8770/8779/23333)"],
+    "shared_surfaces_untouched": true
+  },
+  "ledger": {
+    "this_mid_layer_task_id": "null (human direct dispatch; not launched by task tool; no self-id)",
+    "delegations_live": "none (single device-window closure)",
+    "subagents": []
+  }
+}

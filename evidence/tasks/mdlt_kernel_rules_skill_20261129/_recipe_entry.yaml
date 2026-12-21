@@ -1,0 +1,21 @@
+
+# ---------------------------------------------------------------------------
+# 新核 rules/skill 通道 B 活测 recipe（2026-11-29 叶任务注册；真实 prokaryon + fake 上游）
+# ---------------------------------------------------------------------------
+- recipe_id: "eureka_kernel_rules_skill_live"
+  version: "1.0.0"
+  scenario: "真实运行新核 prokaryon（WriteGateway + managed shard + RouterService + HTTP，隔离临时端口）机械驱动一次真实回合，捕获核发往 provider 的请求体，逐环验证 J1 system rules/available_skills 注入、J2 skill 工具对模型可见、J3 skill 工具真实执行与 role=tool 回传（provider=确定性 fake 上游）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "capture.json", "red_first.json", "result.json", "phases.jsonl", "time_wall.json", "resources.json", "orphans.json", "progress.txt"]
+  judge_face: "J1 system 含 'Instructions from:' 指向 .eureka/rules + <available_skills> 含探针/真实 skill；J2 tools 含 name==skill；J3 role==tool 结果含 <skill_content>+marker；红先证对真实捕获体变异能 RED"
+  provenance:
+    - "test_reports/mdlt_kernel_rules_skill_20261129/probe_kernel_rules_skill.py"
+    - ".opencode/skills/mdlt-machinery/references/manifests/eureka_kernel_rules_skill_live.md"
+    - "modules/模块i_EurekaProkaryon/session/prompt_assembly.py"
+    - "modules/模块i_EurekaProkaryon/session/skills.py"
+    - "modules/模块i_EurekaProkaryon/session/builtin_tools.py"
+  manual_refs: ["B-85", "B-101", "B-103", "B-105", "B-106", "B-107"]
+  last_verified: "2026-11-29"
+  status: "registered"
+  notes: "2026-11-29 注册（叶任务）。provider=fake 上游（平台），本测验证核装配与工具执行真实路径，非真实 provider 规则遵守；真实 deepseek-flash 不配合调用 skill 应判 UNDECIDABLE（模型行为），不判核 FAIL。"

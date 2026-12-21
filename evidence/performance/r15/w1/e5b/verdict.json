@@ -1,0 +1,96 @@
+{
+  "leaf": "R15 W1-E5b",
+  "generated_at": "2026-11-18",
+  "mode": "read-only forensics (no dev start, no product writes, no shared-face restart)",
+  "verdicts": {
+    "P-1": {
+      "value": "DETERMINED_RECEIVED_DERIVED_NOT_BEARING",
+      "zh": "桥收到的是由 durable terminal 派生的 session.idle（随后被适配层降级为普通 session.status/idle），未收到 terminal-bearing 帧",
+      "bridge_log_single_source": "UNDECIDABLE（桥不逐帧记录 terminal 收/转）",
+      "positive_chain": [
+        "truth DB: 23 个 E5 session 有 durable=1 的 session.terminal",
+        "kernel compat /event 把 session.terminal 改名为 session.idle（http_api.py:46-56, 155-168）",
+        "adapter _map_v1_event 把 session.idle 降级为 session.status(idle)（u0_kernel_adapter.py:2749-2762）",
+        "bridge 原样转发 session.status；主进程 F02R9B 记录 source=status 的 idle，且 terminalReason='' / seq=null（与降级产物逐字段一致）"
+      ]
+    },
+    "P-2": {
+      "value": "DETERMINED_BRIDGE_ADAPTER_DROP",
+      "zh": "桥侧（模块0 适配层 TX-MAP）在进入 BP-3 tracker 之前就已丢失 terminal 语义",
+      "branch": "u0_kernel_adapter.py:_map_v1_event -> _map_terminal_compat -> _terminal_compat_raw -> 回退 session.status(idle)",
+      "file_lines": [
+        "u0_kernel_adapter.py:2586-2597 (_terminal_compat_raw 缺 confirmed_at / appended_at_ms 即 None)",
+        "u0_kernel_adapter.py:2672-2674 (return None -> 回退)",
+        "u0_kernel_adapter.py:2749-2762 (session.idle 无 V2 字段 -> 仅发 {sessionID,status:idle})"
+      ],
+      "trigger_condition": "kernel opencode-compat /event payload = {id,type,properties}，无 appended_at_ms/seq/durable；terminal.data 无 confirmed_at",
+      "not_responsible": [
+        "u0_http_bridge.py:3651-3670 _bp3_is_terminal_bearing（输入已不是 terminal-bearing，无从触发）",
+        "u0_http_bridge.py:4075-4107 observe / _bp3_compat_terminal（未被执行到）",
+        "post_terminal gate（首 terminal 不命中）"
+      ]
+    },
+    "P-3": {
+      "value": "DETERMINED_KERNEL_PUBLISHED",
+      "zh": "核侧已发布/可送达（排除「核未 live 发布」）；迟到与订阅重放/断流有关，不是本缺口成因",
+      "evidence": [
+        "store-tail SSE 50ms 轮询（http_api.py:598-686）读的是 durable 事件表",
+        "E5 SSE 中同一 sid 的 session.status/idle 相对 terminal 追加时刻：c09 +53ms / c04 +76ms / c13 +121ms / c23 +472ms（证明可近实时送达）",
+        "迟到样本（+1.2s..+7.3s）与同一时刻 session.created+busy 重放三元组同批到达",
+        "bridge 日志 11:02-11:39 每分钟 8-28 次「SSE 桥接流断流（kernel_eof/kernel_error）」共 916 次 -> 新订阅从 seq 0 重放，迟到可解释"
+      ],
+      "outbox_note": "outbox 表 1988 行全部 status=pending / published_at_ms=NULL / attempts=0（含 246 条 terminal）-> outbox 不是 live 通道，不能作判据"
+    },
+    "P-4": {
+      "value": "UNDECIDABLE",
+      "zh": "R14.5 原始逐案证据不在当前工作区（test_reports 下仅 r15；仅有指令文档引用），无法做同口径对齐",
+      "hypotheses": [
+        "H1: R14.5 的 3/18 来自另一条投递路径（原生 session.terminal 的 _map_v1_event:2742-2744 回退会原样保留 terminal，桥 observe 仍可投影）",
+        "H2: R14.5 计数口径含 source=status 的 idle（与 R15 不同判据）",
+        "H3: 当时 kernel/adapter 版本在 compat envelope 中保留了 appended_at_ms（可派生 confirmed_at）"
+      ],
+      "min_observation": [
+        "R14.5 每案 F02R9B 的 source 直方图（terminal / idle_terminal / status）",
+        "R14.5 kernel /event 帧原文（是否含 appended_at_ms / terminal 原始 type）",
+        "R14.5 采集时 adapter 版本（_terminal_compat_raw 是否同一 fail-closed 分支）"
+      ]
+    },
+    "P-5": {
+      "value": "BRIDGE_SIDE_FIXABLE_WITH_KERNEL_ENVELOPE_OPTION",
+      "zh": "缺口在模块0（R15 写面内）可修；但「不得伪造 confirmed」意味着要么取合法确认时刻，要么由核 envelope 补元数据",
+      "options": [
+        "A（桥侧，推荐）：bridge 订阅核原生 /api/event（完整 envelope 含 appended_at_ms/seq/durable），terminal 走 _map_v1_event:2742 -> _map_terminal_compat 可派生 confirmed_at",
+        "B（核侧，外部依赖）：/event 的 opencode-compat envelope 增补 appended_at_ms/seq/durable（additive、向后兼容），adapter 不改判据",
+        "C（最小行为修正）：compat idle 无法投影时发 bridge.terminal_projection_unavailable（显式失败），不得静默降级为普通 idle"
+      ]
+    }
+  },
+  "counts": {
+    "truth_event_rows": 1988,
+    "truth_terminal_rows": 246,
+    "e5_cases": 28,
+    "e5_valid_cases": 21,
+    "e5_cases_with_durable_terminal": 23,
+    "e5_valid_cases_with_durable_terminal": 21,
+    "e5_sse_types": {"session.status": 17205, "session.created": 8893, "server.connected": 257},
+    "e5_sse_terminal_or_terminal_idle_frames": 0,
+    "f02r9b_records": 21654,
+    "f02r9b_source": {"status": 19291, "null": 2363, "terminal": 0, "idle_terminal": 0},
+    "bridge_stream_break_lines": 916,
+    "bridge_kernel_frame_stall": 2,
+    "outbox_rows": 1988,
+    "outbox_pending": 1988,
+    "outbox_published": 0
+  },
+  "evidence_files": [
+    "test_reports/r15/w1/e5b/e5_cases.json",
+    "test_reports/r15/w1/e5b/db_case_map.json",
+    "test_reports/r15/w1/e5b/sse_case_analysis.json",
+    "test_reports/r15/w1/e5b/q1_truth.py",
+    "test_reports/r15/w1/e5b/q2_outbox.py",
+    "test_reports/r15/w1/e5b/q3_outbox_stats.py",
+    "test_reports/r15/w1/e5b/q4_sse.py",
+    "test_reports/r15/w1/e5b/q5_f02r9b.py",
+    ".trae/documents/20261118_模块0_terminal投递缺口取证.md"
+  ]
+}

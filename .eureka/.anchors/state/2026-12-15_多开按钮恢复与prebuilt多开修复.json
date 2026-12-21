@@ -1,0 +1,135 @@
+{
+  "id": "2026-12-15:多开按钮恢复与prebuilt多开修复",
+  "status": "未闭合",
+  "evidence_ref": ".trae/documents/20261215_模块0_多开按钮恢复与prebuilt多开修复.md",
+  "handover_sections": {
+    "process": "人类 2026-12-15 指令：「eureka 上 gui 的多实例按钮消失了。修复该问题。既要多实例按钮（多开）存在，也要按钮好使」。实施顺序：① 主线程落盘变更档 `.trae/documents/20261215_模块0_多开按钮恢复与prebuilt多开修复.md` 并分派渲染叶 / 主进程叶 / 独立验证叶；② 渲染叶修 `SpawnInstanceButton.tsx`（`prod = import.meta.env.PROD` seam，门控 `if (!(dev || prod)) return null`，tooltip 改「多开新实例」）+ `SpawnInstanceButton.f21e4.test.tsx`（prod 门控/消融/dev 回归三用例，红先证 RED 1 failed → GREEN 13/13）+ `f21r4b` 3/3；③ 主进程叶修 `config.ts`（重定向条件补显式 `EUREKA_DEV_USER_DATA` 非空；dev-default 不注入 ⇒ 基线 userData 不迁移）+ `EurekaInstanceLauncher.ts`（`parseStartDevState`/`isStartDevStateFresh`（容差 2000ms）/`stateFileFor`/`readStartDevState`；awaitReady 在 exit 快路径后判新鲜 state：`status=failed` → failed、`phase=chatbox_ready && status∈{ready,degraded}` → ready（`readyPorts=null`）、否则回落既有 runtime_ports+vite/api 判据）+ 新建 `EurekaInstanceLauncher.prebuilt.test.ts`（14 用例）+ `tests/main.setup.ts` 补 `app.setPath` mock（红先证 main RED 5 failed/7 passed → GREEN 14/14，r8 24/f21e4 25/f21e5 16/f21r4b 17 全绿）；④ 独立验证叶（只读源码，写 `test_reports/spawn_fix_20261215/verify/**` 与 `cherry-studio-v1.9/out/**`）：A 代码复核 PASS（4 条残余风险）、B 经 `test_entry_adapter.py` 重跑 7 套件 112 passed / 0 failed、C 独立 `electron-vite build` rc=0 23.77s 重建并 grep 当前 out/、D 真实 spawn offset 100（run2 同步构建 33.4s → 43.72s chatbox_ready；run3 7.54s ready；userData 落 dev-100/userData；仅清理自有 PID 树）；⑤ 主线程更新 `current-note.md`（2026-12-15 节 + status_now，G2），并点名 Homura 落本状态锚点。环境事件：run2 期间（~15:24:27）旧人类 GUI pid 1892 被外部重启流程终止（非探针所为，cleanup.terminated=[]），外部重启同时以同源码重建 out/（15:25:02 main / 15:25:10 renderer，chunk `AgentPage-Cajk5SeD.js`）。",
+    "handover_status": "未闭合",
+    "final_result": {
+      "verification_conclusion": "program-level 实现完成 + 独立验证 PASS（人类 GUI 活测未发生，按三值纪律记「未闭合」）：独立验证报告（只读复核 + 独立重跑 + 独立构建 + 真实 spawn）：A 独立代码复核 PASS（无阻断缺陷，4 条残余风险）；B 独立重跑 7 套件经 adapter 全 rc=0，合计 112 passed / 0 failed（renderer-browser f21e4 13 + f21r4b 3；main prebuilt 14 + r8 24 + f21e4 25 + f21e5 16 + f21r4b 17）；RED 证据独立复核与改前行为吻合（renderer RED `prod=true 应渲染多开按钮` 1 failed/12 passed；main RED 5 failed/7 passed），判据非恒真；C 独立构建 rc=0 23.77s，out/ 现为外部 dev-default 重启流程同源码重建（15:25:02 main / 15:25:10 renderer，`AgentPage-Cajk5SeD.js` 实读 `prod = true` + `if (!(dev || prod)) return null`；`out/main/index.js` 命中 `isStartDevStateFresh`/`explicitDevUserData`/`setPath`）；D 真实 spawn offset 100：run2 同步构建 33.4s → 43.72s 达 ready/chatbox_ready（<180s 窗约 4× 余量），run3 fresh 7.54s ready，`runtime_ports_dev-100.json={\"ports\":{\"api\":23433}}` 无 vite（旧判据必 timeout 直接证据），`await_ready_criterion fresh_gate=true/new_criterion_ready=true/old_criterion_runtime_ports_ready=false`，子 Electron `--user-data-dir=test_reports/instances/dev-100/userData`（16 条命中、15 个新文件），清理仅探针自有 PID 树 10 个（remaining_pids=[]，四口无 LISTENING，当前 GUI 22 锚点存活）。仍按三值纪律记「未闭合」，不宣称闭合：① 人类 GUI 活测签收未发生（按钮可见性真实点击/弹层文案/toast/新窗口观感）；② 残余未收（state 10s 心跳 mtime 边界、构建与 awaitReady 同 180s、2s 容差时钟回拨、继承 env 假设、Launcher 头部旧注释、InstanceBadge/SelfIterationTrigger 仍 dev-only、parent_result degraded 既有假阴性）；③ 未跑全量/typecheck。",
+      "artifact_list": [
+        ".trae/documents/20261215_模块0_多开按钮恢复与prebuilt多开修复.md",
+        "test_reports/spawn_fix_20261215/verify/INDEPENDENT_VERIFICATION_REPORT.md",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/SpawnInstanceButton.tsx",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/SpawnInstanceButton.f21e4.test.tsx",
+        "cherry-studio-v1.9/src/main/config.ts",
+        "cherry-studio-v1.9/src/main/services/EurekaInstanceLauncher.ts",
+        "cherry-studio-v1.9/src/main/services/__tests__/EurekaInstanceLauncher.prebuilt.test.ts",
+        "cherry-studio-v1.9/tests/main.setup.ts",
+        "cherry-studio-v1.9/out/renderer/assets/AgentPage-Cajk5SeD.js",
+        "cherry-studio-v1.9/out/main/index.js",
+        "test_reports/spawn_fix_20261215/verify/real_spawn/real_spawn_probe.py",
+        "test_reports/spawn_fix_20261215/verify/real_spawn/probe_report_run3.json",
+        "test_reports/spawn_fix_20261215/verify/build/build_summary.json",
+        "test_reports/spawn_fix_20261215/verify/grep_evidence.txt",
+        "current-note.md",
+        ".eureka/.anchors/state/2026-12-15_多开按钮恢复与prebuilt多开修复.json"
+      ],
+      "content_fingerprint": "e549c95f46d065a67ba7c15185c79686"
+    },
+    "progress": "变更档落盘 + 渲染/主进程两叶修复 + 独立验证（代码复核/重跑 112 passed/独立构建/真实 spawn offset 100 两轮）+ 主线程更新 current-note + Homura 落本状态锚点完成；当前处于「待人类 GUI 活测签收 + 待残余处置」；状态三值 = 未闭合。",
+    "rationale": "人类 2026-12-15 指令要求同时恢复多实例按钮与多开能力。已证实根因三处：① `SpawnInstanceButton.tsx` 门控 `if (!dev) return null` 在 prebuilt 生产构建（DEV=false/PROD=true）隐藏；② `config.ts` 未对 prebuilt offset 子实例重定向 userData，与父实例共用 `%APPDATA%/EurekaAgent` 撞 `requestSingleInstanceLock()` 退出；③ `awaitReady` 仅认 runtime_ports vite+api LISTENING，而 prebuilt chatbox 无 vite ⇒ 恒 timeout。修复以最小安全条件落地（显式 env 才重定向、state 新鲜度闸门、否则回落旧判据保持 dev 路径零回归）；独立验证叶以独立输出/独立构建/真实 spawn 复核，结论 PASS（附环境事件：旧人类 GUI pid 1892 被外部重启终止，非探针所为）。按三值纪律：人类 GUI 活测签收未发生 + 多项低概率残余未收 + 未跑全量/typecheck ⇒ handover_status=未闭合，不得宣称全局闭合。content_fingerprint = MD5(变更档 + 独立验证报告 字节串接) = e549c95f46d065a67ba7c15185c79686。锚点落点 = 当前工程仓 .eureka/.anchors/state/。",
+    "closed_items": [
+      "根因定位：按钮 dev-only 门控（`SpawnInstanceButton.tsx`）、prebuilt offset 子实例 userData 未重定向撞单例锁（`config.ts`）、awaitReady 仅认 vite+api 导致 prebuilt 恒 timeout（`EurekaInstanceLauncher.ts`）；变更档第一章记录（含缺口 4 madoka 门控既有语义不变）",
+      "渲染修复：`SpawnInstanceButton.tsx` 新增 `prod = import.meta.env.PROD` seam，门控 `if (!(dev || prod)) return null`（位于 hooks 之后），tooltip「多开新实例」；`SpawnInstanceButton.f21e4.test.tsx` 增 `dev=false prod=true` 可见+弹层、`dev=false prod=false` 消融、`dev=true prod=false` 回归三用例，原 `dev={false}` 隐藏断言保留；红先证 RED 1 failed → GREEN 13/13；f21r4b 3/3",
+      "主进程修复：`config.ts` 重定向条件扩为 `isDev || isSelfIteration() || 显式 EUREKA_DEV_USER_DATA 非空`（dev-default offset=0 不注入该 env ⇒ 基线 userData 不迁移）；`EurekaInstanceLauncher.ts` 新增 `StartDevStateSnapshot/Info`、`parseStartDevState`、`isStartDevStateFresh`（容差 2000ms）、`stateFileFor`/`readStartDevState`，awaitReady 顺序 = exit 快路径 → 新鲜 state（failed 快失败 / `phase=chatbox_ready && status∈{ready,degraded}` → ready, `readyPorts=null`）→ 回落既有 runtime_ports+vite/api → timeout；新建 `EurekaInstanceLauncher.prebuilt.test.ts` 14 用例；`tests/main.setup.ts` 补 `app.setPath: vi.fn()`；红先证 main RED 5 failed/7 passed → GREEN 14/14；r8 24/f21e4 25/f21e5 16/f21r4b 17 全绿",
+      "测试与证据（task_id）：组 lead `ses_d87877525ffe1FNssfZwMv8CUt`｜渲染叶 `ses_d877df2fcffeSPstYsb35gi5TD`｜主进程叶 `ses_d877d67a7ffeg2vQKoNKXtQgpz`｜独立验证叶 `ses_d87745096ffe8GKOlU6uVBds5D`",
+      "独立验证（verify leaf，只读源码独立输出）：A 代码复核 PASS（无阻断缺陷，4 条残余风险）；B 7 套件经 `test_entry_adapter.py` 全 rc=0，112 passed / 0 failed（renderer-browser 13+3；main 14+24+25+16+17）；RED 断言文本独立复核与改前行为吻合、非恒真",
+      "独立构建：`electron-vite build`（Python subprocess→node.exe，清 `EUREKA_SPECTRUM_OFFSET`）rc=0 23.77s（首次经 adapter 因构建峰值 RSS ~1.1GB>1024MB 默认上限 BLOCKED，按任务允许改直跑脚本并留日志）；当前 out/ 由外部 dev-default 重启流程以同源码重建（15:25:02 main / 15:25:10 renderer），`AgentPage-Cajk5SeD.js` 实读 `prod = true` + `if (!(dev || prod)) return null`，`out/main/index.js` 命中 `isStartDevStateFresh`/`explicitDevUserData`/`setPath`",
+      "真实 spawn（offset 100，独立探针，预检四口空闲 5273/9433/23433/4196、avail 8.0–13.4GB）：run2 同步 prebuilt 构建 33.4s → 43.72s ready/chatbox_ready（state warnings=[]）；run3 out-offset-100 fresh → 7.54s ready；`runtime_ports_dev-100.json={\"ports\":{\"api\":23433}}`（无 vite 旧判据必 timeout 直接证据）；`await_ready_criterion fresh_gate=true/new_criterion_ready=true/old_criterion_runtime_ports_ready=false`；子 Electron `--user-data-dir=D:\\eureka_agent\\test_reports\\instances\\dev-100\\userData`（16 条命中、15 个新文件）证明 userData 重定向生效未撞父单例锁；清理仅探针记录 PID 树 10 个（remaining_pids=[]，四口无 LISTENING，当前 GUI 22 锚点存活）",
+      "主线程已更新 current-note（2026-12-15 节 + status_now，G2）；本状态锚点为 Homura 落账（未代写 current-note）"
+    ],
+    "open_items": [
+      "① 人类 GUI 活测签收未发生：按钮可见性真实点击、二次确认弹层文案、toast「已就绪」、新实例窗口可见性与 eureka 可用（当前 GUI 15:25:13 起已加载新 out/，可直接活测）",
+      "② `start_dev_state.json` 有 10s 心跳刷新 mtime：极端下同 tag 旧存活实例（四口不监听未被选口避开）旧 `chatbox_ready` 可能被新鲜度闸门放行误判 ready；建议后续加 runId/pid 唯一性校验（本轮未改）",
+      "③ 同步构建时长与 `awaitReady` 默认超时同为 180s（实测构建 33.4s / 端到端 43.7s，余量 ~4×）；极慢机器接近 180s 可能先 toast timeout（实例随后仍可能就绪）",
+      "④ 2s 新鲜度容差对 spawn 后时钟回拨 >2s 敏感（低概率）",
+      "⑤ `config.ts` 依赖「基线不注入 EUREKA_DEV_USER_DATA」环境假设；带残留该 env 的终端启动生产基线会被重定向（start_dev 正常基线不注入）",
+      "⑥ `EurekaInstanceLauncher.ts:10` 头部旧注释仍写「打包普通多开撞锁缺口已登记不做」未同步（仅注释）；`InstanceBadge`/`SelfIterationTrigger` 仍 dev-only（非本轮诉求）；`parent_result` prebuilt `degraded(owner_check_unavailable)` 为既有跟踪假阴性",
+      "⑦ 未跑全量 renderer/main/typecheck（按时间墙仅跑相关套件）；本轮未改 public 契约、无 s0601"
+    ],
+    "undecided_items": [
+      "人类 GUI 活测结果（按钮可见/点击/弹层/toast/新实例窗口）：当前不可判定（尚未执行，人类终验未发生）",
+      "残余处置（state 心跳 runId/pid 校验、180s 同窗、2s 容差、继承 env 假设、头部注释、InstanceBadge/SelfIterationTrigger）：当前不可判定（待人类/主线程裁决是否接受或继续收口）"
+    ],
+    "next_steps": "回看入口：变更档 `.trae/documents/20261215_模块0_多开按钮恢复与prebuilt多开修复.md`（根因/方案/第四章最终结果/残余/台账）；独立验证报告 `test_reports/spawn_fix_20261215/verify/INDEPENDENT_VERIFICATION_REPORT.md`（A–D 节 + 残余）；证据目录 `test_reports/spawn_fix_20261215/verify/`（run_vitest.py / build_out.py / real_spawn/ / grep_evidence.txt）；current-note.md 2026-12-15 节（主线程 G2）；更早 2026-12-15 状态锚点（委派运行条 UX / 委派条状态幂等红队与加固批）保留为历史。接续动作：1) 人类在已加载新 out/ 的 Cherry GUI 执行活测：顶栏应见「多开新实例」→ 点开确认弹层 → 拉起 dev-100 → 等 toast「已就绪」（首次含 out-offset-100 同步构建 ~35-45s）→ 验证第二窗口出现且 eureka 可用；异常回传 `test_reports/start_dev_dev-100.log` 与 app 日志；2) 对残余逐条裁「接受 / 继续收口」（优先建议：state 加 runId/pid 唯一性校验）；3) 如要求闭合再补全量/typecheck 与签收。",
+    "fallback_points": [
+      "代码/文档回退点：本批涉及文件见变更档 frontmatter related_files 与 §第四章回滚方案；失败时还原 `SpawnInstanceButton.tsx`/`config.ts`/`EurekaInstanceLauncher.ts` 与测试/setup 改动、重跑对应测试并重建 `out/`（无 public 契约变更）",
+      "本次状态锚点为新增文件 `.eureka/.anchors/state/2026-12-15_多开按钮恢复与prebuilt多开修复.json`；回退本次锚点写入只需移除该文件，不影响既有锚点",
+      "构建面回退：`out/` 已由外部重启以同源码重建两次（独立构建 15:17；外部 15:25:02/15:25:10）；如需回退须重新构建而非手改 out/ 产物"
+    ],
+    "decision_basis": "人类 2026-12-15 指令要求同时修复多实例按钮消失与多开能力；三处根因均由代码/构建产物/现场物证证实并由独立验证叶复核；修复采用最小安全条件（显式 env 才重定向、state 新鲜度闸门、否则回落旧判据），替代方案（仅改渲染 / 迁移基线 userData / awaitReady 跳过判定）均已否决；独立验证 7 套件 112 passed/0 failed、独立构建 rc=0、真实 spawn offset 100 run3 干净 PASS 且 run2 实测同步构建窗口余量。未闭合依据三值纪律：人类 GUI 活测签收未发生（通道 B/人类终验未做）+ 多项低概率残余仍开 + 未跑全量/typecheck；另独立验证记录环境事件（旧 GUI pid 1892 被外部重启终止，非探针所为）。本锚点 + 变更档 + 独立验证报告为 2026-12-15 该进展的当前状态记录。",
+    "excluded_alternatives": [
+      "写「已闭合」：否决——人类 GUI 活测签收未发生 + 残余未收 + 未跑全量/typecheck，按三值纪律不得宣称闭合",
+      "宣称通道 B / 产品全绿：否决——机器侧验证 PASS 不等于人类 GUI 活测通过；报告明确「属人类终验」",
+      "仅改渲染层门控不改主进程：否决——prebuilt 下子进程仍撞单例锁退出/恒 timeout",
+      "迁移基线 userData 到 per-instance 或 awaitReady 对 prebuilt 直接跳过判定：否决——破坏人类现有配置 / 假成功违反不撒谎",
+      "代写 current-note.md：否决——写权归主线程，主线程已写；本次仅落 state 锚点",
+      "由 Homura 启动/停止实例或执行人类活测：否决——不在本代理职责内，且人类活测未授权执行"
+    ],
+    "contract_version": "2.0.0",
+    "closure_criteria": {
+      "file_exists": [
+        ".trae/documents/20261215_模块0_多开按钮恢复与prebuilt多开修复.md",
+        "test_reports/spawn_fix_20261215/verify/INDEPENDENT_VERIFICATION_REPORT.md",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/SpawnInstanceButton.tsx",
+        "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/SpawnInstanceButton.f21e4.test.tsx",
+        "cherry-studio-v1.9/src/main/config.ts",
+        "cherry-studio-v1.9/src/main/services/EurekaInstanceLauncher.ts",
+        "cherry-studio-v1.9/src/main/services/__tests__/EurekaInstanceLauncher.prebuilt.test.ts",
+        "cherry-studio-v1.9/tests/main.setup.ts",
+        "cherry-studio-v1.9/out/renderer/assets/AgentPage-Cajk5SeD.js",
+        "cherry-studio-v1.9/out/main/index.js",
+        "test_reports/spawn_fix_20261215/verify/real_spawn/probe_report_run3.json",
+        "test_reports/spawn_fix_20261215/verify/grep_evidence.txt",
+        "current-note.md",
+        ".eureka/.anchors/state/2026-12-15_多开按钮恢复与prebuilt多开修复.json"
+      ],
+      "tests_passed": [
+        "已通过（独立验证叶，经 test_entry_adapter.py 唯一入口）：7 套件全 rc=0，合计 112 passed / 0 failed（renderer-browser f21e4 13 + f21r4b 3；main prebuilt 14 + r8 24 + f21e4 25 + f21e5 16 + f21r4b 17）",
+        "已通过（红先证，独立复核）：renderer RED 1 failed/12 passed（prod=true 应渲染多开按钮）；main RED 5 failed/7 passed（expected timeout to be ready/failed 等）",
+        "已通过（独立构建）：electron-vite build rc=0 23.77s；grep 当前 out/ 命中 prod=true 门控与 isStartDevStateFresh/explicitDevUserData/setPath",
+        "已通过（真实 spawn，offset 100）：run3 7.54s ready/chatbox_ready，fresh_gate=true/new_criterion_ready=true/old_criterion_runtime_ports_ready=false；run2 同步构建 33.4s/端到端 43.72s；userData 落 dev-100/userData；清理仅自有 PID（remaining=[]）",
+        "待补（闭合前置）：人类 GUI 活测签收（按钮可见/点击/弹层/toast/新窗口观感）",
+        "待补（如要求闭合）：全量 renderer/main/typecheck；残余逐条处置"
+      ],
+      "review_records": [
+        "独立验证报告 test_reports/spawn_fix_20261215/verify/INDEPENDENT_VERIFICATION_REPORT.md（A 代码复核 / B 重跑 112 passed / C 构建 / D 真实 spawn + 残余；task_id ses_d87745096ffe8GKOlU6uVBds5D）",
+        "变更档 .trae/documents/20261215_模块0_多开按钮恢复与prebuilt多开修复.md（第一章根因、第四章最终结果与残余、task_id 台账）",
+        "current-note.md 2026-12-15 节（主线程 G2 · status_now）",
+        "本状态锚点 .eureka/.anchors/state/2026-12-15_多开按钮恢复与prebuilt多开修复.json"
+      ]
+    },
+    "evidence_refs": [
+      ".trae/documents/20261215_模块0_多开按钮恢复与prebuilt多开修复.md",
+      "test_reports/spawn_fix_20261215/verify/INDEPENDENT_VERIFICATION_REPORT.md",
+      "test_reports/spawn_fix_20261215/verify/renderer_f21e4_out.txt",
+      "test_reports/spawn_fix_20261215/verify/renderer_f21r4b_out.txt",
+      "test_reports/spawn_fix_20261215/verify/main_prebuilt_out.txt",
+      "test_reports/spawn_fix_20261215/verify/main_r8_out.txt",
+      "test_reports/spawn_fix_20261215/verify/main_f21e4_out.txt",
+      "test_reports/spawn_fix_20261215/verify/main_f21e5_out.txt",
+      "test_reports/spawn_fix_20261215/verify/main_f21r4b_out.txt",
+      "test_reports/spawn_fix_20261215/verify/build/build_summary.json",
+      "test_reports/spawn_fix_20261215/verify/grep_evidence.txt",
+      "test_reports/spawn_fix_20261215/verify/real_spawn/real_spawn_probe.py",
+      "test_reports/spawn_fix_20261215/verify/real_spawn/probe_report_run2.json",
+      "test_reports/spawn_fix_20261215/verify/real_spawn/probe_report_run3.json",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/SpawnInstanceButton.tsx",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/SpawnInstanceButton.f21e4.test.tsx",
+      "cherry-studio-v1.9/src/main/config.ts",
+      "cherry-studio-v1.9/src/main/services/EurekaInstanceLauncher.ts",
+      "cherry-studio-v1.9/src/main/services/__tests__/EurekaInstanceLauncher.prebuilt.test.ts",
+      "cherry-studio-v1.9/tests/main.setup.ts",
+      "cherry-studio-v1.9/out/renderer/assets/AgentPage-Cajk5SeD.js",
+      "cherry-studio-v1.9/out/main/index.js",
+      "current-note.md",
+      "task_id:group-lead=ses_d87877525ffe1FNssfZwMv8CUt",
+      "task_id:renderer=ses_d877df2fcffeSPstYsb35gi5TD",
+      "task_id:main=ses_d877d67a7ffeg2vQKoNKXtQgpz",
+      "task_id:verify=ses_d87745096ffe8GKOlU6uVBds5D"
+    ],
+    "dependency_notes": "依赖人类 2026-12-15 指令「恢复多实例按钮 + 多开能力」；本批涉及 cherry 写面（SpawnInstanceButton.tsx / config.ts / EurekaInstanceLauncher.ts / 测试 / setup / out 重建，见变更档 frontmatter）；无 public/** 契约变更、无 s0601。闭合前置依赖：① 人类在已加载新 out/ 的 GUI 执行活测并签收；② 残余处置（state 心跳 runId/pid 校验、180s 同窗、2s 容差、继承 env 假设、注释、dev-only 其他按钮）由人类/主线程裁决。并行/事件说明：run2 期间旧人类 GUI pid 1892 被外部重启流程终止（非探针所为，cleanup.terminated=[]），当前 GUI 15:25:13 起为 pid 33876 等新栈；out/ 由外部重启以同源码重建（15:25:02/15:25:10）。与 2026-12-15 更早两批（委派运行条 UX / 委派条状态幂等红队与加固批）并行且写面不重叠（前者已记录他线 15:02–15:08 改动非其批次）；本锚点为该进展独立状态快照，不改写既往锚点。"
+  },
+  "updated_at": "2026-12-15T15:38:30+08:00"
+}

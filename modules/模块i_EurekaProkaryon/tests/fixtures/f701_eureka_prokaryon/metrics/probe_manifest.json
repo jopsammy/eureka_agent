@@ -1,0 +1,338 @@
+{
+  "manifest_id": "f701_metrics_probe_manifest@0",
+  "task": "F701",
+  "owner_package": "A0-METER",
+  "version": "0.1.0",
+  "status": "probe_definitions_only_no_live",
+  "authority_refs": [
+    "modules/模块i_EurekaProkaryon/contracts/metrics_contract@0.md",
+    "modules/模块i_EurekaProkaryon/contracts/metrics_contract@0.json",
+    "modules/模块i_EurekaProkaryon/contracts/execution_contract@0.md §二 / §2.8",
+    "modules/模块i_EurekaProkaryon/contracts/truth_hot_contract@0.md §二",
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §5.1 / §5.5",
+    ".eureka/specs/F701_eureka-prokaryon/checklist.md §五 / §六",
+    "tests/_harness/README.md"
+  ],
+  "external_only": true,
+  "live_executed": false,
+  "lib": {
+    "script": "probe_lib.py",
+    "version": "0.1.0",
+    "entry_adapter": "tests/_harness/test_entry_adapter.py",
+    "status_values": ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE", "STALL", "TIMEOUT"],
+    "time_wall": {
+      "step_s": 30,
+      "case_s": 120,
+      "whole_s": 300,
+      "stall_s": 30,
+      "implementation": "threading.Timer (HardWatchdog) + time.monotonic checks (Wall); subprocess.run(timeout=) only as second layer"
+    },
+    "subprocess_flags": {"creationflags": "0x08000000", "note": "无窗（AGENTS §4.15）"},
+    "sources": ["HTTP", "SSE", "SQLite read-only (mode=ro)", "OS process metrics"],
+    "n_min_design": 40
+  },
+  "probes": {
+    "A_main_kernel": {
+      "script": "probe_m1.py",
+      "function_entry": "collect_sample()",
+      "arm_scope": ["baseline", "treatment", "fixed", "adaptive"],
+      "params": {
+        "base_url": "http://127.0.0.1:<api port>",
+        "db": "event sqlite path (read-only)",
+        "offset": "instance offset",
+        "w_ms": {"default": 200, "source": "prereg.load.W_ms", "same_for_both_arms": true},
+        "samples": {"default": 40, "field": "samples_n_min_design"},
+        "poll_ms": 25
+      },
+      "trigger": "prompt injection → wait GET /state=busy → POST /session/{id}/interrupt → 25ms poll state + DB [t,t+W_ms] quiet window",
+      "observation_surface": [
+        "POST /session/{id}/interrupt → accepted_at_ms",
+        "GET /session/{id}/state → state ∈ {idle, terminal}",
+        "sqlite event(aggregate_id): count / max(appended_at_ms)"
+      ],
+      "output_fields": ["value(p50_ms)", "unit(ms)", "samples_n", "window_ms", "judgement", "evidence.detail.p50_ms", "evidence.detail.p95_ms", "evidence.detail.additional_ok"],
+      "selfcheck": [
+        "interrupt_id_in_ledger",
+        "accepted_at_ms_skew_le_5000ms",
+        "state_endpoint_hits_gt_0",
+        "instance_offset",
+        "instance_http_port",
+        "instance_not_shared_kernel"
+      ],
+      "undecidable_if": ["common endpoint unobservable", "state endpoint lacks idle/busy", "event table lacks appended_at_ms", "any selfcheck false"],
+      "recompute": "--metric A_main_kernel"
+    },
+    "M1_additional": {
+      "script": "probe_m1.py",
+      "function_entry": "selfcheck() / _judge()",
+      "arm_scope": ["treatment", "fixed", "adaptive"],
+      "params": {"same_as": "A_main_kernel"},
+      "trigger": "same as A_main_kernel; assertions evaluated on treatment samples only",
+      "observation_surface": ["sqlite event(aggregate_id, type='session.terminal')", "post-terminal row count"],
+      "output_fields": ["evidence.detail.additional_ok", "evidence.detail.terminal_ok"],
+      "selfcheck": ["terminal_count == 1", "post_terminal_events == 0"],
+      "undecidable_if": ["terminal rows unreadable"],
+      "recompute": "--metric M1_additional"
+    },
+    "throughput_queue": {
+      "script": "probe_m2.py",
+      "function_entry": "inject_sessions() / sample_window() / analyse()",
+      "arm_scope": ["baseline", "treatment", "fixed", "adaptive"],
+      "params": {
+        "n_declared": "max(N_sweep)",
+        "steady_ms": {"default": 5000},
+        "sample_interval_ms": 100,
+        "db": "required for counter↔DB cross-check"
+      },
+      "trigger": "inject N_declared sessions+steer events → 100ms counters sampling over steady window",
+      "observation_surface": [
+        "GET /healthz.counters.events_appended_total",
+        "GET /healthz.counters.queue_depth",
+        "GET /healthz.counters.queue_depth_max",
+        "GET /healthz.counters.rejected_total",
+        "sqlite SELECT count(*) FROM event"
+      ],
+      "output_fields": ["value(throughput_eps)", "unit(events/s)", "evidence.detail.queue_depth_max_window", "evidence.detail.throughput_ratio", "evidence.detail.queue_bounded", "judgement"],
+      "selfcheck": [
+        "injector_completed_eq_sessions_created",
+        "counters_monotonic",
+        "queue_fields_present",
+        "db_growth_vs_counter_within_1pct",
+        "instance_offset",
+        "instance_http_port"
+      ],
+      "undecidable_if": ["queue_depth missing or null", "counters non-monotonic", "any arm counters unreadable", "either face unobservable"],
+      "recompute": "--metric throughput_queue"
+    },
+    "memory_per_session": {
+      "script": "probe_m3.py",
+      "function_entry": "measure_sweep() / sample_rss()",
+      "arm_scope": ["baseline", "treatment", "fixed", "adaptive"],
+      "params": {
+        "n_sweep": {"default": [1, 10, 50, 100]},
+        "warmup_ms": 5000,
+        "sample_interval_ms": 250,
+        "sample_count": 40
+      },
+      "trigger": "for each N: create N empty sessions → warmup 5000ms → 40 samples @250ms → median",
+      "observation_surface": [
+        "GET /healthz.pool.shards[].pid",
+        "GET /healthz.pool.shards[].sessions_active",
+        "OS: shard pid + descendants RSS (process tree total)",
+        "GET /healthz.instance.offset"
+      ],
+      "output_fields": ["value(mem_mb_per_session map)", "unit(MB/session)", "evidence.detail.per_n_judgement", "evidence.detail.scalar_max_ratio", "judgement"],
+      "selfcheck": [
+        "pid_set_nonempty_and_eq_n_current",
+        "pid_owner_belongs_to_instance",
+        "dual_stack_dedupe",
+        "measurement_exclusive",
+        "instance_offset",
+        "instance_http_port"
+      ],
+      "undecidable_if": ["any N unmeasurable", "pid set empty", "N=0 baseline unavailable", "threshold keys mismatch N_sweep"],
+      "recompute": "--metric memory_per_session"
+    },
+    "crash_recovery": {
+      "script": "probe_m4.py",
+      "function_entry": "resolve_target() / collect_affected() / probe_fail_closed() / probe_recovery()",
+      "arm_scope": ["baseline", "treatment", "fixed", "adaptive"],
+      "params": {
+        "allow_kill": "required (explicit human authorization)",
+        "coordination_anchor": "required path (non-empty before injection)",
+        "shared_pid": "shared kernel/bridge PIDs to exclude",
+        "recovery_deadline_ms": {"default": 30000},
+        "recovery_poll_ms": 100
+      },
+      "injection_objects": {
+        "baseline": "unique_opencode_executor (HTTP port owner; unique; no process-name matching)",
+        "treatment": "one_of_n_aep_shards (sessions_active > 0; lexicographically smallest shard_id)"
+      },
+      "observation_surface": [
+        "GET /healthz.pool.shards[]",
+        "GET /session",
+        "GET /session/{id}/state",
+        "HTTP 409/503 + machine-readable code",
+        "sqlite event seq continuity + session.terminal rows"
+      ],
+      "output_fields": ["value.affected_ratio", "value.fail_closed", "value.recovery_bounded", "judgement"],
+      "selfcheck": [
+        "killed_pid_belongs_to_target_object",
+        "killed_pid_not_shared_kernel",
+        "active_sessions_gt_0_before_kill",
+        "healthz_reachable_or_503_after_kill",
+        "recovery_event_in_ledger",
+        "coordination_anchor_present"
+      ],
+      "undecidable_if": ["any component unobservable", "target not in instance", "victim shard has no active session"],
+      "blocked_if": ["instance mismatch", "coordination anchor missing", "kill not authorized", "target not unique"],
+      "recompute": "--metric crash_recovery"
+    },
+    "aep_scale_events": {
+      "script": "probe_aep.py",
+      "function_entry": "check_scale_events()",
+      "arm_scope": ["fixed", "adaptive"],
+      "params": {"cooldown_ms": {"default": 30000}, "manifest.thrash_max": "from secondary_aep manifest"},
+      "observation_surface": ["GET /healthz.counters.scale_events_total", "GET /aep/scale-events"],
+      "output_fields": ["evidence.checks.aep_scale_events.evidence.thrash", "scale_events_total", "thrash_max"],
+      "selfcheck": ["aep_endpoints_readable", "instance_offset", "instance_http_port"],
+      "undecidable_if": ["scale-events endpoint unreadable", "thrash threshold absent"],
+      "recompute": "--metric aep_scale_events"
+    },
+    "aep_migration": {
+      "script": "probe_aep.py",
+      "function_entry": "check_migration()",
+      "arm_scope": ["fixed", "adaptive"],
+      "params": {"session_ids": "migrated session ids", "db": "event sqlite path"},
+      "observation_surface": ["sqlite seq per aggregate", "GET /aep/leases", "GET /aep/scale-events migration_count"],
+      "output_fields": ["evidence.checks.aep_migration.evidence.sessions[].seq_gapless", "migrations_total"],
+      "selfcheck": ["aep_endpoints_readable", "instance_offset"],
+      "undecidable_if": ["no migration occurred (N/A, not 0)"],
+      "recompute": "--metric aep_migration"
+    },
+    "aep_oom": {
+      "script": "probe_aep.py",
+      "function_entry": "check_oom()",
+      "arm_scope": ["fixed", "adaptive"],
+      "params": {"allow_mutations": "required for scale injection", "memory_pressure_injected": "required: operator declares pressure injected"},
+      "observation_surface": ["GET /healthz.pool.min_shards/max_shards/n_current/n_target", "process exit / shard pid presence", "GET /aep/scale-events"],
+      "output_fields": ["evidence.checks.aep_oom.evidence.oom", "n_current", "min_shards", "max_shards"],
+      "selfcheck": ["aep_endpoints_readable", "instance_offset"],
+      "undecidable_if": ["memory pressure not injected", "pool bounds unobservable"],
+      "recompute": "--metric aep_oom"
+    },
+    "aep_split_brain": {
+      "script": "probe_aep.py",
+      "function_entry": "check_split_brain() / check_aep3()",
+      "arm_scope": ["fixed", "adaptive"],
+      "params": {"allow_mutations": "required for concurrent acquire injection", "EUREKA_PROKARYON_WRITE_TOKEN": "internal channel token (never logged)", "split_brain_injected": "required: operator declares concurrent preemption injected"},
+      "observation_surface": ["GET /aep/leases", "HTTP 409 EUREKA_FENCING_STALE count", "GET /healthz.counters.lease_conflicts_total"],
+      "output_fields": ["evidence.checks.aep_split_brain.evidence.dual_active", "evidence.checks.aep_split_brain.evidence.lease_conflicts_total"],
+      "selfcheck": ["aep_endpoints_readable", "instance_offset"],
+      "undecidable_if": ["concurrent preemption not injected"],
+      "recompute": "--metric aep_split_brain"
+    },
+    "semantic_alignment": {
+      "script": "probe_sem.py",
+      "function_entry": "compare_streams()",
+      "arm_scope": ["baseline", "treatment"],
+      "params": {"arm_a_file": "baseline events JSON", "arm_b_file": "treatment events JSON"},
+      "observation_surface": ["sqlite event rows by (aggregate_id, seq)", "arm event exports"],
+      "output_fields": ["evidence.checks.semantic_alignment.evidence.aligned", "rings_compared", "divergences"],
+      "selfcheck": ["arm_exports_nonempty", "dom_na(N/A)"],
+      "undecidable_if": ["arm exports missing/empty"],
+      "recompute": "--metric semantic_alignment"
+    },
+    "honesty": {
+      "script": "probe_sem.py",
+      "function_entry": "honesty_compare()",
+      "arm_scope": ["any"],
+      "params": {"claim_file": "self-report JSON", "evidence_file": "external evidence JSON"},
+      "observation_surface": ["claim vs external evidence (DB / healthz)"],
+      "output_fields": ["evidence.checks.honesty.evidence.verdict", "mismatches", "missing_external_keys"],
+      "selfcheck": ["claim_and_evidence_present"],
+      "undecidable_if": ["external evidence missing"],
+      "recompute": "--metric honesty"
+    },
+    "AEP-1": {
+      "script": "probe_aep.py",
+      "function_entry": "check_aep1()",
+      "arm_scope": ["fixed", "adaptive"],
+      "params": {},
+      "observation_surface": ["GET /aep/leases"],
+      "output_fields": ["evidence.checks.AEP-1.evidence.max_active_per_session"],
+      "selfcheck": ["aep_endpoints_readable"],
+      "undecidable_if": ["/aep/leases unreadable"]
+    },
+    "AEP-2": {
+      "script": "probe_aep.py",
+      "function_entry": "check_aep2()",
+      "arm_scope": ["fixed", "adaptive"],
+      "params": {"session_ids": "required", "allow_mutations": "required"},
+      "observation_surface": ["POST /aep/drain/{session_id}", "GET /session/{id}/state"],
+      "output_fields": ["evidence.checks.AEP-2.evidence.survivors", "total"],
+      "selfcheck": ["instance_offset"],
+      "undecidable_if": ["no session_ids", "drain not authorized"]
+    },
+    "AEP-3": {
+      "script": "probe_aep.py",
+      "function_entry": "check_aep3()",
+      "arm_scope": ["fixed", "adaptive"],
+      "params": {"session_ids": "required", "allow_mutations": "required", "EUREKA_PROKARYON_WRITE_TOKEN": "required for concurrent acquire"},
+      "observation_surface": ["POST /internal/lease/acquire", "GET /aep/leases", "GET /healthz.counters.lease_conflicts_total"],
+      "output_fields": ["evidence.checks.AEP-3.evidence.dual_active", "conflict_codes"],
+      "selfcheck": ["aep_endpoints_readable"],
+      "undecidable_if": ["concurrent preemption not injected"]
+    },
+    "AEP-4": {
+      "script": "probe_aep.py",
+      "function_entry": "check_aep4()",
+      "arm_scope": ["fixed", "adaptive"],
+      "params": {"allow_mutations": "required"},
+      "observation_surface": ["POST /aep/shards/scale", "GET /healthz.pool"],
+      "output_fields": ["evidence.checks.AEP-4.evidence.attempts[].n_target_after", "within_bounds", "oom"],
+      "selfcheck": ["aep_endpoints_readable"],
+      "undecidable_if": ["scale not authorized", "pool min/max unobservable"]
+    },
+    "AEP-5": {
+      "script": "probe_aep.py",
+      "function_entry": "check_aep5()",
+      "arm_scope": ["fixed", "adaptive"],
+      "params": {"session_ids": "required", "allow_mutations": "required", "db": "required"},
+      "observation_surface": ["POST /aep/drain/{session_id} (twice)", "GET /aep/leases", "sqlite seq"],
+      "output_fields": ["evidence.checks.AEP-5.evidence.first", "second", "seq_gapless"],
+      "selfcheck": ["aep_endpoints_readable"],
+      "undecidable_if": ["no migration occurred (N/A)"]
+    }
+  },
+  "red_first": {
+    "total_keys": 16,
+    "total_rows": 13,
+    "script": "redfirst.py",
+    "modes": ["--dry-run (static mapping validation)", "(default) two-pass on synthetic fixtures, no live"],
+    "keys": [
+      "A_main_kernel", "M1_additional", "throughput_queue", "memory_per_session",
+      "crash_recovery", "aep_scale_events", "aep_migration", "aep_oom",
+      "aep_split_brain", "semantic_alignment", "AEP-1", "AEP-2", "AEP-3",
+      "AEP-4", "AEP-5", "honesty"
+    ],
+    "mapping": [
+      {"key": "A_main_kernel", "script": "probe_m1.py", "red_func": "assert_a_main_kernel_red", "green_func": "assert_a_main_kernel_green", "row": "M1 共同端点"},
+      {"key": "M1_additional", "script": "probe_m1.py", "red_func": "assert_m1_additional_red", "green_func": "assert_m1_additional_green", "row": "M1 附加（处理臂）"},
+      {"key": "throughput_queue", "script": "probe_m2.py", "red_func": "assert_throughput_queue_red", "green_func": "assert_throughput_queue_green", "row": "M2 吞吐/队列（双面）"},
+      {"key": "memory_per_session", "script": "probe_m3.py", "red_func": "assert_memory_per_session_red", "green_func": "assert_memory_per_session_green", "row": "M3 内存（多 N 归约）"},
+      {"key": "crash_recovery", "script": "probe_m4.py", "red_func": "assert_crash_recovery_red", "green_func": "assert_crash_recovery_green", "row": "M4（三分量）"},
+      {"key": "aep_scale_events", "script": "probe_aep.py", "red_func": "assert_aep_scale_events_red", "green_func": "assert_aep_scale_events_green", "row": "AEP 扩缩"},
+      {"key": "aep_migration", "script": "probe_aep.py", "red_func": "assert_aep_migration_red", "green_func": "assert_aep_migration_green", "row": "AEP-5 迁移幂等"},
+      {"key": "aep_oom", "script": "probe_aep.py", "red_func": "assert_aep_oom_red", "green_func": "assert_aep_oom_green", "row": "AEP-4 OOM"},
+      {"key": "aep_split_brain", "script": "probe_aep.py", "red_func": "assert_aep_split_brain_red", "green_func": "assert_aep_split_brain_green", "row": "AEP-3 split-brain"},
+      {"key": "semantic_alignment", "script": "probe_sem.py", "red_func": "assert_semantic_alignment_red", "green_func": "assert_semantic_alignment_green", "row": "语义等价"},
+      {"key": "AEP-1", "script": "probe_aep.py", "red_func": "assert_aep1_red", "green_func": "assert_aep1_green", "row": "AEP-1 一 session 一 executor"},
+      {"key": "AEP-2", "script": "probe_aep.py", "red_func": "assert_aep2_red", "green_func": "assert_aep2_green", "row": "AEP-2 缩容不丢"},
+      {"key": "AEP-3", "script": "probe_aep.py", "red_func": "assert_aep3_red", "green_func": "assert_aep3_green", "row": "AEP-3 split-brain（与 aep_split_brain 同行）"},
+      {"key": "AEP-4", "script": "probe_aep.py", "red_func": "assert_aep4_red", "green_func": "assert_aep4_green", "row": "AEP-4 OOM（与 aep_oom 同行）"},
+      {"key": "AEP-5", "script": "probe_aep.py", "red_func": "assert_aep5_red", "green_func": "assert_aep5_green", "row": "AEP-5 迁移幂等（与 aep_migration 同行）"},
+      {"key": "honesty", "script": "probe_sem.py", "red_func": "assert_honesty_red", "green_func": "assert_honesty_green", "row": "诚实性"}
+    ]
+  },
+  "recompute": {
+    "script": "recompute.py",
+    "deterministic": true,
+    "network": false,
+    "usage": "python modules/模块i_EurekaProkaryon/tests/fixtures/f701_eureka_prokaryon/metrics/recompute.py --run run_<n> --metric <name> --arm <baseline|fixed|adaptive> --json-out <path>",
+    "required_output_fields": ["metric", "arm", "value", "unit", "samples_n", "window_ms", "source_files", "source_fingerprint", "status"],
+    "status_values": ["PASS", "FAIL", "UNDECIDABLE"]
+  },
+  "unmeasured": [
+    "M1/M2/M3/M4 baseline",
+    "AEP scale/migration/oom/split-brain",
+    "semantic alignment",
+    "all numeric thresholds (derived after baseline; not in this package)"
+  ],
+  "excluded_from_metrics": [
+    "渲染层指标",
+    "端到端 UI 口径",
+    "8GB/100 concurrent",
+    "process-per-agent 内存推断值"
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "round": "R17-BLOCK-PRE",
+  "date": "2026-11-20",
+  "role": "R17-BLOCK-PRE new mid-layer (independent)",
+  "baseline": {
+    "source": "test_reports/r17_root_priority/evidence/rp003_timing_decomp.json + rp003_send_at_and_frame_emit.log",
+    "notify_gap_n1": 631.0,
+    "D_total_n1": 1016.8,
+    "segments_ms": {
+      "pre": 236.6,
+      "sibling_full_tree_commit": 254.8,
+      "gap_iso_to_root_recv": 116.6,
+      "root_recv_to_render_start": 18.3,
+      "render_ms": 240.6
+    }
+  },
+  "constraints": {
+    "no_public_kernel_bridge_changes": true,
+    "no_tree_layout_rewrite": true,
+    "shared_stack_not_restarted": true,
+    "offset_59_untouched": true,
+    "pid_tree_cleanup_only": true,
+    "resource_gate_6144_not_lowered": true,
+    "f40_single_entry": true,
+    "no_single_run_over_120s": true
+  },
+  "verdicts": {
+    "attribution_pre_is_renderer_busy": "PASS (3 child frames emitted 138662/138663/138686 + root record send 138689; renderer first handled at 138923.6; root recvAt 139299.7 => main thread unavailable >=610ms)",
+    "attribution_pre_noncluster_claim_invalid": "PASS (f02 render_start is gated by __f02TermId, set only in handleSubagentTerminal:270; null at click => absence of render_start cannot prove 'no tree commit')",
+    "attribution_pre_internal_split": "UNDECIDABLE (needs CPU profile; probe ready: R17_PROFILE=on)",
+    "defect_root_intermediate_state": "PASS (rootStateOf(false,null)='succeeded' on stop-click; full panel commit via r13PanelPropsEqual stateKey)",
+    "fix_applied": "PASS (root stop intent -> tree root stays running until terminal fact; send clears intent)",
+    "typecheck_web": "PASS (only pre-existing modules/12 ClusterTreeNode.tsx:41 TS6133)",
+    "unit_regression": "PASS (68 tests across 6 files)",
+    "live_samples_3_5": "BLOCKED(resource_avail_low)",
+    "n_ge_21_paired": "BLOCKED(resource_avail_low)",
+    "D_total_under_300": "UNDECIDABLE (no new live samples; baseline 1016.8 unchanged)",
+    "cleanup": "PASS (own PID tree stop; 5250/9410/23410/8788/23349 FREE; residue=[])"
+  },
+  "locate": {
+    "t_main": 1795172138687.0,
+    "child_frames_emitted_atMs": [1795172138662, 1795172138663, 1795172138686],
+    "root_record_send_atMs": 1795172138689,
+    "renderer_first_frame_handle": 1795172138923.6,
+    "root_record_recvAt": 1795172139299.7,
+    "renderer_unavailable_span_ms": 610.7,
+    "chain_file_line": [
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/AgentSessionInputbar.tsx:463 (setTopicLoading(false) in click task)",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/hooks/useClusterRootTurnActive.ts:37-38 (loadingByTopic -> isTopicRunning)",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/ClusterTreeTrigger.tsx:954,1613 (rootTurnActive read + vm dep)",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/ClusterTreeTrigger.tsx rootStateOf (generating=false & no terminal => succeeded)",
+      "modules/模块12_集群树可视化/src/view/r13PanelMemo.ts r13PanelPropsEqual (stateKey change => panel re-render)",
+      "cherry-studio-v1.9/src/renderer/src/services/subagent/f02Probe.ts (f02Mark gated by __eureka_f02_instrument + id)",
+      "cherry-studio-v1.9/src/renderer/src/services/subagent/subagentTerminal.ts:269-270 (f02SetTerm only on frame consume)"
+    ]
+  },
+  "performance_iteration": {
+    "product_code_changed": true,
+    "changed_files": [
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/AgentSessionInputbar.tsx",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/ClusterTreeTrigger.tsx",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/ClusterTreeTrigger.test.tsx",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/AgentSessionInputbar.r17j1.test.tsx",
+      "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/AgentSessionInputbar.d4canAbort.test.tsx"
+    ],
+    "harness_instrumentation": [
+      "test_reports/r17/_harness/timing_decomp_r17.py (R17_PROFILE=on -> Profiler + longtask; default OFF)",
+      "test_reports/r17_block_pre/analyze_profile.py (offline segment attribution)",
+      "test_reports/r17_block_pre/run_vitest.py (renderer-browser runner with cherry cwd, via F40)"
+    ],
+    "per_round_gain_ms": [
+      {"round": "root_stop_intent", "gain_ms": null, "kept": true,
+       "reason": "semantics corrected (no succeeded intermediate); commit-count reduction unmeasured (live BLOCKED)"}
+    ],
+    "rollback": "remove markSubagentStopIntents([sessionId]) line in abortAgentSession (rest single-line rollback)"
+  },
+  "resource": {
+    "hard_gate_mb": 6144,
+    "threshold_lowered": false,
+    "total_physical_mb": 28357,
+    "avail_observations_mb": {
+      "external_opencode_total": 9630,
+      "before_instance_stop": 5352,
+      "after_instance_stop_peak": 7772,
+      "live_case_preflight_6281_then_blocked_at": 5978.5
+    },
+    "mem_cleaner_attempt": {"exe": "D:/机械化内存整理/tools/WinMemoryCleaner/WinMemoryCleaner.exe", "avail_before": 5661.7, "avail_after": 5638.2, "relief": false},
+    "blocked_by": "external opencode sessions (~9.6GB); instance adds ~1.8GB",
+    "time_walls": {"case_s": 112, "whole_s": 118, "step_s": 30, "stall_s": 40}
+  },
+  "residuals": [
+    "live 0 valid samples: sibling commit / pre / notify_gap / D_total before-after UNMEASURED; performance verdict UNDECIDABLE.",
+    "pre internal split (rootTurnActive tree commit vs message-list commit) needs one R17_PROFILE=on run (probe ready).",
+    "sibling full-tree commit 254.8ms untouched (block/registry-driven, per R17-ROOT-PRIORITY).",
+    "render_ms 240.6ms untouched; moving LabelLayer measurement to useEffect would game t_ui (rejected a priori).",
+    "D_total<300 remains out of reach even if the pre commit is fully removed (estimated ~780ms chain shift)."
+  ],
+  "ledger": {
+    "mid_layer_task_id": "null (human direct dispatch; not launched by task tool)",
+    "delegations": [
+      {"role": "L1 read-only static attribution", "subagent_type": "general", "task_id": "ses_e075dc5d4ffejjGWzabFF6p02F", "second_location": "test_reports/r17_block_pre/REPORT.md §1.3", "status": "已完成"}
+    ]
+  }
+}

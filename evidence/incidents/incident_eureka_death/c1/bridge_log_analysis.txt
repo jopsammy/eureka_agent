@@ -1,0 +1,54 @@
+# bridge.log 只读复算原始输出（C1 叶）
+# 文件: modules/模块0_核适配层/data/logs/bridge.log
+# 方法: 只读逐行正则计数；脚本内 60s deadline；无网络。
+
+=== RUN 1: 端点计数 / 504 总数 / 合流超时 / 23:4x 采样 ===
+total_lines 45745 elapsed 0.1
+counts_v4_23h_any {'/api/session/active': 1329, '/healthz': 207, '/api/session/status': 220}
+count_504_any {'504': 1176}
+coalesce_300s_any 17
+sample_window_n 79
+2026-12-04 23:41:27,386 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,478 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,479 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,479 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,479 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,479 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,479 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,480 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,480 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,480 [INFO] "GET /api/session/active HTTP/1.1" 504 -
+2026-12-04 23:41:27,480 [ERROR] ... GET /api/session/status: KernelTimeoutError: 核 HTTP 请求超时 GET /session/status ...
+2026-12-04 23:41:27,480 [INFO] "GET /api/session/status HTTP/1.1" 504 -
+（后续同类成片，略）
+
+（注：原始日志存在 GBK 乱码行；上面对 ERROR 行做了可读化标注，信息语义不变。
+  确切原文字面见 bridge.log 原文 "KernelTimeoutError ... GET /session/status"。）
+
+=== RUN 2: 504 按秒聚簇 / 按端点 / state 请求计数 ===
+elapsed 0.1
+state_requests_total 73
+504_by_endpoint_23h4x {'/api/session/active': 25, '/api/session/status': 27}
+top_504_seconds [('23:46:27', 27), ('23:41:27', 25)]
+504_total_23h4x 52
+
+=== RUN 3: recount.py 可复跑快照（日志仍在实时写入，总数会漂移） ===
+total_lines 46047 elapsed 0.1
+endpoint_counts(any 23h) {'/api/session/active': 1362, '/healthz': 207, '/api/session/status': 246}
+state_requests_total(whole file) 73
+coalesce_300s_timeouts 18
+504_total_23h4x 52
+504_by_endpoint_23h4x {'/api/session/active': 25, '/api/session/status': 27}
+top_504_seconds [('23:46:27', 27), ('23:41:27', 25)]
+
+[漂移说明] bridge.log 为实时追加文件：RUN1 快照 total=45745/active=1329/status=220/coalesce=17；
+RUN3 快照 total=46047/active=1362/status=246/coalesce=18。**结论所依赖的 23:4x 504 窗口
+（504 总 52、active=25、status=27、峰值秒 23:46:27=27 / 23:41:27=25）两次一致**，属稳定事实；
+绝对值随日志增长，复跑以当日文件为准。
+
+=== 独立 grep 到的 300s 合流超时时间戳（u0_http_bridge.py:10297-10299） ===
+2026-12-04 23:46:27.494/510/540/557/570/571/633  (成片)
+2026-12-04 23:51:27,739
+2026-12-04 23:56:27,858/905
+2026-12-05 00:06:28,231
+=> 相邻批次间隔 = 300s，与 _WAIT_TIMEOUT_S=300 严格同周期（锯齿）。

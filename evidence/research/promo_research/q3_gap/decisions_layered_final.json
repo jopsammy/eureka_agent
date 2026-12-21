@@ -1,0 +1,139 @@
+{
+  "as_of": "2026-12-07",
+  "role": "Q3 校准轮 · 跨源合并组长（fresh 独立整合，不宣称全局闭合）",
+  "unit_definition": "一次人类决策 = 一个可定位的人类方向性干预（裁决/授权/批准闭合/否决/重定向/[V] 签收/选型确认）；同批多子选项折叠为一次事件（子选项另计）；同一次人类动作只归一层。",
+  "layer_semantics": "三层按「决策发生形态」互斥分层，不按重要性。归属只看动作形态；跨源同事件的多次记录合并去重。",
+  "layers": {
+    "L1_formal": {
+      "definition": "正式裁决：spec [V] 双闸门节点 + 治理台账真实 human 批准/否决 + question 卡 L1（批准/签收/授权/契约冻结/否决/选型定稿）",
+      "point": 461,
+      "range": [330, 610],
+      "components": {
+        "spec_V_declared": { "value": 90, "range": [53, 116], "raw_declared": 116, "executed_evidence": 53, "overturned": 5, "unclear": 58, "note": "116 为声明节点；53 有已执行明证。取 90 作已发生点估计，故区间下界=仅已执行、上界=全声明" },
+        "governance_genuine": { "value": 6, "range": [6, 8], "raw_submissions": 8, "distinct_decisions": 6, "note": "按 decision 去重（f27 cluster IPC 3 次重提=1）" },
+        "question_L1": { "value": 429, "range": [340, 540], "dedup_base": "D2 跨-session 同签名去重后 genuine project", "labeled": 429, "precision_audit": "L1 精确率 76%（±~25%）" }
+      },
+      "gross_before_cross_dedup": 525,
+      "cross_source_deduction": {
+        "specV_vs_gov": { "resolved": 0, "basis": "R3 实测 spec[V]↔治理台账无精确重复（对象/形态不同）" },
+        "specV_vs_questionL1": { "rate_band": [0.10, 0.20], "split_point_rate": 0.15, "deducted": 64, "basis": "同一正式批准可能在 spec [V] 冻结与运行时裁决卡两处各记一次；无行级链接，按带估计" }
+      },
+      "net_after_cross_dedup": 461,
+      "confidence": "medium-high（spec/gov 机器可数；[V] 已执行/声明差、question L1 语义分层各有 ±20-25%）"
+    },
+    "L2_directional": {
+      "definition": "方向性指令：会话库人类回合中的指令/重定向/否决/范围优先级/带方向批准 + question 卡 L2（方案取舍/范围/路线/口径/如何处置）",
+      "point": 1930,
+      "range": [1650, 2380],
+      "components": {
+        "session_L2": { "value": 1350, "range": [1226, 1604], "gross_extrapolated": 1471, "gross_ci95": [1332, 1604], "exact_dedup_lower": 1226, "note": "R2 外推点 1,471；精确文本去重下界 1,226；取 1,350 作去重后点估计" },
+        "question_L2": { "value": 705, "range": [560, 860], "dedup_base": "D2 genuine project", "precision_audit": "L2 精确率 78%；约 5% 可能为真 L3（L3 召回 0/3 假阴性）" }
+      },
+      "gross_before_cross_dedup": 2055,
+      "cross_source_dedup": {
+        "questionL2_vs_sessionL2": { "rate_band": [0.10, 0.25], "split_point_rate": 0.175, "deducted": 123, "basis": "问卡裁决与会话消息通常经不同存储产生（问卡答案=工具结果，非 user 消息），故重叠有限；仅人类先口头指令后卡片确认时双记" }
+      },
+      "net_after_cross_dedup": 1930,
+      "confidence": "low-medium（会话外推为最大不确定源：R2 十月真实率 61%±，±1 样本≈±12；月分层 8/12 月样本不足）"
+    },
+    "L3_micro": {
+      "definition": "微决策：会话库人类微回合（短确认/单次选择/短问/继续-暂停）+ question 卡 L3（局部确认/参数/是否执行）；本层本质为下界",
+      "point": 385,
+      "range": [310, 550],
+      "labeled_floor": 303,
+      "components": {
+        "session_L3": { "value": 300, "range": [271, 400], "gross_extrapolated": 337, "gross_ci95": [241, 450], "exact_dedup_lower": 271 },
+        "question_L3": { "value": 90, "range": [45, 160], "raw_labeled_genuine": 32, "adjustment": "审计显示 L3 召回 0/3（真 L3 被措辞包装成「范围/方案」误归 L2），按真 L3≈非-undecided 的 5% 补入隐藏项 ≈ +57；故点取 90、硬下界=32" }
+      },
+      "gross_before_cross_dedup": 390,
+      "cross_source_dedup": {
+        "questionL3_vs_sessionL3": { "rate_band": [0.05, 0.15], "split_point_rate": 0.10, "deducted": 9 }
+      },
+      "net_after_cross_dedup": 381,
+      "confidence": "low（下界；question L3 严重漏判，真实值可能显著高于 385）"
+    }
+  },
+  "totals": {
+    "layered_full_scope": {
+      "definition": "本轮全口径 = L1+L2+L3（跨源去重后）",
+      "point": 2775,
+      "range": [2280, 3540],
+      "multiple_of_314": { "point": 8.8, "range": [7.3, 11.3] },
+      "formula": "461 + 1,930 + 385 = 2,776 ≈ 2,775"
+    },
+    "documented_314": {
+      "definition": "旧定稿文档化事件口径（一次有记录的人类方向性干预；同批合并）",
+      "point": 314,
+      "range": [296, 314],
+      "doc_layer_band": [316, 409],
+      "doc_per_decision_for_314": 3.13,
+      "coverage_of_full_scope_pct": 11.3,
+      "note": "只覆盖文档化事件这一层；不是全口径。文档事件绝大多数是 [V]/question/session 决策的成文投影，与三层高度重叠，不可叠加计入。"
+    },
+    "gross_ceiling_no_dedup": {
+      "definition": "毛数天花板 = question 原始子问 + 会话真实回合 + 文档 314（最大三源，均不去重）",
+      "point": 4653,
+      "range": [4300, 5000],
+      "formula": "2,531 (question 原始子问) + 1,808 (session 真实回合) + 314 (docs) = 4,653"
+    },
+    "key_decisions": {
+      "definition": "事后看关键 = 架构分叉/契约冻结/不可逆路径锁定/阶段-主线闭合/重大否决重定向",
+      "doc_floor": 41,
+      "point": 110,
+      "range": [80, 160],
+      "basis": "314 的 41 是文档事件合并后的压缩地板；按 question 子裁决/裁决卡粒度，f39 Q1-Q6、f26 V3、f34 A3-E1、f27 CP-V、f25 V4、f37 16 项裁决等关键分叉被压成少数事件，故关键数上抬到 80-160"
+    }
+  },
+  "dedup": {
+    "rules": [
+      "R-1 同源去重：question 用 D2 跨-session 同签名合并（fork 复读）；session 用 message-id + 月度精确文本去重；formal 用 spec+V-id、governance 用 submission_id；docs 用 314 合并簇。",
+      "R-2 跨源去重 key = 语义等价 + 日期邻近(±3d) + 对象/path 或主题签名一致。",
+      "R-3 同一次人类动作只归一层；不同时点的方向指令与正式批准视为两次事件（不跨层合并，仅在同层去重）。",
+      "R-4 文档 314 视为 [V]+question+session 的成文投影，不叠加进三层；doc-only 残差单列。"
+    ],
+    "within_source_dedup": {
+      "question": "raw 2,531 → D1 同-session 2,522 → D2 跨-session 同签名 1,235 → genuine 1,183（去 41 夹具/37 探针/3 离题）；fork 复读 1,165 条（116 签名复读>1，最高 27）；合并 1,287",
+      "session": "7,384 user → 真探针剔除 → genuine 1,808；精确文本重复率 16.8%（gross 1,808 / 精确去重 1,497）",
+      "formal_specV": "字样 1,388(dev)/428(product) → spec.md 252/54 → 唯一节点 116（dev 69 + product 47）；F701 V1/V2/V6 双版本去重 6",
+      "governance": "4,545 行 / 1,026 提交 → human 事件 860 → 去自动/非human/探针 → 12 候选 → genuine 8 提交 = 6 distinct（f27 cluster IPC 3 次重提=1）",
+      "documents_314": "395 raw entries → 323 簇 → 314 唯一；合并组 58（成员 130）；排除噪声 9（Q3-052/054/071/082/087/090/091/092/107）；子选项另计 319"
+    },
+    "cross_source_measured": [
+      { "pair": "spec [V] ↔ 治理台账", "overlap": 0, "basis": "R3 实测无精确重复" },
+      { "pair": "f27-cluster-ipc 治理 ↔ f27 spec [V]", "overlap": 0, "basis": "主题不同（IPC 契约事务 vs 标签预算/呼吸态阈值），不合并" },
+      { "pair": "f36 kernel sidecar / m13 TerminalRecord / F21 M4", "overlap": "无对应 spec.md", "basis": "无 spec [V] 可比，不构成重复" }
+    ],
+    "cross_source_estimated_unmeasurable": [
+      { "pair": "[V] ↔ question L1", "rate_band": [0.10, 0.20], "reason": "同一正式批准在 spec 冻结与运行时裁决卡双记；无行级 id 链接，按带估计" },
+      { "pair": "question L2 ↔ session L2", "rate_band": [0.10, 0.25], "reason": "问卡答案=工具结果，通常不产生 user 消息；仅口头指令+卡片确认时双记" },
+      { "pair": "question L3 ↔ session L3", "rate_band": [0.05, 0.15], "reason": "同上，微确认双记概率低" },
+      { "pair": "文档 314 ↔ 三层", "overlap": "高（视为投影）", "reason": "文档事件多为 [V]/question/session 的成文记录，不叠加；仅 early(pre-8/14) doc-only 残差 ~5-10 计入总数低界余量" }
+    ]
+  },
+  "source_inputs": {
+    "R1_question": { "calls": 1021, "sub_questions_raw": 2531, "D1": 2522, "D2": 1235, "genuine": 1183, "layer_genuine": { "L1": 429, "L2": 705, "L3": 32, "undecided": 17 }, "layer_D2_all": { "L1": 450, "L2": 729, "L3": 35, "undecided": 21 }, "audit": { "uniform_agree": "44/60=73.3%", "L1_precision": "19/25=76%", "L2_precision": "25/32=78%", "L3_recall": "0/3=严重漏判", "L3_bucket_precision": "40/46=87%" } },
+    "R2_session": { "user_msgs": 7384, "genuine_turns": 1808, "genuine_ci95": [1634, 1980], "L2": 1471, "L2_ci95": [1332, 1604], "L3": 337, "L3_ci95": [241, 450], "exact_dedup": { "L2": 1226, "L3": 271, "total": 1497, "dup_rate": 0.168 } },
+    "R3_formal": { "specV_unique": 116, "specV_dev": 69, "specV_product": 47, "executed_evidence": 53, "overturned": 5, "unclear": 58, "gov_genuine_submissions": 8, "gov_distinct_decisions": 6, "specV_gov_overlap": 0, "L1_dedup": 122 },
+    "R4_docs_early": { "doc_layer_band": [316, 409], "registry_314_consistent": true, "docs_per_decision_for_314": 3.13, "absent_independent_misses": 0, "in_flight_not_in_314": 1, "early_window_net_new": 0, "early_window_314_entries": 10 },
+    "baseline_314": { "total": 314, "key": 41, "important": 210, "routine": 63, "sub_options": 319, "merged_groups": 58, "merged_member_count": 130, "excluded_ids": ["Q3-052", "Q3-054", "Q3-071", "Q3-082", "Q3-087", "Q3-090", "Q3-091", "Q3-092", "Q3-107"] }
+  },
+  "honesty_boundary": {
+    "exact": [
+      "question 调用 1,021 / 原始子问 2,531 / D2 去重 1,235 / genuine 1,183（机器计数）",
+      "session user 消息 7,384；spec [V] 唯一节点 116；治理 genuine 8 提交 / 6 distinct；314 结构（key 41 / 5 合并组等）",
+      "文档层 2,560 md / 1,396 dated / 981 人类主导 / 316-409 带"
+    ],
+    "extrapolated": [
+      "session L2/L3（200 条月分层抽样外推；8/12 月样本不足）",
+      "question L1/L2/L3 语义分层（73.3% 一致；L3 严重漏判）",
+      "spec [V] 已执行 vs 声明（仅 53 有明证，58 不明）"
+    ],
+    "lower_bounds": [
+      "L3：labeled 303（session 271 dedup + question 32），句法漏判使真实值更高",
+      "question L3=32 是硬下界；L2 桶内藏 ~57 真 L3",
+      "情期内 pre-2026-08-14 时段的会话/问卡通道缺失，早段只能靠文档补"
+    ],
+    "largest_uncertainty": "R2 会话外推的月份构成（8/9 月≈0%真实、10 月 61%、11 月 95%）；L2 点估计 ±量级受「口头指令 vs 卡片确认」双记比例影响",
+    "not_done": "无行级跨源 id 链接，故 question↔session、[V]↔question 重叠为带估计而非实测；未逐条人工复标 question 子问的事后关键性"
+  }
+}

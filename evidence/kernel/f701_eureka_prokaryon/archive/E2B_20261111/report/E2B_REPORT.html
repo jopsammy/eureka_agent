@@ -1,0 +1,407 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E2b — Eureka Prokaryon Report (post-AR1)</title>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--ink:#1f2430;--muted:#5b6472;--line:#dde2ea;
+        --base:#7f8c8d;--treat:#2c6fbb;--ok:#2e8b57;--warn:#d68910;--bad:#c0392b;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.65 -apple-system,Segoe UI,Microsoft YaHei,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 22px 80px}
+  h1{font-size:26px;margin:0 0 6px}
+  h2{font-size:20px;margin:38px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+  h3{font-size:16px;margin:24px 0 8px}
+  .sub{color:var(--muted);font-size:13px;margin:2px 0}
+  .banner{background:#fff4e5;border:1px solid #f0c27b;border-radius:8px;padding:12px 16px;margin:18px 0;color:#7a4b00}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#eef2f7;font-weight:600}
+  tr:nth-child(even) td{background:#fbfcfe}
+  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .ok{color:var(--ok);font-weight:700}
+  .warn{color:var(--warn);font-weight:700}
+  .bad{color:var(--bad);font-weight:700}
+  .big{font-size:18px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .lab{color:var(--muted);font-size:12.5px}
+  .kpi .val{font-size:22px;font-weight:700;margin-top:2px}
+  .kpi .note{color:var(--muted);font-size:12px;margin-top:4px}
+  figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+  figure img{width:100%;height:auto;display:block;border-radius:6px}
+  figcaption{color:var(--muted);font-size:12.5px;margin-top:8px}
+  ul,ol{margin:8px 0 8px 20px}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;background:#eef2f7;color:var(--muted);margin-left:6px}
+  .small{font-size:12.5px;color:var(--muted)}
+  .collapsed{background:#fdecea}
+</style>
+</head>
+<body>
+<p style='background:#fff8e6;border:1px solid #9a6700;padding:8px;border-radius:6px'><b>SOFT 更正（2026-11-11）</b>：
+<b>SOFT-1</b> superseded 正确集合 = <code>e2b/treatment/*</code>（pre-AR1，turns_failed 170/169/158）+ <code>e2/treatment/*</code>（E2 旧轮）+ <code>e2b/scale/**</code>（首轮 N 扫描，<b>SUPERSEDED_WINDOW_MISMATCH</b>）；判定只用 <code>e2b/treatment_v2/*</code> + <code>e2b/scale_lfl/**</code>（本轮 like-for-like 有效件）。
+<b>SOFT-2</b> <code>e2b/baseline/sem_r*</code> 为 post-manifest BLOCKED(resource) 臂（无数据）；SEM 基线复用 E2 <code>e2/baseline/sem_r1..3</code>。
+<b>SOFT-3</b> M4 selfcheck <code>instance_not_shared_kernel</code> 矛盾登记为 D-T2 候选（隔离由 <code>killed_pid_not_shared_kernel</code> + owner 校验支撑；<code>shared_pids</code> 仅供参考）。详见 <code>E2B_CORRECTIONS.md</code>。</p>
+
+<div class="wrap">
+
+<h1>E2b — Eureka Prokaryon throughput / latency / recovery report</h1>
+<p class="sub">Round E2b · treatment_v2 (post-AR1) + round-2 like-for-like N=50/100 scale (shard capacity fix) · baseline pristine opencode 1.19.0 · model <code>deepseek-flash</code> · owner E2B-REPORT</p>
+<p class="sub">sha256 baseline <code>bb731f311416df16691fa16763eb87657c4a5f5f3bcff5202718c416e8f7ab1a</code></p>
+
+<div class="banner">
+  <b>SUPERSEDES E2 — does not overwrite it.</b> This report uses <code>e2b/treatment_v2/*</code> (AR1 streaming-cancel applied, M4 equal seeds, AEP <code>scale_events</code>) and the round-2 like-for-like <code>e2b/scale_lfl/**</code> (auto-shard capacity fix). The first sweep <code>e2b/scale/**</code> is <b>SUPERSEDED_WINDOW_MISMATCH</b> and only kept for traceability.
+  <code>e2b/treatment/*</code> is <b>SUPERSEDED</b> (pre-AR1, real_loop turns_failed 170/169/158); <code>e2/treatment/*</code> is <b>SUPERSEDED</b> (E2-era). Both are excluded from every conclusion.
+  Old <code>E2_REPORT.md/html</code>, <code>E2_REPORT_v1.html</code>, <code>E2_GATES.md</code>, E2 stats and old charts are <b>SUPERSEDED</b>.
+</div>
+
+<h2>1. Headline — per workload (W1 and W2 are never merged)</h2>
+<div class="grid">
+  <div class="kpi"><div class="lab">W1 · M1 stop latency p50</div><div class="val">3.98× <span class="small">faster</span></div><div class="note">380.0 → 95.5 ms</div></div>
+  <div class="kpi"><div class="lab">W1 · M2 throughput (cps headline)</div><div class="val">38.9×</div><div class="note">1.133 → 44.07 turns/s (N=20)</div></div>
+  <div class="kpi"><div class="lab">W1 · M2 effective (design primary)</div><div class="val">5.22×</div><div class="note">25.33 → 132.2 events/s (N=20)</div></div>
+  <div class="kpi"><div class="lab">W1 · M4 affected ratio</div><div class="val">0.5</div><div class="note">4/4 → 2/4, fail-closed</div></div>
+  <div class="kpi"><div class="lab">W2 · M1 stop latency p50</div><div class="val">1.75× <span class="small">faster</span></div><div class="note">390.5 → 223.0 ms (AR1: 9.11× vs E2 2032.5)</div></div>
+  <div class="kpi"><div class="lab">W2 · M2 throughput (cps headline)</div><div class="val">12.9×</div><div class="note">1.8 → 23.2 turns/s (N=20)</div></div>
+  <div class="kpi"><div class="lab">W2 · M2 effective (design primary)</div><div class="val">4.42×</div><div class="note">26.27 → 116.0 events/s (N=20)</div></div>
+  <div class="kpi"><div class="lab">W2 · SEM</div><div class="val">3/3 <span class="small">pass</span></div><div class="note">registered deviations, not failures · baseline reused from E2</div></div>
+</div>
+
+<h3>1.1 N headline (capacity points — NOT an extensibility curve)</h3>
+<div class="card"><p><b>SUPERSEDED_WINDOW_MISMATCH.</b> The table below is the first N sweep (<code>e2b/scale/**</code>), which mixed steady windows across arms. It is retained for traceability only. The round-2 like-for-like result (same 45 s params, auto-shard capacity fix) is <b>§3.4</b>; only that table is judged.</p></div>
+<table>
+<tr><th>Workload</th><th>N=20</th><th>N=50 (superseded)</th><th>N=100 (superseded)</th></tr>
+<tr><td><b>W1 (fake)</b> cps</td><td class="ok">38.9×</td><td class="warn">63.1× (baseline 0.533 cps; window 30 vs 60 s)</td><td class="bad">baseline collapsed (0.0167 cps) — 1892× is a denominator artefact</td></tr>
+<tr><td><b>W2 (real flash)</b> cps</td><td class="ok">12.9×</td><td class="warn">9.5× (baseline 0.80 cps)</td><td class="bad">78× — baseline collapsed (0.133 cps); fixed arm depressed (2224 turns_failed)</td></tr>
+</table>
+<div class="card">
+<p><b>分母崩塌时比值不作扩展性结论。</b> Old N=50/100 baselines are very low (W1 0.533 / 0.0167 cps; W2 0.80 / 0.133 cps) and their windows differ. The round-2 like-for-like baselines still collapse (&lt; 1.0 cps), so even the §3.4 ratios (W1 67.4× / 157.8×; W2 56.6× / 408×) are <b>denominator-flagged</b>. Each N is a <b>capacity point</b> only; cross-N cps is <b>not</b> a scaling curve.</p>
+</div>
+
+<div class="card">
+<p class="small"><b>口径 warning (must not be conflated).</b> The M2 headline uses <code>completed_turns_per_s</code> (cps). The <b>design primary</b> for W1:M2 is <code>effective_events_per_s</code> (<code>value.effective_per_s</code>), <b>5.22× (W1)</b> and <b>4.42× (W2)</b> at N=20. cps uses a stricter completion rule in treatment (<code>state == terminal</code>) than baseline (<code>state != busy AND message_count ≥ 2</code>). Both are true measurements of different quantities; both are reported.</p>
+</div>
+
+<h2>2. Statistical summary</h2>
+<p class="small">Bootstrap 95% CI: percentile, 10,000 resamples, seed <code>20261111</code>, rep-block where ≥2 reps exist. Cliff's δ = P(baseline &gt; treatment) − P(baseline &lt; treatment). <b>p-values / Holm are not reported</b>: every cell has n &lt; 6. N=50/100 are single reps → no CI.</p>
+
+<h3>2.1 M1 — A_main_kernel (ms; lower better)</h3>
+<table>
+<tr><th>Workload</th><th>Arm</th><th>p50</th><th>p95</th><th>mean(recorded)</th><th>sd(recorded)</th><th>n rec/total</th><th>bootstrap 95% CI (median)</th></tr>
+<tr><td>W1</td><td>baseline</td><td>380.0</td><td>523.8</td><td>457.2</td><td>118.75</td><td>5/20</td><td>[330.0, 634.0]</td></tr>
+<tr><td>W1</td><td>fixed</td><td><b>95.5</b></td><td>170.9</td><td>105.8</td><td>49.65</td><td>5/20</td><td>[44.0, 167.0]</td></tr>
+<tr><td>W2</td><td>baseline</td><td>390.5</td><td>416.0</td><td>387.2</td><td>25.92</td><td>5/10</td><td>[360.0, 425.0]</td></tr>
+<tr><td>W2</td><td>fixed</td><td><b>223.0</b></td><td>279.9</td><td>248.8</td><td>31.25</td><td>5/10</td><td>[214.0, 292.0]</td></tr>
+</table>
+<p>Ratio (base p50 / treat p50): W1 <b>3.979×</b>, W2 <b>1.751×</b>. p95 ratio: W1 3.065×, W2 1.487×. Cliff's δ: W1 <b>+1.000 (large)</b>, W2 <b>+1.000 (large)</b> (δ&gt;0 = baseline slower). CI is over the recorded samples only (5 of 20 / 5 of 10).</p>
+
+<h3>2.2 M2 — throughput / queue (higher better, N=20)</h3>
+<table>
+<tr><th>Workload</th><th>Quantity</th><th>Arm</th><th>reps</th><th>mean</th><th>sd</th><th>ratio T/B</th><th>Cliff's δ</th></tr>
+<tr><td>W1</td><td>effective_events/s (primary)</td><td>baseline</td><td>25.6,25.4,25.0</td><td>25.33</td><td>0.31</td><td>—</td><td>—</td></tr>
+<tr><td>W1</td><td>effective_events/s (primary)</td><td>fixed</td><td>132.0,120.6,144.0</td><td><b>132.2</b></td><td>11.70</td><td><b>5.218×</b></td><td>−1.000 (large)</td></tr>
+<tr><td>W1</td><td>completed_turns/s (cps)</td><td>baseline</td><td>1.2,1.2,1.0</td><td>1.133</td><td>0.115</td><td>—</td><td>—</td></tr>
+<tr><td>W1</td><td>completed_turns/s (cps)</td><td>fixed</td><td>44.0,40.2,48.0</td><td><b>44.07</b></td><td>3.90</td><td><b>38.88×</b></td><td>−1.000 (large)</td></tr>
+<tr><td>W2</td><td>effective_events/s (primary)</td><td>baseline</td><td>26.2,26.6,26.0</td><td>26.27</td><td>0.31</td><td>—</td><td>—</td></tr>
+<tr><td>W2</td><td>effective_events/s (primary)</td><td>fixed</td><td>117,118,113</td><td><b>116.0</b></td><td>2.65</td><td><b>4.416×</b></td><td>−1.000 (large)</td></tr>
+<tr><td>W2</td><td>completed_turns/s (cps)</td><td>baseline</td><td>1.8,2.0,1.6</td><td>1.80</td><td>0.20</td><td>—</td><td>—</td></tr>
+<tr><td>W2</td><td>completed_turns/s (cps)</td><td>fixed</td><td>23.4,23.6,22.6</td><td><b>23.20</b></td><td>0.53</td><td><b>12.889×</b></td><td>−1.000 (large)</td></tr>
+</table>
+<p>Bootstrap 95% CI (rep-block, median): W1 effective base [25.0,25.6], fixed [120.6,144.0]; W2 effective base [26.0,26.6], fixed [113.0,118.0]. Queue depth max: W1 20.0 → <b>14.0</b> (15/14/13); W2 20.0 → 20.0 (real-provider-bound at N=20). n=3 → very low power; δ is direction-only.</p>
+
+<h3>2.3 M3 — memory per session (MB/session, RSS delta; lower better)</h3>
+<table>
+<tr><th>N</th><th>baseline</th><th>treatment</th><th>threshold</th><th>verdict</th></tr>
+<tr><td>20</td><td>0.208</td><td><b>0.286</b></td><td>1.208</td><td class="ok">PASS</td></tr>
+<tr><td>50</td><td>0.162</td><td><b>0.117</b></td><td>1.1618</td><td class="ok">PASS</td></tr>
+<tr><td>100</td><td>−0.706</td><td><b>0.060</b></td><td>1.0</td><td class="ok">PASS</td></tr>
+</table>
+<p class="small">samples_n=120, sessions_created_total=100 (lightweight RSS probe, <b>separate</b> from the M1/M2 load sweep). Baseline N=100 negative = measurement noise, not a memory reduction. Single measurement per N → no CI/δ.</p>
+
+<h3>2.4 M4 — crash recovery (affected ratio; lower better)</h3>
+<table>
+<tr><th>Arm</th><th>affected</th><th>total</th><th>fail_closed</th><th>recovery_bounded</th><th>recovery elapsed</th></tr>
+<tr><td>baseline</td><td>4</td><td>4</td><td>true</td><td>true</td><td>10,240 ms (deadline 30,000)</td></tr>
+<tr><td>fixed (v2)</td><td><b>2</b></td><td><b>4</b></td><td>true</td><td>true</td><td><b>47 ms</b></td></tr>
+</table>
+<p>Gate: affected ≤ base AND fail_closed AND recovery_bounded AND total_sessions equal (4) → <b class="ok">PASS</b>. Deterministic counts (4 seeds, 2/shard).</p>
+<p class="small"><b>D-T2 candidate (SOFT-3).</b> The selfcheck <code>instance_not_shared_kernel</code> detail reads <code>shared_pids=[3084, 19804, 23248] owners=[35672]</code> while <code>ok=true</code> — the name reads as “our instance shares these kernel pids”, but the check asserts the instance pid is <b>absent</b> from the shared-kernel pid set. Isolation is carried by <code>killed_pid_not_shared_kernel</code> plus the port-owner check (<code>pid_in_owner_tree=True</code>). <code>shared_pids</code> is informational only, never a gate input; the M4 judgement uses only affected / fail_closed / recovery_bounded / total_sessions. Registered in <code>e2b_stats.json → data_quality</code>.</p>
+
+<h3>2.5 AEP — 9 invariants</h3>
+<table>
+<tr><th>Arm</th><th>AEP-1..5</th><th>scale_events</th><th>migration</th><th>oom</th><th>split_brain</th><th>total</th></tr>
+<tr><td>fixed</td><td>5×PASS</td><td>PASS</td><td>PASS</td><td>PASS</td><td>PASS</td><td class="ok">9/9</td></tr>
+<tr><td>adaptive</td><td>5×PASS</td><td>PASS</td><td>PASS</td><td>PASS</td><td>PASS</td><td class="ok">9/9</td></tr>
+</table>
+
+<h3>2.6 SEM — semantic alignment (W2, 3 reps × 4 prompts)</h3>
+<table>
+<tr><th>Rep</th><th>owner verdict</th><th>seq_gapless</th><th>text / terminal / event / tool</th><th>honesty</th></tr>
+<tr><td>r1</td><td class="ok">pass</td><td>equal</td><td>differ → registered deviations</td><td>all true</td></tr>
+<tr><td>r2</td><td class="ok">pass</td><td>equal</td><td>differ → registered deviations</td><td>all true</td></tr>
+<tr><td>r3</td><td class="ok">pass</td><td>equal</td><td>differ → registered deviations</td><td>all true</td></tr>
+</table>
+<p class="small">Baseline SEM reuses the E2 pristine baseline <code>e2/baseline/sem_r1..3</code> (same binary, same 4 prompts). The E2b-owned arm <code>e2b/baseline/sem_r1..3</code> was <b>BLOCKED(resource)</b> with no data (preflight avail 6133.0 / 6110.1 / 6114.0 MB &lt; 6144). The f701_echo tool triggers on fixed only (baseline lacks the tool) — registered deviation.</p>
+
+<h3>2.7 Multiple comparisons</h3>
+<p><code>holm.reported = false</code>: every test cell has n &lt; 6 (M1 n=5 recorded; M2 n=3; M3/M4/AEP/SEM single-measurement or invariant pass-fail; N=50/100 n=1). p-values and Holm are deliberately omitted; direction is carried by ratio + Cliff's δ + CI, not significance claims.</p>
+
+<h2>3. N scaling evidence (N=20/50/100) — capacity points, not a curve</h2>
+<div class="card">
+<p><b>Status: §3.1–§3.3 = <code>SUPERSEDED_WINDOW_MISMATCH</code></b> (first sweep <code>e2b/scale/**</code>; arms/cases used different steady windows). Kept for traceability only. <b>§3.4 is the current like-for-like judging input</b> (<code>e2b/scale_lfl/**</code>, identical 45 s params, auto-shard capacity fix) and <b>§3.5 consolidates the capacity fix + Tier A/B evidence</b> (Tier B = A0 steady; 4 UNDECIDABLE units kept as such). No threshold gate, no exceed claim, no extrapolation in any table.</p>
+</div>
+
+<h3>3.1 Per-arm capacity table (raw, per case)</h3>
+<table>
+<tr><th>W</th><th>N</th><th>arm</th><th>reps</th><th>cps (turns/s)</th><th>completed turns</th><th>steady window</th><th>events/s (window)</th><th>q_max</th><th>turns_failed</th></tr>
+<tr><td>W1</td><td>20</td><td>baseline</td><td>3 (mean)</td><td>1.133</td><td>5.67</td><td>5 s</td><td>23.67</td><td>20</td><td>0</td></tr>
+<tr><td>W1</td><td>20</td><td>fixed</td><td>3 (mean)</td><td><b>44.07</b></td><td>220.33</td><td>5 s</td><td>225.80</td><td>14</td><td>0</td></tr>
+<tr><td>W1</td><td>50</td><td>baseline</td><td>1</td><td>0.533</td><td>16</td><td>30 s</td><td>26.23</td><td>50</td><td>0</td></tr>
+<tr><td>W1</td><td>50</td><td>fixed</td><td>1</td><td><b>33.67</b></td><td>2020</td><td>60 s</td><td>195.85</td><td>25</td><td>0</td></tr>
+<tr class="collapsed"><td>W1</td><td>100</td><td>baseline</td><td>1</td><td>0.0167</td><td>1</td><td>60 s</td><td>30.43</td><td>100</td><td>0 (23 harness errors)</td></tr>
+<tr><td>W1</td><td>100</td><td>fixed</td><td>1</td><td><b>31.53</b></td><td>946</td><td>30 s</td><td>176.57</td><td>50</td><td>0</td></tr>
+<tr><td>W2</td><td>20</td><td>baseline</td><td>3 (mean)</td><td>1.80</td><td>9.00</td><td>5 s</td><td>16.67</td><td>20</td><td>0</td></tr>
+<tr><td>W2</td><td>20</td><td>fixed</td><td>3 (mean)</td><td><b>23.20</b></td><td>116.00</td><td>5 s</td><td>98.00</td><td>20</td><td>0</td></tr>
+<tr><td>W2</td><td>50</td><td>baseline</td><td>1</td><td>0.80</td><td>24</td><td>30 s</td><td>24.93</td><td>50</td><td>0</td></tr>
+<tr><td>W2</td><td>50</td><td>fixed</td><td>1</td><td><b>7.63</b></td><td>229</td><td>30 s</td><td>37.60</td><td>50</td><td>312</td></tr>
+<tr class="collapsed"><td>W2</td><td>100</td><td>baseline</td><td>1</td><td>0.133</td><td>4</td><td>30 s</td><td>29.23</td><td>100</td><td>0 (100 errors)</td></tr>
+<tr><td>W2</td><td>100</td><td>fixed</td><td>1</td><td><b>10.40</b></td><td>208</td><td>20 s</td><td>54.65</td><td>48</td><td>2224</td></tr>
+</table>
+<p class="small">N=20 rows are the mean of the 3 frozen reps (<code>e2b/baseline|treatment_v2/{fake,real}_loop_r1..3</code>); N=50/100 rows are single reps from <code>e2b/scale/*</code>. <code>warmup_ready_all=false</code> in every N=50/100 cell → each capacity point is a lower bound on a warm system.</p>
+
+<h3>3.2 Same-N ratios (with collapse and window flags)</h3>
+<table>
+<tr><th>W</th><th>N</th><th>cps ratio</th><th>effective ratio</th><th>same steady window</th><th>baseline_collapsed</th><th>reading</th></tr>
+<tr><td>W1</td><td>20</td><td class="ok">38.9×</td><td>5.22×</td><td>yes (5/5 s)</td><td>no (1.133 cps)</td><td>normal closed-loop comparison</td></tr>
+<tr><td>W1</td><td>50</td><td class="warn">63.1×</td><td>6.69×</td><td><b>no</b> (30 vs 60 s)</td><td><b>yes</b> (0.533 cps)</td><td>baseline very low; ratio not an extensibility result</td></tr>
+<tr><td>W1</td><td>100</td><td class="bad">1892×</td><td>5.29×</td><td><b>no</b> (60 vs 30 s)</td><td><b>yes</b> (0.0167 cps)</td><td>denominator collapse (1 turn in 60 s)</td></tr>
+<tr><td>W2</td><td>20</td><td class="ok">12.9×</td><td>4.42×</td><td>yes (5/5 s)</td><td>no (1.80 cps)</td><td>normal closed-loop comparison</td></tr>
+<tr><td>W2</td><td>50</td><td class="warn">9.5×</td><td>2.71×</td><td>yes (30/30 s)</td><td><b>yes</b> (0.80 cps)</td><td>baseline measurable but very low</td></tr>
+<tr><td>W2</td><td>100</td><td class="bad">78×</td><td>3.18×</td><td><b>no</b> (30 vs 20 s)</td><td><b>yes</b> (0.133 cps)</td><td>collapse + fixed arm depressed (2224 turns_failed)</td></tr>
+</table>
+
+<h3>3.3 Disclosure (required before quoting any N&gt;20 number)</h3>
+<ol>
+  <li><b>Steady windows differ across N.</b> N=20 uses <code>steady_ms=5000</code>; N=50/100 use 20/30/60 s depending on the case (per-cell <code>evidence.detail.window_s</code>). cps is a rate, but the window selection differs → <b>cross-N cps must not be read as a scaling curve</b>. Only same-N, same-window pairs are like-for-like; mismatches are flagged (<code>same_window=no</code>).</li>
+  <li><b>Baseline collapse rule.</b> <code>baseline_collapsed = baseline cps &lt; 1.0 turn/s</code>. All four N=50/100 rows qualify (W1 0.533 / 0.0167; W2 0.80 / 0.133). Under collapse the ratio is an arithmetic artefact of a near-zero denominator — reported for completeness and <b>never</b> as a throughput-scaling or “unbounded speedup” claim.</li>
+  <li><b>W2 N=100 is additionally harness-depressed.</b> Fixed arm: 2224 <code>turns_failed</code> and 200 HTTP-level failures whose dominant cause is **`EUREKA_SHARD_DOWN` (166/200 in probe log; 175/200)**, i.e. fixed-pool shard/lease placement at 100 concurrent sessions (n_shards=2 → ~32 lease slots) — NOT primarily local socket exhaustion (WinError 10048 appears only secondarily); baseline arm's `outcomes.aborted` = 64/192/51 is likewise disclosed; baseline: 100 errors. Its 10.4 cps is a <b>lower bound under a degraded harness</b>, not a capacity ceiling.</li>
+  <li><b>W1 N=100 baseline logged 23 connection-refused errors</b>, so part of the collapse is instrument/provider side — precisely why the ratio is not a usable result.</li>
+  <li><b>n=1 at N=50/100</b> → no dispersion, <b>no CI</b> reported at those N. N=20 is a 3-rep mean and keeps its rep-block CI in §2.2.</li>
+  <li><b>No gate.</b> G9 is capacity evidence, not PASS/FAIL on an exceed claim. The frozen independent verdict (<code>e2b/verdict.json</code>) predates these runs and is <b>not</b> modified by this report.</li>
+</ol>
+<div class="card"><p><b>⚠ SUPERSEDED_WINDOW_MISMATCH (2026-11-11, round 2).</b> Every cell in §3.1–§3.3 belongs to the first sweep <code>e2b/scale/**</code>; pairs used different steady windows (30 s vs 60 s etc.) and are <b>not like-for-like</b>. The judged result is §3.4.</p></div>
+
+<h3>3.4 Like-for-like N scaling (round 2, capacity-fix) — same params, still no exceed claim</h3>
+<div class="card">
+<p><b>Status: <code>LIKE_FOR_LIKE_MEASURED</code>.</b> The auto-shard capacity fix (<code>n_shards = max(2, ceil(N/16)+1)</code>, cap 16; <code>target_sessions_per_shard=16</code>) removed the <code>n_shards=2</code> / <code>EUREKA_SHARD_DOWN</code> bottleneck. All eight cells used <b>identical parameters</b>: <code>--steady-ms 45000 --warmup-ms 1000 --drain-ms 8000 --poll-ms 200 --max-api-calls 3000</code>, completion = closed-loop turns. Each unit writes <code>shard_capacity.json</code> and <code>case_meta.shard_capacity</code>.</p>
+</div>
+<table>
+<tr><th>Unit</th><th>shards</th><th>capacity</th><th>covers_n</th><th>turns</th><th>cps</th><th>turns_failed</th></tr>
+<tr><td><code>lfl_w1_n50_base</code></td><td>5</td><td>80</td><td>true</td><td>12</td><td>0.2667</td><td>0</td></tr>
+<tr><td><code>lfl_w1_n50_fixed</code></td><td>5</td><td>80</td><td>true</td><td><b>809</b></td><td><b>17.978</b></td><td>78</td></tr>
+<tr><td><code>lfl_w1_n100_base</code></td><td>8</td><td>128</td><td>true</td><td>5</td><td>0.1111</td><td>0</td></tr>
+<tr><td><code>lfl_w1_n100_fixed</code></td><td>8</td><td>128</td><td>true</td><td><b>789</b></td><td><b>17.533</b></td><td>209</td></tr>
+<tr><td><code>lfl_w2_n50_base</code></td><td>5</td><td>80</td><td>true</td><td>7</td><td>0.1556</td><td>0</td></tr>
+<tr><td><code>lfl_w2_n50_fixed</code></td><td>5</td><td>80</td><td>true</td><td><b>396</b></td><td><b>8.800</b></td><td>73</td></tr>
+<tr><td><code>lfl_w2_n100_base</code></td><td>8</td><td>128</td><td>true</td><td>1</td><td>0.0222</td><td>0</td></tr>
+<tr><td><code>lfl_w2_n100_fixed</code></td><td>8</td><td>128</td><td>true</td><td><b>408</b></td><td><b>9.067</b></td><td>260</td></tr>
+</table>
+<p class="small"><b>turns_failed 回源更正</b>: 任务简报写 8 格全 0；回源 <code>evidence.detail.turns_failed</code> 显示 baseline 均为 0、fixed 为 <b>78 / 209 / 73 / 260</b>。所有 8 案 <code>status=PASS</code>、<code>in_flight_at_end=0</code>；该字段不影响 <code>completed_turns</code> / <code>cps</code>，本报告按实测值列出。</p>
+<p><b>Flags.</b> <code>same_params=true</code> for all cells (all 45 s windows). <code>baseline_collapsed</code> (cps &lt; 1.0) = <b>true for all four baselines</b>; <code>baseline_floor</code> (turns ≤ 5) = true for N=100 (5 / 1 turns). Every ratio carries <b><code>denominator_floor_or_collapsed=true</code></b>.</p>
+<table>
+<tr><th>Workload</th><th>N</th><th>ratio (fixed / baseline cps)</th><th>denominator_floor_or_collapsed</th><th>reading</th></tr>
+<tr><td>W1 (fake)</td><td>50</td><td class="warn"><b>67.4×</b> (0.2667 → 17.978)</td><td><b>true</b> (collapsed)</td><td>denominator artefact; lower-bound only</td></tr>
+<tr><td>W1 (fake)</td><td>100</td><td class="warn"><b>157.8×</b> (0.1111 → 17.533)</td><td><b>true</b> (collapsed + floor)</td><td>denominator artefact; lower-bound only</td></tr>
+<tr><td>W2 (real deepseek-flash)</td><td>50</td><td class="warn"><b>56.6×</b> (0.1556 → 8.800)</td><td><b>true</b> (collapsed)</td><td>denominator artefact; lower-bound only</td></tr>
+<tr><td>W2 (real deepseek-flash)</td><td>100</td><td class="bad"><b>408×</b> (0.0222 → 9.067)</td><td><b>true</b> (collapsed + floor)</td><td>denominator artefact; lower-bound only</td></tr>
+</table>
+<div class="card">
+<p><b>Shard fix ledger.</b> <code>auto_shards=true</code>; N=50 → <b>5 shards / capacity 80</b>, N=100 → <b>8 shards / capacity 128</b>; <code>covers_n=true</code>. <b>Blocking shard-down cases = 0</b> (previous round: <code>n_shards=2</code>, 200 HTTP errors per degraded W2 case, <code>EUREKA_SHARD_DOWN</code> 166/200 @N=50 and 175/200 @N=100). Transient 409 <code>EUREKA_SHARD_DOWN</code> still appears in fixed-arm error logs (<b>38</b> in <code>evidence.detail.errors</code>; no case aborted) — disclosed.</p>
+<p><b>Capacity plateau.</b> Fixed 45 s window, N=50 → N=100: <b>W1 17.978 → 17.533 cps</b> (−2.5 %), <b>W2 8.800 → 9.067 cps</b> (+3.0 %), while shards grow 5 → 8 and capacity 80 → 128. The observed <b>8.8–18 cps</b> band is a <b>plateau set by the shared write path / load, not by shard count</b>.</p>
+<p><b>Stability after scale.</b> <code>aep_fixed_n50</code> ran at <b>5 shards</b> and held <b>9/9 PASS</b> (AEP-1..5, migration, oom, scale_events, split_brain). <code>aep_base_n50</code> is <b>BLOCKED</b> by design (pristine baseline has no AEP controls) — expected, not a regression.</p>
+<p><b>Reading rule.</b> Same-params makes these pairs comparable, but every baseline is collapsed (&lt; 1.0 cps), so 67.4× / 157.8× / 56.6× / 408× are <b>not</b> extensibility, throughput-scaling, or “unbounded speedup” claims. Figures: <code>fig8_scale_capacity.png</code> (cps + real n_shards, covers_n annotated) and <code>fig9_lfl_n_scale.png</code> (like-for-like only).</p>
+</div>
+
+<h3>3.5 Shard capacity fix + like-for-like (Tier A cold-ish vs Tier B A0 steady)</h3>
+<div class="card">
+<p><b>Status: <code>CAPACITY_FIXED</code></b> (metric <code>metrics.CAPACITY_FIX_LFL</code>). <b>What was fixed is the blocking <code>EUREKA_SHARD_DOWN</code> path, not throughput.</b> <code>run_case.py</code> now defaults <code>--n-shards auto</code> → <code>n_shards = max(2, min(16, ceil(N/16)+1))</code>, <code>target_sessions_per_shard=16</code>, and writes <code>shard_capacity.json</code> + <code>case_meta.shard_capacity</code>. Measured: <b>N=50 → 5 shards / capacity 80</b>, <b>N=100 → 8 shards / capacity 128</b>, <code>covers_n=true</code>, <b>blocking shard-down = 0</b> (previous round: <code>n_shards=2</code>, <b>200 HTTP errors per degraded W2 case</b>; <code>EUREKA_SHARD_DOWN</code> <b>166/200</b> @N=50 and <b>175/200</b> @N=100).</p>
+<p>Two tiers, never merged: <b>Tier A</b> = warmup 1000 ms (the eight judged like-for-like cells); <b>Tier B</b> = A0 steady state, warmup 15000 ms. Both are capacity evidence; neither is an extensibility claim.</p>
+</div>
+
+<p><b>Tier A — identical parameters</b> (<code>warmup 1000 / steady 45000 / drain 8000 / poll 200 / max-api 3000</code>)</p>
+<table>
+<tr><th>Unit</th><th>shards</th><th>capacity</th><th>covers_n</th><th>turns</th><th>cps</th><th>turns_failed</th></tr>
+<tr><td><code>lfl_w1_n50_base</code></td><td>5</td><td>80</td><td>true</td><td>12</td><td>0.2667</td><td>0</td></tr>
+<tr><td><code>lfl_w1_n50_fixed</code></td><td>5</td><td>80</td><td>true</td><td><b>809</b></td><td><b>17.978</b></td><td>78</td></tr>
+<tr><td><code>lfl_w1_n100_base</code></td><td>8</td><td>128</td><td>true</td><td>5</td><td>0.1111</td><td>0</td></tr>
+<tr><td><code>lfl_w1_n100_fixed</code></td><td>8</td><td>128</td><td>true</td><td><b>789</b></td><td><b>17.533</b></td><td>209</td></tr>
+<tr><td><code>lfl_w2_n50_base</code></td><td>5</td><td>80</td><td>true</td><td>7</td><td>0.1556</td><td>0</td></tr>
+<tr><td><code>lfl_w2_n50_fixed</code></td><td>5</td><td>80</td><td>true</td><td><b>396</b></td><td><b>8.800</b></td><td>73</td></tr>
+<tr><td><code>lfl_w2_n100_base</code></td><td>8</td><td>128</td><td>true</td><td>1</td><td>0.0222</td><td>0</td></tr>
+<tr><td><code>lfl_w2_n100_fixed</code></td><td>8</td><td>128</td><td>true</td><td><b>408</b></td><td><b>9.067</b></td><td>260</td></tr>
+</table>
+<table>
+<tr><th>Workload</th><th>N</th><th>ratio (fixed/base cps)</th><th>denominator_floor_or_collapsed</th></tr>
+<tr><td>W1</td><td>50</td><td class="warn">67.4×</td><td><b>true</b> (collapsed)</td></tr>
+<tr><td>W1</td><td>100</td><td class="warn">157.8×</td><td><b>true</b> (collapsed + floor)</td></tr>
+<tr><td>W2</td><td>50</td><td class="warn">56.6×</td><td><b>true</b> (collapsed)</td></tr>
+<tr><td>W2</td><td>100</td><td class="bad">408×</td><td><b>true</b> (collapsed + floor)</td></tr>
+</table>
+<p class="small">All eight Tier A units share identical params (<code>same_params=true</code>, verified from <code>cmd.json</code> argv). Every ratio is a <b>lower bound / denominator artefact</b>, not an exceed conclusion.</p>
+
+<p><b>Tier B — A0 steady state</b> (<code>warmup 15000 ms</code>, rest identical)</p>
+<table>
+<tr><th>Unit</th><th>shards</th><th>capacity</th><th>turns</th><th>cps</th><th>turns_failed</th><th>warmup_ready_all</th><th>wait</th><th>state</th></tr>
+<tr><td><code>w1_n50_fixed</code></td><td>5</td><td>80</td><td>1671</td><td><b>37.133</b></td><td>96</td><td>true</td><td>3.07 s</td><td class="ok">PASS</td></tr>
+<tr><td><code>w1_n100_fixed</code></td><td>8</td><td>128</td><td>1603</td><td><b>35.622</b></td><td>155</td><td>true</td><td>7.34 s</td><td class="ok">PASS</td></tr>
+<tr><td><code>w2_n100_fixed</code></td><td>8</td><td>128</td><td>696</td><td><b>15.467</b></td><td>133</td><td>true</td><td>8.11 s</td><td class="ok">PASS</td></tr>
+<tr><td><code>w2_n50_fixed</code></td><td>5</td><td>80</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="warn"><b>STALL → UNDECIDABLE</b></td></tr>
+<tr><td><code>w2_n50_fixed_b</code></td><td>5</td><td>80</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="warn"><b>STALL → UNDECIDABLE</b></td></tr>
+<tr><td><code>w1_n50_base</code></td><td>5</td><td>80</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="warn"><b>baseline STALL → UNDECIDABLE</b></td></tr>
+<tr><td><code>w1_n100_base</code></td><td>8</td><td>128</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="warn"><b>baseline STALL → UNDECIDABLE</b></td></tr>
+</table>
+<p class="small"><b>4 units are UNDECIDABLE</b> (<code>wall_stall:no-progress limit_s=30</code>): both W2 N=50 A0 reps and both W1 baselines. They are <b>not</b> product red or green; no cps is imputed. Tier B therefore has <b>no A0-vs-baseline ratio</b> — a stated limit, not a hidden one.</p>
+
+<p><b>Failure composition</b> (raw <code>evidence.detail.errors</code>, every line classified)</p>
+<table>
+<tr><th>Class</th><th>Tier A</th><th>Tier B</th><th>Total</th></tr>
+<tr><td><code>blocking_shard_down</code></td><td class="ok"><b>0</b></td><td class="ok"><b>0</b></td><td class="ok"><b>0</b></td></tr>
+<tr><td><code>transient_409</code> (non-blocking)</td><td>38</td><td>29</td><td>67</td></tr>
+<tr><td><code>not_ready_503</code> (startup window)</td><td>354</td><td>270</td><td>624</td></tr>
+<tr><td><code>client_10048</code> (probe urllib port exhaustion — D-T2 instrument)</td><td>322</td><td>224</td><td>546</td></tr>
+<tr><td><code>other</code></td><td>5</td><td>12</td><td>17</td></tr>
+</table>
+<p><b>Residual failures are instrument / startup-window, not capacity</b>: client-side <code>WinError 10048</code> lives in the probe's urllib pool and <code>EUREKA_NOT_READY</code> is the boot window; none aborted a case.</p>
+
+<div class="card">
+<p><b>Plateau.</b> Tier B W1: <b>37.133 → 35.622 cps</b> from N=50 to N=100 (<b>−4.1 %</b>) while shards grow <b>5 → 8</b> → a <b>capacity plateau, not scaling</b>. Tier B W2: N=100 = <b>15.467 cps</b>; N=50 = UNDECIDABLE. Across tiers the observed A0 band is <b>8.8–37 cps</b> and depends on <b>warmup and workload</b> (Tier A warmup 1 s vs Tier B 15 s). This report <b>does not claim extensibility</b>.</p>
+<p><b>Stability after scale.</b> <code>aep_fixed_n50</code> ran at <b>5 shards</b> and held <b>9/9 PASS</b>; <code>aep_base_n50</code> = <b>BLOCKED</b> (pristine has no AEP controls, expected).</p>
+<p><b>Figures.</b> <code>fig8_scale_capacity.png</code> (dual axis cps + <code>n_shards</code>; Tier A/B colours; <code>covers_n</code> annotated; STALL as UNDECIDABLE, not 0) and <code>fig10_shard_fix.png</code> (blocking SHARD_DOWN 200→0 + residual composition by tier).</p>
+</div>
+
+<h2>4. Ablation — A0 <code>fixed</code> vs <code>adaptive</code> (AEP contribution, same N=20 / load)</h2>
+<table>
+<tr><th>Item</th><th>fixed</th><th>adaptive</th><th>note</th></tr>
+<tr><td>AEP invariants</td><td class="ok">9/9 PASS</td><td class="ok">9/9 PASS</td><td>equivalent on invariants</td></tr>
+<tr><td>bundle elapsed</td><td>8.99 s</td><td>9.734 s</td><td>Δ +0.744 s, n=1 — no perf claim</td></tr>
+<tr><td>AEP-5 drain latency</td><td>72.4 / 44.3 ms</td><td>33.4 / 30.1 ms</td><td>lower, n=1 — not a claim</td></tr>
+<tr><td>AEP-4 shard bound</td><td>min 2 / max 2</td><td>min 1 / max 2</td><td>adaptive relaxes floor, in bounds</td></tr>
+<tr><td>readmodel / cold</td><td colspan="2" class="warn">UNMEASURED</td><td>no evidence either way</td></tr>
+</table>
+<p><b>Result: EQUIVALENT_ON_INVARIANTS.</b> Adaptive AEP adds no new invariant outcome and this run shows no performance benefit. Full data: <code>e2b/stats/e2b_ablation.json</code>.</p>
+
+<h2>5. Figures (redrawn; v1 cps-only axes fixed)</h2>
+
+<figure>
+  <img src="charts/fig1_four_metrics_two_workloads.png" alt="four metrics two workloads">
+  <figcaption><b>Fig 1.</b> Four metrics × two workloads. <b>W1:M2 dual axis</b>: effective_events/s (left, primary) + completed_turns/s (right, secondary, labelled). <b>W2:M2 = cps axis only</b> (W2 effective ratio noted as text and kept in tables). M3/M4 are W1-only; W2 cells marked N/A.</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig2_n_sweep.png" alt="N sweep">
+  <figcaption><b>Fig 2.</b> <b>SUPERSEDED_WINDOW_MISMATCH</b> (watermarked). First-sweep N points (20/50/100) × W1/W2 × both arms, retained for traceability; not judged. Use Fig 9 for the like-for-like round.</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig3_latency_distributions.png" alt="latency distributions">
+  <figcaption><b>Fig 3.</b> M1 latency per workload: recorded samples + p50/p95 markers; “5 of 20 / 5 of 10” captioned.</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig4_forest_ci.png" alt="forest CI">
+  <figcaption><b>Fig 4.</b> Bootstrap 95% CI forest of treatment/baseline ratios (log scale). Latency &lt;1 faster, throughput &gt;1 better. W1 effective + W1/W2 cps; W2 effective is tabulated, not forested. N=50/100 omitted (n=1 → no CI).</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig5_equivalence_matrix.png" alt="equivalence matrix">
+  <figcaption><b>Fig 5.</b> Equivalence / invariant matrix: SEM fields (green equal / amber registered deviation), AEP 9 invariants, M4 checks.</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig6_queue_resources.png" alt="queue resources">
+  <figcaption><b>Fig 6.</b> Queue depth max, harness child peak RSS (different process architectures — not M3), M4 recovery time.</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig7_ablation_aep.png" alt="ablation AEP">
+  <figcaption><b>Fig 7.</b> A0 ablation: fixed vs adaptive AEP invariants + bundle elapsed.</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig8_scale_capacity.png" alt="scale capacity">
+  <figcaption><b>Fig 8 (redrawn).</b> Dual axis — A0 cps (left, log) + real <code>n_shards</code> (right); <b>Tier A vs Tier B colours</b>; each Tier A point labels <code>covers_n</code>, shards and capacity; Tier B STALL shown as UNDECIDABLE (never 0). Baselines collapse; ratios are denominator-flagged.</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig9_lfl_n_scale.png" alt="like-for-like N scale">
+  <figcaption><b>Fig 9.</b> Like-for-like N scale only (<code>e2b/scale_lfl/**</code>). W1/W2 fixed vs baseline cps on a log axis, with <code>baseline_collapsed</code> / <code>baseline_floor</code> flags and same-N ratio labels. Old <code>e2b/scale/**</code> excluded.</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig10_shard_fix.png" alt="shard fix and failure composition">
+  <figcaption><b>Fig 10 (new).</b> Blocking <code>EUREKA_SHARD_DOWN</code> 200 → 0 (prev per-degraded-case HTTP errors vs current blocking cases) + residual failure composition stacked by tier (transient 409 / 503 / client 10048 / other; <code>blocking=0</code>).</figcaption>
+</figure>
+
+<h2>6. Methods</h2>
+<ul>
+  <li><b>Baseline isolation</b>: pristine opencode 1.19.0 via npm global; binary hardlinks verified outside the dev tree (<code>dev_tree_used=false</code>); sha256 pinned.</li>
+  <li><b>Unified completion (v2)</b>: a turn completes only when the assistant message exists and reached terminal (<code>state == terminal</code> for treatment; baseline legacy <code>state != busy AND message_count ≥ 2</code>). <code>effective_events_per_s</code> is the design primary for W1:M2.</li>
+  <li><b>Blocked ordering</b>: prereg → baseline → manifest freeze → treatment; mtime gate G0 verified.</li>
+  <li><b>AR1 streaming-cancel fix</b>: E2 W2:M1 was 2032.5 ms (cancel/stop not propagating on the stream path). After AR1, W2:M1 = <b>223.0 ms</b> (9.11× vs E2, 1.75× vs pristine). This is why treatment is re-run as <code>treatment_v2</code>.</li>
+  <li><b>N scale, round 2 (like-for-like)</b>: the auto-shard capacity fix (<code>n_shards = max(2, min(16, ceil(N/16)+1))</code>; <code>target_sessions_per_shard=16</code>) removed the <code>n_shards=2</code> / <code>EUREKA_SHARD_DOWN</code> bottleneck. <code>e2b/scale_lfl/lfl_{w1,w2}_n{50,100}_{base,fixed}</code> re-ran the same <code>M2LOOP</code> metric with identical <code>--steady-ms 45000 --warmup-ms 1000 --drain-ms 8000 --poll-ms 200 --max-api-calls 3000</code>, one rep per cell, writing <code>shard_capacity.json</code> per run. <b>Tier B</b> (<code>e2b/scale_lfl2/**</code>) repeats the A0 arm with <code>--warmup-ms 15000</code> for a steady-state point; its STALL units and <code>scale_lfl/_probe_warm15</code> are instrument/warmup trials and are <b>not judged</b>. The first sweep <code>e2b/scale/**</code> is <b>SUPERSEDED_WINDOW_MISMATCH</b> and is not judged.</li>
+  <li><b>Evidence hygiene</b>: judged inputs are exactly the whitelist in <code>e2b_stats.json → judged_inputs</code>. Pre-AR1 <code>e2b/treatment/*</code> and E2-era <code>e2/treatment/*</code> are excluded. Reproducible from <code>e2b/stats/e2b_stats.py</code> (seed 20261111).</li>
+  <li><b>Model policy</b>: <code>deepseek-flash</code> only; <code>v4pro_hits_allowed = 0</code>; no other model id appears in this report.</li>
+</ul>
+
+<h2>7. Boundaries and counterexamples</h2>
+<div class="card">
+<ol>
+  <li><b>N=50/100 are capacity points, not a scaling curve.</b> Round-2 like-for-like cells share identical 45 s params; baselines still collapse (&lt; 1.0 cps), so ratios are denominator-flagged. The first sweep <code>e2b/scale/**</code> is <b>SUPERSEDED_WINDOW_MISMATCH</b>. No extrapolation, no “infinite speedup”, no exceed claim. G9 = <code>CAPACITY_FIXED</code> (<code>blocking_shard_down=0</code>, <code>covers_n</code>, AEP 9/9, Tier A same params); G9a/G9b = NO EXCEED CONCLUSION.</li>
+  <li><b>n = 3 (M2) / n = 5 recorded (M1) / n = 1 (N=50/100).</b> Very low power. No p-values / Holm; no CI at N=50/100. Cliff's δ at n=3 is direction-only.</li>
+  <li><b>Fake provider is not a semantic proxy.</b> W1 exercises the kernel architecture only; semantic correctness is spoken to only by W2 + SEM.</li>
+  <li><b>M3 baseline has negative noise.</b> Baseline N=100 = −0.706 MB/session is measurement noise, not a saving. Do not quote the N=100 delta as an improvement.</li>
+  <li><b>AEP headroom is limited.</b> fixed and adaptive both 9/9 at N=20; adaptive shows no invariant or performance gain (n=1). readmodel/cold are UNMEASURED.</li>
+  <li><b>W2:M1 has a p95 tail.</b> p50 223.0 ms but p95 <b>279.9 ms</b> (p95/p50 ≈ 1.26); samples span 214–292 ms. Quote the tail with the headline.</li>
+  <li><b>M2 carries two different quantities.</b> cps and effective_events/s are not interchangeable. The manifest gates on cps; the design primary is effective_events/s.</li>
+  <li><b>Harness RSS ≠ per-session memory.</b> Fig 6's child peak RSS reflects different process architectures, not the controlled M3 metric.</li>
+  <li><b>SEM is equivalence-with-registered-deviations</b>, not byte-identical output; the tool prompt is not equivalent because baseline lacks f701_echo. Baseline SEM is the E2 pristine run.</li>
+  <li><b>Fixed-arm turn failures are not zero.</b> The brief's <code>turns_failed=0</code> holds for baselines only; round-2 fixed cells are 78 / 209 (W1) and 73 / 260 (W2). All cases PASS with <code>in_flight_at_end=0</code>; counts are disclosed, not used as denominators. First-sweep W2 runs were additionally harness-degraded (312 / 2224).</li>
+  <li><b>Tier B is partially UNDECIDABLE.</b> Under a real 15 s warmup, <code>w2_n50_fixed</code> (both reps) and both Tier B baselines hit <code>wall_stall:no-progress</code> → 4 UNDECIDABLE units. Tier B has <b>no</b> A0-vs-baseline ratio and its W2 N=50 capacity is unknown. Instrument/warmup limit, not product red/green.</li>
+  <li><b>The capacity fix is about blocking shard-down, not speed.</b> Residual lines are client <code>WinError 10048</code> (probe urllib port exhaustion, D-T2 instrument), <code>EUREKA_NOT_READY</code> 503 (startup), transient 409 <code>EUREKA_SHARD_DOWN</code>; <code>blocking_shard_down = 0</code>. Do not read it as a throughput improvement.</li>
+</ol>
+</div>
+
+<h2>8. Not claimed</h2>
+<div class="card">
+<p>This report does <b>not</b> claim: world-class / SOTA; that the new kernel can replace the old core; a FULL-spec pass; a cross-workload composite (W1 and W2 are never merged); that the N=50/100 ratios are extensibility gains or that the baseline collapse means “unbounded speedup”; that adaptive AEP improves performance or memory; semantic correctness for W1 (fake provider).</p>
+</div>
+
+<h2>9. Gates summary</h2>
+<table>
+<tr><th>Gate</th><th>Status</th><th>Decisive value</th></tr>
+<tr><td>G0 procedure / mtime ordering</td><td class="ok">PASS</td><td>prereg &lt; baseline.start; baseline.end &lt; manifest &lt; fixed.start</td></tr>
+<tr><td>G1 A_main_kernel W1</td><td class="ok">PASS</td><td>95.5 ms ≤ 291.72 (3.98×)</td></tr>
+<tr><td>G2 A_main_kernel W2</td><td class="ok">PASS</td><td>223.0 ms ≤ 367.12 (1.75×; AR1 9.11× vs E2)</td></tr>
+<tr><td>G3 throughput_queue W1</td><td class="ok">PASS</td><td>cps 44.07 ≥ 1.247 (effective 132.2/s)</td></tr>
+<tr><td>G4 throughput_queue W2</td><td class="ok">PASS</td><td>cps 23.20 ≥ 1.98 (effective 116.0/s)</td></tr>
+<tr><td>G5 memory_per_session W1</td><td class="ok">PASS</td><td>0.286/0.117/0.060 ≤ 1.208/1.1618/1.0</td></tr>
+<tr><td>G6 crash_recovery W1</td><td class="ok">PASS</td><td>affected 0.50 ≤ 1.0; fail_closed; bounded; total 4==4</td></tr>
+<tr><td>G7 AEP fixed+adaptive</td><td class="ok">PASS</td><td>9/9 both (incl. aep_scale_events)</td></tr>
+<tr><td>G8 SEM W2</td><td class="ok">PASS</td><td>3/3 reps pass</td></tr>
+<tr><td>G9 N=50/100 like-for-like capacity evidence</td><td class="ok">CAPACITY_FIXED</td><td>auto-shards: N=50 5 shards/cap 80; N=100 8 shards/cap 128; covers_n=true; <b>blocking shard-down = 0</b> (prev 200 HTTP errors/case; SHARD_DOWN 166/200 + 175/200); AEP 9/9 at 5 shards; all 8 Tier A cells identical params; Tier B (warmup 15 s) W1 37.13→35.62 cps (−4%), W2 N=100 15.47 cps, 4 UNDECIDABLE.</td></tr>
+<tr><td>G9a N=50 (like-for-like)</td><td class="bad">NO EXCEED CONCLUSION</td><td>W1 0.2667→17.978 cps (67.4×), W2 0.1556→8.800 (56.6×); both baseline_collapsed → denominator-flagged.</td></tr>
+<tr><td>G9b N=100 (like-for-like)</td><td class="bad">NO EXCEED CONCLUSION</td><td>W1 0.1111→17.533 cps (157.8×), W2 0.0222→9.067 (408×); baseline_collapsed + baseline_floor → lower bound only.</td></tr>
+</table>
+<p class="small">Full per-gate detail: <code>e2b/report/E2B_GATES.md</code>.</p>
+
+<h2>10. Reproduction &amp; provenance</h2>
+<div class="card">
+<p><code>python e2b\stats\e2b_stats.py</code> → <code>e2b/stats/e2b_stats.json</code> + <code>e2b_ablation.json</code> (exit 0)<br>
+<code>python e2b\report\make_e2b_charts.py</code> → <code>e2b/report/charts/*.png</code> incl. <code>fig8_scale_capacity.png</code>, <code>fig9_lfl_n_scale.png</code> + <code>fig10_shard_fix.png</code> (exit 0)<br>
+<code>python e2b\report\e2b_selfcheck.py</code> → number / chart / superseded self-check (exit 0; includes <code>metrics.CAPACITY_FIX_LFL</code>)<br>
+<code>python e2b\report\e2b_lfl_redproof.py</code> → 4/4 RED proofs + restored GREEN (exit 0)</p>
+<p class="small">All values are read from the frozen E2b JSONs. Sources: <code>e2b/prereg/E2b_prereg.json</code>, <code>e2b/threshold_manifest.json</code>, <code>e2b/baseline_reference.json</code>, <code>e2b/baseline/{fake_loop_r1..3,real_loop_r1..3,M1_w1,M1_w2,M3,M4}</code>, <code>e2b/treatment_v2/*</code>, <code>e2b/scale_lfl/**</code> (Tier A like-for-like judging input) + <code>e2b/scale_lfl2/**</code> (Tier B A0 steady; STALL units UNDECIDABLE), <code>e2b/sem_compare_r{1,2,3}.json</code>. Old <code>e2b/scale/**</code> is SUPERSEDED_WINDOW_MISMATCH. Source fingerprints are recorded in <code>e2b_stats.json</code>.</p>
+</div>
+
+<p class="small" style="margin-top:40px">E2B-REPORT · statistics &amp; reporting owner · thresholds/verdicts/evidence unchanged · generated from E2b evidence.</p>
+
+</div>
+</body>
+</html>
+
+
+**Baseline abort disclosure (SOFT-R4-2)**: the pristine baseline's `outcomes.aborted` are **88 / 192 / 94 / 97** (W1 N=50 / W1 N=100 / W2 N=50 / W2 N=100) — i.e. the baseline also aborts most attempts; `turns_failed=0` for baseline reflects the counting rule (aborted != failed), not baseline health. Baseline collapse is therefore both throughput- and abort-driven.

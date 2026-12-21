@@ -1,0 +1,135 @@
+eureka 黑盒诊断导出包
+====================
+导出时刻: 2026-10-05T12:17:35.709Z
+主进程 uptime: 00:04:07
+schema 版本: snapshot 1.8.0 / ipc 1.2.1
+dist md5: blackbox=cabbb4af0537b9d9cb20796e5b4b906a idePanel=c2cc7dd54f39167c3548b25382db208f
+
+链与链线
+--------
+链线形态: continuous（PULSE AGE=512ms，T_path_ok=1500ms，判定时刻 2026-10-05T12:17:35.709Z）
+
+渲染层观测（rendererProbe，1Hz 上报）
+--------------------------------
+上报时刻: 2026-10-05T12:17:35.145Z（reportAge=564ms）
+页面可见性: visible，白屏嫌疑: 否
+渲染层 PULSE AGE: 512ms，链线形态（渲染层判定）: continuous
+事件循环阻塞: longTask 累计 33 次，最长 339ms，p50=85ms p99=339ms（长任务时长分位口径）
+hydration 时刻: 2026-10-05T12:15:42.458Z
+prompt 提交（promptSubmit）: 本包无读数（未提交或未接线，null 诚实——判读见 snapshot.rendererProbe）
+链位 1 主 APP: ACTIVE，末次应答 0ms，asOf 2026-10-05T12:17:35.654Z
+链位 2 核 KRL: ACTIVE，末次应答 1ms，asOf 2026-10-05T12:17:35.144Z
+链位 3 桥 BRG: IDLE，末次应答 47ms，asOf 2026-10-05T12:17:35.654Z
+链位 4 渲 RND: ACTIVE，末次应答 0ms，asOf 2026-10-05T12:17:35.654Z
+链位 5 监 WCH: ABSENT，末次应答 —，asOf 2026-10-05T12:17:35.144Z
+
+进程总线（6 行，空间序 = 链序 + DEV 第 6 位）
+----------------------------------------
+主 APP: ACTIVE，末次应答 0ms，asOf 2026-10-05T12:17:35.654Z
+核 KRL: ACTIVE，末次应答 1ms，asOf 2026-10-05T12:17:35.144Z
+桥 BRG: IDLE，末次应答 47ms，asOf 2026-10-05T12:17:35.654Z
+渲 RND: ACTIVE，末次应答 0ms，asOf 2026-10-05T12:17:35.654Z
+监 WCH: ABSENT，末次应答 —，asOf 2026-10-05T12:17:35.144Z，启用条件: watcher_host_enabled===true
+启 DEV: ACTIVE，末次应答 1ms，asOf 2026-10-05T12:15:37.831Z
+
+模块活跃矩阵
+------------
+U0: IDLE，末次活动 2026-10-05T12:15:37.176Z
+U1: IDLE，末次活动 2026-10-05T11:56:34.454Z
+U2: IDLE，末次活动 2026-10-05T12:13:45.612Z
+U3: UNKNOWN，末次活动 null，原因: not_instrumented（未自报）
+U6: UNKNOWN，末次活动 null，原因: not_instrumented（未自报）
+U4: UNKNOWN，末次活动 null，原因: no_truth_surface_yet（无真相面）
+U5: UNKNOWN，末次活动 null，原因: no_truth_surface_yet（无真相面）
+U7: ABSENT，末次活动 null，启用条件: S5 首次启用
+U5p: ABSENT，末次活动 null，启用条件: S5 首次启用
+M9: UNKNOWN，末次活动 null，原因: no_heartbeat_surface_yet（无心跳面）
+M8: IDLE，末次活动 2026-10-05T12:17:35.145Z
+
+治理口（GATE / HUMAN）
+--------------------
+待人类裁决: 0 项
+锁定根: 无
+最近治理事件摘要: null
+待裁决明细: 0 条（新鲜窗内无待裁决项）
+委派子会话: 共 4 条，采样口径=recent_main_fallback
+  - 核=ses_ef5974859ffeebIGRJu9QIDERH 行=session_1791202430800_naiegx169 GN-004/governance/idle
+  - 核=ses_ef5465176ffeAyAwQe0BzqAUax 行=session_1791202430594_538wey9zb nested eureka subagent test (@eureka subagent)/delegation/idle
+  - 核=ses_ef5316ea8ffe1dYMiOgXClPGcC 行=session_1791202430549_uchwx210k 三层嵌套链第3层任务 (@general subagent)/delegation/idle
+  - 核=ses_ef5318095ffeMpphUG1txQW40x 行=session_1791202430540_m0rn33iqb 第2层 general 嵌套委派 (@general subagent)/delegation/idle
+
+会话树（tree，1.8.0 E57-a）
+------------------------
+节点 64/759（截断 695），根 8 个，深度不可判（孤儿/环）0 个
+  -  session_1791202568420_1yqih2vlv 核= origin=user status=idle name=未命名
+  -  session_1791202559334_2jbtkuuql 核= origin=user status=idle name=未命名
+  -  session_1791202550252_na9wwiq1w 核= origin=user status=idle name=未命名
+  -  session_1791202430898_fy8e8jciu 核=ses_ef5b277b3ffeo941jLrw3fbQzG origin=user status=idle name=New session - 2026-10-05T04:23:35.756Z
+  - # session_1791202430889_ox3avhfp4 核=ses_ef5ac3a81ffeUAQcVuX5SyPiUa origin=delegation status=idle name=F17 Task1 E2 opencode对标 (@general subagent)
+  - # session_1791202430880_cmiq6fzj6 核=ses_ef5a7395affeCS8LnGTXY8qA2g origin=delegation status=idle name=F21 E2 调研：monaco 默认面治理 (@general subagent)
+  - # session_1791202430872_on6ypamwy 核=ses_ef5ac74f5ffe6FYiyKP6NpEkOP origin=delegation status=idle name=F17 Task0+6 基线与二次规划 (@general subagent)
+  - # session_1791202430864_d6lkanj9w 核=ses_ef5a6b937ffeSRHCyByeBm1DuS origin=delegation status=idle name=F21 E3 调研：终端可读性 (@general subagent)
+  - # session_1791202430856_zzvufqw8f 核=ses_ef5a7cef3ffeUWSterN6DMIojX origin=delegation status=idle name=F21 E1 调研：markdown/mermaid 渲染注入 (@general subagent)
+  - # session_1791202430845_tt27x8jeu 核=ses_ef5a9f1f4ffe5k4OH7A6Q23bff origin=delegation status=idle name=F19批次0 Task0基线复核 (@general subagent)
+  - # session_1791202430837_uy7qxnp3i 核=ses_ef59ac808ffeudIVTOiezjrKNL origin=delegation status=idle name=F18-A4 E4纯函数聚合接线 (@general subagent)
+  - # session_1791202430828_08gr50ppg 核=ses_ef5a104eeffeuuBehHwHfnkfIe origin=delegation status=idle name=F20-E3 工具面静态对账 (@general subagent)
+  …（共 64 节点，全量见 tree.json）
+
+状态时间线（stateTimeline，1.8.0 E57-b）
+--------------------------------------
+迁移 0 条（淘汰/截断 0；scope = kernel 核态 / coordinator 七态 / lifecycle 生命周期）
+
+信封度量（envelopeMetrics，1.8.0 E57-c——与 SB0 M1 基线同口径）
+------------------------------------------------------------
+口径 = python_json_dumps_utf8_bytes（Python json.dumps 默认分隔符 UTF-8 字节——与 evidence/SB0/baseline/m1_envelope_bytes.md 复算脚本逐字一致，对照基线表 JSON B 列）
+  - server.connected: n=1 min=80 p50=80 p99=80 max=80 B
+事件总数 1
+拉起间隔: null（观测窗内无 task→subagent-start 配对样本，诚实缺席）
+
+异常检出（anomalies，1.8.0 E57-d）
+--------------------------------
+检出器状态: 结构族=evaluated 越权=evaluated 请示被吞=evaluated(route_trace_absent)
+异常条目: 37
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430025_4ailgw8fk 指向不存在节点（孤儿——不静默挂根，depth=null）
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430340_wliggkk09 指向不存在节点（孤儿——不静默挂根，depth=null）
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430025_4ailgw8fk 指向不存在节点（孤儿——不静默挂根，depth=null）
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430340_wliggkk09 指向不存在节点（孤儿——不静默挂根，depth=null）
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430340_wliggkk09 指向不存在节点（孤儿——不静默挂根，depth=null）
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430207_tx2247cuf 指向不存在节点（孤儿——不静默挂根，depth=null）
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430043_qsusrsicn 指向不存在节点（孤儿——不静默挂根，depth=null）
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430207_tx2247cuf 指向不存在节点（孤儿——不静默挂根，depth=null）
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430340_wliggkk09 指向不存在节点（孤儿——不静默挂根，depth=null）
+  - [orphan] parent_not_in_nodes: parentId=session_1791202430025_4ailgw8fk 指向不存在节点（孤儿——不静默挂根，depth=null）
+
+事件尾（EVENT FLOW）
+------------------
+本包事件 1 条，seq 游标 0，首行 seq 0，通道存活 true
+事件丢弃语义（1.4.0 P1-B）：驱逐 0 / 抑制 0 / 聚合 0（使 seq 洞可解释）
+
+启动演出（bringup）
+----------------
+主 APP: ACTIVE，就绪耗时 515ms
+核 KRL: ACTIVE，就绪耗时 515ms
+桥 BRG: IDLE，就绪耗时 515ms
+渲 RND: ACTIVE，就绪耗时 515ms
+监 WCH: UNKNOWN，就绪耗时 —（全程未获就绪判定）
+
+阈值配置快照（probes.schema.json @1.1.0）
+------------------------------------
+T_min=1200ms T_idle=10000ms T_path_ok=1500ms pulse=500ms chain=500ms panel=500ms
+
+隐私口径（#9 裁决）
+----------------
+路径只保留末段文件名: 是
+提示词片段进入导出包: 否
+
+帧预算口径（1.8.0 E57）
+--------------------
+v2 四节（tree/stateTimeline/envelopeMetrics/anomalies）计入: getSnapshot（IPC 按需）/ ring 崩溃前落盘 / 导出包
+渲染帧（runPanelTier 500ms 周期帧）: 剥离四节不计入——48KB 渲染帧哨兵对 v2 节零增量（契约四节 optional，帧内缺席合法）
+
+能力边界（本导出不覆盖的面，结构性——非缺陷）
+--------------------------------------------
+内容层（消息文本 / 提示词正文 / 工具入参）: 不覆盖——隐私口径 #9 结构性排除（设计档 §2.4）
+仓外工具层 / 非版本控制依赖（如 ~/.config/opencode/tool/*.ts 工具文件与其入参/内容）: 不覆盖——属仓库外依赖 + 隐私口径 #9 内容层排除，非本导出职能（OB-33/E22 面）
+测试基建（vitest / CI 运行态）: 不覆盖——非运行态，不属黑盒观测域

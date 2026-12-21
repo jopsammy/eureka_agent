@@ -1,0 +1,114 @@
+{
+  "arm": "B6",
+  "verdict": "PASS",
+  "reason": "2/2 rounds green",
+  "drive": "kernel-http",
+  "cdp_reachability": false,
+  "model_expected": "deepseek-flash",
+  "round_verdicts": [
+    "PASS",
+    "PASS"
+  ],
+  "criteria": {
+    "round1": {
+      "terminal_completed": true,
+      "tool_call_paired": true,
+      "text_present": true,
+      "lease_expired_zero": true,
+      "lease_span_gt_30000": true,
+      "model_deepseek_flash": true,
+      "mid_busy_at_36s": true,
+      "mid_lease_alive": true
+    },
+    "round2": {
+      "terminal_completed": true,
+      "tool_call_paired": true,
+      "text_present": true,
+      "lease_expired_zero": true,
+      "lease_span_gt_30000": true,
+      "model_deepseek_flash": true,
+      "mid_busy_at_36s": true,
+      "mid_lease_alive": true
+    }
+  },
+  "terminal_reasons": [
+    "completed",
+    "completed"
+  ],
+  "lease_expired_counts": [
+    0,
+    0
+  ],
+  "lease_span_ms": [
+    41543,
+    41956
+  ],
+  "mid_states": [
+    "busy",
+    "busy"
+  ],
+  "models": [
+    [
+      "deepseek-flash",
+      "deepseek-flash"
+    ],
+    [
+      "deepseek-flash",
+      "deepseek-flash"
+    ]
+  ],
+  "render_visibility": "undecidable(cdp_or_budget_unavailable)",
+  "render_visible_titles": null,
+  "attestation": {
+    "kernel_port": 23560,
+    "kernel_port_is_shared_23336": false,
+    "kernel_port_owner_pid": 17080,
+    "sidecar_pid": 17080,
+    "owner_equals_sidecar": true,
+    "dev_child_pid": 21216,
+    "kernel_parent_chain_has_dev_child": true,
+    "bridge_port": 8871,
+    "bridge_owner_pid": 38196,
+    "hsg_port": 8872,
+    "api_port": 23354,
+    "vite_port": 5194,
+    "cdp_port": 9354,
+    "truth_db": "D:\\eureka_agent\\test_reports\\instances\\dev-21\\kernel-data\\truth_eureka.db"
+  },
+  "cleanup": {
+    "all_core_ports_free": true,
+    "shared_unchanged": true,
+    "ports_after": {
+      "5194": "FREE",
+      "9354": "FREE",
+      "23354": "FREE",
+      "23355": "FREE",
+      "23560": "FREE",
+      "8871": "FREE",
+      "8872": "FREE"
+    },
+    "shared_owners_after": {
+      "23336": 4556,
+      "8770": 28544,
+      "8779": 27472,
+      "23333": 32644
+    },
+    "avail_mb_after": 10522
+  },
+  "avail_mb_before": 10454,
+  "wall_s": 151.57,
+  "counterfactual": {
+    "ttl_ms_default": 30000,
+    "mid_expires_minus_acquired_ms": [
+      55146,
+      55146
+    ],
+    "if_no_renewal_lease_would_expire_at_ms": 30000,
+    "note": "mid sample (t=36s) shows expires_at-acquired_at well beyond the 30s TTL -> renewal rewrote expiry; rounds outlived TTL with lease_expired=0. The opposite shape was proven by this lane Phase A TTL ablation (30s TTL, no heartbeat -> status idle reason=lease_expired @+36.05s, terminal interrupted @+42.03s), so the criterion is discriminating rather than trivially green.",
+    "phaseA_ablation_ref": "test_reports/f701a/lease_redteam_20261127T114213Z/phaseA/**",
+    "lease_span_ms_exceeds_ttl": [
+      true,
+      true
+    ]
+  }
+}

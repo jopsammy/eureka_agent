@@ -1,0 +1,594 @@
+﻿/**
+ * f43 P2a · KernelRuntimeProvider —— kernel 物理进程 attach / 冷启动 provider。
+ *
+ * 语义（EXECUTION_GUIDE §6.1）：
+ * - 显式 `EUREKA_KERNEL_BASE_URL` 健康 → attach，不 spawn。
+ * - 无显式 base：读 lease（kernel_instance.json）ready + pid 存活 + 健康 → attach。
+ * - 不健康且允许冷启动：经与 `u0_kernel_standalone` 同源的模块入口真启动
+ *   （hidden、代码级 deadline、等待 lease + 健康、写 provider sidecar）。
+ * - packaged 运行时缺失 → `packaged_runtime_missing`（P1 manager 映射为 blocked）。
+ * - 失败 fail-closed：**不回落 4096**；dispose 不杀共享核。
+ *
+ * 写面：本文件为 P2a 新 provider；不改 OpenCodeKernelManager 默认 prokaryon 路径。
+ * 变更档：.trae/documents/20261203_模块0_f43P2ab运行时provider.md
+ */
+import { spawn as nodeSpawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import { loggerService } from '@logger'
+import type { KernelRuntimeProvider, StepContext, StepOutcome } from './EurekaRuntimeManager'
+
+const logger = loggerService.withContext('KernelRuntimeProvider')
+
+export const KERNEL_PROVIDER_SIDECAR_SCHEMA = 'eureka-kernel-provider-sidecar/v1'
+export const KERNEL_HEALTH_PATHS = ['/healthz', '/api/health'] as const
+export const KERNEL_COLD_START_MODULE = '模块0_核适配层.u0_kernel_standalone'
+const DEFAULT_DEADLINE_MS = 30_000
+const DEFAULT_HEALTH_TIMEOUT_MS = 2_000
+
+export interface KernelProviderFetchResponse {
+  status: number
+  json?: () => Promise<unknown>
+}
+
+export type KernelProviderFetch = (
+  url: string,
+  init?: { signal?: AbortSignal }
+) => Promise<KernelProviderFetchResponse>
+
+export type KernelProviderSpawn = (
+  command: string,
+  args: string[],
+  options: Record<string, unknown>
+) => unknown
+
+export interface KernelLeaseLike {
+  kind?: string
+  state?: string
+  pid?: number
+  kernelPid?: number
+  actualPort?: number
+}
+
+export type KernelAttachSource = 'attached-external' | 'attached-lease' | 'cold-start'
+
+export interface KernelProviderSidecar {
+  schema: typeof KERNEL_PROVIDER_SIDECAR_SCHEMA
+  baseUrl: string
+  port: number
+  source: KernelAttachSource
+  pid?: number
+  healthPath?: string
+  updatedAt: string
+}
+
+export interface KernelRuntimeProviderDeps {
+  env?: () => Record<string, string | undefined>
+  now?: () => number
+  sleep?: (ms: number) => Promise<void>
+  fetch?: KernelProviderFetch
+  spawn?: KernelProviderSpawn
+  exists?: (filePath: string) => boolean
+  isPidAlive?: (pid: number) => boolean
+  readLease?: (leasePath: string) => KernelLeaseLike | null
+  writeSidecar?: (sidecarPath: string, payload: KernelProviderSidecar) => void
+  /** f43 robustness3：owned 冷启核的精确停止钩子（默认经 u0_kernel_standalone --stop）。 */
+  stopOwned?: () => void
+  /** 读取 standalone guard pidfile 的 pid（用于 owned 匹配，防误杀替换后的他核）。 */
+  readGuardPid?: () => number | null
+  guardRecordPath?: string
+  sidecarPath?: string
+  projectRoot?: string
+  modulesRoot?: string
+  isPackaged?: () => boolean
+  allowColdStart?: () => boolean | undefined
+  deadlineMs?: number
+  healthTimeoutMs?: number
+  pollMs?: number
+  logger?: {
+    info: (msg: string, meta?: Record<string, unknown>) => void
+    warn: (msg: string, meta?: Record<string, unknown>) => void
+    error: (msg: string, meta?: Record<string, unknown>) => void
+  }
+}
+
+interface ResolvedLaunchSpec {
+  python: string
+  modulesRoot: string
+  projectRoot: string
+}
+
+function errMsg(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function trim(value: string | undefined): string {
+  return (value ?? '').trim()
+}
+
+function stripSlash(value: string): string {
+  return value.replace(/\/+$/, '')
+}
+
+function defaultReadLease(leasePath: string): KernelLeaseLike | null {
+  try {
+    const raw = fs.readFileSync(leasePath, 'utf8')
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    return parsed as KernelLeaseLike
+  } catch {
+    return null
+  }
+}
+
+function defaultWriteSidecar(sidecarPath: string, payload: KernelProviderSidecar): void {
+  const dir = path.dirname(sidecarPath)
+  fs.mkdirSync(dir, { recursive: true })
+  const tmp = `${sidecarPath}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(payload, null, 2), 'utf8')
+  fs.renameSync(tmp, sidecarPath)
+}
+
+function defaultIsPidAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+function defaultSidecarPath(env: Record<string, string | undefined>): string {
+  const tmp =
+    typeof os.tmpdir === 'function' ? os.tmpdir() : trim(env.TEMP) || trim(env.TMP) || '/tmp'
+  return (
+    trim(env.EUREKA_KERNEL_PROVIDER_SIDECAR) ||
+    path.join(tmp, 'eureka-runtime-provider', 'kernel_provider.json')
+  )
+}
+
+function extractPid(lease: KernelLeaseLike): number | null {
+  const pid = typeof lease.pid === 'number' ? lease.pid : lease.kernelPid
+  return typeof pid === 'number' && Number.isInteger(pid) && pid > 0 ? pid : null
+}
+
+export class KernelRuntimeProviderImpl implements KernelRuntimeProvider {
+  readonly kind = 'kernel' as const
+  readonly id = 'kernel:opencode-runtime'
+
+  private readonly env: () => Record<string, string | undefined>
+  private readonly nowFn: () => number
+  private readonly sleepFn: (ms: number) => Promise<void>
+  private readonly fetchFn: KernelProviderFetch
+  private readonly spawnFn: KernelProviderSpawn
+  private readonly exists: (filePath: string) => boolean
+  private readonly isPidAlive: (pid: number) => boolean
+  private readonly readLease: (leasePath: string) => KernelLeaseLike | null
+  private readonly writeSidecar: (sidecarPath: string, payload: KernelProviderSidecar) => void
+  private readonly stopOwnedFn: (() => void) | undefined
+  private readonly readGuardPidFn: (() => number | null) | undefined
+  private readonly guardRecordPath: string
+  private readonly sidecarPath: string
+  private readonly projectRoot: string | undefined
+  private readonly modulesRoot: string | undefined
+  private readonly isPackaged: () => boolean
+  private readonly allowColdStart: () => boolean | undefined
+  private readonly deadlineMs: number
+  private readonly healthTimeoutMs: number
+  private readonly pollMs: number
+  private readonly log: NonNullable<KernelRuntimeProviderDeps['logger']>
+
+  private inflight: Promise<StepOutcome> | null = null
+  private ownsColdStart = false
+  private ownedGuardPid: number | null = null
+
+  constructor(deps: KernelRuntimeProviderDeps = {}) {
+    this.env = deps.env ?? (() => process.env)
+    this.nowFn = deps.now ?? (() => Date.now())
+    this.sleepFn = deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+    this.fetchFn = deps.fetch ?? ((url, init) => fetch(url, init as RequestInit))
+    this.spawnFn = deps.spawn ?? ((command, args, options) => nodeSpawn(command, args, options as never))
+    this.exists = deps.exists ?? ((filePath) => fs.existsSync(filePath))
+    this.isPidAlive = deps.isPidAlive ?? defaultIsPidAlive
+    this.readLease = deps.readLease ?? defaultReadLease
+    this.writeSidecar = deps.writeSidecar ?? defaultWriteSidecar
+    this.guardRecordPath =
+      deps.guardRecordPath ??
+      (trim(this.env().EUREKA_KERNEL_STANDALONE_GUARD_PATH) ||
+        path.join(
+          deps.projectRoot || trim(this.env().EUREKA_PROJECT_ROOT) || process.cwd(),
+          'test_reports',
+          'kernel_standalone_guard.json'
+        ))
+    this.readGuardPidFn = deps.readGuardPid ?? (() => this.defaultReadGuardPid())
+    this.stopOwnedFn = deps.stopOwned ?? (() => this.defaultStopOwned())
+    this.sidecarPath = deps.sidecarPath ?? defaultSidecarPath(this.env())
+    this.projectRoot = deps.projectRoot
+    this.modulesRoot = deps.modulesRoot
+    this.isPackaged =
+      deps.isPackaged ??
+      (() =>
+        trim(this.env().EUREKA_IS_PACKAGED) === '1' || trim(this.env().EUREKA_PACKAGED) === '1')
+    this.allowColdStart = deps.allowColdStart ?? (() => undefined)
+    this.deadlineMs = deps.deadlineMs ?? DEFAULT_DEADLINE_MS
+    this.healthTimeoutMs = deps.healthTimeoutMs ?? DEFAULT_HEALTH_TIMEOUT_MS
+    this.pollMs = deps.pollMs ?? 250
+    this.log = deps.logger ?? (logger as unknown as NonNullable<KernelRuntimeProviderDeps['logger']>)
+  }
+
+  ensure(ctx: StepContext): Promise<StepOutcome> {
+    if (this.inflight) return this.inflight
+    this.inflight = this.ensureInternal(ctx).finally(() => {
+      this.inflight = null
+    })
+    return this.inflight
+  }
+
+  /**
+   * f43 robustness3：只清**本 provider 冷启的**核 guard；attach（lease / explicit base）一律不动。
+   * 精确性：若 guard pidfile 的 pid 已不是冷启时记录的那个（被替换 / 他实例重启），跳过不杀，
+   * 避免误杀他实例的核（§4.15 跨线纪律）。停止走同源 `u0_kernel_standalone --stop`（单 PID）。
+   */
+  disposeOwned(): void {
+    if (!this.ownsColdStart) return
+    this.ownsColdStart = false
+    const expected = this.ownedGuardPid
+    this.ownedGuardPid = null
+    let current: number | null = null
+    try {
+      current = this.readGuardPidFn ? this.readGuardPidFn() : null
+    } catch {
+      current = null
+    }
+    if (expected !== null && current !== null && expected !== current) {
+      this.log.warn('kernel owned stop skipped (guard pid changed; not killing)', { expected, current })
+      return
+    }
+    if (expected !== null && current === null) return
+    try {
+      this.stopOwnedFn?.()
+      this.log.info('kernel owned cold-start stopped (u0_kernel_standalone --stop)', { pid: expected })
+    } catch (error) {
+      this.log.warn('kernel owned stop failed', { error: errMsg(error) })
+    }
+  }
+
+  private defaultReadGuardPid(): number | null {
+    try {
+      const raw = fs.readFileSync(this.guardRecordPath, 'utf8')
+      const parsed: unknown = JSON.parse(raw)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+      const pid = (parsed as { pid?: unknown }).pid
+      return typeof pid === 'number' && Number.isInteger(pid) && pid > 0 ? pid : null
+    } catch {
+      return null
+    }
+  }
+
+  private defaultStopOwned(): void {
+    const env = this.env()
+    const spec = this.resolveLaunchSpec(env)
+    if (!spec.ok) return
+    const args = ['-m', KERNEL_COLD_START_MODULE, '--stop']
+    const guardPath = trim(env.EUREKA_KERNEL_STANDALONE_GUARD_PATH)
+    if (guardPath) args.push('--guard-path', guardPath)
+    const leasePath = trim(env.EUREKA_KERNEL_LEASE_PATH)
+    if (leasePath) args.push('--lease', leasePath)
+    this.spawnFn(spec.spec.python, args, {
+      cwd: spec.spec.projectRoot,
+      env: {
+        ...env,
+        PYTHONPATH: spec.spec.modulesRoot,
+        PYTHONUTF8: '1',
+        PYTHONIOENCODING: 'utf-8',
+        EUREKA_PROJECT_ROOT: spec.spec.projectRoot
+      },
+      windowsHide: true,
+      stdio: 'ignore'
+    })
+  }
+
+  private async ensureInternal(ctx: StepContext): Promise<StepOutcome> {
+    const env = this.env()
+    const explicitBaseRaw = stripSlash(trim(env.EUREKA_KERNEL_BASE_URL))
+    const leasePath = this.resolveLeasePath(env)
+
+    if (explicitBaseRaw) {
+      const health = await this.checkHealth(explicitBaseRaw)
+      if (health.ok) {
+        this.writeSidecar(this.sidecarPath, this.sidecarPayload(explicitBaseRaw, health.port, 'attached-external'))
+        this.log.info('kernel attach (explicit base healthy)', { baseUrl: explicitBaseRaw })
+        return { status: 'ok', detail: `kernel attach ${explicitBaseRaw}`, handles: { kernelBaseUrl: explicitBaseRaw }, evidenceRef: `kernel:attach:${health.port}` }
+      }
+      // f43 robustness3：显式 base 是启动器期望口（chatbox 冷机 = 23336）。它不健康且允许冷启时，
+      // 定向在**同一口**真启动 prokaryon（同源 u0_kernel_standalone），而不是把期望口当外部权威直接失败。
+      // 注意：冷启仍 fail-closed（不回落 4096），且冷启前会再探测 lease（若已有他实例健康核，走 attach）。
+      const healthyLease = await this.tryAttachLease(leasePath)
+      if (healthyLease) return healthyLease
+      if (!this.isColdStartAllowed(ctx)) {
+        return {
+          status: 'failed',
+          errorCode: 'provider_unavailable',
+          detail: `kernel explicit base unhealthy: ${explicitBaseRaw} (${health.detail}); allowColdStart=false (fail-closed; no 4096 fallback)`,
+          retryable: true
+        }
+      }
+      return this.coldStart(ctx, env, leasePath, { baseUrl: explicitBaseRaw, port: health.port })
+    }
+
+    const healthyLease = await this.tryAttachLease(leasePath)
+    if (healthyLease) return healthyLease
+
+    const coldAllowed = this.isColdStartAllowed(ctx)
+    if (!coldAllowed) {
+      return {
+        status: 'failed',
+        errorCode: 'provider_unavailable',
+        detail: 'kernel unavailable: no healthy lease/explicit base and allowColdStart=false (fail-closed; no 4096 fallback)',
+        retryable: true
+      }
+    }
+
+    return this.coldStart(ctx, env, leasePath)
+  }
+
+  private isColdStartAllowed(ctx: StepContext): boolean {
+    const fromCtx = (ctx as StepContext & { allowColdStart?: boolean }).allowColdStart
+    if (typeof fromCtx === 'boolean') return fromCtx
+    const fromDeps = this.allowColdStart()
+    if (typeof fromDeps === 'boolean') return fromDeps
+    const envValue = trim(this.env().EUREKA_KERNEL_ALLOW_COLD_START).toLowerCase()
+    if (envValue === '0' || envValue === 'false' || envValue === 'off' || envValue === 'no') return false
+    return true
+  }
+
+  private resolveLeasePath(env: Record<string, string | undefined>): string {
+    const explicit = trim(env.EUREKA_KERNEL_LEASE_PATH)
+    if (explicit) return explicit
+    const root = this.resolveProjectRoot(env)
+    return path.join(root, 'modules', '模块0_核适配层', 'data', 'logs', 'kernel_instance.json')
+  }
+
+  private resolveProjectRoot(env: Record<string, string | undefined>): string {
+    return trim(env.EUREKA_PROJECT_ROOT) || this.projectRoot || process.cwd()
+  }
+
+  private async tryAttachLease(leasePath: string): Promise<StepOutcome | null> {
+    const lease = this.readLease(leasePath)
+    if (!lease || lease.state !== 'ready') return null
+    const pid = extractPid(lease)
+    const port = typeof lease.actualPort === 'number' ? lease.actualPort : null
+    if (pid === null || port === null || !this.isPidAlive(pid)) return null
+    const baseUrl = `http://127.0.0.1:${port}`
+    const health = await this.checkHealth(baseUrl)
+    if (!health.ok) return null
+    this.writeSidecar(this.sidecarPath, this.sidecarPayload(baseUrl, port, 'attached-lease', pid, health.path))
+    this.log.info('kernel attach (lease healthy)', { baseUrl, pid })
+    return {
+      status: 'ok',
+      detail: `kernel attach ${baseUrl} (lease pid=${pid})`,
+      handles: { kernelBaseUrl: baseUrl },
+      evidenceRef: `kernel:attach:${port}`
+    }
+  }
+
+  private async coldStart(
+    ctx: StepContext,
+    env: Record<string, string | undefined>,
+    leasePath: string,
+    target?: { baseUrl: string; port: number }
+  ): Promise<StepOutcome> {
+    const spec = this.resolveLaunchSpec(env)
+    if (!spec.ok) {
+      return {
+        status: 'failed',
+        errorCode: spec.code,
+        detail: spec.detail,
+        retryable: false
+      }
+    }
+
+    const args = this.buildColdStartArgs(env, leasePath, target)
+    const deadlineAt = this.nowFn() + this.deadlineMs
+    let spawnError: string | null = null
+    try {
+      this.spawnFn(spec.spec.python, args, {
+        cwd: spec.spec.projectRoot,
+        env: {
+          ...env,
+          PYTHONPATH: spec.spec.modulesRoot,
+          PYTHONUTF8: '1',
+          PYTHONIOENCODING: 'utf-8',
+          EUREKA_PROJECT_ROOT: spec.spec.projectRoot
+        },
+        windowsHide: true,
+        stdio: 'ignore'
+      })
+      this.log.info('kernel cold start helper spawned (u0_kernel_standalone)', { python: spec.spec.python })
+    } catch (error) {
+      spawnError = errMsg(error)
+    }
+    if (spawnError) {
+      return {
+        status: 'failed',
+        errorCode: 'provider_unavailable',
+        detail: `kernel cold start spawn failed: ${spawnError} (fail-closed; no 4096 fallback)`,
+        retryable: true
+      }
+    }
+
+    while (this.nowFn() < deadlineAt) {
+      if (ctx.signal.aborted) {
+        return { status: 'failed', errorCode: 'aborted', detail: 'kernel cold start aborted by caller', retryable: true }
+      }
+      if (target) {
+        // 定向期望口（如 23336）：直接等该口 /healthz 200，避免依赖 lease 写入时序。
+        const health = await this.checkHealth(target.baseUrl)
+        if (health.ok) {
+          const lease = this.readLease(leasePath)
+          const pid = lease ? extractPid(lease) : null
+          this.ownsColdStart = true
+          this.ownedGuardPid = this.readGuardPidFn ? this.readGuardPidFn() : null
+          this.writeSidecar(this.sidecarPath, this.sidecarPayload(target.baseUrl, target.port, 'cold-start', pid ?? undefined, health.path))
+          this.log.info('kernel cold start ready (explicit base)', { baseUrl: target.baseUrl, pid })
+          return {
+            status: 'ok',
+            detail: `kernel cold start ready ${target.baseUrl}${pid !== null ? ` (pid=${pid})` : ''}`,
+            handles: { kernelBaseUrl: target.baseUrl },
+            evidenceRef: `kernel:cold-start:${target.port}`
+          }
+        }
+        await this.sleepFn(this.pollMs)
+        continue
+      }
+      const lease = this.readLease(leasePath)
+      if (lease && lease.state === 'ready') {
+        const pid = extractPid(lease)
+        const port = typeof lease.actualPort === 'number' ? lease.actualPort : null
+        if (pid !== null && port !== null && this.isPidAlive(pid)) {
+          const baseUrl = `http://127.0.0.1:${port}`
+          const health = await this.checkHealth(baseUrl)
+          if (health.ok) {
+            this.ownsColdStart = true
+            this.ownedGuardPid = this.readGuardPidFn ? this.readGuardPidFn() : null
+            this.writeSidecar(this.sidecarPath, this.sidecarPayload(baseUrl, port, 'cold-start', pid, health.path))
+            this.log.info('kernel cold start ready', { baseUrl, pid })
+            return {
+              status: 'ok',
+              detail: `kernel cold start ready ${baseUrl} (pid=${pid})`,
+              handles: { kernelBaseUrl: baseUrl },
+              evidenceRef: `kernel:cold-start:${port}`
+            }
+          }
+        }
+      }
+      await this.sleepFn(this.pollMs)
+    }
+
+    return {
+      status: 'failed',
+      errorCode: 'kernel_start_timeout',
+      detail: `kernel cold start not healthy within ${this.deadlineMs}ms (${target ? `base=${target.baseUrl}; ` : ''}lease=${leasePath}; fail-closed; no 4096 fallback)`,
+      retryable: true
+    }
+  }
+
+  /**
+   * 冷启 argv（同源 u0_kernel_standalone）：
+   * - 无显式 base：保持最小 argv（`-m <module>`），由 guard 读 env/默认后端（向后兼容既有测试）。
+   * - 定向期望口：显式 `--backend/--port`，并透传 truth DB / provider contract / model ref（若 env 有）。
+   *
+   * W3 guardian 泄漏修复：显式下发 `--guard-path`（== 本 provider `guardRecordPath`）与
+   * `--lease`（== `resolveLeasePath`）。原因：`u0_kernel_standalone.sanitize_guard_env` 会把
+   * `EUREKA_KERNEL_STANDALONE_GUARD_PATH` / `EUREKA_KERNEL_LEASE_PATH` 从 guard 子进程 env 剔除；
+   * 若只靠 env，guard 子进程回退 DEFAULT **root** guard/lease 路径 → 全隔离实例把 guard 记录写到
+   * root，`start_dev --stop` 读实例路径（不存在）清不到 → guardian 存活并 respawn（污染测量）。
+   * 显式 argv 与 provider `guardRecordPath` / `defaultStopOwned` 的 `--guard-path`/`--lease` 同源，
+   * 保证 `disposeOwned` 的 expected/current 比对仍成立。
+   */
+  private buildColdStartArgs(
+    env: Record<string, string | undefined>,
+    leasePath: string,
+    target?: { baseUrl: string; port: number }
+  ): string[] {
+    const args = ['-m', KERNEL_COLD_START_MODULE]
+    if (!target) return args
+    const backend = trim(env.EUREKA_KERNEL_BACKEND) || 'opencode'
+    args.push('--backend', backend, '--port', String(target.port))
+    const truthDb = trim(env.EUREKA_TRUTH_DB)
+    if (truthDb) args.push('--truth-db', truthDb)
+    const providerContract = trim(env.EUREKA_PROVIDER_CONTRACT)
+    if (providerContract) args.push('--provider-contract', providerContract)
+    const modelRef = trim(env.EUREKA_MODEL_REF)
+    if (modelRef) args.push('--model-ref', modelRef)
+    if (this.guardRecordPath) args.push('--guard-path', this.guardRecordPath)
+    if (leasePath) args.push('--lease', leasePath)
+    return args
+  }
+
+  private resolveLaunchSpec(
+    env: Record<string, string | undefined>
+  ): { ok: true; spec: ResolvedLaunchSpec } | { ok: false; code: string; detail: string } {
+    const packaged = this.isPackaged()
+    const projectRoot = this.resolveProjectRoot(env)
+    const runtimeRoot = trim(env.EUREKA_RUNTIME_ROOT)
+    const modulesRoot =
+      this.modulesRoot ||
+      trim(env.EUREKA_MODULES_DIR) ||
+      (packaged && runtimeRoot ? path.join(runtimeRoot, 'modules') : path.join(projectRoot, 'modules'))
+    const moduleDir = path.join(modulesRoot, '模块0_核适配层')
+    const python =
+      trim(env.EUREKA_KERNEL_PYTHON) ||
+      trim(env.PYTHON) ||
+      trim(env.EUREKA_PYTHON) ||
+      (packaged && runtimeRoot
+        ? path.join(runtimeRoot, 'python', process.platform === 'win32' ? 'python.exe' : path.join('bin', 'python3'))
+        : 'python')
+
+    if (packaged) {
+      if (!runtimeRoot && !this.modulesRoot) {
+        return { ok: false, code: 'packaged_runtime_missing', detail: 'EUREKA_RUNTIME_ROOT missing in packaged mode' }
+      }
+      if (!this.exists(python)) {
+        return { ok: false, code: 'packaged_runtime_missing', detail: `packaged python missing: ${python}` }
+      }
+      if (!this.exists(moduleDir)) {
+        return { ok: false, code: 'packaged_runtime_missing', detail: `packaged kernel modules missing: ${moduleDir}` }
+      }
+    } else if (!this.exists(moduleDir)) {
+      return { ok: false, code: 'provider_unavailable', detail: `kernel module dir missing: ${moduleDir}` }
+    }
+
+    return { ok: true, spec: { python, modulesRoot, projectRoot } }
+  }
+
+  private async checkHealth(baseUrl: string): Promise<{ ok: boolean; path?: string; port: number; detail?: string }> {
+    const port = Number(baseUrl.split(':').pop())
+    let lastDetail = 'no health endpoint responded'
+    for (const healthPath of KERNEL_HEALTH_PATHS) {
+      try {
+        const response = await this.fetchFn(`${baseUrl}${healthPath}`, { signal: this.timeoutSignal() })
+        if (response.status === 200) return { ok: true, path: healthPath, port }
+        lastDetail = `${healthPath} -> ${response.status}`
+      } catch (error) {
+        lastDetail = `${healthPath} -> ${errMsg(error)}`
+      }
+    }
+    return { ok: false, port, detail: lastDetail }
+  }
+
+  private timeoutSignal(): AbortSignal | undefined {
+    try {
+      return AbortSignal.timeout(this.healthTimeoutMs)
+    } catch {
+      return undefined
+    }
+  }
+
+  private sidecarPayload(
+    baseUrl: string,
+    port: number,
+    source: KernelAttachSource,
+    pid?: number,
+    healthPath?: string
+  ): KernelProviderSidecar {
+    return {
+      schema: KERNEL_PROVIDER_SIDECAR_SCHEMA,
+      baseUrl,
+      port,
+      source,
+      pid,
+      healthPath,
+      updatedAt: new Date(this.nowFn()).toISOString()
+    }
+  }
+}
+
+export function createKernelRuntimeProvider(deps: KernelRuntimeProviderDeps = {}): KernelRuntimeProvider {
+  return new KernelRuntimeProviderImpl(deps)
+}
+
+

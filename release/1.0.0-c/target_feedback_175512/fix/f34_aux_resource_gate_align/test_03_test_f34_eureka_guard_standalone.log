@@ -1,0 +1,88 @@
+$ D:\miniconda3\python.exe -m pytest tests/test_f34_eureka_guard_standalone.py -q
+
+......F.....................F..F...................                      [100%]
+================================== FAILURES ===================================
+_______________________ test_stop_terminates_exact_pid ________________________
+
+tmp_path = WindowsPath('C:/Users/jopsa/AppData/Local/Temp/pytest-of-jopsa/pytest-2958/test_stop_terminates_exact_pid0')
+
+    def test_stop_terminates_exact_pid(tmp_path):
+        pidfile = tmp_path / "guard.pid"
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"],
+                                creationflags=_NO_WINDOW)
+        try:
+            with open(pidfile, "w", encoding="utf-8") as fh:
+                json.dump({"pid": proc.pid}, fh)
+            assert _wait_until(lambda: launcher.base.pid_alive(proc.pid))
+            rc = launcher.stop(str(pidfile), json_output=True)
+>           assert rc == 0
+E           assert 1 == 0
+
+tests\test_f34_eureka_guard_standalone.py:212: AssertionError
+---------------------------- Captured stdout call -----------------------------
+{"stopped": false, "stoppedSupervisor": false, "stoppedGuard": false, "supervisorPid": null, "guardPid": 240, "order": ["supervisor", "guard"], "pidfile": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\pytest-of-jopsa\\pytest-2958\\test_stop_terminates_exact_pid0\\guard.pid", "supervisorPidfile": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\pytest-of-jopsa\\pytest-2958\\test_stop_terminates_exact_pid0\\guard.pid.supervisor.pid", "reason": "stop incomplete"}
+______________ test_launch_detached_live_pidfile_already_running ______________
+
+tmp_path = WindowsPath('C:/Users/jopsa/AppData/Local/Temp/pytest-of-jopsa/pytest-2958/test_launch_detached_live_pidf0')
+
+    def test_launch_detached_live_pidfile_already_running(tmp_path):
+        paths = _paths(tmp_path)
+        with open(paths["pidfile"], "w", encoding="utf-8") as fh:
+            json.dump({"pid": os.getpid()}, fh)
+        args = launcher.make_args(**paths)
+>       result = launcher.launch_detached(
+            args, popen_factory=lambda *a, **k: (_ for _ in ()).throw(
+                AssertionError("活守卫时不得 spawn")))
+
+tests\test_f34_eureka_guard_standalone.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+modules\模块0_核适配层\f34_eureka_guard_standalone.py:659: in launch_detached
+    proc = factory(command, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_f34_eureka_guard_standalone.py:571: in <lambda>
+    args, popen_factory=lambda *a, **k: (_ for _ in ()).throw(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+.0 = <tuple_iterator object at 0x000002B8FF7145E0>
+
+>   args, popen_factory=lambda *a, **k: (_ for _ in ()).throw(
+        AssertionError("活守卫时不得 spawn")))
+E       AssertionError: 活守卫时不得 spawn
+
+tests\test_f34_eureka_guard_standalone.py:571: AssertionError
+___________________ test_stop_stops_supervisor_before_guard ___________________
+
+tmp_path = WindowsPath('C:/Users/jopsa/AppData/Local/Temp/pytest-of-jopsa/pytest-2958/test_stop_stops_supervisor_bef0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002B8FF622D70>
+
+    def test_stop_stops_supervisor_before_guard(tmp_path, monkeypatch):
+        paths = _paths(tmp_path)
+        sp = launcher.supervisor_pidfile(paths["pidfile"])
+        with open(paths["pidfile"], "w", encoding="utf-8") as fh:
+            json.dump({"pid": 1001}, fh)
+        with open(sp, "w", encoding="utf-8") as fh:
+            json.dump({"pid": 1000}, fh)
+        alive = {1000, 1001}
+        order = []
+    
+        monkeypatch.setattr(launcher.base, "pid_alive",
+                            lambda pid: int(pid) in alive)
+    
+        def _term(pid, timeout_s=5.0):
+            order.append(int(pid))
+            alive.discard(int(pid))
+            return True
+    
+        monkeypatch.setattr(launcher.base, "terminate_pid", _term)
+        rc = launcher.stop(paths["pidfile"], json_output=True)
+>       assert rc == 0
+E       assert 1 == 0
+
+tests\test_f34_eureka_guard_standalone.py:634: AssertionError
+---------------------------- Captured stdout call -----------------------------
+{"stopped": false, "stoppedSupervisor": false, "stoppedGuard": false, "supervisorPid": 1000, "guardPid": 1001, "order": ["supervisor", "guard"], "pidfile": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\pytest-of-jopsa\\pytest-2958\\test_stop_stops_supervisor_bef0\\eureka_guard.pid", "supervisorPidfile": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\pytest-of-jopsa\\pytest-2958\\test_stop_stops_supervisor_bef0\\eureka_guard.pid.supervisor.pid", "reason": "stop incomplete"}
+=========================== short test summary info ===========================
+FAILED tests/test_f34_eureka_guard_standalone.py::test_stop_terminates_exact_pid
+FAILED tests/test_f34_eureka_guard_standalone.py::test_launch_detached_live_pidfile_already_running
+FAILED tests/test_f34_eureka_guard_standalone.py::test_stop_stops_supervisor_before_guard
+3 failed, 48 passed in 15.70s

@@ -1,0 +1,31 @@
+{
+  "point": "A5",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "50 会话并发提示词",
+      "expr": "ctx[\"session_count\"] == 50",
+      "expect": 50
+    },
+    {
+      "ring": "上游订阅 O(1) 不随会话数扇出",
+      "expr": "ctx[\"upstream_subscriptions\"] <= 1",
+      "expect": true
+    },
+    {
+      "ring": "扇出回归（RED 反事实）",
+      "expr": "ctx[\"upstream_subscriptions\"] > 1",
+      "expect": false
+    },
+    {
+      "ring": "投递完整",
+      "expr": "ctx[\"delivery_complete\"] == True",
+      "expect": true
+    }
+  ]
+}

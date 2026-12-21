@@ -1,0 +1,98 @@
+# f42 TUI harness smoke suite — validates runner+assertions+VT against the REAL exe.
+# Grounded in an actual headless probe (2026-11-26). Pure-UI => dead bridge (isolated
+# from the global SSE durable replay; see harness/METHODS.md).
+cases:
+  - id: "smoke.home_shell"
+    domain: "chrome"
+    semantic_ids: ["CH-006", "CH-017", "SH-001"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: wait, ms: 600}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "eureka-tui"}
+      - {type: contains_at, text: "长程实践 Agent · TUI"}
+      - {type: contains_at, text: "›"}
+      - {type: contains_at, text: "Enter 发送"}
+      - {type: contains_at, text: "Ctrl-J 换行"}
+      - {type: contains_at, text: "ROOT"}
+      - {type: nonblank_rows, min: 10}
+
+  - id: "smoke.spinner_motion"
+    domain: "chrome"
+    semantic_ids: ["EC-025", "SV-018"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 600
+    steps:
+      - {type: observe, label: spin, sample_ms: 1600, interval_ms: 120}
+    assertions:
+      - {type: contains_at, text: "加载中"}
+      - {type: sampled_change, label: spin, min_changes: 2}
+
+  - id: "smoke.composer_type"
+    domain: "prompt"
+    semantic_ids: ["PR-001", "SH-024"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "hello"}
+      - {type: wait, ms: 250}
+      - {type: observe, label: typed}
+    assertions:
+      - {type: contains_at, text: "hello", row: 27}
+      - {type: contains_at, text: "› hello"}
+
+  - id: "smoke.wheel_manual"
+    domain: "session_view"
+    semantic_ids: ["SV-055", "SV-047", "EC-018"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: assert, assertions: [{type: contains_at, text: "FOLLOW"}]}
+      - {type: send_mouse, kind: wheel, direction: up, count: 3, settle_ms: 400}
+      - {type: observe, label: after_wheel}
+      - {type: send_key, key: End, settle_ms: 400}
+      - {type: observe, label: after_end}
+    assertions:
+      - {type: contains_at, text: "MANUAL", screen: after_wheel}
+      - {type: contains_at, text: "FOLLOW", screen: after_end}
+
+  - id: "smoke.modal_error_feedback"
+    domain: "dialog"
+    semantic_ids: ["SH-056", "DG-001", "SS-048"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "hi", enter: true}
+      - {type: wait, until: {contains: "建会话失败"}, timeout_ms: 12000}
+      - {type: observe, label: err}
+    assertions:
+      - {type: contains_at, text: "建会话失败", screen: err}
+      - {type: contains_at, text: "提示", screen: err}
+
+  - id: "smoke.resize_reflow"
+    domain: "chrome"
+    semantic_ids: ["CH-045", "EC-052"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: resize, cols: 80, rows: 24, settle_ms: 700}
+      - {type: observe, label: small}
+    assertions:
+      - {type: contains_at, text: "›", screen: small}
+      - {type: contains_at, text: "Enter 发送", screen: small}
+      - {type: not_contains, text: "\ufffd", screen: small}

@@ -1,0 +1,67 @@
+# A-INT：集成测试（Track A sidecar→journal→rollback / Track B capture→CAS→tree→checkpoint / 跨轨 checkpoint_ref）
+- case_id: A-INT-01
+  title: "Track A sidecar→journal→rollback 只回滚受影响路径"
+  category: integration
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_int_01/target.txt before"
+    - "write fixtures/a_int_01/neighbor.txt keep"
+  trigger: "sidecar_event_replay"
+  expected:
+    verdict: PASS
+    invariants:
+      - "target MD5 == pre-write MD5"
+      - "neighbor MD5 unchanged"
+      - "applied == [target]"
+  assertions:
+    - id: A-INT-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-INT-01-a2
+      check: file_exists
+      args:
+        path: "fixtures/a_int_01/target.txt"
+      expect: true
+    - id: A-INT-01-a3
+      check: external
+      oracle: "md5(target)==md5_pre(target) and md5(neighbor)==md5_pre(neighbor) and applied==[target]"
+      expect: true
+  evidence:
+    - "evidence/A-INT-01/sidecar_journal.jsonl"
+    - "evidence/A-INT-01/md5_reconcile.csv"
+  timeout_s: 120
+  tags: [integration, track-a, sidecar, rollback, md5]
+
+- case_id: A-INT-02
+  title: "Track B capture→CAS→tree→checkpoint 与跨轨 checkpoint_ref 一致"
+  category: integration
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_int_02/blob.txt payload"
+  trigger: "djct_pipeline"
+  expected:
+    verdict: PASS
+    invariants:
+      - "cas_oid(capture(blob)) == tree_ref(blob)"
+      - "checkpoint(seq).coverage in {complete,partial,undecidable}"
+      - "control.checkpoint_ref == {root, seq} and matches trackB ref"   # 投影；完整载荷见 _contract §11.3
+  assertions:
+    - id: A-INT-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-INT-02-a2
+      check: file_exists
+      args:
+        path: "fixtures/a_int_02/blob.txt"
+      expect: true
+    - id: A-INT-02-a3
+      check: external
+      oracle: "cas_oid==tree_ref and coverage in set and control_ref==trackB_ref"
+      expect: true
+  evidence:
+    - "evidence/A-INT-02/cas_tree_checkpoint.json"
+    - "evidence/A-INT-02/cross_track_ref.json"
+  timeout_s: 120
+  tags: [integration, track-b, djct, checkpoint-ref]

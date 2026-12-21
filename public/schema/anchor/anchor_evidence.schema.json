@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-evidence:v1",
+  "title": "Eureka anchor evidence reference (anchor_evidence/v1)",
+  "$comment": "@version 1.0.0 (CH-HSG-2). One witness reference attached to a claim. `witness` is DERIVED at evaluation time from (evidence, authority, target, time) and is never stored as a hash. An empty evidence list can only ever be 'unbacked', never 'supported' (I8 / L-03).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "ref",
+    "hash"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "report",
+        "event",
+        "test",
+        "decision",
+        "file",
+        "other"
+      ]
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "$comment": "Repo-relative path or event id. Self-reference (L-08) and existence (L-03) are validator duties."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

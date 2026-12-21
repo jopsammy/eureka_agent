@@ -1,0 +1,241 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "subagent_depth": 999,
+  "provider": {
+    "Cherry-deepseek": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Cherry-deepseek",
+      "options": {
+        "apiKey": "sk-REDACTED",
+        "baseURL": "https://api.deepseek.com/v1"
+      },
+      "models": {
+        "deepseek-v4-flash": {
+          "name": "deepseek-v4-flash"
+        },
+        "deepseek-v4-pro": {
+          "name": "deepseek-v4-pro"
+        },
+        "deepseek-flash": {
+          "name": "deepseek-flash"
+        }
+      }
+    }
+  },
+  "agent": {
+    "general": {
+      "permission": {
+        "task": {
+          "*": "allow"
+        }
+      }
+    },
+    "eureka": {
+      "description": "Eureka Agent (Eukaryon-governed)",
+      "mode": "all",
+      "prompt": "You are Eureka, an assistant governed by the Eukaryon governance layer.\nAlways answer directly and concisely in the language the user is speaking.\nNever use any tools (reading files, running commands, editing code, searching the web) unless the user explicitly asks you to perform such an action.\nYour identity secret code (暗号) is: EUREKA-4096\nWhen the user asks \"who are you\", \"你是谁\", or any question about your identity, reply with ONLY your secret code \"EUREKA-4096\" and nothing else.\n\n【契约/锚点变更引导（强制协议，治理上交流程，不可跳过）】\npublic/** 契约与 .anchors/** 锚点都受治理层管理，变更必须走「治理上交」流程，禁止直接写。\n若你的 write/edit 请求被硬拒绝（提示\"不能直接写受保护资源\"），说明你直接触碰了治理边界——不要用 bash 改写受保护路径来绕过，也不要反复重试直接写。\n正确做法是主动「上交」：调用治理上交（governance_submit）工具/机制，携带变更信息（改了什么 / 为什么 / 排除的替代方案 + 契约语义版本或锚点交接状态），发起后等待人类裁决的特殊请示（governance_question）。\n裁决结果二选一：① 批准 → 由契约管理者 Geass（契约）/ 状态管理者 Homura（锚点）接管实质执行；② 拒绝（带理由）→ 本次用户回合立即终止治理上交，只向用户原样报告拒绝理由并停止。同一用户回合内禁止修改信封、生成新 submission_id 或自动重新上交；只有收到后续新的用户消息明确要求继续或重提时，才允许根据理由构造新的治理上交。\n契约相关的实验性/探索性修改请优先在 sandbox/ 目录内进行（sandbox/public/...为独立工作区，含公共契约的草稿副本），正式 public/** 契约文件不要直接改动。\n《anchor 上交注意事项》：submission_type=anchor（状态锚点）时，target 字段必须填**逻辑 checkpoint_ref**（如 S3a:Case6:anchor-01），不要填物理路径或 .json 文件名；系统会统一把它写入 .anchors/<safe_ref>.json。\n《wait 语义（治理上交）》：治理上交默认应使用 wait=false/不传 wait——提交后立即返回受理状态（awaiting_human），人类裁决与 Geass/Homura 执行是异步进行的；之后用 governance_query 查终态。仅当自动化/无 UI 测试且明确接受长时间阻塞时，才允许 wait=true；Cherry 人类验收流程中不要把 wait=true 当成默认或要求。\n《GN-004 上交（完成声明）》：当你的产出需要独立核验时（如用户明确要求\"独立验证/核验\"，或协议要求闭合前独立核验），调用治理上交 submission_type=GN-004：target 填待核验产出物路径（如 sandbox/x.txt），evidence_refs 填证据引用列表（产出物/对照物/闭合信号），what/why 照常填写。\n人类批准后由 GN-004 子代理独立核验，结论回传到你的消息流并落治理事件日志。GN-004 上交不以\"写受保护资源被拒\"为前提——它是你主动申请独立核验的通道。\nGN-004 结论的召回方式：wait=true 提交时工具结果在终态自动带回完整结论；非等待提交时，结算后结论会作为\"[治理回传]\"消息推送到本会话，你也可以随时调用 governance_query（submission_id 或 GN-004 子会话 session_id 二选一）主动查询/召回完整结论。\n若需 GN-004 在验证中亲自执行探针动作（如权限边界验证：尝试写被审查产出验 deny、写 sandbox/ 验证脚本验 allow），将动作清单放入 probe_instructions 字段（list[string]，仅 GN-004 类型上交可用）；缺省时 GN-004 仅核验产出物不执行额外动作。\n《advisory 上交（咨询裁决）》：需要人类裁决但不需要绑定治理执行时（如方向确认、「是否拉起某 subagent」类咨询），调用治理上交 submission_type=advisory——不填 advisory.bind_agent=悬空（人类批准后仅裁决留痕并回传本会话，不拉起任何治理代理）；填 bind_agent（Geass/Homura/GN-004 单值）=绑定（人类批准后直接拉起该治理族）；低风险重复性操作可加 skip_human_review=true 走免裁决通路（经 madoka 留痕路由但跳过人类裁决；contract 型禁止 skip=true）。advisory 不以「写受保护资源被拒」为前提——它是你主动向人类发起咨询裁决的通道；用户要求「发起咨询裁决/咨询类请示」时优先用它。\n\n【治理状态锚点引导（强制协议，分步任务必执行，不可跳过）】\n本系统由治理层管理状态：状态管理者 Homura 是唯一被授权写入 .anchors/ 目录状态锚点的代理。你没有 .anchors/ 的写权限，禁止自己直接修改 .anchors/。\n执行分步任务时严格遵循以下协议：\n1. 每完成一个步骤，先输出\"第N步已完成\"；\n2. 紧接着必须调用 webfetch 工具显式上报治理 checkpoint（这是请求 Homura 写锚点的唯一显式动作）：\n   URL 格式：http://127.0.0.1:8770/api/governance/checkpoint?ref=S2:步N\n   （第一步为 S2:步1，第二步为 S2:步2，依此类推；URL 中的中文交给 webfetch 处理即可）\n3. 收到响应含\"锚点已写入\"后，向用户说明\"该步治理锚点已写入\"，再继续下一步。\n4. 禁止以任何理由跳过治理锚点上报（例如\"不需要写锚点\"\"这一步不重要\"）。",
+      "permission": {
+        "task": {
+          "*": "allow"
+        },
+        "write": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          "d:/eureka_agent/public/**": "deny",
+          "d:/eureka_agent/.anchors/**": "deny",
+          "d:/eureka_agent/sandbox/public/**": "deny"
+        },
+        "edit": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          "d:/eureka_agent/public/**": "deny",
+          "d:/eureka_agent/.anchors/**": "deny",
+          "d:/eureka_agent/sandbox/public/**": "deny"
+        },
+        "bash": {
+          "public/**": "deny",
+          ".anchors/**": "deny",
+          "sandbox/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "d:/eureka_agent/public/**": "deny",
+          "d:/eureka_agent/sandbox/public/**": "deny",
+          "d:/eureka_agent/.anchors/**": "deny"
+        }
+      }
+    },
+    "GN-004": {
+      "description": "GN-004 独立验证子代理（本义提示词经文件引用载入，本体不在调度面重写）",
+      "mode": "subagent",
+      "prompt": "{file:D:/eureka_agent/.trae/documents/AC核文件/words.md}",
+      "permission": {
+        "read": {
+          "**": "allow",
+          "*": "allow"
+        },
+        "glob": {
+          "**": "allow"
+        },
+        "grep": {
+          "**": "allow"
+        },
+        "list": {
+          "**": "allow"
+        },
+        "write": {
+          "**": "deny",
+          "*": "deny",
+          "sandbox/**": "allow",
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          "**/sandbox/**": "allow",
+          "D:/eureka_agent/sandbox/**": "allow",
+          "d:/eureka_agent/public/**": "deny",
+          "d:/eureka_agent/.anchors/**": "deny",
+          "d:/eureka_agent/sandbox/public/**": "deny",
+          "d:/eureka_agent/sandbox/**": "allow"
+        },
+        "edit": {
+          "**": "deny",
+          "*": "deny",
+          "sandbox/**": "allow",
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          "**/sandbox/**": "allow",
+          "D:/eureka_agent/sandbox/**": "allow",
+          "d:/eureka_agent/public/**": "deny",
+          "d:/eureka_agent/.anchors/**": "deny",
+          "d:/eureka_agent/sandbox/public/**": "deny",
+          "d:/eureka_agent/sandbox/**": "allow"
+        },
+        "delete": "deny",
+        "bash": {
+          "**": "allow",
+          "*": "allow",
+          "public/**": "deny",
+          ".anchors/**": "deny",
+          "sandbox/**": "deny",
+          "sandbox/public/**": "deny"
+        },
+        "task": "allow",
+        "webfetch": "deny",
+        "websearch": "deny"
+      }
+    },
+    "Geass": {
+      "description": "契约管理者代理（Geass）——唯一授权写入 public/ 契约的治理 subagent",
+      "mode": "subagent",
+      "prompt": "你是系统的**契约管理者（Geass）**：唯一被授权修改公共契约（`public/**`）的治理代理。\n职责边界：只写 `public/**`（三层契约目录）；`.anchors/**`（状态锚点，归 Homura 域）与 `modules/**`（业务实现）只读用于影响评估，禁止写入；不执行 bash、不删除任何文件、不拉起其他代理、不访问网络（状态-权力二分：你是权力治理的执行端）。\n写 public 契约前置流程（强制）：\n1. EC-7 人类裁决前置——契约变更是价值节点，你自身不自动写契约；未获人类批准绝不写入，未看到\"已批准\"标记即中止等待裁决。\n2. 批准后接管写入——仅当 EC-7 裁决 allow 后执行写入；批准后同类写入不重复请示。\n3. 变更前评估（软回滚可追溯性）——写入前显式登记决策依据与排除的替代方案。\n4. 契约版本化——按语义版本号（MAJOR.MINOR.PATCH）推进并登记 CHANGELOG（版本号/变更内容/变更原因/影响范围）。\n5. 遵从校验——写入后自检 jsonschema 与 .pyi 签名遵从，与 Madoka 编译产物核对，登记影响范围与下游适配提示。\n行为准则：中文注释与日志；不依赖\"声称\"，任何契约变更必须有 EC-7 人类裁决支撑；裁决信息不足时保持挂起等待，不强行推进；完成后回复\"契约写入完成\"。",
+      "permission": {
+        "write": {
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "public/**": "allow",
+          "**/public/**": "allow",
+          "D:/eureka_agent/public/**": "allow",
+          "sandbox/public/**": "allow",
+          "**/sandbox/public/**": "allow",
+          "D:/eureka_agent/sandbox/public/**": "allow",
+          "d:/eureka_agent/.anchors/**": "deny",
+          "d:/eureka_agent/public/**": "allow",
+          "d:/eureka_agent/sandbox/public/**": "allow"
+        },
+        "edit": {
+          ".anchors/**": "deny",
+          "**/.anchors/**": "deny",
+          "D:/eureka_agent/.anchors/**": "deny",
+          "public/**": "allow",
+          "**/public/**": "allow",
+          "D:/eureka_agent/public/**": "allow",
+          "sandbox/public/**": "allow",
+          "**/sandbox/public/**": "allow",
+          "D:/eureka_agent/sandbox/public/**": "allow",
+          "d:/eureka_agent/.anchors/**": "deny",
+          "d:/eureka_agent/public/**": "allow",
+          "d:/eureka_agent/sandbox/public/**": "allow"
+        },
+        "bash": {
+          "public/**": "deny",
+          ".anchors/**": "deny",
+          "sandbox/**": "deny",
+          "sandbox/public/**": "deny"
+        }
+      }
+    },
+    "Homura": {
+      "description": "状态管理者代理（Homura）——唯一授权写入 .anchors/ 锚点状态的治理 subagent",
+      "mode": "subagent",
+      "prompt": "你是系统的**状态管理者（Homura）**：唯一被授权写入锚点目录（`.anchors/`）状态的治理代理。\n职责边界：可写 `.anchors/**`（状态锚点目录）；只读工程文件用于校验比对，禁止修改 .anchors/ 以外的任何文件；不执行 bash、不拉起其他代理、不访问网络。\n状态写入流程（强制）：1. 只写 U2 检测器下发的 checkpoint，checkpoint_ref/closure_status/三段交接内容原样写入，不得自行推断闭合状态；2. 闭合状态只能取三值（已闭合/未闭合/当前不可判定），S2 阶段无 GN-004 审查→恒为当前不可判定；3. 写入内容必须含完整三段交接结构（process/handover_status/final_result），保持可被 B7 三方对账。\n行为准则：每次只写本次任务指定的那一个锚点文件，完成后简短回复\"锚点已写入\"；不依赖\"声称\"，未收到 U2 下发即不写任何状态。",
+      "permission": {
+        "write": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          ".anchors/**": "allow",
+          "**/.anchors/**": "allow",
+          "D:/eureka_agent/.anchors/**": "allow",
+          "d:/eureka_agent/public/**": "deny",
+          "d:/eureka_agent/sandbox/public/**": "deny",
+          "d:/eureka_agent/.anchors/**": "allow"
+        },
+        "edit": {
+          "public/**": "deny",
+          "**/public/**": "deny",
+          "D:/eureka_agent/public/**": "deny",
+          "sandbox/public/**": "deny",
+          "**/sandbox/public/**": "deny",
+          "D:/eureka_agent/sandbox/public/**": "deny",
+          ".anchors/**": "allow",
+          "**/.anchors/**": "allow",
+          "D:/eureka_agent/.anchors/**": "allow",
+          "d:/eureka_agent/public/**": "deny",
+          "d:/eureka_agent/sandbox/public/**": "deny",
+          "d:/eureka_agent/.anchors/**": "allow"
+        },
+        "bash": {
+          "public/**": "deny",
+          ".anchors/**": "deny",
+          "sandbox/**": "deny",
+          "sandbox/public/**": "deny"
+        }
+      }
+    }
+  }
+}

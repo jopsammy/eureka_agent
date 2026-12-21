@@ -1,0 +1,1113 @@
+{
+  "meta": {
+    "owner": "M2-c",
+    "group": "M2 / GL-SPEC-GEN",
+    "nature": "design research / controlled synthetic benchmark, NOT closure",
+    "evidence_grade_legend": "['derived'] with assumptions; ['empirical-numeric'] reproducible numeric; ['empirical-synthetic'] MC on declared generative params; ['sample'] eureka-specific scale, not universal",
+    "started_unix": 1793646171.7431324,
+    "deadline_s": 240.0,
+    "iteration_cap": 2000000,
+    "numpy": "2.3.1",
+    "python": "3.13.5",
+    "spawn_subprocess": 0,
+    "c_default_s": 0.0186,
+    "c_grade": "[empirical 18.6ms] checkpoint cost from M3_b",
+    "v_default": 1.0,
+    "xm_default": 0.25,
+    "alpha_default": 1.2,
+    "lambda_crisis": 0.00040448820107917446,
+    "lambda_crisis_grade": "[sample] M=41.2min from M3_b (eureka scale, not universal)",
+    "lambda_normal": 1.1574074074074073e-05,
+    "lambda_normal_grade": "[sample] M=1d (eureka scale, not universal)",
+    "signals_literal": [
+      "p > c/dL = p*",
+      "T* = [c/(lambda*v*x_m^alpha)]^(1/(2-alpha))",
+      "lambda_eff=lambda/(1-eta)",
+      "Fano factor > 1"
+    ]
+  },
+  "p_star": {
+    "model": "U = p*dL - c (risk-neutral, single-shot)",
+    "derivation": "E[U] > 0  <=>  p*dL > c  <=>  p > c/dL = p*",
+    "applicability_conditions": [
+      "risk-neutral (linear utility in money/work-seconds)",
+      "single-shot decision (no inter-temporal coupling; action does not change future p)",
+      "additive loss (no saturation / no upper bound interaction)",
+      "p independent of the action (protection does not change behaviour)",
+      "cost c deterministic and known",
+      "dL estimable (at least an order-of-magnitude estimate)"
+    ],
+    "failure_conditions": [
+      "non-linear utility (risk aversion / catastrophe is not survivable => utility floor)",
+      "repeated correlated decisions (checkpointing changes subsequent p)",
+      "non-additive loss (one disaster can stack / cascade beyond dL)",
+      "p depends on the action (security paradox: protection changes behaviour/attacker)",
+      "dL uncertain (heavy-tailed loss => EV mis-estimates the tail)",
+      "cost c non-deterministic (load-dependent checkpoint cost)",
+      "externality / third-party harm (loss not internalised by the decider)",
+      "clustered / self-exciting arrivals (iid Bernoulli p invalid)"
+    ],
+    "regime_guidance": {
+      "risk_neutral_single_shot": "U = p*dL - c; protect iff p > p*",
+      "risk_averse_or_non_survivable": "maximise CVaR_alpha(U) or enforce E[U | disaster] >= -solvency; p* is insufficient",
+      "hard_caps": "use chance constraint P(loss > cap) <= eps; p* ignores the cap",
+      "adversarial_or_model_free": "use minimax / distributionally-robust; p* needs a trustworthy p",
+      "repeated_coupled": "switch to a Markov decision process / optimal stopping (T*), not one-shot p*"
+    },
+    "table": [
+      {
+        "dL_s": 1.0,
+        "c": 0.0186,
+        "p_star": 0.0186,
+        "p_star_pct": 1.8599999999999999,
+        "bisect_root": 0.01859999999999218,
+        "abs_err_bisect": 7.820133429703446e-15,
+        "rel_err_bisect": 4.20437281166852e-13,
+        "grade": "[derived]+assumptions; c=[empirical 18.6ms] (M3_b)"
+      },
+      {
+        "dL_s": 10.0,
+        "c": 0.0186,
+        "p_star": 0.0018599999999999999,
+        "p_star_pct": 0.186,
+        "bisect_root": 0.0018599999999935335,
+        "abs_err_bisect": 6.4663985971380455e-15,
+        "rel_err_bisect": 3.476558385558089e-12,
+        "grade": "[derived]+assumptions; c=[empirical 18.6ms] (M3_b)"
+      },
+      {
+        "dL_s": 60.0,
+        "c": 0.0186,
+        "p_star": 0.00031,
+        "p_star_pct": 0.031,
+        "bisect_root": 0.00030999999999892225,
+        "abs_err_bisect": 1.0777511695592157e-15,
+        "rel_err_bisect": 3.47661667599747e-12,
+        "grade": "[derived]+assumptions; c=[empirical 18.6ms] (M3_b)"
+      },
+      {
+        "dL_s": 300.0,
+        "c": 0.0186,
+        "p_star": 6.199999999999999e-05,
+        "p_star_pct": 0.006199999999999999,
+        "bisect_root": 6.199999999978445e-05,
+        "abs_err_bisect": 2.1553939189011828e-16,
+        "rel_err_bisect": 3.476441804679328e-12,
+        "grade": "[derived]+assumptions; c=[empirical 18.6ms] (M3_b)"
+      },
+      {
+        "dL_s": 3600.0,
+        "c": 0.0186,
+        "p_star": 5.166666666666667e-06,
+        "p_star_pct": 0.0005166666666666667,
+        "bisect_root": 5.166666667832942e-06,
+        "abs_err_bisect": 1.1662754299097099e-15,
+        "rel_err_bisect": 2.2573072836962127e-10,
+        "grade": "[derived]+assumptions; c=[empirical 18.6ms] (M3_b)"
+      }
+    ],
+    "note": "values are threshold illustrations under c=18.6ms, v=1; NOT universal constants"
+  },
+  "t_star": {
+    "closed_form": "T* = [c/(lambda*v*x_m^alpha)]^(1/(2-alpha))",
+    "assumptions": [
+      "W ~ Pareto(x_m, alpha) i.i.d. per catastrophe",
+      "independent arrivals (Poisson) with rate lambda",
+      "1 < alpha < 2 (finite mean, divergent variance)",
+      "x_m > 0; loss model E[min(W,T)] with checkpoint cap T",
+      "unit work value v; deterministic checkpoint cost c",
+      "internal optimum requires T* >= x_m"
+    ],
+    "failure_conditions": [
+      "alpha >= 2: no interior optimum (boundary: checkpoint as rarely as possible)",
+      "alpha <= 1: E[W] diverges, model undefined",
+      "non-independent arrivals (clustering/cascade) => iid lambda invalid",
+      "non-Pareto tail => closed form invalid (use empirical fit + MC)",
+      "x_m / alpha not independently fitted (e.g. back-solved from one operating point)",
+      "v not calibrated => T* magnitude unreliable (elasticity -1/(2-alpha))"
+    ],
+    "validation_closed_vs_numeric": [
+      {
+        "tag": "alpha=1.2, lambda=M41.2min [sample]",
+        "alpha": 1.2,
+        "xm": 0.25,
+        "lambda": 0.00040448820107917446,
+        "T_closed_s": 957.9632419392408,
+        "T_numeric_s": 957.9631739375369,
+        "T_numeric_root_s": 957.9632419392402,
+        "T_closed_min": 15.96605403232068,
+        "rel_err": 5.933778705927981e-16,
+        "rel_err_golden": 7.098571312889702e-08,
+        "rel_err_derivative_root": 5.933778705927981e-16,
+        "J_numeric": 0.000529067526246599,
+        "note": "closed form valid since 1<alpha<2 and T>=xm; numeric = golden-section min and derivative-root"
+      },
+      {
+        "tag": "alpha=1.2, lambda=M1d [sample]",
+        "alpha": 1.2,
+        "xm": 0.25,
+        "lambda": 1.1574074074074073e-05,
+        "T_closed_s": 81399.80141278605,
+        "T_numeric_s": 81399.7933774148,
+        "T_numeric_root_s": 81399.80141278602,
+        "T_closed_min": 1356.6633568797674,
+        "rel_err": 3.5754178697740846e-16,
+        "rel_err_golden": 9.871487540756754e-08,
+        "rel_err_derivative_root": 3.5754178697740846e-16,
+        "J_numeric": 1.6447103967251993e-05,
+        "note": "closed form valid since 1<alpha<2 and T>=xm; numeric = golden-section min and derivative-root"
+      },
+      {
+        "tag": "alpha=1.5, lambda=M41.2min [sample]",
+        "alpha": 1.5,
+        "xm": 0.25,
+        "lambda": 0.00040448820107917446,
+        "T_closed_s": 135330.02027835496,
+        "T_numeric_s": 135329.8864328419,
+        "T_numeric_root_s": 135330.0202783549,
+        "T_closed_min": 2255.5003379725827,
+        "rel_err": 4.3011639837001703e-16,
+        "rel_err_golden": 9.890304664113384e-07,
+        "rel_err_derivative_root": 4.3011639837001703e-16,
+        "J_numeric": 0.0003032287090210641,
+        "note": "closed form valid since 1<alpha<2 and T>=xm; numeric = golden-section min and derivative-root"
+      }
+    ],
+    "validation_young": [
+      {
+        "M_s": 3600.0,
+        "T_closed_s": 11.572380913191546,
+        "T_numeric_s": 11.572380757048936,
+        "rel_err": 1.3492695334180646e-08,
+        "grade": "[derived] Young/Daly"
+      },
+      {
+        "M_s": 2472.26,
+        "T_closed_s": 9.589998540145874,
+        "T_numeric_s": 9.589998486955949,
+        "rel_err": 5.546395563087532e-09,
+        "grade": "[derived] Young/Daly"
+      },
+      {
+        "M_s": 86400.0,
+        "T_closed_s": 56.69285669288504,
+        "T_numeric_s": 56.69285645255334,
+        "rel_err": 4.239188287921928e-09,
+        "grade": "[derived] Young/Daly"
+      },
+      {
+        "M_s": 2592000.0,
+        "T_closed_s": 310.51956460100865,
+        "T_numeric_s": 310.51956213539535,
+        "rel_err": 7.940283278384763e-09,
+        "grade": "[derived] Young/Daly"
+      }
+    ],
+    "boundary_cases": [
+      {
+        "alpha": 2.0,
+        "closed_form_T_s": null,
+        "closed_form_in_valid_region": false,
+        "argmin_on_grid_T_s": 1000000000.0,
+        "argmin_at_upper_boundary": true,
+        "interior_local_min_sign_change": false,
+        "valid_internal_min": false,
+        "note": "alpha>=2: no interior optimum (boundary: checkpoint as rarely as possible)"
+      },
+      {
+        "alpha": 2.5,
+        "closed_form_T_s": 4.618339661181327e-07,
+        "closed_form_in_valid_region": false,
+        "argmin_on_grid_T_s": 1000000000.0,
+        "argmin_at_upper_boundary": true,
+        "interior_local_min_sign_change": false,
+        "valid_internal_min": false,
+        "note": "alpha>=2: no interior optimum (boundary: checkpoint as rarely as possible)"
+      },
+      {
+        "alpha": 0.9,
+        "case": "alpha<=1 => E[W]=inf (Pareto mean divergent); model not defined",
+        "valid_internal_min": false
+      }
+    ],
+    "sensitivity": [
+      {
+        "param": "c",
+        "analytic": 1.25,
+        "numeric": 1.2500000000414957,
+        "rel_err": 3.319655661471188e-11
+      },
+      {
+        "param": "lambda",
+        "analytic": -1.25,
+        "numeric": -1.2500000000414957,
+        "rel_err": 3.319655661471188e-11
+      },
+      {
+        "param": "v",
+        "analytic": -1.25,
+        "numeric": -1.2500000000414957,
+        "rel_err": 3.319655661471188e-11
+      },
+      {
+        "param": "x_m",
+        "analytic": -1.5,
+        "numeric": -1.500000000032031,
+        "rel_err": 2.135402965564026e-11
+      },
+      {
+        "param": "alpha",
+        "analytic": 12.376655653157043,
+        "numeric": 12.37665565181345,
+        "rel_err": 1.0855855911759494e-10
+      }
+    ],
+    "sensitivity_sweeps": [
+      {
+        "alpha": 1.2,
+        "exponent_e": 1.25,
+        "Tstar_multiplier_v_100x_down": 316.22776601683796,
+        "elasticity_xm": -1.5,
+        "elasticity_alpha": 12.376655653157043
+      },
+      {
+        "alpha": 1.5,
+        "exponent_e": 2.0,
+        "Tstar_multiplier_v_100x_down": 10000.0,
+        "elasticity_xm": -3.0,
+        "elasticity_alpha": 39.60529809010255
+      },
+      {
+        "alpha": 1.8,
+        "exponent_e": 5.000000000000001,
+        "Tstar_multiplier_v_100x_down": 10000000000.00004,
+        "elasticity_xm": -9.000000000000002,
+        "elasticity_alpha": 297.03973567576924
+      }
+    ],
+    "most_fatal_param": "alpha (exponent 1/(2-alpha) diverges as alpha -> 2), then x_m, then v",
+    "gradient_check_grade": "[empirical-numeric] analytic vs central difference, rel<1e-6",
+    "emin_closed_vs_mc": [
+      {
+        "alpha": 1.2,
+        "T": 1.0,
+        "closed_form": 0.5526771459310011,
+        "mc_mean": 0.5536353712344219,
+        "abs_err": 0.0009582253034207122,
+        "se": 0.0006112281553128787,
+        "within_5se": true,
+        "n_samples": 200000
+      },
+      {
+        "alpha": 1.2,
+        "T": 60.0,
+        "closed_form": 1.082296836276082,
+        "mc_mean": 1.079433782805306,
+        "abs_err": 0.002863053470776089,
+        "se": 0.007439841775113985,
+        "within_5se": true,
+        "n_samples": 200000
+      },
+      {
+        "alpha": 1.2,
+        "T": 3600.0,
+        "closed_form": 1.3158221009494806,
+        "mc_mean": 1.3047814022455766,
+        "abs_err": 0.011040698703904006,
+        "se": 0.04148843117913727,
+        "within_5se": true,
+        "n_samples": 200000
+      },
+      {
+        "alpha": 1.5,
+        "T": 1.0,
+        "closed_form": 0.5,
+        "mc_mean": 0.5002726029355318,
+        "abs_err": 0.00027260293553177384,
+        "se": 0.0005590135849373884,
+        "within_5se": true,
+        "n_samples": 200000
+      },
+      {
+        "alpha": 1.5,
+        "T": 60.0,
+        "closed_form": 0.7177251387816048,
+        "mc_mean": 0.7166819914258131,
+        "abs_err": 0.001043147355791696,
+        "se": 0.003934304491658857,
+        "within_5se": true,
+        "n_samples": 200000
+      },
+      {
+        "alpha": 1.5,
+        "T": 3600.0,
+        "closed_form": 0.7458333333333333,
+        "mc_mean": 0.736535197236051,
+        "abs_err": 0.009298136097282361,
+        "se": 0.006693221083983212,
+        "within_5se": true,
+        "n_samples": 200000
+      }
+    ]
+  },
+  "prior_sensitivity": {
+    "strata": [
+      1e-05,
+      0.001,
+      0.01
+    ],
+    "weights": [
+      0.4,
+      0.3,
+      0.3
+    ],
+    "n_obs": 20,
+    "p_star": 0.00031,
+    "note": "expected posterior mean over Binomial data; n_obs small so prior dominates (cold start)",
+    "rows": [
+      {
+        "cost": 0.19824,
+        "regret": 0.18684,
+        "oracle_cost": 0.011399999999999999,
+        "posterior_means": [
+          1.1764705882352942e-06,
+          2.058823529411765e-05,
+          0.00019705882352941177
+        ],
+        "decisions": [
+          false,
+          false,
+          false
+        ],
+        "missed_any_dangerous": true,
+        "prior_mean": 1e-06,
+        "prior_strength": 1000.0
+      },
+      {
+        "cost": 0.19824,
+        "regret": 0.18684,
+        "oracle_cost": 0.011399999999999999,
+        "posterior_means": [
+          1e-05,
+          2.941176470588235e-05,
+          0.00020588235294117648
+        ],
+        "decisions": [
+          false,
+          false,
+          false
+        ],
+        "missed_any_dangerous": true,
+        "prior_mean": 1e-05,
+        "prior_strength": 1000.0
+      },
+      {
+        "cost": 0.19824,
+        "regret": 0.18684,
+        "oracle_cost": 0.011399999999999999,
+        "posterior_means": [
+          9.823529411764706e-05,
+          0.00011764705882352942,
+          0.00029411764705882356
+        ],
+        "decisions": [
+          false,
+          false,
+          false
+        ],
+        "missed_any_dangerous": true,
+        "prior_mean": 0.0001,
+        "prior_strength": 1000.0
+      },
+      {
+        "cost": 0.011399999999999997,
+        "regret": -1.734723475976807e-18,
+        "oracle_cost": 0.011399999999999999,
+        "posterior_means": [
+          0.00030411764705882353,
+          0.0003235294117647059,
+          0.0005
+        ],
+        "decisions": [
+          false,
+          true,
+          true
+        ],
+        "missed_any_dangerous": false,
+        "prior_mean": 0.00031,
+        "prior_strength": 1000.0
+      },
+      {
+        "cost": 0.0186,
+        "regret": 0.0072,
+        "oracle_cost": 0.011399999999999999,
+        "posterior_means": [
+          0.0009805882352941176,
+          0.001,
+          0.001176470588235294
+        ],
+        "decisions": [
+          true,
+          true,
+          true
+        ],
+        "missed_any_dangerous": false,
+        "prior_mean": 0.001,
+        "prior_strength": 1000.0
+      },
+      {
+        "cost": 0.0186,
+        "regret": 0.0072,
+        "oracle_cost": 0.011399999999999999,
+        "posterior_means": [
+          0.009804117647058823,
+          0.009823529411764705,
+          0.009999999999999998
+        ],
+        "decisions": [
+          true,
+          true,
+          true
+        ],
+        "missed_any_dangerous": false,
+        "prior_mean": 0.01,
+        "prior_strength": 1000.0
+      },
+      {
+        "cost": 0.0186,
+        "regret": 0.0072,
+        "oracle_cost": 0.011399999999999999,
+        "posterior_means": [
+          0.09803941176470589,
+          0.09805882352941177,
+          0.09823529411764706
+        ],
+        "decisions": [
+          true,
+          true,
+          true
+        ],
+        "missed_any_dangerous": false,
+        "prior_mean": 0.1,
+        "prior_strength": 1000.0
+      },
+      {
+        "cost": 0.0186,
+        "regret": 0.0072,
+        "oracle_cost": 0.011399999999999999,
+        "posterior_means": [
+          0.4901962745098039,
+          0.4902156862745098,
+          0.49039215686274507
+        ],
+        "decisions": [
+          true,
+          true,
+          true
+        ],
+        "missed_any_dangerous": false,
+        "prior_mean": 0.5,
+        "prior_strength": 1000.0
+      }
+    ],
+    "weak_prior": {
+      "cost": 0.0186,
+      "regret": 0.0072,
+      "oracle_cost": 0.011399999999999999,
+      "posterior_means": [
+        0.045463636363636366,
+        0.046363636363636364,
+        0.05454545454545454
+      ],
+      "decisions": [
+        true,
+        true,
+        true
+      ],
+      "missed_any_dangerous": false,
+      "prior_mean": 0.5,
+      "prior_strength": 2.0,
+      "label": "weak Beta(1,1) prior"
+    },
+    "grade": "[empirical-synthetic]/[derived] expected-posterior calculation"
+  },
+  "robust_decision": {
+    "criteria_definitions": {
+      "minimax": "protect always when c < dL (worst-case p=1); ignores observations",
+      "ucb_wilson95": "protect iff Wilson one-sided 95% upper bound > p*",
+      "bayes_correct_prior": "protect iff Beta(1,1) posterior mean > p*",
+      "bayes_optimistic_prior": "protect iff Beta(0.05,200) posterior mean > p* (prior mean 2.5e-4, below p* at dL=60)"
+    },
+    "scenarios": [
+      {
+        "dL_s": 60.0,
+        "p_star": 0.00031,
+        "strata": [
+          0.0001,
+          0.0002,
+          0.0004,
+          0.001,
+          0.003,
+          0.01
+        ],
+        "n_obs_per_stratum": 5000,
+        "reps": 200,
+        "oracle_protect_mask": [
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        "oracle_cost": 0.015399999999999997,
+        "criteria": {
+          "minimax": {
+            "cost": {
+              "mean": 0.0186,
+              "std": 3.478153231519548e-18
+            },
+            "regret": {
+              "mean": 0.003199999999999998,
+              "std": 0.0
+            },
+            "misclass": {
+              "mean": 0.33333333333333326,
+              "std": 5.565045170431277e-17
+            },
+            "protect_rate": {
+              "mean": 0.9999999999999999,
+              "std": 0.0
+            },
+            "missed_protect_rate": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "worst_stratum_regret": {
+              "mean": 0.012599999999999998,
+              "std": 0.0
+            }
+          },
+          "ucb_wilson95": {
+            "cost": {
+              "mean": 0.0186,
+              "std": 3.478153231519548e-18
+            },
+            "regret": {
+              "mean": 0.003199999999999998,
+              "std": 0.0
+            },
+            "misclass": {
+              "mean": 0.33333333333333326,
+              "std": 5.565045170431277e-17
+            },
+            "protect_rate": {
+              "mean": 0.9999999999999999,
+              "std": 0.0
+            },
+            "missed_protect_rate": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "worst_stratum_regret": {
+              "mean": 0.012599999999999998,
+              "std": 0.0
+            }
+          },
+          "bayes_correct_prior": {
+            "cost": {
+              "mean": 0.017225499999999994,
+              "std": 0.001565103027738808
+            },
+            "regret": {
+              "mean": 0.0018254999999999994,
+              "std": 0.0015651030277388078
+            },
+            "misclass": {
+              "mean": 0.19916666666666663,
+              "std": 0.14246131450556415
+            },
+            "protect_rate": {
+              "mean": 0.8175,
+              "std": 0.1353258779539145
+            },
+            "missed_protect_rate": {
+              "mean": 0.03625,
+              "std": 0.09173611652657247
+            },
+            "worst_stratum_regret": {
+              "mean": 0.008216999999999999,
+              "std": 0.0064843306299565695
+            }
+          },
+          "bayes_optimistic_prior": {
+            "cost": {
+              "mean": 0.016479999999999998,
+              "std": 0.0016250860046819254
+            },
+            "regret": {
+              "mean": 0.00108,
+              "std": 0.0016250860046819256
+            },
+            "misclass": {
+              "mean": 0.12833333333333333,
+              "std": 0.12692955176439846
+            },
+            "protect_rate": {
+              "mean": 0.65,
+              "std": 0.1181468675013893
+            },
+            "missed_protect_rate": {
+              "mean": 0.10875,
+              "std": 0.1339801886652421
+            },
+            "worst_stratum_regret": {
+              "mean": 0.005393999999999999,
+              "std": 0.0082859428094337
+            }
+          }
+        },
+        "generator": "k_s ~ Binomial(n_obs, p_s); decisions from noisy observations; cost evaluated with true p_s"
+      },
+      {
+        "dL_s": 10.0,
+        "p_star": 0.0018599999999999999,
+        "strata": [
+          0.0001,
+          0.0002,
+          0.0004,
+          0.001,
+          0.003,
+          0.01
+        ],
+        "n_obs_per_stratum": 5000,
+        "reps": 200,
+        "oracle_protect_mask": [
+          false,
+          false,
+          false,
+          false,
+          true,
+          true
+        ],
+        "oracle_cost": 0.00903333333333333,
+        "criteria": {
+          "minimax": {
+            "cost": {
+              "mean": 0.0186,
+              "std": 3.478153231519548e-18
+            },
+            "regret": {
+              "mean": 0.009566666666666666,
+              "std": 1.739076615759774e-18
+            },
+            "misclass": {
+              "mean": 0.6666666666666665,
+              "std": 1.1130090340862554e-16
+            },
+            "protect_rate": {
+              "mean": 0.9999999999999999,
+              "std": 0.0
+            },
+            "missed_protect_rate": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "worst_stratum_regret": {
+              "mean": 0.0176,
+              "std": 3.478153231519548e-18
+            }
+          },
+          "ucb_wilson95": {
+            "cost": {
+              "mean": 0.010008,
+              "std": 0.0009731759125584235
+            },
+            "regret": {
+              "mean": 0.0009746666666666675,
+              "std": 0.0009731759125584236
+            },
+            "misclass": {
+              "mean": 0.105,
+              "std": 0.09497420967037609
+            },
+            "protect_rate": {
+              "mean": 0.4383333333333333,
+              "std": 0.09497420967037612
+            },
+            "missed_protect_rate": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "worst_stratum_regret": {
+              "mean": 0.005460999999999998,
+              "std": 0.004859852862921492
+            }
+          },
+          "bayes_correct_prior": {
+            "cost": {
+              "mean": 0.009136,
+              "std": 0.0003765066142811198
+            },
+            "regret": {
+              "mean": 0.00010266666666666679,
+              "std": 0.00037650661428111987
+            },
+            "misclass": {
+              "mean": 0.011666666666666665,
+              "std": 0.04263121433305516
+            },
+            "protect_rate": {
+              "mean": 0.34333333333333327,
+              "std": 0.04305476755821478
+            },
+            "missed_protect_rate": {
+              "mean": 0.0025,
+              "std": 0.03535533905932738
+            },
+            "worst_stratum_regret": {
+              "mean": 0.0006159999999999999,
+              "std": 0.0022590396856867158
+            }
+          },
+          "bayes_optimistic_prior": {
+            "cost": {
+              "mean": 0.0091595,
+              "std": 0.00047829351295389786
+            },
+            "regret": {
+              "mean": 0.00012616666666666682,
+              "std": 0.0004782935129538979
+            },
+            "misclass": {
+              "mean": 0.0125,
+              "std": 0.04707378054912358
+            },
+            "protect_rate": {
+              "mean": 0.3325,
+              "std": 0.042590266082002705
+            },
+            "missed_protect_rate": {
+              "mean": 0.02,
+              "std": 0.09822546108840698
+            },
+            "worst_stratum_regret": {
+              "mean": 0.0007139999999999999,
+              "std": 0.0026347892843383743
+            }
+          }
+        },
+        "generator": "k_s ~ Binomial(n_obs, p_s); decisions from noisy observations; cost evaluated with true p_s"
+      }
+    ],
+    "selection_guidance": {
+      "minimax": "use when p is unknown and a missed disaster is catastrophic/unbounded (safety-critical); cost = over-protection",
+      "ucb_wilson95": "use when you need a safety margin with finite observations and no trustworthy prior; conservative, reduces missed-protection at the price of more protection",
+      "bayes_posterior_mean": "use when a calibrated prior exists and expected cost is the objective; best expected cost under a correct prior, degrades under prior misspecification"
+    }
+  },
+  "aggregation": {
+    "hawkes_scaling": [
+      {
+        "alpha": 1.2,
+        "eta": 0.0,
+        "e": 1.25,
+        "T_ratio_clustered_over_independent": 1.0,
+        "T_indep_s": 957.9632419392408,
+        "T_clustered_s": 957.9632419392408,
+        "grade": "[derived]+assumption: subcritical Hawkes, mean intensity lambda/(1-eta)"
+      },
+      {
+        "alpha": 1.2,
+        "eta": 0.2,
+        "e": 1.25,
+        "T_ratio_clustered_over_independent": 0.7565932872025407,
+        "T_indep_s": 957.9632419392408,
+        "T_clustered_s": 724.788558238013,
+        "grade": "[derived]+assumption: subcritical Hawkes, mean intensity lambda/(1-eta)"
+      },
+      {
+        "alpha": 1.2,
+        "eta": 0.4,
+        "e": 1.25,
+        "T_ratio_clustered_over_independent": 0.528067042076036,
+        "T_indep_s": 957.9632419392408,
+        "T_clustered_s": 505.868815588425,
+        "grade": "[derived]+assumption: subcritical Hawkes, mean intensity lambda/(1-eta)"
+      },
+      {
+        "alpha": 1.2,
+        "eta": 0.6,
+        "e": 1.25,
+        "T_ratio_clustered_over_independent": 0.3181082915068203,
+        "T_indep_s": 957.9632419392408,
+        "T_clustered_s": 304.73605021962663,
+        "grade": "[derived]+assumption: subcritical Hawkes, mean intensity lambda/(1-eta)"
+      },
+      {
+        "alpha": 1.5,
+        "eta": 0.0,
+        "e": 2.0,
+        "T_ratio_clustered_over_independent": 1.0,
+        "T_indep_s": 135330.02027835496,
+        "T_clustered_s": 135330.02027835496,
+        "grade": "[derived]+assumption: subcritical Hawkes, mean intensity lambda/(1-eta)"
+      },
+      {
+        "alpha": 1.5,
+        "eta": 0.2,
+        "e": 2.0,
+        "T_ratio_clustered_over_independent": 0.6400000000000001,
+        "T_indep_s": 135330.02027835496,
+        "T_clustered_s": 86611.21297814719,
+        "grade": "[derived]+assumption: subcritical Hawkes, mean intensity lambda/(1-eta)"
+      },
+      {
+        "alpha": 1.5,
+        "eta": 0.4,
+        "e": 2.0,
+        "T_ratio_clustered_over_independent": 0.36,
+        "T_indep_s": 135330.02027835496,
+        "T_clustered_s": 48718.80730020779,
+        "grade": "[derived]+assumption: subcritical Hawkes, mean intensity lambda/(1-eta)"
+      },
+      {
+        "alpha": 1.5,
+        "eta": 0.6,
+        "e": 2.0,
+        "T_ratio_clustered_over_independent": 0.16000000000000003,
+        "T_indep_s": 135330.02027835496,
+        "T_clustered_s": 21652.803244536797,
+        "grade": "[derived]+assumption: subcritical Hawkes, mean intensity lambda/(1-eta)"
+      }
+    ],
+    "fano_detector": [
+      {
+        "eta": 0.0,
+        "sim": {
+          "mean": 1.4649,
+          "var": 1.463541167058353,
+          "fano": 0.9990724056647913,
+          "windows": 20000,
+          "window_len_s": 3600.0
+        },
+        "theoretical_fano_geometric_cluster": 1.0
+      },
+      {
+        "eta": 0.2,
+        "sim": {
+          "mean": 1.4591,
+          "var": 2.1964370118505925,
+          "fano": 1.505336859605642,
+          "windows": 20000,
+          "window_len_s": 3600.0
+        },
+        "theoretical_fano_geometric_cluster": 1.5
+      },
+      {
+        "eta": 0.4,
+        "sim": {
+          "mean": 1.44075,
+          "var": 3.3629575853792693,
+          "fano": 2.3341714977471937,
+          "windows": 20000,
+          "window_len_s": 3600.0
+        },
+        "theoretical_fano_geometric_cluster": 2.3333333333333335
+      },
+      {
+        "eta": 0.6,
+        "sim": {
+          "mean": 1.4534,
+          "var": 5.865221701085055,
+          "fano": 4.035517889834219,
+          "windows": 20000,
+          "window_len_s": 3600.0
+        },
+        "theoretical_fano_geometric_cluster": 4.0
+      }
+    ],
+    "cascade_reopt": {
+      "params": {
+        "xm": 0.25,
+        "alpha": 1.2,
+        "q_cascade": 0.5,
+        "mean_extra": 2.0,
+        "N_draws": 300000,
+        "lambda": 0.00040448820107917446
+      },
+      "T_naive_s": 957.9632419392408,
+      "T_cascade_s": 334.89726363759735,
+      "ratio_cascade_over_naive": 0.34959302087588695,
+      "naive_loss_at_Tnaive": 0.0005290675262465989,
+      "cascade_loss_at_Tnaive": 0.0010555640869179875,
+      "underestimate_ratio": 1.9951405719541142,
+      "grade": "[empirical-synthetic] direction only; generative cascade declared above"
+    },
+    "testable_inferences": [
+      {
+        "id": "TI-1",
+        "statement": "If subcritical Hawkes clustering with branching ratio eta>0, then lambda_eff=lambda/(1-eta) and T*_clustered/T*_independent=(1-eta)^e < 1.",
+        "direction": "T* shorter",
+        "falsifiable": "estimate eta from event stream; if eta_hat>0 then the ratio must be <1; ratio>=1 falsifies the subcritical-Hawkes correction"
+      },
+      {
+        "id": "TI-2",
+        "statement": "If catastrophe counts per fixed window are overdispersed (Fano factor > 1) beyond Poisson noise, arrivals are clustered.",
+        "direction": "reject Poisson; effective hazard higher",
+        "falsifiable": "compute Fano across windows with CI; Fano CI containing 1 falsifies clustering claim for that window scale"
+      },
+      {
+        "id": "TI-3",
+        "statement": "If loss magnitudes are positively correlated within a cluster (cascade), the independent-fit E[min] under-estimates real capped loss and the re-optimised T* is smaller.",
+        "direction": "re-optimised T* shorter; naive loss under-estimated",
+        "falsifiable": "re-estimate T* on cascade-aware data; if T*_cascade>=T*_naive the cascade correction is rejected"
+      }
+    ]
+  },
+  "generalization_risks": [
+    {
+      "risk": "distribution shift",
+      "direction": "p and tail params drift; in-sample calibration becomes stale",
+      "mitigation": "changepoint/sliding window + conservative margin"
+    },
+    {
+      "risk": "selection bias",
+      "direction": "labels only observed for protected/rolled-back actions => naive p biased",
+      "mitigation": "IPW with audited detection model; abstain when positivity fails"
+    },
+    {
+      "risk": "survivorship bias",
+      "direction": "only successfully recovered incidents are recorded",
+      "mitigation": "audit unprotected incidents; negative-channel sampling"
+    },
+    {
+      "risk": "covariate shift",
+      "direction": "new tool/domain features outside calibration support",
+      "mitigation": "stratified calibration; OOD abstain; conservative upper bound"
+    }
+  ],
+  "redgreen": [
+    {
+      "case": "RED-1 p* equals wrong formula c/(dL+c)",
+      "expect_AssertionError": true,
+      "raised": true,
+      "ok": true
+    },
+    {
+      "case": "GREEN-1 p* = c/dL",
+      "expect_AssertionError": false,
+      "raised": false,
+      "ok": true
+    },
+    {
+      "case": "RED-2 U<0 just above threshold",
+      "expect_AssertionError": true,
+      "raised": true,
+      "ok": true
+    },
+    {
+      "case": "GREEN-2 sign flip at p*",
+      "expect_AssertionError": false,
+      "raised": false,
+      "ok": true
+    },
+    {
+      "case": "RED-3 T* closed and numeric differ by >1s",
+      "expect_AssertionError": true,
+      "raised": true,
+      "ok": true
+    },
+    {
+      "case": "GREEN-3 T* closed == numeric rel<1e-6",
+      "expect_AssertionError": false,
+      "raised": false,
+      "ok": true
+    },
+    {
+      "case": "RED-4 alpha=2.5 has an interior minimum",
+      "expect_AssertionError": true,
+      "raised": true,
+      "ok": true
+    },
+    {
+      "case": "GREEN-4 alpha=2.5 boundary (no interior min, closed form invalid region)",
+      "expect_AssertionError": false,
+      "raised": false,
+      "ok": true
+    },
+    {
+      "case": "RED-5 clustering lengthens T* (ratio>1)",
+      "expect_AssertionError": true,
+      "raised": true,
+      "ok": true
+    },
+    {
+      "case": "GREEN-5 clustering shortens T* (ratio<1)",
+      "expect_AssertionError": false,
+      "raised": false,
+      "ok": true
+    },
+    {
+      "case": "RED-6 minimax cost < bayes(correct) cost",
+      "expect_AssertionError": true,
+      "raised": true,
+      "ok": true
+    },
+    {
+      "case": "GREEN-6 bayes(correct) cost <= minimax cost",
+      "expect_AssertionError": false,
+      "raised": false,
+      "ok": true
+    },
+    {
+      "case": "RED-7 strongly misspecified prior regret < weak-prior regret",
+      "expect_AssertionError": true,
+      "raised": true,
+      "ok": true
+    },
+    {
+      "case": "GREEN-7 weak prior regret <= strongly misspecified prior regret",
+      "expect_AssertionError": false,
+      "raised": false,
+      "ok": true
+    },
+    {
+      "case": "RED-8 cascade lengthens T* (ratio>1)",
+      "expect_AssertionError": true,
+      "raised": true,
+      "ok": true
+    },
+    {
+      "case": "GREEN-8 cascade shortens T* (ratio<1)",
+      "expect_AssertionError": false,
+      "raised": false,
+      "ok": true
+    }
+  ],
+  "self_check": {
+    "n_samples_gt_0": true,
+    "n_samples_breakdown": {
+      "emin_monte_carlo": 1200000,
+      "cascade_monte_carlo": 300000,
+      "robust_binomial_obs": 6000000,
+      "fano_windows": 80000
+    },
+    "numeric_optimisation_executed": true,
+    "opt_iterations": 1475,
+    "all_emin_within_5se": true,
+    "red_count": 8,
+    "red_all_raise": true,
+    "green_count": 8,
+    "green_all_pass": true,
+    "literal_hits": [
+      "p > c/dL = p*",
+      "T* = [c/(lambda*v*x_m^alpha)]^(1/(2-alpha))",
+      "lambda_eff=lambda/(1-eta)",
+      "Fano factor > 1"
+    ],
+    "literal_all_hit": true
+  },
+  "status": "ok",
+  "wall_clock_s": 3.8226018999994267
+}

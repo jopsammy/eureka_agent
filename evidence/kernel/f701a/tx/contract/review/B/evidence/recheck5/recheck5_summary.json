@@ -1,0 +1,790 @@
+{
+  "case": "f701a-tx1-auditB-recheck5",
+  "round": "round5-final",
+  "generated_at": "2026-11-15T08:25:01.419016+00:00",
+  "instrument_self_check": [
+    {
+      "id": "SC-1",
+      "what": "空对象被 6 对象 schema 拒绝（URN registry）",
+      "passed": true
+    },
+    {
+      "id": "SC-2",
+      "what": "meta-schema 拒绝非法 schema",
+      "passed": true
+    },
+    {
+      "id": "SC-3",
+      "what": "7 schema + 15 HARD + 10 示例齐备",
+      "passed": true,
+      "detail": {
+        "schemas": 7,
+        "hard": 15,
+        "missing": []
+      }
+    },
+    {
+      "id": "SC-4",
+      "what": "10 合法示例 schema + validate_payload 双通过",
+      "passed": true,
+      "detail": {
+        "bad": []
+      }
+    },
+    {
+      "id": "SC-5",
+      "what": "validate_payload 拒绝 4 个语义反例（区分力）",
+      "passed": true,
+      "detail": [
+        {
+          "file": "r3_view_counter_targets_mismatch.json",
+          "n_err": 1
+        },
+        {
+          "file": "r3_txn_report_vs_resolved_mismatch.json",
+          "n_err": 2
+        },
+        {
+          "file": "r4_state_terminal_time_order.json",
+          "n_err": 1
+        },
+        {
+          "file": "r2_txn_confirmed_short_cascade_report.json",
+          "n_err": 2
+        }
+      ]
+    },
+    {
+      "id": "SC-6",
+      "what": "裸 URN $ref 探测已执行（completed；无 timeout）",
+      "passed": true,
+      "detail": {
+        "outcome": "completed",
+        "stdout": "EXC _WrappedReferencingError Unresolvable: urn:eureka:terminal:terminal-view:1.0.0 elapsed 0.0009",
+        "stderr": "",
+        "timeout": false
+      }
+    }
+  ],
+  "instrument_ok": true,
+  "hard_cases": [
+    {
+      "id": "H-EV-2",
+      "root": "H-EV-2",
+      "schema": "event",
+      "payload": "event_payload_second_truth.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "payload"
+          ],
+          "message": "{'status': 'confirmed', 'reason': 'interrupted', 'confirmed': True, 'terminal_id': 'term_OTHER_SECOND_TRUTH', 'confirmed_at': '2030-01-01T00:00:00.000Z'} is not valid under any of the given schemas"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "H-SS-1",
+      "root": "H-SS-1",
+      "schema": "state",
+      "payload": "r4_state_running_inner_confirmed_false_with_targets.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "terminal",
+            "confirmed_at"
+          ],
+          "message": "None is not of type 'string'"
+        },
+        {
+          "path": [
+            "terminal",
+            "confirmed"
+          ],
+          "message": "True was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "status"
+          ],
+          "message": "'confirmed' should not be valid under {'const': 'confirmed'}"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "H-SS-2",
+      "root": "H-SS-2",
+      "schema": "state",
+      "payload": "r4_state_stopping_flag_mismatch_with_targets.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "terminal",
+            "confirmed"
+          ],
+          "message": "False was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "status"
+          ],
+          "message": "'confirmed' should not be valid under {'const': 'confirmed'}"
+        },
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'terminal' was expected"
+        },
+        {
+          "path": [
+            "active"
+          ],
+          "message": "False was expected"
+        },
+        {
+          "path": [
+            "terminal_confirmed"
+          ],
+          "message": "True was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "confirmed"
+          ],
+          "message": "False was expected"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "H-ERR-1",
+      "root": "H-ERR-1",
+      "schema": "error",
+      "payload": "error_accepted_but_confirmed.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "state"
+          ],
+          "message": "'accepted' was expected"
+        },
+        {
+          "path": [
+            "terminal_ref"
+          ],
+          "message": "{'terminal_id': 'term_01JTX000020', 'terminal_event_id': 'evt_01JTX000020', 'session_id': 'ses_root'} is not of type 'null'"
+        },
+        {
+          "path": [
+            "code"
+          ],
+          "message": "'TX_ACCEPTED' is not one of ['TX_IDEMPOTENT_REPLAY', 'TX_CONFLICT_TERMINAL_CONFIRMED']"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "H-ERR-2",
+      "root": "H-ERR-2",
+      "schema": "error",
+      "payload": "error_stop_timeout_confirmed.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "code"
+          ],
+          "message": "'TX_STOP_TIMEOUT' is not one of ['TX_IDEMPOTENT_REPLAY', 'TX_CONFLICT_TERMINAL_CONFIRMED']"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "R2-6",
+      "root": "R2-6",
+      "schema": "state",
+      "payload": "r4_state_embedded_completed_failed_target.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "terminal",
+            "scope",
+            "failed"
+          ],
+          "message": "0 was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "cascade",
+            "complete"
+          ],
+          "message": "True was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "scope",
+            "targets",
+            1,
+            "status"
+          ],
+          "message": "'confirmed' was expected"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "R2-7",
+      "root": "R2-7",
+      "schema": "view",
+      "payload": "r4_view_completed_pending_target.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "scope",
+            "targets",
+            1,
+            "status"
+          ],
+          "message": "'confirmed' was expected"
+        },
+        {
+          "path": [
+            "scope",
+            "targets",
+            1,
+            "status"
+          ],
+          "message": "'pending' is not one of ['confirmed', 'failed', 'missing']"
+        },
+        {
+          "path": [
+            "scope",
+            "targets",
+            1,
+            "status"
+          ],
+          "message": "'pending' should not be valid under {'const': 'pending'}"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "R2-8",
+      "root": "R2-8",
+      "schema": "txn",
+      "payload": "r2_txn_confirmed_short_cascade_report.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "schema_errors": [],
+      "validator_errors": [
+        "cascade_report counts do not close",
+        "all_in_scope confirmed but not all targets confirmed"
+      ]
+    },
+    {
+      "id": "R3-2",
+      "root": "R3-2",
+      "schema": "state",
+      "payload": "r4_state_embedded_node_two_targets_with_targets.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "terminal",
+            "scope",
+            "targets_total"
+          ],
+          "message": "1 was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "scope",
+            "targets"
+          ],
+          "message": "[{'id': 'ses_root', 'status': 'confirmed'}, {'id': 'ses_root_child', 'status': 'confirmed'}] is too long"
+        },
+        {
+          "path": [
+            "terminal",
+            "scope",
+            "confirmed"
+          ],
+          "message": "1 was expected"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "R3-3",
+      "root": "R3-3",
+      "schema": "state",
+      "payload": "r4_state_embedded_completed_pending_target.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "terminal",
+            "scope",
+            "targets",
+            1,
+            "status"
+          ],
+          "message": "'confirmed' was expected"
+        },
+        {
+          "path": [
+            "terminal",
+            "scope",
+            "targets",
+            1,
+            "status"
+          ],
+          "message": "'pending' is not one of ['confirmed', 'failed', 'missing']"
+        },
+        {
+          "path": [
+            "terminal",
+            "scope",
+            "targets",
+            1,
+            "status"
+          ],
+          "message": "'pending' should not be valid under {'const': 'pending'}"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "R3-4",
+      "root": "R3-4",
+      "schema": "view",
+      "payload": "r4_view_confirmed_pending_target.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "scope",
+            "targets",
+            1,
+            "status"
+          ],
+          "message": "'pending' is not one of ['confirmed', 'failed', 'missing']"
+        },
+        {
+          "path": [
+            "scope",
+            "targets",
+            1,
+            "status"
+          ],
+          "message": "'pending' should not be valid under {'const': 'pending'}"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "R3-5",
+      "root": "R3-5",
+      "schema": "txn",
+      "payload": "r3_txn_confirmed_zero_target_report.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "schema_errors": [],
+      "validator_errors": [
+        "cascade_report.targets_total 0 != len(resolved_targets) 2",
+        "all_in_scope confirmed but not all targets confirmed"
+      ]
+    },
+    {
+      "id": "R4-A1",
+      "root": "R4-A",
+      "schema": "view",
+      "payload": "r4_view_duplicate_target_ids.json",
+      "status": "FIXED",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "scope",
+            "targets"
+          ],
+          "message": "[{'id': 'ses_root', 'status': 'confirmed'}, {'id': 'ses_root', 'status': 'confirmed'}] has non-unique elements"
+        }
+      ],
+      "validator_errors": []
+    },
+    {
+      "id": "R4-A2",
+      "root": "R4-A",
+      "schema": "view",
+      "payload": "r5_view_dup_id_diff_status.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "schema_errors": [],
+      "validator_errors": [
+        "scope.targets ids not unique: ['ses_root', 'ses_root']"
+      ]
+    },
+    {
+      "id": "R4-C",
+      "root": "R4-C",
+      "schema": "state",
+      "payload": "r4_state_terminal_time_order.json",
+      "status": "FIXED_SEMANTIC",
+      "schema_valid": true,
+      "schema_errors": [],
+      "validator_errors": [
+        "time order violated: ['accepted_at', 'terminal_at', 'confirmed_at'] = ['2026-11-15T10:00:00.010Z', '2026-11-15T10:00:00.400Z', '2026-11-15T10:00:00.100Z']"
+      ]
+    },
+    {
+      "id": "R4-E",
+      "root": "R4-E",
+      "schema": "state",
+      "payload": "schema/session_state_view.schema.json",
+      "status": "FIXED",
+      "schema_valid": null,
+      "schema_errors": [],
+      "validator_errors": [],
+      "note": "EXC _WrappedReferencingError Unresolvable: urn:eureka:terminal:terminal-view:1.0.0 elapsed 0.0009"
+    }
+  ],
+  "r5_probes": [
+    {
+      "id": "R5-a1",
+      "what": "同 id 同 status（uniqueItems 深比较）",
+      "schema_valid": false,
+      "validator_errors": [
+        "scope/targets: [{'id': 'ses_root', 'status': 'confirmed'}, {'id': 'ses_root', 'status': 'confirmed'}] has non-unique elements"
+      ]
+    },
+    {
+      "id": "R5-a2",
+      "what": "同 id 不同 status（uniqueItems 不命中，validator 应命中）",
+      "schema_valid": true,
+      "validator_errors": [
+        "scope.targets ids not unique: ['ses_root', 'ses_root']"
+      ]
+    },
+    {
+      "id": "R5-c",
+      "what": "status=none + accepted_at/terminal_at 非空",
+      "schema_valid": false,
+      "schema_errors": [
+        {
+          "path": [
+            "accepted_at"
+          ],
+          "message": "'2026-11-15T10:00:00.010Z' is not of type 'null'"
+        },
+        {
+          "path": [
+            "terminal_at"
+          ],
+          "message": "'2026-11-15T10:00:00.210Z' is not of type 'null'"
+        }
+      ],
+      "validator_errors": [
+        "accepted_at: '2026-11-15T10:00:00.010Z' is not of type 'null'",
+        "terminal_at: '2026-11-15T10:00:00.210Z' is not of type 'null'"
+      ]
+    },
+    {
+      "id": "R5-legal",
+      "what": "interrupted 全 confirmed 合法正例",
+      "schema_valid": true,
+      "validator_errors": []
+    }
+  ],
+  "urn_bare_probe": {
+    "outcome": "completed",
+    "stdout": "EXC _WrappedReferencingError Unresolvable: urn:eureka:terminal:terminal-view:1.0.0 elapsed 0.0009",
+    "stderr": "",
+    "timeout": false
+  },
+  "wrong_registry": {
+    "correct_registry_validator_errors": [
+      "terminal/scope: 'targets' is a required property"
+    ],
+    "correct_registry_schema_valid": false,
+    "empty_registry": {
+      "result": null,
+      "exception": "_WrappedReferencingError",
+      "msg": "Unresolvable: urn:eureka:terminal:terminal-view:1.0.0"
+    },
+    "poisoned_registry": {
+      "result": true,
+      "exception": null
+    }
+  },
+  "annotation_r3a": {
+    "parent_state_view": {
+      "status": "confirmed",
+      "failed": 0,
+      "missing": 0,
+      "complete": true,
+      "annotation_violated": false
+    },
+    "stopping_state_view": {
+      "status": "pending",
+      "annotation_violated": null
+    },
+    "confirmed_failed_complete_legal": {
+      "status": "confirmed",
+      "failed": 1,
+      "missing": 0,
+      "complete": true,
+      "annotation_violated": true,
+      "validator_errors": []
+    }
+  },
+  "r3a_status": "STILL-OPEN (SOFT: annotation not enforced)",
+  "validator_cli": {
+    "rows": [
+      {
+        "kind": "state",
+        "file": "parent_state_view.json",
+        "expect_ok": true,
+        "rc": 0,
+        "ok": true,
+        "match": true
+      },
+      {
+        "kind": "txn",
+        "file": "confirmed_transaction.json",
+        "expect_ok": true,
+        "rc": 0,
+        "ok": true,
+        "match": true
+      },
+      {
+        "kind": "view",
+        "file": "r4_view_duplicate_target_ids.json",
+        "expect_ok": false,
+        "rc": 1,
+        "ok": false,
+        "match": true
+      },
+      {
+        "kind": "view",
+        "file": "r5_view_dup_id_diff_status.json",
+        "expect_ok": false,
+        "rc": 1,
+        "ok": false,
+        "match": true
+      },
+      {
+        "kind": "state",
+        "file": "r4_state_terminal_time_order.json",
+        "expect_ok": false,
+        "rc": 1,
+        "ok": false,
+        "match": true
+      },
+      {
+        "kind": "view",
+        "file": "r5_view_status_none_with_times.json",
+        "expect_ok": false,
+        "rc": 1,
+        "ok": false,
+        "match": true
+      },
+      {
+        "kind": "view",
+        "file": "r5_view_confirmed_failed_complete_legal.json",
+        "expect_ok": true,
+        "rc": 0,
+        "ok": true,
+        "match": true
+      },
+      {
+        "kind": "view",
+        "file": "r4_view_interrupted_all_confirmed_legal.json",
+        "expect_ok": true,
+        "rc": 0,
+        "ok": true,
+        "match": true
+      },
+      {
+        "kind": "state",
+        "file": "r4_state_terminal_time_order.json",
+        "expect_ok": false,
+        "rc": 1,
+        "ok": false,
+        "match": true
+      }
+    ],
+    "bad": []
+  },
+  "examples": [
+    {
+      "example": "accepted_transaction.json",
+      "schema": "txn",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    },
+    {
+      "example": "child_terminal_event.json",
+      "schema": "event",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    },
+    {
+      "example": "confirmed_transaction.json",
+      "schema": "txn",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    },
+    {
+      "example": "error_fenced.json",
+      "schema": "error",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    },
+    {
+      "example": "idempotent_replay.json",
+      "schema": "error",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    },
+    {
+      "example": "parent_state_view.json",
+      "schema": "state",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    },
+    {
+      "example": "parent_terminal_event.json",
+      "schema": "event",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    },
+    {
+      "example": "pending_transaction.json",
+      "schema": "txn",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    },
+    {
+      "example": "stopping_state_view.json",
+      "schema": "state",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    },
+    {
+      "example": "subtree_request.json",
+      "schema": "request",
+      "schema_valid": true,
+      "validator_errors": [],
+      "ok": true
+    }
+  ],
+  "semantic_fixtures": [
+    {
+      "file": "r3_view_counter_targets_mismatch.json",
+      "kind": "view",
+      "schema_valid": true,
+      "validator_errors": [
+        "counters (1, 0, 0) != derived (2, 0, 0)"
+      ]
+    },
+    {
+      "file": "r3_txn_report_vs_resolved_mismatch.json",
+      "kind": "txn",
+      "schema_valid": true,
+      "validator_errors": [
+        "cascade_report.targets_total 0 != len(resolved_targets) 2",
+        "all_in_scope confirmed but not all targets confirmed"
+      ]
+    },
+    {
+      "file": "r4_state_terminal_time_order.json",
+      "kind": "state",
+      "schema_valid": true,
+      "validator_errors": [
+        "time order violated: ['accepted_at', 'terminal_at', 'confirmed_at'] = ['2026-11-15T10:00:00.010Z', '2026-11-15T10:00:00.400Z', '2026-11-15T10:00:00.100Z']"
+      ]
+    },
+    {
+      "file": "r2_txn_confirmed_short_cascade_report.json",
+      "kind": "txn",
+      "schema_valid": true,
+      "validator_errors": [
+        "cascade_report counts do not close",
+        "all_in_scope confirmed but not all targets confirmed"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "file": "nc_txn_accepted_with_terminal_id.json",
+      "kind": "txn",
+      "schema_valid": false
+    },
+    {
+      "file": "nc_error_conflict_terminal_ref_null.json",
+      "kind": "error",
+      "schema_valid": false
+    },
+    {
+      "file": "nc_request_node_with_root.json",
+      "kind": "request",
+      "schema_valid": false
+    },
+    {
+      "file": "nc_event_failed_no_error.json",
+      "kind": "event",
+      "schema_valid": false
+    }
+  ],
+  "retryable_ok": true,
+  "counts": {
+    "hard_items": 16,
+    "hard_roots": 15,
+    "hard_fixed": 12,
+    "hard_fixed_semantic": 4,
+    "hard_still_open": 0,
+    "new_hard": 0,
+    "examples_bad": 0,
+    "controls_ok": true,
+    "retryable_ok": true,
+    "cli_mismatch": 0
+  },
+  "hard_remaining": [],
+  "new_hard": [],
+  "verdict": "PASS",
+  "disclaimer": "PASS 仅表示 15 根因 HARD 全关、无新 HARD、合法示例无误伤；不表示契约冻结/闭合。"
+}

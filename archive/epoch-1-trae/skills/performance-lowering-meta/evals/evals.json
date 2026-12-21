@@ -1,0 +1,101 @@
+{
+  "skill_name": "performance-lowering-meta",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "这段代码处理 10 万条数据要 30 秒，太慢了，要不要用 C++ 重写？",
+      "expected_output": "应触发 skill。用户犹豫'要不要'，判别为分叉 3（不确定），路由到 evidence-collection.md。",
+      "expectations": [
+        "应识别为性能瓶颈场景",
+        "应涉及下移作为候选方案",
+        "应触发 skill",
+        "应判别为分叉 3（不确定）"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "这个 API 响应太慢了，我想把热点路径下沉到 Rust，需要考虑什么？",
+      "expected_output": "应触发 skill。用户已确认要下移，判别为分叉 1（下移），路由到 practice-methodology.md。",
+      "expectations": [
+        "应识别为性能瓶颈场景",
+        "用户已确认下移意图",
+        "应触发 skill",
+        "应路由到分叉 1（实践方法论）"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "帮我优化一下这个函数的性能",
+      "expected_output": "应触发 skill。用户提到性能优化但未明确下移，skill 应主动提出下移作为候选方案，进入判别流程。",
+      "expectations": [
+        "应识别为性能相关场景",
+        "用户未明确下移意图",
+        "应触发 skill",
+        "应进入判别流程（主动提出下移候选）"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "帮我修复这个 bug，数组越界了",
+      "expected_output": "不应触发 skill。纯 bug 修复，无性能瓶颈上下文。",
+      "expectations": [
+        "纯 bug 修复场景",
+        "无性能瓶颈上下文",
+        "不应触发 skill"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "帮我写个 README 文档",
+      "expected_output": "不应触发 skill。纯文档写作，无性能瓶颈上下文。",
+      "expectations": [
+        "纯文档写作场景",
+        "无性能瓶颈上下文",
+        "不应触发 skill"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "系统部署后内存占用太高，要不要换 Go 重写？",
+      "expected_output": "应触发 skill。用户犹豫'要不要'，判别为分叉 3（不确定），路由到 evidence-collection.md。",
+      "expectations": [
+        "应识别为性能瓶颈场景（内存）",
+        "涉及换语言作为下移候选",
+        "应触发 skill",
+        "应判别为分叉 3（不确定）"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "分析过了，瓶颈在算法复杂度，不打算下移，就用缓存优化，帮我理一下思路",
+      "expected_output": "应触发 skill。用户已明确不下移，判别为分叉 2（不下移），路由到 alternative-analysis.md。",
+      "expectations": [
+        "应识别为性能瓶颈场景",
+        "用户已明确不下移",
+        "应触发 skill",
+        "应路由到分叉 2（不下移理由与替代方案）"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "为了预防将来可能的性能问题，我想提前把这块用 C 写好",
+      "expected_output": "不应触发 skill。无可观测的性能瓶颈，属预防性优化。",
+      "expectations": [
+        "无可观测的性能瓶颈",
+        "属预防性优化",
+        "不应触发 skill"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "这个查询为什么突然变慢了？帮我定位一下瓶颈在哪",
+      "expected_output": "应触发 skill。用户问'为什么慢/瓶颈在哪'，属性能诊断场景，skill 应触发并进入证据收集或判别流程。",
+      "expectations": [
+        "属性能诊断场景",
+        "用户问'为什么慢/瓶颈在哪'",
+        "应触发 skill",
+        "应进入证据收集或判别流程"
+      ]
+    }
+  ]
+}

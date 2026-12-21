@@ -1,0 +1,45 @@
+CMD: D:\miniconda3\python.exe -m pytest modules/模块0_核适配层/test_kernel_guardian_prokaryon.py::test_half_dead_event_append_lag_exceeded modules/模块0_核适配层/test_kernel_guardian_prokaryon.py::test_idle_lag_no_backlog_not_half_dead modules/模块0_核适配层/test_kernel_guardian_prokaryon.py::test_backlog_lag_still_half_dead modules/模块0_核适配层/test_kernel_guardian_prokaryon.py::test_lag_queue_depth_boundaries -q --no-header -p no:cacheprovider
+CWD: D:\eureka_agent
+RC: 1
+STATUS: FAILED
+ELAPSED_S: 2.10
+======================================================================
+.F.F                                                                     [100%]
+================================== FAILURES ===================================
+___________________ test_idle_lag_no_backlog_not_half_dead ____________________
+
+tmp_path = WindowsPath('C:/Users/jopsa/AppData/Local/Temp/pytest-of-jopsa/pytest-1292/test_idle_lag_no_backlog_not_h0')
+
+    def test_idle_lag_no_backlog_not_half_dead(tmp_path):
+        """idle-flap 修复核心：lag 超限但 queue_depth==0（空闲无在途写）⇒ 不判写滞后。"""
+        db = tmp_path / "truth.db"
+        strategy = kg.build_strategy(kg.BACKEND_PROKARYON, truth_db=str(db))
+        body = {"ok": True, "ready": True,
+                "counters": {"event_append_lag_ms": 40000, "queue_depth": 0}}
+>       assert strategy.write_plane_ok(body) == (True, None)
+E       AssertionError: assert (False, 'even..._ms_exceeded') == (True, None)
+E         
+E         At index 0 diff: False != True
+E         Use -v to get more diff
+
+modules\模块0_核适配层\test_kernel_guardian_prokaryon.py:380: AssertionError
+_______________________ test_lag_queue_depth_boundaries _______________________
+
+tmp_path = WindowsPath('C:/Users/jopsa/AppData/Local/Temp/pytest-of-jopsa/pytest-1292/test_lag_queue_depth_boundarie0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000028FE20F9F30>
+
+    def test_lag_queue_depth_boundaries(tmp_path, monkeypatch):
+        """边界矩阵：lag 空闲 vs 积压、None、==上限、缺失/布尔保守、顶层回退。"""
+        db = tmp_path / "truth.db"
+        strategy = kg.build_strategy(kg.BACKEND_PROKARYON, truth_db=str(db))
+        # 60000 / depth=0 → 空闲，通过
+>       assert strategy.write_plane_ok(
+            {"counters": {"event_append_lag_ms": 60000,
+                          "queue_depth": 0}})[0] is True
+E       assert False is True
+
+modules\模块0_核适配层\test_kernel_guardian_prokaryon.py:398: AssertionError
+=========================== short test summary info ===========================
+FAILED modules/模块0_核适配层/test_kernel_guardian_prokaryon.py::test_idle_lag_no_backlog_not_half_dead
+FAILED modules/模块0_核适配层/test_kernel_guardian_prokaryon.py::test_lag_queue_depth_boundaries
+2 failed, 2 passed in 0.81s

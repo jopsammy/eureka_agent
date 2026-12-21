@@ -1,0 +1,26 @@
+{
+  "_salvage_note": "本件由 B2 执行会话日志誊录（2026-10-05 14:49:39-46 轮原始 assert 输出）。原始 JSON（f18_b2_j1_j4d.json 第一版）被后续重跑覆盖——违反手册陷阱⑰同族纪律（红/绿态证据须防同名覆盖），此处以誊录件抢救，诚实标注：非原始文件。trust 证据该轮为空（since 时间域 bug：墙钟 vs 页内 performance.now，已修复但未再抢到稳定窗口）。",
+  "ts_source": "2026-10-05 14:49:01 - 14:49:46",
+  "target": "session_1790511177578_y9ic1nt3d",
+  "case": "J1+J4d (r1, salvaged)",
+  "asserts": [
+    { "name": "I7-进程类：端口 owner 在场", "ok": true },
+    { "name": "前置：活动会话 = 目标会话（J3 已切）", "ok": true, "detail": "session_1790511177578_y9ic1nt3d" },
+    { "name": "I7-DOM类：委派区滚动列表 + 条目命中 > 0", "ok": true, "detail": "items=9 sh=411 ch=181" },
+    { "name": "J1①素材：末条非零尺寸", "ok": true, "detail": "{'top': 757, 'bottom': 791, 'h': 34}" },
+    { "name": "RED|RED-J1：末条初始已在视口内（反事实——实际 false 应 AssertionError）", "ok": true, "detail": "lastRect={'top': 757, 'bottom': 791, 'h': 34} vh=602" },
+    { "name": "J1②：DelegatedList 滚动至底", "ok": true, "detail": "st=230.5 ch=181 sh=411" },
+    { "name": "J1②：滚动后末条在视口内且行高未压缩（≥25px）", "ok": true, "detail": "lastRect={'top': 526, 'bottom': 560, 'h': 34} vh=602" },
+    { "name": "J4d①：omitted 徽标 DOM 在场（还有 X 条已收纳）", "ok": true, "detail": "{\"omitted\": \"3\", \"text\": \"还有 3 条已收纳展开全部\", \"top\": 562, \"bottom\": 588, \"h\": 26}" },
+    { "name": "J4d①：徽标文本可辨（含「已收纳」）", "ok": true, "detail": "还有 3 条已收纳展开全部" },
+    { "name": "J4d②：展开点击 = trusted（isTrusted=true click 见证）", "ok": false, "detail": "[] —— since 时间域 bug（墙钟 epoch vs 页内 performance.now），监听在场但过滤恒空；点击行为本身真实生效（见下条 9->12）" },
+    { "name": "RED|RED-J4d：展开后条目数减少（反事实——实际应增）", "ok": true, "detail": "9 -> 12" },
+    { "name": "J4d②：展开后条目数增加（被收纳条目入 DOM）", "ok": true, "detail": "9 -> 12" },
+    { "name": "J4d③：展开后总条目 ≥ 12（9 可见 + 3 被收纳）", "ok": true, "detail": "=12" },
+    { "name": "J4d③：展开后视口内条目可见（滚动已至底）", "ok": true, "detail": "in_vp=10/12" },
+    { "name": "J4d④：展开后折叠提示行退场（expanded 态）", "ok": true, "detail": "{\"still\": false}" }
+  ],
+  "verdict_dom_only": "绿（DOM 机判 14/15 过；唯一 FAIL = trust 证据采集 bug〔时间域〕，点击行为真实生效有 DOM 状态迁移证）",
+  "frame_evidence": "不可得（帧管线死亡——器械缺口）",
+  "j1_scroll_via": "js_scrolltop（降级：wheel 输入被合成器死锁〔Input.dispatchMouseEvent type=mouseWheel 挂〕+ 键盘无焦点承载；降级登记）"
+}

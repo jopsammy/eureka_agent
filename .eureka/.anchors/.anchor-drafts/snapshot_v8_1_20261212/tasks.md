@@ -1,0 +1,343 @@
+# `eureka-promo-9films` · 执行面（tasks.md）
+
+> **锚位**：四锚之「执行面」（定形 = `spec.md` / 结构 = `topology.md` / 执行 = 本文件 / 证据 = `checklist.md`）。
+> **定位**：承载**批次 / [P] 组 / 三值状态 / 逐次委派台账 / 双通道测试计划 / 依赖 / 追加批**。读者 = 执行者、主线程。
+> **生命周期**：**滚动**；新工作走**追加批**（append-only），不污染既有闭合。
+
+## 〇、状态标记约定
+
+- 三值：`已闭合` / `未闭合` / `当前不可判定`；批次级另用 `未开始` / `进行中` / `阻塞` / `已完成`。
+- **禁止**把「未开始」写成「已完成」，把「不可判定」写成「未闭合」。
+- **本文件当前状态**：D1 三值与批次级状态 **见 `STATE.md §二`**（唯一权威）；其余 19 点 `未开始`。
+
+## 一、任务总览（波次 / 批次）
+
+| 波次 | [P]组 | 成员 | 装置 / 约束 |
+|---|---|---|---|
+| **0 · 规划收口** | — | D1 | 无装置；GN-004 独立观察四锚草案（**拉起历史见 `STATE.md §二`**） |
+| **1 · 基线冻结** | P1a1 | G1, G2 | 写面不相交；G2 用 Chromium；**G1 是 9 片 + C1/C2 + D2 的共同前置，必须先发车** |
+| **1 · 基线冻结** | P1a2 | G4, B0, G3, A0 | 写面两两不相交；G4 / A0 依赖 G2 接口约定（`loadFragment`）→ 须在 G2 冻结后发车；B0 用 MiniMax API（1 镜 768P，V2 前唯一付费动作）；G3 用 CPU |
+| **1 · 基线冻结** | P1b | C1, C2 | 写面不相交；**二者均严格依赖 G1 口径表**（MIS-1b，不得与 G1 同批）；无装置 |
+| **2 · 试点** | — | A1 | 依赖 G1/G2/G3/G4/A0 全部闭合；渲染分片 ≤5min/片；产出试点结论供 A2–A4 |
+| **3 · 全量** | P3a-A | A2, A3, A4 | 写面各自独立目录；共用 Chromium（≤3 路并发，错峰）；**A4 另需 C2 结论（C2 挂起则 A4 延后，不阻塞 A2/A3）** |
+| **3 · 全量** | P3a-B | B1, B2, B3, B4, B5 | 写面各自独立目录；**限 2 路交替**（按 B1→B5 顺序，先完成让槽）；API 异步提交（inflight ≤30）+ 本地合成错峰；**须先过 V2** |
+| **4 · 独立核验** | — | D2 | 脚本经 `test_entry_adapter.py` + **抽帧异主体判读（FC11b）**；**不采信制作方自产对账表** |
+| **5 · 人类签收** | — | D3 + 主线程 G2 closeout | 人类活测；主线程更新根 `current-note.md` |
+
+**分配核对**：波次 0 = D1（1）；波次 1 = G1,G2（2）+ G4,B0,G3,A0（4）+ C1,C2（2）= 8；波次 2 = A1（1）；波次 3 = A2,A3,A4（3）+ B1,B2,B3,B4,B5（5）= 8；波次 4 = D2（1）；波次 5 = D3（1）。**合计 = 1+8+1+8+1+1 = 20 点** ✓（与 `topology.md §一` 一致）
+
+## 二、工作包任务清单（逐点勾选）
+
+### 波次 0 · 规划收口
+
+- [ ] **D1 · GN-004 独立观察**：对四锚草案做独立观察，产出反馈　依赖 `四锚 v1`　判据 `FC0`　回退：`四锚 v1 修正版（完整重审）`
+  - **首拉** `ses_232jpeygqr3nbotj7ovuikhi`：`terminal_reason=interrupted`（范围过大 / 过度思考；已按人类要求收窄为「只看计划本身」）
+  - **二拉** `ses_cpqj4sr34cqilqbai7v26fwr`：`completed`，报 **HB-1 / HB-2 / HB-3 三条硬阻断** + 4 条非硬阻断反馈
+  - **拉起历史（首拉~六拉）：见 `STATE.md §二`（唯一权威）**
+- [ ] **主线程 · V1 提呈**：GN-004 无硬阻断后提呈人类裁决四锚（**不在本文件勾选范围，见 `checklist.md` CP0b**）
+
+### 波次 1 · 基线冻结（P1a1）
+
+- [x] **G1 · 事实口径与禁区表**：产出 `_shared/facts.md` + `_shared/forbidden.txt`　依赖 `人类裁决 + 00_宣发基线 + V3 + 亮点 JSON + 品牌 README`　判据 `FC1`　回退：`人类裁决原文 + 00_宣发基线`
+  - **动作完成（闭合待验收）**：产物 + 收口证据在案（`_shared/g1_closure/CLOSURE_REPORT.md`；`prep/STATUS.md §三` 机判：`missing_ids = []` / 上屏禁区命中 0）。该收口件自报三值 **未闭合**（通道 B 独立主体注入未执行、A7「V3 `#N`」解释歧义待人类裁、`FACT-008` 署名模型 ID 当前不可判定）。**本行不判 FC1 闭合。**
+- [x] **G2 · 合成引擎**：产出 `_shared/engine/**`（`renderFrame` / 品牌内联 / 字体 / 缓动 / 截图管道 / ffmpeg / `text_manifest` 导出 / 分片续渲）　依赖 `品牌 SVG + Inter + 本机字体`　判据 `FC2`　回退：`冒烟样片通过态 / Python+pycairo 兜底`
+  - **动作完成（闭合待验收）**：`_shared/g2_closure/INDEX.md` 报 FC2 六项信号中 **5 项「证据齐备」**（冒烟 / 品牌几何 28 项 / 字重比值 4.4012 / manifest 导出 + 4 条红先证 / 时间墙五件套），**分片·续渲 1 项「未闭合（已修复+复绿，待判）」**；该索引明示**不宣称 FC2 闭合**、且读数**未经独立盲复算**（复核入口 = `g2_closure/RECHECK.md`）。
+  - **v7 新增能力**：镜头级 `plate`（AI 底板合成，11 字段）与多分片丢帧修复，见 `engine/docs/INTERFACE.md §13` / `§14`；**契约冻结件** = `_shared/g2_closure/synthesis/CONTRACT_plate_v1.md`。契约新增**不改 FC2 定义**，仅扩 `spec` 能力面；E2E 于**真实 9 片 spec** 未跑（`§13/§14` 未闭合项）。
+
+### 波次 1 · 基线冻结（P1a2，须在 G2 接口约定冻结后发车）
+
+- [x] **G4 · 片尾 / 角标 / 节奏规范**：产出 `_shared/fragments/**` + `endcard.md` + `rhythm.md`　依赖 `人类裁决（署名 / 节奏）+ G2 loadFragment 接口约定`　判据 `FC4`（**G4 自身闭合，不依赖 9 片**）　回退：`人类裁决原文`
+  - **动作完成（闭合待验收）**：`fragments/` 现有 `badge-simulated.fragment.json` / `endcard-signature.fragment.json`（+ 1 测试位）+ `endcard.md` + `rhythm.md`；**权威脚本钉定**见 `_shared/g4_closure/AUTHORITY.md`（6 项经 `test_entry_adapter.py` 真跑；明示**不宣称 FC4 闭合**）。未闭合：`rhythm.md §六` 片尾署名 0.3s/词 豁免仍待人类确认（`§七#1`）。
+- [ ] **B0 · 样片验证**：跑 1 镜 768P（先 `--dry-run`），产出原始件 + `_shared/b0_report.md`　依赖 `mmx_video.py + key + promo_plan/05–09`　判据 `FC7`　回退：`--dry-run 预检 / 保留 task_id 续取`
+- [x] **G3 · 声场合成器**：产出 `_shared/audio/**`（numpy/scipy 合成 + V4 短音混音 + loudnorm 双遍）　依赖 `模块15 V4 短音（只读）`　判据 `FC3`（**`-16 LUFS ±1.5` + 真峰值 `≤ -1.0 dBTP`**）　回退：`上一版可用配乐 / 纯 numpy 合成`
+  - **动作完成（闭合待验收）**：`_shared/audio/README.md` 列 4 条配乐 + 4 件 `_norm` 交付级件 + 5 个 case（均经适配器）；`indep_audit` E12 独立读回 `_norm` 集 `I = -16.00/-16.00/-16.01/-16.00`、`TP = -2.98/-3.95/-3.72/-4.00`（落目标区间）。**残留**：`_raw` 未归一集与 `_norm` 集并存，交付口径仅 `audio/README.md:17` 一行文字钉死；`README` 自报**不宣告 FC3 闭合**。
+- [x] **A0 · MG 参考清单**：产出 `_shared/ideas/references.md`（T1–T4 各 ≥3 条 + URL 复验 + 通用手法 + 叙事套路）　依赖 `网络 + G2 预览能力`　判据 `FC5`　回退：`已有刺探结果 + 重新检索`
+  - **动作完成（闭合待验收）**：`_shared/ideas/references.md` + `assert_fc5.py` / `assert_fc5_out.json` / `red_green.json` + `fetch_status.py`（URL 复验）+ `indep_verify/`（18 件含独立核对）。**FC5 闭合未判**（URL 可访问性由 D2 / 独立复核承接）。
+- [ ] **主线程 · V2 提呈**：B0 报告后提呈人类裁决全量预算与档位（**见 `checklist.md` CP1b**）
+
+### 波次 1 · 基线冻结（P1b，须在 G1 闭合后发车）
+
+- [x] **C1 · 01 文档口径统一**：删 W1-β；2,775 统一为「人类决策」；与 `00 §6.3` 差异对齐或登记呈人类　依赖 `人类裁决 + G1 口径表 + 00 §6.3`　判据 `FC9`　回退：`promo_plan/01 原文（改前必须先存快照）`
+  - **动作完成（闭合待验收）**：变更档 `.eureka/documents/20261210_模块0_01口径统一.md`（`status: 已完成`）交通道 A（静态断言 GREEN / 5 项注入红先证）+ 通道 B（独立叶 `ses_csq4idlrihydsah5bxw2kiot`，4 问机判一致）；快照 + diff 落 `_shared/c_closure/snapshot|diff/`。**该档明示「不宣称 FC9 闭合」**；`≥86` vs `≈79（74–86）` 差异已并列留痕并登记呈人类，**未对齐**。
+- [x] **C2 · 04 镜6 数字处理**：回源核实「嵌套≥5、全树≥2min」；核到补 `path:line`，核不到删除　依赖 `人类关键剧本.md 剧本2 + G1 口径表`　判据 `FC10`　回退：`promo_plan/04 原文（改前必须先存快照）`
+  - **动作完成（闭合待验收）**：变更档 `.eureka/documents/20261210_模块0_04镜6数字处理.md`（`status: 已完成`）走「补 `path:line`」路径（`人类关键剧本.md:41` / `:43`，A6/A7 断言 + 红先证 + 独立叶 `ses_pwroldu5gsjoxp23nosd2jt6` 机判一致）；改前/改后 sha256 与 diff 在档。**该档明示「不宣称 FC10 闭合」**；`04:158` 的 `NUM-` 条目缺口已登记为跨支线依赖（G1 侧）。
+  - **C2 是 A4 的跨波次门禁**（镜6 数字口径；C2 在波次 1、A4 在波次 3）；C2 挂起 → A4 延后至 C2 闭合，**不阻塞其余 7 片**（波次 3 实际宽度降为 4）
+
+### 波次 2 · 试点
+
+- [x] **A1 · 01 对内工程 Review 片（试点）**：idea（追溯 A0 + 差异说明）→ 分镜 → 实现 → 渲染 → 校验 → 试点结论　依赖 `G1/G2/G3/G4/A0 全部闭合`　判据 `FC6`（+ `FC14` 时长 ≤90s）　回退：`G2 冒烟样片 + G4 规范`
+  - **动作完成（闭合待验收）· v8 追加**：产物在案（读数见 `STATE.md §三`）——成片 `宣传物料/01_对内工程Review/final/01_对内工程Review.mp4`（`h264` / 1920×1080 / 30fps / `nb_frames=1890` / 63.0s / 2,931,443 B / sha256 `6fc950338b7f1608eedc3568ab76d8863d705ff25fab35284efb63b360052d13`）；编排审计 `choreo_audit_baseline→after` 的 `BLOCK 48 → 0`（`WARN 0` / `INFO 7`）；渲染 63 分片（30 帧/片）7 轮全 `PASS`、`DONE` 63/63、残留帧 0；混音 `readback_final_mp4` `I=−16.02 LUFS / TP=−2.65 dBTP / LRA=3.9`；`text_manifest.json` 23 节点、**无 `plates` 键**（引擎导出未手改）；`text_plan.md` sha256 编排前后一致 `b14a39e2…872`。收口件 `A_GROUP_CLOSURE.md`（24,806 B）/ `PILOT_CONCLUSION.md`（61,244 B）/ 变更档 `.eureka/documents/20261212_模块0_A组01片MG制片.md`（42,368 B）。**本行不判 FC6 / FC14 闭合**（闭合归主张者 + 人类裁决）。**负向读数同样在案**：210 帧/片在适配器默认 `--rss-limit-mb 1024` 下 `BLOCKED`（`reason=resource_rss_high`，`child_rss_mb_max=1250.062`）→ 分片参数取 30 帧/片。
+- [ ] **D1（第二轮）· 首片观察**：GN-004 观察 A1，硬阻断则阻断放行 A2–A4　依赖 `A1 产物`　判据 `FC0`　回退：`A1 重做`
+  - **状态：未完成 · v8 追加（如实登记，不得勾选）**：两次拉起均未产出反馈文本——① `ses_h3lqmrvbmgrpqu6f3cvvwoy2` = `EUREKA_NOT_READY`（执行面瞬态）；② **无最终 assistant 文本**，`task_id` 未回传（**记「缺失 + 原因：拉起方未回传」**）。换手降级为 `general` 异主体叶，产物落 `宣传物料/_shared/gn004_feedback/`（`obs_a1_indep_verify.py` 46,045 B + `obs_a1_indep_readings_meta.json` 49,999 B + `obs_a1_indep_readings_pixel.json` 64,000 B + `frames_recheck/` 10 PNG + `_logs/` 32 件，mtime `2026-12-12 05:22–05:24`），但脚本首部自述「**异主体；不等于 GN-004 独立审查**」→ **不得计入 D1、不得据此放行 A2–A4**。处置路径 = `STATE.md §四` 第 2 条。
+- [x] **B 组波次 1 · 05–09 prompt 收紧 + 零成本机判**（v8 追加 · 非 20 点之一，属波次 3 P3a-B 的**前置收紧动作**）　依赖 `B0 报告 §四 建议`（`_shared/b0_report.md:218`）　判据：**无新判据**（不改 FC8 / FC14；本行只登记动作与机判读数）　回退：`prompt_tighten_diff_0N.md` 与 `prep/snapshot_*` 为改前基线
+  - **动作完成（闭合待验收）**：读数为实测（见 `STATE.md §三`）——37 条可执行行 `problems 67 → 0`、`cjk=0` / `digits=0` / `frozen_clause=37/37`；37 条 dry-run 全 `rc=0` / `ok=true` / `dry_run=true` / `16:9` / `768P`；`raw/` 新增仅 `sNN.dryrun.json` 37 件、`mp4=[]`；key 扫描 `scanned_files=641` / `hit_count=0`；准备层回归 6/6 `PASS`（`wall_actual_total=3.56` / `verdict_conflicts=0`）；收口前后五片 `api/**`+`raw/**` 59 件 `ALL_AGG` 逐字相同（`5192c0f2…662e`）。收口件 `B_GROUP_CLOSURE.md`（54,401 B）/ 变更档 `.eureka/documents/20261212_模块0_B组05-09prompt收紧.md`（31,671 B）。**本行不判 FC8 闭合；05–09 真跑仍被 V2 挡住。**
+
+### 波次 3 · 全量（P3a-A）
+
+- [ ] **A2 · 02 对外一般用户片**　依赖 `G1 + G2 + G3 + G4 + A0 + A1（试点结论）+ D1（首片放行门）`　判据 `FC6 + FC14`　回退：`A1 试点通过态`
+- [ ] **A3 · 03 对外技术用户片**　依赖 `G1 + G2 + G3 + G4 + A0 + A1（试点结论）+ D1（首片放行门）`　判据 `FC6 + FC14`　回退：`A1 试点通过态`
+- [ ] **A4 · 04 对外学术研究用户片**　依赖 `G1 + G2 + G3 + G4 + A0 + A1（试点结论）+ D1（首片放行门）+ C2（镜6 数字口径）`　判据 `FC6 + FC14`　回退：`A1 试点通过态；C2 挂起则延后（跨波次门禁，不阻塞其余 7 片）`
+
+### 波次 3 · 全量（P3a-B，限 2 路交替）
+
+- [ ] **B1 · 05 长程实践片**（AI + 代码合成；含 `raw/`）　依赖 `G1 + G2 + G3 + G4 + B0（报告）+ V2（裁决）`　判据 `FC8 + FC14`（≤75s）　回退：`B0 样片 + V2 裁决；raw/ 保留`
+- [ ] **B2 · 06 集团军集群片**（同 B1；**须补 API prompt 越界字样排除 + 母题差异化声明**）　依赖 `同 B1`　判据 `FC8 + FC14`　回退：`同 B1`
+- [ ] **B3 · 07 永不遗忘片**（同 B1；**须补 API prompt 越界字样排除 + 母题差异化声明**）　依赖 `同 B1`　判据 `FC8 + FC14`　回退：`同 B1`
+- [ ] **B4 · 08 独立司法系统片**（同 B1；**须落 `review/fc11b_frames.md`**：独立判读叶抽帧 ≥6 帧逐帧判读，无 APPROVED 盖章 / 证书 / 绿勾 / 放行手势 / 过滤器薄膜）　依赖 `G1 + G2 + G3 + G4 + B0（报告）+ V2（裁决）`　判据 `FC8 + FC11b + FC14`　回退：`同 B1`
+- [ ] **B5 · 09 前后摇对决片**（同 B1；**须落 `review/fc11b_frames.md`**：独立判读叶抽帧 ≥6 帧逐帧判读，无血腥 / 凶器 / 真实殴打 + 无具体竞品名）　依赖 `G1 + G2 + G3 + G4 + B0（报告）+ V2（裁决）`　判据 `FC8 + FC11b + FC14`　回退：`同 B1`
+
+### 波次 4 · 独立核验
+
+- [ ] **D2 · 事实盲复算与禁区扫描**：9 片 `text_manifest.json` 逐条映射口径表 + 机读禁区扫描 + 角标覆盖率 + 署名串覆盖 + **B4/B5 视觉隐喻逐帧判读**　依赖 `9 片产物 + G1`　判据 `FC11` + `FC11b` + `FC4b`　回退：`9 片产物 + G1 口径表（可重跑）；问题退回对应叶修`
+
+### 波次 5 · 人类签收
+
+- [ ] **D3 · 人类活测签收**：观感 / 体感 / 价值裁决 / 最终签收　依赖 `D2 通过`　判据 `FC12`　回退：`D2 通过态`
+- [ ] **主线程 · G2 closeout**：更新根 `current-note.md` 七字段，或写 `G2=N/A + 理由`　依赖 `D3 签收`　判据 `FC13`　回退：`current-note.md 原状`
+
+### 9 片准备包（v7 追加 · 不是 A1–A4 / B1–B5 的成品闭合）
+
+> **口径**：下列勾选只针对**准备包**（`README` / `idea|storyboard` / `shots` / `text_plan` / `scene.spec.json` / `checks` / `prep/STATUS` / `api/PLAN`+`api/COMMANDS`+`raw/README` / 08·09 `review/README`）。**A1–A4、B1–B5 的「成品片」判据（FC6 / FC8 / FC14 / FC11b）一律仍 `- [ ]` 未完成**——9 片均无 `final/*.mp4`、无 `text_manifest.json`、05–09 无真实 API 原始件。
+
+- [x] **01 准备包 7/7 件**：动作完成（闭合待验收）· 14 镜 / 1890 帧 / 63.0s（上限 90s）· 仿真镜 1 · 上屏文字 23 · 只需 MG 动画
+- [x] **02 准备包 7/7 件**：动作完成（闭合待验收）· 15 镜 / 67.0s · 仿真镜 1 · 23 节点 · 只需 MG 动画
+- [x] **03 准备包 7/7 件**：动作完成（闭合待验收）· 12 镜 / 77.5s（余量 12.5s）· 34 节点 · 只需 MG 动画
+- [x] **04 准备包 7/7 件**：动作完成（闭合待验收）· 10 镜 / 83.0s（**余量 7.0s，最紧**）· 镜6 数字已落 `FACT-041/042`（`C2/FC10` 非本片宣称）
+- [x] **05 准备包 9/9 件**：动作完成（闭合待验收）· 11 镜 / 60.0s · AI 6 镜 + 代码 5 镜 · 待 V2 后 6 镜 API + 5 镜 MG
+- [x] **06 准备包 9/9 件**：动作完成（闭合待验收）· 13 镜 / 69.0s · AI 7（含 6 混合）+ 代码 6 · 12 仿真镜全带角标（残差 R-2）
+- [x] **07 准备包 9/9 件**：动作完成（闭合待验收）· 10 镜 / 65.0s · AI 4 / 混合 3 / 代码 3 · 5 条无 `facts` 条目的诗意文案**按 J1 不上屏**；`raw/` 7 个 `*.dryrun.json`（零成本）
+- [x] **08 准备包 10/10 件**：动作完成（闭合待验收）· 11 镜 / 66.0s · AI 8（含 2 混合）+ 代码 3 · FC11b **仅模板就绪**，成片后须异主体 ≥6 帧判读
+- [x] **09 准备包 10/10 件**：动作完成（闭合待验收）· 10 镜 / 58.0s · AI 9（全混合）+ 代码 1 · FC11b **仅模板就绪**
+
+> **齐备性机判**：`case_items_present.py` `problems = 0`；**件数读数见 `STATE.md §三`**（v8 起本段不复述具体数值，旧表述引文见 §九 v8）。四类机械校验（facts id / 时长上限 / 停留与闪切 / spec 合法性 + 红先证 / 禁区串）整轮 **6/6 PASS**，证据目录 `_shared/prep/assertions/run_final_20261210T151118Z/`；器械自检两向（9 片未落盘判 FAIL；fixture 判 PASS）在 `assertions/selftest_fixture_run1/`。**本段不判任何 FC 闭合**——`prep/STATUS.md` 明示「不作任何 FC 闭合声明」。
+
+> 勾选至多表示**动作完成**；**闭合须证据**（见 `checklist.md`）。
+
+## 三、[P] 并行合法性依据（可复算）
+
+| 组 | 依据 |
+|---|---|
+| **P1a1** `{G1, G2}` | 写面两两不相交：G1 = `_shared/facts.md` + `forbidden.txt`；G2 = `_shared/engine/**` ✓；无内部严格依赖 ✓；装置：G2 用 Chromium、G1 无装置 → 无冲突 ✓。**G1 必须先发车**（9 片 + C1/C2 + D2 的共同前置），与 G2 同批不构成返工风险（G2 不消费 G1） |
+| **P1a2** `{G4, B0, G3, A0}` | 写面两两不相交：G4 = `_shared/fragments/**` + `endcard.md` + `rhythm.md`；B0 = `宣传模块/out/b0_sample/**` + `_shared/b0_report.md`；G3 = `_shared/audio/**`；A0 = `_shared/ideas/references.md` ✓；无内部严格依赖 ✓；装置：G4/A0 共用 Chromium（串行启动）、B0 用 API、G3 用 CPU ✓。**须在 G2 `loadFragment` 接口约定冻结后发车**（失效隔离：G2 返工会连带 G4/A0） |
+| **P1b** `{C1, C2}` | 写面两两不相交：C1 = `promo_plan/01` + 变更档；C2 = `promo_plan/04` + 变更档 ✓；二者之间无严格依赖 ✓；无装置 ✓。**二者均严格依赖 G1 口径表**（产物输入）→ 须在 G1 闭合后发车，**不得与 G1 同批**（HB-1 修正） |
+| **P3a-A** `{A2, A3, A4}` | 写面两两不相交（`宣传物料/02_*/` `03_*/` `04_*/`）✓；**波次 3 内两两无严格依赖**（机械推导确认：A2/A3/A4 各自依赖波次 1–2 的 G1/G2/G3/G4/A0/A1/D1，均为跨波次前置）✓；装置共用 Chromium → 限 3 路并发 + 错峰 ✓。**A4 的 C2 前置是跨波次门禁**（C2 在波次 1 P1b）：C2 未闭合则 A4 不得开工，但**不缩小波次 3 的结构宽度**（v3 修正 HB-2'） |
+| **P3a-B** `{B1, B2, B3, B4, B5}` | 写面两两不相交（`宣传物料/05_*/` … `09_*/`，各含 `raw/` 与 `review/`）✓；**波次 3 内两两无严格依赖**（机械推导确认：五者各自依赖波次 1 的 G1/G2/G3/G4/B0 + V2，均为跨波次前置）✓；装置：API 异步提交（inflight ≤30，RPM 300）+ 本地合成错峰 ✓。**限 2 路交替**（成本闸门：失败退额不可判定，避免 5 路同时跑偏）。**B4/B5 另须由 group lead 拉起独立判读叶落 `review/fc11b_frames.md`**（判读叶非 20 点之一，写面归本片 `review/`，台账在本片 `storyboard.md` 登记） |
+| **跨组 P3a-A ∥ P3a-B** | A 组与 B 组写面不相交；A 组只用 Chromium，B 组用 API + Chromium + ffmpeg → 装置通过调度共存（实际宽度 5 = 3 A + 2 B，`topology.md §五`）✓ |
+
+> **B4 取最大核对**：波次 1 的 8 点中，理论最大独立集 = 7（`{C1,C2,G2,G3,G4,A0,B0}`，不含 G1）；但 G1 是 9 片 + C1/C2 + D2 的共同前置，必须进首批发车，故取 6（`{G1,G2,G3,G4,A0,B0}`）+ 2（C1/C2 置后）。**该取舍已归因**（G1 前置性 > 独立集大小）。**波次 3 的 8 点机械重算确认两两独立 → 8 已最大**（v2 曾拆 7+1 并称「7 已最大」，被 GN-004 三拉 HB-2' 否定，v3/v4 已合并为 MIS-3 = 8）。拆成 a1/a2/b 三批是**失效隔离 + 成本闸门**收窄，非结构缩宽（`topology.md §五` 宽度声明已归因）。
+
+## 四、逐次委派台账（逐次委派一行，字段不可删减）
+
+> `actual agent id` 未启动时保持「待回填（启动后填入真实拉起 ID）」；**禁止填状态描述**。主线程内联执行注明「主线程（非 subagent）」。**禁止编造 ID**。
+
+### 4.1 本规划回合已发生的委派（波次 0 勘察，8 叶全部只读刺探）
+
+| 阶段标签 | [P]组 | subagent_type | 任务包内容 | 上下文隔离 brief | 预期产物 | 第二落点 | 失败回退点 | actual agent id | 状态 |
+|---|---|---|---|---|---|---|---|---|---|
+| 勘察-01至04要点 | 勘察-P1 | general | 通读 01–04 + 00 + 审查汇总，结构化要点 | 只读；不落盘 | 6 点结构化摘要 | 本台账 | 重跑该叶 | `ses_tuef6d5yfz22qodavsufdzj5` | 已完成 |
+| 勘察-05至09剧本 | 勘察-P1 | general | 通读 05–09 + 00，结构化要点 | 只读；不落盘 | 6 点结构化摘要 + 撞车总表 | 本台账 | 重跑该叶 | `ses_e2nrusgoxdeagoqutaw7fmtc` | 已完成 |
+| 勘察-API适配器 | 勘察-P1 | general | 宣传模块适配器能力取证（禁付费调用） | 只读；仅 dry-run | 7 点能力勘察 | 本台账 | 重跑该叶 | `ses_yedxszmlyaktzok4vlddaza5` | 已完成 |
+| 勘察-渲染技术栈 | 勘察-P1 | general | 本机渲染栈实测探针（%TEMP% 一次性） | 只读；禁装依赖 | 7 点技术栈取证 | 本台账 | 重跑该叶 | `ses_dgwc6ut4ruh73yse4bvjocyd` | 已完成 |
+| 勘察-MG参考检索 | 勘察-P1 | general | T1–T4 参考检索 + 通用手法 + 叙事套路 | 只读；禁编造 URL | 6 节参考报告 | 本台账 | 重跑该叶 | `ses_hu4e5dply6w7fptbv2tegmhc` | 已完成 |
+| 勘察-素材与品牌 | 勘察-P1 | general | 品牌资产 + 事实底盘 + 亮点池 + 既有视觉素材 | 只读 | 6 节盘点清单 | 本台账 | 重跑该叶 | `ses_3febg6z4loh4pmdt6tqgh6mu` | 已完成 |
+| 勘察-仿真可行性 | 勘察-P1 | general | 三路径评估（禁起实例） | 只读；禁 spawn | 6 节路径评估 | 本台账 | 重跑该叶 | `ses_5x7ierb5ta7z555lq6xjg3az` | 已完成 |
+| 勘察-音轨能力 | 勘察-P1 | general | 音景资产 + 本地合成 + AI 音轨 + TTS 探查 | 只读；禁付费 | 6 节音轨方案 | 本台账 | 重跑该叶 | `ses_5dxw7a7oqfjx7qupyua4hs33` | 已完成 |
+
+### 4.2 执行期委派（20 点主体行逐点台账；三值与批次级状态见 `STATE.md §二`，本标题不复述）
+
+| 阶段标签 | [P]组 | subagent_type | 任务包内容 | 上下文隔离 brief | 预期产物 | 第二落点 | 失败回退点 | actual agent id | 状态 |
+|---|---|---|---|---|---|---|---|---|---|
+| D1 | — | GN-004 | 四锚独立观察（+ 波次 2 首片观察） | `topology.md §八` D1 brief；不告知结论 | 反馈记录落 `宣传物料/_shared/gn004_feedback/` | `note.md §四` | 四锚当前版本（完整重审） | **拉起历史见 `STATE.md §二`**（六拉已完成） | **进行中**（见 `STATE.md §二`） |
+| G1 | P1a1 | general | 事实口径与禁区表 | `topology.md §八` G1 brief | `_shared/facts.md` + `forbidden.txt` | `note.md` | 人类裁决原文 + `00_宣发基线.md` | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| G2 | P1a1 | general | 合成引擎 | `topology.md §八` G2 brief | `_shared/engine/**` + 冒烟样片 + `ffprobe.json` | `note.md` | 冒烟样片通过态 / pycairo 兜底 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| G4 | P1a2 | general | 片尾 / 角标 / 节奏规范 | `topology.md §八` G4 brief | `_shared/fragments/**` + `endcard.md` + `rhythm.md` | `note.md` | 人类裁决原文 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| B0 | P1a2 | general | 1 镜 768P 样片验证 | `topology.md §八` B0 brief | `宣传模块/out/b0_sample/**` + `_shared/b0_report.md` | `note.md` + V2 记录 | `--dry-run` 预检 / 保留 task_id | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| G3 | P1a2 | general | 声场合成器 | `topology.md §八` G3 brief | `_shared/audio/**` + 响度读回 | `note.md` | 上一版可用配乐 / 纯 numpy | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| A0 | P1a2 | general | MG 参考清单 + URL 复验 | `topology.md §八` A0 brief | `_shared/ideas/references.md` + URL 复验记录 | `note.md` | 已有刺探结果 + 重新检索 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| C1 | P1b | general | 01 文档口径统一 | `topology.md §八` C1 brief | `promo_plan/01` diff + 变更档 | `note.md` | `promo_plan/01` 原文（改前先存快照） | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| C2 | P1b | general | 04 镜6 数字处理 | `topology.md §八` C2 brief | `promo_plan/04` diff + 回源记录 + 变更档 | `note.md` | `promo_plan/04` 原文（改前先存快照） | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| A1 | — | general | 01 对内工程 Review 片（试点） | `topology.md §八` A1–A4 brief | `宣传物料/01_对内工程Review/**` + 试点结论 | `note.md` | G2 冒烟样片 + G4 规范 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| A2 | P3a-A | general | 02 对外一般用户片 | `topology.md §八` A1–A4 brief | `宣传物料/02_对外_一般用户/**` | `note.md` | A1 试点通过态 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| A3 | P3a-A | general | 03 对外技术用户片 | `topology.md §八` A1–A4 brief | `宣传物料/03_对外_技术用户/**` | `note.md` | A1 试点通过态 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| A4 | P3a-A | general | 04 对外学术研究用户片 | `topology.md §八` A1–A4 brief | `宣传物料/04_对外_学术研究用户/**` | `note.md` | A1 试点通过态；**C2 挂起则延后** | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| B1 | P3a-B | general | 05 长程实践片 | `topology.md §八` B1–B5 brief | `宣传物料/05_概念剧本_长程实践/**`（含 `raw/`） | `note.md` | B0 样片 + V2 裁决；`raw/` 保留 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| B2 | P3a-B | general | 06 集团军集群片 | `topology.md §八` B1–B5 brief（+ prompt 越界字样补入 + 母题差异化） | `宣传物料/06_概念剧本_集团军集群/**`（含 `raw/`） | `note.md` | 同 B1 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| B3 | P3a-B | general | 07 永不遗忘片 | `topology.md §八` B1–B5 brief（+ prompt 越界字样补入 + 母题差异化） | `宣传物料/07_概念剧本_永不遗忘/**`（含 `raw/`） | `note.md` | 同 B1 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| B4 | P3a-B | general | 08 独立司法系统片 | `topology.md §八` B1–B5 brief（+ FC11b 盖章红线） | `宣传物料/08_概念剧本_独立司法系统/**`（含 `raw/`） | `note.md` | 同 B1 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| B5 | P3a-B | general | 09 前后摇对决片 | `topology.md §八` B1–B5 brief（+ FC11b 非暴力红线） | `宣传物料/09_概念剧本_前后摇对决/**`（含 `raw/`） | `note.md` | 同 B1 | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| D2 | — | general | 事实盲复算 + 禁区扫描 + 视觉隐喻判读 | `topology.md §八` D2 brief；不采信制作方对账表；判读者须异主体 | `_shared/verify/**` | `note.md` | 9 片产物 + G1（可重跑） | 待回填（启动后填入真实拉起 ID） | 未开始 |
+| D3 | — | 主线程（非 subagent） | 人类活测签收 | — | 签收记录 | `note.md §三` | D2 通过态 | 主线程（非 subagent） | 未开始 |
+| 主线程 closeout | — | 主线程（非 subagent） | G2 全局锚点同步 | — | 根 `current-note.md` 七字段 | `note.md §三` | `current-note.md` 原状 | 主线程（非 subagent） | 未开始 |
+
+> **组级包 / 组级 owner**（rules-0 §四-11 不可留空）：
+> - **分支 G 组级包** = `_shared/**` 共享基线（口径 / 引擎 / 声场 / 片尾规范）；owner = G 组 group lead（待拉起，由主线程从 task 结果捕获 `task_id` 后回填）。
+> - **分支 A 组级包** = MG 叙事一致性与节奏口径 + A1 试点结论；owner = A 组 group lead（待回填）。
+> - **分支 B 组级包** = 混合比例口径（哪些镜 AI / 哪些镜代码）+ B0 实测结论；owner = B 组 group lead（待回填）。
+> - **分支 C / D** = 无组级层（已判扁平，`topology.md §七`）；填 `—`。
+
+### 4.3 执行期委派（v7 追加：本轮批次 · 组级 lead 与关键修复 / 失败记录）
+
+> **性质**：本表是**执行期实际发生过的拉起**（由主线程在 v7 同步时逐字交出）。`actual agent id` = `task` 工具返回的 `task_id`，**逐字照抄，未改写**。
+> **归属纪律**：下表只登记「拉起方给出的标签 + 真实 `task_id`」；**组级 lead 内部叶的逐点归属以各组收口件（`_shared/g1_closure/` / `g2_closure/` / `g4_closure/` / `audio/` / `ideas/` / `prep/STATUS.md §八` 等）为准**，本文件**不臆断标签→工作包的映射**。
+
+| 阶段标签 | [P]组 | subagent_type | 任务包内容 | 上下文隔离 brief | 预期产物 | 第二落点 | 失败回退点 | actual agent id | 状态 |
+|---|---|---|---|---|---|---|---|---|---|
+| 组级 lead A | — | general | 组级 lead（组内叶与残差见该组收口件） | 由拉起方下发；按 `topology.md §八` 通用约束 ①–⑧ | 该组收口件 + 叶台账 | `note.md §四` | 该组最近已知有效状态 | `ses_6tktmqyoho7bmhs532tqslxe` | 已拉起（闭合待验收） |
+| 组级 lead B | — | general | 组级 lead | 同上 | 该组收口件 + 叶台账 | `note.md §四` | 同上 | `ses_wfnywifx464krw4rm7susefc` | 已拉起（闭合待验收） |
+| 组级 lead C | — | general | 组级 lead（C1 / C2 文档口径修订） | 同上 | `_shared/c_closure/**` + 2 份变更档 | `note.md §四` | `promo_plan/01` / `04` 改前快照 | `ses_32axwva4oghx7bgy322rhtxs` | 已拉起（闭合待验收） |
+| 组级 lead D | — | general | 组级 lead（9 片准备包） | 同上 | `_shared/prep/**`（含 `STATUS.md`） | `note.md §四` | 各片准备包原件 | `ses_pnj6rkz2fhworbpg3zezhkqg` | 已拉起（闭合待验收） |
+| 组级 lead E | — | general | 组级 lead | 同上 | 该组收口件 + 叶台账 | `note.md §四` | 同上 | `ses_zfmblbgnquw46f22jgsana7l` | 已拉起（闭合待验收） |
+| 组级 lead F | — | general | 组级 lead（G4 / FC4 权威脚本钉定） | 同上 | `_shared/g4_closure/AUTHORITY.md` 等 | `note.md §四` | 同组快照 | `ses_bpnxvj5odnwxvydl5sxdg4yu` | 已拉起（闭合待验收） |
+| 组级 lead G（独立） | — | general | 独立组级 lead（与制作叶异主体） | 同上；不告知他人结论 | 独立核验产物 | `note.md §四` | 独立重跑 | `ses_xlrxuw7ehtpnc23wysnevebt` | 已拉起（闭合待验收） |
+| 组级 lead H | — | general | 组级 lead（plate 合成能力 / §13·§14） | 同上 | `engine/plate.py` + `INTERFACE.md §13/§14` + `CONTRACT_plate_v1.md` | `note.md §四` | 无 `plate` 时旧行为（向后兼容 §13.13） | `ses_5kastkmvo3tfgcxyuo5j65s3` | **超硬顶未终态**（拉起方记录，未给终态） |
+| J1 | — | general | 叶 J1（本轮批次） | 同上 | 该叶产物 | `note.md §四` | 该叶最近有效状态 | `ses_23mynuzrj4j4rb4lehetnm5q` | 已拉起（闭合待验收） |
+| J2 | — | general | 叶 J2（本轮批次） | 同上 | 该叶产物 | `note.md §四` | 同上 | `ses_hg6qkepmuzpckhptl2zga7yx` | 已拉起（闭合待验收） |
+| I | — | general | 独立盲复算（准备层） | 只给 9 片准备包 + `_shared` 基线；**不预告知结论** | `_shared/indep_audit/**`（`REPORT.md` + `INDEP_AUDIT_SUMMARY.json`） | `note.md §四` | 可重跑（脚本 + 证据目录在案） | `ses_jna4ly62iwdpwolt7wngdn6s` | 已交付（闭合待验收） |
+| K-fix | — | general | 关键修复叶（plate 多分片丢帧 / P0·P1） | 同上；红先证 + 绿后证须经适配器 | `g2_closure/synthesis/fix/**` + `INTERFACE.md §14.4` 证据表 | `note.md §四` | 回滚到修复前引擎快照 | `ses_ktk4gxabtv2vf6vlr5bbdwcj` | 已交付（闭合待验收） |
+
+**失败记录（`model_stream_stalled`，逐字 `task_id`；均**无产物落盘 / 已换手重派**）**：
+
+| 阶段标签 | [P]组 | subagent_type | 任务包内容 | 上下文隔离 brief | 预期产物 | 第二落点 | 失败回退点 | actual agent id | 状态 |
+|---|---|---|---|---|---|---|---|---|---|
+| 失败-01 | — | general | 该次拉起的任务包 | — | 无（未落盘） | 本条台账 | 换手 / 拆原子包重派 | `ses_tefb7q7fppxekpwq5nxnsptf` | **失败（`model_stream_stalled`）** |
+| 失败-02 | — | general | 同上 | — | 无（未落盘） | 本条台账 | 同上 | `ses_elcwidyrwqf7mewxuio6fips` | **失败（`model_stream_stalled`）** |
+| 失败-03 | — | general | 同上 | — | 无（未落盘） | 本条台账 | 同上 | `ses_r22ivv77cg5bourppcgfbkti` | **失败（`model_stream_stalled`）** |
+| 失败-04 | — | general | 同上 | — | 无（未落盘） | 本条台账 | 同上 | `ses_vbu62tbvv25cvm7nj72xuxx6` | **失败（`model_stream_stalled`）** |
+| 失败-05 | — | general | 同上 | — | 无（未落盘） | 本条台账 | 同上 | `ses_invkzeoufp6e56qcft3ojsyu` | **失败（`model_stream_stalled`）** |
+| 失败-06 | — | general | 同上 | — | 无（未落盘） | 本条台账 | 同上 | `ses_vb3mvsq3f4ughlfxp5ftfswy` | **失败（`model_stream_stalled`）** |
+| 失败-07 | — | general | 同上 | — | 无（未落盘） | 本条台账 | 同上 | `ses_koj7p2xaejiy44lusq34i2ma` | **失败（`model_stream_stalled`）** |
+| 失败-08 | — | general | 同上 | — | 无（未落盘） | 本条台账 | 同上 | `ses_xsmb6zhv35py3xjfxvynhq6e` | **失败（`model_stream_stalled`）** |
+| 失败-09 | — | general | 同上 | — | 无（未落盘） | 本条台账 | 同上 | `ses_px35nvvscbnexynqnnnuydjn` | **失败（`model_stream_stalled`）** |
+| 失败-10 | — | general | 同上 | — | 无（未落盘） | 本条台账 | 同上 | `ses_fu6v5aclzjnv5kgkdyxdgiaj` | **失败（`model_stream_stalled`）** |
+
+> **失败模式（记入 `STATE.md §五`）**：单包读取体积过大 / 长 prompt → 停滞；处置 = **换手 + 拆原子包 + 先落盘再思考**。
+> **另 1 处已修复记录的失败**（非本表 id）：`g1_closure/CLOSURE_REPORT.md` 记前驱 `ses_ejcdv52numozrfol6izcjxkl` 亦因 `model_stream_stalled`（latency 175805ms）零落盘失败 → 由 `retry_count = 2` 的收口叶接续。C1 通道 B 独立叶 `ses_csq4idlrihydsah5bxw2kiot` 首拉亦停滞、**同一 `task_id` 续接后 completed**。
+
+#### 4.3.1 v8 追加批（2026-12-12 · A 组 01 制片 / B 组 prompt 收紧 / D1 第二轮）
+
+> **来源纪律**：本小节 `task_id` 由**主线程在 v8 同步时逐字交出**（本文件照抄，未改写、未补全）。**无 `task_id` 者写「缺失 + 原因」，不代填。** 组内叶的逐点归属仍以各组收口件为准。
+
+| 阶段标签 | [P]组 | subagent_type | 任务包内容 | 上下文隔离 brief | 预期产物 | 第二落点 | 失败回退点 | actual agent id | 状态 |
+|---|---|---|---|---|---|---|---|---|---|
+| A 组 lead（v8） | — | general | 组级 lead · 01 片制片到成片（编排 / 渲染 / 混音 / 收口） | 由拉起方下发；片内写面隔离 | `A_GROUP_CLOSURE.md` + `PILOT_CONCLUSION.md` + 变更档 | `note.md §十` | 01 片 `render/snapshots/` 与 `text_plan.md`（sha256 `b14a39e2…872`） | `ses_ekv5vqqtdtcyki4v4jqe5sk5` | 已拉起（`completed`；闭合待验收） |
+| A 组叶 L0（v8） | — | general | 叶 L0（渲染装置探针：`_probe/probe_{render,shard210}*`） | 同上 | `_probe/**` 读数 | 本条台账 | 重跑探针 | `ses_d3mxeptjgwxs7ia3uszh6xco` | 已拉起（闭合待验收） |
+| A 组叶 L1（v8） | — | general | 叶 L1（按组收口件登记，本文件不臆断其逐点归属） | 同上 | 组收口件登记的该叶产物 | 本条台账 | 该叶最近有效状态 | `ses_oaqc5lcxfygfotb26bxu4twd` | 已拉起（闭合待验收） |
+| A 组叶 L2（v8） | — | general | 叶 L2（渲染分片执行；`render_runs.md` 为本叶台账） | 同上 | `render/shards/**` + `render_runs.md` | 本条台账 | 复用已 `DONE` 分片 | `ses_fczepiagghv62xsdnnk5yb4m` | 已拉起（闭合待验收） |
+| A 组叶 L3（v8） | — | general | 叶 L3（按组收口件登记） | 同上 | 组收口件登记的该叶产物 | 本条台账 | 同上 | `ses_fqpeml7w7neyt7ivdjeb5itc` | 已拉起（闭合待验收） |
+| A 组叶 L4（v8） | — | general | 叶 L4（按组收口件登记） | 同上 | 组收口件登记的该叶产物 | 本条台账 | 同上 | `ses_tqpqegkye2e5jjaj3hsi6zwz` | 已拉起（闭合待验收） |
+| A 组叶 L5（v8） | — | general | 叶 L5（混音 / 响度；`render/audio/audio_report.json`） | 同上 | `render/audio/**` | 本条台账 | `mix_raw.wav` 重跑 | `ses_2ixxomffgtz62byzoyvribsy` | 已拉起（闭合待验收） |
+| A 组叶 L6（v8） | — | general | 叶 L6（抽帧 / 校验；`review/` 10 帧 + `CHECKS*.md`） | 同上 | `review/**` + `render/CHECKS*.md` | 本条台账 | 重抽帧 | `ses_4ljmtx3hqjf6qojet5wvw5v4` | 已拉起（闭合待验收） |
+| B 组 lead · 首拉（v8） | — | general | 组级 lead · 05–09 prompt 收紧 + 零成本机判 | 同上 | （零落盘） | 本条台账 | 换手重派 | `ses_rvrxnlgyifmz5g7nnw4lpvih` | **失败（`model_stream_incomplete`；类别名由拉起方给出）** |
+| B 组 lead · 二拉（v8） | — | general | 同上 | 同上 | **产物已全部落盘**（prompt/dryrun/rawfp/sk 五组报告 + diff 件）；失败发生在**写收口文档阶段** | 本条台账 | 换手补齐 | `ses_z5vndbajffephrefzvwhgsca` | **失败（`model_content_filtered`；类别名由拉起方给出）** |
+| B 组收口补齐叶（v8） | — | general | 收口补齐（`B_GROUP_CLOSURE.md` + 变更档） | 同上 | `05_*/prep/B_GROUP_CLOSURE.md` + `.eureka/documents/20261212_模块0_B组05-09prompt收紧.md` | 本条台账 | 重建收口件 | `ses_f7lvy6mezofjmpzz56h42b34` | 已拉起（闭合待验收）。**保留意见**：该 id 在收口件内由「`title` + `parentID` 读数匹配」得出（非 `task` 工具逐字返回），收口件自标 `§八 U-taskid` 待拉起方复核；本行按主线程交出值登记 |
+| D1 第二轮 · 首拉（v8） | — | GN-004 | 观察 A1 首片（硬阻断则阻断 A2–A4） | 无知之幕；只读被审产物 | （零反馈文本） | `STATE.md §二` | 重拉 / 降级 | `ses_h3lqmrvbmgrpqu6f3cvvwoy2` | **失败（`EUREKA_NOT_READY`）** |
+| D1 第二轮 · 二拉（v8） | — | GN-004 | 同上 | 同上 | （零反馈文本） | `STATE.md §二` | 降级为异主体叶 | **缺失** | **失败（无最终 assistant 文本）；`task_id` 缺失，原因 = 拉起方未回传，本文件不代填** |
+| D1 降级叶（异主体，非 GN-004）（v8） | — | general | 独立复算（A1 首片）：hash / ffprobe / manifest / 禁区 / 响度 / 分片 / 自证扫描 | 只读被审产物；写面仅 `_shared/gn004_feedback/**` | `gn004_feedback/obs_a1_indep_readings_{meta,pixel}.json` + `frames_recheck/` 10 PNG | `STATE.md §三` | 重跑脚本 | **缺失** | 已交付（**非 GN-004**；`task_id` 缺失，原因 = 拉起方未回传，不代填） |
+
+> **B 组叶清单（来源 = `B_GROUP_CLOSURE.md §十`，叶自报，**未经拉起方逐字复核**，故不并入上表 `actual agent id` 栏）**：05 `ses_ido723gz5kgrzjworqyzbwjy` / 06 `ses_262it37knvzwk7ivtinoaszr` / 07 首拉 `ses_e25urxtnji7ibemgzdyjimtg`（failed）/ 07b 换手 `ses_swqvwne7ez4zhx5glvelgu4v` / 08 `ses_lt3aqfffi3ps7pu5nh4dfj32` / 09 `ses_kqmcjbztkwuz5ow5hapw3lsn` / 独立盲复算 `ses_kczjrwhqo3nfejwdfn6w37tu`。**复核要求**：拉起方以 `task` 工具返回逐字确认后方可转正入表。
+
+## 五、任务依赖
+
+- **外部**：
+  - `promo_plan/00–09` + `_审查意见汇总.md` + `_reviews/`（稳定）
+  - `test_reports/promo_research/RESEARCH_REPORT_V3.md` + `RESEARCH_EVIDENCE_FINAL.json`（稳定）
+  - `modules/模块11_品牌资产/`（只读，稳定）
+  - `modules/模块15_音景资产/assets/audio/` V4（只读，稳定）
+  - `宣传模块/adapters/mmx_video.py` + key（代码稳定 / **额度波动**）
+  - 本机渲染栈（稳定）
+  - 人类裁决 6 项 + 片尾署名（**已冻结**）
+- **内部严格链**（**仅产物输入关系**；接口边 / 调度边不在此列，见 `topology.md §4.1` 接口边行）：
+  - `四锚 v1 → D1 → V1 → Homura 固定 → 波次 1`
+  - `G1 → {A1,A2,A3,A4,B1,B2,B3,B4,B5,C1,C2,D2}`（**含 C1 / C2 = 产物输入，HB-1 修正**）
+  - `G2 → {A1,A2,A3,A4,B1,B2,B3,B4,B5}`；`G3 → 同`；`G4 → 同`
+  - `A0 → {A1,A2,A3,A4}`
+  - `B0 → V2 → {B1,B2,B3,B4,B5}`
+  - `A1 → D1(首片观察) → {A2,A3,A4}`（**放行门**）
+  - `C2 → A4`（**镜6 数字口径，HB-2 修正为串行边**）
+  - `9 片 → D2 → D3 → 主线程 G2 closeout`
+- **门（[V] / 人类裁决点）**：
+  - **V1**（四锚批准）— 波次 0 末
+  - **V2**（全量预算与档位）— 波次 1 P1a2 末（B0 后）
+  - **V3**（交付前终验签收）— 波次 5
+  - **潜在请示点**：C1 口径无法对齐（`≥86` vs `≈79（74–86）`）→ 呈人类；B0 判 AI 不可用 → 呈人类重裁；额度耗尽 → 呈人类；**时长超 FC14 上限 → 声明理由 + 呈人类**；**片尾署名模型 ID 与实际不符 → 呈人类**；**渲染分片后单片仍 >5min → 呈人类请示豁免**
+- **三段交接**：由 `spec.md §十` + `note.md` 承载。
+
+## 六、双通道测试计划（缺通道 B = 计划不完整，不得执行）
+
+| 工作包 / 波次 | 通道 A（过饱和机械化） | 通道 B（提示词注入 → 端到端行为链 → 逐环机判） | 证据落点 |
+|---|---|---|---|
+| **D1** | 四锚字段完整性静态扫描（对照物清单齐备，计数见 `STATE.md §三`） | GN-004 盲测探针：抽样重入（把四锚交给无上下文新会话接续）+ 拓扑独立复算 + 对照物完整性 | GN-004 反馈记录 |
+| **G1** | 静态断言：口径表条目数 + 逐条来源字段非空 + 禁区词表存在 + 人类裁决口径条目存在 | **注入验证**：向独立主体提供 `facts.md`，要求其只用该表回答 9 片候选文案的口径归属 → 机判「答不出 / 答错」= 口径表不完备 | `_shared/facts.md` + 断言输出 + 注入记录 |
+| **G2** | 冒烟渲染 1s 样片 + `ffprobe` 读回（h264 / 分辨率 / 帧率 / 帧数）+ 品牌几何像素断言 + 中文字重断言 + `text_manifest.json` 导出断言 + 分片/续渲/≤5min 时间墙断言 | **注入验证**：向引擎传入一段含「仿真界面镜头 + 数字 + 品牌 logo」的测试分镜 → 渲染 → 断言输出片含角标串 / 数字串 / logo 像素特征；并断言故意传非法参数会失败（红先证） | `_shared/engine/**` + 冒烟样片 + `ffprobe.json` + 注入记录 |
+| **G3** | 产物 wav 存在 + 时长 ≥30s + `loudnorm` **双遍测量**读回落在 **`-16 LUFS ±1.5`（`-17.5 ~ -14.5 LUFS`）** + 真峰值 **`≤ -1.0 dBTP`** + 与 V4 短音混音 rc=0 **且混音后复测仍落同一区间** | **行为验证**：ffmpeg 无限源陷阱红先证（故意缺 `d=` 应被脚本拒绝 / 已被 `-t` 上限兜住，不写盘爆炸） | `_shared/audio/**` + `loudnorm` 双遍 JSON + 响度读回 + 混音后复测 |
+| **G4** | 片尾署名串逐字比对（§五 O6）+ 角标片段存在 + `rhythm.md` 含「关键信息位停留 ≥2.0s」「无 <0.3s 闪切」「字幕每行 ≥0.3s/词」三条可 grep 条文。**G4 自身闭合不依赖 9 片**（v2 修正，HB-3） | **注入验证**：向 G2 引擎传入「片尾 + 仿真镜头」测试分镜 → 渲染 → 断言输出片含署名串与角标串（**用引擎验证片段可用性，不依赖 9 片成品**） | `_shared/fragments/**` + `endcard.md` + `rhythm.md` + 片段渲染样片 |
+| **A0** | URL 复验（HTTP 状态码全部 200/可访问）+ T1–T4 各 ≥3 条计数 + 每条 5 字段非空 | **独立复核**：由独立主体抽查 ≥2 条参考的手法归纳是否与原文一致（防编造） | `_shared/ideas/references.md` + URL 复验记录 |
+| **B0** | `--dry-run` 预检 rc=0 + 原始件存在（mp4 / json / log / prompt）+ `ffprobe` 读回 | **红先证**：故意传非法参数（如 `--duration 3`）应 rc=2（实测已证）；真跑 1 镜并断言画面内是否出现可读中文 / logo（验证 J3 判断） | `宣传模块/out/b0_sample/**` + `_shared/b0_report.md` |
+| **C1** | 01 原文静态扫描：W1-β 零命中 + 「拍板」与「决策」用词一致性 + 与 `00 §6.3` 差异清单 | **注入验证**：向独立主体提供修订后 01，要求其判断「2,775 是什么口径、拍板是多少」→ 机判答案是否与 G1 一致 | `promo_plan/01` diff + 变更档 |
+| **C2** | 04 原文静态扫描：镜6 数字是否带 `path:line`；回源记录存在 | **注入验证**：向独立主体提供 `人类关键剧本.md`，要求其独立判断「嵌套≥5、全树≥2min」是否有出处 → 机判是否与 C2 结论一致 | `promo_plan/04` diff + 回源记录 + 变更档 |
+| **A1–A4** | `ffprobe`（h264 / 16:9 / 帧数 / **时长 ≤90s**=FC14）+ `text_manifest.json` 与口径表对账（差异为空）+ 仿真镜头角标串断言 + 片尾署名串断言（FC4b 由 D2 核验）+ 抽帧（每片 ≥3 帧，**判读者须异主体**） | **端到端行为链**：从「idea 文档 → 分镜 → 渲染 → 成品片」全链复跑（由独立主体按 `storyboard.md` 重跑，不采信制作方渲染记录）；并断言关键信息位停留 ≥2.0s、无 <0.3s 闪切（按 `text_manifest.json` 时间码机判） | `宣传物料/0N_*/**`（`ffprobe.json` / `facts_map.md` / `text_manifest.json` / `final/*.mp4`） |
+| **B1–B5** | 同 A1–A4（**时长 ≤75s**=FC14）+ `raw/` 清单完整性断言（每镜 mp4 / json / log / prompt 四件齐）+ 精确层代码合成断言（AI 镜内不得含上片文字，文字须在 `text_manifest.json` 且标注来源为合成层）+ **母题差异化声明存在** + **B2/B3 prompt 含越界字样排除** + **B4/B5 落 `review/fc11b_frames.md`**（FC11b，判读叶 task_id 登记于本片 `storyboard.md`） | **端到端行为链**：从「storyboard → API 原始件 → 合成 → 剪辑 → 成品片」全链复跑；并断言 `raw/` 与成品的时间码对应关系可追溯 | `宣传物料/0N_*/**`（含 `raw/`） |
+| **D2** | 9 片 `text_manifest.json` 逐条映射口径表（**独立重算，不采信 `facts_map.md`**）+ **机读禁区词表扫描零命中** + 角标覆盖率 100%（FC4b）+ 署名串覆盖 9/9（FC4b）+ **B4/B5 抽帧 ≥6 帧/片** | **盲复算**：D2 由独立主体执行，其输入只有 9 片产物 + G1 口径表；**红先证**：故意往一份临时副本注入一条越界词与一条无来源文字，断言扫描能报出（两跑制）。**FC11b 视觉隐喻判读**：判读者须与制作该片的叶不同主体，逐帧留痕（帧号 + 判定 + 依据） | `_shared/verify/**`（对账表 + 扫描输出 + 逐帧判读表） |
+| **D3** | — （人类活测，非机测） | 人类观感 / 体感 / 价值裁决 / 最终签收 | 签收记录 |
+
+**红线**：
+- **器械自检**：报红 / 绿前须提交「观测动作确实发生」的证据；不成立 → 该案判 `当前不可判定`。
+- **红先证（两跑制）**：新增 / 修改判据先证能红（RED = 反事实断言期望 `AssertionError` / 非零 rc；GREEN = 正向断言）；两跑都成立方判「非恒真」。
+- **行为系统必须走提示词注入范式**：不得以 UI 点选代替（本任务无 UI 点选场景；但 G2 引擎与 D2 对账的验证不得以「看一眼渲染结果」代替机判）。
+- **执行入口**：正式执行 / 复跑 / 取证一律经 `test_reports/_harness/test_entry_adapter.py`；直跑探针不构成证据（AGENTS §4.13）。不支持该类脚本时登记降级路径 + 理由，**不得静默绕过**。
+
+## 七、追加批（append-only）
+
+> 新工作以**新批次**入场（自带闭合判据 / 负责人 / 回退点），不污染既有闭合；追加不覆写。
+
+| 批次 | 内容 | 前置门 | 产物 / 证据 |
+|---|---|---|---|
+| （待追加） | 人类 V2 若改档（768P → 480P / 减镜）→ B1–B5 镜数与成本重算 | V2 裁决记录 | 更新后的镜数表 + 预算表；`raw/` 已有件保留 |
+| （待追加） | C1 若发现 `≥86` 与 `≈79（74–86）` 无法对齐 → G1 口径表修订 + A1 重渲（若已渲染） | 人类裁决 | 口径表 diff + 重渲记录 |
+| （待追加） | B0 若判 AI 不可用 → B 组改「代码 MG 主导 + AI 点缀」并重评拓扑与预算 | 人类重裁 V2 | 新拓扑 + 预算表 |
+| **v7-1 · plate 合成能力**（H 组，2026-12-10） | 引擎新增镜头级 `plate`（11 字段：AI 视频 / 图片垫在最底层，代码层节点 alpha 叠加）；**未声明 `plate` 时旧行为逐字不变**（向后兼容 §13.13） | 无（能力面追加；不替代 V2 预算裁决） | `engine/plate.py` + `engine/docs/INTERFACE.md §13` + 组级冻结基线 `_shared/g2_closure/synthesis/CONTRACT_plate_v1.md`；**不判 FC2 闭合**；**E2E 未在真实 9 片 spec 上跑** |
+| **v7-2 · plate 多分片丢帧 P0 / 90 帧尾帧 P1 修复**（K-fix，2026-12-10） | 根因 = Chromium 透明截图对不透明帧省 alpha（rgba / rgb24 混装）→ ffmpeg `overlay` 重建后静默丢帧；修法 = overlay 前把序列归一化为 uniform RGBA（只走 `plate` 分支） | 无 | `INTERFACE.md §14`（红先证 60/90 FAIL → 绿后证 90/90 + 8 项回归 PASS）；**残差**：`plate_pipeline --phase=main` 在适配器 `--rss-limit-mb 1024` 下 BLOCKED（既有环境条件）+ `-reinit_filter 0` 1080p 崩溃未深挖 |
+| **v7-3 · 9 片准备包**（D 组，2026-12-10） | 9 片逐片准备包（`text_plan` / `scene.spec.json` / `idea|storyboard` / `shots` / `checks` / `prep/STATUS` / `api/PLAN`+`COMMANDS`+`raw/README` / 08·09 `review/README`） | 无（成品仍需 V2 + 制作） | **71/71 件**，`_shared/prep/STATUS.md` + `assertions/run_final_20261210T151118Z/`（6/6 PASS）；**9 片仍无 `final/*.mp4` / `text_manifest.json`** |
+| **v7-4 · 独立盲复算（准备层）**（I 叶，2026-12-10） | 与制作叶异主体，只给 9 片准备包 + `_shared` 基线，不预告知结论；经 `test_entry_adapter.py` | 无 | `_shared/indep_audit/REPORT.md` + `INDEP_AUDIT_SUMMARY.json`（verdict 13 项 PASS；blocking gaps 11 条 G1–G11，其中 G1「05–09 AI 底板↔代码层无合成承载」由 **v7-1 plate** 承接**能力面**、**仍缺 9 片 spec 声明与实测**）；**不等于 D2 / FC11** |
+| **v8-1 · A1（01 片）制片到成片**（A 组，2026-12-12） | 编排（`scene.spec.json` 关键帧细化 + 编排审计）→ 63 分片渲染 → 混音 → 收口；**不新增工作包**（A1 原属 20 点之一） | 无（成品判据 FC6/FC14 的闭合仍归主张者 + 人类裁决） | 成片 + `A_GROUP_CLOSURE.md` + `PILOT_CONCLUSION.md` + 变更档；读数见 `STATE.md §三`；**负向读数**：210 帧/片在 `--rss-limit-mb 1024` 下 `resource_rss_high` BLOCKED |
+| **v8-2 · B 组波次 1 prompt 收紧 + 零成本机判**（B 组，2026-12-12） | 05–09 `api/COMMANDS.md` prompt 按 `b0_report.md §四` 建议收紧（移除画面内文字 / 数字 / logo / 字幕 / UI 类诉求）+ 37 条 dry-run 复跑 + `raw/` 指纹与 key 扫描 + 准备层回归 | 无（**05–09 真跑仍须 V2**；本批零真实 API 调用） | `b_group_prompt_report_full.json`（`problems 67→0`）/ 5 份 `b_group_dryrun_report.json` / `b_group_rawfp_report_full.json` / `b_group_sk_report_full.json` / `B_GROUP_CLOSURE.md`；`ALL_AGG` 收口前后逐字相同 |
+| **v8-3 · D1 第二轮（A1 首片观察）· 未完成登记**（D1，2026-12-12） | GN-004 两次拉起（`EUREKA_NOT_READY` / 无最终文本）→ 换手降级为 `general` 异主体叶做独立复算 | **无（本批不构成通过）** | `_shared/gn004_feedback/**`（复算读数 + 抽帧 + 日志）；**语义降级已登记**：异主体复算 ≠ GN-004 独立审查；**A2–A4 未放行** |
+
+## 八、交接（三段，强制）
+
+- **(1) 工程过程**：波次 0 勘察（8 只读刺探叶，`task_id` 见 §4.1）→ 6 项定形分叉请示 → 人类裁决 6/6 → 四锚 v1 落盘 → GN-004 五次拉起（历史见 `STATE.md §二`）→ v2/v3/v4/v5 四轮修正。
+- **(2) 交接状态**：**见 `STATE.md §一`（唯一权威）** · 本文件不重复版本与断面。
+- **(3) 最终结果**：产出 = 本文件（波次分批 / 20 点清单 / [P] 合法性逐对复算 / 委派台账 / 依赖链 / 双通道测试计划）；验证结论 = 分配核对 20 点与 `topology.md §一` 一致；未闭合项与接续入口 **见 `STATE.md §一` / `§四`**。
+
+## 九、变更区（append-only）
+
+> **v1（2026-12-09）**：初版。
+>
+> **v2（2026-12-09，GN-004 二拉反馈修正）**：
+> 1. **HB-1 修正**：波次 1 分批由 `P1a{G1,G2,G4,B0}` + `P1b{G3,A0,C1,C2}` 改为 **`P1a1{G1,G2}` + `P1a2{G4,B0,G3,A0}` + `P1b{C1,C2}`**（C1/C2 严格依赖 G1 口径表，不得与 G1 同批）。
+> 2. **HB-2 修正**：C2 → A4 统一为串行边（v1 在 `topology.md §4.1` 判并行、在依赖列判严格，互斥）；A4 依赖列补 `D1 首片放行门`。
+> 3. **HB-3 修正**：G4 闭合判据去掉「9 片 manifest 汇总」依赖；9 片消费改由 FC4b / D2 核验。
+> 4. **FC 编号同步**：FC3 补容差带（`-16 LUFS ±1.5` + `≤ -1.0 dBTP`）；新增 FC4b / FC11b / FC14；判据总数 14 → **17**。
+> 5. **写面收窄**：B1–B5 原始件改落 `宣传物料/0N_*/raw/**`，不经 `宣传模块/out/` 中转。
+> 6. **B 组组级口径补入**：API prompt 越界字样排除（B2/B3 必补）、母题差异化声明、亮点编号统一用 JSON H/S/C id。
+> 7. **双通道计划同步**：A/B 组加 FC14 时长断言；D2 加 FC11b 异主体逐帧判读 + FC4b 覆盖率。
+> 8. **状态用词统一**：D1 由 `未开始` 改 `进行中`（首拉 / 二拉已发生）；`部分达成` 等非三值词已清除。
+
+> **v7（2026-12-10，机械化准备断面同步 · append-only）**：
+> 1. **§二 动作标注**：G1 / G2 / G3 / G4 / A0 / C1 / C2 七点由 `- [ ]` 改 `- [x] **动作完成（闭合待验收）**` 并逐点挂证据路径与该收口件自报的三值；**未把任何点标为「已闭合」**（七处收口件均自报「不宣称 FC 闭合」）。
+> 2. **§二 新增「9 片准备包」段**：9 片准备包逐片勾选 `- [x] 动作完成（闭合待验收）`，并**显式声明** A1–A4 / B1–B5 的**成品判据（FC6 / FC8 / FC14 / FC11b）仍 `- [ ]`**（无 `final/*.mp4`、无 `text_manifest.json`、05–09 无真实 API 原始件）。
+> 3. **§4.3 新增执行期台账**：12 行组级 lead / 关键修复叶（`actual agent id` 逐字）+ 10 行 `model_stream_stalled` 失败记录；**不臆断标签→工作包的映射**（逐点归属以各组收口件为准）。
+> 4. **§七 追加批 +4 行**：plate 合成能力 / plate 多分片丢帧修复 / 9 片准备包 / 独立盲复算（准备层）。
+> 5. **本文件不动**：波次结构、20 点清单、[P] 合法性依据、双通道测试计划、依赖链**均未改**；没有新增或删除工作包（仍 20 点）。
+
+> **v8（2026-12-12，现状对齐 + 两处收敛改写 · append-only）**：
+> 1. **§二 A1 行**：`- [ ]` → `- [x] **动作完成（闭合待验收）**` + 证据子项（成片 / 编排审计 / 分片 / 混音 / manifest / 收口件）+ **负向读数**（210 帧/片 `resource_rss_high` BLOCKED）。**未判 FC6 / FC14 闭合。**
+> 2. **§二 D1（第二轮）行**：保持 `- [ ]`，补「未完成」实测（两次拉起失败读数 + 降级叶产物 + **语义降级声明**）。
+> 3. **§二 新增一行「B 组波次 1 · 05–09 prompt 收紧 + 零成本机判」**：动作完成（闭合待验收）；**明确不新增判据**（不改 FC8 / FC14），只登记动作与机判读数。
+> 4. **§4.3 新增 §4.3.1 v8 追加批**：13 行 `task_id`（A 组 lead + 7 叶 / B 组 lead 两次失败 + 收口补齐叶 / D1 两次失败 + 降级叶）；**无 `task_id` 者写「缺失 + 原因」，零代填**；B 组片叶 7 条以「叶自报、未经拉起方逐字复核」单列，不并入 `actual agent id` 栏。
+> 5. **§七 追加批 +3 行**：v8-1 A1 成片 / v8-2 B 组 prompt 收紧 / v8-3 D1 未完成登记（后者**不构成通过**）。
+> 6. **两处「易变状态复述 → 引用」收敛改写**（旧表述引文，保真）：
+>    - `§4.2` 标题旧表述：「### 4.2 执行期委派（20 点：D1 进行中，其余 19 点未开始）」→ 现为「（20 点主体行逐点台账；三值与批次级状态见 `STATE.md §二`，本标题不复述）」。
+>    - 「9 片准备包」段旧表述：「**71/71 件零缺失**（A 类 7 / B 类 9 / 08·09 各 10）」→ 现为「**件数读数见 `STATE.md §三`**（v8 起本段不复述具体数值）」。
+>    - 改写理由 = v6 既定纪律「四锚所有易变状态改为引用 `STATE.md`」；**未改任何结论语义**（件数与状态值本身在 §三 / §二 原样保留）。
+> 7. **本文件不动**：波次结构、20 点清单、[P] 合法性依据、双通道测试计划（§六）、依赖链（§五）**均未改**；工作包仍 20 点。

@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.local/schema/kernel/kernel_sidecar.schema.json",
+  "title": "Eureka Kernel Lease Sidecar",
+  "description": "共享核独立看护（f36）的租约契约 1.0.0。唯一权威 = guardian 原子写入的 lease 文件；消费方只读本契约字段并做健康校验，不得自行扫描或推算端口。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "leaseSchemaRev",
+    "leaseId",
+    "guardPid",
+    "canonicalPort",
+    "state",
+    "fallback",
+    "generation",
+    "guardSeq",
+    "asOf"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "kind": { "type": "string", "const": "kernel_lease" },
+    "leaseSchemaRev": { "type": "string", "description": "lease 字段集版本；字段变更须递增" },
+    "leaseId": { "type": "string", "minLength": 1 },
+    "guardPid": { "type": "integer", "minimum": 1 },
+    "pid": { "type": ["integer", "null"], "minimum": 1, "description": "核进程 PID（未起时 null）" },
+    "kernelPid": { "type": ["integer", "null"], "minimum": 1, "description": "pid 的冻结别名（W2 兼容）" },
+    "kernelHost": { "type": "string", "default": "127.0.0.1" },
+    "canonicalPort": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 4096 },
+    "actualPort": { "type": ["integer", "null"], "minimum": 1, "maximum": 65535 },
+    "kernelBaseUrl": { "type": ["string", "null"] },
+    "configPath": { "type": ["string", "null"] },
+    "configHash": { "type": ["string", "null"] },
+    "startedAt": { "type": ["string", "null"] },
+    "boundAtMs": { "type": "integer", "minimum": 0 },
+    "state": { "type": "string", "enum": ["starting", "ready", "degraded", "quiesced", "stopped"] },
+    "adopted": { "type": "boolean", "default": false },
+    "fallback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["used"],
+      "properties": {
+        "used": { "type": "boolean" },
+        "reason": { "type": ["string", "null"] },
+        "from": { "type": ["integer", "null"] }
+      }
+    },
+    "generation": { "type": "integer", "minimum": 0 },
+    "guardSeq": { "type": "integer", "minimum": 0 },
+    "asOf": { "type": "string", "description": "guard 心跳时间（ISO8601）；freshness 判定的唯一 asOf 源" },
+    "identity": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "exePath": { "type": "string" },
+        "configRoot": { "type": "string" },
+        "createTime": { "type": ["string", "null"] },
+        "commandLine": { "type": ["string", "null"] }
+      }
+    },
+    "anomaly": { "type": ["string", "null"] }
+  }
+}

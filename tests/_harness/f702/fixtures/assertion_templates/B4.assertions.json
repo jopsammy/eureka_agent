@@ -1,0 +1,31 @@
+{
+  "point": "B4",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "委派 child 后异常/停止",
+      "expr": "ctx[\"child_spawned\"] and ctx[\"abort_injected\"]",
+      "expect": true
+    },
+    {
+      "ring": "_safe_interrupt 异常分支生效",
+      "expr": "ctx[\"exception_branch_hit\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "child interrupted",
+      "expr": "ctx[\"child_interrupted\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "孤儿残留（RED 反事实）",
+      "expr": "ctx[\"orphan_count\"] > 0",
+      "expect": false
+    }
+  ]
+}

@@ -1,0 +1,319 @@
+# f42 TUI MDLT · shell W4 leaf (A): startup / home / routing / leader / mode capture
+# New file (does NOT modify recipes/shell.yaml or recipes/chrome.yaml).
+# Shell-domain P0 items: SH-001/002/007/009/010/019/020.
+# Pure-UI cases use bridge=dead; deterministic replay via harness/replay_server.py.
+# Real bridge 8770 is used ONLY for a healthz/connected check (no provider turn).
+# Every case carries functional + display + feedback assertions.
+cases:
+  # ---------- SH-001 app shell (Provider tree itself is a GAP) ----------
+  - id: "sh4.shell_home_shell"
+    domain: "shell"
+    semantic_ids: ["SH-001"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "eureka-tui", screen: home}
+      - {type: contains_at, text: "长程实践 Agent · TUI", screen: home}
+      - {type: contains_at, text: "输入消息开始", screen: home}
+      - {type: contains_at, text: "›", screen: home}
+      - {type: contains_at, text: "Enter 发送", screen: home}
+      - {type: line_regex, regex: "FOLLOW", screen: home}
+      - {type: line_regex, regex: "未连接", screen: home}
+      - {type: nonblank_rows, min: 10, screen: home}
+
+  - id: "sh4.shell_sidebar_empty"
+    domain: "shell"
+    semantic_ids: ["SH-001"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 800}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "会话 (", screen: home}
+      - {type: contains_at, text: "（无会话）", screen: home}
+      - {type: contains_at, text: "eureka", screen: home}
+      - {type: line_regex, regex: "idle", screen: home}
+
+  # ---------- SH-002 startup loading -> connected (timing details are a GAP) ----------
+  - id: "sh4.startup_spinner_motion"
+    domain: "shell"
+    semantic_ids: ["SH-002"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 350
+    steps:
+      - {type: wait, until: {contains: "加载中"}, timeout_ms: 3000}
+      - {type: observe, label: load, sample_ms: 1600, interval_ms: 120}
+    assertions:
+      - {type: contains_at, text: "连接桥服务", screen: load}
+      - {type: contains_at, text: "加载中", screen: load}
+      - {type: sampled_change, label: load, min_changes: 1}
+      - {type: not_contains, text: "已连接桥服务", screen: load}
+
+  - id: "sh4.startup_connected_real"
+    domain: "shell"
+    semantic_ids: ["SH-002"]
+    priority: "P0"
+    bridge: "real"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, until: {contains: "● 连接"}, label: connected, timeout_ms: 9000}
+      - {type: wait, ms: 400}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "● 连接", screen: home}
+      - {type: contains_at, text: "已连接桥服务", screen: home}
+      - {type: contains_at, text: "eureka", screen: home}
+      - {type: within_ms, name: connected_resp_ms, ms: 10000}
+
+  # ---------- SH-007 Home layout (centering / width-75 is a GAP) ----------
+  - id: "sh4.home_layout"
+    domain: "shell"
+    semantic_ids: ["SH-007"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "eureka", screen: home}
+      - {type: contains_at, text: "长程实践 Agent · TUI", screen: home}
+      - {type: contains_at, text: "输入消息开始 · /new 新建会话 · /sessions 列表 · /help 命令", screen: home}
+      - {type: contains_at, text: "›", screen: home}
+      - {type: line_regex, regex: "FOLLOW", screen: home}
+      - {type: nonblank_rows, min: 8, screen: home}
+
+  # Ctrl-T theme change is info-class -> silent now (no footer toast; app.rs:420-423).
+  # Observable: status theme flips to light (row rows-1=29) and Home stays rendered.
+  - id: "sh4.home_toast"
+    domain: "shell"
+    semantic_ids: ["SH-007"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: send_key, key: Ctrl-T}
+      - {type: wait, until: {regex: "FOLLOW.*light"}, timeout_ms: 3000}
+      - {type: observe, label: home_toast}
+    assertions:
+      - {type: line_regex, regex: "FOLLOW.*light", screen: home_toast}
+      - {type: contains_at, text: "light", row: 29, screen: home_toast}
+      - {type: not_contains, text: "主题:", screen: home_toast}
+      - {type: not_contains, text: "提示", screen: home_toast}
+      - {type: contains_at, text: "eureka", screen: home_toast}
+      - {type: contains_at, text: "›", screen: home_toast}
+
+  # ---------- SH-009 route into session (route table / --session is a GAP) ----------
+  - id: "sh4.route_switch_keyed"
+    domain: "shell"
+    semantic_ids: ["SH-009"]
+    priority: "P0"
+    replay: "scenarios/sh_sessions_seed.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "/switch sh_parent", enter: true}
+      - {type: wait, ms: 350}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: observe, label: parent}
+      - {type: send_text, text: "/switch sh_child", enter: true}
+      - {type: wait, ms: 350}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: observe, label: child}
+    assertions:
+      - {type: contains_at, text: "eureka-tui · sh_parent", screen: parent}
+      - {type: contains_at, text: "sh_parent", screen: parent}
+      - {type: line_regex, regex: "idle", screen: parent}
+      - {type: contains_at, text: "eureka-tui · sh_child", screen: child}
+      - {type: contains_at, text: "▸", screen: child}
+      - {type: contains_at, text: "子会话", screen: child}
+      - {type: not_contains, text: "▸ 父会话", screen: child}
+      - {type: contains_at, text: "父会话", screen: child}
+      - {type: line_regex, regex: "FOLLOW", screen: child}
+
+  - id: "sh4.route_stream_render"
+    domain: "shell"
+    semantic_ids: ["SH-009"]
+    priority: "P0"
+    replay: "scenarios/sh_route_stream.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {regex: "streaming"}, timeout_ms: 8000}
+      - {type: observe, label: busy}
+      - {type: wait, until: {contains: "ROUTEHELLO"}, timeout_ms: 8000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: line_regex, regex: "streaming", screen: busy}
+      - {type: contains_at, text: "ROUTEHELLO", screen: final}
+      - {type: contains_at, text: "go", screen: final}
+      - {type: contains_at, text: "sh_route", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+      - {type: line_regex, regex: "FOLLOW", screen: final}
+      - {type: not_contains, text: "streaming", screen: final}
+
+  # ---------- SH-010 return Home (session.deleted/cleared event is a GAP) ----------
+  - id: "sh4.new_returns_home"
+    domain: "shell"
+    semantic_ids: ["SH-010"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "/new", enter: true}
+      # /new no longer toasts (app.rs:1007-1023). Observable: clean Home, no toast.
+      - {type: wait, ms: 500}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "输入消息开始", screen: home}
+      - {type: contains_at, text: "›", screen: home}
+      - {type: not_contains, text: "▸", screen: home}
+      - {type: not_contains, text: "已回到", screen: home}
+      - {type: not_contains, text: "提示", screen: home}
+      - {type: line_regex, regex: "idle", screen: home}
+
+  - id: "sh4.new_after_switch"
+    domain: "shell"
+    semantic_ids: ["SH-010"]
+    priority: "P0"
+    replay: "scenarios/sh_sessions_seed.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "/switch sh_parent", enter: true}
+      - {type: wait, ms: 350}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: observe, label: session}
+      - {type: send_text, text: "/new", enter: true}
+      # /new no longer toasts (app.rs:1007-1023). Observable: session title suffix
+      # dropped + transcript cleared -> Home hint returns.
+      - {type: wait, ms: 500}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "eureka-tui · sh_parent", screen: session}
+      - {type: not_contains, text: "输入消息开始", screen: session}
+      - {type: not_contains, text: "eureka-tui · sh_parent", screen: home}
+      - {type: contains_at, text: "输入消息开始", screen: home}
+      - {type: contains_at, text: "eureka-tui", screen: home}
+      - {type: not_contains, text: "▸ 父会话", screen: home}
+      - {type: not_contains, text: "已回到", screen: home}
+      - {type: not_contains, text: "提示", screen: home}
+
+  # ---------- SH-019 base/mode binding (question-mode binding is a GAP) ----------
+  - id: "sh4.modal_captures_input"
+    domain: "shell"
+    semantic_ids: ["SH-019"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "/help", enter: true}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 5000}
+      - {type: send_text, text: "abc"}
+      - {type: wait, ms: 300}
+      - {type: observe, label: modal}
+      - {type: send_key, key: "Esc", settle_ms: 350}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "命令:", screen: modal}
+      - {type: contains_at, text: "信息", screen: modal}
+      - {type: not_contains, text: "abc", screen: modal}
+      - {type: contains_at, text: "›", screen: modal}
+      - {type: not_contains, text: "命令:", screen: closed}
+
+  - id: "sh4.palette_captures_input"
+    domain: "shell"
+    semantic_ids: ["SH-019"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-P}
+      - {type: wait, until: {contains: "命令面板"}, timeout_ms: 4000}
+      - {type: send_text, text: "h"}
+      - {type: wait, ms: 300}
+      - {type: observe, label: filtered}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "命令面板", screen: filtered}
+      - {type: contains_at, text: "/help", screen: filtered}
+      - {type: not_contains, text: "/quit", screen: filtered}
+      - {type: not_contains, text: "› h", screen: filtered}
+      - {type: not_contains, text: "命令面板", screen: closed}
+
+  # ---------- SH-020 leader sequence + 2000ms timeout ----------
+  - id: "sh4.leader_enter_hint"
+    domain: "shell"
+    semantic_ids: ["SH-020"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-X}
+      - {type: wait, until: {contains: "leader:"}, timeout_ms: 4000}
+      - {type: observe, label: leader}
+    assertions:
+      - {type: contains_at, text: "leader:", screen: leader}
+      - {type: contains_at, text: "? 键位", screen: leader}
+      - {type: contains_at, text: "Esc 取消", screen: leader}
+      - {type: contains_at, text: "leader (Ctrl+X)", screen: leader}
+
+  - id: "sh4.leader_timeout_disarm"
+    domain: "shell"
+    semantic_ids: ["SH-020"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-X}
+      - {type: wait, until: {contains: "leader:"}, timeout_ms: 3000}
+      - {type: wait, ms: 2300}
+      - {type: observe, label: after}
+    assertions:
+      - {type: not_contains, text: "leader:", screen: after}
+      - {type: not_contains, text: "? 键位", screen: after}
+      - {type: not_contains, text: "leader (Ctrl+X)", screen: after}
+      - {type: contains_at, text: "Enter 发送", screen: after}

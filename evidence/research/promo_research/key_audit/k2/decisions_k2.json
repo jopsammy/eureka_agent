@@ -1,0 +1,370 @@
+{
+  "phase": "K2 key-decision audit — Prokaryon / 双原核四平面 / 核架构 / 性能",
+  "auditor": "K2 关键决策重审叶",
+  "as_of": "2026-12-08",
+  "domain": "Eureka Prokaryon / 双原核四平面 / 核架构 / 性能",
+  "unit_definition": "一次人类决策事件 = 一个有记录的人类方向性干预（指令/裁决/授权/批准闭合/否决/重定向/[V]）；同批多选项算一次事件，子选项单列。工程推论类（非人类独立裁决但被人类以 [V]/spec 追认的架构基线）单列并标注。",
+  "compared_against": "test_reports/promo_research/q3_decisions/decisions_final.json（tier=关键 共 41 条）",
+  "value_framing_note": "Prokaryon 的「价值」= clean-room 新核重构 + 双原核四平面架构（执行面/真相热面/真相冷面/读模型）+ 单一权威层级；不是「从 opencode 切换」。opencode 仅作只读蓝本/兼容参照。",
+  "entries": [
+    {
+      "id": "K2-01",
+      "date": "2026-11-10",
+      "area": "Prokaryon 立项 / F34 冻结",
+      "decision": "F701 纳入 S5 内特殊支线（新核前置/并行）；F34 立即冻结（R1–R10 证据保留，F701 完成并接线后再解冻 R11）；V2=A0 立即冻结契约/改名（走 s0601+Geass，不直写 public）；V3=G-V3-a/G-V3-b 两门；V4=默认不启用 process-per-agent 隔离层；V5=GN 三段全过才进 FULL；V6=FULL+全接线+MDLT+回归+GN-004/人类终审后交付；F701 写面仅 .eureka/specs/F701、modules/模块i_EurekaProkaryon、test_reports。",
+      "evidence": {
+        "path": "ANCHORSHISTORY.md",
+        "line": 481,
+        "quote": "2026-11-10 F701 裁决（主线程，S5 内特殊支线）：F701 纳入 S5，作为新核前置/并行特殊支线；F34 立即冻结（R1–R10 证据保留，F701 完成并接线后再解冻 R11）……V6 = FULL + 全接线 + MDLT + 回归 + GN-004/人类终审后交付。"
+      },
+      "why_key": "新核（Prokaryon）作为独立支线立项 + 冻结 F34 让路，是整个核重构主线的起点；决定后续阶段顺序（冻结→kernel→解冻→U1+U2+U4→R11→F34 收口）。",
+      "in_41": "yes",
+      "gap": "none（41 的 Q3-017 已收录「F701 纳入 S5 特殊支线 + F34 立即冻结 + V1~V6 系列裁决」，但摘要未列 V2/V3/V4/V5/V6 具体口径，也未点明「clean-room / 双原核核心重构」）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": ["Q3-017"]
+    },
+    {
+      "id": "K2-02",
+      "date": "2026-11-10",
+      "area": "clean-room 新核 / 双原核核心重构（Q1–Q3 裁决）",
+      "decision": "Q1 实验判据=核侧四指标 A/B（A_main(stop 确证)/100 会话吞吐与队列深度/每会话内存/崩溃隔离恢复；B_render 不入核实验）；Q2 opencode 关系=本质 clean-room 新核 + opencode 兼容接口，实践形态=fork + 重命名 + 双原核核心重构（非核心可复用，以我们的意图为先，实践第一）；Q3 支线范围=Kernel 支线 + 后续阶段（F34 冻结→kernel 构筑+接线→解冻→U1+U2+U4→R11→F34 收口）。",
+      "evidence": {
+        "path": ".trae/specs/eureka-prokaryon/STRATEGY.md",
+        "line": 19,
+        "quote": "Q1 实验判据｜核侧四指标 A/B……B_render 不入核实验。Q2 opencode 关系｜本质 clean-room 新核 + opencode 兼容接口；实践 = fork + 重命名 + 双原核核心重构。Q3 支线范围｜Kernel 支线 + 后续阶段。"
+      },
+      "why_key": "这是 Prokaryon「价值」的正确定义来源：clean-room 重构而非简单切换；四指标是核价值的可验收判据。",
+      "in_41": "no",
+      "gap": "missing（41 仅有 Q3-017 立项事件，未收录 Q1 四指标判据、Q2 clean-room/fork+rename+双原核核心重构的裁决语义）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-03",
+      "date": "2026-11-10",
+      "area": "双原核四平面 / 单写账本 / lease+fencing / 冷面异步",
+      "decision": "双原核四平面架构基线定形：①执行面（Prokaryon，session-affine，调模型→工具→回注，租约内执行，不写裁决/终态/闭合）；②真相热面（append-only 单写日志，per-session seq、event_id 去重、fencing、ack、outbox）；③真相冷面（Eukaryon 对账/裁决，异步消费、可并行可重放、不阻塞执行路径）；④读模型（只读、可重建、非权威）。事件契约至少含 seq/event_id/causation_id/correlation_id/fencing_token/schema_version/durable；至少一次+幂等+可重放+背压+outbox。",
+      "evidence": {
+        "path": ".eureka/specs/eureka-prokaryon/spec.md",
+        "line": 42,
+        "quote": "J1 双原核四平面（工程推论）｜核分四平面：执行面 / 真相热面 / 真相冷面 / 读模型。执行面不写裁决、不写终态、不做闭合；冷面异步消费、可并行可重放、不阻塞执行路径。"
+      },
+      "why_key": "这是「双核四平面」架构的定形落点，也是 Prokaryon 相对 opencode 的结构性差异；J1 明确标为工程推论（原文仅三层同心模型），不得写成论文已论证四层。",
+      "in_41": "no",
+      "gap": "missing（41 无任何四平面/单写/lease+fencing/冷面异步架构条目）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": [],
+      "caveat": "J1 为工程推论，经 spec 锻造并由人类 V1/V3 半闸门追认（非独立人类裁决）；不得写成论文已论证四层。"
+    },
+    {
+      "id": "K2-04",
+      "date": "2026-11-10",
+      "area": "权威层级（V1）",
+      "decision": "V1 权威层级=维度分权威（无单一总权威）：技术事实（session/message/part）→ session.next / 事实源（durable 事件日志 + 派生投影）；治理决策/闭合/锚点 → Eukaryon（.anchors + 模块1 + 模块3）；SessionV1 legacy → 只读兼容、不再裁决；读模型 → 派生投影、非权威。",
+      "evidence": {
+        "path": ".eureka/specs/eureka-prokaryon/spec.md",
+        "line": 158,
+        "quote": "8.1 权威层级（V1 定稿：维度分权威，无单一总权威）｜技术事实→session.next/事实源；治理决策/闭合/锚点→Eukaryon；SessionV1 legacy→只读兼容，不再裁决；读模型→派生投影，非权威。"
+      },
+      "why_key": "J4「先定权威层级，否则双平面会把两本账变成四本账」的落地；是避免多账本漂移、保证核与治理层不打架的核心架构分叉。",
+      "in_41": "no",
+      "gap": "missing（41 未收录 V1 权威层级定稿；这是 Prokaryon 四平面之外最关键的架构裁决）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-05",
+      "date": "2026-11-10",
+      "area": "新核落点 / 模块i 独立族",
+      "decision": "OF-2 新核落点=modules/模块i_EurekaProkaryon（i=虚数 i，表示独立族/正交轴，不是顺延 16、不是占位符）；既有 modules/模块13_Homura-s-gun锚点契约（f37）不动；不碰 opencode/ 基线（只读蓝本/兼容参照）；public/ 仍只读；工程目录拓扑登记=P16（owner=隔壁主负责 agent，P4 前闭合）。",
+      "evidence": {
+        "path": ".eureka/specs/eureka-prokaryon/spec.md",
+        "line": 175,
+        "quote": "OF-2 新核代码落点｜= modules/模块i_EurekaProkaryon（i = 虚数 i / 独立族；非顺延 16、非占位符）；既有模块13 不动；不碰 opencode/ 基线；public/ 仍只读。"
+      },
+      "why_key": "不可逆的物理落点与资产边界裁决；决定核代码归属与「不污染 opencode 基线」的红线。",
+      "in_41": "no",
+      "gap": "missing（41 未收录模块i 独立族落点裁决）",
+      "tier": "重要",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-06",
+      "date": "2026-11-10",
+      "area": "四指标验收口径（V3）",
+      "decision": "V3=基线先行、数据驱动：先测 opencode 原型四指标零基线（A_main_kernel/100 会话吞吐与队列/每会话内存/崩溃隔离恢复），再据实测噪声与漂移数据驱动定相对阈值（落 threshold_manifest.json）；禁止拍脑袋阈值、禁止推断当验收；[UNMEASURED] 保持；报错/超时/STALL ⇒ 当前不可判定，不许判绿。",
+      "evidence": {
+        "path": ".eureka/specs/eureka-prokaryon/spec.md",
+        "line": 60,
+        "quote": "V3 四指标验收口径（基线先行、数据驱动）｜先测 opencode 原型四指标零基线……再据实测噪声与漂移数据驱动定相对阈值（落 threshold_manifest.json）；禁止拍脑袋阈值、禁止推断当验收；[UNMEASURED] 保持。"
+      },
+      "why_key": "决定核性能证据是否可复算、可采信；是「架构优势转可说服证据」的方法学基础。",
+      "in_41": "no",
+      "gap": "missing（41 未收录 V3 基线先行/数据驱动的验收口径裁决）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-07",
+      "date": "2026-11-11",
+      "area": "核性能证据升级（N=20 解锁门 / 四指标 / 宣发）",
+      "decision": "N=20 为解锁门；N=20 达成后才允许启动 N=50（永久特批 8min）与 N=100（永久特批 15min）；目标升级为「可说服的架构性能证据包」——证明双核四面 eureka prokaryon 相对 opencode 的核心优势与幅度，服务技术报告/发布宣发；报告与图表必须「有冲击力且与事实对齐」，不得硬吹。E1 仍 invalid，须重发完整 prereg→E1b N=20→N=50/100→统计/消融/等价性→新 GN-004→V5。",
+      "evidence": {
+        "path": "ANCHORSHISTORY.md",
+        "line": 503,
+        "quote": "2026-11-11 人类裁决（F701 性能证据升级）：N=20 为解锁门；N=20 达成后才允许启动 N=50（永久特批 8min）与 N=100（永久特批 15min）。目标升级为可说服的架构性能证据包：证明双核四面 eureka prokaryon 相对 opencode 的核心优势与幅度，服务技术报告/发布宣发。"
+      },
+      "why_key": "把架构优势转为可说服性能证据的裁决；确立 N=20 解锁门与 8/15min 永久特批；明确价值口径=双核四面相对 opencode，而非「切换」。",
+      "in_41": "yes",
+      "gap": "partial（41 的 Q3-018 记「N=20 解锁门 + E2 Benchmark 架构性能证据包」，但漏「N=50 8min / N=100 15min 永久特批」与「双核四面/宣发」价值口径）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": ["Q3-018"]
+    },
+    {
+      "id": "K2-08",
+      "date": "2026-11-11",
+      "area": "性能证据方法（E2 Benchmark / 不做简单重跑）",
+      "decision": "不做简单重跑：F701 升级为 E2 Benchmark（架构性能证据包）——先设计（假设/基线/两 workload/消融/统计/等价性/报告叙事），再 E2-N20 解锁门→N=50(8min)→N=100(15min)；clean baseline；fake 隔离核 + real(deepseek-flash) 端到端双口径；输出可复算 HTML/图表与「强多少 + 边界」的结论；E1 保留为 invalid，不覆盖。",
+      "evidence": {
+        "path": "ANCHORSHISTORY.md",
+        "line": 505,
+        "quote": "2026-11-11 进一步裁决：不做简单重跑。F701 升级为 E2 Benchmark（架构性能证据包）：先设计（假设/基线/两 workload/消融/统计/等价性/报告叙事），再 E2-N20 解锁门 → N=50(8min) → N=100(15min)；clean baseline；fake 隔离核、real(deepseek-flash) 端到端双口径。"
+      },
+      "why_key": "决定性能证据的生成方式（先设计后测量、双口径、可复算、边界诚实），避免「简单重跑凑绿」。",
+      "in_41": "partial",
+      "gap": "partial（41 的 Q3-018 提到 E2 Benchmark，但未记「不做简单重跑 / 先设计后测量 / 双口径」这一方法学裁决）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": ["Q3-018"]
+    },
+    {
+      "id": "K2-09",
+      "date": "2026-11-11",
+      "area": "受试体冻结（V5 批准 + 冻结令）",
+      "decision": "V5 批准后、正式进 FULL 前，先在 modules/模块i_EurekaProkaryon 内建立冻结目录，保存当前受试体代码快照 + SHA256 清单（冻结/回滚/复现/宣发复现核）；冻结完成并校验后才启动 FULL。冻结完成：_freeze/E2B_20261111/（78 files / 1,010,892B，tree_hash 7bcf31b1…b9448，源↔副本 78/78 全等）；证据归档 625 files 41,398,478B。",
+      "evidence": {
+        "path": "ANCHORSHISTORY.md",
+        "line": 515,
+        "quote": "2026-11-11 V5 批准 + 冻结令：正式进 FULL 前，先在 modules/模块i_EurekaProkaryon 内建立冻结目录，保存当前受试体代码快照 + SHA256 清单（冻结/回滚/复现/宣发复现核）；冻结完成并校验后才启动 FULL。"
+      },
+      "why_key": "为性能宣发与复现建立可回溯的受试体快照；是「架构证据可复现」的工程保障。",
+      "in_41": "no",
+      "gap": "missing（41 未收录受试体冻结令）",
+      "tier": "重要",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-10",
+      "date": "2026-11-11",
+      "area": "F701 交付门（V6 有条件批准）",
+      "decision": "V6=有条件批准：F701 可交付状态成立；条件=V2 5 件 public 落盘、完整 renderer typecheck、真实 Electron/Cherry 运行期验证。F34 保持冻结；S5 整体仍未闭合，后续按 S5 残余支线/人类活测推进。",
+      "evidence": {
+        "path": "ANCHORSHISTORY.md",
+        "line": 527,
+        "quote": "2026-11-11 V6 = 有条件批准：F701 可交付状态成立；条件 = V2 5 件 public 落盘、完整 renderer typecheck、真实 Electron/Cherry 运行期验证。F34 保持冻结。"
+      },
+      "why_key": "界定核重构的交付边界与前置条件，防止把「核内更快」误当「可交付」。",
+      "in_41": "no",
+      "gap": "missing（41 未收录 V6 有条件批准）",
+      "tier": "重要",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-11",
+      "date": "2026-11-18",
+      "area": "核潜力审计 D1–D5（能力/策略放开）",
+      "decision": "D1 工具轮次不设产品硬上限（保留非计数安全阀：无进展检测/单 run 墙钟与资源预算/人类或治理 interrupt，不得表述为「轮次上限」）；D2 G01/G03 归 R15 之后的新适配支线；D3 bash 放开为完整受治理 shell（逐命令治理/审批/隔离，按 §4.11 做能力面设计并同步治理三族）；D4 先补覆盖（静态）、P0 修完再跑 Baseline v1（n≥50，4 核心格）；D5 授权落盘诊断档 + 补 current-note 11-18 段。",
+      "evidence": {
+        "path": ".trae/documents/20261118_模块0_核潜力审计总报告与裁决.md",
+        "line": 63,
+        "quote": "D1 工具轮次不设产品硬上限｜人类原话：直接就不应该约束，直接无上限……D3 bash 放开为完整受治理 shell｜由 loopback ping 白名单升级为受治理 shell……D4 先补覆盖（静态），P0 修完再跑 Baseline v1。"
+      },
+      "why_key": "决定新核能力面与策略面是否被旧核假设压制；D1/D3 是能力分叉，D4 是性能基线方法。",
+      "in_41": "no",
+      "gap": "missing（41 无 2026-11-18 核潜力审计 D1–D5 条目）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-12",
+      "date": "2026-11-15",
+      "area": "F701-a 终止事务（三重语义冻结）",
+      "decision": "F701-a 立项，冻结三重语义：核终止事务 / 桥语义投影 / UI 增量场景（人类已冻结，不得在子支线内漂移）；子支线代号 MB/TX/BP/IS；J10 不把 AEP 并行化作为单次终止的解法（单 session 单 executor，终止是 join/barrier）；TX 核终止事务含 durable terminal/confirmedAt/scope-cascade/replay/fencing。",
+      "evidence": {
+        "path": ".eureka/specs/F701-a/spec.md",
+        "line": 35,
+        "quote": "J1 三重语义冻结：核终止事务 / 桥语义投影 / UI 增量场景｜人类已冻结，不得在子支线内漂移。（J10 不把 AEP 并行化作为单次终止的解法）"
+      },
+      "why_key": "把「终止」升为一等事实（可确认一次、可对账），是核架构可信度的核心；与四平面/权威层级共同构成核语义基线。",
+      "in_41": "no",
+      "gap": "missing（41 的 Q3-026 是 F701-a E2E 闭合（tier 重要），未收录 11-15 立项/三重语义冻结这一关键架构裁决）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-13",
+      "date": "2026-11-20",
+      "area": "核/桥看护 + 多开隔离（A′）",
+      "decision": "新核/新桥看护机制落地 + 多开隔离：A′=两条独立守护线（kernel_guardian 守新核 + u0_bridge_standalone 守新桥，两个进程不是同一个）；lease 由守护唯一写方；多开 EUREKA_ISOLATION=shared|full；lease TTL 保持旁路文件（人类已裁不走 s0601）；同时修复 dev 启动链路孤儿核/无看护/lease 无 TTL 三层根因。",
+      "evidence": {
+        "path": "ANCHORSHISTORY.md",
+        "line": 585,
+        "quote": "2026-11-20 新核/新桥看护机制落地 + 多开隔离：A′ = 两条独立守护线（kernel_guardian 扩展守新核 + u0_bridge_standalone 守新桥，两个进程、不是同一个）；lease 由守护唯一写方；多开 EUREKA_ISOLATION=shared|full；lease TTL 保持旁路文件（人类已裁不走 s0601）。"
+      },
+      "why_key": "根治孤儿核/桥与多开互阻，确立 lease 唯一写方与隔离模式；是运行链可靠性的架构裁决。",
+      "in_41": "yes",
+      "gap": "none（41 的 Q3-202611b-18 已收录，摘要一致；但其 evidence quote 为空，本审计补全原文）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": ["Q3-202611b-18"]
+    },
+    {
+      "id": "K2-14",
+      "date": "2026-11-19",
+      "area": "F702 潜力释放（V1/V3/V4）",
+      "decision": "F702 潜力释放支线 2026-11-19 [V] 裁决：V1=A（interrupt() 接入 F701-a 已建的 TX4 14 字段事务终态，两条终态写路归一；桥 /state 200 + ≤5ms + 14/14 字段，替代 503+566–628ms）；V3=完整开放 shell + public/ OS 只读（无审批门/沙箱）；V4=B（task 默认异步 + 同步开关双路径）。",
+      "evidence": {
+        "path": ".eureka/specs/F702-kernel-potential-release/spec.md",
+        "line": 61,
+        "quote": "V1｜已裁 = A（2026-11-19）：interrupt() 接入 F701-a 已建的 TX4 14 字段事务终态；两条终态写路归一……V3=完整开放 shell + public/ OS 只读；V4=B（task 默认异步 + 同步开关）。"
+      },
+      "why_key": "决定核潜力释放的三大架构分叉（终态写路归一 / 能力面放开 / task 异步），是「核内更快→人类可见可交付」的关键。",
+      "in_41": "partial",
+      "gap": "partial（41 的 Q3-028 是 2026-11-25 F702 规划基线 V1–V12 批量裁决；未单列 11-19 的 V1=A/V3/V4=B 具体架构裁决）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": ["Q3-028"]
+    },
+    {
+      "id": "K2-15",
+      "date": "2026-11-24",
+      "area": "F702 范围重定义（总工程包/主支线）",
+      "decision": "把 F702 从「核潜力释放支线（门过即收）」增强为「从现在到人类座签活测 + 装修微调前的总工程包/主支线」——三轴全落地（覆盖扩展/迭代阶段化/并行最大化）：不只修 29 缺陷，还覆盖打包分发（干净机可装可跑）、V1 必要残差收口、人类门批处理、执行门前置排序与发行/座签终点定义；v1.4 内核（36 点/29-29/MIS 12/令牌 25）不重定义。",
+      "evidence": {
+        "path": ".eureka/specs/F702-kernel-potential-release/spec.md",
+        "line": 25,
+        "quote": "v2.0 目的升级（增强总工程包）：把 F702 从「核潜力释放支线（门过即收）」增强为「从现在到人类座签活测 + 装修微调前的总工程包 / 主支线」——不只修 29 缺陷，还要覆盖打包分发（干净机可装可跑）、V1 必要残差收口、人类门批处理、执行门前置排序与发行/座签终点定义。"
+      },
+      "why_key": "把核支线从局部修缺升级为交付总包，决定后续工作范围与终点定义（座签/打包/分发）。",
+      "in_41": "no",
+      "gap": "missing（41 未收录 F702 总工程包范围重定义）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-16",
+      "date": "2026-11-24",
+      "area": "核独立性 V7 取消",
+      "decision": "V7 已裁=取消「核独立性」V1 项：现状=Eureka Prokaryon 已完成制作+接线+一定兼容性，可组装 opencode 核但以 Eureka Prokaryon 为前提；「让 eureka 不依赖特定核」旧目标已变 → m13/核独立性从 V1 必要项移除（语义已对齐现状：基于 Eureka Prokaryon，不作 V1 独立性改造）；F36=守护进程问题，单列不混入核独立性。",
+      "evidence": {
+        "path": ".eureka/specs/F702-kernel-potential-release/spec.md",
+        "line": 67,
+        "quote": "V7｜已裁（2026-11-24）= 取消「核独立性」V1 项：现状 = Eureka Prokaryon 已完成制作+接线+一定兼容性，可组装 opencode 核但以 Eureka Prokaryon 为前提……m13/核独立性从 V1 必要项移除；F36 = 守护进程问题，单列不混入。"
+      },
+      "why_key": "明确核独立性目标已被 Prokaryon 取代，避免在旧「独立核」方向继续投入；是任务点名的关键裁决。",
+      "in_41": "no",
+      "gap": "missing（41 未收录 V7 取消核独立性）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": []
+    },
+    {
+      "id": "K2-17",
+      "date": "2026-11-24",
+      "area": "F702 其余 [V] 收缩（V8/V10/V12/V2/V5）",
+      "decision": "V8=残差纳入边界（纳入 F24(+β)/F31/F37/F3-A/F39/F29；F35=accepted residual 闭合；F38/Rb+ 移出 F702）；V10=F4 Baseline n=31，先做基线再优化到「相对基线具统计学显著性」（非 p95×1.10 硬门）；V11=G01 轮次不设硬上限、>5 轮汇报；V12=取消日期承诺（规划不挂日期，仅供排期参考）；V2=批准（G07 公共事件契约 MINOR，允许流式 delta）；V5=A（默认给工具，除非明显不需要）。",
+      "evidence": {
+        "path": ".eureka/specs/F702-kernel-potential-release/spec.md",
+        "line": 74,
+        "quote": "裁决状态（2026-11-19 基线 + 2026-11-24 v2.0 + v2.1 + v2.2 折裁决）：V1=A、V3=完整开放 shell + public/ OS 只读、V4=B 已裁；V7/V8/V9/V10/V11/V12 已于 2026-11-24 裁决（V12 取消）；V2=批准、V5=A 已裁。"
+      },
+      "why_key": "批量收缩 F702 的 [V] 待裁项，明确残差边界/基线口径/日期承诺取消/契约与工具策略。",
+      "in_41": "partial",
+      "gap": "partial（41 的 Q3-028 记「V1–V12 批量裁决」，但未列 V8/V10/V12/V2/V5 的具体结论）",
+      "tier": "重要",
+      "confidence": "high",
+      "overlaps": ["Q3-028"]
+    },
+    {
+      "id": "K2-18",
+      "date": "2026-12-02",
+      "area": "F34 产品接线（解冻落地）",
+      "decision": "F34 产品接线 2026-12-02 [V]：V1=破墙授权粒度「单次 + 命令指纹」（生效面=产品 builtin bash 300s + 核 shell timeout；无 grant 一律 clamp 默认；审批落 U1/submission ledger）；V2=语义卡死 E1 不判（只修活动映射；7200s 核墙兜底，accepted residual）；V3=A3 独立 launcher+ensure-only / B1 f34 内嵌适配 / C1 JobObject+C2 兜底；V4=shared 全局单例不随 start_dev 退出 / full 每实例一套 / 23333 与 9333 永不监控。",
+      "evidence": {
+        "path": ".trae/specs/f34-product-wiring/spec.md",
+        "line": 55,
+        "quote": "3. 人类裁决（2026-12-02 [V]）：V1 破墙授权粒度=单次+命令指纹；V2 语义卡死=E1 不判；V3=A3 独立 launcher+B1 内嵌适配+C1 JobObject+C2 兜底；V4=shared 全局单例/full 每实例一套/23333 与 9333 永不监控。"
+      },
+      "why_key": "F34 从冻结到产品接线的落地裁决（时间墙/豁免/语义卡死/进程树/隔离），是核与产品面真正打通的节点。",
+      "in_41": "yes",
+      "gap": "partial（41 的 Q3-037 记「F34 产品接线 指令+[V] A3/B1/C1/D1/E1；公开契约 2.2.0 批准」，摘要未列 V1 单次+命令指纹 / V2 E1 不判等具体口径）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": ["Q3-037"]
+    },
+    {
+      "id": "K2-19",
+      "date": "2026-11-24",
+      "area": "三线 program-level 闭合",
+      "decision": "人类明确指令闭合三线：F34 / F701 / F701-a program-level 闭合（accept residual，不伪填已修）；F701 FIXED gen17→18（f2a67af3…），F701-a gen8→9（21d64ef0…）；accepted residual 原值保留（P1 容量/就绪、child p95 尾部、ledger 52/blocking25/STILL_NOT_ELIGIBLE 等）；不把 accepted residual 写成技术全绿，产品/端到端/全局未闭合。",
+      "evidence": {
+        "path": "ANCHORSHISTORY.md",
+        "line": 475,
+        "quote": "2026-11-24 锚点闭合：F34 + F701 + F701-a（program-level；接受残余）：人类明确指令闭合三线……不把 accepted residual 写成技术全绿；产品/端到端/全局未闭合。"
+      },
+      "why_key": "确立「program-level 闭合 ≠ 技术全绿」的闭合语义，防止假闭合；是核主线收口的判据。",
+      "in_41": "yes",
+      "gap": "none（41 的 Q3-202611b-25 已收录三线 program-level 闭合）",
+      "tier": "关键",
+      "confidence": "high",
+      "overlaps": ["Q3-202611b-25"]
+    },
+    {
+      "id": "K2-20",
+      "date": "S5 前（备忘笔记，未标日期）",
+      "area": "回滚/压缩/热加载（Madoka 机制层）",
+      "decision": "人类 S5 前备忘：#17 把 opencode 的回滚能力、压缩能力等做进机制层/桥层/渲染层，归入 Madoka 机制，注意幂等架构原则（合理融汇贯通，不一根筋照搬）；#21 opencode CLI 全局/项目级配置为单次加载，而 eureka 核心目标是直接热加载（AGENTS.md/skills 改动无需重启 CLI），要求推演利弊与改造代价。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": 71,
+        "quote": "17. 把 opencode 的回滚能力、压缩能力等等，做进机制层、桥层、渲染层。同样归入 madoka 机制上。注意幂等架构的原则。（#21：opencode 的 cli 现有机制……策略是单次加载。而 eureka agent 的原本的核心目标是直接热加载好使）"
+      },
+      "why_key": "这是核能力（回滚/压缩/热加载）向 Madoka 机制层延伸的人类意图；与 F701 四平面/热加载能力相关。",
+      "in_41": "no",
+      "gap": "missing（41 未收录；但此两条为备忘「希望/意图」，非带日期的正式裁决，置信度较低）",
+      "tier": "重要",
+      "confidence": "low",
+      "overlaps": [],
+      "caveat": "备忘笔记为人类意图/希望，非 [V] 裁决；f29 工程仓热加载（DEC-202612-004，已入 41）是其后续落地，但 #17 回滚/压缩的机制层裁决未见独立正式档。"
+    }
+  ],
+  "summary": {
+    "total_new_or_reaudited": 20,
+    "tier_key": 15,
+    "tier_important": 5,
+    "in_41_yes": ["K2-01", "K2-07", "K2-13", "K2-18", "K2-19"],
+    "in_41_partial": ["K2-08", "K2-14", "K2-17"],
+    "in_41_no_gap_missing": ["K2-02", "K2-03", "K2-04", "K2-05", "K2-06", "K2-09", "K2-10", "K2-11", "K2-12", "K2-15", "K2-16", "K2-20"],
+    "distinct_41_overlap": ["Q3-017", "Q3-018", "Q3-202611b-18", "Q3-028", "Q3-037", "Q3-202611b-25"],
+    "distinct_41_overlap_count": 6,
+    "hardest_new_five": ["K2-03", "K2-04", "K2-02", "K2-11", "K2-16"],
+    "headline": "41 条并非完全漏掉 Prokaryon 立项——Q3-017 已收录「F701 纳入 S5 + F34 冻结」；真正的缺口是架构内容：clean-room/Q1-Q3 价值定义（K2-02）、双原核四平面+单写+lease+fencing+冷面异步（K2-03）、V1 维度分权威（K2-04）、V3 基线先行（K2-06）、2026-11-18 核潜力 D1-D5（K2-11）、F701-a 三重语义冻结（K2-12）、F702 总工程包（K2-15）与 V7 取消核独立性（K2-16）。",
+    "caveats": [
+      "J1 四平面为工程推论（原文仅三层同心模型），经人类 V1/V3 半闸门追认，非独立人类裁决；不得写成论文已论证四层。",
+      "K2-20 为备忘意图，非正式 [V] 裁决，confidence=low。",
+      "41 的 Q3-017/Q3-018/Q3-028/Q3-037 摘要偏粗（evidence quote 多为 null），本审计已补全原文与具体口径。"
+    ]
+  }
+}

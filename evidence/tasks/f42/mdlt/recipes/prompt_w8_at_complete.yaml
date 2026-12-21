@@ -1,0 +1,228 @@
+# f42 TUI MDLT · W8 · `@` file-reference completion (PR-057/058/059/060/062/064/099)
+#
+# Product reality (source of truth, read-only in this leaf):
+#   - implementation: modules/模块16_TUI终端面/src/completion/{mod,scan,score,index}.rs
+#       * enable/disable: EUREKA_TUI_AT_COMPLETE=0 -> disabled, default on
+#         (completion/mod.rs:33-43)
+#       * token render: format_at_insertion(rel_path)
+#         bare `@path ` when no whitespace; `@"dir/my file.rs" ` when whitespace,
+#         embedded quote/backslash escaped; CJK preserved (completion/mod.rs:45-72)
+#       * app wiring: app.rs:497-570 (Enter inserts, Esc closes, no insert),
+#         app.rs:1128-1134 (Enter inserts instead of submitting while panel active)
+#       * palette overlay reuses PaletteKind::Command ->
+#         title  "命令面板 · N 项 (↑↓/Enter)"
+#         footer "命令面板: ↑↓ 选择 · Enter 执行 · 输入过滤 · Esc 关闭"
+#         selected row prefix "> ", other rows "  " (ui/layout.rs:788-848, 416-424)
+#       * index root = std::env::current_dir() at startup (app.rs:218-231)
+#
+# DRIVER CONTRACT (7F-3; this leaf writes recipes only, does NOT run live):
+#   * The file index roots at the TUI process CWD. To make candidates
+#     deterministic the driver MUST create this fixture dir and spawn the TUI
+#     (via test_entry_adapter.py --cwd <fixture>) with that dir as CWD:
+#         workspace.files (below):
+#           zebra.txt
+#           zebra_long_name.txt
+#           alpha.txt
+#           my file.rs            (whitespace -> quoted insertion)
+#           文档/说明.md           (CJK -> bare insertion, no quoting)
+#   * Ranking tie-break (index.rs:198-246): score desc, depth asc, index asc.
+#     For query "zebra": zebra.txt=118 vs zebra_long_name.txt=117 (length
+#     penalty), so order is [zebra.txt, zebra_long_name.txt] deterministically.
+#   * bridge = dead (127.0.0.1:1): @ completion is pure local; isolating the
+#     global SSE keeps the fixture run free of unrelated session frames.
+#   * Index builds on a background thread. Each case waits ~1200ms after spawn
+#     (startup_ms 1500) before typing `@`; if the panel is empty the driver must
+#     re-observe (bounded) rather than assert PASS.
+#
+# RED-FIRST (counterfactual, run by 7F-3; not run in this leaf):
+#   for every case below the RED twin asserts a text that must be ABSENT
+#   (e.g. contains_at "封面面板__RED__" / "> zebra_long_name.txt__RED__" /
+#   '@"my file.rs__RED__"'). RED must FAIL, GREEN must PASS.
+cases:
+  - id: "w8.at_trigger_candidates"
+    domain: "prompt"
+    semantic_ids: ["PR-057", "PR-058"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 1500
+    expected: {status: PASS}
+    workspace:
+      cwd: "<run-scoped fixture dir>"
+      files: ["zebra.txt", "zebra_long_name.txt", "alpha.txt", "my file.rs", "文档/说明.md"]
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts contains_at '命令面板__RED__' -> must FAIL"
+    steps:
+      - {type: wait, ms: 1200}
+      - {type: send_text, text: "@zebra", char_delay_ms: 25, settle_ms: 800}
+      - {type: observe, label: cand}
+    assertions:
+      - {type: contains_at, text: "命令面板", screen: cand}
+      - {type: contains_at, text: "项", screen: cand}
+      - {type: contains_at, text: "zebra.txt", screen: cand}
+      - {type: contains_at, text: "> zebra.txt", screen: cand}
+      - {type: contains_at, text: "› @zebra", screen: cand}
+
+  - id: "w8.at_select_enter_insert"
+    domain: "prompt"
+    semantic_ids: ["PR-058", "PR-059", "PR-060", "PR-064"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 1500
+    expected: {status: PASS}
+    workspace:
+      cwd: "<run-scoped fixture dir>"
+      files: ["zebra.txt", "zebra_long_name.txt", "alpha.txt", "my file.rs", "文档/说明.md"]
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts contains_at '> zebra_long_name.txt__RED__' -> must FAIL"
+    steps:
+      - {type: wait, ms: 1200}
+      - {type: send_text, text: "@zebra", char_delay_ms: 25, settle_ms: 600}
+      - {type: send_key, key: Down, settle_ms: 350}
+      - {type: observe, label: sel}
+      - {type: send_key, key: Enter, settle_ms: 450}
+      - {type: observe, label: inserted}
+    assertions:
+      - {type: contains_at, text: "> zebra_long_name.txt", screen: sel}
+      - {type: contains_at, text: "› @zebra_long_name.txt", screen: inserted}
+      - {type: not_contains, text: "命令面板", screen: inserted}
+
+  - id: "w8.at_escape_no_insert"
+    domain: "prompt"
+    semantic_ids: ["PR-062", "PR-057"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 1500
+    expected: {status: PASS}
+    workspace:
+      cwd: "<run-scoped fixture dir>"
+      files: ["zebra.txt", "zebra_long_name.txt", "alpha.txt", "my file.rs", "文档/说明.md"]
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts contains_at 'zebra_long_name.txt' on esc screen -> must FAIL"
+    steps:
+      - {type: wait, ms: 1200}
+      - {type: send_text, text: "@zebra", char_delay_ms: 25, settle_ms: 600}
+      - {type: send_key, key: Esc, settle_ms: 450}
+      - {type: observe, label: esc}
+    assertions:
+      - {type: contains_at, text: "› @zebra", screen: esc}
+      - {type: not_contains, text: "zebra_long_name.txt", screen: esc}
+      - {type: not_contains, text: "命令面板", screen: esc}
+
+  - id: "w8.at_whitespace_quote"
+    domain: "prompt"
+    semantic_ids: ["PR-064", "PR-057"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 1500
+    expected: {status: PASS}
+    workspace:
+      cwd: "<run-scoped fixture dir>"
+      files: ["zebra.txt", "zebra_long_name.txt", "alpha.txt", "my file.rs", "文档/说明.md"]
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts contains_at '@\\\"my file.rs__RED__' -> must FAIL"
+    steps:
+      - {type: wait, ms: 1200}
+      - {type: send_text, text: "@my", char_delay_ms: 25, settle_ms: 700}
+      - {type: observe, label: cand}
+      - {type: send_key, key: Enter, settle_ms: 450}
+      - {type: observe, label: ins}
+    assertions:
+      - {type: contains_at, text: "my file.rs", screen: cand}
+      - {type: contains_at, text: "@\"my file.rs\"", screen: ins}
+      - {type: not_contains, text: "命令面板", screen: ins}
+
+  - id: "w8.at_cjk_path"
+    domain: "prompt"
+    semantic_ids: ["PR-064", "PR-057", "PR-099"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 1500
+    expected: {status: PASS}
+    workspace:
+      cwd: "<run-scoped fixture dir>"
+      files: ["zebra.txt", "zebra_long_name.txt", "alpha.txt", "my file.rs", "文档/说明.md"]
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts contains_at '@文档/说明.md__RED__' -> must FAIL"
+    steps:
+      - {type: wait, ms: 1200}
+      - {type: send_text, text: "@说明", char_delay_ms: 25, settle_ms: 700}
+      - {type: observe, label: cand}
+      - {type: send_key, key: Enter, settle_ms: 450}
+      - {type: observe, label: ins}
+    assertions:
+      - {type: contains_at, text: "文档/说明.md", screen: cand}
+      - {type: contains_at, text: "@文档/说明.md", screen: ins}
+      - {type: not_contains, text: "\ufffd", screen: ins}
+      - {type: not_contains, text: "命令面板", screen: ins}
+
+  - id: "w8.at_disabled_env"
+    domain: "prompt"
+    semantic_ids: ["PR-057"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 1500
+    expected: {status: PASS}
+    env:
+      EUREKA_TUI_AT_COMPLETE: "0"
+    workspace:
+      cwd: "<run-scoped fixture dir>"
+      files: ["zebra.txt", "zebra_long_name.txt", "alpha.txt", "my file.rs", "文档/说明.md"]
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts contains_at '命令面板' with env=0 -> must FAIL"
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "@zebra", char_delay_ms: 25, settle_ms: 500}
+      - {type: observe, label: off}
+    assertions:
+      - {type: contains_at, text: "› @zebra", screen: off}
+      - {type: not_contains, text: "命令面板", screen: off}
+
+  - id: "w8.at_plain_enter_submits"
+    domain: "prompt"
+    semantic_ids: ["PR-057", "PR-002"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    startup_ms: 1500
+    expected: {status: PASS}
+    workspace:
+      cwd: "<run-scoped fixture dir>"
+      files: ["zebra.txt", "zebra_long_name.txt", "alpha.txt", "my file.rs", "文档/说明.md"]
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts not_contains '› hello world' AFTER Enter (old: submit always consumes the line) -> must FAIL because a failed submit keeps the line"
+    steps:
+      - {type: wait, ms: 1200}
+      - {type: send_text, text: "hello world", settle_ms: 400}
+      - {type: observe, label: typed}
+      - {type: send_key, key: Enter, settle_ms: 700}
+      - {type: observe, label: sent}
+    assertions:
+      - {type: contains_at, text: "› hello world", screen: typed}
+      # Plain (non-@) Enter must NOT be swallowed by @ completion -> no panel on typed/sent.
+      - {type: not_contains, text: "命令面板", screen: typed}
+      - {type: not_contains, text: "命令面板", screen: sent}
+      # Commit fails on the dead bridge (create_session -> Err, app.rs:1176-1183); the
+      # composer KEEPS the typed line BY DESIGN so the user can retry. This REVERSES the
+      # old "submitting always consumes the input" assumption (W8 evidence: '› hello world'
+      # is still on screen after Enter). Input preserved == retryable, not silently lost.
+      - {type: contains_at, text: "› hello world", screen: sent}

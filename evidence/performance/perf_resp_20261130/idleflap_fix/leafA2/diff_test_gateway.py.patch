@@ -1,0 +1,97 @@
+--- a/modules/模块i_EurekaProkaryon/event/test_gateway.py
++++ b/modules/模块i_EurekaProkaryon/event/test_gateway.py
+@@ -484,6 +484,94 @@
+         )
+         assert status == 200
+         assert gateway.counters()["terminal_total"] == 1
++
++
++# ---------------------------------------------------------------------------
++# ⑦b queue_depth 语义 =「事件写平面在途写」；读请求不计数（idle-flap 根因修复）
++# ---------------------------------------------------------------------------
++
++
++def test_idle_counters_via_http_queue_depth_zero(gateway):
++    """空闲且**经 HTTP** ``GET /internal/counters`` 读：``queue_depth == 0``。
++
++    回归「读 counters 的请求自身计 depth」自诱导 bug：修复前 ``_serve`` 对**每个**
++    请求 enter/exit，读请求把 depth 顶到 1 ⇒ 健康体经 HTTP 定读恒 ≥1（guardian 的
++    ``lag>max 且 depth>0 ⇒ half_dead`` gate 因而恒成立、idle-flap 不收敛）。收窄后
++    仅 append/terminal 在途计 depth，空闲读得 0。
++    """
++    with time_wall("idle-http-depth"):
++        status, body = _request(gateway.write_url, "GET", COUNTERS_PATH)
++        assert status == 200, body
++        assert body["queue_depth"] == 0, (
++            f"空闲经 HTTP 读 queue_depth 应为 0（读请求不得自计 depth），实际={body['queue_depth']!r}"
++        )
++
++
++class _BlockingStore:
++    """仅拦 ``append``：进入后阻塞至放行，制造「在途写」窗口（其余委托真实 store）。"""
++
++    def __init__(self, inner: EventStore):
++        self._inner = inner
++        self.entered = threading.Event()
++        self.release = threading.Event()
++
++    def append(self, envelope):
++        self.entered.set()
++        assert self.release.wait(timeout=10.0), "blocking store 未在时限内被放行"
++        return self._inner.append(envelope)
++
++    def __getattr__(self, name):
++        return getattr(self._inner, name)
++
++
++def test_inflight_append_counts_queue_depth(tmp_path):
++    """在途 ``append`` 期间经 HTTP 读 ``queue_depth >= 1``；落定后空闲回到 0。
++
++    证明收窄计数**未丢失**真实在途写：只有 append/terminal 在途才计入 depth。
++    """
++    with time_wall("inflight-depth"):
++        inner = EventStore(os.path.join(str(tmp_path), "prokaryon.db"))
++        store = _BlockingStore(inner)
++        gw = WriteGateway(store=store, token=TOKEN, port=0)
++        gw.start()
++        try:
++            agg = _agg()
++            _, lease = _acquire(gw, agg)
++            token = lease["fencing_token"]
++
++            result: dict = {}
++
++            def _do_append() -> None:
++                status, payload = _request(
++                    gw.write_url,
++                    "POST",
++                    APPEND_PATH,
++                    body={"envelope": _envelope(agg, token)},
++                )
++                result["status"] = status
++                result["payload"] = payload
++
++            writer = threading.Thread(target=_do_append, daemon=True)
++            writer.start()
++            assert store.entered.wait(timeout=10.0), "append 未进入阻塞 store"
++
++            status, body = _request(gw.write_url, "GET", COUNTERS_PATH)
++            assert status == 200, body
++            assert body["queue_depth"] >= 1, (
++                f"在途 append 期间 queue_depth 应 ≥1（真实在途写必须计入），实际={body['queue_depth']!r}"
++            )
++
++            store.release.set()
++            writer.join(timeout=10.0)
++            assert not writer.is_alive(), "append 线程未在时限内收束"
++            assert result.get("status") == 200, result
++
++            status, idle = _request(gw.write_url, "GET", COUNTERS_PATH)
++            assert status == 200 and idle["queue_depth"] == 0, idle
++        finally:
++            store.release.set()
++            gw.stop()
++            inner.close()
+ 
+ 
+ # ---------------------------------------------------------------------------

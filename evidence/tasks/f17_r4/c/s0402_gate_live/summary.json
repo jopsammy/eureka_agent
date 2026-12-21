@@ -1,0 +1,29 @@
+{
+  "skill": "s0402-frontend-triple-gate",
+  "run": "F17 R4 Batch C live（静态关 Batch B 已跑；本件 = live 补全）",
+  "timestamp": "2026-10-06T05:30+08:00",
+  "evidence_dir": "d:/eureka_agent/test_reports/f17_r4/c/s0402_gate_live/",
+  "adaptation": "cherry/vitest 工程适配（承 Batch B）：Test1 = 渲染层单测（jsdom renderer project，经 Python subprocess 调 pnpm/node）；Test2 = 浏览器组件位（renderer-browser）；Test3 = live 真栈对抗验证（本批核心）。",
+  "joint_with_batch_b": "d:/eureka_agent/test_reports/f17_r4/s0402_gate/summary.json（静态关 PASSED）",
+  "tests": {
+    "test1_units": {
+      "status": "PASS",
+      "static": "Batch B：K-d 17+2 / F1 10+2 / thunk 5+2 GREEN，RED 7/7；既有簇 19 files 115 passed；typecheck 0/0（t1~t22 全族）",
+      "live_sampling_rerun": "c7_sample_kd.log：turnConvergenceSentinel.test.ts 17 passed / 3 skipped（与基线一致）；产品文件 sha256 8/8 == Batch B 终态（零漂移）"
+    },
+    "test2_browser_e2e": {
+      "status": "PASS(part)+范围注记",
+      "detail": "Batch B：AgentSessionMessages 4 files 21/21（t22）+ DelegationDrilldownE2E/historyPaging 6/6；AgentChat.test.tsx pre-existing 不可导入（F19 已知，改前基线同签名）。本批未重跑浏览器套件（产品码零改动 + sha256 全等，回归风险面=0，抽样以 C7 单测面承载）"
+    },
+    "test3_live_adversarial": {
+      "status": "PASS(核心)/红-子项重试入口/部分-C4",
+      "detail": "见 test3_live.md：C1 绿 ×2（XG1/XG3 D_div 收敛 +2.02~3.3s after respawn）+ C2 红=期望（XA2 悬挂 348s 回红）+ C5 绿 + C3 绿（重合率 1.0）+ C4 部分（极端 clump fpd 0.041 未达标；lt 全 0；消融对照不显著）+ C6/V-2 细勘完结（V-2 更正为器械口径伪影）"
+    }
+  },
+  "overall": "PASS（核心验收）；遗留：重试入口产品缺口（请示候选）、C4 极端形态与消融对照（未闭合登记）、XG2/XA1 注入未命中（已复跑命中）",
+  "blocked": [],
+  "notes": [
+    "共享栈零触碰：I7 pre/mid/post 全 GREEN（5173=21044/9333=28180/8770=28036/23334=28180/4096=27184/8771=25476 恒定；own 8776/5174/9334/23335/4097 每轮收尾全 free）",
+    "铁律核验：探针/脚本仅落 test_reports/f17_r4/**；零产品码改动（sha256 8/8）；未触 public/**、.trae/rules/**、note/spec（主线程单 writer）"
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "batch": "T9-N6d / E29-β P0-A 可达项补面（#1 activeSessionId/messageCount + banner 位；#4 u6Card 卡态）+ #5 仓外依赖登记",
+  "version": "v4",
+  "ts": "2026-09-30 01:05:00",
+  "method": "6 项反馈作回放样本；判据=「仅靠新包能否定根因」；supersedes=replay_matrix_v3.json（T9-N6b 态）",
+  "new_package": "evidence/T9N/e29/beta/new_export4/blackbox_20260930_010247",
+  "live_context": {
+    "dev_restarted": true,
+    "note": "本批改渲染层（blackboxHost.ts）+ 模块10 dist（rendererReporter/types）后：页面 reload 载新渲染层码；**dev 主进程精确重启**（tree-kill npm 根 + 重起，见 test_reports/f13_t9n6d_dev.py / dev_restart_t9n6d.log）载新主进程码（export.ts README 能力边界 + 编排 schemaVersion 1.5.0）。桥（8770，python 托管）不在 dev 树内、未动。"
+  },
+  "p0a_wiring_evidence": {
+    "case1_new_session": {
+      "new_session_id": "session_1790701355708_fzau9goz9",
+      "export_activeSessionId": "session_1790701355708_fzau9goz9",
+      "store_active": "session_1790701355708_fzau9goz9",
+      "active_matches": true,
+      "messageCount": 0,
+      "historyUnavailableBannerPresent": false,
+      "dom_banner_absent": true,
+      "conclusion": "真实点击「添加会话」→ 新会话（无历史）→ 导出包 activeSessionId/messageCount 真值在场（=store=真实新 id）、banner 位 false（不误报）、DOM banner 缺席——三源一致。"
+    },
+    "case2_u6_card": {
+      "dot": { "present": true, "level": "dot", "hidden": false, "pendingCount": 1, "sessionId_matches": true },
+      "bar": { "present": true, "level": "bar", "hidden": false },
+      "hidden": { "present": true, "level": "hidden", "hidden": true, "dom_restore_handle_present": true },
+      "conclusion": "构造归属当前会话的 question_card（真 action → 真 reducer → 真组件 DOM）→ 真实点击 dot→hide → 导出 u6Card {present=true, sessionId=当前会话, level dot→bar→hidden, hidden 翻转, pendingCount=1}——卡态观测面端到端接通。"
+    },
+    "frame_privacy": {
+      "schemaVersion": "1.5.0",
+      "snapshot_json_pretty_bytes": 18000,
+      "compact_frame_bytes": 11654,
+      "budget_48kb": 49152,
+      "budget": "PASS（契约口径 frameBytes=压缩帧 11654 ≤ 49152；pretty 导出文件 18000 ≤ 49152）",
+      "privacy": "PASS（无 PROMPT_SECRET 注入文本 / 无完整盘符路径 / banner 位为 bool|null / u6Card 键集恰为白名单 5 键——无内容层泄漏）",
+      "evidence": "evidence/T9N/e29/beta/t9n6d_frame_privacy.json"
+    },
+    "readme_boundary": {
+      "has_ability_boundary_section": true,
+      "has_wai_tool_layer": true,
+      "no_vague_wording": true,
+      "evidence": "new_export4/blackbox_20260930_010247/README.txt"
+    }
+  },
+  "item_matrix": [
+    {
+      "no": 1,
+      "ob": "OB-29",
+      "title": "新建会话误报「会话映射缺失」",
+      "judge": "部分",
+      "delta_vs_v3": "**不能 → 部分（本批升级）**",
+      "evidence_new_pkg": "rendererProbe 含 activeSessionId（=真实新会话 id）+ messageCount（=0）+ historyUnavailableBannerPresent（=false）——**误报签名可判**：banner=true ∧ messageCount=0 ∧ 会话为新 → 即「新会话被误报」；banner=false 即正常。观测面三源一致（export/store/DOM）。",
+      "missing": "根因链（EurekaAgentService 信封两态合并）仍需代码定位；但「是否误报 / 哪个会话 / 是否确证无历史」已可仅靠新包判定。"
+    },
+    {
+      "no": 2,
+      "ob": "OB-30",
+      "title": "第二轮指令 203s 静默后批量补账",
+      "judge": "可定根因（观测面就绪）；具体事故定根因归 E24/T9-N7",
+      "delta_vs_v3": "无变化（承 T9-N6c/N6b）",
+      "evidence_new_pkg": "turnTrace 非空（admitted/prompted 可分）；eventTail 四字段（firstSeq/dropped/suppressed/aggregated）可解释 seq 洞。",
+      "missing": "「第二轮 203s 静默」场景本身需 E24 复现；P0-B 渲染层指标为其加强面（现已在场）。"
+    },
+    {
+      "no": 3,
+      "ob": "OB-31",
+      "title": "E21 reveal 失效（树不定位）",
+      "judge": "部分",
+      "delta_vs_v3": "无变化（承 T9-N6b）",
+      "evidence_new_pkg": "rendererProbe 含 revealRequests/editorOpenCount/treeNodesLoaded/lastRevealPathTail/lastRevealSource——前半（是否发出/到哪/来源）可判。",
+      "missing": "「树是否定位/展开/高亮」成功/失败无直接指标（树节点 selected 态未入包）——后半不可判。"
+    },
+    {
+      "no": 4,
+      "ob": "OB-32",
+      "title": "裁决卡滞留/切会话仍显示/无法最小化",
+      "judge": "部分",
+      "delta_vs_v3": "**不能 → 部分（本批升级）**",
+      "evidence_new_pkg": "rendererProbe.u6Card = {present, sessionId, level(dot/bar/panel/hidden), hidden, pendingCount}——**卡态观测面就位**：可判「卡是否在场 / 归属哪个会话（与 activeSessionId 对照即判「切会话仍显示」）/ 是否最小化（hidden）/ 待裁决计数」。",
+      "missing": "卡滞留的根因（AgentChat 未传 sessionId / level 未按会话键控——E26 已修）仍需代码；但现象面（切会话是否仍显示 / 能否最小化）已可仅靠新包判定。"
+    },
+    {
+      "no": 5,
+      "ob": "OB-33",
+      "title": "E22 advisory 失败（工具层 enum 缺 advisory）",
+      "judge": "不能（结构性；仓外依赖，不计入可达项）",
+      "delta_vs_v3": "无变化——本批新增**显式登记**（README + 设计档 §2.4 + 台账）",
+      "evidence_new_pkg": "导出包 README「能力边界」节显式登记：仓外工具层 / 非版本控制依赖（~/.config/opencode/tool/*.ts 与其入参/内容）不覆盖——属仓库外依赖 + 隐私口径 #9 内容层排除，非本导出职能。",
+      "missing": "结构性边界（人类裁定 R1：显式登记即可，不补黑盒观测面）。"
+    },
+    {
+      "no": 6,
+      "ob": "OB-34",
+      "title": "委派区缺失（agent 记锚点后委派区无条目）",
+      "judge": "部分",
+      "delta_vs_v3": "无变化",
+      "evidence_new_pkg": "delegation 节 + sessionRing 双 id 空间在场。",
+      "missing": "委派事件明细 / 全量口径。"
+    }
+  ],
+  "item_tally": {
+    "可定根因_前提就绪": 1,
+    "部分": 4,
+    "不能": 1,
+    "partial_or_better": 5,
+    "reachable_items": 5,
+    "reachable_all_ge_partial": true,
+    "target_ge_4_partial": true,
+    "delta_vs_v3": "#1 OB-29 由「不能」升为「部分」（activeSessionId/messageCount/banner 三源接线）；#4 OB-32 由「不能」升为「部分」（u6Card 卡态）；partial_or_better 3 → 5。可达项（#1/#2/#3/#4/#6）**全部 ≥ 部分**；#5 结构性不可达、显式登记为仓外依赖（不计入）。"
+  },
+  "closure_judgement": {
+    "authority_per_item": "设计档 `20260929_模块10_blackbox导出覆盖度荟萃与补面设计.md` §四 验证方式（逐项目标：#1/#3/#5/#6 ≥ 部分；#2 可定根因）——经人类 2026-09-29 裁定 R4 修正为「可达项全达 ≥4 部分 + #5 登记为仓外依赖」",
+    "authority_r4": "R4（人类 2026-09-29 裁定）：E29-β 收口判据 = P1+P2 全落地 + 双通道实证 + 帧预算/隐私/typecheck 全过 + 可达项全达 ≥4 部分 + #5 作为仓外依赖显式登记",
+    "r4_checklist": {
+      "P1P2_landed": true,
+      "dual_channel_verified": true,
+      "frame_privacy_typecheck_pass": true,
+      "reachable_items_all_ge_partial": true,
+      "item5_registered_as_external_dep": true,
+      "verdict": "E29-β 收口：达标"
+    },
+    "reachable_items_expression": "可达项（#1/#2/#3/#4/#6）部分或更好 = 5/5（#2 可定根因前提就绪；#1/#3/#4/#6 部分）；阈值 ≥4 → 达成",
+    "overall": "E29-β **达标收口**：可达项全达 ≥4 部分（实际 5/5）；#5 属仓外（非版本控制）依赖 + 隐私 #9 内容层排除，已显式登记（README/设计档 §2.4/台账），不计入可达项。"
+  },
+  "frame_privacy": {
+    "snapshot_json_bytes_pretty": 18000,
+    "compact_frame_bytes": 11654,
+    "budget_48kb": 49152,
+    "frame_budget": "PASS",
+    "privacy": "PASS（无 PROMPT_SECRET/内容层泄漏/完整盘符路径；u6Card 键集白名单无内容）",
+    "evidence": "evidence/T9N/e29/beta/t9n6d_frame_privacy.json"
+  },
+  "third_party_cross": {
+    "note": "#1 三源交叉（导出 activeSessionId == store activeSessionIdMap == 真实新建会话 id；banner 位 == DOM 缺席）；#4 双源交叉（u6Card.present/level 取 U6 中心 DOM 真值 + DOM restore 把手在场 == hidden）。见 test_reports/f13_t9n6d_live.py 产物 t9n6d_live.json。"
+  },
+  "evidence": [
+    "evidence/T9N/e29/beta/new_export4/blackbox_20260930_010247/",
+    "evidence/T9N/e29/beta/t9n6d_live.json",
+    "evidence/T9N/e29/beta/t9n6d_frame_privacy.json",
+    "evidence/T9N/e29/beta/t9n6d_public_presnap_sha256.json",
+    "evidence/T9N/e29/beta/t9n6d_public_postsnap_sha256.json",
+    "evidence/T9N/e29/beta/t9n6d_public_sha_compare.json",
+    "test_reports/f13_t9n6d_baseline.txt",
+    "test_reports/f13_t9n6d_green.txt",
+    "test_reports/dev_restart_t9n6d.log"
+  ]
+}

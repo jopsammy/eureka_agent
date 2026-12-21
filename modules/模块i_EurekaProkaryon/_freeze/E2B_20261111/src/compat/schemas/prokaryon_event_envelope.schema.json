@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "compat/prokaryon_event_envelope.schema.json",
+  "title": "prokaryon V2 event envelope (compat projection, PROPOSAL ONLY)",
+  "description": "新名侧（canonical event_id）的兼容投影，字段口径对齐 contracts/truth_hot_contract@0.md §二。仅用于 A0-COMPAT 离线兼容套件；不是 public/ 契约，未获批准。",
+  "type": "object",
+  "required": [
+    "event_id",
+    "aggregate_id",
+    "seq",
+    "type",
+    "data",
+    "durable",
+    "causation_id",
+    "correlation_id",
+    "fencing_token",
+    "schema_version",
+    "appended_at_ms"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt_[a-z0-9]{20,32}$"
+    },
+    "aggregate_id": {
+      "type": "string",
+      "pattern": "^ses_[a-z0-9]{20,32}$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9_]+)+(\\.v[0-9]+)?$"
+    },
+    "data": {
+      "type": "object"
+    },
+    "durable": {
+      "const": true
+    },
+    "causation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fencing_token": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "appended_at_ms": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^session\\.terminal(\\.[a-z0-9_]+)*$"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["reason"],
+            "properties": {
+              "reason": {
+                "enum": ["interrupted", "completed", "failed"]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": true
+}

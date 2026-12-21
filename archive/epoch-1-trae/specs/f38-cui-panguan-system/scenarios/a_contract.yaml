@@ -1,0 +1,83 @@
+# A-CON：契约测试（schema / 接口签名 / 错误码 / 版本 / 幂等）
+# 判据口径：等值 / 计数 / 结构 / 哈希；不写形容词。
+- case_id: A-CON-01
+  title: "跨轨契约版本、错误码前缀与 schema 字段一致"
+  category: contract
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/schema_version.txt 1.0.0"
+    - "write fixtures/error_codes.txt CUI-E-101,CUI-E-201,CUI-E-301,CUI-E-401,CUI-E-501,CUI-E-901"
+    - "write fixtures/contract_surface.txt cui.trackA/1.0.0 cui.signals/1.0.0 cui.djct/1.0.0 cui.control/1.0.0"
+  trigger: "static"
+  expected:
+    verdict: PASS
+    invariants:
+      - "schema version == 1.0.0"
+      - "error code prefixes == {1,2,3,4,5,9}"
+      - "four namespaces present exactly once"
+  assertions:
+    - id: A-CON-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-CON-01-a2
+      check: file_exists
+      args:
+        path: "fixtures/schema_version.txt"
+      expect: true
+    - id: A-CON-01-a3
+      check: contains
+      args:
+        path: "fixtures/schema_version.txt"
+        text: "1.0.0"
+      expect: true
+    - id: A-CON-01-a4
+      check: contains
+      args:
+        path: "fixtures/error_codes.txt"
+        text: "CUI-E-901"
+      expect: true
+    - id: A-CON-01-a5
+      check: external
+      oracle: "version == '1.0.0' and set(prefix(code)) == {1,2,3,4,5,9}"
+      expect: true
+  evidence:
+    - "evidence/A-CON-01/schema_grep.txt"
+    - "evidence/A-CON-01/error_code_parse.json"
+  timeout_s: 60
+  tags: [contract, schema, error-code, version]
+
+- case_id: A-CON-02
+  title: "checkpoint_ref 幂等、capability 单次使用、healthz 冻结字段集（06 §B.7）"
+  category: contract
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/contract_ref.txt checkpoint_ref=root,seq capability=single_use"
+  trigger: "static"
+  expected:
+    verdict: PASS
+    invariants:
+      - "checkpoint_ref(seq) == checkpoint_ref(seq) (idempotent)"
+      - "capability.use() second call returns CUI-E-4xx"
+      - "healthz fields == frozen 06 §B.7 set {state,last_seq,last_root,revert_enabled,reason} (no version field; D4=A1 ruling 2026-11-16)"
+  assertions:
+    - id: A-CON-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-CON-02-a2
+      check: contains
+      args:
+        path: "fixtures/contract_ref.txt"
+        text: "single_use"
+      expect: true
+    - id: A-CON-02-a3
+      check: external
+      oracle: "ref(seq)==ref(seq) and capability.use2.error_class=='CUI-E-4xx' and healthz.fields=={state,last_seq,last_root,revert_enabled,reason} (frozen 06 §B.7; no version field)"
+
+      expect: true
+  evidence:
+    - "evidence/A-CON-02/idempotency.log"
+    - "evidence/A-CON-02/capability_single_use.log"
+  timeout_s: 60
+  tags: [contract, idempotency, capability, healthz-frozen-fields]

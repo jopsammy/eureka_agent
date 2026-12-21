@@ -1,0 +1,91 @@
+{
+  "schema": "prewarm-verify-wave4/v1",
+  "ts": "2026-12-04T22:01:08+08:00",
+  "silent_window_env": {
+    "avail_start_mb": 17266,
+    "shared_23336": "UP(pid idle)",
+    "shared_8770": "DOWN",
+    "offset": 236,
+    "ports_all_free_at_start": true
+  },
+  "quiet_cold_n3": {
+    "kernel": [
+      8371,
+      6285,
+      6900
+    ],
+    "kernel_p50": 6900,
+    "bridge": [
+      5441,
+      5001,
+      5027
+    ],
+    "bridge_p50": 5027,
+    "total": [
+      8406,
+      6310,
+      6930
+    ],
+    "total_p50": 6930,
+    "overlap_all": true,
+    "any_gate": false,
+    "any_degraded": false,
+    "any_skipped": false,
+    "peak_shards": [
+      7,
+      7,
+      1
+    ],
+    "peak_rss_mb": [
+      374.5,
+      374.9,
+      128.0
+    ],
+    "min_avail_mb": [
+      15276.7,
+      14788.8,
+      14728.6
+    ]
+  },
+  "prior_noisy": {
+    "kernel_p50": 7440,
+    "bridge_p50": 4828,
+    "total_p50": 7469
+  },
+  "same_source_pre_w1": {
+    "kernel_p50": 8290,
+    "bridge_p50": 6387,
+    "total_p50": 8332
+  },
+  "w1_structural": {
+    "max_shards_live": 7,
+    "healthz_first_seen_count": 7,
+    "healthz_first_seen_spread_ms": 0.0,
+    "healthz_first_seen_diffs_ms": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "kernel_step_ms": 7630,
+    "bridge_step_ms": 5101,
+    "conclusion": "7 shards all first-seen <100ms => spawn concurrent; kernel still ~6.3-8.4s => spawn serialization NOT the bottleneck"
+  },
+  "w1_verdict": {
+    "code": "PASS(wave3, files unchanged)",
+    "tests": "PASS 5 passed(wave3)",
+    "structural_concurrency": "PASS",
+    "real_kernel_gain": "FAIL-to-reproduce-target: quiet p50 6900ms (best 6285) vs prior noisy 7440 (-7%, noise) / pre-W1 8290 (-17%); NOT 3-4s nor ~5s"
+  },
+  "mdlt": {
+    "verdict": "BLOCKED",
+    "reason": "adapter resource_rss_high: real dev-stack tree RSS ~2.6GB > adapter default 1024 / sanctioned max 2048 (AGENTS 4.16); recipe cannot execute under formal adapter without human-authorized limit>2048 or recipe/adapter redesign",
+    "cases": {
+      "case_1_wall": "BLOCKED approval whole>120",
+      "case_a": "BLOCKED resource_rss_high 15.5s",
+      "case_b_2048": "BLOCKED resource_rss_high 25.5s"
+    }
+  }
+}

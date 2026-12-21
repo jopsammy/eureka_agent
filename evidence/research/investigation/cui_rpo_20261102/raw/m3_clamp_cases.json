@@ -1,0 +1,377 @@
+{
+  "bounds": {
+    "d_min_s": 900.0,
+    "d_max_s": 604800.0,
+    "default_s": 14400.0,
+    "density_min": 0.05
+  },
+  "policy": {
+    "non_finite_or_non_numeric_or_missing": "reject -> default + E_POLICY_BUDGET",
+    "non_positive (<=0)": "reject -> default + E_POLICY_BUDGET (D=0 is NOT safest)",
+    "finite but out of [d_min,d_max]": "clamp to bound + E_POLICY_BUDGET (non-fatal)"
+  },
+  "d_rpo_cases": [
+    {
+      "input": "None",
+      "result": {
+        "input": "None",
+        "status": "rejected",
+        "reason": "missing",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "abc",
+      "result": {
+        "input": "abc",
+        "status": "rejected",
+        "reason": "non_numeric",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "",
+      "result": {
+        "input": "",
+        "status": "rejected",
+        "reason": "missing",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "nan",
+      "result": {
+        "input": "nan",
+        "status": "rejected",
+        "reason": "non_finite",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "inf",
+      "result": {
+        "input": "inf",
+        "status": "rejected",
+        "reason": "non_finite",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "-inf",
+      "result": {
+        "input": "-inf",
+        "status": "rejected",
+        "reason": "non_finite",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "-60",
+      "result": {
+        "input": "-60",
+        "status": "rejected",
+        "reason": "non_positive",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "0",
+      "result": {
+        "input": "0",
+        "status": "rejected",
+        "reason": "non_positive",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "1",
+      "result": {
+        "input": "1",
+        "status": "clamped",
+        "reason": "below_d_min",
+        "value_s": 900.0,
+        "clamped": true,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "899",
+      "result": {
+        "input": "899",
+        "status": "clamped",
+        "reason": "below_d_min",
+        "value_s": 900.0,
+        "clamped": true,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "900",
+      "result": {
+        "input": "900",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 900.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "3600",
+      "result": {
+        "input": "3600",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 3600.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "14400",
+      "result": {
+        "input": "14400",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "86400",
+      "result": {
+        "input": "86400",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 86400.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "604800",
+      "result": {
+        "input": "604800",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 604800.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "604801",
+      "result": {
+        "input": "604801",
+        "status": "clamped",
+        "reason": "above_d_max",
+        "value_s": 604800.0,
+        "clamped": true,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "15min",
+      "result": {
+        "input": "15min",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 900.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "1h",
+      "result": {
+        "input": "1h",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 3600.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "4h",
+      "result": {
+        "input": "4h",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 14400.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "1d",
+      "result": {
+        "input": "1d",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 86400.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "24h",
+      "result": {
+        "input": "24h",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 86400.0,
+        "clamped": false,
+        "code": null
+      }
+    },
+    {
+      "input": "7d",
+      "result": {
+        "input": "7d",
+        "status": "ok",
+        "reason": "in_range",
+        "value_s": 604800.0,
+        "clamped": false,
+        "code": null
+      }
+    }
+  ],
+  "density_cases": [
+    {
+      "input": "None",
+      "result": {
+        "input": "None",
+        "status": "rejected",
+        "reason": "non_finite",
+        "value": 1.0,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "nan",
+      "result": {
+        "input": "nan",
+        "status": "rejected",
+        "reason": "non_finite",
+        "value": 1.0,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "inf",
+      "result": {
+        "input": "inf",
+        "status": "rejected",
+        "reason": "non_finite",
+        "value": 1.0,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "-1",
+      "result": {
+        "input": "-1",
+        "status": "rejected",
+        "reason": "non_positive",
+        "value": 1.0,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "0",
+      "result": {
+        "input": "0",
+        "status": "rejected",
+        "reason": "non_positive",
+        "value": 1.0,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "0.01",
+      "result": {
+        "input": "0.01",
+        "status": "clamped",
+        "reason": "below_density_min",
+        "value": 0.05,
+        "code": "E_POLICY_BUDGET"
+      }
+    },
+    {
+      "input": "0.05",
+      "result": {
+        "input": "0.05",
+        "status": "ok",
+        "reason": "in_range",
+        "value": 0.05,
+        "code": null
+      }
+    },
+    {
+      "input": "0.5",
+      "result": {
+        "input": "0.5",
+        "status": "ok",
+        "reason": "in_range",
+        "value": 0.5,
+        "code": null
+      }
+    },
+    {
+      "input": "1.0",
+      "result": {
+        "input": "1.0",
+        "status": "ok",
+        "reason": "in_range",
+        "value": 1.0,
+        "code": null
+      }
+    },
+    {
+      "input": "1.5",
+      "result": {
+        "input": "1.5",
+        "status": "clamped",
+        "reason": "above_one",
+        "value": 1.0,
+        "code": "E_POLICY_BUDGET"
+      }
+    }
+  ],
+  "ig7": {
+    "mandatory_baseline": [
+      "GN-004.start",
+      "Geass.end",
+      "Geass.start",
+      "Homura.end",
+      "Homura.start"
+    ],
+    "invariant": "mandatory_checkpoints(theta) >= mandatory_checkpoints(baseline)",
+    "bad_impl_density0_yields": [],
+    "good_impl_density0_yields": [
+      "GN-004.start",
+      "Geass.end",
+      "Geass.start",
+      "Homura.end",
+      "Homura.start"
+    ]
+  }
+}

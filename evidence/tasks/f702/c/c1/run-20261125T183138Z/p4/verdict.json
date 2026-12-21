@@ -1,0 +1,76 @@
+{
+  "point": "C1 / G13 (busy directed read)",
+  "round": 1,
+  "captured_utc": "2026-11-25T18:40:20Z",
+  "mechanism_verdict": "PASS",
+  "live_verdict": "BLOCKED",
+  "point_four_value": "BLOCKED",
+  "point_four_value_reason": "机制级全臂 PASS（query_count=1/bytes=395/p50<=1.739/语义5/5/红先证全红/A1-A5-C2回归绿）；live 腿（真实核窗口 N=103 端到端 busy 定向）无窗口 => BLOCKED(kernel_window)；点级三值 未闭合，待独立复核 + live，不宣称 C1 闭合",
+  "metrics": {
+    "target_query_count": "N=10/20/50/100/103 全 == 1",
+    "target_bytes": 395,
+    "target_p50_ms_by_N": {"10": 1.072, "20": 0.710, "50": 1.003, "100": 0.815, "103": 0.895},
+    "target_p95_ms_by_N": {"10": 1.406, "20": 0.913, "50": 1.276, "100": 1.008, "103": 1.473},
+    "full_query_count_N103": 103,
+    "full_bytes_N103": 4842,
+    "full_p50_ms_N103": 1.218,
+    "adapter_request_path": "/session/{id}/state",
+    "adapter_hit_status_endpoint": false,
+    "busy_semantics": "5/5 (busy->True idle->False terminal->False notfound->False drift->KernelShapeError)"
+  },
+  "thresholds": {
+    "target_query_count": "==1",
+    "target_bytes": "<=512 (spec ~374B 量级)",
+    "target_p50_ms": "<=1.739",
+    "target_p95_ms": "informational (P0-set-once; in-process scheduler jitter; real-kernel p95<=2.0ms -> live BLOCKED)"
+  },
+  "red_first": {
+    "all_red": true,
+    "red_module_full": "GET /session/status @N=103 -> query_count=103, bytes=4842 -> judge AssertionError",
+    "red_adapter_old": "old full-table fetch_session_busy replica -> path=/session/status, query_count=103 -> judge AssertionError",
+    "green": "directed GET /session/{id}/state -> query_count=1, bytes=395, p50<=1.072ms, semantics 5/5 -> PASS"
+  },
+  "prereg_gate": {
+    "prereg_mtime_utc": "2026-11-25T18:36:14Z",
+    "p1_first_sample_start_utc": "2026-11-25T18:36:20Z",
+    "prereg_before_p1": true
+  },
+  "evidence": {
+    "p0_forensics": "p0/f40/p0/forensics.json (+ p0/pre_edit_snapshot.json, p0/post_edit_snapshot.json)",
+    "p1_red": "p1/f40/red/redfirst.json",
+    "p3_green": "p3/f40_final/green/green.json",
+    "impl": "p2/impl.md",
+    "adapter_summaries": ["p0/f40/summary.json", "p1/f40/summary.json", "p3/f40_final/summary.json"]
+  },
+  "product_change": {
+    "file": "modules/模块0_核适配层/u0_kernel_adapter.py",
+    "lines_changed": "L1645 (interrupt confirm -> _fetch_session_busy_full_table); L1986-2007 (_fetch_session_busy_full_table new); L2009-2058 (fetch_session_busy directed)",
+    "sha256_pre": "dcaac1c2b977...",
+    "sha256_post": "1d173353a1ef...",
+    "router_py": "unchanged (sha256 b50283161469... same; /session/{id}/state already canonical target)"
+  },
+  "a1_a5_c2_regression": {
+    "test_u0_kernel_backend_r13_5.py + test_u0_identity_passthrough.py": "39 passed",
+    "test_u0.py": "84 passed, 14 subtests",
+    "readmodel/test_readmodel.py + session/test_tx5_replay.py + session/test_terminal_route.py + session/test_r15_e9_sse_longconn.py(A1/A5) + session/test_compat_opencode.py": "47 passed",
+    "test_u0_governance_submission.py + test_r15_stop_fresh_read.py": "61 passed"
+  },
+  "c13_short_circuit_p1_attribution": {
+    "item": "cherry EurekaAgentService.c13ShortCircuit.test.ts:372-403 P-1 (legs 2/3 first-visit delta <100ms; observed 162ms)",
+    "attribution": "pre-existing relative to C1; NOT introduced by C1; NOT fixable by C1",
+    "lane": "T-cherry-main (D 车道 / D1 group)",
+    "basis": "test mocks all HTTP via installFetchRouter (never touches Python u0_kernel_adapter); asserts concurrent leg START delta (EurekaAgentService.ts:5924 Promise.all); 162ms≈serial 150ms signature => leg-concurrency/scheduling issue in cherry-main, orthogonal to busy read speed",
+    "disposition": "hand off to T-cherry-main/D-lane owner to reproduce+locate; C1 does not fix (out of write surface; mechanism unreachable from Python). Recorded as non-C1 existing residual, not counted in C1 criteria."
+  },
+  "judgment_owner": "面-B leader / GN-004 / 人类",
+  "review_status": "待独立复核（leaf 不越级宣称 C1 闭合）",
+  "residuals": [
+    "live 腿（真实核窗口 N=103 端到端 busy 定向）BLOCKED(kernel_window) — 交后续窗口",
+    "D8 renderer sentinel（面-D）仍经 bridge /api/session/status 全表消费；bridge 禁写 + D8 属面-D；C1 仅提供 adapter 侧定向 busy（governance consumer 已受益）",
+    "A_main_kernel 确认轮询保持全表 status_poll（计时契约钉定）；定向须由 A_main_kernel owner 连同其测试一并改",
+    "A2 canonical /state 仍核权威；C1 不使用 readmodel 派生值做终止/lease"
+  ],
+  "rollback": {
+    "switch": "EUREKA_BUSY_DIRECTED=0 (or non-prokaryon legacy backend) -> verbatim old GET /session/status path"
+  }
+}

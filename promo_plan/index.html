@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eureka Agent · 宣发规划总览</title>
+<meta name="description" content="Eureka Agent 宣发规划全局索引：三条支线、事实底盘、三档受众、对内 Review、五个概念剧本、下游使用指引与诚实边界。">
+<style>
+  :root{
+    --ember:#C2410C;
+    --ember-deep:#8A2E0C;
+    --accent:#F5A623;
+    --bg:#FAF5EE;
+    --bg-deep:#F3EADF;
+    --panel:#FFFFFF;
+    --text:#2B2320;
+    --muted:#6B615A;
+    --faint:#8C8078;
+    --line:#E7DCCF;
+    --line-strong:#D8C8B5;
+    --good:#2F6B4F;
+    --warn:#9A6A12;
+    --fail:#A32A20;
+    --cool:#4C5A6B;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(90,60,30,.05),0 8px 24px rgba(90,60,30,.05);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;scroll-padding-top:112px;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(245,166,35,.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(194,65,12,.06), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:16px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--ember);text-decoration:none;}
+  a:hover{text-decoration:underline;text-underline-offset:3px;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px;}
+  .dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(245,166,35,.16);vertical-align:middle;margin-right:.5em;flex:0 0 auto;}
+
+  /* ---------- fixed navigation ---------- */
+  .topnav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(250,245,238,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+  .nav-main{display:flex;align-items:center;gap:22px;padding-top:10px;padding-bottom:8px;}
+  .brand{display:flex;align-items:baseline;gap:8px;white-space:nowrap;}
+  .brand:hover{text-decoration:none;}
+  .brand-name{font-weight:800;letter-spacing:.2px;color:var(--ember);font-size:17px;}
+  .brand-sub{font-size:12.5px;color:var(--muted);letter-spacing:.08em;}
+  .anchors{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;}
+  .anchors::-webkit-scrollbar{display:none;}
+  .anchors a{color:var(--muted);font-size:13.5px;padding:6px 10px;border-radius:8px;white-space:nowrap;}
+  .anchors a:hover{background:rgba(194,65,12,.07);color:var(--ember);text-decoration:none;}
+  .anchors a.active{color:var(--ember);background:rgba(194,65,12,.10);font-weight:700;}
+  .nav-docs{display:flex;align-items:center;gap:6px;padding-top:6px;padding-bottom:9px;border-top:1px dashed var(--line);overflow-x:auto;scrollbar-width:none;}
+  .nav-docs::-webkit-scrollbar{display:none;}
+  .nav-docs-label{font-size:11.5px;color:var(--faint);letter-spacing:.1em;white-space:nowrap;margin-right:4px;}
+  .nav-docs a{font-size:12px;color:var(--muted);padding:4px 8px;border:1px solid var(--line);border-radius:999px;white-space:nowrap;background:rgba(255,255,255,.55);}
+  .nav-docs a:hover{color:var(--ember);border-color:var(--line-strong);text-decoration:none;}
+
+  main{padding-top:104px;}
+
+  /* ---------- hero ---------- */
+  .hero{padding:56px 0 40px;}
+  .eyebrow{font-size:12.5px;letter-spacing:.18em;color:var(--ember);text-transform:uppercase;margin:0 0 18px;font-weight:700;}
+  .hero h1{font-size:clamp(27px,4.4vw,45px);line-height:1.24;margin:0 0 20px;letter-spacing:-.01em;font-weight:800;}
+  .hero h1 .l1{color:#3A2E27;}
+  .hero h1 .l2{color:var(--ember);}
+  .lede{font-size:17.5px;line-height:1.9;color:var(--muted);max-width:860px;margin:0 0 26px;}
+  .lede strong{color:var(--text);font-weight:700;}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:28px;}
+  .chip{font-size:12.5px;color:var(--ember-deep);background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:999px;padding:5px 12px;}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px;}
+  .btn{display:inline-block;font-size:14px;font-weight:700;padding:10px 20px;border-radius:10px;border:1px solid var(--line-strong);color:var(--ember);background:rgba(255,255,255,.7);}
+  .btn:hover{text-decoration:none;border-color:var(--ember);background:#fff;}
+  .btn.primary{background:var(--ember);color:#fff;border-color:var(--ember);box-shadow:0 6px 18px rgba(194,65,12,.22);}
+  .btn.primary:hover{background:var(--ember-deep);border-color:var(--ember-deep);}
+
+  /* ---------- sections ---------- */
+  .section{padding:44px 0;border-top:1px solid var(--line);}
+  .section-head{margin-bottom:24px;}
+  .section-head h2{display:flex;align-items:center;font-size:clamp(21px,2.6vw,27px);line-height:1.3;margin:0 0 8px;color:var(--ember-deep);font-weight:800;letter-spacing:-.01em;}
+  .section-lead{margin:0;color:var(--muted);font-size:15px;max-width:900px;}
+
+  /* ---------- cards / grids ---------- */
+  .grid{display:grid;gap:18px;}
+  .grid-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .grid-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .grid-auto{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));}
+  .card{position:relative;display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 22px 20px;box-shadow:var(--shadow);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;}
+  a.card:hover{text-decoration:none;transform:translateY(-2px);border-color:var(--ember);box-shadow:0 2px 4px rgba(90,60,30,.06),0 14px 30px rgba(194,65,12,.10);}
+  .card h3{margin:10px 0 8px;font-size:18.5px;line-height:1.4;color:var(--text);font-weight:800;}
+  .card p{margin:0 0 10px;color:var(--muted);font-size:14.5px;line-height:1.72;}
+  .card p:last-child{margin-bottom:0;}
+  .tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ember);background:rgba(194,65,12,.08);border:1px solid rgba(194,65,12,.16);border-radius:999px;padding:3px 10px;}
+  .tag.alt{color:var(--cool);background:rgba(76,90,107,.07);border-color:rgba(76,90,107,.18);}
+  .tag.new{color:var(--good);background:rgba(47,107,79,.08);border-color:rgba(47,107,79,.20);}
+  .card-link{display:inline-block;margin-top:14px;font-size:13px;font-weight:700;color:var(--ember);letter-spacing:.01em;}
+  .card-link::after{content:" →";}
+  .q{color:var(--text) !important;font-weight:600;}
+  .kv{display:block;margin:0 0 6px;font-size:14.5px;color:var(--muted);line-height:1.72;}
+  .kv b{color:var(--text);font-weight:700;}
+  .minilist{margin:8px 0 0;padding-left:1.15em;color:var(--muted);font-size:13.8px;line-height:1.75;}
+  .minilist li{margin:2px 0;}
+  .doclinks{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;}
+  .doclinks a{font-size:12.5px;color:var(--ember);background:rgba(255,255,255,.7);border:1px solid var(--line-strong);border-radius:8px;padding:4px 10px;}
+  .doclinks a:hover{background:rgba(194,65,12,.07);text-decoration:none;}
+
+  /* ---------- pillars ---------- */
+  .pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px;}
+  .pillar{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(253,250,246,.7));border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .pillar .pnum{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.12em;}
+  .pillar h4{margin:4px 0 6px;font-size:15.5px;color:var(--text);font-weight:800;}
+  .pillar p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.65;}
+  .pillar .who{margin-top:8px;font-size:12px;color:var(--ember);font-weight:700;}
+
+  /* ---------- facts ---------- */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;box-shadow:var(--shadow);}
+  .stat .num{font-size:25px;font-weight:800;color:var(--ember);line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;}
+  .stat .num small{font-size:14px;font-weight:700;color:var(--ember-deep);}
+  .stat .label{margin-top:6px;font-size:13.5px;color:var(--text);font-weight:700;}
+  .stat .sub{margin-top:3px;font-size:12.2px;color:var(--faint);line-height:1.55;}
+  .note{margin:20px 0 0;padding:16px 18px;background:rgba(255,255,255,.6);border:1px dashed var(--line-strong);border-radius:12px;font-size:13.8px;color:var(--muted);line-height:1.75;}
+  .note b{color:var(--ember-deep);}
+
+  /* ---------- usage ---------- */
+  .steps{counter-reset:step;display:grid;gap:14px;}
+  .step{position:relative;display:flex;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow);}
+  .step::before{counter-increment:step;content:counter(step);flex:0 0 auto;width:32px;height:32px;border-radius:50%;background:var(--ember);color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+  .step h4{margin:0 0 5px;font-size:16px;color:var(--text);font-weight:800;}
+  .step p{margin:0;font-size:14px;color:var(--muted);line-height:1.72;}
+  .step p b{color:var(--text);}
+
+  /* ---------- honesty ---------- */
+  .honesty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+  .hitem{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:10px;padding:15px 17px;box-shadow:var(--shadow);}
+  .hitem .hhead{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:6px;}
+  .rid{font-size:11.5px;font-weight:800;color:#fff;background:var(--ember);border-radius:6px;padding:2px 8px;letter-spacing:.04em;}
+  .hname{font-size:14.6px;font-weight:800;color:var(--text);}
+  .pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;letter-spacing:.03em;}
+  .pill.deferred{color:var(--warn);background:rgba(154,106,18,.10);border:1px solid rgba(154,106,18,.22);}
+  .pill.fail{color:var(--fail);background:rgba(163,42,32,.09);border:1px solid rgba(163,42,32,.22);}
+  .pill.none{color:var(--faint);background:rgba(140,128,120,.10);border:1px solid rgba(140,128,120,.24);}
+  .pill.boundary{color:var(--cool);background:rgba(76,90,107,.09);border:1px solid rgba(76,90,107,.22);}
+  .pill.infer{color:#5B4A85;background:rgba(91,74,133,.09);border:1px solid rgba(91,74,133,.22);}
+  .hitem p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.7;}
+  .hitem p b{color:var(--ember-deep);}
+  .translate{margin-top:18px;padding:15px 18px;background:linear-gradient(90deg,rgba(245,166,35,.10),rgba(194,65,12,.05));border:1px solid var(--line-strong);border-radius:12px;font-size:14px;color:var(--text);font-weight:600;line-height:1.8;}
+
+  /* ---------- file table ---------- */
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);box-shadow:var(--shadow);}
+  table{width:100%;border-collapse:collapse;min-width:720px;}
+  thead th{text-align:left;font-size:12px;letter-spacing:.08em;color:var(--faint);font-weight:700;padding:14px 16px;background:rgba(243,234,223,.55);border-bottom:1px solid var(--line);white-space:nowrap;}
+  tbody td{padding:13px 16px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top;color:var(--muted);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:rgba(245,166,35,.05);}
+  td .fname{font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;}
+  td .fname a{color:var(--ember);}
+  .role{font-size:12.5px;color:var(--faint);}
+  .open{white-space:nowrap;font-weight:700;font-size:13px;}
+
+  footer{padding:40px 0 56px;border-top:1px solid var(--line);color:var(--faint);font-size:12.8px;line-height:1.8;}
+  footer .fdot{color:var(--accent);font-weight:800;}
+  .skip{position:absolute;left:-9999px;top:0;}
+  .skip:focus{left:16px;top:12px;z-index:200;background:#fff;border:1px solid var(--ember);border-radius:8px;padding:8px 14px;}
+
+  @media (max-width:860px){
+    .grid-3,.grid-2,.pillars,.honesty{grid-template-columns:1fr;}
+    .brand-sub{display:none;}
+    main{padding-top:108px;}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 16px;}
+    .card{padding:18px;}
+    .hero{padding:40px 0 30px;}
+    .hero h1{font-size:26px;}
+    .lede{font-size:16px;}
+    .stat .num{font-size:22px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    a.card:hover{transform:none;}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#map">跳到正文</a>
+
+<header class="topnav" id="top">
+  <div class="nav-main wrap">
+    <a class="brand" href="#top" aria-label="回到顶部">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="brand-name">Eureka Agent</span>
+      <span class="brand-sub">宣发规划</span>
+    </a>
+    <nav class="anchors" aria-label="章节导航">
+      <a data-nav href="#map">全局图</a>
+      <a data-nav href="#facts">事实底盘</a>
+      <a data-nav href="#audience">三档受众</a>
+      <a data-nav href="#internal">对内 Review</a>
+      <a data-nav href="#concepts">概念剧本</a>
+      <a data-nav href="#usage">使用指引</a>
+      <a data-nav href="#honesty">诚实边界</a>
+      <a data-nav href="#files">文件地图</a>
+    </nav>
+  </div>
+  <div class="nav-docs wrap" aria-label="文档直达">
+    <span class="nav-docs-label">文档直达</span>
+    <a href="00_宣发基线.md">00 基线</a>
+    <a href="01_对内工程Review.md">01 Review</a>
+    <a href="02_对外_一般用户.md">02 一般</a>
+    <a href="03_对外_技术用户.md">03 技术</a>
+    <a href="04_对外_学术研究用户.md">04 学术</a>
+    <a href="05_概念剧本_长程实践.md">05 长程</a>
+    <a href="06_概念剧本_集团军集群.md">06 集群</a>
+    <a href="07_概念剧本_永不遗忘.md">07 遗忘</a>
+    <a href="08_概念剧本_独立司法系统.md">08 司法</a>
+    <a href="09_概念剧本_前后摇对决.md">09 前后摇</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= HERO ================= -->
+  <section class="hero wrap" aria-label="定位">
+    <p class="eyebrow">Eureka Agent · 宣发规划总览</p>
+    <h1>
+      <span class="l1">Eureka Agent 不是更强的 agent，</span><br>
+      <span class="l2">而是给 agent 装了一套独立司法系统</span>
+    </h1>
+    <p class="lede">
+      它不是「更强的 agent」，而是给 agent 装了一套<strong>独立司法系统</strong>的<strong>长程 Agent 运行时</strong>——它能在长程、大规模、不腐化的前提下，真正把事交付完。本页是 10 份宣发规划文档的<strong>人类可读索引</strong>：一条基线、三条支线、一套共同口径，以及一条不许越过的诚实边界。
+    </p>
+    <div class="chips">
+      <span class="chip">3 条支线</span>
+      <span class="chip">10 份文档 + 本索引</span>
+      <span class="chip">事实底盘 V3（2026-12-05 统计截止）</span>
+      <span class="chip">Ember 暖橙 · 锚点句点</span>
+    </div>
+    <div class="hero-actions">
+      <a class="btn primary" href="#map">看全局图</a>
+      <a class="btn" href="#files">文件地图</a>
+    </div>
+  </section>
+
+  <!-- ================= GLOBAL MAP ================= -->
+  <section class="section" id="map">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="dot" aria-hidden="true"></span>全局图：三条支线</h2>
+        <p class="section-lead">三条支线共用同一份组级契约 <b>00_宣发基线.md</b>（口径 / 术语 / 数字 / 诚实边界 / FABE 模板）。它们不是三套说法，而是同一系统的三个切面，各自回答一个不同的问题。</p>
+      </div>
+
+      <div class="grid grid-3">
+        <article class="card">
+          <span class="tag">① 对内</span>
+          <h3>对内 Review</h3>
+          <p class="q">回答：「这个工程是不是真扎实？凭什么自证？」</p>
+          <p>冷静、有证据、不吹不防御地说明「我是谁 / 解决什么 / 为什么扎实 / 差异点 / 诚实边界」。</p>
+          <div class="doclinks"><a href="01_对内工程Review.md">01_对内工程Review.md</a></div>
+        </article>
+
+        <article class="card">
+          <span class="tag">② 对外分层</span>
+          <h3>对外宣发</h3>
+          <p class="q">回答：「不同人群各自该被怎样说服？」</p>
+          <p>按人群分层（一般用户 / 技术用户 / 学术研究用户），FABE 严谨贯彻、逐项一一对应。</p>
+          <div class="doclinks">
+            <a href="02_对外_一般用户.md">02 一般用户</a>
+            <a href="03_对外_技术用户.md">03 技术用户</a>
+            <a href="04_对外_学术研究用户.md">04 学术研究</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="tag">③ 概念剧本</span>
+          <h3>概念剧本线</h3>
+          <p class="q">回答：「怎样把同一三条支柱视觉化、戏剧化？」</p>
+          <p>五支短视频概念剧本（视觉提示词），供视频生成模型直接投喂，凸显优势概念。</p>
+          <div class="doclinks">
+            <a href="05_概念剧本_长程实践.md">05 长程</a>
+            <a href="06_概念剧本_集团军集群.md">06 集群</a>
+            <a href="07_概念剧本_永不遗忘.md">07 遗忘</a>
+            <a href="08_概念剧本_独立司法系统.md">08 司法</a>
+            <a href="09_概念剧本_前后摇对决.md">09 前后摇</a>
+          </div>
+        </article>
+      </div>
+
+      <div class="pillars" aria-label="三条叙事支柱">
+        <div class="pillar">
+          <div class="pnum">支柱 1</div>
+          <h4>独立治理层 Eukaryon</h4>
+          <p>执行者不能同时是自己行为的裁判；治理是环境约束，不是过滤器。</p>
+          <div class="who">解决「凭什么信」</div>
+        </div>
+        <div class="pillar">
+          <div class="pnum">支柱 2</div>
+          <h4>长程不腐化</h4>
+          <p>Prokaryon 双原核四平面 + 锚点体系，让「做到哪了、凭什么」可独立确认。</p>
+          <div class="who">解决「长程不崩」</div>
+        </div>
+        <div class="pillar">
+          <div class="pnum">支柱 3</div>
+          <h4>规模化推进</h4>
+          <p>集群树 + 委派 + 三族 + 人类控制面——不是乌合之众，是训练有素的集团军。</p>
+          <div class="who">解决「规模可控」</div>
+        </div>
+      </div>
+      <p class="note" style="border-style:solid;">三条支柱是同一系统的三个切面：<b>支柱 1 解决「凭什么信」、支柱 2 解决「长程不崩」、支柱 3 解决「规模可控」</b>。撰写时可按受众选主支柱，但不得只剩一条。</p>
+    </div>
+  </section>
+
+  <!-- ================= FACTS ================= -->
+  <section class="section" id="facts">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="dot" aria-hidden="true"></span>事实底盘摘要</h2>
+        <p class="section-lead">以下数字取自 <b>RESEARCH_REPORT_V3.md</b>（2026-12-05 统计截止）与证据包 <b>RESEARCH_EVIDENCE_FINAL.json</b>；所有主张都能点到 <code>path:line</code> 或报告章节 / 亮点编号。</p>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="num">≈53<small> 万行</small></div>
+          <div class="label">自建核心（物理行）</div>
+          <div class="sub">532,882 行 · modules / tests / public / tools</div>
+        </div>
+        <div class="stat">
+          <div class="num">≈68 / 77<small> 万行</small></div>
+          <div class="label">全产品 / 开发期总</div>
+          <div class="sub">680,351 / 765,144 行（均物理行）</div>
+        </div>
+        <div class="stat">
+          <div class="num">19</div>
+          <div class="label">模块</div>
+          <div class="sub">模块 0–16 + 5p + i</div>
+        </div>
+        <div class="stat">
+          <div class="num">84</div>
+          <div class="label">公共契约</div>
+          <div class="sub">schema 68 / interface 9 / config 7</div>
+        </div>
+        <div class="stat">
+          <div class="num">7,661</div>
+          <div class="label">静态用例</div>
+          <div class="sub">可执行量级 7,647 / 7,820 / 7,984（下/估/上）</div>
+        </div>
+        <div class="stat">
+          <div class="num">≈2,775</div>
+          <div class="label">人类决策（全口径）</div>
+          <div class="sub">2,280–3,540 · 关键决策 ≈79（74–86）</div>
+        </div>
+        <div class="stat">
+          <div class="num">811<small> ms</small></div>
+          <div class="label">root p50</div>
+          <div class="sub">旧核同新桥 993.5ms · R18 n=21 改善</div>
+        </div>
+        <div class="stat">
+          <div class="num">≈0.84<small> s</small></div>
+          <div class="label">首可见 token</div>
+          <div class="sub">delta-sink 流式投影 · 冷启动 ≈6.8s</div>
+        </div>
+      </div>
+
+      <p class="note">
+        <b>口径说明</b>：代码行均为物理行，排除 <code>node_modules</code> / 构建产物 / <code>test_reports</code> 工件；含 vendor 全仓 ≈547 万行、<b>非自建</b>（vendor 约占 86%）。决策三口径（文档化 314 / 全口径 ≈2,775 / 关键 ≈79）<b>不混用、不相加</b>。性能<b>只讲改善</b>：R18 child p95 2049.1ms 仍为 <b>FAIL</b>，不得写成「性能全绿」（详见「诚实边界」）。其他底盘：617 个测试源文件、65 Skill / 21 rules / 3 族治理 agent、2,607 份变更留痕 / 279 份四锚文件。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= AUDIENCE ================= -->
+  <section class="section" id="audience">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="dot" aria-hidden="true"></span>三档受众卡片</h2>
+        <p class="section-lead">对外分层：同一套事实，三种说法。差别不在数字真假，而在<b>主导雄辩手法与 FABE 侧重</b>——一般用户重体验、技术用户重量化与原理、学术研究用户重论文式论证。每张卡可点进对应原文。</p>
+      </div>
+
+      <div class="grid grid-3">
+        <a class="card audience" href="02_对外_一般用户.md">
+          <span class="tag">A · 一般用户</span>
+          <h3>一般用户（体验向）</h3>
+          <p><span class="kv"><b>定位：</b>普通日常使用 agent、不写代码的用户。</span></p>
+          <p><span class="kv"><b>核心信息：</b>省心、不甩锅、不遗忘、长活能扛、请示有分寸、进度看得懂。</span></p>
+          <p><span class="kv"><b>FABE 侧重：</b>体验类比 + 结果对比，少术语，讲「你能得到什么」。</span></p>
+          <ul class="minilist">
+            <li>6 组 FABE 链条：不甩锅 / 不遗忘 / 请示有分寸 / 长程不崩 / 进度看得懂 / 体验顺滑</li>
+            <li>体验补点：长活「更快」带回正轨；还能像看一棵树一样看清它在并行干什么、跑偏当场掐掉重派（设计/演示意图，未称已验收）</li>
+          </ul>
+          <span class="card-link">02_对外_一般用户.md</span>
+        </a>
+
+        <a class="card audience" href="03_对外_技术用户.md">
+          <span class="tag">B · 技术用户</span>
+          <h3>技术用户（量化 + 原理）</h3>
+          <p><span class="kv"><b>定位：</b>IT 工程师 / 深度 coding / 有研究精神的开发者与架构师。</span></p>
+          <p><span class="kv"><b>核心信息：</b>先把归因摆正（慢常慢在系统层、不在模型层）+ 量化数字（带区间）+ 可复现路径 + <code>path:line</code> 证据。</span></p>
+          <p><span class="kv"><b>FABE 侧重：</b>原理拆解 + 数字 + 证据，经得起当场追问与复跑。</span></p>
+          <ul class="minilist">
+            <li>4 组 FABE 链条：执行与裁判分离 / 锚点+形式化契约+锚点星轨 / 三族分权 / 归因错位→系统级诊断（以终止性能为例）</li>
+          </ul>
+          <span class="card-link">03_对外_技术用户.md</span>
+        </a>
+
+        <a class="card audience" href="04_对外_学术研究用户.md">
+          <span class="tag">C · 学术研究用户</span>
+          <h3>学术研究用户（论文式）</h3>
+          <p><span class="kv"><b>定位：</b>研究者 / 关心理论贡献、可证伪性的人。</span></p>
+          <p><span class="kv"><b>核心信息：</b>先拆「agent = 一个原核」默认前提 → a 长程反面 / b 核心性能 / c 稀疏投机回滚 CUI / d 人机交互降摩擦 / e 三模式集群治理 / f 真相幂等；问题驱动、逐段给证据。</span></p>
+          <p><span class="kv"><b>FABE 侧重：</b>问题驱动 a–f 六段 + 三态标注（【主张】/【工程证据】/【工程推论】），可引用、可检验、可复现。</span></p>
+          <ul class="minilist">
+            <li>a–f 六段即本档 FABE：每段 F→A→B→E 逐项一一对应（替代旧版独立三组 FABE）</li>
+            <li>b 新论证五环：基建噪音 → 过度聚焦 → 价值漂移 → 负面误判 → 坏上下文 → 降智；c 稀疏投机回滚 + Hawkes 信号到达率，而非每步快照。</li>
+          </ul>
+          <span class="card-link">04_对外_学术研究用户.md</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= INTERNAL REVIEW ================= -->
+  <section class="section" id="internal">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="dot" aria-hidden="true"></span>对内 Review（第 4 视角）</h2>
+        <p class="section-lead">不是受众分档，而是工程内部 / 合作方技术尽调的「自证」视角——不吃形容词，只吃可验证结构。</p>
+      </div>
+
+      <a class="card" href="01_对内工程Review.md">
+        <span class="tag alt">D · 对内工程 Review</span>
+        <h3>冷静、可自证、不吹不防御地说明「为什么扎实」与「边界在哪」</h3>
+        <p class="q">回答：「这个工程是不是真扎实？数字是不是注水？凭什么自证？」</p>
+        <ul class="minilist">
+          <li><b>我是谁：</b>三条叙事支柱（独立治理层 / 长程不腐化 / 规模化推进）+「它不是什么」先划边界。</li>
+          <li><b>自证四问：</b>规模是否注水 / 治理是否口号 / 测试是否摆设 / 长程是否吹的。</li>
+          <li><b>证据链：</b>可点路径 + 可复跑脚本 + 带区间数字 + 诚实边界（主动亮短板）。</li>
+          <li><b>30 分钟目标：</b>看懂本质问题 / 按 <code>path:line</code> 抽查任意主张 / 复述至少 3 条未闭合项。</li>
+        </ul>
+        <span class="card-link">01_对内工程Review.md</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ================= CONCEPTS ================= -->
+  <section class="section" id="concepts">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="dot" aria-hidden="true"></span>五个概念剧本</h2>
+        <p class="section-lead">同一三条支柱的视觉化、戏剧化。每份都是可直接投喂视频模型的视觉概念剧本（非成品广告），片尾强制「Eureka Agent」品牌镜（Sliced E · Ember 暖橙 · accent 句点「·」）。</p>
+      </div>
+
+      <div class="grid grid-auto">
+        <a class="card concept" href="05_概念剧本_长程实践.md">
+          <span class="tag">05 · 长程实践</span>
+          <h3>《穿过断面的线》</h3>
+          <p class="q">不是一次答对，而是跨很多断面、很多天、很多次上下文切换之后，依然不漂移、不崩、可对账、可恢复。</p>
+          <p class="kv"><b>主要亮点：</b>主线 5 长程工艺 · 双原核四平面（工程推论，仅作比喻）· delta-sink ≈0.84s · per-session 热加载 · 幂等对账 · root p50 811ms（附 child p95 FAIL）· 规模。</p>
+          <p class="kv"><b>视频规格：</b>9:16 竖屏主投 + 16:9 横屏；60s / 30s / 15s；11 镜。</p>
+          <span class="card-link">05_概念剧本_长程实践.md</span>
+        </a>
+
+        <a class="card concept" href="06_概念剧本_集团军集群.md">
+          <span class="tag">06 · 集团军集群</span>
+          <h3>《集团军集群》</h3>
+          <p class="q">以蒙太奇双线 A/B 呈现：A 线乌合之众 / 失控 × B 线集团军 / 可控，两线交替押韵、末段合流——把一群 agent 编成训练有素的集团军，分工、协作、可控制、可终止、可留言，而不是各干各的乌合之众。</p>
+          <p class="kv"><b>主要亮点：</b>集群树可视化（模块 12）· 委派多层嵌套（≥5）· 三族分工（审查束身在局外）· 人类控制面 X5（3–5 终端）· 规模与决策。</p>
+          <p class="kv"><b>视频规格：</b>9:16（1080×1920）主投 + 16:9；60s / 30s / 15s；30s 母版 8 镜。</p>
+          <span class="card-link">06_概念剧本_集团军集群.md</span>
+        </a>
+
+        <a class="card concept" href="07_概念剧本_永不遗忘.md">
+          <span class="tag">07 · 永不遗忘</span>
+          <h3>《永不遗忘》</h3>
+          <p class="q">一个永不遗忘的 agent——蒙太奇双线：A 人线（亲密关系里的记得与遗忘）× B 系统线（一直亮着的灯、会续写的日记），两线交替押韵、末段合流。它记得你，也记得你提过的要紧事。</p>
+          <p class="kv"><b>主要亮点：</b>锚点体系四级 + current-note G2 · 真相热面 append-only 单写 · 锚点星轨（观感未签，设计口吻）· 锚点净化 · per-session 记忆。情感概念，非工程全场景承诺。</p>
+          <p class="kv"><b>视频规格：</b>9:16 主推 + 16:9；15s / 30s / 60s；蒙太奇双线 A/B 交替，30s 母版 8 镜（60s 扩展 12 镜）。</p>
+          <span class="card-link">07_概念剧本_永不遗忘.md</span>
+        </a>
+
+        <a class="card concept" href="08_概念剧本_独立司法系统.md">
+          <span class="tag new">08 · 独立司法系统 · 新概念</span>
+          <h3>《独立司法系统》（无知之幕）</h3>
+          <p class="q">给 agent 装一套独立司法系统：执行者不能当自己的裁判；GN-004 看不见执行者是谁，却能判它没做完并把它拦下。</p>
+          <p class="kv"><b>主要亮点：</b>主线 1 治理层 · H01 独立治理层 · H05 无知之幕 · H06 三族分权 · H02 重力隐喻（环境约束）· H04 13 条件。</p>
+          <p class="kv"><b>视频规格：</b>9:16 主推 15s / 30s 标准 10 镜 / 60s 长版；16:9。诚实红线：只亮红拦停，绝不盖章「通过」。</p>
+          <span class="card-link">08_概念剧本_独立司法系统.md</span>
+        </a>
+
+        <a class="card concept" href="09_概念剧本_前后摇对决.md">
+          <span class="tag new">09 · 前后摇对决 · 新概念</span>
+          <h3>《前后摇对决》</h3>
+          <p class="q">普通 agent 前摇 / 后摇极大、处处慢半拍；Eureka 几乎无前后摇——以巧破力、敏捷制胜，卡在拍上以大比分取胜。</p>
+          <p class="kv"><b>主要亮点：</b>delta-sink 首可见≈0.84s · root p50≈811ms · Job Object 无孤儿 · 异步对账不阻塞热路径。</p>
+          <p class="kv"><b>视频规格：</b>9:16 主投 + 16:9；60s / 30s / 15s；30s 母版 10 镜；蒙太奇 A/B matched cut。诚实红线：「前摇 / 后摇」是设计隐喻，性能只讲 root p50≈811ms + 首可见≈0.84s，child p95 仍 FAIL。</p>
+          <span class="card-link">09_概念剧本_前后摇对决.md</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= USAGE ================= -->
+  <section class="section" id="usage">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="dot" aria-hidden="true"></span>下游使用指引</h2>
+        <p class="section-lead">执行 agent 如何从这套文档生产材料：选主线 → 取素材 → 按 FABE / 分镜 → 守诚实边界。四步走完，才进入二次创作。</p>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div>
+            <h4>选主线</h4>
+            <p>以 <b>00 §三</b> 三条叙事支柱定内容的主支柱：独立治理层（凭什么信）/ 长程不腐化（长程不崩）/ 规模化推进（规模可控）。可按受众侧重，但<b>不得只剩一条</b>。</p>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h4>取素材</h4>
+            <p>按 <b>00 §十一</b> 证据入口总表与亮点 <code>H/S/C</code> id 取素材；一切主张点到 <code>path:line</code> / 亮点编号 / 报告章节；数字一律带口径与区间，点不到就不写。</p>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h4>按 FABE / 分镜</h4>
+            <p>对外（02–04）每条须 <b>F→A→B→E 同一主题链</b>，不得 F 讲一个、E 点另一个；概念（05–09）直接取中文分镜 / 英文 prompt / negative prompt / 短视频规格，<b>片尾品牌镜固定</b>。</p>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h4>守诚实边界</h4>
+            <p>逐条对照 R-1~R-8：改善≠全绿、设计≠已交付、区间≠精确值、工程推论≠论文定理；GN-004 不授权、不闭合、不发放「通过」。术语用 <b>00 §五</b> 统一表，禁用漂移写法；演示引用 <b>人类关键剧本.md</b> 剧本 1/2/3（剧本是演示设计，不等于已验收）。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HONESTY ================= -->
+  <section class="section" id="honesty">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="dot" aria-hidden="true"></span>诚实边界清单（R-1 ~ R-8）</h2>
+        <p class="section-lead">硬红线，逐条不得越界。主动亮短板是可信度的来源，不是减分项。</p>
+      </div>
+
+      <div class="honesty">
+        <div class="hitem">
+          <div class="hhead"><span class="rid">R-1</span><span class="hname">打包 / 安装版（F44-E）</span><span class="pill deferred">deferred</span></div>
+          <p>不得说「已打包 / 已签名 / 已发布」；只能说「<b>设计完成、打包待办</b>」。</p>
+        </div>
+        <div class="hitem">
+          <div class="hhead"><span class="rid">R-2</span><span class="hname">R18 child p95 2049ms</span><span class="pill fail">FAIL</span></div>
+          <p>不得说「性能全绿」；<b>只说 root p50 改善并附区间</b>。</p>
+        </div>
+        <div class="hitem">
+          <div class="hhead"><span class="rid">R-3</span><span class="hname">HSG / H-14f 签收</span><span class="pill none">未发生</span></div>
+          <p>不得说「已签收 / 已验收」。</p>
+        </div>
+        <div class="hitem">
+          <div class="hhead"><span class="rid">R-4</span><span class="hname">W1-β</span><span class="pill none">无定义</span></div>
+          <p>不得引用。</p>
+        </div>
+        <div class="hitem">
+          <div class="hhead"><span class="rid">R-5</span><span class="hname">CUI / 锚点星轨人类观感</span><span class="pill none">未签</span></div>
+          <p>可讲设计，<b>不得讲「已验收」</b>。</p>
+        </div>
+        <div class="hitem">
+          <div class="hhead"><span class="rid">R-6</span><span class="hname">TUI 退出语义 live</span><span class="pill none">未闭合</span></div>
+          <p>可讲架构，<b>不得讲「全场景验证」</b>。</p>
+        </div>
+        <div class="hitem">
+          <div class="hhead"><span class="rid">R-7</span><span class="hname">15min 守卫窗</span><span class="pill boundary">受控 provider 边界</span></div>
+          <p>不得说「任意模型都支持」。</p>
+        </div>
+        <div class="hitem">
+          <div class="hhead"><span class="rid">R-8</span><span class="hname">双原核四平面</span><span class="pill infer">工程推论</span></div>
+          <p>不得写成「论文定义的架构 / 论文已论证四层」（论文仅三层同心模型）。</p>
+        </div>
+      </div>
+
+      <p class="translate">通用翻译原则：<b>改善 ≠ 全绿</b>；<b>设计 ≠ 已交付</b>；<b>区间 ≠ 精确值</b>；<b>工程推论 ≠ 论文定理</b>。</p>
+    </div>
+  </section>
+
+  <!-- ================= FILE MAP ================= -->
+  <section class="section" id="files">
+    <div class="wrap">
+      <div class="section-head">
+        <h2><span class="dot" aria-hidden="true"></span>文件地图</h2>
+        <p class="section-lead">10 份规划文档 + 本索引，均为相对路径链接；点击「打开」可直接进入对应 md 原文。所有文件落于 <code>D:\eureka_agent\promo_plan\</code>。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>文件</th>
+              <th>所属线 / 角色</th>
+              <th>一句话</th>
+              <th>打开</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="fname">index.html</span></td>
+              <td class="role">装配叶 · 本索引</td>
+              <td>统括全局、可跳转审查的宣发规划总览（本页）。</td>
+              <td class="open"><a href="#top">回到顶部 ↑</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="00_宣发基线.md">00_宣发基线.md</a></span></td>
+              <td class="role">产品宣发主编 · 组级契约</td>
+              <td>唯一口径源：定位 / 术语 / 数字口径 / 诚实边界 / FABE 模板。</td>
+              <td class="open"><a href="00_宣发基线.md">打开 →</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="01_对内工程Review.md">01_对内工程Review.md</a></span></td>
+              <td class="role">产品宣发主编 · 对内 Review</td>
+              <td>冷静自证：我是谁、为什么扎实、差异点、诚实边界。</td>
+              <td class="open"><a href="01_对内工程Review.md">打开 →</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="02_对外_一般用户.md">02_对外_一般用户.md</a></span></td>
+              <td class="role">对外 · A 一般用户</td>
+              <td>FABE，重体验，少术语，讲「你能得到什么」。</td>
+              <td class="open"><a href="02_对外_一般用户.md">打开 →</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="03_对外_技术用户.md">03_对外_技术用户.md</a></span></td>
+              <td class="role">对外 · B 技术用户</td>
+              <td>FABE，重量化 + 原理 + <code>path:line</code>，可复现。</td>
+              <td class="open"><a href="03_对外_技术用户.md">打开 →</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="04_对外_学术研究用户.md">04_对外_学术研究用户.md</a></span></td>
+              <td class="role">对外 · C 学术研究用户</td>
+              <td>问题驱动 a–f 六段 + 三态标注，可引用、可检验。</td>
+              <td class="open"><a href="04_对外_学术研究用户.md">打开 →</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="05_概念剧本_长程实践.md">05_概念剧本_长程实践.md</a></span></td>
+              <td class="role">概念剧本主编 · 长程实践</td>
+              <td>《穿过断面的线》剧本提示词（视觉概念）。</td>
+              <td class="open"><a href="05_概念剧本_长程实践.md">打开 →</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="06_概念剧本_集团军集群.md">06_概念剧本_集团军集群.md</a></span></td>
+              <td class="role">概念剧本主编 · 集团军集群</td>
+              <td>《集团军集群》剧本提示词（视觉概念）。</td>
+              <td class="open"><a href="06_概念剧本_集团军集群.md">打开 →</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="07_概念剧本_永不遗忘.md">07_概念剧本_永不遗忘.md</a></span></td>
+              <td class="role">概念剧本主编 · 永不遗忘</td>
+              <td>《永不遗忘》剧本提示词（视觉概念）。</td>
+              <td class="open"><a href="07_概念剧本_永不遗忘.md">打开 →</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="08_概念剧本_独立司法系统.md">08_概念剧本_独立司法系统.md</a></span></td>
+              <td class="role">概念剧本主编 · 独立司法系统</td>
+              <td>《独立司法系统》剧本提示词（新概念）。</td>
+              <td class="open"><a href="08_概念剧本_独立司法系统.md">打开 →</a></td>
+            </tr>
+            <tr>
+              <td><span class="fname"><a href="09_概念剧本_前后摇对决.md">09_概念剧本_前后摇对决.md</a></span></td>
+              <td class="role">概念剧本主编 · 前后摇对决</td>
+              <td>《前后摇对决》剧本提示词（新概念）。</td>
+              <td class="open"><a href="09_概念剧本_前后摇对决.md">打开 →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><span class="fdot">·</span> 本页为「Eureka 宣发 · 索引装配叶」产出，仅作 10 份规划文档的全局索引与跳转，不含任何原文之外的新主张。</p>
+    <p>口径、术语、数字与诚实边界一律以 <a href="00_宣发基线.md">00_宣发基线.md</a> 及 <code>RESEARCH_REPORT_V3.md</code> 为准；任何冲突以基线为准。</p>
+    <p>Ember 暖橙 · 主墨 #C2410C · 点缀 #F5A623 · 母题「锚点句点 ·」。</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.anchors a[data-nav]'));
+  var byId = {};
+  navLinks.forEach(function(a){ byId[a.getAttribute('href').slice(1)] = a; });
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
+
+  function setActive(id){
+    navLinks.forEach(function(a){ a.classList.remove('active'); a.removeAttribute('aria-current'); });
+    var a = byId[id];
+    if(a){ a.classList.add('active'); a.setAttribute('aria-current','true'); }
+  }
+
+  if('IntersectionObserver' in window){
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ setActive(e.target.id); }
+      });
+    }, { rootMargin:'-42% 0px -52% 0px', threshold:0 });
+    sections.forEach(function(s){ obs.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>

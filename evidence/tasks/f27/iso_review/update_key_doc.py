@@ -1,0 +1,11 @@
+p = r'D:\eureka_agent\.trae\documents\20261021_模块0_核provider-key前导空格修复.md'
+s = open(p, encoding='utf-8').read()
+s = s.replace('status: "修复中"', 'status: "已完成"')
+s = s.replace('- [ ] `OpenCodeKernelManager.buildKernelProviderConfig` key/host trim', '- [x] `OpenCodeKernelManager.buildKernelProviderConfig` key/host trim')
+s = s.replace('- [ ] `EurekaAgentService.syncKernelProvider` 使用归一 key 比较', '- [x] `EurekaAgentService.syncKernelProvider` 使用归一 key 比较')
+s = s.replace('- [ ] 单测：带前导/尾随空格 provider → 核配置 key 无空格', '- [x] 单测：带前导/尾随空格 provider → 核配置 key 无空格（9 passed）')
+s = s.replace('- [ ] `pnpm exec vitest ...` + `typecheck:node`', '- [x] `pnpm exec vitest ...` + `typecheck:node`（9 passed；RC 0）')
+s = s.replace('- [ ] 手工 trim 当前 `~/.config/opencode/opencode.json` + 核 reload/重启复核', '- [x] 手工 trim + 核 reload 复核（kernel config len 35；真实 eureka 返回 `EUREKA-4096`）')
+s = s.replace('- [ ] 回填结果与证据', '- [x] 回填结果与证据（`test_reports/f34/f34e/live/REPORT.md` §四）')
+open(p, 'w', encoding='utf-8').write(s)
+print('change doc updated')

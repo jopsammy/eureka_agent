@@ -1,0 +1,55 @@
+{
+  "batch": "f13 T9-N6b / E29-β P0-B 落地（模块8 真相面 + 渲染层埋点五指标）",
+  "ts": "2026-09-29 22:57:00",
+  "method": "通道 B 真实 dev 活测：真实 chat_ref 入口点击 → 五指标经真实渲染层上报链入快照/导出包；独立观测（非单测合成注入）",
+  "entry": {
+    "kind": "chat_ref（对话流 ClickableFilePath 等价入口）",
+    "how": "用户消息内联代码反引号包裹 Windows 绝对路径 `d:\\eureka_agent\\test_reports\\t9n6b_probe.md` → Markdown CodeBlock 绝对路径检测 → ClickableFilePath（span[role=link]）→ 真实点击",
+    "note": "非 synthesis：链路 = 点击 → idePanelStore.requestJump({source:'chat_ref'}) → probe 计数 → 渲染层 1Hz 上报 → ipc blackbox:renderReport → orchestrator.ingestRendererReport → snapshot.rendererProbe → 导出包"
+  },
+  "five_indicators_live": {
+    "revealRequests": 1,
+    "treeNodesLoaded": 2933,
+    "editorOpenCount": 1,
+    "lastRevealPathTail": "t9n6b_probe.md",
+    "lastRevealSource": "chat_ref"
+  },
+  "five_indicators_baseline_before_click": {
+    "revealRequests": 0,
+    "treeNodesLoaded": 0,
+    "editorOpenCount": 0,
+    "lastRevealPathTail": null,
+    "lastRevealSource": null
+  },
+  "independent_observation": {
+    "metric_changed_by_real_reveal": true,
+    "editor_behavior_corroboration": {
+      "editor_toolbar_data_path": "d:/eureka_agent/test_reports/t9n6b_probe.md",
+      "monaco_mounted": true,
+      "meaning": "reveal 真读文件并打开编辑器（editorOpenCount=1 的真值侧证）"
+    },
+    "m8_state": "ACTIVE",
+    "m8_non_unknown": true
+  },
+  "i7_selfcheck": {
+    "reload_class": {"timeOrigin_changed": true, "nav_type_reload": true, "evidence": "t9n6b_live.json.i7_reload"},
+    "dom_class": {"role_link_hit_gt0": true, "evidence": "link_payload_raw.text 命中 t9n6b_probe.md；roleLinkCount=1"},
+    "process_class": {"pid_port_owner": "见 t9n6b_process.json（5173 owner=10912、9333/23333 owner=33344、4096 owner=34796）"}
+  },
+  "export_package": "evidence/T9N/e29/beta/new_export3/blackbox_20260929_225403",
+  "export_snapshot_rendererProbe_keys": ["asOfMs", "blankSuspected", "editorOpenCount", "elDelayP50Ms", "elDelayP99Ms", "hydratedAtMs", "lastRevealPathTail", "lastRevealSource", "lineState", "longTaskCount", "longTaskMaxMs", "pulseAgeMs", "reportAgeMs", "revealRequests", "treeNodesLoaded", "visibility"],
+  "frame_privacy": "见 t9n6b_calibration.json（snapshot 41314B ≤ 48KB；隐私 PROMPT/内容/全盘符路径全 absent）",
+  "verdict": "PASS（P0-B 面：五指标真值经真实 reveal 进上报链与导出包 + M8 非 UNKNOWN + I7 自检成立）",
+  "secondary_observations_not_gating": [
+    "IDE 树 DOM 未物化到目标节点（antTreeNodes=2 / dataPaths=[] 于探针时刻）；同时面板宽度=1px（折叠态）。属 E21/E25 树定位面（E25-复验 T9-N5 已单独覆盖树展开/高亮/滚动），本批 P0-B 埋点不以此判据；形态差异登记待勘（可能与经 user-message 链接冷启 + 大树 2933 节点时序 + 面板 1px 折叠有关）。",
+    "首轮 chat_ref 手法（EditTool 工具块链接）因工具名小写 'edit' 不匹配 Cherry 渲染枚举（AgentToolsType.Edit='Edit'）→ 走 UnknownToolRenderer（ArgsTable），ClickableFilePath 未渲染 → 无 span[role=link]（FAIL_NO_LINK_AFTER_AGENT，勘察 = f13_t9n6b_inspect.py）。属 Cherry 本体渲染面，非 eureka-blackbox 面（不在本批白名单）。第二轮改用「用户消息内联代码绝对路径」入口（Markdown CodeBlock → ClickableFilePath）确定性成立。"
+  ],
+  "evidence": [
+    "evidence/T9N/e29/beta/t9n6b_live.json",
+    "evidence/T9N/e29/beta/t9n6b_live_dom.json",
+    "evidence/T9N/e29/beta/t9n6b_calibration.json",
+    "evidence/T9N/e29/beta/new_export3/blackbox_20260929_225403/",
+    "test_reports/f13_t9n6b_live.py",
+    "test_reports/f13_t9n6b_inspect.py"
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "h13": {
+    "production_dml_hits": [
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\lease.py",
+        "line": 139,
+        "match": "UPDATE aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\lease.py",
+        "line": 174,
+        "match": "UPDATE aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\lease.py",
+        "line": 209,
+        "match": "UPDATE aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\lease.py",
+        "line": 329,
+        "match": "INSERT INTO aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\store.py",
+        "line": 576,
+        "match": "INSERT INTO event"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\store.py",
+        "line": 594,
+        "match": "INSERT INTO event_sequence"
+      }
+    ],
+    "production_non_insert_on_event": [],
+    "test_only_dml_hits": [
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\test_event.py",
+        "line": 138,
+        "match": "INSERT INTO aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\test_event.py",
+        "line": 432,
+        "match": "DELETE FROM event"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\test_event.py",
+        "line": 432,
+        "match": "UPDATE event"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\test_event.py",
+        "line": 432,
+        "match": "DROP TABLE event"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\test_event.py",
+        "line": 553,
+        "match": "INSERT INTO aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\test_outbox.py",
+        "line": 132,
+        "match": "INSERT INTO aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\event\\test_terminal_txn.py",
+        "line": 113,
+        "match": "INSERT INTO aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\readmodel\\test_readmodel.py",
+        "line": 182,
+        "match": "INSERT INTO aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\readmodel\\test_readmodel.py",
+        "line": 670,
+        "match": "INSERT INTO event"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\readmodel\\test_readmodel.py",
+        "line": 677,
+        "match": "UPDATE event"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\readmodel\\test_readmodel.py",
+        "line": 1141,
+        "match": "UPDATE event"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\cold\\test_cold.py",
+        "line": 160,
+        "match": "INSERT INTO aep_lease"
+      },
+      {
+        "file": "modules\\模块i_EurekaProkaryon\\cold\\test_rotation.py",
+        "line": 140,
+        "match": "INSERT INTO aep_lease"
+      }
+    ],
+    "store_has_delete_from_event": false,
+    "note": "aep_lease 为设计上可变租约表（非 append-only event）；测试文件含负向 DELETE/UPDATE/DROP 用于验证 append-only 强制",
+    "h13_append_only_ok": true
+  },
+  "h36": {
+    "wal_before": 243112,
+    "A_readonly_idle": {
+      "checkpoint": [
+        0,
+        0,
+        0
+      ],
+      "busy": 0,
+      "wal_after": 0
+    },
+    "B_readonly_open_readtxn": {
+      "checkpoint": [
+        1,
+        57,
+        57
+      ],
+      "busy": 1,
+      "wal_after": 234872
+    },
+    "C_after_release": {
+      "checkpoint": [
+        0,
+        0,
+        0
+      ],
+      "busy": 0,
+      "wal_after": 0
+    },
+    "interpretation": {
+      "idle_ro_blocks_checkpoint": false,
+      "open_read_txn_blocks_checkpoint": true,
+      "release_allows_truncate": true
+    }
+  },
+  "h37": {
+    "cold_consumer_enabled_default": true,
+    "default_batch_size": 500,
+    "default_poll_ms": 150.0,
+    "approx_ingest_rows_per_s": 3333.0,
+    "default_cold_db_max_bytes": 2147483648,
+    "cold_db_max_bytes_default": 2147483648,
+    "cold_archive_max_bytes_default": 21474836480,
+    "ingest_result": "inserted",
+    "forced_rotate": {
+      "rotated": true,
+      "cold_db": "D:\\eureka_agent\\test_reports\\longrun_soak\\wave1\\L-P\\tmp\\cold_probe\\cold.db",
+      "archive": "D:\\eureka_agent\\test_reports\\longrun_soak\\wave1\\L-P\\tmp\\cold_probe\\archive\\cold-20261205T024007.db.gz",
+      "events": 1,
+      "cursors": {},
+      "archive_total_bytes": 900,
+      "quota": {
+        "level": "ok",
+        "total_bytes": 900,
+        "quota_bytes": 21474836480,
+        "ratio": 4.190951585769653e-08
+      },
+      "archives": 1,
+      "size_bytes": 36864,
+      "max_bytes": 1
+    },
+    "wiring_evidence": {
+      "server_start": "session/server.py:318-319 _start_cold_plane(...); :211 默认 ON，EUREKA_COLD_CONSUMER=0 关",
+      "loop": "cold/service.py:359-367 _run 每轮 publisher.publish_once + consumer.consume_once + _maybe_rotate",
+      "threshold": "cold/rotate.py:58 DEFAULT_COLD_DB_MAX_BYTES=2GiB；_:77 cold_db_max_bytes 读 EUREKA_COLD_DB_MAX_BYTES"
+    }
+  }
+}

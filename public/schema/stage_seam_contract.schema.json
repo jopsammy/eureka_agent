@@ -1,0 +1,251 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "stage_seam_contract.schema.json",
+  "title": "阶段缝接契约",
+  "description": "Eureka Agent 跨阶段共享数据格式的统一契约，定义四种可在阶段缝接处传递的数据格式：checkpoint_signal（checkpoint 信号）、cross_section_query_result（状态断面查询结果）、ec7_question（EC-7 请示结构化选项）、handover_sections（三段交接结构）。本文件为四种格式的组合选择器，消费者可按需引用 #/definitions/ 下对应的 definition。GN-004 不再有“审查结论”对象，故移除 gn004_review_conclusion。",
+  "$comment": "@version 3.0.0（2026-11-16 人类授权删除 gn004_review_conclusion）",
+  "type": "object",
+  "anyOf": [
+    { "$ref": "#/definitions/checkpoint_signal" },
+    { "$ref": "#/definitions/cross_section_query_result" },
+    { "$ref": "#/definitions/ec7_question" },
+    { "$ref": "#/definitions/handover_sections" }
+  ],
+  "definitions": {
+    "checkpoint_signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage_id", "step_id", "boundary_type", "timestamp"],
+      "properties": {
+        "stage_id": {
+          "type": "string",
+          "description": "产生该信号的阶段标识（如 S1、S2），取值必须与阶段缝接表中的阶段标签一致。"
+        },
+        "step_id": {
+          "type": "string",
+          "description": "产生该信号的步骤标识（如 步2.1），取值必须与对应阶段 spec 中的步骤编号一致。"
+        },
+        "boundary_type": {
+          "type": "string",
+          "enum": ["spec_plan_start", "plan_step_complete"],
+          "description": "边界类型，取值必须为二者之一：spec_plan_start（阶段/计划的起点）、plan_step_complete（计划中某步骤完成）。"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "信号产生时间，取值必须为 ISO 8601 日期时间格式（含时区）。"
+        }
+      }
+    },
+    "cross_section_query_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkpoints"],
+      "properties": {
+        "checkpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "status", "evidence_ref", "handover_sections"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "该 checkpoint 的唯一标识。"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["已闭合", "未闭合", "当前不可判定"],
+                "description": "该 checkpoint 的闭合状态，取值必须为三值枚举之一：已闭合、未闭合、当前不可判定；禁止降级为二值状态。"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "description": "指向支撑该闭合状态判定的可验证证据的引用（如锚点文件路径、测试输出路径），不得为空字符串。"
+              },
+              "handover_sections": {
+                "$ref": "#/definitions/handover_sections",
+                "description": "该 checkpoint 的三段交接结构（工程过程/交接状态/最终结果），格式引用本文件 definitions.handover_sections。"
+              }
+            }
+          },
+          "description": "当前状态断面下的 checkpoint 列表，每个条目包含 id、status、evidence_ref 与 handover_sections。"
+        }
+      }
+    },
+    "ec7_question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["options", "context_summary"],
+      "properties": {
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "impact", "risk"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "选项的展示文案，供人类直接选择。"
+              },
+              "impact": {
+                "type": "string",
+                "description": "选择该选项后对后续执行路径的影响描述。"
+              },
+              "risk": {
+                "type": "string",
+                "description": "选择该选项可能引入的风险描述。"
+              }
+            }
+          },
+          "description": "结构化选项列表，数量限制为 2-4 个，每个选项必须包含 label、impact、risk 三个字段。"
+        },
+        "context_summary": {
+          "type": "string",
+          "description": "请示上下文摘要，必须包含当前检查点状态、关键决策理由、未闭合项及其性质，足以让人类在不额外翻文档的情况下做出选择。"
+        },
+        "deadline_if_any": {
+          "type": "string",
+          "format": "date-time",
+          "description": "可选字段：若该请示存在时间约束，填写 ISO 8601 日期时间格式（含时区）的截止时间；无时间约束时省略该字段。"
+        }
+      }
+    },
+    "handover_sections": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "process",
+        "handover_status",
+        "final_result",
+        "progress",
+        "rationale",
+        "closed_items",
+        "open_items",
+        "undecided_items",
+        "next_steps",
+        "fallback_points",
+        "decision_basis",
+        "excluded_alternatives",
+        "contract_version",
+        "closure_criteria",
+        "evidence_refs",
+        "dependency_notes"
+      ],
+      "properties": {
+        "process": {
+          "type": "string",
+          "description": "工程过程：已完成哪些 task/check，以什么顺序完成（三段交接-1）。"
+        },
+        "handover_status": {
+          "type": "string",
+          "enum": ["已闭合", "未闭合", "当前不可判定"],
+          "description": "交接状态：当前处于哪个 task/check，取值必须为三值枚举之一：已闭合、未闭合、当前不可判定；禁止降级为二值状态（三段交接-2）。"
+        },
+        "final_result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["verification_conclusion", "artifact_list", "content_fingerprint"],
+          "properties": {
+            "verification_conclusion": {
+              "type": "string",
+              "description": "验证结论：已完成部分的验证结论（如测试 passed 数、审查结论），须可独立核验。"
+            },
+            "artifact_list": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "产出物清单：实体产物文件路径列表，每条须为可独立核验的引用。"
+            },
+            "content_fingerprint": {
+              "type": "string",
+              "description": "内容指纹：产出物内容指纹，取值 = MD5（hashlib.md5，32 位十六进制），用于防内容漂移与假闭合证据（O-ANCHOR-04）。"
+            }
+          },
+          "description": "最终结果（三段交接-3，v2.0.0 深化）：验证结论 + 产出物清单 + 内容指纹（MD5）。"
+        },
+        "progress": {
+          "type": "string",
+          "description": "语义标注-做到哪里：当前进度标记，精确到 task/check（能力锁 §9.4 七字段-1）。"
+        },
+        "rationale": {
+          "type": "string",
+          "description": "语义标注-为什么：关键决策及理由，记录判断依据而非仅记录结论（能力锁 §9.4 七字段-2）。"
+        },
+        "closed_items": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "语义标注-已闭合：已完成并验证的项，显式列出（能力锁 §9.4 七字段-3）。"
+        },
+        "open_items": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "语义标注-未闭合：当前阶段的开放问题，显式列出而非默认沉默（能力锁 §9.4 七字段-4）。"
+        },
+        "undecided_items": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "语义标注-当前不可判定：暂不可判定项，显式标记而非偷换为默认完成（能力锁 §9.4 七字段-5）。"
+        },
+        "next_steps": {
+          "type": "string",
+          "description": "语义标注-下一步：给出可操作的接续起点而非模糊方向（能力锁 §9.4 七字段-6）。"
+        },
+        "fallback_points": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "语义标注-失败回退点：失败时回退到哪个已完成检查点（能力锁 §9.4 七字段-7）。"
+        },
+        "decision_basis": {
+          "type": "string",
+          "description": "软回滚可追溯性：决策依据——本 checkpoint 关键决策的依据记录，回滚时可据此追溯为何走到当前路径。"
+        },
+        "excluded_alternatives": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "软回滚可追溯性：排除替代方案——考虑过但否决的方案及否决理由，防回滚时重复踩坑。"
+        },
+        "contract_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "契约版本：本锚点遵循的 stage_seam_contract.schema.json 语义版本号（当前 2.0.0）。"
+        },
+        "closure_criteria": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file_exists", "tests_passed", "review_records"],
+          "properties": {
+            "file_exists": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "闭合判据-文件存在（B4）：闭合时应存在的实体文件路径列表。"
+            },
+            "tests_passed": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "闭合判据-测试通过（B4）：闭合时应通过的测试套件/命令描述列表。"
+            },
+            "review_records": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "闭合判据-审查记录（B4）：闭合时应存在的审查记录引用列表。"
+            }
+          },
+          "description": "闭合判据实体（B4）：文件存在 / 测试通过 / 审查记录 三子字段均必填。"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "证据链引用：可独立核验的证据引用列表（文件路径/测试输出/审查记录条目），每条须为可独立核验的引用。"
+        },
+        "dependency_notes": {
+          "type": ["string", "array"],
+          "items": { "type": "string" },
+          "description": "依赖标注（O-ANCHOR-05 轻量化）：本 checkpoint 的前置依赖/被依赖标注——不做完整 DAG 结构，字符串或字符串数组均可。"
+        }
+      },
+      "description": "三段交接结构 v2.0.0：从 3 字段深化为完整锚点——三段交接（final_result 含验证结论/产出物清单/内容指纹）+ 语义标注七字段（能力锁 §9.4）+ 软回滚可追溯性（决策依据/排除替代方案）+ 契约版本 + 闭合判据实体（B4）+ 证据链引用 + 依赖标注（O-ANCHOR-05 轻量化）。"
+    }
+  }
+}

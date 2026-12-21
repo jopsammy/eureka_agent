@@ -1,0 +1,86 @@
+# f42 TUI MDLT · chrome recipe
+# Ground truth: probes 2026-11-26. Status line tokens: idle / ROOT / 可裁决 / ○ 未连接 or
+# ● 连接 / FOLLOW(100%) / dark / eureka_agent·main. Sidebar: 会话 (N) / （无会话） / 提示.
+cases:
+  - id: "ch.sidebar_present"
+    domain: "chrome"
+    semantic_ids: ["CH-001", "CH-002", "CH-006"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: wait, ms: 600}
+      - {type: observe, label: s}
+    assertions:
+      - {type: line_regex, regex: "会话 \\(\\d+\\)", screen: s}
+      # Sidebar region exists on the right third (width 100 -> side_w=33, cols 67..99).
+      - {type: region_bounds, r0: 0, c0: 67, r1: 0, c1: 99, mode: contains, text: "会话 (0)", screen: s}
+      - {type: contains_at, text: "（无会话）", screen: s}
+      - {type: contains_at, text: "ROOT · 可裁决", screen: s}
+      # The startup "文件索引就绪" info toast is retired (app.rs:255-263 log_info only).
+      - {type: not_contains, text: "提示", screen: s}
+
+  - id: "ch.spinner_motion"
+    domain: "chrome"
+    semantic_ids: ["EC-025", "SH-002"]
+    priority: "P0"
+    bridge: "dead"
+    startup_ms: 600
+    steps:
+      - {type: observe, label: spin, sample_ms: 1600, interval_ms: 120}
+    assertions:
+      - {type: contains_at, text: "连接桥服务", screen: spin}
+      - {type: sampled_change, label: spin, min_changes: 2}
+
+  - id: "ch.footer_status"
+    domain: "chrome"
+    semantic_ids: ["CH-017", "CH-025"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: wait, ms: 500}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "eureka_agent·main", screen: s}
+      - {type: contains_at, text: "idle", screen: s}
+      - {type: contains_at, text: "FOLLOW(100%)", screen: s}
+      - {type: contains_at, text: "dark", screen: s}
+
+  - id: "ch.sidebar_toggle"
+    domain: "chrome"
+    semantic_ids: ["CH-003"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Ctrl-B, settle_ms: 800}
+      - {type: observe, label: toggled}
+    assertions:
+      - {type: not_contains, text: "会话 (", screen: toggled}
+
+  - id: "ch.resize_reflow"
+    domain: "chrome"
+    semantic_ids: ["CH-057"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: resize, cols: 80, rows: 24, settle_ms: 700}
+      - {type: observe, label: small}
+    assertions:
+      - {type: contains_at, text: "Enter 发送", screen: small}
+      - {type: contains_at, text: "›", screen: small}
+      - {type: not_contains, text: "\ufffd", screen: small}
+
+  - id: "ch.busy_status"
+    domain: "chrome"
+    semantic_ids: ["CH-026"]
+    priority: "P0"
+    bridge: "real"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "请逐行输出 1 到 10，每行一个数字，不要解释。", enter: true}
+      - {type: wait, until: {regex: "streaming|生成中"}, timeout_ms: 12000}
+      - {type: observe, label: busy}
+    assertions:
+      - {type: line_regex, regex: "streaming|生成中", screen: busy}
+      - {type: contains_at, text: "● 连接", screen: busy}
+      - {type: contains_at, text: "Esc", screen: busy}

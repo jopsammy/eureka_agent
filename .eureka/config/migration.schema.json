@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "eureka/config/migration.schema.json",
+  "title": "Eureka migration selection (selection-only, v1.0.0)",
+  "description": "迁移编排（f29 WP2 / E3）产出的结构化选择。本契约只承载『选了哪些对标物』；不承载迁移执行结果（执行与对账由 eureka-migration skill 的对账清单承载）。迁移源始终只读。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "mode", "sources", "pairs", "source_policy"],
+  "properties": {
+    "schema_version": {
+      "description": "本契约版本。",
+      "const": "1.0.0",
+      "default": "1.0.0"
+    },
+    "mode": {
+      "description": "v1.0.0 只允许 pending：选择已登记、迁移尚未执行。执行态不得由本文件表达。",
+      "type": "string",
+      "enum": ["pending"],
+      "default": "pending"
+    },
+    "sources": {
+      "description": "迁移源（开发侧形态）。只读；本契约不提供任何写源字段。",
+      "type": "array",
+      "items": { "type": "string", "enum": ["trae", "opencode"] },
+      "minItems": 1,
+      "uniqueItems": true,
+      "default": ["trae", "opencode"]
+    },
+    "pairs": {
+      "description": "迁移对标物分项（六对标物子集，按 UI 规范序）。空集不可确认。",
+      "type": "array",
+      "items": { "$ref": "#/definitions/pair" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "source_policy": {
+      "description": "源配置写权限：恒为 readonly（不修改 .trae/** 与 .opencode/** 本体）。",
+      "const": "readonly",
+      "default": "readonly"
+    }
+  },
+  "definitions": {
+    "pair": {
+      "description": "六对标物之一。",
+      "type": "string",
+      "enum": ["rules", "skills", "agents", "specs", "config", "documents"]
+    }
+  }
+}

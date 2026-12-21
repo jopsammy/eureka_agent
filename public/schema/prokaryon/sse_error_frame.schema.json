@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:prokaryon:sse_error_frame:1.0.0",
+  "title": "Eureka Prokaryon SSE transport error frame",
+  "description": "Eureka Prokaryon SSE 传输层错误帧权威正本（1.0.0；2026-11-26 F702-A6 落盘，人类裁决 B + 直接授权 Geass）。权威依据 = modules/模块i_EurekaProkaryon/session/http_api.py `_sse_error_payload` / `_emit_sse_error_frame`。语义：SSE 响应头已发 200（流已建立）之后、上游读面 / 执行异常终止之前，显式下发**一帧** `event: error` + `data: <本载荷>`，随后正常关闭连接；不得把错误伪装成正常 durable 事件，也不得在同一 200 流内再写第二个 HTTP 状态行。本帧为**易失帧**：不落库、无 seq、不可重放、**不属于** durable `event_envelope`（见 `schema/prokaryon/event_envelope.schema.json`）。载荷 6 字段全必填（`session_id` / `details` 允许 null），`additionalProperties:false`。",
+  "$comment": "@version 1.0.0（2026-11-26 新增，新契约面 0.0.0 -> 1.0.0；F702-A6；人类 2026-11-26 裁决 B + 直接授权 Geass 写入；仅本批不泛化）。字段名与 modules 模块i_EurekaProkaryon/session/http_api.py `_sse_error_payload` 逐字一致；code 取值闭集 = modules/模块i_EurekaProkaryon/session/errors.py `ERROR_CODES`（13 项，不新增码）。与 durable `event_envelope` 1.1.0 解耦：本帧入 SSE 流而非账本，故无 event_id / seq / aggregate_id / fencing_token 等 durable 字段。",
+  "version": "1.0.0",
+  "type": "object",
+  "required": [
+    "type",
+    "code",
+    "message",
+    "session_id",
+    "details",
+    "retryable"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "const": "error",
+      "type": "string",
+      "description": "常量固定为 \"error\"（实现：http_api.py `_sse_error_payload` 返回 {\"type\": \"error\", ...}；SSE 帧头亦为 `event: error`）。"
+    },
+    "code": {
+      "type": "string",
+      "enum": [
+        "EUREKA_BAD_REQUEST",
+        "EUREKA_BAD_CONFIG",
+        "EUREKA_SESSION_NOT_FOUND",
+        "EUREKA_SESSION_CONFLICT",
+        "EUREKA_SESSION_TERMINAL",
+        "EUREKA_PROMPT_CONFLICT",
+        "EUREKA_LEASE_HELD",
+        "EUREKA_FENCING_STALE",
+        "EUREKA_EVENT_ID_CONFLICT",
+        "EUREKA_SEQ_GAP",
+        "EUREKA_SHARD_DOWN",
+        "EUREKA_NOT_READY",
+        "EUREKA_POOL_NOT_READY"
+      ],
+      "description": "闭集错误码，逐字取自 modules/模块i_EurekaProkaryon/session/errors.py `ERROR_CODES`（13 项，另见 STATUS_BY_CODE）。实现侧未知错误一律 fail-closed 归一为 EUREKA_NOT_READY（http_api.py `_error_body` 兜底分支），故 code 恒为本枚举成员。**不新增码**（断连 / 上游不可达已在 event_port 侧归一为 EUREKA_NOT_READY；真实分片下线码 EUREKA_SHARD_DOWN 按网关显式码透传）。未来新增码 = 追加 enum 值 + MINOR 版本（向后兼容，见 x-code-source）。"
+    },
+    "message": {
+      "type": "string",
+      "description": "人类可读错误说明。实现：str(getattr(exc, \"message\", exc))；不做非空强制（与实现一致，避免语义漂移）。"
+    },
+    "session_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "关联会话 id（无关联时为 null）。实现：优先取 ExecutionError.session_id；若为 None 且 SSE 请求携带 session_id，则被 `_emit_sse_error_frame` 回填为该请求 session_id（仍为 string）。"
+    },
+    "details": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "结构化上下文（JSON object）或 null。实现：ExecutionError.details（dict|None）；PortCapabilityMissing 分支固定为 null。"
+    },
+    "retryable": {
+      "type": "boolean",
+      "description": "客户端是否可重试。实现：bool(code == \"EUREKA_NOT_READY\" or _status_of(exc) == 503)；即 EUREKA_NOT_READY 与任何 503 语义错误为 true，其余 false。"
+    }
+  },
+  "x-frame-semantics": {
+    "transport": "SSE / text/event-stream；以单帧 `event: error` + `data: <本载荷 JSON>` 下发（实现：http_api.py `_emit_sse_error_frame`）。",
+    "placement": "SSE 响应头已发 200 之后、异常终止前显式下发一帧，随后正常关闭连接。不得在同一 200 流内再写第二个 HTTP 状态行；不得把错误伪装成正常 durable 事件。",
+    "not_durable": true,
+    "volatility": "易失帧：不落库、无 seq、不可重放、不属于 durable event_envelope。崩溃 / 断连后无法从账本复原本帧。",
+    "relationship_to_event_envelope": "与 schema/prokaryon/event_envelope.schema.json（durable 11 字段信封 + seq + fencing_token）语义正交；本帧不入账本、不占 seq 域。"
+  },
+  "x-code-source": {
+    "authority": "modules/模块i_EurekaProkaryon/session/errors.py :: ERROR_CODES（13 项闭集）/ STATUS_BY_CODE",
+    "selection": "enum",
+    "selection_reason": "闭集规模小（13），且实现硬约束 code ∈ STATUS_BY_CODE（ExecutionError.__init__ 对非闭集码抛 ValueError），enum 是与实现「逐字一致、零语义漂移」的最紧校验；不采用 pattern 的松散形态，以免接受实现永不产出的漂移码。",
+    "extension": "未来新增错误码 = 追加该 enum 值 + 本 schema MINOR 版本推进（向后兼容）；本次不新增码。"
+  },
+  "x-implementation": {
+    "payload_builder": "modules/模块i_EurekaProkaryon/session/http_api.py :: _sse_error_payload",
+    "frame_emitter": "modules/模块i_EurekaProkaryon/session/http_api.py :: _emit_sse_error_frame",
+    "fallback_code": "EUREKA_NOT_READY（http_api.py :: _error_body 兜底，未知错误 fail-closed）"
+  }
+}

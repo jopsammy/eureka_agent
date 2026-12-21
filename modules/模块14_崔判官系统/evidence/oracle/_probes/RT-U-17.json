@@ -1,0 +1,135 @@
+{
+  "assertion_id": "RT-U-17-a2",
+  "case_id": "RT-U-17",
+  "detail": "S=256 fixed; runtime shard_count=[256]; measured F=[1000, 10000, 70000] (build_ms={'1000': 593.063, '10000': 6984.109, '70000': 42716.938}); 550k not authorized; serialize_count/max_pairwise_p50 surfaces absent",
+  "evidence": {
+    "build_ms_by_f": {
+      "1000": 593.063,
+      "10000": 6984.109,
+      "70000": 42716.938
+    },
+    "f_sweep_measured": [
+      1000,
+      10000,
+      70000
+    ],
+    "f_sweep_missing": [
+      550000
+    ],
+    "f_sweep_required": [
+      1000,
+      10000,
+      70000,
+      550000
+    ],
+    "k550_authorized": false,
+    "lost_entries_total_measured_f": 0,
+    "note": "build_ms is a real RootTree.build measurement, NOT the clause's publish p50; F=550k is not authorized in this batch",
+    "per_f": {
+      "1000": {
+        "build_ms": 593.063,
+        "f": 1000,
+        "lost_entries": 0,
+        "prepare_ms": 10.542,
+        "root_hash_prefix": "388951d9e514f6a9",
+        "rss_after_mb": 43.074,
+        "rss_before_mb": 27.836,
+        "rss_delta_mb": 15.238,
+        "shard_count": 256,
+        "shard_write_calls": 252,
+        "total_entry_count": 1000
+      },
+      "10000": {
+        "build_ms": 6984.109,
+        "f": 10000,
+        "lost_entries": 0,
+        "prepare_ms": 84.51,
+        "root_hash_prefix": "4eb7a3e8520f352e",
+        "rss_after_mb": 167.43,
+        "rss_before_mb": 37.023,
+        "rss_delta_mb": 130.407,
+        "shard_count": 256,
+        "shard_write_calls": 256,
+        "total_entry_count": 10000
+      },
+      "70000": {
+        "build_ms": 42716.938,
+        "f": 70000,
+        "lost_entries": 0,
+        "prepare_ms": 714.188,
+        "root_hash_prefix": "d4fcf96b141cb1ee",
+        "rss_after_mb": 945.809,
+        "rss_before_mb": 97.094,
+        "rss_delta_mb": 848.715,
+        "shard_count": 256,
+        "shard_write_calls": 256,
+        "total_entry_count": 70000
+      }
+    },
+    "publish_flat_surface_present": false,
+    "serialize_count_surface_present": false,
+    "shard_count_fixed": 256,
+    "shard_count_values": [
+      256
+    ],
+    "shard_key_bits": 8,
+    "shard_max_entries": 65536,
+    "shard_write_calls_by_f": {
+      "1000": 252,
+      "10000": 256,
+      "70000": 256
+    },
+    "symbol_hits": {
+      "hash_count": 0,
+      "max_pairwise_p50": 0,
+      "publish_flat": 0,
+      "serialize_count": 0,
+      "shard_descriptor_count": 0
+    }
+  },
+  "generated_at": "2026-11-12T19:55:35Z",
+  "generated_by": "f38_s5_global_w6_l4.gen_l4",
+  "green": {
+    "detail": "",
+    "passed": null
+  },
+  "missing_clauses": [
+    "max_pairwise_p50_diff_ms<=5 [F=550k not authorized; measured F=[1000, 10000, 70000] only; no publish-flat surface: max_pairwise_p50/publish_flat symbol hits=0/0]",
+    "serialize_count==256 [no serialize_count symbol (hits=0); observed RootTree._write_shard calls by F={'1000': 252, '10000': 256, '70000': 256} (not a publish-serialization surface)]"
+  ],
+  "pair_ok": null,
+  "passed": null,
+  "probe_only": true,
+  "reason": "required_clause_unmeasurable:k550_not_authorized,publish_flat_surface_absent",
+  "red": {
+    "detail": "",
+    "passed": null
+  },
+  "red_first": {
+    "expected": "AssertionError",
+    "green_error": "",
+    "green_ok": true,
+    "observed": "AssertionError",
+    "ok": true
+  },
+  "selfcheck": {
+    "observation_occurred": true,
+    "witness": {
+      "counts": {
+        "f_values_measured": 3,
+        "k550_runs": 0,
+        "lost_entries_total": 0,
+        "shard_write_calls_total": 764
+      },
+      "functions": [
+        "cui.constants.SHARD_COUNT_FIXED",
+        "cui.adapters.memory.cas.MemoryCas.put",
+        "cui.root.tree.RootTree.build",
+        "cui.root.tree.RootTree._write_shard",
+        "RootRef.shard_count",
+        "RootRef.total_entry_count"
+      ]
+    }
+  },
+  "status": "undecidable"
+}

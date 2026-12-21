@@ -1,0 +1,229 @@
+{
+ "schema": "f24gb.w6_g1c.migration_summary.v1",
+ "generated_at": "2026-11-08",
+ "note": "STATIC WIRING ONLY - not a case PASS. Live must go through F40 adapter.",
+ "ports": {
+  "dev-47": {
+   "bridge": 8770,
+   "vite": 5220,
+   "cdp": 9380,
+   "api": 23380,
+   "kernel": 4096
+  },
+  "dev-45": {
+   "bridge": 8770,
+   "vite": 5218,
+   "cdp": 9378,
+   "api": 23378,
+   "kernel": 4096
+  }
+ },
+ "counts_47": {
+  "total": 11,
+  "wiring_ok": 11,
+  "gated": 2,
+  "runnable_now": 9,
+  "dispositions": {
+   "migrated": 6,
+   "partial": 4,
+   "not_migratable": 1
+  }
+ },
+ "counts_45": {
+  "total": 11,
+  "wiring_ok": 11,
+  "gated": 2,
+  "runnable_now": 9,
+  "dispositions": {
+   "migrated": 6,
+   "partial": 4,
+   "not_migratable": 1
+  }
+ },
+ "cases": [
+  {
+   "script": "test_reports/f13_b3_case2_multiturn_v3.py",
+   "disposition": "partial",
+   "wiring_ok": true,
+   "gated": false,
+   "violations": [],
+   "text_anchors": 0,
+   "modules_ok": true,
+   "wall": {
+    "current": "3 rounds * wait_done(240) + reload + sweep",
+    "plan": "per-round runner mode (oracle unchanged) or B2-04-class window (NOT authorized here)"
+   },
+   "reason": "offset wiring migratable via f13_b3_lib patch; wall structural (w6g1b TIMEOUT 120.9s)",
+   "case_id": "B01-G02",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/f21/r15/m3/m3_run.py",
+   "disposition": "migrated",
+   "wiring_ok": true,
+   "gated": false,
+   "violations": [],
+   "text_anchors": 2,
+   "modules_ok": true,
+   "wall": {
+    "current": "DEADLINE 240",
+    "plan": "trim guard to 120 (no oracle change)"
+   },
+   "reason": "CDP/vite/kernel-db/cherry-db all parameterized; lock file kept (offset-scoped owner)",
+   "case_id": "B01-G08",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/bb6_live5_20260922.py",
+   "disposition": "migrated",
+   "wiring_ok": true,
+   "gated": false,
+   "violations": [],
+   "text_anchors": 1,
+   "modules_ok": true,
+   "wall": {
+    "current": "short (3s sleep)",
+    "plan": "unchanged"
+   },
+   "reason": "single hardcoded CDP; no evidence write; read/click/print only",
+   "case_id": "B01-G09",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/f23/live/e5b3/mdlt_question_chain.py",
+   "disposition": "partial",
+   "wiring_ok": true,
+   "gated": true,
+   "violations": [
+    "shared_bridge_write_denied"
+   ],
+   "text_anchors": 5,
+   "modules_ok": true,
+   "wall": {
+    "current": "270s, 3 phases",
+    "plan": "one adapter case per phase (phase1 old-bridge / phase1b reject / phase2 new-bridge), each <=120s"
+   },
+   "reason": "phase1 writes the SHARED bridge 8770 (default deny); red-reference sub-phase needs a dedicated bridge window",
+   "case_id": "B02-V11",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/f23/live/scripts/g1b.py",
+   "disposition": "migrated",
+   "wiring_ok": true,
+   "gated": false,
+   "violations": [],
+   "text_anchors": 3,
+   "modules_ok": true,
+   "wall": {
+    "current": "170s budget",
+    "plan": "trim to 120; GN-004 latency may honestly TIMEOUT"
+   },
+   "reason": "kernel read-only attach + instance evidence dir; oracle unchanged",
+   "case_id": "B02-V12",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/f23/live/scripts/g23_batch.py",
+   "disposition": "partial",
+   "wiring_ok": true,
+   "gated": false,
+   "violations": [],
+   "text_anchors": 9,
+   "modules_ok": true,
+   "wall": {
+    "current": "3 scripts, per-ask 130-170s",
+    "plan": "one adapter case per sub-case (G2a/G2c/G3b; R2A/R2B/R2C/R3; GT1..GT4), each <=120s"
+   },
+   "reason": "g23 writes/targets the shared repo .anchors (protected); needs instance-scoped target or dedicated window; 3-script batch must be sharded",
+   "case_id": "B02-V13",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/f19_live/e8nest_construct.py",
+   "disposition": "partial",
+   "wiring_ok": true,
+   "gated": false,
+   "violations": [],
+   "text_anchors": 4,
+   "modules_ok": true,
+   "wall": {
+    "current": "540s single attempt",
+    "plan": "phase1 construct/inject <=120s; L1/L2 settle observed by a separate read-only poll on captured session ids"
+   },
+   "reason": "2-layer delegation needs a structural shard; wiring migratable (CORE + instance cherry db + pw_lib)",
+   "case_id": "B03-D06",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/f21/live/rverifyB/r1b_inject.py",
+   "disposition": "migrated",
+   "wiring_ok": true,
+   "gated": false,
+   "violations": [],
+   "text_anchors": 7,
+   "modules_ok": true,
+   "wall": {
+    "current": "inject/case/poll stages",
+    "plan": "one adapter case per stage (inject / case / poll)"
+   },
+   "reason": "all ports parameterized; rb_common.dump redirected to instance evidence dir",
+   "case_id": "B03-D08",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/f19_live/f19_case1_false_failure.py",
+   "disposition": "migrated",
+   "wiring_ok": true,
+   "gated": false,
+   "violations": [],
+   "text_anchors": 7,
+   "modules_ok": true,
+   "wall": {
+    "current": "per-case short; live delegation fixture",
+    "plan": "one adapter case per f19 case"
+   },
+   "reason": "4 probes share the same wiring; offset CDP + kernel + instance evidence dir",
+   "case_id": "B03-D09",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/sb8_l3_e2e/e2e_probe.py",
+   "disposition": "not_migratable",
+   "wiring_ok": true,
+   "gated": true,
+   "violations": [
+    "dual_instance_dedicated_window_required",
+    "second_instance_kill_destructive"
+   ],
+   "text_anchors": 3,
+   "modules_ok": true,
+   "wall": {
+    "current": "620s SSE per chat + kill of instance B",
+    "plan": "dedicated SI window only: snapshots/aliveness/portmatrix can run fast; chat/delegation need >120s and two live instances; killB is destructive"
+   },
+   "reason": "requires two simultaneous instances and kills the second; not isolatable to a single dev-47/45 window. Static wiring (TAG_A/TAG_B + SB8_E2E_EV_ROOT) is parameterized, but default use is REFUSED.",
+   "case_id": "B04-F09",
+   "offset45_wiring_ok": true
+  },
+  {
+   "script": "test_reports/f19_live/f19_case1_false_failure.py",
+   "disposition": "migrated",
+   "wiring_ok": true,
+   "gated": false,
+   "violations": [],
+   "text_anchors": 7,
+   "modules_ok": true,
+   "wall": {
+    "current": "per-case short",
+    "plan": "one adapter case per f19 case"
+   },
+   "reason": "shares f19_live wiring with B03-D09; same offset CDP/kernel/evidence patch",
+   "case_id": "B05-E14",
+   "offset45_wiring_ok": true
+  }
+ ],
+ "evidence": {
+  "static_verify": "D:\\eureka_agent\\test_reports\\f24gb\\w6_g1c\\static_verify\\20261108T034747\\summary.json"
+ }
+}

@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/subagent/subagent_signal.schema.json",
+  "title": "子会话协同协议信封契约（SignalEnvelope / DecisionEnvelope，f14 子会话抽象）",
+  "description": "子会话协同协议的唯一真相源：SignalEnvelope（请示，上行）+ DecisionEnvelope（回传，下行），二态分形由 envelopeKind 判别。@version 1.0.0（2026-10-01 SB0① 首轮冻结）。不变量：I6.1——任何 L3 请示必须 escalate_root，途经层不得使其停止（违反即 fail-loud）；I6.2——routeTrace 必须与实际路由一致（防请示被吞），不一致即 fail-loud。路由规则（由 authority 决定默认，不构成禁止；覆盖序 = L3 规则 > authority 默认表）：authority ∈ {none, read} ⇒ local；advisory ⇒ escalate_one；adjudicative / contract-writer ⇒ escalate_root。中间层角色枚举（可注册）：pass_through 直传 / gatekeeper 可拦 / decider 可裁。非法值/违反不变量 = fail-loud（启动期/编译期契约校验错误），不得静默兜底。",
+  "$comment": "@version 1.0.0（2026-10-01 SB0① f14 子会话契约首冻）。signalType 对齐 U6 SignalType（question_card/awaiting_human/notification/governance_status）；信封尺寸受上限约束，routeTrace 不得无限增长。",
+  "oneOf": [
+    { "$ref": "#/definitions/SignalEnvelope" },
+    { "$ref": "#/definitions/DecisionEnvelope" }
+  ],
+  "definitions": {
+    "SignalEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["envelopeKind", "requestId", "originatorSessionId", "signalType", "level", "route", "routeTrace", "scope"],
+      "description": "请示信封（上行）。I6.1：level=L3 ⇒ route 必须 = escalate_root，途经层不得使其停止（违反即 fail-loud）。",
+      "properties": {
+        "envelopeKind": {
+          "type": "string",
+          "const": "signal",
+          "description": "信封判别键：请示（SignalEnvelope）。"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "请示唯一标识（回传配对的幂等主键）。"
+        },
+        "originatorSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "发起该请示的会话 id（回传终点）。"
+        },
+        "signalType": {
+          "type": "string",
+          "enum": ["question_card", "awaiting_human", "notification", "governance_status"],
+          "description": "信号类型（对齐 U6 SignalType）：question_card 询问卡 / awaiting_human 等待人类 / notification 通知 / governance_status 治理状态。"
+        },
+        "level": {
+          "type": "string",
+          "enum": ["L1", "L2", "L3"],
+          "description": "信号层级。L1 常规进度 / L2 里程碑与非价值确认 / L3 价值判断·架构分叉·不可逆锁定·能力边界级。"
+        },
+        "route": {
+          "type": "string",
+          "enum": ["local", "escalate_one", "escalate_root"],
+          "description": "路由目标：local 本级处理 / escalate_one 上溯一层 / escalate_root 直至根。默认值由 authority 决定（见顶层 description 路由规则）。"
+        },
+        "routeTrace": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "途经层审计轨迹（不可篡改；受信封尺寸上限约束）。I6.2：必须与实际路由一致，不一致即 fail-loud（防请示被吞）。"
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["node", "subtree", "global"],
+          "description": "作用域：node 本级 / subtree 子树 / global 全域。"
+        }
+      }
+    },
+    "DecisionEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["envelopeKind", "requestId", "originatorSessionId", "decision", "route", "decidedBy", "decidedAt"],
+      "description": "回传信封（下行）。route 为对应请示 routeTrace 的逆向路径；requestId 与 originatorSessionId 须与请示一致（配对校验）。",
+      "properties": {
+        "envelopeKind": {
+          "type": "string",
+          "const": "decision",
+          "description": "信封判别键：回传（DecisionEnvelope）。"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "对应请示的 requestId（配对主键）。"
+        },
+        "originatorSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "对应请示的发起会话 id（回传终点，须与请示一致）。"
+        },
+        "decision": {
+          "type": "string",
+          "minLength": 1,
+          "description": "裁决内容。"
+        },
+        "route": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "逆向 routeTrace（自裁决层回到 originator 的途经层）。"
+        },
+        "decidedBy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "裁决主体：人类 / 哪一层。"
+        },
+        "decidedAt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "裁决时间戳（ISO 8601 字符串）。"
+        }
+      }
+    }
+  },
+  "$comment_gn004_O3": "GN-004 O-3 处置（2026-10-01）：原 definitions.IntermediateRole（pass_through/gatekeeper/decider）为**死定义**（无任何 property 引用）。中间层角色是**层/节点属性**而非信封字段；为避免 §2.5 信封膨胀且不引入未接线定义，本契约**不再以字段/定义承载**，改由**顶层 description 声明语义**，其**分类与可注册落地归 SB-C（E58）协同协议模块承接**（已登记于 evidence/SB0/01_契约记录与 ledger）。契约文件保留该说明以消除'疑似可强制实则未接线'的歧义。"
+}

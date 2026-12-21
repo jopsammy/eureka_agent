@@ -1,0 +1,111 @@
+{
+  "birthday": {
+    "70000": {
+      "32": 0.4347159483456874,
+      "64": 1.328128687668528e-10,
+      "128": 7.199800043030814e-30,
+      "256": 2.115831069408196e-68
+    },
+    "550000": {
+      "32": 0.9999999999999994,
+      "64": 8.19926398802779e-09,
+      "128": 4.444829932523113e-28,
+      "256": 1.306218119011682e-66
+    },
+    "5000000": {
+      "32": 1.0,
+      "64": 6.776259926895719e-07,
+      "128": 3.673419111635679e-26,
+      "256": 1.0795208534825917e-64
+    }
+  },
+  "schwartz_zippel": {
+    "d=2^10": {
+      "64-bit": {
+        "per_comparison": 5.551115123125783e-17,
+        "union_bound": 3.0531133177191805e-11
+      },
+      "128-bit": {
+        "per_comparison": 3.009265538105056e-36,
+        "union_bound": 1.6550960459577808e-30
+      },
+      "256-bit": {
+        "per_comparison": 8.843436600416711e-75,
+        "union_bound": 4.863890130229191e-69
+      }
+    },
+    "d=2^16": {
+      "64-bit": {
+        "per_comparison": 3.552713678800501e-15,
+        "union_bound": 1.9539925233402755e-09
+      },
+      "128-bit": {
+        "per_comparison": 1.925929944387236e-34,
+        "union_bound": 1.0592614694129797e-28
+      },
+      "256-bit": {
+        "per_comparison": 5.659799424266695e-73,
+        "union_bound": 3.1128896833466824e-67
+      }
+    },
+    "d=2^20": {
+      "64-bit": {
+        "per_comparison": 5.684341886080802e-14,
+        "union_bound": 3.126388037344441e-08
+      },
+      "128-bit": {
+        "per_comparison": 3.0814879110195774e-33,
+        "union_bound": 1.6948183510607676e-27
+      },
+      "256-bit": {
+        "per_comparison": 9.055679078826712e-72,
+        "union_bound": 4.980623493354692e-66
+      }
+    },
+    "d=2^24": {
+      "64-bit": {
+        "per_comparison": 9.094947017729282e-13,
+        "union_bound": 5.002220859751105e-07
+      },
+      "128-bit": {
+        "per_comparison": 4.930380657631324e-32,
+        "union_bound": 2.711709361697228e-26
+      },
+      "256-bit": {
+        "per_comparison": 1.448908652612274e-70,
+        "union_bound": 7.968997589367507e-65
+      }
+    }
+  },
+  "merkle_550k": {
+    "fanout_2": {
+      "depth": 20,
+      "max_nodes_at_leaf_level": 1048576,
+      "proof_bytes_worst_case": 640,
+      "proof_hashes": 20,
+      "proof_bytes_path_only": 640
+    },
+    "fanout_16": {
+      "depth": 5,
+      "max_nodes_at_leaf_level": 1048576,
+      "proof_bytes_worst_case": 2400,
+      "proof_hashes": 75
+    },
+    "fanout_256": {
+      "depth": 3,
+      "max_nodes_at_leaf_level": 16777216,
+      "proof_bytes_worst_case": 24480,
+      "proof_hashes": 765
+    }
+  },
+  "formulas": {
+    "birthday": "1-exp(-n(n-1)/2^(b+1))",
+    "sz": "Pr[false equal] <= d/q, d=deg=blob_bytes, q=2^bits",
+    "merkle_depth": "ceil(log_fanout(leaves))"
+  },
+  "notes": {
+    "64bit": "64-bit fingerprint is NOT collision-safe for 550k under an adversarial writer (union bound ~3e-8 at 1MB blobs); fine for random non-adversarial content (~8e-9 birthday).",
+    "128bit": "128-bit is safe for 550k (union bound << 1e-20).",
+    "256bit": "256-bit (sha256) has negligible collision probability."
+  }
+}

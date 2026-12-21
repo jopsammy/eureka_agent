@@ -1,0 +1,75 @@
+# f13_t9j_e21 red
+$ pnpm.cmd exec vitest run src/__tests__/e21Reveal.test.tsx
+cwd: d:\eureka_agent\modules\模块8_IDE协同面
+exit_code: 1
+elapsed_s: 14.998
+--- stdout ---
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/eureka_agent/modules/模块8_IDE协同面[39m
+
+ [31m❯[39m [30m[42m module8-ide-panel [49m[39m src/__tests__/e21Reveal.test.tsx [2m([22m[2m3 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[33m 533[2mms[22m[39m
+[31m   [31m×[31m E21 判据①：reveal 展开链 + 高亮（IdeFileTree 受控接线）[2m > [22mreveal(nonce) → 深层目标节点渲染在场（祖先链展开）+ 处于选中态 + 缺失目录逐级 listTree 加载[39m[32m 288[2mms[22m[39m
+[31m     → 改前红：reveal 到达后树不展开到目标（expandedKeys 非受控 + 无 reveal 消费）: expected null not to be null[39m
+[31m   [31m×[31m E21 判据②：已打开文件再 reveal 切回 active（IdePanel reveal effect）[2m > [22mfiles 预置 A/B（active=B）→ requestJump(A) → store.activeFile=A + EditorPane file prop 到位（:204 早退收敛传导）[39m[32m 153[2mms[22m[39m
+[31m     → 改前红：reveal effect 仅文件不在 files 时 openFile，从不 setActiveFile → activeFile 恒 B: expected 'D:/ws/readme.md' to be 'D:/ws/src/app.ts' // Object.is equality[39m
+[31m   [31m×[31m E21 判据③：selectedKeys 单一真相源（store.activeFile 派生）[2m > [22mselectedFile prop（=store.activeFile）变化 → 树选中态跟随；点击节点仍触发 onOpenFile（行为保全）[39m[32m 85[2mms[22m[39m
+[31m     → 改前红：selectedKeys 只认本地 selectedPath——store.activeFile 派生不跟随（双状态源漂移）: expected false to be true // Object.is equality[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[90m (3)[39m
+[2m   Start at [22m 23:18:41
+[2m   Duration [22m 12.49s[2m (transform 249ms, setup 0ms, collect 9.13s, tests 533ms, environment 1.32s, prepare 291ms)[22m
+
+
+--- stderr ---
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 3 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module8-ide-panel [49m[39m src/__tests__/e21Reveal.test.tsx[2m > [22mE21 判据①：reveal 展开链 + 高亮（IdeFileTree 受控接线）[2m > [22mreveal(nonce) → 深层目标节点渲染在场（祖先链展开）+ 处于选中态 + 缺失目录逐级 listTree 加载
+[31m[1mAssertionError[22m: 改前红：reveal 到达后树不展开到目标（expandedKeys 非受控 + 无 reveal 消费）: expected null not to be null[39m
+[36m [2m❯[22m src/__tests__/e21Reveal.test.tsx:[2m183:79[22m[39m
+    [90m181| [39m    [35mconst[39m deep [33m=[39m el[33m.[39m[34mquerySelector[39m([32m`[data-path="[39m[36m${[39m[33mFILE_DEEP[39m[36m}[39m[32m"]`[39m)
+    [90m182| [39m    // 红锚①：改前树非受控（defaultExpandedKeys 仅 root::）且不消费 reveal → src/inner…
+    [90m183| [39m    expect(deep, '改前红：reveal 到达后树不展开到目标（expandedKeys 非受控 + 无 reveal 消费…
+    [90m   | [39m                                                                              [31m^[39m
+    [90m184| [39m
+    [90m185| [39m    [90m// 高亮：selectedKeys 由 selectedFile（=store.activeFile）派生[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module8-ide-panel [49m[39m src/__tests__/e21Reveal.test.tsx[2m > [22mE21 判据②：已打开文件再 reveal 切回 active（IdePanel reveal effect）[2m > [22mfiles 预置 A/B（active=B）→ requestJump(A) → store.activeFile=A + EditorPane file prop 到位（:204 早退收敛传导）
+[31m[1mAssertionError[22m: 改前红：reveal effect 仅文件不在 files 时 openFile，从不 setActiveFile → activeFile 恒 B: expected 'D:/ws/readme.md' to be 'D:/ws/src/app.ts' // Object.is equality[39m
+
+Expected: [32m"D:/ws/[7msrc/app.ts[27m"[39m
+Received: [31m"D:/ws/[7mreadme.md[27m"[39m
+
+[36m [2m❯[22m src/__tests__/e21Reveal.test.tsx:[2m216:98[22m[39m
+    [90m214| [39m
+    [90m215| [39m    [35mconst[39m active [33m=[39m idePanelStore[33m.[39m[34mgetState[39m()[33m.[39mactiveFile
+    [90m216| [39m    expect(active, '改前红：reveal effect 仅文件不在 files 时 openFile，从不 setAct…
+    [90m   | [39m                                                                                                 [31m^[39m
+    [90m217| [39m
+    [90m218| [39m    // 传导锚：EditorPane 的 file prop 由 activeFile 派生 → 到位后 :204 路径早退自然收敛（…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module8-ide-panel [49m[39m src/__tests__/e21Reveal.test.tsx[2m > [22mE21 判据③：selectedKeys 单一真相源（store.activeFile 派生）[2m > [22mselectedFile prop（=store.activeFile）变化 → 树选中态跟随；点击节点仍触发 onOpenFile（行为保全）
+[31m[1mAssertionError[22m: 改前红：selectedKeys 只认本地 selectedPath——store.activeFile 派生不跟随（双状态源漂移）: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m src/__tests__/e21Reveal.test.tsx:[2m249:7[22m[39m
+    [90m247| [39m      [34misSelected[39m(readme[33m![39m)[33m,[39m
+    [90m248| [39m      '改前红：selectedKeys 只认本地 selectedPath——store.activeFile 派生不跟随（双状态源…
+    [90m249| [39m    )[33m.[39m[34mtoBe[39m([35mtrue[39m)
+    [90m   | [39m      [31m^[39m
+    [90m250| [39m
+    [90m251| [39m    [90m// 行为保全：点击文件节点 → onOpenFile（既有 E5 入口，修复不得破坏）[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+
+

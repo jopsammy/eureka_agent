@@ -1,0 +1,210 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "probes.schema.json",
+  "title": "blackbox 探针清单契约（f9 黑盒真相感知系统）",
+  "description": "模块10 黑盒真相感知系统的探针清单契约：每个探针的 id / 目标 / 超时 / enabledWhen / T_idle / phase（启动阶段名）/ chainSegment / verdictRules（判定规则，#5 裁决契约化）。生命链成员、次序与链线阈值由 chainSegments 与 thresholds.T_path_ok 钉死（融合稿 §4.2/§4.3）。",
+  "$comment": "@version 1.4.0（2026-12-04 MINOR，经 s0601，人类契约授权 + 主线程裁决 A；blackbox 增 HSG-HEALTH / CUI-PRODUCER 两条非链探针〔chainSegment=null〕，definitions.Probe.id/phase 枚举 add-only 扩展；详见 CHANGELOG 1.4.0）。@version 1.3.0（2026-12-01 MINOR，经 s0601，人类 2026-12-01 显式直接授权〔submission blackbox-krl-probe-param-20261201〕，F-1 续「黑盒核口运行期参数化」）：probes.schema.json 与 probes.registry.json 1.3.0 对齐——① KRL-HEALTH per-instance allOf/contains：endpoint const 由字面 GET http://127.0.0.1:4096/api/health 改为 null、新增 endpointTemplate const（GET {kernelBase}/api/health）与 params const（name=kernelBase / source=runtime.kernelActualBase / required=true）；② chainSegments KRL 段 label const「核 4096」→「核」；③ Probe.params.source 词表追加 runtime.kernelActualBase；④ version const 1.2.0→1.3.0。probes 11 条在册数、verdictRuleSet 冻结六条、thresholds、presentation、structuralWhitelist、multiInstance、其余十探针逐字段 const 零变更。留痕 = .trae/documents/20261201_模块10_核探针运行期参数化.md。@version 1.2.0（2026-10-03 MINOR，经 s0601，人类显式授权〔U-2b 2026-10-03：批准授权 + 走 s0601〕，F14d/SB8·F-1 批3''（D8）「黑盒探针桥口运行期参数化·schema 同步」）：probes.schema.json 与 probes.registry.json 1.2.0 对齐——① 六条桥口寻址探针（N1/N2/N3/N4/BRG-HIST-ERRSEM/BRG-ABORT-ERRSEM）per-instance allOf/contains：endpoint const 由字面 8770 端点改为 null、新增 endpointTemplate const（{bridgeBase} 占位）与 params const（source=runtime.bridgeActualBase）；② chainSegments BRG 段 label const「桥接 8770」→「桥接」；③ Probe.params.source 词表追加 runtime.bridgeActualBase；④ version const 1.1.0→1.2.0。probes 11 条在册数、verdictRuleSet 冻结六条、thresholds、presentation、structuralWhitelist、multiInstance、其余五探针逐字段 const 零变更——消除「registry 说运行期解析、schema 说必须 8770」的契约自相矛盾。留痕 = .trae/documents/20261003_模块10_黑盒探针桥口参数化.md。@version 1.1.0（2026-09-30 MINOR，经 s0601，批 E35〔ledger/33 §十.10 E35 行，人类 2026-09-30 批准原表 E「做好计划，做干净」〕：① 新增两条静态错误语义探针 BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM（无效 id 哨兵 e35-errsem-invalid 探桥历史端点与 abort 端点的错误语义分支——expectStatus [502,504] → ACTIVE 分支确证存活，2xx/200-空 → FAILED fail-open 复辟信号〔D-T9B-1 面〕；probes 9→11，既有九条 allOf/contains 钉死项一字不动）；② Probe 定义新增四可选字段 expectStatus（错误语义分支期望态——在场时本探针 HTTP 状态码判读改为 ∈ expectStatus → ACTIVE / 2xx → FAILED / 其余沿冻结六条；约束 expectStatus 在场 ⇒ verdictRules 不含 http_5xx）/ endpointTemplate（运行期参数化端点模板，在场时 endpoint 恒 null）/ params（参数声明，source 词表 runtime.activeKernelSessionId 与 runtime.apiActualPort〔E34 actualPort 语义〕）/ discipline（sse_streaming——E33 §4.5 SSE 探针客户端纪律契约位）；③ 新增顶层可选节 runtimeParams（policy/sources/sseDiscipline/staticLimitation——运行期参数化机制登记 + 「为何静态无法承载真实会话有/空语义」）。verdictRuleSet 冻结六条零变更；thresholds/chainSegments/presentation/structuralWhitelist/multiInstance 零变更。留痕 = .trae/documents/20260930_模块10_E35端点探活扩面.md。@version 1.0.3（2026-09-30 PATCH，经 s0601，批 E34〔ledger/33 §十.10，人类 2026-09-30 批准原表 D〕：N5 target 文案「API 23334 LISTENING」→「API server 实际监听口 LISTENING」——端口动态化表述校正（取证结论：近 10 次启动实际监听 23333，23334 为历史顺延写穿的失真表述）；apiPort 取值源同步改 server.address() 真实绑定值（cherry 侧 F3 连带，非契约结构变更）；version 常量 1.0.2→1.0.3；判定规则/结构/阈值/端点零变更。留痕 = .trae/documents/20260930_模块0_E34端口分叉与多开鲁棒性.md。@version 1.0.2（2026-09-29 PATCH，经 s0601，批 E29-β：N5 target 描述文本补「detail 增 apiPort/apiHost（消解 OB-27 端口号不可见）」；version 常量 1.0.1→1.0.2 同步；判定规则/结构/阈值/端点零变更。留痕 = .trae/documents/20260929_模块10_blackbox补面P1P2.md。P2-C 端点探活扩面（桥 /api/session/:id/message 区分 200-empty vs 502、abort 端点）**未在本批落地**——该两端点须运行期 session id 参数化，非静态 registry http 探针可表达，登记为边界，移交后续批（见变更档未闭合项）。@version 1.0.1（2026-09-18 PATCH，s0601 + 人类显式授权：N6 内存取数 API 等效替代——Electron 41 已移除 getProcessMemoryInfo（app/webContents 两级均 undefined，实测），改 webContents.getOSProcessId() + app.getAppMetrics() pid 对账（实测成立）；仅 N6 target 描述文本与版本号变更，判定规则/结构/阈值零变更。原 1.0.0 = 2026-09-18 P0 冻结）。真相源 = .trae/documents/20260915_模块10_BlackBox真相感知系统规划_oc_ds.md（唯一融合稿）。人类裁决：#4 ABSENT 呈现（实心点+「不适用」）/ #5 判定规则契约化 / #9 隐私口径+导出脱敏反馈 / #17 多实例语义 / #11 N6 API 替代（留痕 = .trae/specs/f9-blackbox/spec.md §八之一 + .trae/documents/20260918_模块10_cherry主进程探针层.md）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "thresholds", "probes", "chainSegments", "verdictRuleSet", "presentation", "structuralWhitelist", "multiInstance"],
+  "properties": {
+    "version": { "type": "string", "const": "1.4.0", "description": "契约语义版本号（rules-3 §六）。" },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["T_min_ms", "T_idle_ms", "T_path_ok_ms", "calibration"],
+      "properties": {
+        "T_min_ms": { "type": "integer", "const": 1200, "description": "启动演出人类可感知下限（仪式感下限；只延后结束，绝不提前宣告完成——融合稿 §5.1）。" },
+        "T_idle_ms": { "type": "integer", "const": 10000, "description": "ACTIVE/IDLE 分界：窗口内无真实活动超过该值即落 IDLE（融合稿 §2.1 初值）。" },
+        "T_path_ok_ms": { "type": "integer", "const": 1500, "description": "链线两态阈值：PULSE_AGE ≤ T_path_ok → 连续实线；> T_path_ok → 断续虚线（两态穷尽，无第三态——融合稿 §4.3）。" },
+        "calibration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["T_min_ms", "T_idle_ms", "T_path_ok_ms"],
+          "properties": {
+            "T_min_ms": { "type": "string", "const": "人因参数（非系统测量量）：人类可感知/仪式感下限，融合稿 §5.1 建议 1200ms 起标定；只影响演出放多久，不影响演出说什么（不违反 A1/A2）。复核点 = P4 实机观感。", "description": "T_min 标定依据。" },
+            "T_idle_ms": { "type": "string", "const": "推导初值：活动余温衰减 400ms（§4.4）与事件流节奏的折中——余温熄灭后经 25 倍余温时长判 IDLE，避免 ACTIVE/IDLE 抖动；初值，复核点 = P3/P4 实测活动间隔分布。", "description": "T_idle 标定依据。" },
+            "T_path_ok_ms": { "type": "string", "const": "推导初值 = 3 × pulse 周期（恒 500ms，§九层级①）——容忍渲染层定时器抖动与单次节拍丢失，连续 2 个周期未达即判通路不畅；初值，复核点 = P4 冻结主进程实验（checklist M6）。", "description": "T_path_ok 标定依据。" }
+          },
+          "description": "三阈值标定依据（P0 闭合判据④：禁止实现期拍脑袋；初值 + 推导 + 实测复核点三列齐备）。"
+        }
+      }
+    },
+    "verdictRuleSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules"],
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["observation", "verdict"],
+            "properties": {
+              "observation": { "type": "string", "enum": ["tcp_refused", "tcp_timeout", "http_5xx", "probe_self_failure", "field_missing", "not_instrumented"], "description": "观测到的事实（可机械判定）。" },
+              "verdict": { "type": "string", "enum": ["ACTIVE", "IDLE", "ABSENT", "UNKNOWN", "FAILED"], "description": "判定结果（五态词表）。" }
+            },
+            "description": "单条判定规则：观测事实 → 五态。融合稿 §2.1 关键区分表的契约化（#5 裁决）。"
+          },
+          "minItems": 6,
+          "maxItems": 6,
+          "allOf": [
+            { "contains": { "properties": { "observation": { "const": "tcp_refused" }, "verdict": { "const": "FAILED" } }, "required": ["observation", "verdict"] } },
+            { "contains": { "properties": { "observation": { "const": "tcp_timeout" }, "verdict": { "const": "UNKNOWN" } }, "required": ["observation", "verdict"] } },
+            { "contains": { "properties": { "observation": { "const": "http_5xx" }, "verdict": { "const": "FAILED" } }, "required": ["observation", "verdict"] } },
+            { "contains": { "properties": { "observation": { "const": "probe_self_failure" }, "verdict": { "const": "UNKNOWN" } }, "required": ["observation", "verdict"] } },
+            { "contains": { "properties": { "observation": { "const": "field_missing" }, "verdict": { "const": "UNKNOWN" } }, "required": ["observation", "verdict"] } },
+            { "contains": { "properties": { "observation": { "const": "not_instrumented" }, "verdict": { "const": "UNKNOWN" } }, "required": ["observation", "verdict"] } }
+          ],
+          "description": "判定规则集（机械判定的唯一权威；任何新增探针须先在此声明判定口径）。冻结六条：tcp_refused→FAILED / tcp_timeout→UNKNOWN / http_5xx→FAILED / probe_self_failure→UNKNOWN / field_missing→UNKNOWN / not_instrumented→UNKNOWN。六条映射对由 allOf/contains 机械化钉死——错误映射（如 tcp_refused→UNKNOWN）无法通过校验（GN-004 P0 第 1 轮 O-3 补强）。"
+        }
+      },
+      "description": "#5 裁决（2026-09-18 人类批准）：判定规则自实现细节提升为可机械校验契约。"
+    },
+    "probes": {
+      "type": "array",
+      "minItems": 13,
+      "maxItems": 13,
+      "items": { "$ref": "#/definitions/Probe" },
+      "allOf": [
+        { "contains": { "properties": { "id": { "const": "N1" }, "kind": { "const": "http" }, "endpoint": { "const": null }, "endpointTemplate": { "const": "GET {bridgeBase}/healthz" }, "params": { "const": [{ "name": "bridgeBase", "source": "runtime.bridgeActualBase", "required": true, "description": "本实例桥实际 base URL（读 sidecar 的 bridgeHost/bridgePort；缺席/未就绪 → 不可解析 → not_instrumented）" }] }, "timeoutMs": { "const": 300 }, "enabledWhen": { "const": "implemented===true" }, "T_idle_ms": { "const": 10000 }, "phase": { "const": "BRIDGE REGISTERED" }, "chainSegment": { "const": 3 }, "cadenceTier": { "const": 2 } }, "required": ["id", "kind", "endpoint", "endpointTemplate", "params", "timeoutMs", "enabledWhen", "T_idle_ms", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "N2" }, "kind": { "const": "http" }, "endpoint": { "const": null }, "endpointTemplate": { "const": "GET {bridgeBase}/api/blackbox/units" }, "params": { "const": [{ "name": "bridgeBase", "source": "runtime.bridgeActualBase", "required": true, "description": "本实例桥实际 base URL（读 sidecar；缺席/未就绪 → 不可解析 → not_instrumented）" }] }, "timeoutMs": { "const": 300 }, "enabledWhen": { "const": "implemented===true" }, "T_idle_ms": { "const": 10000 }, "phase": { "const": null }, "chainSegment": { "const": null }, "cadenceTier": { "const": 3 } }, "required": ["id", "kind", "endpoint", "endpointTemplate", "params", "timeoutMs", "enabledWhen", "T_idle_ms", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "N3" }, "kind": { "const": "http" }, "endpoint": { "const": null }, "endpointTemplate": { "const": "GET {bridgeBase}/api/blackbox/ledger-tail?n=200" }, "params": { "const": [{ "name": "bridgeBase", "source": "runtime.bridgeActualBase", "required": true, "description": "本实例桥实际 base URL（读 sidecar；缺席/未就绪 → 不可解析 → not_instrumented）" }] }, "timeoutMs": { "const": 300 }, "enabledWhen": { "const": "implemented===true" }, "T_idle_ms": { "const": null }, "phase": { "const": null }, "chainSegment": { "const": null }, "cadenceTier": { "const": 3 } }, "required": ["id", "kind", "endpoint", "endpointTemplate", "params", "timeoutMs", "enabledWhen", "T_idle_ms", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "N4" }, "kind": { "const": "http" }, "endpoint": { "const": null }, "endpointTemplate": { "const": "GET {bridgeBase}/api/blackbox/pending" }, "params": { "const": [{ "name": "bridgeBase", "source": "runtime.bridgeActualBase", "required": true, "description": "本实例桥实际 base URL（读 sidecar；缺席/未就绪 → 不可解析 → not_instrumented）" }] }, "timeoutMs": { "const": 300 }, "enabledWhen": { "const": "implemented===true" }, "T_idle_ms": { "const": null }, "phase": { "const": null }, "chainSegment": { "const": null }, "cadenceTier": { "const": 3 } }, "required": ["id", "kind", "endpoint", "endpointTemplate", "params", "timeoutMs", "enabledWhen", "T_idle_ms", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "N5" }, "kind": { "const": "internal" }, "endpoint": { "const": null }, "timeoutMs": { "const": 50 }, "enabledWhen": { "const": "always" }, "phase": { "const": "API LISTENING" }, "chainSegment": { "const": 1 }, "cadenceTier": { "const": 2 } }, "required": ["id", "kind", "endpoint", "timeoutMs", "enabledWhen", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "N6" }, "kind": { "const": "internal" }, "endpoint": { "const": null }, "timeoutMs": { "const": 50 }, "enabledWhen": { "const": "always" }, "phase": { "const": "UI MOUNTED" }, "chainSegment": { "const": 4 }, "cadenceTier": { "const": 2 } }, "required": ["id", "kind", "endpoint", "timeoutMs", "enabledWhen", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "N7" }, "kind": { "const": "tcp" }, "endpoint": { "const": "127.0.0.1:5173" }, "timeoutMs": { "const": 200 }, "enabledWhen": { "const": "mode==='dev'" }, "phase": { "const": "VITE READY" }, "chainSegment": { "const": null }, "cadenceTier": { "const": 3 } }, "required": ["id", "kind", "endpoint", "timeoutMs", "enabledWhen", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "KRL-HEALTH" }, "kind": { "const": "http" }, "endpoint": { "const": null }, "endpointTemplate": { "const": "GET {kernelBase}/api/health" }, "params": { "const": [{ "name": "kernelBase", "source": "runtime.kernelActualBase", "required": true, "description": "本实例核实际 base URL（读 sidecar kernelBaseUrl；缺席/未就绪 → 不可解析 → not_instrumented）" }] }, "timeoutMs": { "const": 300 }, "enabledWhen": { "const": "always" }, "T_idle_ms": { "const": null }, "phase": { "const": "KERNEL READY" }, "chainSegment": { "const": 2 }, "cadenceTier": { "const": 2 } }, "required": ["id", "kind", "endpoint", "endpointTemplate", "params", "timeoutMs", "enabledWhen", "T_idle_ms", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "WCH-HEARTBEAT" }, "kind": { "const": "internal" }, "endpoint": { "const": null }, "timeoutMs": { "const": 50 }, "enabledWhen": { "const": "watcher_host_enabled===true" }, "phase": { "const": "WATCHER ONLINE" }, "chainSegment": { "const": 5 }, "cadenceTier": { "const": 2 } }, "required": ["id", "kind", "endpoint", "timeoutMs", "enabledWhen", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "BRG-HIST-ERRSEM" }, "kind": { "const": "http" }, "endpoint": { "const": null }, "endpointTemplate": { "const": "GET {bridgeBase}/api/session/e35-errsem-invalid/message" }, "params": { "const": [{ "name": "bridgeBase", "source": "runtime.bridgeActualBase", "required": true, "description": "本实例桥实际 base URL（读 sidecar；缺席/未就绪 → 不可解析 → not_instrumented）" }] }, "timeoutMs": { "const": 300 }, "enabledWhen": { "const": "implemented===true" }, "T_idle_ms": { "const": null }, "phase": { "const": null }, "chainSegment": { "const": null }, "verdictRules": { "const": ["tcp_refused", "tcp_timeout", "probe_self_failure"] }, "cadenceTier": { "const": 3 }, "expectStatus": { "const": [502, 504] } }, "required": ["id", "kind", "endpoint", "endpointTemplate", "params", "timeoutMs", "enabledWhen", "T_idle_ms", "phase", "chainSegment", "verdictRules", "cadenceTier", "expectStatus"] } },
+        { "contains": { "properties": { "id": { "const": "BRG-ABORT-ERRSEM" }, "kind": { "const": "http" }, "endpoint": { "const": null }, "endpointTemplate": { "const": "POST {bridgeBase}/api/session/e35-errsem-invalid/interrupt" }, "params": { "const": [{ "name": "bridgeBase", "source": "runtime.bridgeActualBase", "required": true, "description": "本实例桥实际 base URL（读 sidecar；缺席/未就绪 → 不可解析 → not_instrumented）" }] }, "timeoutMs": { "const": 300 }, "enabledWhen": { "const": "implemented===true" }, "T_idle_ms": { "const": null }, "phase": { "const": null }, "chainSegment": { "const": null }, "verdictRules": { "const": ["tcp_refused", "tcp_timeout", "probe_self_failure"] }, "cadenceTier": { "const": 3 }, "expectStatus": { "const": [502, 504] } }, "required": ["id", "kind", "endpoint", "endpointTemplate", "params", "timeoutMs", "enabledWhen", "T_idle_ms", "phase", "chainSegment", "verdictRules", "cadenceTier", "expectStatus"] } },
+        { "contains": { "properties": { "id": { "const": "HSG-HEALTH" }, "kind": { "const": "http" }, "endpoint": { "const": "GET http://127.0.0.1:8779/api/summary" }, "timeoutMs": { "const": 300 }, "enabledWhen": { "const": "always" }, "T_idle_ms": { "const": null }, "phase": { "const": "HSG READY" }, "chainSegment": { "const": null }, "cadenceTier": { "const": 3 } }, "required": ["id", "kind", "endpoint", "timeoutMs", "enabledWhen", "T_idle_ms", "phase", "chainSegment", "cadenceTier"] } },
+        { "contains": { "properties": { "id": { "const": "CUI-PRODUCER" }, "kind": { "const": "internal" }, "endpoint": { "const": null }, "timeoutMs": { "const": 50 }, "enabledWhen": { "const": "always" }, "T_idle_ms": { "const": null }, "phase": { "const": "CUI PRODUCER" }, "chainSegment": { "const": null }, "cadenceTier": { "const": 3 } }, "required": ["id", "kind", "endpoint", "timeoutMs", "enabledWhen", "T_idle_ms", "phase", "chainSegment", "cadenceTier"] } }
+      ],
+      "description": "探针清单（恰 13 条）：N1–N7 + KRL-HEALTH、WCH-HEARTBEAT（1.0.x 九条）+ BRG-HIST-ERRSEM、BRG-ABORT-ERRSEM（1.1.0〔E35〕两条静态错误语义探针——非链成员、cadenceTier 3 面板专属；expectStatus 判读口径见 Probe.expectStatus 描述，运行期参数化机制见顶层 runtimeParams）。**1.2.0〔F-1〕桥口参数化**：六条桥口寻址探针（N1/N2/N3/N4/BRG-HIST-ERRSEM/BRG-ABORT-ERRSEM）endpoint 由字面 8770 改为 null + endpointTemplate（`{bridgeBase}`）+ params（runtime.bridgeActualBase）——运行期由宿主解析本实例实际桥口，契约保持静态真相源。**1.3.0 核口参数化**：KRL-HEALTH endpoint 由字面 4096 改为 null + endpointTemplate（`{kernelBase}`）+ params（runtime.kernelActualBase）——运行期由宿主解析本实例实际核口（读 sidecar kernelBaseUrl；不可解析 → not_instrumented）。**实例层钉死（O2-B，2026-09-18 人类裁决 P0 补强）**：每条的端点/超时/phase/chainSegment/cadenceTier/enabledWhen 由 allOf/contains 逐字段 const 钉死——满足本 schema 的实例无法把 N1 配成别的端点或别的链位。权威实例 = 同目录 `probes.registry.json`（契约测试钉死其与本 schema 一致）。"
+    },
+    "chainSegments": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": [
+        { "allOf": [{ "$ref": "#/definitions/ChainSegment" }, { "properties": { "position": { "const": 1 }, "member": { "const": "APP" }, "label": { "const": "主进程" }, "probeId": { "const": "N5" }, "admissionBasis": { "const": "J1" } } }] },
+        { "allOf": [{ "$ref": "#/definitions/ChainSegment" }, { "properties": { "position": { "const": 2 }, "member": { "const": "KRL" }, "label": { "const": "核" }, "probeId": { "const": "KRL-HEALTH" }, "admissionBasis": { "const": "J1" } } }] },
+        { "allOf": [{ "$ref": "#/definitions/ChainSegment" }, { "properties": { "position": { "const": 3 }, "member": { "const": "BRG" }, "label": { "const": "桥接" }, "probeId": { "const": "N1" }, "admissionBasis": { "const": "J1" } } }] },
+        { "allOf": [{ "$ref": "#/definitions/ChainSegment" }, { "properties": { "position": { "const": 4 }, "member": { "const": "RND" }, "label": { "const": "渲染进程" }, "probeId": { "const": "N6" }, "admissionBasis": { "const": "J1" } } }] },
+        { "allOf": [{ "$ref": "#/definitions/ChainSegment" }, { "properties": { "position": { "const": 5 }, "member": { "const": "WCH" }, "label": { "const": "watcher 宿主" }, "probeId": { "const": "WCH-HEARTBEAT" }, "admissionBasis": { "const": "J3" } } }] }
+      ],
+      "description": "生命链成员与次序（左→右固定空间序：APP → KRL → BRG → RND → WCH；融合稿 §4.2）。成员资格编译期确定，链成员永不为 ABSENT。**空间序实例层钉死（O2-B）**：positional items 按位钉死 position↔member↔label↔probeId↔admissionBasis——任何乱序/换位实例不得过校验（checklist M8 的契约层前置）。"
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["compressRange", "absent", "chainLine"],
+      "properties": {
+        "compressRange": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["present", "unknown", "failed", "disjointness"],
+          "properties": {
+            "present": { "type": "array", "items": { "enum": ["ACTIVE", "IDLE"] }, "description": "压缩词「在位」的输入域。" },
+            "unknown": { "type": "array", "items": { "enum": ["UNKNOWN"] }, "description": "压缩词「不明」的输入域（暗格）。" },
+            "failed": { "type": "array", "items": { "enum": ["FAILED"] }, "description": "压缩词「不在」的输入域（赤色实心）。" },
+            "disjointness": { "type": "string", "const": "「在位」输出与「不明」「不在」输出互不相交；异常态绝不映射为「在位」；「不明」与「不在」视觉可分（§2.5 三条不变式）", "description": "compress 值域不相交断言的文字钉死（机械化断言由模块10 单测承载）。" }
+          },
+          "description": "compress 三面映射的面①压缩域（只作用于链节点；面②③与链线不复用——融合稿 §2.5）。"
+        },
+        "absent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["panelMark", "panelLabel", "enabledWhenSurface"],
+          "properties": {
+            "panelMark": { "type": "string", "const": "solid_dot_same_as_active", "description": "面板区1 ABSENT 行标识 = 与 ACTIVE 同款米白实心点（#4 裁决：不适用是健康的预期内状态，不得画成灰色空心）。" },
+            "panelLabel": { "type": "string", "const": "不适用", "description": "面板区1 ABSENT 行标签，仅三字，无后缀（#4 裁决：避免此地无银）。" },
+            "enabledWhenSurface": { "type": "string", "const": "tooltip_and_export_only", "description": "enabledWhen 声明源不进常驻面，仅在 hover tooltip 与诊断导出包中可追溯（#4 裁决）。" }
+          },
+          "description": "#4 裁决（2026-09-18）：ABSENT = 经声明的合法不存在，非异常态，I4 不约束之；与 ACTIVE 的区分由文字标签承载。"
+        },
+        "chainLine": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["states", "thresholdRef"],
+          "properties": {
+            "states": { "type": "array", "items": { "enum": ["continuous", "broken"] }, "minItems": 2, "maxItems": 2, "description": "链线两态穷尽：continuous（连续实线）/ broken（断续虚线）。不存在第三态（融合稿 §4.3，第三态登记为未来精化项 §十二 #13）。" },
+            "thresholdRef": { "type": "string", "const": "thresholds.T_path_ok_ms", "description": "链线判定阈值引用：PULSE_AGE ≤ T_path_ok → continuous，否则 broken。" }
+          },
+          "description": "链线 = 通路畅通度（PULSE AGE 的形态化，渲染层本地计时，不依赖被观测者自报——I5）。"
+        }
+      }
+    },
+    "structuralWhitelist": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed", "constraint"],
+      "properties": {
+        "allowed": { "type": "array", "items": { "enum": ["frame", "separator", "coordinate_baseline"] }, "minItems": 3, "maxItems": 3, "description": "A1「结构元素」豁免白名单（#15 收紧）：仅 框(frame) / 分隔(separator) / 坐标基准(coordinate_baseline) 三类。" },
+        "constraint": { "type": "string", "const": "白名单内元素不得携带可读真值以外的信息；白名单外的视觉元素一律受 A1 约束（每个状态承载元素可回链到具体探针字段）", "description": "#15 白名单约束（P0 收紧项，2026-09-18 落盘）。" }
+      },
+      "description": "融合稿 §十二 #15 收紧项落盘：「结构元素」豁免由一句定义改为白名单制。"
+    },
+    "multiInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definition"],
+      "properties": {
+        "definition": { "type": "string", "const": "链上 RND 节点与 PULSE AGE 以主窗口 webContents 为准；存在多个渲染实例时取最近活跃者，并在 tooltip 标注实例数", "description": "#17 一句话定义（2026-09-18 人类裁决）。" }
+      },
+      "description": "#17 多窗口/多实例语义（k3 稿补齐项，P0 裁决落定）。"
+    },
+    "runtimeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy", "sources", "sseDiscipline", "staticLimitation"],
+      "properties": {
+        "policy": { "type": "string", "minLength": 1, "description": "运行期参数化机制总纲：静态 registry 只承载模板与声明，运行期取值由宿主解析注入不回写；不可解析 → not_instrumented → UNKNOWN（fail-closed）。全文以 probes.registry.json 同名实例为准（本 schema 不 const 钉死长文——registry 为权威实例，契约测试钉死两处一致）。" },
+        "sources": { "type": "string", "minLength": 1, "description": "params[].source 词表语义（1.1.0：runtime.activeKernelSessionId / runtime.apiActualPort——E34 actualPort 语义，探 API server 禁字面端口、器械 pid+端口 owner 对账；1.2.0〔F-1〕增 runtime.bridgeActualBase——本实例桥实际 base URL，读绑定者 sidecar bridge_instance.json，多开/自迭代下禁任何字面端口、sidecar 缺席/未就绪 → 不可解析 → not_instrumented）。" },
+        "sseDiscipline": { "type": "string", "minLength": 1, "description": "E33 吸收（§4.5）：SSE/事件流端点探针客户端纪律——禁 iter_content(N>1) 攒缓冲形态；requests「Read timed out」= 客户端语义噪声非桥/核故障信号。" },
+        "staticLimitation": { "type": "string", "minLength": 1, "description": "「为何静态 registry 无法承载真实会话有/空语义」的契约内短文（详版 = E35 变更档 §2.1-D）——有/空语义 = 运行期参数化探针专属域，静态只承载错误语义分支（BRG-*-ERRSEM）。" }
+      },
+      "description": "1.1.0（E35）新增顶层可选节：运行期参数化探针机制登记。缺省（旧消费者）= 无参数化探针，行为与 1.0.x 完全一致。"
+    }
+  },
+  "definitions": {
+    "Probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "target", "kind", "timeoutMs", "enabledWhen", "phase", "chainSegment", "verdictRules", "cadenceTier"],
+      "properties": {
+        "id": { "type": "string", "enum": ["N1", "N2", "N3", "N4", "N5", "N6", "N7", "KRL-HEALTH", "WCH-HEARTBEAT", "BRG-HIST-ERRSEM", "BRG-ABORT-ERRSEM", "HSG-HEALTH", "CUI-PRODUCER"], "description": "探针标识。N1–N7 见融合稿 §2.3；KRL-HEALTH / WCH-HEARTBEAT 为既有真相源（§2.2 #1/#2/#3/#4）的显式声明；BRG-HIST-ERRSEM / BRG-ABORT-ERRSEM = 1.1.0〔E35〕静态错误语义探针（桥历史端点 / abort 端点的错误语义分支看守，D-T9B-1 面）。" },
+        "target": { "type": "string", "minLength": 1, "description": "探测目标（端点 / 进程 / 能力）。" },
+        "kind": { "type": "string", "enum": ["http", "tcp", "internal"], "description": "探测方式：http（超时 300ms，AbortSignal.timeout）/ tcp（超时 200ms，dev-only）/ internal（读内存态，零网络——§九预算）。" },
+        "endpoint": { "type": ["string", "null"], "description": "HTTP/TCP 探针的端点；internal 探针为 null。HTTP 形态 = '<METHOD> <url>'，METHOD ∈ {GET, POST}（1.1.0〔E35〕白名单由 GET 扩至 POST——abort 端点探针所需，POST 无 payload；GET/POST 之外仍非法）。" },
+        "timeoutMs": { "type": "integer", "minimum": 1, "description": "超时阈值（ms）。超时 → UNKNOWN（绝不 fallback 为健康或故障——A3）。" },
+        "enabledWhen": { "type": "string", "minLength": 1, "description": "启用条件声明源（如 \"mode==='dev'\" / \"implemented===true\"）。无声明源的探针不得判 ABSENT（§2.1）。" },
+        "T_idle_ms": { "type": ["integer", "null"], "description": "该探针的 ACTIVE/IDLE 分界；null = 不适用（非活跃度探针），取 thresholds.T_idle_ms 的场景在实现层声明。" },
+        "phase": { "type": ["string", "null"], "enum": ["API LISTENING", "KERNEL READY", "BRIDGE REGISTERED", "UI MOUNTED", "WATCHER ONLINE", "VITE READY", "HSG READY", "CUI PRODUCER", null], "description": "启动演出静态阶段名（§5.2：静态标签 + 实测耗时）。不参与演出的探针为 null。" },
+        "chainSegment": { "type": ["integer", "null"], "minimum": 1, "maximum": 5, "description": "生命链段位（1=APP 2=KRL 3=BRG 4=RND 5=WCH）；非链成员为 null（§4.2：位置 = 身份，由契约钉死）。" },
+        "verdictRules": { "type": "array", "items": { "type": "string", "enum": ["tcp_refused", "tcp_timeout", "http_5xx", "probe_self_failure", "field_missing", "not_instrumented"] }, "minItems": 1, "description": "该探针适用的判定规则子集（引用 verdictRuleSet.rules 的 observation 键）。" },
+        "cadenceTier": { "type": "integer", "enum": [1, 2, 3], "description": "节拍层级（§九）：1=pulse 节拍（恒 500ms）/ 2=链层采样（恒 500ms，永不降频）/ 3=面板专属（展开 500ms，收起停采）。" },
+        "expectStatus": { "type": "array", "items": { "type": "integer", "minimum": 400, "maximum": 599 }, "minItems": 1, "uniqueItems": true, "description": "1.1.0〔E35〕错误语义分支期望态（可选；未声明 = 走 verdictRuleSet 冻结六条，零回归）。在场时本探针的 HTTP 状态码判读改为：实测 ∈ expectStatus → ACTIVE（错误语义分支确证存活/fail-closed 保持——如无效 id → 502/504）；实测 2xx（执行体 ok 路径，含 200-空形态）→ FAILED（fail-open/语义失守——D-T9B-1 复辟信号）；其余（4xx/超时/拒连/自败）沿 verdictRuleSet 机械映射（未声明观测 → UNKNOWN fail-closed 不猜）。**约束：expectStatus 在场 ⇒ verdictRules 不得含 http_5xx**（5xx 在此为期望态，双口径冲突；由 probes 数组 allOf/contains 对在场探针逐字段 const 钉死 + 模块10 单测全量断言）。" },
+        "endpointTemplate": { "type": ["string", "null"], "description": "1.1.0〔E35〕可选：运行期参数化端点模板（'{param}' 占位，如 'GET {bridgeBase}/healthz'；1.2.0〔F-1〕六条桥口寻址探针以此为实例，占位 {bridgeBase} ← runtime.bridgeActualBase；1.3.0 核口 KRL-HEALTH 以 {kernelBase} ← runtime.kernelActualBase 实例化）。在场时 endpoint 恒 null（模板未经运行期绑定无静态端点可执行）；绑定产物只存在于宿主内存，永不回写 registry（见顶层 runtimeParams.policy）。resolveEndpointTemplate fail-closed 解析——任一占位无值 → null → not_instrumented → UNKNOWN，绝不静默回落静态口。" },
+        "params": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "source", "required"], "properties": { "name": { "type": "string", "minLength": 1, "description": "占位名（与 endpointTemplate 的 {name} 对应）。" }, "source": { "type": "string", "enum": ["runtime.activeKernelSessionId", "runtime.apiActualPort", "runtime.bridgeActualBase", "runtime.kernelActualBase"], "description": "运行期取值源（词表见顶层 runtimeParams.sources；1.2.0〔F-1〕增 runtime.bridgeActualBase——桥口寻址探针本实例实际 base URL，读 sidecar，禁字面端口；1.3.0 增 runtime.kernelActualBase——核口寻址探针本实例核实际 base URL〔读 sidecar kernelBaseUrl，禁字面旧核端口〕）。" }, "required": { "type": "boolean", "description": "是否必需——true 且不可解析 → 探针不执行（not_instrumented → UNKNOWN）。" }, "description": { "type": "string", "description": "参数用途说明（可选）。" } } }, "description": "1.1.0〔E35〕可选：运行期参数声明。1.1.0 仅契约承载，无实例。" },
+        "discipline": { "type": ["string", "null"], "enum": ["sse_streaming", null], "description": "1.1.0〔E33 吸收〕可选：探针客户端纪律契约位。sse_streaming = SSE/事件流端点纪律（禁攒缓冲读取形态；空闲 Read timeout = 客户端语义噪声非服务端故障信号——全文见顶层 runtimeParams.sseDiscipline）。1.1.0 仅契约承载，无实例。" }
+      },
+      "description": "单个探针的完整契约条目。"
+    },
+    "ChainSegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "member", "label", "probeId", "admissionBasis"],
+      "properties": {
+        "position": { "type": "integer", "minimum": 1, "maximum": 5, "description": "链位（左→右）。空间序固定：承载 → 能力 → 治理 → 呈现 → 监视（§4.2 次序理由）。" },
+        "member": { "type": "string", "enum": ["APP", "KRL", "BRG", "RND", "WCH"], "description": "成员代号：APP=Electron 主进程（承载 API 23334）/ KRL=opencode 核 / BRG=U0 治理桥接 8770 / RND=渲染进程 / WCH=watcher 宿主子进程。" },
+        "label": { "type": "string", "description": "演出面静态标签（如「主进程」「核」）。" },
+        "probeId": { "type": "string", "enum": ["N1", "N5", "N6", "KRL-HEALTH", "WCH-HEARTBEAT"], "description": "该段位的探针来源。" },
+        "admissionBasis": { "type": "string", "enum": ["J1", "J3"], "description": "入链判据：J1 存在性 / J3 人类裁决（WCH 唯一依据 = 人类 Q9 裁决，§4.2 撤回声明）。J2 当前为哨兵位（无成员仅凭 J2 入链）。" }
+      },
+      "description": "生命链单个段位。"
+    }
+  }
+}

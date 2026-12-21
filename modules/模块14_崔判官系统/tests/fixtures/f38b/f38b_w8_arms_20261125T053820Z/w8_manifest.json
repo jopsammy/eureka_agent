@@ -1,0 +1,257 @@
+{
+  "schema_version": "w8-arms-manifest-1.0.0",
+  "run_id": "f38b_w8_arms_20261125T053820Z",
+  "leaf": "f38-b W8-A execution leaf (module0 producer wiring + real S2/S3 acquisition)",
+  "live_kind": "real kernel + real provider live trace (prokaryon direct, NOT CUI)",
+  "module0_change": {
+    "file": "modules/模块0_核适配层/u0_cui_producer.py",
+    "added_args": [
+      "--strategy-enabled",
+      "--arm",
+      "--k",
+      "--b-bytes",
+      "--budget-tier",
+      "--seed"
+    ],
+    "pass_through": "CheckpointProducer(strategy_enabled, arm, k, b_bytes, budget_tier, seed)",
+    "after_mismatch_fix": "_maybe_strip_post_exec_write: for strategy-active S2/S3 only, drop redundant prokaryon write content before feed (real disk after preserved; S0 path untouched)",
+    "default": "S0 / feature off (unchanged)"
+  },
+  "change_doc": ".trae/documents/20261124_模块0_f38b真实多臂producer接线.md",
+  "code_sha": {
+    "u0_cui_producer.py": "sha256:f34eec6408a1e3589192374bea6516b7e64c0f525447492708ca00508ada2660",
+    "cui/producer.py": "sha256:d10cdfb63f8038f935aa5a6f17a650be8d13dfe722fc4719b8ecc18cdd049569",
+    "cui/strategy_arms.py": "sha256:81092c4a5ced01af417ec910cf9e65e75fa76448a2a1a34e87b67f641da028d8",
+    "kernel/server.py": "sha256:5da7d207869aac4e269cda147d8e327e7ae6f2cc47ec684379a554c057e9c605",
+    "kernel/model_runner.py": "sha256:136e3432a22e490e4246ec6cfbe720cf604caf3b3aaa773f97fc5964fb5ba989",
+    "bridge/u0_bridge_standalone.py": "sha256:e49cbb1b22a8c8ac9c90371f16d3cd2b2522890cb1f8a9d01db5f9a6ca4cc77a",
+    "bridge/u0_http_bridge.py": "sha256:55c17afdc86455520aef394d956c86399d5af8de7f94c750e7a51b3082962478"
+  },
+  "provider_model": "Cherry-deepseek:deepseek-v4-flash (actual deepseek-flash)",
+  "seed": 7,
+  "ports": {
+    "kernel": 24814,
+    "bridge": 24815
+  },
+  "s0_no_drift": {
+    "unit_test_test_cui_producer_py": "PASS (T1-T6 + E2E; verdict PASS)",
+    "default_validate_config": "S0 / enabled False",
+    "s0_trigger_prefix": "turn:",
+    "s0_arm_id_rule_prop": "S0 / idle / null",
+    "s0_disk_bytes": [
+      1260,
+      1320.0,
+      1353
+    ],
+    "note": "S0 covers complete, no after_mismatch; gated stripping branch not entered (strategy off)"
+  },
+  "arms": {
+    "S0": {
+      "rounds": 1,
+      "windows": 3,
+      "tools_per_window": [
+        6,
+        6,
+        6
+      ],
+      "tools_median": 6,
+      "windows_ge6": 3,
+      "success_writes": 18,
+      "arm_published": 3,
+      "decision_rules": [
+        "idle"
+      ],
+      "propensity_values": [],
+      "disk_min_med_max": [
+        1260,
+        1320.0,
+        1353
+      ],
+      "determinism": null,
+      "round_status": [
+        "PASS"
+      ],
+      "spec_hit": {
+        "windows_ge8": false,
+        "rounds_ge2": false,
+        "tools_median_ge6": true,
+        "ge6_of_8_windows_ge6_tools": false,
+        "success_write_gt0": true,
+        "one_write_in_1_2_1_5kb": true,
+        "arm_published_gt0": true,
+        "s3_propensity_present": true
+      },
+      "regression_no_drift": true,
+      "four_value": "PASS"
+    },
+    "S2k1": {
+      "rounds": 2,
+      "windows": 8,
+      "tools_per_window": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "tools_median": 6.0,
+      "windows_ge6": 8,
+      "success_writes": 48,
+      "arm_published": 48,
+      "decision_rules": [
+        "per_k"
+      ],
+      "propensity_values": [],
+      "disk_min_med_max": [
+        1210,
+        1331.0,
+        1419
+      ],
+      "determinism": {
+        "two_run_equal": true,
+        "n1": 24,
+        "n2": 24
+      },
+      "round_status": [
+        "PASS",
+        "PASS"
+      ],
+      "spec_hit": {
+        "windows_ge8": true,
+        "rounds_ge2": true,
+        "tools_median_ge6": true,
+        "ge6_of_8_windows_ge6_tools": true,
+        "success_write_gt0": true,
+        "one_write_in_1_2_1_5kb": true,
+        "arm_published_gt0": true,
+        "s3_propensity_present": true
+      },
+      "four_value": "PASS"
+    },
+    "S2k3": {
+      "rounds": 2,
+      "windows": 8,
+      "tools_per_window": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        0
+      ],
+      "tools_median": 6.0,
+      "windows_ge6": 7,
+      "success_writes": 42,
+      "arm_published": 14,
+      "decision_rules": [
+        "per_k"
+      ],
+      "propensity_values": [],
+      "disk_min_med_max": [
+        1249,
+        1341.0,
+        1375
+      ],
+      "determinism": null,
+      "round_status": [
+        "PASS",
+        "PASS"
+      ],
+      "spec_hit": {
+        "windows_ge8": true,
+        "rounds_ge2": true,
+        "tools_median_ge6": true,
+        "ge6_of_8_windows_ge6_tools": true,
+        "success_write_gt0": true,
+        "one_write_in_1_2_1_5kb": true,
+        "arm_published_gt0": true,
+        "s3_propensity_present": true
+      },
+      "four_value": "PASS"
+    },
+    "S3": {
+      "rounds": 2,
+      "windows": 8,
+      "tools_per_window": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "tools_median": 6.0,
+      "windows_ge6": 8,
+      "success_writes": 48,
+      "arm_published": 18,
+      "decision_rules": [
+        "random_same_density",
+        "window_close"
+      ],
+      "propensity_values": [
+        0.3333333333333333,
+        1.0
+      ],
+      "disk_min_med_max": [
+        1230,
+        1320.0,
+        1397
+      ],
+      "determinism": null,
+      "round_status": [
+        "PASS",
+        "PASS"
+      ],
+      "spec_hit": {
+        "windows_ge8": true,
+        "rounds_ge2": true,
+        "tools_median_ge6": true,
+        "ge6_of_8_windows_ge6_tools": true,
+        "success_write_gt0": true,
+        "one_write_in_1_2_1_5kb": true,
+        "arm_published_gt0": true,
+        "s3_propensity_present": true
+      },
+      "four_value": "PASS"
+    }
+  },
+  "not_claim": "not G3 / not strategy / not 90% / not causal; no synthetic arm data",
+  "cleanup": {
+    "ts": 1795588400000,
+    "scope": "own PID trees only (kernel+shard; guard+bridge child). No by-name/by-port kill. Human Cherry 23333 untouched.",
+    "killed": {
+      "kernel_tree": [
+        26132,
+        24076,
+        29184,
+        22776
+      ],
+      "bridge_tree": [
+        1948,
+        11020,
+        3152,
+        28456,
+        16436,
+        25684
+      ]
+    },
+    "method": "taskkill /PID <pid> /T /F (kernel 26132, guard 1948)",
+    "verification": {
+      "pids_alive_after": false,
+      "ports": {
+        "24814": "FREE",
+        "24815": "FREE"
+      },
+      "human_cherry_23333": "LISTEN pid=10524 untouched"
+    },
+    "cleanup_pending": false
+  },
+  "cleanup_pending": false
+}

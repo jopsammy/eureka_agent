@@ -1,0 +1,385 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ipc.schema.json",
+  "title": "ide_panel IPC invoke 契约（ide-panel: 命名空间）",
+  "description": "C1 IDE 面板（S4.5）进程内 IPC invoke 契约：ide-panel: 命名空间全部 9 个 handler 的请求/响应/错误码（设计书 v2/v2.1 冻结稿 E1.2/E5/E17/E18/E19 + schema 落位裁决 §3.1 补全集）。逻辑 handler 名沿用设计书 camelCase 签名；物理通道值遵循 cherry IpcChannel.ts 全局 kebab-case 风格（T13 已落先例：readFile → 'ide-panel:read-file'）。Windows 路径统一 '/' 分隔。根 schema 主体 = oneOf 信封 { channel, payload, result? }：channel 判别 handler；payload=请求（invoke 时必填）；result=响应（登记形态，供契约测试双向样例校验；错误响应不经 result，见 IdePanelErrorShape）。",
+  "$comment": "@version 1.0.0",
+  "definitions": {
+    "IdePanelErrorCode": {
+      "type": "string",
+      "enum": [
+        "IDE_PANEL_INVALID_PAYLOAD",
+        "IDE_PANEL_FILE_TOO_LARGE",
+        "IDE_PANEL_NOT_FOUND",
+        "IDE_PANEL_IO_ERROR",
+        "IDE_PANEL_GATE_LOCKED",
+        "IDE_PANEL_HASH_MISMATCH"
+      ],
+      "description": "显式错误码全集（6）。前 4 项 = T13 既有错误码族原样（idePanelIpc.ts IDE_PANEL_ERRORS）；IDE_PANEL_GATE_LOCKED = T14 新增（设计书 E1.2 saveFile『拒绝时抛 GateLockedError』/ E17 门控；T13 挂点已留，T14.5 实现）；IDE_PANEL_HASH_MISMATCH = T14 新增（E7 write-if-unchanged 面板侧承载——勘察结论③（20260902_模块0_T14实施勘察.md §1.1/R-03）：核侧无内容/hash 闸门语义（edit=oldString 内容匹配+乐观模糊替换、write=纯覆盖），saveFile 携带 baseHash 与磁盘现状不符时拒绝且零写盘；与 E7.4 翻车点③『保存时 baseHash 不匹配→显式拒绝』同点闭合）。错误经 ipcMain.handle 抛 IdePanelError → renderer invoke reject，message 形如 '[CODE] 说明'（T13 构造约定）。"
+    },
+    "IdePanelErrorShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "$ref": "#/definitions/IdePanelErrorCode" },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "description": "人类可读错误说明。传输约定：ipcMain.handle 抛出后经 Electron 序列化为 message 字符串 '[CODE] 说明'，消费方从 message 提取 [IDE_PANEL_*] 错误码（T13 约定原样）。"
+        }
+      },
+      "description": "错误形态（结构化登记；实际 IPC 传输为 reject message 字符串，本 def 供契约测试与日志侧消费）。"
+    },
+    "ReadFileRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "目标文件路径（'/' 分隔）。" }
+      },
+      "description": "ide-panel:readFile 请求（设计书 E1.2 (path) 原样；T13 zod readFileSchema 逐字段一致）。"
+    },
+    "ReadFileResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content", "stat", "hash"],
+      "properties": {
+        "content": { "type": "string", "description": "文件全文（UTF-8）。" },
+        "stat": { "$ref": "types.schema.json#/definitions/FileStat" },
+        "hash": { "type": "string", "minLength": 1, "description": "内容 MD5（hex）——E2 指纹闸门缓存种子。" }
+      },
+      "description": "ide-panel:readFile 响应（设计书 E1.2 { content, stat, hash } 原样；T13 实现逐字段一致）。适用错误码：INVALID_PAYLOAD / FILE_TOO_LARGE（>2MB=2097152B 拒绝全文读取，T13 READ_FILE_MAX_BYTES，E1.4 翻车点①）/ NOT_FOUND（ENOENT）/ IO_ERROR。"
+    },
+    "ListTreeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1, "description": "枚举根目录（'/' 分隔；E14 多 root 的单 root 调用单元）。" },
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "枚举深度（1-8；缺省 3 = T13 TREE_DEFAULT_DEPTH）。"
+        }
+      },
+      "description": "ide-panel:listTree 请求（设计书 E1.2 (root, depth?) 原样；T13 zod listTreeSchema 边界逐字段一致：depth int 1..8 optional）。"
+    },
+    "ListTreeResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tree"],
+      "properties": {
+        "tree": {
+          "type": "array",
+          "items": { "$ref": "types.schema.json#/definitions/TreeNode" }
+        }
+      },
+      "description": "ide-panel:listTree 响应（设计书签名 → TreeNode[]；物理载荷 envelope 化为 { tree } —— T13 实现先例，IdePanelListTreeResult 同形）。副作用（T13 既有）：首次 listTree(root) 按需启动该 root 的 chokidar watcher（幂等）。适用错误码：INVALID_PAYLOAD / NOT_FOUND（ENOENT|ENOTDIR）/ IO_ERROR。"
+    },
+    "SaveFileRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "content"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "保存目标路径（'/' 分隔）。" },
+        "content": { "type": "string", "description": "写盘全文（UTF-8）。" },
+        "baseHash": {
+          "type": "string",
+          "minLength": 1,
+          "description": "可选写前内容指纹（MD5 hex）——面板读取该文件时持有的 hash（readFile 响应值或最近一次 fs-event 附带值）。提供时 saveFile 先核磁盘现状：现状 MD5 ≠ baseHash → 拒绝且零写盘（IDE_PANEL_HASH_MISMATCH）；缺省 = 无写前校验（T13 兼容形态，向后兼容）。E7 write-if-unchanged 面板侧承载（勘察结论③，推导项 §2.4-8）。"
+        }
+      },
+      "description": "ide-panel:saveFile 请求（设计书 E1.2 (path, content) + T14 新增可选 baseHash（E7 勘察结论③承载，核侧无 hash 闸门语义，面板侧补闭合）；T13 zod saveFileSchema 为其子集——T14 落地批扩 zod 同字段）。"
+    },
+    "SaveFileResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hash"],
+      "properties": {
+        "hash": { "type": "string", "minLength": 1, "description": "写后内容 MD5（hex）——面板自身写入的指纹同步值（T13：写盘后 seedFingerprint，自身写入不产生伪 fs-event 推送）。" }
+      },
+      "description": "ide-panel:saveFile 响应（设计书 E1.2 { hash } 原样；T13 实现逐字段一致）。适用错误码：INVALID_PAYLOAD / **GATE_LOCKED**（E17 门控锁定时拒绝且零写盘——T14.5 前置实现；T13 未实现门控求值，idePanelIpc.ts 挂点注释已留）/ **HASH_MISMATCH**（baseHash 与磁盘现状不符——E7 面板侧承载，勘察结论③）/ NOT_FOUND（保存目标不存在 ENOENT）/ IO_ERROR。校验顺序：payload 校验 → GATE_LOCKED → HASH_MISMATCH → 写盘（两闸门均零写盘）。"
+    },
+    "SearchOpts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "glob": {
+          "type": "string",
+          "minLength": 1,
+          "description": "文件名过滤 glob（如 '*.ts'）；缺省不过滤（rg 默认智能过滤二进制）。"
+        },
+        "maxHits": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1000,
+          "description": "命中数上限（缺省 1000，达限截断并以 truncated 标注——设计书 E19）。"
+        }
+      },
+      "description": "搜索选项（设计书 E19 (root, pattern, {glob?, maxHits}) 原样）。"
+    },
+    "SearchRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "pattern"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1, "description": "搜索根目录（'/' 分隔）。" },
+        "pattern": { "type": "string", "minLength": 1, "description": "搜索模式（正则，rg 语法）。" },
+        "opts": { "$ref": "#/definitions/SearchOpts" }
+      },
+      "description": "ide-panel:search 请求（设计书 E19 原样）。T14 新增 handler（T13 未落）。"
+    },
+    "SearchResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hits", "truncated"],
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": { "$ref": "types.schema.json#/definitions/SearchHit" }
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "截断标注（hits.length 达 maxHits 时 true——E19『maxHits 默认 1000 截断标注』的契约承载；⚠️ envelope 字段为设计书推导项：签名 → SearchHit[] 物理载荷 envelope 化沿用 T13 先例，truncated 为验收③『截断标注』的最小显式载体）。"
+        }
+      },
+      "description": "ide-panel:search 响应。防抖 300ms（E19，实现层）。适用错误码：INVALID_PAYLOAD / NOT_FOUND（root 不可枚举）/ IO_ERROR（rg 缺失环境降级 Node 遍历 + 性能警示，非错误码——E19 翻车点）。"
+    },
+    "RevealRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "line"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "目标文件路径（'/' 分隔）。" },
+        "line": { "type": "integer", "minimum": 1, "description": "定位起始行（1 起始，必填——设计书 E1.2 reveal ref 原文 line: number）。" },
+        "lineEnd": { "type": "integer", "minimum": 1, "description": "定位结束行（可选；单行缺省）。" }
+      },
+      "description": "ide-panel:reveal 请求（设计书 E1.2 ref: { path, line, lineEnd? } 原样）。上游语义对象 = ChatRefJump（E5.2，line 可选——store action 层可先补默认行再调 reveal；两处 line 必填性差异为设计书原文，非漂移）。T14 新增 handler。"
+    },
+    "RevealResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "opened"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["ok", "clamped", "missing"],
+          "description": "三态：ok（正常定位）/ clamped（行越界 clamp 至末行——E5.1）/ missing（文件缺失——E5.1 降级：toast + 保留当前视图，不清空不导航；missing 是正常响应态而非错误码）。"
+        },
+        "opened": {
+          "type": "boolean",
+          "description": "本次调用是否新打开了文件（目标 root 未挂载先挂载——E5.1/E14 临时 root 联动）。"
+        }
+      },
+      "description": "ide-panel:reveal 响应 = RevealResult（设计书 E5.2 jumpToRef 返回 { status: 'ok'|'clamped'|'missing'; opened } 与 E1.2 → RevealResult 的忠实合并）。适用错误码：INVALID_PAYLOAD / IO_ERROR（意外读失败；missing 不走 NOT_FOUND 错误码——三态响应语义优先）。"
+    },
+    "GetGateStateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1, "description": "锁谓词求值目标 root（'/' 分隔；按 root 独立求值——E17.1 要点④）。" }
+      },
+      "description": "ide-panel:getGateState 请求（设计书 E1.2 (root) 原样）。T14 新增 handler。"
+    },
+    "GetGateStateResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["locked", "reason"],
+      "properties": {
+        "locked": { "type": "boolean", "description": "锁态电平（主进程权威求值，renderer 只消费——E17.1）。" },
+        "reason": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "types.schema.json#/definitions/LockReason" }
+          ],
+          "description": "锁原因（locked=true 时非 null；locked=false 时 null）。"
+        }
+      },
+      "description": "ide-panel:getGateState 响应（设计书 E1.2 { locked, reason: LockReason | null } 原样）。fail-closed：状态源不可达 → locked=true + reason.kind='source_unavailable'（E17.1，非错误码路径）。适用错误码：INVALID_PAYLOAD。轮询兜底 10s（E17.3，实现层）。"
+    },
+    "SessionDiffRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "description": "会话标识（基线清单 <userData>/ide_panel/baselines/<session_id>.json 的寻址键——E18；勘误 R-04：设计书原文 workspace/ 字样与『不污染 agent 工作区』自相矛盾，实施以 Cherry userData 区为准）。" }
+      },
+      "description": "ide-panel:sessionDiff 请求（设计书 E18 接口 (sessionId) 原样）。T14 新增 handler。"
+    },
+    "SessionDiffChangedEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "kind"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "改动文件路径（'/' 分隔）。" },
+        "kind": {
+          "type": "string",
+          "enum": ["modified", "added", "deleted"],
+          "description": "改动三值（设计书 E18 changed[].kind 原样）。"
+        }
+      },
+      "description": "会话改动清单条目（E18 原样）。"
+    },
+    "SessionDiffResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["changed", "baselineId"],
+      "properties": {
+        "changed": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/SessionDiffChangedEntry" }
+        },
+        "baselineId": { "type": "string", "minLength": 1, "description": "基线清单标识（比对所用基线的回指键）。" }
+      },
+      "description": "ide-panel:sessionDiff 响应（设计书 E18 { changed: Array<{path, kind}>, baselineId } 原样）。适用错误码：INVALID_PAYLOAD / NOT_FOUND（基线清单不存在）/ IO_ERROR。"
+    },
+    "WatchRootsRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roots"],
+      "properties": {
+        "roots": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "待监听 root 清单（'/' 分隔；E14 多 root）。"
+        }
+      },
+      "description": "ide-panel:watchRoots 请求。⚠️ 显式化推导项：T13 现状为隐式生命周期（首次 listTree(root) 自动 watchRoot + unwatchAll 全量清理，无独立通道）；本契约将订阅生命周期显式化（裁决文档 §3.1 补全集），T14 落地时新增通道。幂等语义沿用 T13 watchRoot（已监听不重复）。"
+    },
+    "WatchRootsResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["watching"],
+      "properties": {
+        "watching": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "调用后当前全量监听中的 root 清单（幂等对账视图）。"
+        }
+      },
+      "description": "ide-panel:watchRoots 响应（⚠️ 推导项：返回形状为最小幂等对账设计，T14 定稿审查复核）。适用错误码：INVALID_PAYLOAD / NOT_FOUND（root 不可枚举）/ IO_ERROR。ignore 规则同树枚举（node_modules/.git/dist/build/out/coverage/.next——T13 TREE_IGNORED_DIRS）。"
+    },
+    "UnwatchRootsRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roots"],
+      "properties": {
+        "roots": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "待停止监听 root 清单（未监听的条目幂等忽略）。"
+        }
+      },
+      "description": "ide-panel:unwatchRoots 请求（⚠️ 显式化推导项，同 watchRoots）。"
+    },
+    "UnwatchRootsResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["watching"],
+      "properties": {
+        "watching": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "调用后剩余监听中 root 清单（幂等对账视图）。"
+        }
+      },
+      "description": "ide-panel:unwatchRoots 响应（⚠️ 推导项）。适用错误码：INVALID_PAYLOAD。"
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "payload"],
+      "properties": {
+        "channel": { "type": "string", "const": "ide-panel:read-file" },
+        "payload": { "$ref": "#/definitions/ReadFileRequest" },
+        "result": { "$ref": "#/definitions/ReadFileResponse" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "payload"],
+      "properties": {
+        "channel": { "type": "string", "const": "ide-panel:list-tree" },
+        "payload": { "$ref": "#/definitions/ListTreeRequest" },
+        "result": { "$ref": "#/definitions/ListTreeResponse" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "payload"],
+      "properties": {
+        "channel": { "type": "string", "const": "ide-panel:save-file" },
+        "payload": { "$ref": "#/definitions/SaveFileRequest" },
+        "result": { "$ref": "#/definitions/SaveFileResponse" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "payload"],
+      "properties": {
+        "channel": { "type": "string", "const": "ide-panel:search" },
+        "payload": { "$ref": "#/definitions/SearchRequest" },
+        "result": { "$ref": "#/definitions/SearchResponse" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "payload"],
+      "properties": {
+        "channel": { "type": "string", "const": "ide-panel:reveal" },
+        "payload": { "$ref": "#/definitions/RevealRequest" },
+        "result": { "$ref": "#/definitions/RevealResponse" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "payload"],
+      "properties": {
+        "channel": { "type": "string", "const": "ide-panel:get-gate-state" },
+        "payload": { "$ref": "#/definitions/GetGateStateRequest" },
+        "result": { "$ref": "#/definitions/GetGateStateResponse" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "payload"],
+      "properties": {
+        "channel": { "type": "string", "const": "ide-panel:session-diff" },
+        "payload": { "$ref": "#/definitions/SessionDiffRequest" },
+        "result": { "$ref": "#/definitions/SessionDiffResponse" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "payload"],
+      "properties": {
+        "channel": { "type": "string", "const": "ide-panel:watch-roots" },
+        "payload": { "$ref": "#/definitions/WatchRootsRequest" },
+        "result": { "$ref": "#/definitions/WatchRootsResponse" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "payload"],
+      "properties": {
+        "channel": { "type": "string", "const": "ide-panel:unwatch-roots" },
+        "payload": { "$ref": "#/definitions/UnwatchRootsRequest" },
+        "result": { "$ref": "#/definitions/UnwatchRootsResponse" }
+      }
+    }
+  ]
+}

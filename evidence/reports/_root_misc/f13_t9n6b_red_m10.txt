@@ -1,0 +1,76 @@
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/eureka_agent/modules/模块10_黑盒真相感知[39m
+
+ [31m❯[39m [30m[42m module10-blackbox [49m[39m src/ui/__tests__/rendererReporter.ideActivity.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 15[2mms[22m[39m
+[31m   [31m×[31m P0-B：rendererReporter 上报帧携带 IDE 活动面五指标[2m > [22m红：readIdeActivity dep 在场 → 组帧含五指标真值（改前无 dep → 五字段 undefined → 红）[39m[32m 11[2mms[22m[39m
+[31m     → expected undefined to be 3 // Object.is equality[39m
+   [32m✓[39m P0-B：rendererReporter 上报帧携带 IDE 活动面五指标[2m > [22m降级容忍：readIdeActivity 缺席 → 五字段不写键（optional 缺席即诚实，不伪造 null）[32m 1[2mms[22m[39m
+   [32m✓[39m P0-B：rendererReporter 上报帧携带 IDE 活动面五指标[2m > [22m降级容忍：readIdeActivity 返回 null（IDE 面缺席）→ 五字段不写键[32m 0[2mms[22m[39m
+[31m   [31m×[31m P0-B：rendererReporter 上报帧携带 IDE 活动面五指标[2m > [22mIDE 活动面随节拍刷新（onBeat 组帧复用同一 readIdeActivity 读数路径）[39m[32m 1[2mms[22m[39m
+[31m     → expected undefined to be 1 // Object.is equality[39m
+ [31m❯[39m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/m8RenderSurface.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 12[2mms[22m[39m
+[31m   [31m×[31m P0-B：M8 真相面渲染层回退（IDE 活动面五指标）[2m > [22m红：无 m8 watcher 源 + 上报帧含 IDE 活动 → M8 非 UNKNOWN（改前恒 UNKNOWN → 红）[39m[32m 9[2mms[22m[39m
+[31m     → expected 'UNKNOWN' not to be 'UNKNOWN' // Object.is equality[39m
+   [32m✓[39m P0-B：M8 真相面渲染层回退（IDE 活动面五指标）[2m > [22m降级容忍：无 m8 源 + 无上报 → M8 保持 UNKNOWN/no_activity_truth_surface_yet（诚实语义不变）[32m 1[2mms[22m[39m
+   [32m✓[39m P0-B：M8 真相面渲染层回退（IDE 活动面五指标）[2m > [22m优先 watcher 源：m8 源在场时以 watcher 真值判定（渲染回退不覆盖既有真相面）[32m 1[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m4 passed[39m[22m[90m (7)[39m
+[2m   Start at [22m 22:29:00
+[2m   Duration [22m 1.95s[2m (transform 249ms, setup 0ms, collect 474ms, tests 27ms, environment 1ms, prepare 555ms)[22m
+
+
+===== stderr =====
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 3 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/m8RenderSurface.test.ts[2m > [22mP0-B：M8 真相面渲染层回退（IDE 活动面五指标）[2m > [22m红：无 m8 watcher 源 + 上报帧含 IDE 活动 → M8 非 UNKNOWN（改前恒 UNKNOWN → 红）
+[31m[1mAssertionError[22m: expected 'UNKNOWN' not to be 'UNKNOWN' // Object.is equality[39m
+[36m [2m❯[22m src/collector/__tests__/m8RenderSurface.test.ts:[2m64:26[22m[39m
+    [90m 62| [39m    [35mconst[39m s [33m=[39m [35mawait[39m o[33m.[39m[34mgetSnapshot[39m()
+    [90m 63| [39m    [35mconst[39m m8 [33m=[39m s[33m.[39mmoduleMatrix[33m.[39mcells[33m.[39m[34mfind[39m((c) [33m=>[39m c[33m.[39munitId [33m===[39m [32m'M8'[39m)[33m![39m
+    [90m 64| [39m    [34mexpect[39m(m8[33m.[39mstate)[33m.[39mnot[33m.[39m[34mtoBe[39m([32m'UNKNOWN'[39m) [90m// 改前：UNKNOWN → 红[39m
+    [90m   | [39m                         [31m^[39m
+    [90m 65| [39m    [34mexpect[39m([[32m'ACTIVE'[39m[33m,[39m [32m'IDLE'[39m])[33m.[39m[34mtoContain[39m(m8[33m.[39mstate)
+    [90m 66| [39m    [34mexpect[39m(m8[33m.[39mlastActivityAtMs)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/ui/__tests__/rendererReporter.ideActivity.test.ts[2m > [22mP0-B：rendererReporter 上报帧携带 IDE 活动面五指标[2m > [22m红：readIdeActivity dep 在场 → 组帧含五指标真值（改前无 dep → 五字段 undefined → 红）
+[31m[1mAssertionError[22m: expected undefined to be 3 // Object.is equality[39m
+
+[32m- Expected:[39m 
+3
+
+[31m+ Received:[39m 
+undefined
+
+[36m [2m❯[22m src/ui/__tests__/rendererReporter.ideActivity.test.ts:[2m41:35[22m[39m
+    [90m 39| [39m    )
+    [90m 40| [39m    [35mconst[39m report [33m=[39m reporter[33m.[39m[34mreport[39m()
+    [90m 41| [39m    expect(report.revealRequests).toBe(3) // 改前 undefined → AssertionE…
+    [90m   | [39m                                  [31m^[39m
+    [90m 42| [39m    [34mexpect[39m(report[33m.[39mtreeNodesLoaded)[33m.[39m[34mtoBe[39m([34m42[39m)
+    [90m 43| [39m    [34mexpect[39m(report[33m.[39meditorOpenCount)[33m.[39m[34mtoBe[39m([34m2[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/ui/__tests__/rendererReporter.ideActivity.test.ts[2m > [22mP0-B：rendererReporter 上报帧携带 IDE 活动面五指标[2m > [22mIDE 活动面随节拍刷新（onBeat 组帧复用同一 readIdeActivity 读数路径）
+[31m[1mAssertionError[22m: expected undefined to be 1 // Object.is equality[39m
+
+[32m- Expected:[39m 
+1
+
+[31m+ Received:[39m 
+undefined
+
+[36m [2m❯[22m src/ui/__tests__/rendererReporter.ideActivity.test.ts:[2m79:74[22m[39m
+    [90m 77| [39m    )
+    [90m 78| [39m    reporter[33m.[39m[34monBeat[39m()
+    [90m 79| [39m    expect((sent as { revealRequests?: number } | null)?.revealRequest…
+    [90m   | [39m                                                                         [31m^[39m
+    [90m 80| [39m    expect((sent as { lastRevealSource?: string } | null)?.lastRevealS…
+    [90m 81| [39m  })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+

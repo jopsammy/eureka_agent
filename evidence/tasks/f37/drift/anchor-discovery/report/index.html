@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>f37 锚点发现方案 · 本机小规模实验报告</title>
+<style>
+  :root{
+    --fg:#1f2328; --muted:#59636e; --line:#d8dee4; --bg:#ffffff;
+    --pass:#1a7f37; --blocked:#bc4c00; --warn:#9a6700; --accent:#0969da;
+    --code:#f6f8fa; --soft:#f6f8fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef1f5;color:var(--fg);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.75;font-size:15.5px}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 22px 80px}
+  .card{background:var(--bg);border:1px solid var(--line);border-radius:12px;
+    padding:30px 36px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  header h1{margin:0 0 6px;font-size:28px;line-height:1.3}
+  header .sub{color:var(--muted);font-size:14.5px;margin-bottom:14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+  .tag{background:var(--soft);border:1px solid var(--line);border-radius:999px;
+    padding:3px 12px;font-size:12.5px;color:var(--muted)}
+  h2{margin:40px 0 14px;font-size:21px;border-left:5px solid var(--accent);padding-left:12px}
+  h3{margin:26px 0 10px;font-size:17px}
+  h4{margin:18px 0 8px;font-size:15px;color:#333}
+  p{margin:10px 0}
+  ul,ol{margin:8px 0 8px 22px;padding:0}
+  li{margin:5px 0}
+  code{background:var(--code);border:1px solid #eaeef2;border-radius:5px;
+    padding:1px 5px;font-family:Consolas,"Courier New",monospace;font-size:13px}
+  pre{background:var(--code);border:1px solid #eaeef2;border-radius:8px;
+    padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.55}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13.6px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#f0f4f8;font-weight:600}
+  tr:nth-child(even) td{background:#fafbfc}
+  .num{font-family:Consolas,monospace}
+  .pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;
+    font-weight:600;color:#fff}
+  .p-pass{background:var(--pass)} .p-blocked{background:var(--blocked)}
+  .p-warn{background:var(--warn)} .p-und{background:#6a1b9a}
+  .callout{border-radius:10px;padding:14px 16px;margin:14px 0;font-size:14px}
+  .c-key{background:#eaf4ff;border:1px solid #b6d7ff}
+  .c-warn{background:#fff8e6;border:1px solid #f0d68a}
+  .c-bad{background:#fff0ee;border:1px solid #f3b8ae}
+  .c-ok{background:#eaf7ee;border:1px solid #a8d5b5}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+  figure{margin:18px 0;text-align:center}
+  figure img{max-width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
+  figcaption{color:var(--muted);font-size:13px;margin-top:8px}
+  .kpi{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .v{font-size:22px;font-weight:700;color:var(--accent);font-family:Consolas,monospace}
+  .kpi .l{font-size:12.5px;color:var(--muted)}
+  .toc{columns:2;column-gap:30px;font-size:14px}
+  .toc a{color:var(--accent);text-decoration:none}
+  .toc a:hover{text-decoration:underline}
+  .small{font-size:13px;color:var(--muted)}
+  hr{border:none;border-top:1px solid var(--line);margin:34px 0}
+  .kw{color:var(--accent);font-weight:600}
+  .hl{background:#fff2b8;padding:0 3px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="card">
+
+<header>
+  <h1>f37 锚点发现方案 · 本机小规模实验报告</h1>
+  <div class="sub">用可复跑的本机实验，把「锚点发现」从一句 O(1)/O(log n) 的原则，变成可权衡的工程判断</div>
+  <div class="meta">
+    <span class="tag">日期：2026-11-12</span>
+    <span class="tag">角色：实验组中层 lead（GL-EXP）</span>
+    <span class="tag">性质：验证与澄清，不改架构方向</span>
+    <span class="tag">写面：exp/** · report/** · .trae/specs/f37-anchor-discovery/**</span>
+    <span class="tag">唯一测试入口：F40 适配器</span>
+  </div>
+</header>
+
+<div class="callout c-key" style="margin-top:22px">
+  <b>一句话结论：</b>在本机 1e4 规模上，<span class="kw">「变更信号驱动 + 增量索引」的稳态发现确实比全量重扫快 6–235 倍</span>；
+  <span class="kw">MMR 把旧 Merkle 的 O(n²) 建树从 1000 叶 7.8 秒降到 5000 叶 0.06 秒</span>；
+  <span class="kw">SQLite 索引按 id 查询在 1e5 行仍约 72µs</span>。
+  但有两处必须如实标出：<span class="hl">USN Journal 完整读取在本机被权限拒绝（BLOCKED，未产生数据）</span>，
+  <span class="hl">4KB 头部探针对 2KB 小文件几乎没有收益（收益依赖大文件和单次打开）</span>。方案方向成立，前提与边界见 §5–§6。
+</div>
+
+<h2 id="toc">目录</h2>
+<div class="toc">
+  <a href="#s0">0. 结论速览</a><br>
+  <a href="#s1">1. 背景：为什么「锚点发现」是必答题</a><br>
+  <a href="#s2">2. 方案与原理（通俗版）</a><br>
+  <a href="#s3">3. 实验：装置、数字、陷阱、自检</a><br>
+  <a href="#s4">4. 推断逻辑：哪些是实测、哪些是模型</a><br>
+  <a href="#s5">5. 可行性结论：在什么规模达到什么性能</a><br>
+  <a href="#s6">6. 风险与开放问题（需人类裁）</a><br>
+  <a href="#s7">7. 图表</a><br>
+  <a href="#s8">8. 独立核验结论</a><br>
+  <a href="#s9">9. 子代理 task_id 台账</a><br>
+  <a href="#s10">10. 写路径自证与边界</a>
+</div>
+
+<!-- ================================================================== -->
+<h2 id="s0">0. 结论速览</h2>
+
+<table>
+  <thead><tr><th>问题</th><th>实测结论</th><th>状态</th></tr></thead>
+  <tbody>
+    <tr><td>变更驱动的增量发现，稳态是否 O(Δ)？</td>
+      <td>1e4 文件、改 1 个文件：全量重扫 123ms vs Δ 路径 <b>0.52ms</b>（<b>235×</b>）；改 100 个：154ms vs 24.8ms（<b>6.2×</b>）。Δ 路径处理文件数严格等于 Δ。</td>
+      <td><span class="pill p-pass">E5 PASS</span></td></tr>
+    <tr><td>全局新鲜度检测是否 O(1)？</td>
+      <td>比较索引根哈希/水位：1e3 时 2.9µs，1e4 时 3.45µs（1.19×），与 N 基本无关。</td>
+      <td><span class="pill p-pass">E5 PASS</span></td></tr>
+    <tr><td>写路径自注册（SQLite 索引）可行吗？</td>
+      <td>1e5 行写入 10,860 行/s；按 id 查询 55.8→66.3→71.6µs（近乎恒定）；存储 312 B/行（1e5≈29.8MiB，1e6 外推≈298MiB）。</td>
+      <td><span class="pill p-pass">E3 PASS</span></td></tr>
+    <tr><td>MMR 能否修掉旧 Merkle 的 O(n²)？</td>
+      <td>MMR 5000 叶建树 0.059s（摊还 ≈11.8µs/次追加）；旧 Merkle 1000 叶 7.81s，500→1000 增长 4.74×（≈O(n²)），5000 外推 219s。MMR 根与旧 Merkle 根逐字相等（等价性验证通过）。</td>
+      <td><span class="pill p-pass">E4 PASS</span></td></tr>
+    <tr><td>roaring（倒排）能支撑范围查询吗？</td>
+      <td>A=1e5 时，单 (scope,type) 查询：排序数组 63.9µs，int 位图 4.7µs；48 个位图共约 586KiB。</td>
+      <td><span class="pill p-pass">E4 PASS</span></td></tr>
+    <tr><td>USN Journal 能否当变更源？</td>
+      <td><b>本机 BLOCKED</b>：非管理员打开卷读句柄被拒（WinError 5）；未产生任何 Δ 数字。元数据（<code>fsutil usn queryjournal</code>）可读 ≠ 记录可读。</td>
+      <td><span class="pill p-blocked">E2 BLOCKED</span></td></tr>
+    <tr><td>≤4KB 头部探针能省多少？</td>
+      <td>对 ~2KB 小文档：探针 ≈ 全文（1e4：1.55s vs 1.61s），甚至略慢（命中文件重复打开）。<b>收益只在大文件/冷缓存、且单次打开续读时出现。</b></td>
+      <td><span class="pill p-pass">E1 PASS（含负结果）</span></td></tr>
+    <tr><td>独立核验是否支持这些结论？</td>
+      <td>核验叶独立复跑 E1/E4、复核 E2、重算全部外推：<b>11 PASS / 0 MISMATCH / 1 GAP</b>。E1/E4 关键数字方向与量级一致；E2 BLOCKED 复现；E5 的 Δ=1 外推口径偏小约 2.1×（已在本报告修正）。</td>
+      <td><span class="pill p-pass">D-Verify PASS</span></td></tr>
+  </tbody>
+</table>
+
+<!-- ================================================================== -->
+<h2 id="s1">1. 背景：为什么「锚点发现」是必答题</h2>
+
+<h3>1.1 长程实践里，锚点是跨断面的唯一连续载体</h3>
+<p>一次对话结束、一个上下文被压缩、一个子代理退出，执行者带不走全部现场。能跨断面留下来的，只有<b>被外置、被定位、被验证过的锚点</b>。所以「上一段到底做到哪、边界在哪、凭什么」——这些问题的答案不在模型记忆里，而在锚点里。</p>
+<p>当项目从「一个仓库、几十份文档」长到「大项目 + 长项目 + 复杂项目 + 大 agent 集群」时，锚点数量会从几十涨到几千、几万。此时第一个问题不是「锚点怎么组织」，而是——<b>你怎么把锚点找出来？</b></p>
+
+<h3>1.2 原设计只有原则，没有机制</h3>
+<p>上游 f37 规格里写了「检测与诊断分离：全局检测必须 O(1)/O(log n)」，也规定了 Merkle DAG / 属性图 / 范围偏序的结构层。但这些回答的是「已声明锚点<b>怎么组织与证明</b>」，不回答「锚点<b>怎么被找到</b>」。Merkle 树的输入是「已知锚点集」——它不会替你发现新锚点。</p>
+
+<h3>1.3 现状实现的失败（前序研究实测，本报告沿用）</h3>
+<div class="callout c-bad">
+  <b>现状发现 = 逐 scope 前缀 <code>os.walk</code> + 只收 <code>.md</code> + 最多 64 个文件截断 + 逐文件全文解析。</b><br>
+  在 135 份真实语料上：默认上限 64 时，<b>命中 0 份</b>；5 份路径不在任何 scope 前缀下的文档<b>系统性不可见</b>；旧 Merkle 建树 1000 叶要 7.8 秒（≈O(n²)），1e5 外推约 19.6 小时。<br>
+  <span class="small">⇒ 痛点不是「135 份扫得慢」（其实只要 0.14s），而是<b>覆盖面漏</b>（上限/前缀/后缀）与<b>每次都重扫</b>（无持久索引、无增量）。</span>
+</div>
+
+<!-- ================================================================== -->
+<h2 id="s2">2. 方案与原理（通俗版）</h2>
+
+<p>已固定的方案把「发现」拆成三层，互不混用。理解这张分层，后面所有实验数字才有意义。</p>
+
+<table>
+  <thead><tr><th>层</th><th>它在问什么</th><th>输出</th><th>目标复杂度</th></tr></thead>
+  <tbody>
+    <tr><td><b>D1 文档级枚举</b></td><td>哪些文件<b>可能</b>含锚点？</td><td>路径候选集</td><td>首次 O(N)；增量 O(Δ)；检测 O(1)</td></tr>
+    <tr><td><b>D2 claim 级抽取</b></td><td>文件里哪一段是「声明」？</td><td>claim 记录</td><td>O(文档字节)，且只对变更命中的文档做</td></tr>
+    <tr><td><b>D3 变更检测/陈旧</b></td><td>自上次什么变了？还作不作数？</td><td>Δ 集 + 失效标记</td><td>O(Δ)；纯检测 O(1)</td></tr>
+  </tbody>
+</table>
+
+<h3>2.1 变更信号驱动（A1–A4），而不是目录遍历</h3>
+<p>关键思想：<b>热路径只处理「什么变了」（Δ），不遍历目录。</b>四种变更源，按可用性自动降级：</p>
+<ul>
+  <li><b>A1 写路径自注册</b>：锚点经合法写路径写入时，顺手把索引登记掉。合法写入 0 延迟可查；但旁路写入、历史存量会漏。</li>
+  <li><b>A2 USN Journal</b>：Windows 卷级变更流水。操作系统本来就在为整卷记「谁改了哪个文件」，我们直接复用——覆盖任意路径、任意后缀，甚至是进程不在场时的变更。稳态只需读 Δ。</li>
+  <li><b>A3 Git stat-cache</b>：非 NTFS / 无卷权限时的等价备选；受 git 忽略规则影响。</li>
+  <li><b>A4 有界全扫</b>：只在首次基线 / 重建 / 对账窗口跑，不进热路径。</li>
+</ul>
+<p class="small">⇒ 为什么能 O(Δ)/O(1)：A1/A2 把「谁变了」的记账成本前移给写者或操作系统；我们只消费变更列表，因此稳态做的事与总文件数 N 无关，只与变更数 Δ 有关。全局「有没有变」只需比对一次根哈希/水位（O(1)）。</p>
+
+<h3>2.2 内容寻址 + 头部探针（D2）</h3>
+<ul>
+  <li><b>内容寻址</b>：<code>claim = f(blob_oid, extractor_version)</code>。同样内容在不同路径、改名之后仍然复用同一结果，天然去重。</li>
+  <li><b>≤4KB 头部 magic 探针</b>：锚点声明块在文档头部。先只读前 4KB 找 magic，命中才继续读全文并解析。目的是<b>避免对「没声明的文档」做全文解析</b>，而不是省掉读盘本身。</li>
+</ul>
+
+<h3>2.3 索引层（L3，可弃可重建）</h3>
+<ul>
+  <li><b>MMR（增量 Merkle）</b>：维护一组「峰」，追加时只合并等大的峰，<b>摊还 O(log A)</b>；取根 O(log A)（实践上常数微秒级）。旧实现每次追加都从头重算整棵树，是 O(n²)——这是 E4 要验证的核心。</li>
+  <li><b>roaring 倒排</b>：<code>(scope, type, status) → 位图</code>，范围查询 O(log A + k)。</li>
+  <li><b>bloom/cuckoo</b>：O(1) 成员判定（bloom 有假阳性，需二次确认）。</li>
+  <li><b>待确认队列</b>：发现只产候选，正式化仍归 Homura（发现 ≠ 声明 ≠ 正式化）。</li>
+</ul>
+
+<h3>2.4 四值陈旧语义（绝不静默）</h3>
+<p><code>FRESH</code> / <code>STALE(rebaseline_required)</code> / <code>DEGRADED</code> / <code>UNKNOWN</code>。USN 回绕、降级 watcher、无任何变更源——都必须显式落状态，<b>不能把「可能漏了」说成「是新的」</b>。</p>
+
+<div class="callout c-key">
+  <b>诚实下界：</b>对任意位置、任意类型的<b>首次</b>发现，任何方案都不能低于 Ω(N)——没看过的文件无法证明它不含锚点。所以本报告所有 O(1)/O(Δ) 都指<b>稳态</b>；首次/重建是 O(N)，这是必须承认的成本。
+</div>
+
+<!-- ================================================================== -->
+<h2 id="s3">3. 实验：装置、数字、陷阱、自检</h2>
+
+<p class="small">所有实验均经唯一测试入口 <code>test_reports/_harness/test_entry_adapter.py</code>（F40）执行；单案墙 120s、整轮 ≤300s、stall 30s；不弹窗、不跑 dev/live、不写产品面。每个实验都带<b>器械自检</b>（证明观测动作确实发生）与<b>红先证</b>（证明判据能红、非恒真）。</p>
+
+<!-- E1 -->
+<h3>3.1 E1 · 基线 + 头部探针（100 / 1,000 / 10,000 个 .md）</h3>
+<p><b>装置：</b>临时目录生成 11,100 个约 2KB 的 <code>.md</code>（一半带 <code>```anchor-header</code>，magic 偏移 &gt;64B），分别测三种方式的单次发现中位耗时（预热 1 次 + 重复 3 次取中位）。</p>
+<table>
+  <thead><tr><th>N</th><th>仅目录枚举</th><th>枚举 + 全文解析</th><th>枚举 + ≤4KB 头部探针</th><th>命中（全文 = 探针）</th></tr></thead>
+  <tbody>
+    <tr><td class="num">100</td><td class="num">1.26 ms</td><td class="num">13.44 ms</td><td class="num">15.85 ms</td><td class="num">50 / 50</td></tr>
+    <tr><td class="num">1,000</td><td class="num">3.44 ms</td><td class="num">111.2 ms</td><td class="num">120.8 ms</td><td class="num">500 / 500</td></tr>
+    <tr><td class="num">10,000</td><td class="num">38.2 ms</td><td class="num">1,614 ms</td><td class="num">1,555 ms</td><td class="num">5,000 / 5,000</td></tr>
+    <tr><td class="num">100,000（外推）</td><td class="num">0.382 s</td><td class="num">16.14 s</td><td class="num">15.55 s</td><td class="num">—</td></tr>
+  </tbody>
+</table>
+<p><b>这意味着什么：</b><span class="hl">探针对 2KB 小文档几乎没有收益</span>。原因是：小文档一次就读完了全部内容，探针省不掉读盘；而命中文件如果「探针打开一次、再打开一次读全文」，反而多付一次打开成本。探针的真正收益场景是——<b>大文档</b>（读 4KB 就能决定不读剩下的几十 KB）以及<b>单次打开续读</b>（命中后不重新 open）。</p>
+<p><b>器械自检：</b>三种目录实际枚举数 100/1000/10000 与预期一致；探针命中数 = 全文命中数 = 预设带 header 数。<b>红先证：</b>把 magic 故意写错一个字母（<code>```anchor-hader</code>），命中数归零；「错误探针命中数 == 全文命中数」的反事实断言确实失败（red_ok），「错误探针命中数 == 0」通过（green_ok）。</p>
+
+<!-- E2 -->
+<h3>3.2 E2 · USN Journal（Windows 卷级变更流水）</h3>
+<div class="callout c-bad">
+  <b>结论：<span class="pill p-blocked">BLOCKED</span>（能力面约束，不是产品红/绿）。</b><br>
+  <code>CreateFileW("\\\\.\\D:", GENERIC_READ)</code> 失败，<b>WinError = 5（ERROR_ACCESS_DENIED）</b>；进程非管理员（<code>is_user_admin = false</code>）。因此完整记录读取 <code>FSCTL_READ_USN_JOURNAL</code> 未到达，<b>没有制造任何文件变更，没有产生任何 Δ 时间或命中数，也没有做示意性外推</b>。<br>
+  旁证（只读、非提权）：<code>fsutil usn queryjournal D:</code> 可成功读出元数据（Journal ID <code>0x01d9f89690c9218f</code>，最大 652.8MB / 增量 81.5MB）——但<b>元数据可读 ≠ 记录可读</b>。<br>
+  <b>对决策的含义：</b>若把 A2 USN 作为主变更源，就必须接受「发现 worker 以提升权限运行」这一部署前提；否则要走 A3/A4 降级，并显式标 DEGRADED。
+</div>
+<p class="small">红先证与自检：本实验未能产生 Δ 数据，因此「Δ 计成 N 必红」等红先证<b>如实空缺</b>（无法构造），不以伪造数字补齐。独立核验叶已另行复现 WinError 5。</p>
+
+<!-- E3 -->
+<h3>3.3 E3 · 写路径自注册（SQLite 单表索引）</h3>
+<p><b>装置：</b>单表 <code>anchors(anchor_id PRIMARY KEY, scope, claim_type, status, path, body_hash, generation)</code> + <code>idx_scope</code> / <code>idx_scope_type</code>；分别写入 1e3 / 1e4 / 1e5 行，测写入吞吐、按 id 查询、按 scope 查询、有/无索引对比、存储。</p>
+<table>
+  <thead><tr><th>规模</th><th>写入吞吐</th><th>按 id 查询（中位）</th><th>按 scope count（中位）</th><th>存储</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1e3</td><td class="num">71,214 行/s（14.0µs/行）</td><td class="num">55.8 µs</td><td class="num">59.3 µs</td><td class="num">331.8 B/行</td></tr>
+    <tr><td class="num">1e4</td><td class="num">53,261 行/s（18.8µs/行）</td><td class="num">66.3 µs</td><td class="num">154.2 µs</td><td class="num">312.1 B/行</td></tr>
+    <tr><td class="num">1e5</td><td class="num">10,860 行/s（92.1µs/行）</td><td class="num">71.6 µs</td><td class="num">992.4 µs</td><td class="num">312.0 B/行（29.8 MiB）</td></tr>
+    <tr><td class="num">1e6（外推）</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">≈312,033,280 B ≈ 297.6 MiB</td></tr>
+  </tbody>
+</table>
+<p><b>关键判读：</b></p>
+<ul>
+  <li>按 id 查询 55.8→66.3→71.6µs（相对 1e3 仅 1.28×）——<b>有效 O(1)</b>（B-tree 主键实际是 O(log n)，但三点几乎平）。</li>
+  <li>1e5 时按 scope 的 <code>count</code>：有索引 1,015µs vs 无索引 49,557µs，<b>48.8×</b>；查询计划从 <code>SCAN</code> 变 <code>SEARCH ... USING COVERING INDEX</code>。</li>
+  <li><b>注意口径：</b>1e5 时按 scope 把 1.2 万行全部取出（select）要约 49ms，这是<b>结果物化</b>成本，不是索引失效；索引收益看 count 与查询计划。</li>
+</ul>
+<p><b>器械自检：</b>每档行数 1000/10000/100000 与预期一致；随机 100 个 id 回查字段一致；随机 10 个 scope 的计数与 Python 暴力统计一致。<b>红先证：</b>查询不存在的 id 反事实断言「返回不是 None」必失败；「有索引 count == 无索引 count + 1」反事实断言必失败。</p>
+
+<!-- E4 -->
+<h3>3.4 E4 · MMR / roaring（索引层核心）</h3>
+<p><b>装置：</b>纯标准库最小 MMR（peaks 合并 + <code>sha256</code> 节点哈希）与旧 <code>MerkleDAG</code> 对比；纯标准库两种倒排实现（排序数组 + bisect、int 位图）。</p>
+<div class="grid2">
+<table>
+  <thead><tr><th>n（叶）</th><th>MMR 建树</th><th>旧 MerkleDAG 建树</th></tr></thead>
+  <tbody>
+    <tr><td class="num">100</td><td class="num">1.20 ms</td><td class="num">60.9 ms</td></tr>
+    <tr><td class="num">500</td><td class="num">6.07 ms</td><td class="num">1,647 ms</td></tr>
+    <tr><td class="num">1,000</td><td class="num">11.9 ms</td><td class="num">7,814 ms</td></tr>
+    <tr><td class="num">5,000</td><td class="num">58.8 ms（实测）</td><td class="num">≈219 s（外推，未实跑）</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>A=1e5 倒排</th><th>排序数组</th><th>int 位图</th></tr></thead>
+  <tbody>
+    <tr><td>单 (scope,type) 查询</td><td class="num">63.9 µs</td><td class="num">4.7 µs</td></tr>
+    <tr><td>两条件求交</td><td class="num">471.9 µs</td><td class="num">2.5 µs</td></tr>
+    <tr><td>存储</td><td class="num">≈801 KB（列表）</td><td class="num">≈586 KiB（48 个位图）</td></tr>
+  </tbody>
+</table>
+</div>
+<p><b>这意味着什么：</b>旧 Merkle 的 500→1000 增长比是 <b>4.74×</b>（≈O(n²) 的 4×）；MMR 从 100 到 5000 叶，摊还追加稳定在 <b>≈11.8µs/次</b>，根取用约 <b>40–50µs</b>。在 5000 叶处，若旧 Merkle 继续用，外推约 219 秒；MMR 只需 0.059 秒——<b>这正是「O(1)/O(log n) 不是口号」的实测依据</b>。</p>
+<p><b>正确性（最关键的自检）：</b>MMR 根与旧 Merkle 根在 n=1/2/3/5/7/13/64/257 上全部逐字相等；独立核验叶在 n=500/1000 上复核也<b>全串相等</b>——说明 MMR 不是「快但算错」。<b>红先证：</b>把某个叶哈希改一字节，重算根必须变化（red_ok 反事实「篡改后根 == 原根」失败）；「旧 Merkle 500→1000 增长比 == 2.0（线性）」反事实必失败，正向「&gt;3」通过（实测 4.74）。</p>
+
+<!-- E5 -->
+<h3>3.5 E5 · 组合端到端（1e4 半真实语料，基线 + 1/10/100 个 Δ）</h3>
+<p><b>装置：</b>用现有 135 份真实文档作种子，生成 1e4 个互异 <code>.md</code>（5000 带 header / 5000 不带）。先做一次全量基线（枚举 + 4KB 探针 + 命中全文解析 + 建索引 + MMR）；再分别制造 Δ=1/10/100 个变更，比较「全量重扫」与「变更信号 Δ 路径」。</p>
+<table>
+  <thead><tr><th>Δ</th><th>全量重扫（1e4 文件）</th><th>Δ 路径（变更列表已知）</th><th>加速比</th><th>Δ 路径处理数</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td class="num">122.9 ms</td><td class="num">0.524 ms</td><td class="num">234.6×</td><td class="num">1</td></tr>
+    <tr><td class="num">10</td><td class="num">125.5 ms</td><td class="num">2.06 ms</td><td class="num">61.0×</td><td class="num">10</td></tr>
+    <tr><td class="num">100</td><td class="num">154.1 ms</td><td class="num">24.77 ms</td><td class="num">6.22×</td><td class="num">100</td></tr>
+  </tbody>
+</table>
+<p>基线（首次全量）1e4 文件中位 <b>2.49 秒</b>（248.9µs/文件），索引 10,000 条，MMR 根 <code>da6dbf87…</code>；O(1) 检测 1e4 时 <b>3.45µs</b>、1e3 时 2.9µs（1.19×）。</p>
+<div class="callout c-warn">
+  <b>必须说清的口径：</b>E5 的「Δ 路径」<b>假设变更源已经把 Δ 列表给了我们</b>（A1/A2 的产物）。它衡量的是「拿到 Δ 之后的增量处理成本」，<b>不含变更检测本身</b>；「全量重扫」则包含 walk + stat 全量文件。因此这个加速比证明的是<b>「有变更信号」比「没有变更信号只能全扫」快</b>，而不是「检测免费」。E2 想验证的正是变更检测这一环，但被权限挡住。
+</div>
+<p><b>器械自检：</b>枚举 10,000、索引 10,000；Δ 路径处理数严格 = 1/10/100；全量重扫实际重解析数也 = Δ。<b>红先证：</b>把 Δ 当 N——「处理数 == 10000（当 Δ=1）」反事实断言必失败，「处理数 == Δ」通过；「检测耗时随 N 增长 ≥10 倍」反事实必失败（实测 1.19×）。</p>
+
+<!-- ================================================================== -->
+<h2 id="s4">4. 推断逻辑：哪些是实测、哪些是模型</h2>
+<p>报告里每个数字都标了性质。请按下面这张表读：</p>
+<table>
+  <thead><tr><th>数字</th><th>性质</th><th>方法与不确定度</th></tr></thead>
+  <tbody>
+    <tr><td>E1 100/1000/10000 三种方式的耗时</td><td><b>实测</b></td><td>预热 1 + 重复 3 取中位；外推 1e5 用 1e4 的 per-file 速率线性外推（目录/打开成本可能使真实值偏高，外推为下界量级）。</td></tr>
+    <tr><td>E2 Δ 读取时间/命中</td><td><b>无</b></td><td>权限 BLOCKED，未产生；不做外推。</td></tr>
+    <tr><td>E3 1e3/1e4/1e5 写入、查询、存储</td><td><b>实测</b></td><td>每档独立库；1e6 存储按 1e5 的 312 B/行线性外推（页/B-tree 开销可能使 1e6 略高，量级可信）。</td></tr>
+    <tr><td>E4 MMR 100/500/1000/5000</td><td><b>实测</b></td><td>MMR 5000 实跑；旧 Merkle 5000 <b>外推</b>（幂律指数 2.098，三点拟合；实测会 &gt;120s 墙，故不实跑）。</td></tr>
+    <tr><td>E4 旧 Merkle 500→1000 增长比</td><td><b>实测</b></td><td>4.74×；O(n²) 预测 4×，偏差来自常数项与机器噪声。</td></tr>
+    <tr><td>E5 1e4 基线 / Δ 路径 / 检测</td><td><b>实测</b></td><td>基线中位 2.49s（样本 2.54/2.44）；Δ 路径 5 次取中位。</td></tr>
+    <tr><td>E5 1e5/1e6 外推</td><td><b>模型</b></td><td>全扫按 248.9µs/文件线性；Δ 路径按 per-Δ-file 247.7µs。核验叶指出：Δ=1 的实测 0.524ms 比该模型 0.248ms 高约 2.1×，因为固定开销/打开成本未计入。<b>本报告采用「实测 1e4 + 模型外推 1e5/1e6」并标注。</b></td></tr>
+  </tbody>
+</table>
+<p><b>外推的不确定度总体判断：</b>线性外推对「每文件固定成本」成立，但 1e5/1e6 时目录遍历、页缓存命中率、NTFS 元数据开销都会让真实值<b>偏高</b>，因此表中 1e5/1e6 的耗时是<b>乐观下界</b>；存储外推因页对齐与 B-tree 分层，1e6 也可能略高于线性值。<b>但这些偏差不改变「实测量级」与「Δ 与 N 解耦」的结论。</b></p>
+
+<!-- ================================================================== -->
+<h2 id="s5">5. 可行性结论：在什么规模达到什么性能</h2>
+
+<div class="grid3">
+  <div class="kpi"><div class="v">1e4</div><div class="l">首次全量 ≈ 2.5s<br>稳态 Δ=1 ≈ 0.5ms；检测 ≈ 3µs<br>索引存储 ≈ 3MiB</div></div>
+  <div class="kpi"><div class="v">1e5</div><div class="l">首次全量 ≈ 16–25s（外推）<br>稳态 Δ=1 仍 ≈ ms 级<br>索引存储 ≈ 30MiB</div></div>
+  <div class="kpi"><div class="v">1e6</div><div class="l">首次全量 ≈ 166–249s（外推，一次性）<br>稳态 Δ=1 仍 ≈ ms 级<br>索引存储 ≈ 298MiB</div></div>
+</div>
+
+<h3>5.1 方案为什么「有可能成立」</h3>
+<ol>
+  <li><b>D1/D3 的核心主张（稳态 O(Δ)、检测 O(1)）在 1e4 上有实测支撑：</b>Δ 路径处理数严格等于 Δ，速度比随 Δ 变小而急剧拉大；根哈希比较是 µs 级常数。</li>
+  <li><b>索引层不再是瓶颈：</b>MMR 把建树从 O(n²) 拉到近似线性，roaring 位图在 A=1e5 上单次查询 4.7µs；旧 Merkle 的 7.8s/1000 叶是真实的结构性债务，MMR 直接消掉。</li>
+  <li><b>写路径自注册可落地：</b>SQLite 单表在 1e5 行仍能 10,860 行/s 写入、按 id 72µs 查询、存储 29.8MiB；1e6 约 298MiB，对桌面/服务器都可接受。</li>
+  <li><b>诚实边界清晰：</b>首次/重建 O(N)（1e4≈2.5s、1e5≈16–25s、1e6≈166–249s），这是一次性成本，可放在低优先级窗口，不冒充「O(1) 首次发现」。</li>
+</ol>
+
+<h3>5.2 但有三条前提必须写进决策</h3>
+<div class="callout c-warn">
+  <ol style="margin:0">
+    <li><b>USN（A2）需要权限。</b>本机 BLOCKED。若选它做主变更源，等于接受「发现 worker 以提升权限运行」；否则必须 A3/A4 降级并标 DEGRADED、承认关机期/旁路盲区。</li>
+    <li><b>头部探针（D2）只对大文档有收益。</b>2KB 小文档上探针 ≈ 全文（甚至略慢）。若目标是大量小文档，D2 的价值在「跳过解析」而非「省读」；实现上必须<b>单次打开续读</b>，否则命中文件会双重打开。</li>
+    <li><b>E5 的加速比以「变更信号可用」为前提。</b>没有 A1/A2，就只能退回全扫（O(N)）。所以 A1 的强制执行力度、A2 的权限可得性，是方案成败的分水岭。</li>
+  </ol>
+</div>
+
+<h3>5.3 建议的落地顺序（与 decision.md 的 P1–P4 一致，实验为其提供量化依据）</h3>
+<ol>
+  <li><b>P1 · 先修索引层：</b>MMR + roaring 最小标准库实现（无依赖、已验证等价性），替换旧 MerkleDAG 的 O(n²)。收益确定、契约零冲突。</li>
+  <li><b>P2 · 写路径自注册：</b>低成本、前向覆盖；但必须配「旁路/存量漏检 → DEGRADED」的显式语义。</li>
+  <li><b>P3 · USN 兜底：</b>先做「提权下能否稳定读取」的可行性验证（本机已 BLOCKED，需在提权上下文重跑 E2）；通过后再落常驻 worker + 回绕/四值语义。</li>
+  <li><b>P4 · Git 兜底：</b>非 NTFS / 无卷权限环境。</li>
+</ol>
+
+<!-- ================================================================== -->
+<h2 id="s6">6. 风险与开放问题（需人类裁）</h2>
+<table>
+  <thead><tr><th>#</th><th>风险 / 开放问题</th><th>实验证据</th><th>需人类裁的点</th></tr></thead>
+  <tbody>
+    <tr><td>R1</td><td><b>USN 权限门</b>：完整读取需管理员/提升权限</td><td>E2 WinError 5；独立核验复现；元数据可读但记录不可读</td><td>A2 是否作为主变更源？是否接受提权 worker？还是以 A1+A4 为主、A2 仅可选？</td></tr>
+    <tr><td>R2</td><td><b>Windows 专用</b>：USN 是 NTFS 机制</td><td>E2 仅在 D:（NTFS）尝试</td><td>跨平台（macOS/Linux）是否必须对等能力？还是降级 A3/A4 即可？</td></tr>
+    <tr><td>R3</td><td><b>journal 回绕</b>：落后超保留窗口会丢事件</td><td>元数据：Max 652.8MB / Delta 81.5MB；阈值未定</td><td>rebaseline 阈值取多少？落后时是 STALE(rebaseline_required) 还是周期对账？</td></tr>
+    <tr><td>R4</td><td><b>MMR/roaring 无现成依赖</b></td><td>标准库最小实现已验证（等价性/正确性/红先证）</td><td>是否接受自研最小实现？还是要引入第三方库（需评估供应链与跨平台）？</td></tr>
+    <tr><td>R5</td><td><b>头部探针收益有限</b>（小文档）</td><td>E1：1e4 探针 1.55s vs 全文 1.61s；命中文件双重打开</td><td>D2 是否改为「单次打开续读 + 只对超过阈值的文档启用探针」？</td></tr>
+    <tr><td>R6</td><td><b>旁路写入</b>：不走 A1 的写入只能靠 A2/A4 兜底</td><td>E5 的 Δ 路径假设信号已给；无信号则退化全扫</td><td>是否强制所有锚点写入走 Homura 写路径？违者发现延迟如何显式标 DEGRADED？</td></tr>
+    <tr><td>R7</td><td><b>契约张力 OQ-A</b>：一次性全量基线 vs「禁全仓扫描」</td><td>本报告确认首次基线 O(N) 无法避免</td><td>是否把 drift:220 改述为「禁止把全仓扫描作为每回合枚举源」？（OQ-A）</td></tr>
+    <tr><td>R8</td><td><b>索引落点</b>：L3 可弃库 vs 独立 worker</td><td>E3 单库可行；E5 索引 1e4 仅 ~3MiB</td><td>OQ-F：单库 <code>readmodel.sqlite</code> + U2 投影器，还是独立库/worker？</td></tr>
+  </tbody>
+</table>
+
+<!-- ================================================================== -->
+<h2 id="s7">7. 图表</h2>
+<p class="small">全部图表由 Python matplotlib 直接绘制（中文字体 Microsoft YaHei），数据直读实验原始 <code>result.json</code>；空心点/虚线 = 模型外推，非实测。</p>
+
+<figure>
+  <img src="charts/01_scan_cost_vs_scale.png" alt="扫描成本 vs 规模">
+  <figcaption>图1 · 扫描成本随规模增长。1e2–1e4 为实测；1e5 为线性外推。可见「全文解析」与「头部探针」在小文件上几乎重合，而「仅枚举」明显更低。</figcaption>
+</figure>
+
+<figure>
+  <img src="charts/02_usn_blocked.png" alt="USN BLOCKED">
+  <figcaption>图2 · USN Journal Δ 读取：BLOCKED。元数据查询成功，但完整记录读取被权限拒绝（WinError 5）；未产生任何 Δ 数据。</figcaption>
+</figure>
+
+<figure>
+  <img src="charts/03_mmr_vs_merkle_loglog.png" alt="MMR vs 旧 Merkle">
+  <figcaption>图3 · MMR vs 旧 MerkleDAG（log-log）。MMR 全程实测；旧 Merkle 1000 叶 7.81s、5000 叶外推约 219s（超时间墙未实跑）。差距随规模扩大而拉开。</figcaption>
+</figure>
+
+<figure>
+  <img src="charts/04_steady_vs_fullscan.png" alt="稳态 vs 全扫">
+  <figcaption>图4 · 稳态增量发现 vs 全量重扫（E5，1e4 语料）。Δ=1/10/100 时分别快 234.6×/61.0×/6.22×；Δ 路径耗时随 Δ 线性增长，全扫则基本平坦在 ~0.12–0.15s。</figcaption>
+</figure>
+
+<figure>
+  <img src="charts/05_extrapolation.png" alt="外推到 1e5/1e6">
+  <figcaption>图5 · 外推到 1e5 / 1e6（模型推断）。左：全扫随 N 线性增长，Δ 路径与 N 解耦；右：SQLite 按 id 查询近乎恒定，1e5 存储约 29.8MiB、1e6 外推约 297.6MiB。</figcaption>
+</figure>
+
+<figure>
+  <img src="charts/06_status_overview.png" alt="状态总览">
+  <figcaption>图6 · 实验与独立核验状态总览（四值）。E1/E3/E4/E5 与核验 PASS；E2 BLOCKED（权限）。</figcaption>
+</figure>
+
+<!-- ================================================================== -->
+<h2 id="s8">8. 独立核验结论</h2>
+<p>独立核验叶（只读，不采信实验叶自述）重读全部原始 <code>result.json</code> 与适配器证据，并<b>独立复跑 E1 与 E4 的关键数字</b>、独立复核 E2、重算全部外推。</p>
+
+<div class="callout c-ok">
+  <b>核验总判定：11 PASS / 0 MISMATCH / 1 GAP。</b>未发现结论级伪造；E1/E4 关键数字独立复现一致；E2 BLOCKED 成立；外推算术自洽。
+</div>
+
+<h3>8.1 独立复跑 vs 实验叶声称</h3>
+<table>
+  <thead><tr><th>指标</th><th>实验叶</th><th>核验叶独立复跑</th><th>判定</th></tr></thead>
+  <tbody>
+    <tr><td>E1 n=1000 全文解析</td><td class="num">111.2 ms</td><td class="num">77.6 ms（0.698×）</td><td>match（方向/量级一致）</td></tr>
+    <tr><td>E1 n=1000 头部探针</td><td class="num">120.8 ms</td><td class="num">97.4 ms（0.806×）</td><td>match（probe/full 1.26 vs 1.09，同向）</td></tr>
+    <tr><td>E4 MMR n=1000 / n=5000</td><td class="num">11.9 / 58.8 ms</td><td class="num">12.5 / 57.5 ms</td><td>match（≤5%）</td></tr>
+    <tr><td>E4 旧 Merkle 100/500/1000</td><td class="num">60.9 / 1647 / 7814 ms</td><td class="num">58.6 / 1340 / 5368 ms</td><td>match（0.96–0.69×，机器噪声）</td></tr>
+    <tr><td>E4 500→1000 增长比</td><td class="num">4.74×</td><td class="num">4.01×</td><td>match（均 ≈4，O(n²) 成立）</td></tr>
+    <tr><td>E4 MMR 根 == 旧 Merkle 根</td><td>n≤257 相等</td><td>n=500/1000 <b>全串相等</b></td><td>match</td></tr>
+    <tr><td>E2 WinError 5</td><td>BLOCKED</td><td>独立复现 WinError 5；另证零权限句柄可开但 QUERY 失败</td><td>match</td></tr>
+    <tr><td>E1/E3/E4 外推算术</td><td>—</td><td>逐项重算，偏差 1.000×</td><td>match</td></tr>
+    <tr><td>E5 Δ=1 外推</td><td>0.248 ms（模型）</td><td>实测 0.524 ms → 模型偏小 2.1×</td><td>match（assumption=partial，已修正）</td></tr>
+  </tbody>
+</table>
+
+<h3>8.2 核验发现的问题（已在本报告吸收）</h3>
+<ul>
+  <li><b>G1（报告层风险）：</b>E2 的适配器 <code>summary</code> 状态是 PASS（进程级：脚本正常退出），而实验 <code>result.json</code> 是 BLOCKED。二者语义不同层，<b>不能把适配器 PASS 当实验绿</b>。本报告已统一以实验四值为准。</li>
+  <li><b>G2（已修正）：</b>E5 Δ=1 的模型外推偏小约 2.1×（固定开销未计入）。本报告 §4/§5 明确采用「1e4 实测 + 1e5/1e6 模型下界」。</li>
+  <li><b>G3/G4（轻微）：</b>E4 的 deadline/临时清理字段不齐、E1 存在顶层层级镜像重复（值一致）。不影响结论。</li>
+  <li><b>G5（范围）：</b>E3/E5 的性能数字未独立重跑（时间墙内只要求 E1/E4），仅做算术与内部一致性核对。</li>
+  <li><b>O1（结构事实）：</b>旧 Merkle 叶载荷不含 <code>body_hash</code>，因此「只改 body_hash 不改内容哈希」不会改变旧 root；这是现有结构的事实，供后续对齐参考。</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="s9">9. 子代理 task_id 台账（逐字捕获）</h2>
+<table>
+  <thead><tr><th>阶段</th><th>subagent_type</th><th>description</th><th>actual_agent_id（task_id）</th><th>状态</th></tr></thead>
+  <tbody>
+    <tr><td>E4</td><td>general</td><td>E4 MMR与roaring实验叶</td><td><code>ses_e3036e700ffe53V7hUGRVW9eMA</code></td><td>已完成（PASS）</td></tr>
+    <tr><td>E1</td><td>general</td><td>E1 基线与头部探针实验叶</td><td><code>ses_e30319efbffe4YgzcWc0Vc5qwa</code></td><td>已完成（PASS）</td></tr>
+    <tr><td>E3</td><td>general</td><td>E3 写路径自注册实验叶</td><td><code>ses_e302ddf9effeVNN4lCGpzSlEEm</code></td><td>已完成（PASS）</td></tr>
+    <tr><td>E5</td><td>general</td><td>E5 组合端到端实验叶</td><td><code>ses_e302b4897ffepVQR2eo3VYaRcS</code></td><td>已完成（PASS）</td></tr>
+    <tr><td>E2</td><td>general</td><td>E2 USN Journal实验叶</td><td><code>ses_e3025f5d3ffeLZuVPqheXKzfzI</code></td><td>已完成（BLOCKED）</td></tr>
+    <tr><td>D-Verify</td><td>general</td><td>E-verify 独立核验叶</td><td><code>ses_e3021e77bffeER2UhuQnJm7k3K</code></td><td>已完成（PASS）</td></tr>
+    <tr><td>组基线/整合</td><td>主线程（非 subagent）</td><td>共享 harness / 烟测 / 图表与报告整合</td><td>—（GL-EXP 主线程）</td><td>进行中→收口</td></tr>
+  </tbody>
+</table>
+<p class="small">父子链：以上 6 个叶均由 GL-EXP 拉起；无嵌套。续接任一节点用其 <code>task_id</code>。E1/E3/E4/E5 叶均在各自适配器 run 中带自检与红先证；E2 因权限 BLOCKED，红先证如实空缺。</p>
+
+<!-- ================================================================== -->
+<h2 id="s10">10. 写路径自证与边界</h2>
+<h3>10.1 本组实际写过的路径</h3>
+<ul>
+  <li><code>test_reports/f37/drift/anchor-discovery/exp/_harness/{common.py,smoke.py,smoke.json,smoke_cjk.png,runs/**}</code>（GL-EXP 共享基线）</li>
+  <li><code>test_reports/f37/drift/anchor-discovery/exp/e1/**</code>（run_e1.py / result.json / runs/**）</li>
+  <li><code>test_reports/f37/drift/anchor-discovery/exp/e2/**</code>（run_e2.py / result.json / runs/** / _usn_tmp 已清理）</li>
+  <li><code>test_reports/f37/drift/anchor-discovery/exp/e3/**</code>（run_e3.py / result.json / runs/**）</li>
+  <li><code>test_reports/f37/drift/anchor-discovery/exp/e4/**</code>（run_e4.py / result.json / mmr_vs_merkle_loglog.png / runs/**）</li>
+  <li><code>test_reports/f37/drift/anchor-discovery/exp/e5/**</code>（run_e5.py / result.json / runs/**）</li>
+  <li><code>test_reports/f37/drift/anchor-discovery/exp/verify/**</code>（run_verify.py / result.json / VERIFY.md / runs/**）</li>
+  <li><code>test_reports/f37/drift/anchor-discovery/report/{index.html,make_charts.py,charts/*.png}</code></li>
+  <li><code>.trae/specs/f37-anchor-discovery/experiments.md</code>（实验结论与开放问题登记）</li>
+</ul>
+<h3>10.2 未写（硬边界遵守）</h3>
+<p class="small">未写 <code>public/**</code>、<code>.eureka/**</code>、<code>.anchors/**</code>、<code>modules/**</code>、cherry、<code>.trae/rules/**</code>、根 <code>AGENTS.md</code>、<code>current-note.md</code>、<code>.trae/specs/f37-drift-repair/**</code>、<code>.trae/specs/f37-homura-s-gun/**</code>。未跑 dev/live；未重启共享核/桥；未联网；未 pip 安装；未写产品面。</p>
+
+<hr>
+<p class="small">
+本报告为 <b>实验组中层整合产物</b>，结论已外置独立核验（§8）。它<b>不宣称整体闭合</b>：E2 的 USN 权限、R5 的探针口径、R7 的契约张力（OQ-A）等仍需人类裁决。
+实验脚本、原始 JSON 与适配器证据均在 <code>exp/**</code>，可按 §3 的脚本路径复跑；图表生成器为 <code>report/make_charts.py</code>。
+</p>
+
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,429 @@
+# f42 TUI MDLT · stream_sync W2 (deterministic replay + regression)
+# Deterministic SSE replay source = harness/replay_server.py + recipes/scenarios/*.json.
+# Each replay case is self-contained (no shared bridge/kernel touched); the TUI
+# creates+selects the primary session via the prompt POST (that opens the gate).
+# dead/real cases keep the W0 live behaviour as regression.
+cases:
+  # ---- 1. streaming increments (cumulative + incremental) ----
+  - id: "ss.growth_cumulative"
+    domain: "stream_sync"
+    semantic_ids: ["SS-033", "SS-034", "SS-028"]
+    priority: "P0"
+    replay: "scenarios/growth.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ALPHABETA"}, timeout_ms: 9000}
+      - {type: wait, ms: 900}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "ALPHABETA", screen: final}
+      - {type: contains_count, text: "ALPHABETA", min: 1, max: 1, screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+      - {type: contains_at, text: "deepseek-flash", screen: final}
+      - {type: contains_at, text: "\u25a3", screen: final}
+
+  - id: "ss.growth_motion"
+    domain: "stream_sync"
+    semantic_ids: ["SS-033", "SS-016"]
+    priority: "P0"
+    replay: "scenarios/motion.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {regex: "streaming"}, timeout_ms: 9000}
+      - {type: observe, label: live, sample_ms: 1600, interval_ms: 120}
+    assertions:
+      - {type: line_regex, regex: "streaming", screen: live}
+      - {type: sampled_change, label: live, min_changes: 1}
+      - {type: contains_at, text: "● 连接", screen: live}
+
+  - id: "ss.growth_incremental"
+    domain: "stream_sync"
+    semantic_ids: ["SS-033", "SS-032"]
+    priority: "P0"
+    replay: "scenarios/incremental.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "INCREMENT"}, timeout_ms: 9000}
+      - {type: wait, ms: 700}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "INCREMENT", screen: final}
+      - {type: contains_count, text: "INCREMENT", min: 1, max: 1, screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  # ---- 2. settle idempotency (render-once regression) ----
+  - id: "ss.settle_idempotent"
+    domain: "stream_sync"
+    semantic_ids: ["SS-034", "SS-028", "SS-032"]
+    priority: "P0"
+    replay: "scenarios/settle_idem.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "REPLYONCE"}, timeout_ms: 9000}
+      - {type: wait, ms: 800}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "REPLYONCE", screen: final}
+      - {type: contains_count, text: "REPLYONCE", min: 1, max: 1, screen: final}
+      - {type: not_contains, text: "REPLYONCEREPLYONCE", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  # ---- 4. disorder / duplicate / stale ----
+  - id: "ss.duplicate_seq_dedup"
+    domain: "stream_sync"
+    semantic_ids: ["SS-033", "SS-032"]
+    priority: "P0"
+    replay: "scenarios/duplicate.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "DUPY"}, timeout_ms: 9000}
+      - {type: wait, ms: 600}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "DUPXDUPY", screen: final}
+      - {type: contains_count, text: "DUPX", min: 1, max: 1, screen: final}
+      - {type: contains_count, text: "DUPY", min: 1, max: 1, screen: final}
+
+  - id: "ss.out_of_order_stale"
+    domain: "stream_sync"
+    semantic_ids: ["SS-033", "SS-034"]
+    priority: "P0"
+    replay: "scenarios/out_of_order.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ABCDEF"}, timeout_ms: 9000}
+      - {type: wait, ms: 700}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "ABCDEF", screen: final}
+      - {type: contains_count, text: "ABCDEF", min: 1, max: 1, screen: final}
+      - {type: not_contains, text: "ABCDEFAB", screen: final}
+
+  # ---- 3. tool / reasoning frames ----
+  - id: "ss.tool_pairing"
+    domain: "stream_sync"
+    semantic_ids: ["SS-032", "SS-042"]
+    priority: "P0"
+    replay: "scenarios/tool.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "After"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "bash", screen: final}
+      - {type: contains_at, text: "done", screen: final}
+      - {type: contains_at, text: "ok", screen: final}
+      - {type: ordered, texts: ["Before", "bash", "After"], screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  - id: "ss.tool_error_visible"
+    domain: "stream_sync"
+    semantic_ids: ["SS-042"]
+    priority: "P0"
+    replay: "scenarios/tool_error.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "boom"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "boom", screen: final}
+      - {type: contains_at, text: "✗", screen: final}
+      - {type: contains_at, text: "bash", screen: final}
+
+  - id: "ss.reasoning_stream"
+    domain: "stream_sync"
+    semantic_ids: ["SS-032", "SS-033"]
+    priority: "P0"
+    replay: "scenarios/reasoning.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "THINK1THINK2"}, timeout_ms: 9000}
+      - {type: wait, ms: 700}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "THINK1THINK2", screen: final}
+      - {type: contains_at, text: "BODY", screen: final}
+      - {type: ordered, texts: ["THINK1THINK2", "BODY"], screen: final}
+
+  # ---- 5. session isolation / switch ----
+  - id: "ss.session_isolation"
+    domain: "stream_sync"
+    semantic_ids: ["SS-001", "SS-032"]
+    priority: "P0"
+    replay: "scenarios/isolation.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "MINE"}, timeout_ms: 9000}
+      - {type: wait, ms: 900}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "MINE", screen: final}
+      - {type: not_contains, text: "FOREIGN", screen: final}
+
+  - id: "ss.switch_no_leak"
+    domain: "stream_sync"
+    semantic_ids: ["SS-001", "SS-028"]
+    priority: "P0"
+    replay: "scenarios/switch.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "OLD1"}, timeout_ms: 9000}
+      - {type: send_text, text: "/switch ses_other", enter: true}
+      - {type: wait, ms: 300}
+      - {type: send_key, key: "Esc"}
+      - {type: wait, ms: 3200}
+      - {type: observe, label: final}
+    assertions:
+      - {type: not_contains, text: "OLD1", screen: final}
+      - {type: not_contains, text: "OLD2", screen: final}
+      - {type: line_regex, regex: "ses_other", screen: final}
+
+  # ---- 6. error / interrupt ----
+  - id: "ss.error_message"
+    domain: "stream_sync"
+    semantic_ids: ["SS-048", "SS-015"]
+    priority: "P0"
+    replay: "scenarios/error.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "BOOMERR"}, timeout_ms: 9000}
+      - {type: send_text, text: "Z"}
+      - {type: wait, ms: 400}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "BOOMERR", screen: final}
+      - {type: contains_at, text: "⚠", screen: final}
+      - {type: contains_at, text: "› Z", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  - id: "ss.error_recover"
+    domain: "stream_sync"
+    semantic_ids: ["SS-048"]
+    priority: "P0"
+    replay: "scenarios/error.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "BOOMERR"}, timeout_ms: 9000}
+      - {type: wait, ms: 700}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "BOOMERR", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+      - {type: not_contains, text: "Enter/Esc 关闭", screen: final}
+
+  - id: "ss.interrupt_esc"
+    domain: "stream_sync"
+    semantic_ids: ["SS-043", "SS-044", "SS-045"]
+    priority: "P0"
+    replay: "scenarios/interrupt.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "STREAMX"}, timeout_ms: 9000}
+      - {type: wait, ms: 150}
+      - {type: send_key, key: "Esc"}
+      - {type: wait, ms: 120}
+      - {type: observe, label: armed}
+      - {type: send_key, key: "Esc"}
+      - {type: wait, ms: 3200}
+      - {type: observe, label: final}
+    assertions:
+      # SS-044: first Esc only arms + shows the "again to interrupt" prompt.
+      - {type: contains_at, text: "再按 Esc 中断", screen: armed}
+      - {type: contains_at, text: "STREAMX", screen: final}
+      - {type: contains_at, text: "interrupted", screen: final}
+      - {type: not_contains, text: "STREAMY", screen: final}
+      - {type: not_contains, text: "STREAMZ", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  - id: "ss.interrupt_ctrlc"
+    domain: "stream_sync"
+    semantic_ids: ["SS-043", "SS-045"]
+    priority: "P0"
+    replay: "scenarios/interrupt.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "STREAMX"}, timeout_ms: 9000}
+      - {type: wait, ms: 150}
+      - {type: send_key, key: "Ctrl-C"}
+      - {type: wait, ms: 3200}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "STREAMX", screen: final}
+      - {type: contains_at, text: "interrupted", screen: final}
+      - {type: not_contains, text: "STREAMY", screen: final}
+
+  # ---- status / retry / delete / long / connection ----
+  - id: "ss.status_busy_idle"
+    domain: "stream_sync"
+    semantic_ids: ["SS-015", "SS-016", "SS-028"]
+    priority: "P0"
+    replay: "scenarios/status.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {regex: "streaming"}, timeout_ms: 9000}
+      - {type: observe, label: busy}
+      - {type: wait, ms: 1200}
+      - {type: observe, label: idle}
+    assertions:
+      - {type: line_regex, regex: "streaming", screen: busy}
+      - {type: line_regex, regex: "idle", screen: idle}
+      - {type: not_contains, text: "streaming", screen: idle}
+      - {type: contains_at, text: "\u25a3", screen: idle}
+      - {type: contains_at, text: "deepseek-flash", screen: idle}
+
+  - id: "ss.status_retry"
+    domain: "stream_sync"
+    semantic_ids: ["SS-049", "SS-016"]
+    priority: "P0"
+    replay: "scenarios/retry.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {regex: "streaming"}, timeout_ms: 9000}
+      - {type: wait, ms: 800}
+      - {type: observe, label: retry}
+      - {type: wait, ms: 1200}
+      - {type: observe, label: final}
+    assertions:
+      - {type: line_regex, regex: "streaming", screen: retry}
+      - {type: line_regex, regex: "idle", screen: final}
+
+  - id: "ss.session_deleted_count"
+    domain: "stream_sync"
+    semantic_ids: ["SS-011"]
+    priority: "P0"
+    replay: "scenarios/deleted.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: wait, ms: 1600}
+      - {type: observe, label: final}
+    assertions:
+      - {type: line_regex, regex: "会话 \\(1\\)", screen: final}
+      - {type: contains_at, text: "Alpha", screen: final}
+
+  - id: "ss.session_deleted_gone"
+    domain: "stream_sync"
+    semantic_ids: ["SS-011"]
+    priority: "P0"
+    replay: "scenarios/deleted.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: wait, ms: 1600}
+      - {type: observe, label: final}
+    assertions:
+      - {type: not_contains, text: "Beta", screen: final}
+      - {type: contains_at, text: "Alpha", screen: final}
+
+  - id: "ss.long_stream_200"
+    domain: "stream_sync"
+    semantic_ids: ["SS-033", "SS-034"]
+    priority: "P0"
+    replay: "scenarios/long.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "R200"}, timeout_ms: 20000}
+      - {type: wait, ms: 600}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "R200", screen: final}
+      - {type: line_regex, regex: "idle", screen: final}
+      - {type: contains_at, text: "\u25a3", screen: final}
+
+  - id: "ss.replay_connected"
+    domain: "stream_sync"
+    semantic_ids: ["SS-001", "SS-003"]
+    priority: "P0"
+    replay: "scenarios/connected.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: wait, ms: 900}
+      - {type: observe, label: final}
+    assertions:
+      - {type: line_regex, regex: "● 连接", screen: final}
+      - {type: contains_at, text: "eureka", screen: final}
+
+  - id: "ss.bridge_down_visible"
+    domain: "stream_sync"
+    semantic_ids: ["SS-001", "SS-003"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: wait, ms: 1200}
+      - {type: observe, label: final}
+    assertions:
+      - {type: line_regex, regex: "未连接", screen: final}
+      - {type: contains_at, text: "eureka", screen: final}
+
+  # ---- P1: implementable stream-sync sub-behaviours ----
+  - id: "ss.part_multi_order"
+    domain: "stream_sync"
+    semantic_ids: ["SS-036", "SS-032"]
+    priority: "P1"
+    replay: "scenarios/part_multi_order.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "SECOND"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: final}
+    assertions:
+      - {type: ordered, texts: ["FIRST", "THINK", "SECOND"], screen: final}
+      - {type: contains_at, text: "FIRST", screen: final}
+      - {type: contains_at, text: "SECOND", screen: final}
+
+  - id: "ss.session_updated"
+    domain: "stream_sync"
+    semantic_ids: ["SS-010"]
+    priority: "P1"
+    replay: "scenarios/session_updated.json"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: wait, ms: 1400}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "NewTitle", screen: final}
+      - {type: not_contains, text: "OldTitle", screen: final}

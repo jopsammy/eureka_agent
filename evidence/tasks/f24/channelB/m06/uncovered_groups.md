@@ -1,0 +1,5 @@
+| 归因 | 条数 | id |
+|---|---:|---|
+| unexecuted | 102 | `CS-05`, `CS-06`, `CS-07`, `CS-08`, `CS-09`, `CS-10`, `CS-11`, `CS-13`, `CS-14`, `CS-15`, `CS-16`, `CS-17`, `CS-18`, `CS-19-a`, `CS-19-b`, `D-3`, `D-3a'`, `D-B4-A`, `D-B4-B`, `D-B5-1`, `D-B5-2`, `D-B6-A`, `D-B6-B`, `D-B6-D`, `D-B6-E`, `D-B6-F`, `D-B6-G`, `D-B7-A`, `D-T9-1`, `OB-3`, `OB-6`, `OB-7`, `OB-8`, `OB-9`, `OB-11`, `OB-16`, `OB-17`, `OB-20`, `D-T9C-2`, `D-T9D-2`, `OB-25`, `OB-26`, `OB-28`, `OB-31`, `OB-32`, `OB-33`, `T17-2`, `T17-3`, `T17-4`, `case5`, `case6`, `case8`, `case9`, `case10`, `case11`, `case12`, `case13`, `case18`, `case19`, `case20`, `case21`, `case22`, `case23`, `case24`, `case26`, `case27`, `case28`, `case29`, `case30`, `case32`, `case33`, `case34`, `case35`, `case36`, `case37`, `case38`, `case39`, `case40`, `case41`, `case42`, `case43`, `case44`, `case45`, `case46`, `case47`, `case48`, `case49`, `case52`, `case53`, `case54`, `case55`, `case56`, `case57`, `case58`, `case59`, `case60`, `case61`, `case62`, `case63`, `case64`, `case65`, `case66` |
+| uncovered_new_path | 1 | `case67` |
+| undecidable_restricted | 5 | `OB-12`, `D-T9B-1`, `D-T9H-1`, `case50`, `case51` |

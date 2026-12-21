@@ -1,0 +1,253 @@
+{
+  "leaf": "M2-c",
+  "generated": "2026-11-02 22:11:52",
+  "scale_factor": 7.8571,
+  "anchors": {
+    "W_70k_bytes": 2228000000.0,
+    "checkpoint_d0_ms": 6.39,
+    "checkpoint_d1_ms": 18.56,
+    "checkpoint_d3_ms": 21.63,
+    "checkpoint_d10_ms": 37.86,
+    "checkpoint_d100_ms": 253.74,
+    "checkpoint_d100_2k_ms": 204.87,
+    "diff_d1_ms": 0.54,
+    "diff_d10_ms": 1.02,
+    "diff_d100_ms": 8.35,
+    "rto_path_d200_ms": 63.628,
+    "rto_path_k7_ms": 4.127,
+    "rto_delta100_d200_serial_s": 8.0277,
+    "rto_delta100_k7_serial_s": 0.4263,
+    "lookup_70k_ms": 0.0586,
+    "cold_build_70k_s": 191.4247,
+    "nodes_70k": 1855505,
+    "db_70k_bytes": 312705024,
+    "rss_cold_70k_mb": 965.4,
+    "sa_extra_n7": 0.00821,
+    "sa_extra_n30": 0.01327,
+    "sa_extra_n90": 0.01622,
+    "tree_walk_70k_s": 3.7868000000000004
+  },
+  "rows": [
+    {
+      "metric": "工作集 W (GB)",
+      "70k_measured": 2.228,
+      "550k_extrapolated": 17.51,
+      "method": "linear in F",
+      "assumptions": "file-size distribution stationary",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "checkpoint Δ=0 publish (ms)",
+      "70k_measured": 6.39,
+      "550k_extrapolated": "6.4–9",
+      "method": "O(1) root + fixed fsync; +DB page cache",
+      "assumptions": "root 32B; sqlite open cost flat",
+      "grade": "[推断]",
+      "confidence": "high"
+    },
+    {
+      "metric": "checkpoint Δ≤10 (ms)",
+      "70k_measured": "18.6–37.9",
+      "550k_extrapolated": "19–45",
+      "method": "O(Δ) flat (2k vs 70k measured <=2.8ms)",
+      "assumptions": "per-change blob+node cost unchanged; +page cache",
+      "grade": "[推断]",
+      "confidence": "high"
+    },
+    {
+      "metric": "checkpoint Δ=100 (ms)",
+      "70k_measured": 253.74,
+      "550k_extrapolated": "260–450",
+      "method": "Δ=100 = 204.9(2k)->253.7(70k) (+23.9%); DB 2.46GB at 550k -> page reads",
+      "assumptions": "DB page-cache hit rate degrades; worst case = cold cache",
+      "grade": "[推断]",
+      "confidence": "medium-low"
+    },
+    {
+      "metric": "checkpoint Δ=100 下界 (native+group-commit) (ms)",
+      "70k_measured": "50–150 (est)",
+      "550k_extrapolated": "50–180 (est)",
+      "method": "L-CORE 下界推算 + blob 写受每文件 ~2ms 约束",
+      "assumptions": "16-thread blob write, batch fsync",
+      "grade": "[推断]",
+      "confidence": "low"
+    },
+    {
+      "metric": "diff Δ=1/10/100 (ms)",
+      "70k_measured": "0.54 / 1.02 / 8.35",
+      "550k_extrapolated": "0.6–1.2 / 1.2–2 / 9–14",
+      "method": "prune by node-id; +tree depth (12–17 vs 9–13)",
+      "assumptions": "changed dirs only",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "单路径 RTO 纯 delta D=200 (ms)",
+      "70k_measured": 63.63,
+      "550k_extrapolated": "64–75",
+      "method": "RTO ∝ patch count, not F; +lookup 1 level",
+      "assumptions": "patch read dominated (86%); warm page cache",
+      "grade": "[推断]",
+      "confidence": "high"
+    },
+    {
+      "metric": "单路径 RTO K=7 最坏 (ms)",
+      "70k_measured": 3.7,
+      "550k_extrapolated": "3.8–20",
+      "method": "replay <=6 steps; +lookup depth",
+      "assumptions": "warm cache",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "Δ=100 / D=200 串行重放 (s)",
+      "70k_measured": 8.03,
+      "550k_extrapolated": "8.0–8.3",
+      "method": "patch-count bound",
+      "assumptions": "same delta chain, 100 paths",
+      "grade": "[推断]",
+      "confidence": "high"
+    },
+    {
+      "metric": "Δ=100 / K=7 串行 (s)",
+      "70k_measured": 0.426,
+      "550k_extrapolated": "0.43–0.47",
+      "method": "patch-count bound",
+      "assumptions": "same",
+      "grade": "[推断]",
+      "confidence": "high"
+    },
+    {
+      "metric": "tree lookup / path (ms)",
+      "70k_measured": 0.0586,
+      "550k_extrapolated": "<=0.2",
+      "method": "O(log16 width); narrow 550k depth 12–17",
+      "assumptions": "radix16 per directory",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "cold build 全树 (s)",
+      "70k_measured": 191.42,
+      "550k_extrapolated": "~1504 (25.1 min)",
+      "method": "linear x7.857 (per-file blob write dominated)",
+      "assumptions": "same per-file latency; **exceeds 5min rule, not run**",
+      "grade": "[推断]",
+      "confidence": "medium-low"
+    },
+    {
+      "metric": "cold build 峰值 RSS (MB)",
+      "70k_measured": 965.4,
+      "550k_extrapolated": "~7,600",
+      "method": "linear x7.857 (in-memory node build)",
+      "assumptions": "same build strategy; **memory risk on 28GB host**",
+      "grade": "[推断]",
+      "confidence": "low"
+    },
+    {
+      "metric": "树节点行数",
+      "70k_measured": 1855505,
+      "550k_extrapolated": "~14,580,000",
+      "method": "26.5 nodes/file x F",
+      "assumptions": "same path depth/fanout",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "DB 体积 (GB)",
+      "70k_measured": 0.313,
+      "550k_extrapolated": "~2.46",
+      "method": "312.7MB x7.857",
+      "assumptions": "node size unchanged",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "SA_extra N=7 (%)",
+      "70k_measured": 0.821,
+      "550k_extrapolated": "1.008 (保守) / 1.001 (乐观)",
+      "method": "M2-a two-scenario (吞吐恒定 vs 随 F 增长)",
+      "assumptions": "改动吞吐隨 F 或恒定",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "SA_extra N=30 (%)",
+      "70k_measured": 1.327,
+      "550k_extrapolated": "1.013 (保守) / 1.002 (乐观)",
+      "method": "same",
+      "assumptions": "same",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "SA_extra N=90 (%)",
+      "70k_measured": 1.622,
+      "550k_extrapolated": "1.016 (保守) / 1.002 (乐观)",
+      "method": "same",
+      "assumptions": "same",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "90d 历史字节 N=90 (MB)",
+      "70k_measured": 36.1,
+      "550k_extrapolated": 283.9,
+      "method": "W550 x SA",
+      "assumptions": "conservative scenario",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "90d 历史字节 zstd/lzma 压缩后 (MB)",
+      "70k_measured": null,
+      "550k_extrapolated": "52.3 (lzma 5.43x) / 60.0 (zstd9 4.73x)",
+      "method": "ratio from M2-c entropy bench (history_mix)",
+      "assumptions": "stationary content mix",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "watcher 事件率 (path/s)",
+      "70k_measured": "~2.2k sustained",
+      "550k_extrapolated": "~2.2k (F-independent)",
+      "method": "path-level, not F",
+      "assumptions": "same event rate per active path",
+      "grade": "[推断]",
+      "confidence": "high"
+    },
+    {
+      "metric": "全树遍历 (s)",
+      "70k_measured": 3.79,
+      "550k_extrapolated": "~29.8",
+      "method": "linear x7.857",
+      "assumptions": "same walk",
+      "grade": "[推断]",
+      "confidence": "medium"
+    },
+    {
+      "metric": "真实灾后冷缓存 RTO",
+      "70k_measured": "未测",
+      "550k_extrapolated": "不可判定",
+      "method": "本测全为热页缓存",
+      "assumptions": "power-cut + cold cache not tested",
+      "grade": "[不可判定]",
+      "confidence": "-"
+    }
+  ],
+  "assumptions": [
+    "O(Δ) 平坦：2k vs 70k 的 Δ<=10 checkpoint 差 <=2.8ms [实证 B2]，外推到 550k 假设每变更成本不变。",
+    "目录扇出：550k 窄树 = 7,182 目录 / 深度 12–17（L-GIT）；radix16 每目录深度 O(log16 width)，故路径查找只增常数级。",
+    "DB 页缓存：70k DB 312.7MB 常驻；550k DB ~2.46GB 仍可常驻 28GB 主机的页缓存，但 Δ=100 的节点页读取已见 +23.9%（2k→70k）。",
+    "内存：cold build RSS 线性 x7.857 → ~7.6GB；若实机内存不足则需分片 bootstrap（未设计）。",
+    "内容分布平稳：压缩比不随规模变化（entropy bench 的 corpus-scaling 显示比值随语料增大而升，故此处为保守）。",
+    "所有 550k 数字均为 [推断]；未构建 550k 树（cold build >5min 纪律，L-CORE §7.1 已登记不可判定）。"
+  ],
+  "counts": {
+    "rows": 23,
+    "inferred": 22,
+    "undecidable": 1
+  },
+  "elapsed_s": 0.0
+}

@@ -1,0 +1,41 @@
+{
+  "round": "R17-CLEAN",
+  "offset": 77,
+  "instance_tag": "dev-77",
+  "ports": {"vite": 5250, "cdp": 9410, "api": 23410, "api_plus1": 23411, "bridge": 8788, "kernel": 23349, "hsg": 8798},
+  "recipe": "test_reports/r17_clean/RECIPE.md",
+  "steps": {
+    "provision": {
+      "value": "PROVISIONED", "wall_s": 13.6,
+      "sessions_before": 199, "sessions_after": 0, "agents_after": 1,
+      "user_data": "test_reports/r17/arms/clean/userData-77 (junction verified)",
+      "kernel_data": "test_reports/r17/arms/clean/kernel-data-77 (truth_db_absent_by_design)",
+      "api_server_config_cache_port": "23397 -> 23410 (ok)",
+      "src_agents_db_kind": "dev-64"
+    },
+    "start_pass1": {
+      "kernel_ready": {"pid": 28992, "port": 23349, "healthz": 200, "session_status": 200},
+      "bridge_ready": {"pid": 36108, "guard": 34532, "port": 8788, "kernel": "http://127.0.0.1:23349"},
+      "dev_result": "BLOCKED(dev_launcher_blocked:avail_mb=6041<6144) at t=27.4s (boot peak)"
+    },
+    "start_dev_retry": {
+      "value": "READY", "dev_pid": 30012, "electron_owner_pid": 3528,
+      "ports_up": {"5250": true, "9410": true, "23410": true, "23411": false},
+      "reconcile": {"delay_ms": 20000, "max_attempts": 10},
+      "avail_at_ready_mb": 4663, "avail_mb_after_wait": 4614,
+      "kernel_backend": "prokaryon", "bridge_mode": "shared-attach", "provider": "present"
+    },
+    "readiness": {
+      "result": "BLOCKED(resource_avail_low:5745)", "wall_s": 109.9,
+      "note": "readiness path uses single-point avail gate (not debounced); stable-with-stack measurement confirms genuine < 6144"
+    },
+    "cleanup": {
+      "value": "PASS", "residue": [],
+      "instance_ports_free": {"5250": true, "9410": true, "23410": true, "8788": true, "23349": true},
+      "record_only_unchanged": {"8770": true, "23336": true, "23333": true, "8779": true, "4096": true},
+      "protected_untouched": {"offset59_5232": 5160, "offset59_9392": 22648, "offset59_23392": 22648},
+      "avail_after_stop_mb": 7295
+    }
+  },
+  "verdict": "Bringup instruments functional (kernel/bridge/dev READY); live case sampling BLOCKED(resource_avail_low) because with the stack up avail is stably <6144."
+}

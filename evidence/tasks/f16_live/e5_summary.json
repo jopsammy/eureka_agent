@@ -1,0 +1,116 @@
+{
+ "task": "F16 E5 · 渲染层对抗用例集（CP5 → 跃迁 L5）",
+ "ts": "2026-10-05 03:46:46",
+ "J5": "五类用例在缺陷存在时为红、修复后（消融缺陷注入）为绿——每类过 I8 两跑 + 承重四步",
+ "J5_verdict": "达成",
+ "matrix": {
+  "swallowed": {
+   "invariant": "一次注入的更新必须在 500ms 窗口内上屏（paint 证据存在）；窗口内未上屏且未显式失败 = FAIL",
+   "defect_injection": "页内桩：Node.prototype.appendChild 拦截器丢弃 id 前缀 __e3mkA_ 的节点（佯装成功），run 毕还原",
+   "overall": true,
+   "steps": {
+    "1_green": true,
+    "2_red_counterfactual": true,
+    "3_defect_red": true,
+    "4_ablate_defect_restore_green": true,
+    "5_ablate_probe_back_indeterminate": true
+   },
+   "red_attribution": "红由缺陷桩造成：B 同跑仍绿 + 送显帧/时钟桥正常 ⇒ 排除页面静止与探针失效（C-2-3）",
+   "blocked": null,
+   "env_preflight": {
+    "status": "already_visible",
+    "restored": []
+   },
+   "evidence_file": "e5_redgreen_swallowed.json"
+  },
+  "duplicate": {
+   "invariant": "一次更新必须恰好一次上屏：DOM 命中数==1 且 element-timing paint 条目数==1；>1 = 重复渲染（红）",
+   "defect_injection": "页内桩：进程内替换 e3.INJECT_A_JS（模块常量运行时替换）一次创建两个同 elementtiming 元素；run 毕清理",
+   "overall": true,
+   "steps": {
+    "1_green": true,
+    "2_red_counterfactual": true,
+    "3_defect_red": true,
+    "4_ablate_defect_restore_green": true,
+    "5_ablate_probe_back_indeterminate": true
+   },
+   "red_attribution": "A/B 同跑仅 A 重复 ⇒ 红归因于注入桩（一次更新两次提交），非探针或页面静止",
+   "blocked": null,
+   "env_preflight": {
+    "status": "already_visible",
+    "restored": []
+   },
+   "evidence_file": "e5_redgreen_duplicate.json"
+  },
+  "fracture": {
+   "invariant": "持续渲染驱动下，200ms 感知窗聚合的 stall_max_ms 必须 < 400ms；≥阈值 = 渲染断裂（红）",
+   "defect_injection": "页内桩：捕获中段 CDP evaluate 注入 1200ms 主线程同步忙等（模拟流式渲染中途送显提交停止）",
+   "overall": true,
+   "steps": {
+    "1_green": true,
+    "2_red_counterfactual": true,
+    "3_defect_red": true,
+    "4_ablate_defect_restore_green": true,
+    "5_ablate_probe_back_indeterminate": true
+   },
+   "red_attribution": "间隙≈阻塞时长且阻塞后恢复 ⇒ 红归因于注入的提交停止（瞬态断裂），判据正确检出",
+   "blocked": null,
+   "env_preflight": {
+    "status": "already_visible",
+    "restored": []
+   },
+   "evidence_file": "e5_redgreen_fracture.json"
+  },
+  "dead_button": {
+   "invariant": "点击到达后 2.5s 窗口内必须产生可观测效果（diff 非空 ∨ 状态迁移）；到达而零效果且未显式失败 = 红",
+   "defect_injection": "非注入——产品既有死按钮（Sessions.tsx:334-336 同值 no-op）；GREEN=健康入口（委派区条目点击进子视图）作修复后代理对照",
+   "overall": true,
+   "steps": {
+    "1_green": true,
+    "2_red_counterfactual": true,
+    "3_defect_red": true,
+    "4_ablate_defect_restore_green": true,
+    "5_ablate_probe_back_indeterminate": true
+   },
+   "red_attribution": "到达已证而效果缺席 ⇒ 死按钮（窗口内未达终态且未显式失败）⇒ 红归因于产品缺陷，修复归 F18",
+   "blocked": null,
+   "env_preflight": null,
+   "evidence_file": "e5_redgreen_dead_button.json"
+  },
+  "empty_session": {
+   "invariant": "空会话视图：#messages 挂载可见 ∧ 可见文本<20字符 ∧ 前会话残留缺席 ∧ 输入栏在场；残留出现 = 红",
+   "defect_injection": "页内桩：向 #messages 注入 __e5_residual 残留元素（含前会话文本）；assert 后摘除",
+   "overall": true,
+   "steps": {
+    "1_green": true,
+    "2_red_counterfactual": true,
+    "3_defect_red": true,
+    "4_ablate_defect_restore_green": true,
+    "5_ablate_probe_back_indeterminate": true
+   },
+   "red_attribution": "注入前 GREEN 同锚点绿 ⇒ 红归因于残留桩（判据检出误渲染），非锚点失配（C-2-3）",
+   "blocked": null,
+   "env_preflight": null,
+   "evidence_file": "e5_redgreen_empty_session.json"
+  }
+ },
+ "cases": [
+  "swallowed",
+  "duplicate",
+  "fracture",
+  "dead_button",
+  "empty_session"
+ ],
+ "regression_targets": {
+  "swallowed": "F19（吞显示/滞留族——判据在吞显示缺陷存在时红）",
+  "duplicate": "F19（委派块渲染两次 keptLocal 未去重——修复后 ③ 应转绿）",
+  "fracture": "F17/F19（流式渲染中途送显停止——断裂检出）",
+  "dead_button": "F18（返回主会话死按钮 Sessions.tsx:334-336——修复后 ③ 应转绿）",
+  "empty_session": "F19（空会话误渲染残留/双显族——修复后 ③ 应转绿）"
+ },
+ "notes": [
+  "缺陷注入全部页内运行时桩（CDP evaluate 拦截器/补丁），零产品代码改动，reload 即消",
+  "fracture 首跑器械假红实录：dev 窗口最小化 ⇒ rAF ~1fps ⇒ GREEN 假红 ⇒ 检出后固化 ensure_dev_window_visible() 前置门（e5_case_lib.py）",
+  "dead_button 缺陷态为产品既有缺陷（非注入），GREEN=健康入口代理修复后对照，F18 修复后本案 ③ 应转绿"
+ ]
+}

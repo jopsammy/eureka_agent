@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/restore_receipt.schema.json",
+  "title": "URSL RestoreReceipt（灾难恢复收据）契约模板",
+  "description": "URSL 语义契约的 RestoreReceipt 结构模板（P4.1；不是 public 契约）。与 UndoReceipt 类型分离：无 verdict / out_of_scope / redo_ref 字段；只登记 DR 面的 applied/conflict/coverage/status/ts。coverage 三值描述 DR 自身覆盖诚实度，不借用 undo verdict 判据。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约模板首版；结构真相源 = spec.md §4.6/§4.8）。版本常量 v=eureka.restore.receipt/1。additionalProperties:false：未知字段即非法载荷；verdict/out_of_scope/redo_ref 会被拒绝，防止 DR 与 undo 混同。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "request_id",
+    "checkpoint_ref",
+    "applied",
+    "conflict",
+    "coverage",
+    "status",
+    "ts"
+  ],
+  "properties": {
+    "skipped": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AuditEntry" },
+      "description": "DR 执行中跳过的路径项（F38 生产输出已包含 skipped；MINOR 纳入契约）。"
+    },
+    "v": {
+      "const": "eureka.restore.receipt/1",
+      "description": "DTO 版本常量；不接受其他版本。"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "来源 RestoreIntent 的 request_id。"
+    },
+    "checkpoint_ref": {
+      "$ref": "#/definitions/CheckpointRef"
+    },
+    "applied": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "已恢复路径/对象。"
+    },
+    "conflict": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AuditEntry" },
+      "description": "DR 冲突项；元素结构由 F38 审计 payload 定义。"
+    },
+    "coverage": {
+      "type": "string",
+      "enum": ["complete", "partial", "undecidable"],
+      "description": "DR 覆盖诚实度（系统不变量判据，不借用 undo verdict）。"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["applied", "failed"],
+      "description": "DR 执行状态。"
+    },
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "时间戳（ISO 8601 字符串）。"
+    }
+  },
+  "definitions": {
+    "CheckpointRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "root"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "root": { "type": "string", "minLength": 1 }
+      },
+      "description": "DR 目标检查点引用。"
+    },
+    "AuditEntry": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "F38 审计 payload（spec 定义为 list[dict]）；本模板不发明内部字段。"
+    }
+  }
+}

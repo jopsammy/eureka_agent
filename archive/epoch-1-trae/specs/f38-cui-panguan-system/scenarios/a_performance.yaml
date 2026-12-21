@@ -1,0 +1,59 @@
+# A-PERF：性能测试（O(Δ) / RTO / 550k / GC）——阈值引用 03 §2.1/§2.3，不重复造数
+- case_id: A-PERF-01
+  title: "DJCT checkpoint O(Δ)：Δ=0/≤10/100 与 2k-vs-70k 平坦"
+  category: performance
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/perf_djct.txt delta_set=0,10,100 repeat=5 tree_set=2k,70k"
+  trigger: "benchmark"
+  expected:
+    verdict: PASS
+    invariants:
+      - "p50(Δ=0) <= 10ms"
+      - "p50(Δ<=10) <= 50ms"
+      - "p50(Δ=100) <= 300ms"
+      - "abs(p50_70k - p50_2k) <= 5ms at same Δ<=10"
+  assertions:
+    - id: A-PERF-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-PERF-01-a2
+      check: external
+      oracle: "DJCT-D0<=10 and DJCT-D10<=50 and DJCT-D100<=300 and DJCT-FLAT<=5 (refer 03 §2.1)"
+      expect: true
+  evidence:
+    - "evidence/A-PERF-01/djct_bench.json"
+    - "evidence/A-PERF-01/selfcheck_pid_rss.txt"
+  timeout_s: 180
+  tags: [performance, djct, o-delta, benchmark]
+
+- case_id: A-PERF-02
+  title: "RTO / 550k / GC 阈值与停止规则同时满足"
+  category: performance
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/perf_rto_550k.txt RTO_SINGLE=10 RTO_FULL=500 K550_TIME=600 K550_MEM=150"
+  trigger: "benchmark"
+  expected:
+    verdict: PASS
+    invariants:
+      - "RTO-SINGLE <= 10ms"
+      - "RTO-FULL <= 500ms"
+      - "K550-TIME <= 600s and K550-MEM <= 150MB"
+      - "process RSS <= 1GB at every sample (else stop)"
+  assertions:
+    - id: A-PERF-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-PERF-02-a2
+      check: external
+      oracle: "RTO-SINGLE<=10 and RTO-FULL<=500 and K550-TIME<=600 and K550-MEM<=150 and max(rss)<=1024MB (refer 03 §2.1/§2.3/§6)"
+      expect: true
+  evidence:
+    - "evidence/A-PERF-02/rto_bench.json"
+    - "evidence/A-PERF-02/k550_bench.json"
+    - "evidence/A-PERF-02/rss_samples.csv"
+  timeout_s: 240
+  tags: [performance, rto, 550k, gc, stop-rule]

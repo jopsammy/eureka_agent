@@ -1,0 +1,286 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/config_template/governance_submission.schema.json",
+  "title": "治理上交信封 DSL",
+  "description": "治理上交（governance submission）的统一信封 schema——主线程 agent 主动「上交」契约变更或状态锚点，由 Madoka 编排层接收后组装独立治理请示（governance_question），经人类裁决后直调 Geass（契约）/ Homura（锚点）实质执行；GN-004 类（独立验证）批准后拉起 GN-004 子代理。三态模型：草稿（draft，sandbox 自由改）→ 半冻结（submitted，进入裁决队列）→ 冻结（frozen，治理代理写入）。@version 2.2.0（MINOR，2026-12-02 F34 WP-D：submission_type 枚举新增 exemption 时间墙特批 + exemption payload；批准后由 Madoka 发放 grant，执行器只认 grant；经 s0601 适配）。@version 2.1.0（MINOR，2026-09-29 D12 裁决 E22 落地：submission_type 枚举新增 advisory 咨询型 + advisory.bind_agent 可选单值绑定 + skip_human_review 免裁决通路标志；经 s0601 适配，人类 D12 卡面 + T9 预授权）。@version 2.0.0（MAJOR，2026-08-27：submission_type 枚举 gn004→GN-004，三族标准名统一）。信封字段统一承载两类上交通用信息；核心三字段（what/why/excluded_alternatives）为 agent 必须思考表达的最小集，其余由 Madoka 系统推导（timestamp/status 等）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "submission_type",
+    "submission_id",
+    "initiator",
+    "target",
+    "what",
+    "why",
+    "excluded_alternatives"
+  ],
+  "properties": {
+    "submission_type": {
+      "type": "string",
+      "enum": ["contract", "anchor", "GN-004", "advisory", "exemption"],
+      "description": "上交类型：contract（契约变更，批准后 Geass 执行）/ anchor（状态锚点，批准后 Homura 执行）/ GN-004（独立验证，批准后拉起 GN-004 子代理独立验证）/ advisory（咨询型：无绑定时仅裁决留痕并回传发起方主线程，不拉起任何治理代理；带 advisory.bind_agent 单值绑定时批准后直拉该治理族）/ exemption（时间墙特批：批准后由 Madoka 发放 grant，执行器凭 grant 放行；grant 单次 + 命令指纹 + TTL）。@version 2.2.0 MINOR（2026-12-02 F34 WP-D，经 s0601）：新增第五值 exemption 与 exemption payload；@version 2.1.0 MINOR（2026-09-29 D12 裁决，经 s0601）：新增第四值 advisory；@version 2.0.0 MAJOR（2026-08-27 三族标准名统一，人类批准 s0601）：枚举值 gn004 → GN-004，下游派发/工具层/账本消费方同步。"
+    },
+    "submission_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "上交唯一标识（trace 用，贯穿 submit → question → 裁决 → 执行全程）。"
+    },
+    "initiator": {
+      "type": "string",
+      "description": "发起方 agent 名（主线程 agent，如 eureka）。"
+    },
+    "target": {
+      "type": "string",
+      "description": "目标资源：contract 型为契约文件路径（如 public/schema/xxx.json）；anchor 型为 checkpoint_ref（如 S2:步1）；exemption 型为时间墙标识（bash / shell / hang，须与 exemption.wall 一致）。"
+    },
+    "trace_id": {
+      "type": "string",
+      "description": "关联当前任务/步骤标识（可选，供证据链与依赖标注追溯）。"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "上交时间（系统推导，Madoka 自动填充，agent 无需手填）。"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["submitted", "approved", "rejected"],
+      "description": "上交状态（系统维护：submitted 已上交 / approved 已批准 / rejected 已拒绝）。"
+    },
+    "wait": {
+      "type": "boolean",
+      "description": "是否阻塞等待人类裁决（2026-08-15 增量）：true = submit 端点阻塞直到裁决完成返回最终信号（approved/rejected）；false/缺省 = 立即返回受理（submitted），之后用 governance_query 查询。语义落在端点层，不依赖发起方式（tool 或直调端点均可）。"
+    },
+    "what": {
+      "type": "string",
+      "minLength": 1,
+      "description": "核心必填-改了什么/记录了什么：契约变更内容或锚点记录内容，agent 必须显式表达。"
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1,
+      "description": "核心必填-为什么：决策依据（软回滚可追溯性），记录判断依据而非仅记录结论。"
+    },
+    "excluded_alternatives": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "核心必填-排除的替代方案：考虑过但否决的方案及否决理由，防回滚时重复踩坑（软回滚可追溯性）。"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "独立验证证据引用列表（信封级；仅 submission_type=GN-004 时使用，指向待独立核验的产出物引用/契约锚点对照/闭合信号证据）。"
+    },
+    "probe_instructions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "探针指令列表（可选；仅 submission_type=GN-004 时使用）。给验证者的执行指令——GN-004 在独立验证过程中应亲自执行的动作清单（如权限边界验证：尝试写被审查产出物验 deny、写 sandbox/ 验证脚本验 allow）。与 what（核验对象声明）/why（申请动机）职责分离。缺省时行为与现状一致（仅核验产出物，不执行额外动作）。探针动作的执行结果（拒绝/放行）须如实记录到结论证据中"
+    },
+    "contract": {
+      "$ref": "#/definitions/contract_payload",
+      "description": "契约变更 payload（仅 submission_type=contract 时必填）。"
+    },
+    "anchor": {
+      "$ref": "#/definitions/anchor_payload",
+      "description": "状态锚点 payload（仅 submission_type=anchor 时必填）。"
+    },
+    "advisory": {
+      "$ref": "#/definitions/advisory_payload",
+      "description": "咨询型 payload（仅 submission_type=advisory 时使用，可选——悬空形态可整体缺省）。@version 2.1.0 MINOR（2026-09-29 D12 裁决）。"
+    },
+    "exemption": {
+      "$ref": "#/definitions/exemption_payload",
+      "description": "时间墙特批 payload（仅 submission_type=exemption 时必填）。@version 2.2.0 MINOR（2026-12-02 F34 WP-D）。"
+    },
+    "skip_human_review": {
+      "type": "boolean",
+      "description": "免裁决通路标志（可选，缺省 false）：true = 本上交统一经 Madoka 编排（校验/留痕/路由）但跳过人类裁决环节，由 Madoka 自动批准并按类型结算（留痕收口或直拉）。硬约束（D12⑤）：submission_type=contract 时携带 true 将被信封校验直接拒绝——契约（Geass）必经人类裁决才能拉起并变更；submission_type=exemption 时携带 true 也直接被拒（时间墙特批必经人类裁决，不靠信封字段）。@version 2.2.0 MINOR（2026-12-02 F34 WP-D 增 exemption 硬拒）；@version 2.1.0 MINOR（2026-09-29 D12 裁决）。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "submission_type": { "const": "contract" } },
+        "required": ["submission_type"]
+      },
+      "then": { "required": ["contract"] }
+    },
+    {
+      "if": {
+        "properties": { "submission_type": { "const": "anchor" } },
+        "required": ["submission_type"]
+      },
+      "then": { "required": ["anchor"] }
+    },
+    {
+      "if": {
+        "properties": { "submission_type": { "const": "exemption" } },
+        "required": ["submission_type"]
+      },
+      "then": { "required": ["exemption"] }
+    },
+    {
+      "if": {
+        "properties": {
+          "submission_type": { "const": "contract" },
+          "skip_human_review": { "const": true }
+        },
+        "required": ["submission_type", "skip_human_review"]
+      },
+      "then": false
+    },
+    {
+      "if": {
+        "properties": {
+          "submission_type": { "const": "exemption" },
+          "skip_human_review": { "const": true }
+        },
+        "required": ["submission_type", "skip_human_review"]
+      },
+      "then": false
+    }
+  ],
+  "definitions": {
+    "advisory_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bind_agent": {
+          "type": "string",
+          "enum": ["Geass", "Homura", "GN-004"],
+          "description": "绑定的治理族 subagent（单值）：缺省/不提供 = 悬空（仅裁决留痕并回传主线程，不拉起任何 subagent）；提供 = 绑定（人类批准后直接拉起该治理族）。值域锁定三族标准名（2026-08-27 统一口径），后续新增治理族须走契约 MINOR 变更。"
+        }
+      }
+    },
+    "exemption_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wall", "timeout_s"],
+      "properties": {
+        "wall": {
+          "type": "string",
+          "enum": ["bash", "shell", "hang"],
+          "description": "时间墙：bash=产品 builtin bash 300s；shell=核 shell timeout；hang=f34 15min 挂起窗口租约。"
+        },
+        "command": {
+          "type": "string",
+          "description": "bash/shell 必填：被批准的命令原文（执行侧用同一字符串重算 sha256 指纹去消费）。hang 可缺省。"
+        },
+        "command_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "可选：command 的 sha256 指纹。提供时必须等于 consumer 对 command 的重算值（consumer 业务校验；JSON Schema 无法表达 sha256 一致性）。hang 缺省空串。"
+        },
+        "timeout_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "批准的执行时长（秒）。执行器持 grant 时采用该值，否则 clamp 默认墙。"
+        },
+        "ttl_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "可选：grant 从发放到被消费/续租的有效期（毫秒），缺省 300000（5 分钟）。"
+        },
+        "note": {
+          "type": "string",
+          "description": "可选：审批备注。"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "wall": { "enum": ["bash", "shell"] } },
+            "required": ["wall"]
+          },
+          "then": {
+            "required": ["command"],
+            "properties": { "command": { "minLength": 1 } }
+          }
+        }
+      ]
+    },
+    "contract_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["semver", "impact"],
+      "properties": {
+        "semver": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(\\s*->\\s*\\d+\\.\\d+\\.\\d+)?$",
+          "description": "语义版本推进（如 1.0.0->1.1.0）或目标版本号；字段删除/类型变更/必填性反转=MAJOR，新增可选字段/接口=MINOR，描述修正/默认值调整=PATCH。"
+        },
+        "impact": {
+          "type": "string",
+          "description": "影响范围：受此契约变更影响的下游模块/消费方及适配提示（s0601 语义）。"
+        },
+        "changelog": {
+          "type": "string",
+          "description": "CHANGELOG 登记内容（版本号/变更内容/变更原因/影响范围，可选——缺省时 Madoka 按 what/why/impact 组装）。"
+        }
+      }
+    },
+    "anchor_payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handover_status", "next_steps", "closure_criteria", "evidence_refs"],
+      "properties": {
+        "handover_status": {
+          "type": "string",
+          "enum": ["已闭合", "未闭合", "当前不可判定"],
+          "description": "交接状态三值（对齐 stage_seam_contract.handover_sections.handover_status），禁止降级为二值。"
+        },
+        "closed_items": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "语义标注-已闭合：已完成并验证的项。"
+        },
+        "open_items": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "语义标注-未闭合：开放问题。"
+        },
+        "undecided_items": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "语义标注-当前不可判定：暂不可判定项。"
+        },
+        "next_steps": {
+          "type": "string",
+          "description": "语义标注-下一步：可操作的接续起点。"
+        },
+        "fallback_points": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "语义标注-失败回退点：失败时回退到哪个已完成检查点。"
+        },
+        "closure_criteria": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file_exists", "tests_passed", "review_records"],
+          "properties": {
+            "file_exists": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "闭合判据-文件存在（B4）。"
+            },
+            "tests_passed": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "闭合判据-测试通过（B4）。"
+            },
+            "review_records": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "闭合判据-审查记录（B4）。"
+            }
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "证据链引用：可独立核验的证据引用列表。"
+        }
+      }
+    }
+  }
+}

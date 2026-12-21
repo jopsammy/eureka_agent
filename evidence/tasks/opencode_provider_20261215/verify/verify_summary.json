@@ -1,0 +1,58 @@
+{
+  "role": "independent_verification_leaf",
+  "overall": "PASS_WITH_CAVEATS",
+  "items": {
+    "1_renderer_registration": "PASS",
+    "1b_model_sources_vs_live": "PASS",
+    "2_kernel_transport": "PASS",
+    "2b_test_red_capability": "PASS",
+    "3_independent_test_reruns": "PASS",
+    "4_independent_live_connectivity": "PASS",
+    "5_out_and_protection": "PASS_WITH_OBSERVATION",
+    "5b_change_doc_consistency": "PASS_WITH_MINOR_DOC_GAP"
+  },
+  "test_tails": {
+    "renderer_new": {"rc": 0, "tail": "Test Files 1 passed (1) / Tests 7 passed (7)"},
+    "python_new_and_regression": {"rc": 0, "tail": "72 passed in 1.89s"},
+    "test_execution": {"rc": 0, "tail": "21 passed in 12.74s"},
+    "cherry_main_contract": {"rc": 0, "tail": "Test Files 2 passed (2) / Tests 50 passed (50)"},
+    "renderer_existing_provider": {"rc": 0, "tail": "Test Files 1 passed (1) / Tests 18 passed (18)"},
+    "renderer_existing_migrate": {"rc": 0, "tail": "Test Files 1 passed (1) / Tests 9 passed (9)"},
+    "python_red_baseline_expected_red": {"rc": 1, "tail": "7 failed, 1 passed in 1.63s"}
+  },
+  "live_connectivity": {
+    "opencode_go_nonstream": {"http_status": 200, "text_len": 2, "elapsed_ms": 1667},
+    "opencode_go_stream": {"http_status": 200, "text_len": 2, "chunks": 4, "elapsed_ms": 1407},
+    "pool_resolve_chat": {"http_status": 200, "text_len": 2, "elapsed_ms": 1553},
+    "counterfactual_no_header": {"http_status": 400, "error_type": "MissingSessionID"},
+    "counterfactual_with_header": {"http_status": 200, "has_content": true},
+    "opencode_zen_local_key": {"http_status": 401, "error": "Invalid credential (residual)"},
+    "secret_scan": {"files_scanned": 628, "bytes_scanned": 6900152, "secret_hits": 0}
+  },
+  "out_scan": {
+    "out_renderer_latest_mtime": "2026-12-15 19:36:46",
+    "renderer_counts": {"OpenCode Go": 4, "OpenCode Zen": 4, "https://opencode.ai/zen/go/v1": 3, "https://opencode.ai/zen/v1": 3, "opencode-go": 16},
+    "matches_implementer_out_grep": true
+  },
+  "protected_surfaces": {
+    "public_newer_after_task_start": 0,
+    "trae_rules_newer_after_task_start": 0,
+    "eureka_documents_newer_after_task_start": 0,
+    "AGENTS_mtime": "2026-12-10 12:15:33",
+    "provider_contract_mtime": "2026-12-15 14:21:42",
+    "provider_contract_has_opencode": false,
+    "current_note_mtime": "2026-12-15 18:36:54",
+    "current_note_opencode_provider_mentions": 0
+  },
+  "gaps_residuals": [
+    "opencode (Zen) local auth.json key returns HTTP 401 Invalid credential (endpoint reachable; human key refresh needed)",
+    "GUI live test not performed because stack was not restarted per human ruling; out rebuilt but running app still old bundle",
+    "Change doc frontmatter related_files omits 3 added files (opencode.svg, opencodeProviders.test.ts, test_model_runner_opencode_session_header.py); body lists them",
+    "Full web typecheck has 20 pre-existing unrelated errors in 8 files; modified/new files 0 errors",
+    "current-note.md mtime 18:36:54 within task window but zero task-related content; likely concurrent unrelated edit; flagged to main thread",
+    "Full Python session test suite not run (new + affected regressions + test_execution.py run)",
+    "Fake unit-test server does not itself model 400-on-missing-header; coverage via header assertions + RED baseline + live counterfactual",
+    "Verifier runner first run hit GBK UnicodeEncodeError printing checkmark (vitest itself 7 passed rc=0); rerun clean PASS"
+  ],
+  "notes": "Independent verification did not modify product code, did not restart any live stack, did not print or persist keys. Verify evidence: test_reports/opencode_provider_20261215/verify/"
+}

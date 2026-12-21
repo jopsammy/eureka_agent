@@ -1,0 +1,78 @@
+{
+  "$schema_version": "1.0.0",
+  "@comment": "E59 端口谱唯一真相源。实例端口 = 专用 env > offset(整体偏移) + base；数据落点 = 专用 env > default。TS 主进程 / Python 桥 / start_dev.py / 活探针共读本文件（经 EUREKA_PROJECT_ROOT 解析同一绝对路径）。",
+  "offset_env": "EUREKA_SPECTRUM_OFFSET",
+  "default_offset": 0,
+  "self_iteration": {
+    "env": "EUREKA_SELF_ITERATION",
+    "offset": 20000,
+    "suffix_env": "EUREKA_SELF_ITERATION_SUFFIX"
+  },
+  "instance_tag_env": "EUREKA_INSTANCE_TAG",
+  "project_root_env": "EUREKA_PROJECT_ROOT",
+  "@shared_boundary_comment": "E60（F14d/SB8·L3）多开浅隔离：允许/禁止跨实例共享的资源边界 + 「无跨实例串扰」定义锚点。可判定义与实测见 .trae/documents/f14-session-abstraction/evidence/SB8/L3_e60_e61/no_crosstalk_definition.md",
+  "shared_boundary": {
+    "shared_across_instances": ["kernel:4096", "bridge:8770", "opencode_config", "opencode_data", "governance_ledgers", "governance_anchors"],
+    "per_instance": ["userData", "vite", "cdp", "api"],
+    "shared_only_when": "instances_not_in_self_iteration_mode",
+    "@governance_anchors_comment": "F21 M2 登记（2026-10-08）：治理锚点目录 .anchors/ 与 governance_ledgers 同型——**非 SI 共享**（基线/浅隔离共享单桥为单写者）、**SI 分流**（桥写 <base>/.anchors，经 EUREKA_BRIDGE_ANCHORS_DIR 注入：start_dev.py build_instance_env SI 分支 + portSpectrum.ensureSelfIterationEnv（packaged）；目录名带点 = 核内 Homura 写权限中段 .anchors 通配 allow 变体的兼容键）。修复前该键无注入方 ⇒ SI 桥与基线桥双写共享 .anchors、同名锚点可互覆（F21 M1 A-1）。变更档：.trae/documents/20261008_模块0_自迭代隔离补口与STARTUP多开指引.md。",
+    "@bridge_port_rule_comment": "U-4（人类 2026-10-02，F14d/SB8·F-1 批4 补正）可判定义：**普通多开（shared）桥期望口 = base（8770，忽略 offset）**；**自迭代（self_iteration）桥期望口 = base + offset**（完整两套）。实现锚点：start_dev.build_instance_env 在 shared 模式取 `_rp.base_no_offset('bridge')`，self-iteration 取 `_rp.base('bridge')`；注入的 EUREKA_BRIDGE_PORT / EUREKA_BRIDGE_BASE_URL 随该口。桥为 external（实际口权威在 sidecar），本规则决定**期望口（多开共享锚点）**。",
+    "@bridge_mode_comment": "F14d/SB8·F-1 批4（U-4，人类 2026-10-02）：普通多开（非自迭代）= 共享核/桥；start_dev.resolve_bridge_mode()='shared' —— 期望口**钉 base（8770）**，检测期望口已健康桥（/healthz 200）则 attach 复用（同一桥进程），被占非健康桥则 fail-loud（不各自起第二座桥、不杀他实例共享桥，清场不含桥口）；自迭代模式（EUREKA_SELF_ITERATION=1）='self-iteration' —— 完整两套，桥独占（期望口 = base+offset，scan+offset，桥侧 B1）。批4 曾每实例偏移桥口（base+offset）致 offset 实例走不到 attach、各起桥（与本声明互斥，已登记未决）；批4 补正 U-4 落实「shared 钉 base」后实现与本声明自洽（偏移仅作用于 per-instance 服务 vite/cdp/api/kernel 与数据落点）。【R8-2b 更新（2026-10-07，GN-004 O-2 落实）】shared 模式下 kernel 亦不再随 offset（`resolveSharedKernelPort` 对齐共享核实际口）；自迭代仍偏移独占。",
+    "@kernel_share_status_comment": "U-4b（核共享，登记为后续子项，本批不改）：shared_across_instances 声明 kernel:4096 共享，但实现当前核口随谱 = base+offset（OpenCodeKernelManager.ts:30），且 killExisting() 按本实例核口扫杀（:414）——shared 模式若仅把核口钉 base 会使第二实例扫杀第一实例共享核、并因 provider 配置跨实例争写触发 restart 互杀在飞会话。核共享需新增「健康则 attach 复用、不 kill」语义 + 会话复用/配置协调，改造面大，登记为 U-4b。【R8-2b/2c 落地更新（2026-10-07，GN-004 O-2 落实）】shared（非自迭代）实例核口已改为 attach 共享核：`resolveSharedKernelPort` 读取 dev-default runtime_ports 实际核口（兜底 base 4096），健康即复用、不 kill 非本实例核、config 变更跳过重启（WARN）；自迭代仍 base+offset 独占。上段为 2026-10-06 时点记录（原文保真）。",
+    "bridge_mode": {
+      "shared": { "when": "instances_not_in_self_iteration_mode", "bridge_port": "base", "bridge_lifecycle": "attach_if_healthy_else_spawn_first", "prohibit": "不各自起第二座桥 / 不清场他实例共享桥" },
+      "self_iteration": { "when": "EUREKA_SELF_ITERATION=1", "bridge_port": "base+offset", "bridge_lifecycle": "exclusive_scan_offset" }
+    },
+    "attribution_carrier": "runtime_ports.json.instanceTag + <EUREKA_BRIDGE_LOG_DIR>/bridge_instance.json",
+    "no_crosstalk_criteria": [
+      "寻址不串：A 的渲染层只向 A 的运行时实际口发请求（resolveAgentBaseURL 优先 apiServerActualPort）",
+      "观测不串：A 的 CDP 只连 A 的 renderer target（CDP 口随端口谱，free_scan 各持一口）",
+      "副作用可辨认归属：共享核/桥写入可按 instanceTag 归因（instanceTag 非空、两实例不同值）"
+    ]
+  },
+  "services": {
+    "vite": { "base": 5173, "env": "EUREKA_VITE_PORT", "pick": "sequential" },
+    "cdp": { "base": 9333, "env": "EUREKA_CDP_PORT", "pick": "free_scan", "avoid_reserved": true, "scan_limit": 20 },
+    "api": {
+      "@comment": "F14d/SB8·F-1（C3 方向甲）：api 实例谱值 = **期望值**（非寻址权威）。api 允许顺延，实际口以 server.ts 落盘（runtime_ports.ports.api）与渲染层 apiServerActualPort 消费为准。不实施「谱默认口优先于陈旧 store」（方向乙）。",
+      "base": 23333, "env": "EUREKA_API_PORT", "pick": "sequential", "fallback_limit": 20
+    },
+    "kernel": {
+      "@comment": "f36 D15（2026-10-20，人类确认）：kernel 声明 = **canonical-first + 租约唯一权威 + 确定性回退**，不再是 free_scan。canonical=4096 是首选地址（不是 fixed：4096 被非核进程占用时由 kernel_guardian 在 4096..4115 升序取首个空闲口回退）。消费方（portSpectrum / start_dev / bridge / Cherry manager）**只读 lease**（`modules/模块0_核适配层/data/logs/kernel_instance.json`，kind=kernel_lease；可被 EUREKA_KERNEL_LEASE_PATH 覆盖），lease 缺失/失效时仅探测 canonical 4096 一次；不扫描、不读 runtime_ports 旧值。runtime_ports.json 降为 lease 的只读投影（source=lease）。SI 实例仍 base+offset 独占（不走 lease/guard）。依据：.trae/specs/f36-kernel-independence/ledger/D15_canonical_lease_ports.md §2.2/§2.7。",
+      "base": 4096,
+      "env": "EUREKA_KERNEL_PORT",
+      "pick": "canonical",
+      "mode": "canonical",
+      "preferred": "canonical",
+      "canonical": 4096,
+      "fallback": {
+        "order": "ascending",
+        "from": 4096,
+        "to": 4115,
+        "scan_limit": 20,
+        "only_when": "canonical_occupied_by_non_kernel",
+        "owner": "kernel_guardian"
+      }
+    },
+    "bridge": {
+      "@comment": "F14d/SB8·F-1：bridge 为 **external**——桥由外部 Python 编排先绑期望口，**实际口权威在 sidecar（bridge_instance.json）**，谱只给期望口/回退。resolveServicePort('bridge') 不再扫描（结果非寻址用）；寻址请用 resolveBridgeActualBase() 读 sidecar。free_scan 已下移到绑定者（桥侧 B1）。",
+      "base": 8770, "env": "EUREKA_BRIDGE_PORT", "pick": "external", "scan_limit": 20
+    }
+  },
+  "data_roots": {
+    "kernel_config": { "env": "EUREKA_KERNEL_CONFIG_PATH", "default": "<home>/.config/opencode/opencode.json" },
+    "kernel_data": { "env": "XDG_DATA_HOME", "default": "<home>/.local/share", "@comment": "核 XDG 根之一（data），落点「模式条件化」（F14d/SB8/L3 U-4b 乙+ 批2 + 批4，人类 2026-10-04 裁决甲）。opencode 从 xdg-basedir 派生**四**根 data/cache/config/state（opencode/packages/core/src/global.ts:11-14）：data=<XDG_DATA_HOME>/opencode（核 DB 默认 = 其下 opencode-<channel>.db，或 OPENCODE_DB 覆盖，database.ts:43-54、flag.ts:47）；cache=<XDG_CACHE_HOME>/opencode；config=<XDG_CONFIG_HOME>/opencode；state=<XDG_STATE_HOME>/opencode（global.ts:33 `Flock.setGlobal({state})` 用 state 目录做全局 flock，util/flock.ts:19-22 落 <state>/locks）。**self-iteration** 注入全部四根 per-instance（start_dev.py build_instance_env / 发行版经 portSpectrum.ensureSelfIterationEnv）⇒ 与正常谱「完全不相交」；**shared（普通多开）不注入** ⇒ 共用全局根（承认共享为正设）。原声明 env=OPENCODE_DATA_DIR 无效（opencode 源码全仓零命中，GN-004 F14a_76 源码确证），已更正。" },
+    "kernel_cache": { "env": "XDG_CACHE_HOME", "default": "<home>/.cache", "@comment": "核 XDG 根之一（cache）：opencode cache = <XDG_CACHE_HOME>/opencode（global.ts:12；其下 bin=<cache>/bin）。仅 self-iteration 注入 per-instance（批4 补齐）；shared 不注入。" },
+    "kernel_config_dir": { "env": "XDG_CONFIG_HOME", "default": "<home>/.config", "@comment": "核 XDG 根之一（config dir）：opencode config = <XDG_CONFIG_HOME>/opencode（global.ts:13；OPENCODE_CONFIG_DIR 可覆盖，flag.ts:63-64）。仅 self-iteration 注入 per-instance（批4 补齐）；shared 不注入。" },
+    "kernel_state": { "env": "XDG_STATE_HOME", "default": "<home>/.local/state", "@comment": "核 XDG 根之一（state）：opencode state = <XDG_STATE_HOME>/opencode（global.ts:14），并承载全局 flock 根 <state>/locks（global.ts:33 + util/flock.ts:19-22）。仅 self-iteration 注入 per-instance（批4 补齐）⇒ 消除跨实例 flock 命名空间共享；shared 不注入。" },
+    "bridge_ledger": { "env": "EUREKA_LEDGER_PATH", "default": "modules/模块1_治理事件日志/data/events.jsonl" },
+    "bridge_submission_ledger": { "env": "EUREKA_SUBMISSION_LEDGER_PATH", "default": "modules/模块3_控制面闸门/data/submission_events.jsonl" },
+    "bridge_log_dir": { "env": "EUREKA_BRIDGE_LOG_DIR", "default": "modules/模块0_核适配层/data/logs" },
+    "bridge_stderr": { "env": "EUREKA_BRIDGE_STDERR_PATH", "default": "runtime/bridge_stderr.log" },
+    "bridge_guardian_events": { "env": "EUREKA_BRIDGE_GUARDIAN_EVENTS", "default": "runtime/bridge_guardian_events.log" },
+    "user_data": { "env": "EUREKA_DEV_USER_DATA", "default": "<userData>Dev" }
+  },
+  "discovery": {
+    "runtime_ports_file": { "env": "EUREKA_RUNTIME_PORTS_FILE", "default": "<projectRoot>/runtime/runtime_ports.json" }
+  }
+}

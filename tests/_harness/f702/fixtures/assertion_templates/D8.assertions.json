@@ -1,0 +1,31 @@
+{
+  "point": "D8",
+  "probe_class": "live",
+  "assertions": [
+    {
+      "ring": "P0 前置",
+      "expr": "ctx[\"preflight_pass\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "活跃回合提示词",
+      "expr": "ctx[\"injected\"] == True",
+      "expect": true
+    },
+    {
+      "ring": "哨兵单会话/订阅",
+      "expr": "ctx[\"sentinel_sessions\"] == 1 and ctx[\"sentinel_subscription\"]",
+      "expect": true
+    },
+    {
+      "ring": "全会话扫描（RED 反事实）",
+      "expr": "ctx[\"sentinel_sessions\"] > 1",
+      "expect": false
+    },
+    {
+      "ring": "定向化非全表",
+      "expr": "ctx[\"full_table_scans\"] == 0",
+      "expect": 0
+    }
+  ]
+}

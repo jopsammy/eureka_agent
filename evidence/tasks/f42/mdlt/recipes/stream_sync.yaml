@@ -1,0 +1,37 @@
+# f42 TUI MDLT · stream-sync recipe
+# Observable surface for SS: connection state and streaming feedback/motion.
+# (Permission/question Phase2 BLOCKED cases retired 7I-3: permission face is CUT and
+#  question is a real governance chain — see dialog_w7_permissionless.yaml /
+#  dialog_w8_question_governance.yaml.)
+cases:
+  - id: "ss.connected"
+    domain: "stream_sync"
+    semantic_ids: ["SS-001", "SS-003"]
+    priority: "P0"
+    bridge: "real"
+    cols: 120
+    rows: 40
+    steps:
+      # Wait for the live handshake (bounded) instead of a fixed delay: under
+      # host load the SSE connect can take >1s, which is not a product red.
+      - {type: wait, until: {contains: "● 连接"}, timeout_ms: 8000}
+      - {type: observe, label: conn}
+    assertions:
+      - {type: contains_at, text: "● 连接", screen: conn}
+      - {type: line_regex, regex: "会话 \\(\\d+\\)", screen: conn}
+
+  - id: "ss.stream_feedback"
+    domain: "stream_sync"
+    semantic_ids: ["SS-028", "SS-032", "SS-033", "SS-034"]
+    priority: "P0"
+    bridge: "real"
+    cols: 120
+    rows: 40
+    steps:
+      - {type: send_text, text: "请逐行输出数字 1 到 20，每行只写一个数字，不要解释。", enter: true}
+      - {type: wait, until: {regex: "streaming|生成中"}, timeout_ms: 12000}
+      - {type: observe, label: live, sample_ms: 1500, interval_ms: 120}
+    assertions:
+      - {type: contains_at, text: "● 连接", screen: live}
+      - {type: sampled_change, label: live, min_changes: 1}
+      - {type: line_regex, regex: "streaming|生成中", screen: live}

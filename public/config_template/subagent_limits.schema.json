@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/config_template/subagent_limits.schema.json",
+  "title": "子会话并发与深度上限契约",
+  "description": "子会话并发与深度上限契约（subagent limits）——f14 子会话基础设施奠基 SB0① 契约冻结：把内核与 rules 中原本散落/硬编码的上限收敛为可配置契约，作为并发预算与深度约束的唯一真相源。@version 2.0.0（2026-11-17 retry4 MAJOR：maxParallelPerBatch 2→0、maxParallelGlobal 3→0，桥侧固定并发锁退役——0 = 该维不设硬上限，真实并发容量由新核 AEP 承担（16/shard × 8 shards、adaptive、place_wait 5s、满槽 409）；保留超限/非法值 fail-loud 语义，但并发维度不再设固定硬上限）。历史：@version 1.1.0（2026-11-05 f34 G-5 MINOR additive：新增 timeouts.graceMs/confirmMs）。设计权威 = .trae/documents/f14-session-abstraction/plans/01_子会话基础设施奠基设计.md §2~§7 与 .trae/specs/f14-session-abstraction/spec.md §13.4；f34 增补依据 = .trae/specs/f34-subagent-hang-guard/ledger/B0_design.md §1.2（graceMs=30s 仲裁过渡窗、confirmMs=5s 终止确认窗）；授权依据 = H2′ V3（人类 2026-09-30，public/** 写面扩展授权）+ 人类 2026-11-05 G-5 选 B（s0601）+ 人类 2026-11-17 明确授权并发 0/0 与 AEP 资源门。定性（关键）：maxDepth 与 maxGovernanceDepth 为「参考系实现参数，非设计原则」——它们只是当前参考实现选择的具体上限值，可放开（置 0 即不设硬上限），不构成架构不变式。语义：maxDepth=0 表示不设硬上限（对齐 f14 spec §13.4 修正 1）；maxGovernanceDepth=0 表示治理族嵌套不设硬上限。并发维度（v2.0.0）：maxParallelPerBatch=0 / maxParallelGlobal=0 表示该维不设硬上限，桥侧不再以 2/3 预拒绝 spawn，spawn 交由新核 AEP 的 place/queue/409 承担；下游须把 0 解释为「该维不设硬上限」。超限与非法值一律 fail-loud——maxDepth/maxGovernanceDepth/maxParallelPerBatch/maxParallelGlobal/timeouts.* 若被超出或赋非法值（负数、非整数、缺失且无 defaults 可补齐）必须显式报错阻断，禁止静默截断、静默裁剪或静默兜底。超时策略（timeouts）：spawn 超时 / blocked 超时 / settle 超时命中后，须按「升级一级 / 默认决策（该默认决策须显式注册，未注册不得默认）/ 标记 unknown」三选一处置，禁止静默悬挂（silent hang）。f34 增补（G-5）：graceMs = 终止目标 T 后授予其父 P 的一次性「仲裁过渡窗」（P 在窗内不参与仲裁，常规窗口自 graceMs 结束起算）；confirmMs = 终止确认窗（发起终止后等待核/主进程确认的窗口）。两者均为可选配置，缺省由 defaults 补齐；非法值/超限 fail-loud。错误码/异常契约：所有超限与非法值 = fail-loud，不得静默兜底。",
+  "type": "object",
+  "required": ["maxDepth", "maxGovernanceDepth", "maxParallelPerBatch", "maxParallelGlobal", "timeouts", "defaults"],
+  "additionalProperties": true,
+  "properties": {
+    "maxDepth": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "子会话最大嵌套深度。0 = 不设硬上限（对齐 f14 spec §13.4 修正 1）。⚠️ 参考系实现参数，非设计原则——可放开。超限 fail-loud。"
+    },
+    "maxGovernanceDepth": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "治理族子会话嵌套深度上限。0 = 不设硬上限。⚠️ 同为参考系实现参数，非设计原则——可放开。超限 fail-loud。"
+    },
+    "maxParallelPerBatch": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "单批并行上限。0 = 该维不设硬上限：桥侧固定并发锁（原 2）已退役，不再以固定值预拒绝 spawn；真实并发容量由新核 AEP 承担（16/shard × 8 shards、adaptive、place_wait 5s、满槽 409）。超限/非法值仍 fail-loud。"
+    },
+    "maxParallelGlobal": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "全局并行上限（含非并行分支）。0 = 该维不设硬上限：桥侧固定并发锁（原 3）已退役，不再以固定值预拒绝 spawn；真实并发容量由新核 AEP 承担（16/shard × 8 shards、adaptive、place_wait 5s、满槽 409）。超限/非法值仍 fail-loud。"
+    },
+    "timeouts": {
+      "type": "object",
+      "description": "子会话生命周期各阶段超时（毫秒）。命中超时须按「升级一级 / 默认决策[须显式注册] / 标记 unknown」处置，禁止静默悬挂。",
+      "required": ["spawnMs", "blockedMs", "settleMs"],
+      "additionalProperties": false,
+      "properties": {
+        "spawnMs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 30000,
+          "description": "subagent 拉起（spawn）超时，单位毫秒。默认 30000ms（30s）。超时 fail-loud 并按超时策略处置。"
+        },
+        "blockedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 300000,
+          "description": "blocked 状态超时，单位毫秒。默认 300000ms（300s，对齐 rules-0 §三 api_timeout=300s）。超时策略 = 升级一级 / 默认决策[须显式注册，未注册不得默认] / 标记 unknown，禁止静默悬挂。"
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 10000,
+          "description": "settle（收敛/落定）超时，单位毫秒。默认 10000ms（10s）。超时 fail-loud 并按超时策略处置。"
+        },
+        "graceMs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 30000,
+          "description": "f34 G-5 新增可选：仲裁过渡窗，单位毫秒。默认 30000ms（30s）。终止目标 T 后对其父 P 做一次性重置——P 在 graceMs 内不参与仲裁，常规窗口自 graceMs 结束起算；仅一次，非普通活动。缺省由 defaults.timeouts.graceMs 补齐；非法值 fail-loud。"
+        },
+        "confirmMs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 5000,
+          "description": "f34 G-5 新增可选：终止确认窗，单位毫秒。默认 5000ms（5s）。发起终止后等待核/主进程确认的窗口；超窗按 unknown/升级策略处置，禁止静默悬挂。缺省由 defaults.timeouts.confirmMs 补齐；非法值 fail-loud。"
+        }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "description": "默认配置——各上限与超时的默认值，初始化时若用户未提供对应字段则回退到该默认值（缺失字段自动补齐）。非法值/超限 fail-loud，禁止静默兜底。",
+      "required": ["maxDepth", "maxGovernanceDepth", "maxParallelPerBatch", "maxParallelGlobal", "timeouts", "fillRule"],
+      "additionalProperties": true,
+      "properties": {
+        "maxDepth": { "type": "integer", "minimum": 0, "const": 0, "default": 0, "description": "默认不设硬上限（0 = 不设上限；参考系实现参数，非设计原则）。" },
+        "maxGovernanceDepth": { "type": "integer", "minimum": 0, "const": 0, "default": 0, "description": "默认治理族不设硬上限（0 = 不设上限；参考系实现参数，非设计原则）。" },
+        "maxParallelPerBatch": { "type": "integer", "minimum": 0, "const": 0, "default": 0, "description": "默认单批并行上限 = 0（该维不设硬上限；桥侧固定锁退役，并发容量由新核 AEP 承担）。" },
+        "maxParallelGlobal": { "type": "integer", "minimum": 0, "const": 0, "default": 0, "description": "默认全局并行上限 = 0（该维不设硬上限；桥侧固定锁退役，并发容量由新核 AEP 承担）。" },
+        "timeouts": {
+          "type": "object",
+          "description": "默认超时（毫秒）。",
+          "required": ["spawnMs", "blockedMs", "settleMs"],
+          "additionalProperties": false,
+          "properties": {
+            "spawnMs": { "type": "integer", "minimum": 0, "const": 30000, "default": 30000, "description": "默认 spawn 超时 30000ms。" },
+            "blockedMs": { "type": "integer", "minimum": 0, "const": 300000, "default": 300000, "description": "默认 blocked 超时 300000ms。" },
+            "settleMs": { "type": "integer", "minimum": 0, "const": 10000, "default": 10000, "description": "默认 settle 超时 10000ms。" },
+            "graceMs": { "type": "integer", "minimum": 0, "const": 30000, "default": 30000, "description": "f34 G-5 默认仲裁过渡窗 30000ms。" },
+            "confirmMs": { "type": "integer", "minimum": 0, "const": 5000, "default": 5000, "description": "f34 G-5 默认终止确认窗 5000ms。" }
+          }
+        },
+        "fillRule": {
+          "type": "string",
+          "const": "缺失字段以 defaults 段同名值自动补齐；非法值（负数/非整数）或超限一律 fail-loud，禁止静默截断/裁剪/兜底。",
+          "description": "配置缺失字段自动补齐规则（rules-3 §三配置契约强制项）：初始化时缺失字段回退 defaults；非法值/超限 fail-loud。"
+        }
+      }
+    }
+  }
+}

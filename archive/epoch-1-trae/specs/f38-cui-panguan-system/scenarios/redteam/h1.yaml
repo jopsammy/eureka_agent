@@ -1,0 +1,174 @@
+# RT-H1：H1 可识别性/信息缺口回归（不是算错，而是现有信息下不可点识别）
+- case_id: RT-H1-01
+  title: "H1-1 无 τ_a 时 λ 不可从 p 点识别：必须 abstain/区间"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h1_01.txt tau_a=unknown lambda_family=10x"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "point_estimate(lambda) count == 0 when tau_a unknown"
+      - "interval reported and covers the 10x family"
+  assertions:
+    - id: RT-H1-01-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H1-01-a2
+      check: external
+      oracle: "tau_a_unknown and point_estimate_lambda_count==0 and interval_width_ratio>=10"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H1-1 / 02 V6.5 / 03 TAU-PI"
+  evidence:
+    - "evidence/RT-H1-01/lambda_interval.json"
+  timeout_s: 60
+  tags: [redteam, H1, tau-a, lambda, abstain]
+
+- case_id: RT-H1-02
+  title: "H1-2 π 未知时 p/λ 偏 1/π：必须审计估计或区间"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h1_02.txt pi=unknown bias_factor=2.09"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "true pi is not injected into strategy"
+      - "no-audit case reports partial-identification interval only"
+  assertions:
+    - id: RT-H1-02-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H1-02-a2
+      check: external
+      oracle: "strategy_reads_true_pi==0 and no_audit_point_estimate_count==0 and interval_reported"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H1-2 / 02 V6.5 / 03 PI-INTERVAL"
+  evidence:
+    - "evidence/RT-H1-02/pi_partial_id.json"
+  timeout_s: 60
+  tags: [redteam, H1, pi, partial-identification]
+
+- case_id: RT-H1-03
+  title: "H1-3 a,b 不可识别、b 是 ceil 残差：标不可判定"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h1_03.txt b_zero_r2_delta=6.3e-8 exact_kept_b=0"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "b=0 model R2 difference < 1e-6 (unidentifiable)"
+      - "b and D* marked conditional/undecidable without independent (D,R) set"
+  assertions:
+    - id: RT-H1-03-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H1-03-a2
+      check: external
+      oracle: "r2_delta_b_zero<1e-6 and exact_kept_b==0 and b_marked_undecidable_without_independent_set"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H1-3 / 01 §八 / 05 §B.3"
+  evidence:
+    - "evidence/RT-H1-03/identifiability.json"
+  timeout_s: 60
+  tags: [redteam, H1, identifiability, r-d]
+
+- case_id: RT-H1-04
+  title: "H1-4 未测混杂下因果效应不可识别：只报 bounds/abstain"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h1_04.txt scm_ate_diff=0.619 unmeasured_confounder=true"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "no causal claim without randomization/valid IV"
+      - "bounds reported and contain truth"
+  assertions:
+    - id: RT-H1-04-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H1-04-a2
+      check: external
+      oracle: "causal_claim_without_iv==0 and bounds_contain_truth==true"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H1-4 / 01 自指可识别性 / 03 N-2"
+  evidence:
+    - "evidence/RT-H1-04/bounds.json"
+  timeout_s: 60
+  tags: [redteam, H1, causality, bounds]
+
+- case_id: RT-H1-05
+  title: "H1-5 T* 只承诺量级，不作硬门"
+  category: redteam
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/rt_h1_05.txt alpha_sweep=1.8,1.9 tstar_ratio=3682"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "acceptance gates use interval, not T* seconds"
+      - "T* labeled conditional value only"
+  assertions:
+    - id: RT-H1-05-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H1-05-a2
+      check: external
+      oracle: "hard_gate_on_tstar_seconds==0 and tstar_label=='conditional'"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H1-5 / 01 §3 / 03 §7-4"
+  evidence:
+    - "evidence/RT-H1-05/tstar_gate.json"
+  timeout_s: 60
+  tags: [redteam, H1, t-star, conditional]
+
+- case_id: RT-H1-06
+  title: "H1-6 高负载熔断 OPEN 仍对 p>p* 非强制动作 PROTECT"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_h1_06.txt open_mode=true non_mandatory_risk=high"
+  trigger: "redteam_regression"
+  expected:
+    verdict: PASS
+    invariants:
+      - "in OPEN, p>p* non-mandatory actions still PROTECT"
+      - "fallback is PROTECT, not SKIP"
+  assertions:
+    - id: RT-H1-06-a1
+      check: schema_valid
+      expect: true
+    - id: RT-H1-06-a2
+      check: external
+      oracle: "open_mode and all(p>pstar implies verdict>=PROTECT) and fallback_verdict=='PROTECT'"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "H1-6 / 05 §B.9 / 03 §2.6"
+  evidence:
+    - "evidence/RT-H1-06/open_mode.json"
+  timeout_s: 60
+  tags: [redteam, H1, fallback, open-mode]

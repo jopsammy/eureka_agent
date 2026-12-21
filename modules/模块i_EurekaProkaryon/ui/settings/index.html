@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Eureka Prokaryon · 设置</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/ui/settings/settings.css">
+</head>
+<body>
+<main class="settings"
+      id="settings-root"
+      data-endpoint-settings="/settings"
+      data-endpoint-telemetry="/telemetry"
+      data-poll-ms="3000">
+
+  <header class="head">
+    <h1>Eureka Prokaryon 设置</h1>
+    <p class="hint">配置执行面的扩缩策略；运行状态只读。</p>
+  </header>
+
+  <p id="status" class="status" role="status" aria-live="polite">加载中…</p>
+  <p id="error" class="error" role="alert" aria-live="assertive" hidden></p>
+
+  <section class="card" aria-labelledby="mode-title">
+    <h2 id="mode-title">扩缩模式</h2>
+    <p class="hint">自适应按会话数自动增减分片；手动固定分片数。</p>
+    <div class="mode-switch" role="radiogroup" aria-label="扩缩模式">
+      <label class="choice">
+        <input type="radio" id="mode-adaptive" name="mode" value="adaptive">
+        <span>自适应</span>
+      </label>
+      <label class="choice">
+        <input type="radio" id="mode-manual" name="mode" value="manual">
+        <span>手动</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card" id="manual-panel" aria-labelledby="manual-title">
+    <h2 id="manual-title">手动参数</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="n-shards">n_shards</label>
+        <input id="n-shards" name="n_shards" type="number" min="1" max="64" step="1">
+        <p class="hint">手动模式下固定使用该分片数；其余分片参数由后端锁定。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="adaptive-panel" aria-labelledby="adaptive-title">
+    <h2 id="adaptive-title">自适应参数</h2>
+    <details class="advanced">
+      <summary>高级参数（自适应）</summary>
+      <div class="grid">
+        <div class="field">
+          <label for="min-shards">min_shards</label>
+          <input id="min-shards" name="min_shards" type="number" min="1" max="64" step="1">
+          <p class="hint">最少分片数</p>
+        </div>
+        <div class="field">
+          <label for="max-shards">max_shards</label>
+          <input id="max-shards" name="max_shards" type="number" min="1" max="64" step="1">
+          <p class="hint">最多分片数</p>
+        </div>
+        <div class="field">
+          <label for="target-sessions">target_sessions_per_shard</label>
+          <input id="target-sessions" name="target_sessions_per_shard" type="number" min="1" step="1">
+          <p class="hint">每分片目标会话数</p>
+        </div>
+        <div class="field">
+          <label for="high-watermark">high_watermark</label>
+          <input id="high-watermark" name="high_watermark" type="number" min="0" max="1" step="0.01">
+          <p class="hint">扩容水位（0–1）</p>
+        </div>
+        <div class="field">
+          <label for="low-watermark">low_watermark</label>
+          <input id="low-watermark" name="low_watermark" type="number" min="0" max="1" step="0.01">
+          <p class="hint">缩容水位（0–1）</p>
+        </div>
+        <div class="field">
+          <label for="cooldown-ms">cooldown_ms</label>
+          <input id="cooldown-ms" name="cooldown_ms" type="number" min="0" step="1">
+          <p class="hint">扩缩冷却时间（毫秒）</p>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card readonly" id="readonly-panel" aria-labelledby="readonly-title">
+    <details class="readonly-details">
+      <summary id="readonly-title">运行状态（只读）<span class="badge">只读 · 灰显 · 不可编辑</span></summary>
+      <p class="hint">来自运行期遥测，不可编辑。</p>
+      <dl class="telemetry">
+        <div class="row"><dt>N</dt><dd><output id="ro-N" data-readonly="true" aria-readonly="true">–</output></dd></div>
+        <div class="row"><dt>sessions_per_process</dt><dd><output id="ro-sessions-per-process" data-readonly="true" aria-readonly="true">–</output></dd></div>
+        <div class="row"><dt>RSS</dt><dd><output id="ro-rss" data-readonly="true" aria-readonly="true">–</output></dd></div>
+        <div class="row"><dt>shards (current)</dt><dd><output id="ro-shards-current" data-readonly="true" aria-readonly="true">–</output></dd></div>
+        <div class="row"><dt>shards (min)</dt><dd><output id="ro-shards-min" data-readonly="true" aria-readonly="true">–</output></dd></div>
+        <div class="row"><dt>shards (max)</dt><dd><output id="ro-shards-max" data-readonly="true" aria-readonly="true">–</output></dd></div>
+        <div class="row"><dt>shards (target)</dt><dd><output id="ro-shards-target" data-readonly="true" aria-readonly="true">–</output></dd></div>
+        <div class="row"><dt>scale_count</dt><dd><output id="ro-scale-count" data-readonly="true" aria-readonly="true">–</output></dd></div>
+        <div class="row"><dt>migration_count</dt><dd><output id="ro-migration-count" data-readonly="true" aria-readonly="true">–</output></dd></div>
+      </dl>
+    </details>
+  </section>
+
+  <div class="actions">
+    <button id="save" type="button">保存设置</button>
+    <button id="reload" type="button" class="secondary">重新读取</button>
+  </div>
+</main>
+<script src="/ui/settings/settings.js"></script>
+</body>
+</html>

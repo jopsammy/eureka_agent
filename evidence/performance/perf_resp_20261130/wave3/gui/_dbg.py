@@ -1,0 +1,15 @@
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _cdp import CDP
+c = CDP().connect(); c.send("Runtime.enable")
+print("url-js", c.evaluate("location.href"))
+print("title-js", c.evaluate("document.title"))
+print("ready", c.evaluate("document.readyState"))
+print("bodylen", c.evaluate("(document.body&&document.body.innerText||'').length"))
+print("1+1", c.evaluate("1+1"))
+print("n-testid", c.evaluate("document.querySelectorAll('[data-testid]').length"))
+print("sample", c.evaluate("JSON.stringify(Array.from(document.querySelectorAll('[data-testid]')).slice(0,15).map(e=>e.getAttribute('data-testid')))"))
+print("ta", c.evaluate("document.querySelectorAll('textarea').length"))
+print("ce", c.evaluate("document.querySelectorAll('[contenteditable=true]').length"))
+print("bodytext", c.evaluate("(document.body?document.body.innerText:'').slice(0,800)"))
+c.close()

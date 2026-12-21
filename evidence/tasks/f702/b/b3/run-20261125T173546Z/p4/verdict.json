@@ -1,0 +1,73 @@
+{
+  "point": "F702 / face-B / B3 (G09 lease terminal release)",
+  "leaf_owner": "B3 implementer (T-exec write surface session/execution.py + aep/**)",
+  "judgement_owner": "NOT the implementer — pending independent review (待独立复核)",
+  "overall_three_value": "未闭合",
+  "overall_reason": "m1-m5 全 PASS；m6 含 1 例 e2e 语义冲突（late-write code SESSION_TERMINAL→FENCING_STALE，属 B3 预期语义取代），改测试/契约超出本叶授权，须上级/人类裁决（见 gate_package）。判定亦待独立复核。",
+  "baseline_execution_sha256": "aea301f262214d8d18a3e19a6a62f3ce6ac55def488168b1bca612a0525d100a",
+  "post_edit_execution_sha256": "37429ed209c8f7a83b943f8893022e541f6a5747a80337f2f103c7abd0a48303",
+  "criteria_four_value": {
+    "m1_normal_completion": {
+      "value": "PASS",
+      "claim": "正常完成 → lease active(released) 前 active→released；状态序列可复算",
+      "red": "p1/red/m1 (lease_state=active 且 terminal=completed)",
+      "green": "p3/green/m1 (lease_state=released, terminal_durable_before_release=true, stale_total=0)"
+    },
+    "m2_safety_valve_termination": {
+      "value": "PASS",
+      "claim": "安全阀终止（V2 wall_clock）→ 同样 released",
+      "red": "p1/red/m2 (terminal=failed, safety_valve=wall_clock, lease_state=active)",
+      "green": "p3/green/m2 (terminal=failed, safety_valve=wall_clock, lease_state=released, terminal_durable_before_release=true)"
+    },
+    "m3_interrupt": {
+      "value": "PASS",
+      "claim": "interrupt → released，且终态先于 release（terminal_durable_before_release=true）",
+      "red": "p1/red/m3 (terminal=interrupted, lease_state=active)",
+      "green": "p3/green/m3 (terminal=interrupted, lease_state=released, terminal_durable_before_release=true, runner_ignored_cancel=true)"
+    },
+    "m4_no_fencing_stale": {
+      "value": "PASS",
+      "claim": "正常路径 + 并发 renew n>=20 无 FENCING_STALE；token 严格单调；旧 token 仍被拒（不放宽 fencing）",
+      "red": "p1/red/m4 (patch-independent PASS)",
+      "green": "p3/green/m4 (n=20, fencing_stale=0, final_token=21, release->released, stale old token rejected)"
+    },
+    "m5_e12_reclaim_not_regressed": {
+      "value": "PASS",
+      "claim": "E12 过期回收路径不回归",
+      "evidence": "p3/regress-e12 (8 passed)"
+    },
+    "m6_b1_regression_and_58": {
+      "value": "当前不可判定",
+      "claim": "B1 V1–V4 注入 + step5 = 9/9 PASS；58 套件 = 57 passed / 1 failed",
+      "evidence": "p3/regress-b1 (9/9), p3/regress-e12 (8), p3/regress-exec (26), p3/regress-txfence (7/8), p3/regress-r15 (16)",
+      "blocker": "test_run_revival.py::test_run_revival_after_terminal 期望 EUREKA_SESSION_TERMINAL，现为 EUREKA_FENCING_STALE（terminal release 的预期语义取代）；须裁决"
+    },
+    "m_adopt_closed_release": {
+      "value": "PASS",
+      "claim": "adopt 已关闭(terminal)会话（死分片恢复 replay）→ lease released（补充分支）",
+      "red": "p1/red/madopt (adopt_status=200, state=terminal, lease_state=active)",
+      "green": "p3/green/madopt (state=terminal, lease_state=released)"
+    }
+  },
+  "gate_package": {
+    "id": "B3-G09-GATE-1",
+    "type": "contract/semantics ruling (改测试或契约超出本叶写面授权)",
+    "question": "终态释放 lease 后，同 run 迟到写入的拒绝码由 EUREKA_SESSION_TERMINAL 变为 EUREKA_FENCING_STALE；是否接受该语义取代？",
+    "evidence": "p1/red + p3/green + 既有拒码证据 p3/regress-txfence/test_run_revival_after_terminal",
+    "options": [
+      {
+        "id": "A",
+        "summary": "接受 B3 语义（terminal⇒released，fencing-first 拒绝）：由父/面-B 集成面更新 test_run_revival_after_terminal 期望码为 EUREKA_FENCING_STALE（+ rules-6 变更档；若认定 append 顺序属契约则走 s0601）。",
+        "impact": "B3 可闭合；R15 late-write 语义文档同步。"
+      },
+      {
+        "id": "B",
+        "summary": "保留 SESSION_TERMINAL 语义：B3 回退「仅保留 E12」（移除 _terminate_locked 末尾 release + adopt closed 释放；保留 _maybe_renew 守卫）。",
+        "impact": "m1/m2/m3/madopt 不成立；B3 判为不闭合。"
+      }
+    ],
+    "note": "本叶未改 test_run_revival.py / store.py / public/**；等待裁决后再由相应写者在同一 task_id 续接。"
+  },
+  "evidence_root": "test_reports/f702/b/b3/run-20261125T173546Z/",
+  "preflight": {"avail_mb": 13877.7, "avail_floor_mb": 6144, "rss_ok": true}
+}

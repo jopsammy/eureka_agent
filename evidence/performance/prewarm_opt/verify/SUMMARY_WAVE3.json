@@ -1,0 +1,155 @@
+{
+  "schema": "prewarm-verify-wave3/v1",
+  "prior_baseline_last_session": {
+    "total_p50": 8332,
+    "kernel_p50": 8290,
+    "bridge_p50": 6387,
+    "overlap": "3/3"
+  },
+  "cross_item_driver_n3": {
+    "total": [
+      7557,
+      7469,
+      6910
+    ],
+    "kernel": [
+      7531,
+      7440,
+      6886
+    ],
+    "bridge": [
+      5123,
+      4632,
+      4828
+    ],
+    "total_p50": 7469,
+    "kernel_p50": 7440,
+    "bridge_p50": 4828,
+    "all_overlap": true,
+    "any_gate": false,
+    "any_degraded": false,
+    "peak_shards": 7,
+    "peak_rss_mb": 375.5,
+    "min_avail_mb": 8948.2
+  },
+  "w1": {
+    "code": "PASS(read)",
+    "tests": "5 passed",
+    "hot_path": "server.py:151 manage_processes=True->_spawn_shards_concurrent",
+    "real_kernel_gain": "UNDECIDABLE (kernel p50 ~7.44s vs prior 8.29s; claimed 3-4s NOT reproduced; peak_shards=7 observed structurally; contended window)"
+  },
+  "w2": {
+    "code": "PASS(no wait_prewarm_ready; prewarm_incomplete observable; N1 200/exception-safe)",
+    "tests": "5 passed",
+    "consumers": "BridgeRuntimeProvider/start_dev use 200+pid, not prewarm-complete -> safe",
+    "real_bridge_gain": "bridge p50 ~4.8-5.1s vs prior 6.39s (~-20%%)"
+  },
+  "w3": {
+    "code": "PASS(target-branch --guard-path/--lease same-source; disposeOwned expected/current)",
+    "tests": "12 passed",
+    "live": {
+      "round1": {
+        "idx": 1,
+        "pre_reclaim": [],
+        "kernel_duration_ms": 8766,
+        "bridge_duration_ms": 5995,
+        "prewarm_total_ms": 8804,
+        "overlap": true,
+        "genuine_cold": true,
+        "stop_rc": 0,
+        "kernel_free_at_end": true,
+        "guardians_at_end": [],
+        "respawn_after_free": false,
+        "stopped_clean_no_respawn": true,
+        "root_pid_before": 18008,
+        "root_port_before": 23336,
+        "root_pid_during": 18008,
+        "root_port_during": 23336,
+        "root_pid_after": 18008,
+        "root_port_after": 23336,
+        "root_corruption_restored": false,
+        "root_claimed_by_instance": false,
+        "reclaimed_if_leak": [],
+        "obs_tail": [
+          {
+            "t": 2.1,
+            "kernel_busy": false,
+            "guardians": []
+          },
+          {
+            "t": 4.7,
+            "kernel_busy": false,
+            "guardians": []
+          },
+          {
+            "t": 7.3,
+            "kernel_busy": false,
+            "guardians": []
+          },
+          {
+            "t": 9.9,
+            "kernel_busy": false,
+            "guardians": []
+          }
+        ]
+      },
+      "round2": {
+        "idx": 2,
+        "pre_reclaim": [],
+        "kernel_duration_ms": 7127,
+        "bridge_duration_ms": 5216,
+        "prewarm_total_ms": 7150,
+        "overlap": true,
+        "genuine_cold": true,
+        "stop_rc": 0,
+        "kernel_free_at_end": true,
+        "guardians_at_end": [],
+        "respawn_after_free": false,
+        "stopped_clean_no_respawn": true,
+        "root_pid_before": 18008,
+        "root_port_before": 23336,
+        "root_pid_during": 18008,
+        "root_port_during": 23336,
+        "root_pid_after": 18008,
+        "root_port_after": 23336,
+        "root_corruption_restored": false,
+        "root_claimed_by_instance": false,
+        "reclaimed_if_leak": [],
+        "obs_tail": [
+          {
+            "t": 2.1,
+            "kernel_busy": false,
+            "guardians": []
+          },
+          {
+            "t": 4.6,
+            "kernel_busy": false,
+            "guardians": []
+          },
+          {
+            "t": 7.2,
+            "kernel_busy": false,
+            "guardians": []
+          },
+          {
+            "t": 9.8,
+            "kernel_busy": false,
+            "guardians": []
+          }
+        ]
+      }
+    },
+    "verdict": "PASS (stop clean no respawn; round2 true cold; root guard pid 18008 unchanged)"
+  },
+  "mdlt": {
+    "verdict": "BLOCKED",
+    "reason": "no prewarm/startup-timing recipe/manifest; live=product telemetry non-formal"
+  },
+  "env_noise": {
+    "shared_23336": "UP(pid13200)",
+    "shared_8770": "UP(pid18240)",
+    "other_branch_edits": "start_dev.py mtime 21:33:26 (mid-window); modules/模块0_核适配层 files 21:15-21:34",
+    "note": "offset 236 private ports isolated; CPU/disk contended machine-wide -> W1 magnitude unreliable",
+    "target_files_stable": "pool.py 21:05, u0_http_bridge.py 20:59, KernelRuntimeProvider.ts 21:00"
+  }
+}

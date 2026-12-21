@@ -1,0 +1,42 @@
+# f13_t9j_e21 ablation_red
+$ pnpm.cmd exec vitest run src/__tests__/e21Reveal.test.tsx
+cwd: d:\eureka_agent\modules\模块8_IDE协同面
+exit_code: 1
+elapsed_s: 14.281
+--- stdout ---
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/eureka_agent/modules/模块8_IDE协同面[39m
+
+ [31m❯[39m [30m[42m module8-ide-panel [49m[39m src/__tests__/e21Reveal.test.tsx [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 556[2mms[22m[39m
+   [32m✓[39m E21 判据①：reveal 展开链 + 高亮（IdeFileTree 受控接线）[2m > [22mreveal(nonce) → 深层目标节点渲染在场（祖先链展开）+ 处于选中态 + 缺失目录逐级 listTree 加载[32m 292[2mms[22m[39m
+[31m   [31m×[31m E21 判据②：已打开文件再 reveal 切回 active（IdePanel reveal effect）[2m > [22mfiles 预置 A/B（active=B）→ requestJump(A) → store.activeFile=A + EditorPane file prop 到位（:204 早退收敛传导）[39m[32m 151[2mms[22m[39m
+[31m     → 改前红：reveal effect 仅文件不在 files 时 openFile，从不 setActiveFile → activeFile 恒 B: expected 'D:/ws/readme.md' to be 'D:/ws/src/app.ts' // Object.is equality[39m
+   [32m✓[39m E21 判据③：selectedKeys 单一真相源（store.activeFile 派生）[2m > [22mselectedFile prop（=store.activeFile）变化 → 树选中态跟随；点击节点仍触发 onOpenFile（行为保全）[32m 108[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (3)[39m
+[2m   Start at [22m 23:24:43
+[2m   Duration [22m 12.06s[2m (transform 242ms, setup 0ms, collect 9.17s, tests 556ms, environment 1.04s, prepare 258ms)[22m
+
+
+--- stderr ---
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module8-ide-panel [49m[39m src/__tests__/e21Reveal.test.tsx[2m > [22mE21 判据②：已打开文件再 reveal 切回 active（IdePanel reveal effect）[2m > [22mfiles 预置 A/B（active=B）→ requestJump(A) → store.activeFile=A + EditorPane file prop 到位（:204 早退收敛传导）
+[31m[1mAssertionError[22m: 改前红：reveal effect 仅文件不在 files 时 openFile，从不 setActiveFile → activeFile 恒 B: expected 'D:/ws/readme.md' to be 'D:/ws/src/app.ts' // Object.is equality[39m
+
+Expected: [32m"D:/ws/[7msrc/app.ts[27m"[39m
+Received: [31m"D:/ws/[7mreadme.md[27m"[39m
+
+[36m [2m❯[22m src/__tests__/e21Reveal.test.tsx:[2m216:98[22m[39m
+    [90m214| [39m
+    [90m215| [39m    [35mconst[39m active [33m=[39m idePanelStore[33m.[39m[34mgetState[39m()[33m.[39mactiveFile
+    [90m216| [39m    expect(active, '改前红：reveal effect 仅文件不在 files 时 openFile，从不 setAct…
+    [90m   | [39m                                                                                                 [31m^[39m
+    [90m217| [39m
+    [90m218| [39m    // 传导锚：EditorPane 的 file prop 由 activeFile 派生 → 到位后 :204 路径早退自然收敛（…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+

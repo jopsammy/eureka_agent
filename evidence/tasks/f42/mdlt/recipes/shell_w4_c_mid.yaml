@@ -1,0 +1,84 @@
+# f42 TUI MDLT · shell W4 fixes (middle-authored, post-fix calibration)
+# Covers the W4 display/feedback fixes made by the W4 middle layer:
+#   - /help content completeness (leader + input keys) and Esc close  (SH-036 / #7)
+#   - tall modal body scroll (PageDown reveals the tail)             (#7)
+#   - Ctrl+Alt+K standalone which-key toggle                         (SH-031)
+#   - Ctrl-D exits only on empty composer                            (SH-049)
+# Pure UI -> dead bridge (isolated from the global SSE durable replay).
+cases:
+  # ---- SH-036 / #7: /help lists leader + keys, Esc closes ----
+  - id: "sh4m.help_content"
+    domain: "shell"
+    semantic_ids: ["SH-036", "SH-027"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "/help"}
+      - {type: send_key, key: Enter}
+      - {type: wait, until: {contains: "leader (Ctrl+X)"}, timeout_ms: 5000}
+      - {type: observe, label: help}
+      - {type: send_key, key: Esc, settle_ms: 350}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "命令:", screen: help}
+      - {type: contains_at, text: "leader (Ctrl+X)", screen: help}
+      - {type: contains_at, text: "Ctrl-J", screen: help}
+      - {type: contains_at, text: "/retarget", screen: help}
+      - {type: not_contains, text: "leader (Ctrl+X)", screen: closed}
+
+  # ---- #7: tall help body scrolls instead of truncating the tail ----
+  - id: "sh4m.help_scroll"
+    domain: "shell"
+    semantic_ids: ["SH-036"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 62
+    rows: 14
+    steps:
+      - {type: send_text, text: "/help"}
+      - {type: send_key, key: Enter}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 5000}
+      - {type: observe, label: top}
+      - {type: send_key, key: PageDown, settle_ms: 150}
+      - {type: send_key, key: PageDown, settle_ms: 150}
+      - {type: send_key, key: PageDown, settle_ms: 250}
+      - {type: observe, label: bottom}
+    assertions:
+      - {type: contains_at, text: "命令:", screen: top}
+      - {type: contains_at, text: "退出:", screen: bottom}
+      - {type: not_contains, text: "命令:", screen: bottom}
+
+  # ---- SH-031: Ctrl+Alt+K toggles the standalone keymap panel ----
+  # Alt+Ctrl-K arrives over ConPTY as ESC + 0x0b; injected raw (no KEYMAP entry).
+  - id: "sh4m.whichkey_toggle"
+    domain: "shell"
+    semantic_ids: ["SH-031"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: wait, ms: 500}
+      - {type: send_raw, seq: "\u001b\u000b", settle_ms: 600}
+      - {type: observe, label: on}
+      - {type: send_raw, seq: "\u001b\u000b", settle_ms: 600}
+      - {type: observe, label: off}
+    assertions:
+      - {type: contains_at, text: "键位表 (Ctrl+Alt+K)", screen: on}
+      - {type: contains_at, text: "帮助", screen: on}
+      - {type: contains_at, text: "会话列表", screen: on}
+      - {type: not_contains, text: "键位表 (Ctrl+Alt+K)", screen: off}
+
+  # ---- SH-049: Ctrl-D exits on an empty composer ----
+  - id: "sh4m.ctrl_d_exit"
+    domain: "shell"
+    semantic_ids: ["SH-049"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_key, key: Ctrl-D, settle_ms: 900}
+      - {type: observe, label: final}
+    assertions:
+      - {type: process_exited, exit_code: 0, screen: final}

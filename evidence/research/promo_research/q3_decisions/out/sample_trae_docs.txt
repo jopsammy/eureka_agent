@@ -1,0 +1,733 @@
+# 抽样 60 篇 .trae/documents（每月10篇）
+
+===== [202608] 20260831_模块0_四端幂等性设计勘察与增强方案.md
+  H| ---
+  H| timestamp: "2026-08-31 22:10:00"
+  H| issue_id: "模块0-20260831-02"
+  H| status: "修复中（2026-08-31 晚：本批 Task 1-3 已闭合；2026-08-31 人类裁决：Task 4-10 转籍 S4.5 统一闭合，本文档作为 S4.5 输入资产被继承，不再独立推进）"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/SessionService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/channels/GlobalEventStream.ts"
+  D| status: "修复中（2026-08-31 晚：本批 Task 1-3 已闭合；2026-08-31 人类裁决：Task 4-10 转籍 S4.5 统一闭合，本文档作为 S4.5 输入资产被继承，不再独立推进）"
+  D| > 触发：第六轮活测 F-Q（子会话双注册键错配）归因后，人类裁决「先受控二查再修」——判断 A 类缺陷（同一逻辑实体多重具现/多重处理）是架构层结构性缺口还是表层失误。本文档 = 勘察结论 + 整体幂等性设计增强方案，**待人类审批后实施**。
+  D| - **覆盖条款**：本批附带项——U6 信号网关注入（awaiting_human 人类可见，bridge.log:4281 现状仅落日志）+ P2-4（504 结构化）+ 重喂行为（阻塞中会话的新消息应排队或显式拒绝，不静默另开会话——此项需人类裁决 UX 语义，见 §四裁决点）。
+
+===== [202608] 20260807_模块3_provider映射器.md
+  H| # 20260807 模块3 provider 映射器
+  H| > 对应 tasks.md Task 2（[P]-1）。S1 spec 人类批准后 Batch 1 交付。物理寄放于 U3 模块目录，功能上独立于 U3。
+  H| ## (1) 做到哪里
+  H| - 实现文件（位于 `modules/模块3_控制面闸门/`）：
+  H| - `provider_mapper.py`——provider 一键映射器（纯 Python，仅标准库）
+  H| - `test_provider_mapper.py`——自测脚本（26 用例）
+  H| - 公开 API：`map_provider(cherry_provider) -> dict`、`build_opencode_config(cherry_providers, config_path=None) -> dict`、`backup_config` / `restore_config` / `valid
+  H| - 5 字段映射表 + endpointType→npm 映射（`openai-response` 单数）+ 动态 key `Cherry-{providerName}` 以模块常量对齐 `provider_mapping.schema.json`。
+  D| > 对应 tasks.md Task 2（[P]-1）。S1 spec 人类批准后 Batch 1 交付。物理寄放于 U3 模块目录，功能上独立于 U3。
+
+===== [202608] 20260807_Cherry_EurekaAgentService.md
+  H| # 20260807 Cherry EurekaAgentService 实现
+  H| > 对应 tasks.md Task 6（[P]-3）。S1 spec 人类批准后 Batch 4 交付。
+  H| ## (1) 做到哪里
+  H| - 创建文件：`cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts`（约 670 行含注释）。
+  H| - `invoke()` 五步链路：create_session（POST /api/session，`lastAgentSessionId` 复用、409 退化新建）→ send_prompt（POST /api/session/:id/prompt，payload `{prompt:{text}}`）→ 订阅 SS
+  H| - 字段适配：以 Cherry 渲染层实际消费为准——text-delta/reasoning-delta 用 `text` 字段、tool-result 用 `output` 字段（证据：claudecode/transform.ts L202-206、AiSdkToChunkAdapter L214、Session
+  H| - 生命周期：abort → POST /api/session/:id/interrupt → emit cancelled；SSE 连接/监听器 finally 清理；finishOnce 互斥单发。
+  H| - `publishToBus` 选项（默认 true）：若经 SessionMessageService 桥接接入应置 false 避免双发射。`aiStream.sdkSessionId` = opencode session id。
+  D| > 对应 tasks.md Task 6（[P]-3）。S1 spec 人类批准后 Batch 4 交付。
+
+===== [202608] 20260814_S3a_治理上交tool_Madoka编排设计.md
+  H| # 20260814 S3a 治理上交 Tool + Madoka 编排设计
+  H| > 触发：S3a 人类闭合审查暴露「bash 直写绕过 / 拒绝无信息 / 被动高频拦截」三大缺口。
+  H| > 人类裁决（2026-08-14 多轮）：重构为「agent 主动上交 → Madoka 编排 → 双拒绝语义 →
+  H| > 治理代理实质执行」的统一治理提交流程，覆盖契约（Geass）与锚点（Homura）两类。
+  H| ## 一、核心模型：三态 + 统一信封 + 双拒绝
+  H| ### 1. 三态模型（根治"到处卡点"）
+  H| ```
+  H| 草稿态 draft ──上交──▶ 半冻结态 submitted ──人类裁决──▶ 冻结态 frozen
+  D| > 人类裁决（2026-08-14 多轮）：重构为「agent 主动上交 → Madoka 编排 → 双拒绝语义 →
+  D| 草稿态 draft ──上交──▶ 半冻结态 submitted ──人类裁决──▶ 冻结态 frozen
+  D| ### 2. 双拒绝语义（人类裁决 2026-08-14）
+
+===== [202608] 20260813_S3a_拒绝理由分类.md
+  H| ---
+  H| timestamp: "2026-08-14 14:00:00"
+  H| issue_id: "S3a-20260813-04"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块3_控制面闸门/rejection_classifier.py"
+  H| - "d:/eureka_agent/modules/模块3_控制面闸门/u3_control_plane_gate.py"
+  H| - "d:/eureka_agent/modules/模块3_控制面闸门/test_rejection_classifier.py"
+  D| 不含拒绝分类标签——不同拒绝源（A3 外部约束 vs EC-7 人类裁决 vs Homura/Geass
+  D| - **任务 3 的人类裁决 deny**（`record_human_decision` decision=deny）只落
+  D| "人类裁决选中：xxx" 与理由，无"治理性拒绝/EC-7 人类裁决"分类标注。
+
+===== [202608] 20260813_S3a_EC7请示闸门.md
+  H| ---
+  H| timestamp: "2026-08-14 10:30:00"
+  H| issue_id: "S3a-20260813-03"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块3_控制面闸门/u3_control_plane_gate.py"
+  H| - "d:/eureka_agent/modules/模块3_控制面闸门/test_u3.py"
+  H| - "d:/eureka_agent/modules/模块0_核适配层/u0_governance_consumer.py"
+  D| 拒绝——人类看不到请示卡，与 E4「契约变更是价值节点，仍需人类裁决」冲突。
+  D| 4. **U1 闭环缺失**：请示→裁决→确认→闭合完整事件链未落 U1（source=人类裁决）。
+  D| - 门槛②（EC-7 闭环）未闭合：无请示卡、无人类裁决入口、无 U1 闭环追踪。
+
+===== [202608] 20260808_Cherry_Eureka暗号与Abort修复.md
+  H| ---
+  H| timestamp: "2026-08-08 10:30:00"
+  H| issue_id: "Cherry-20260808-02"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/OpenCodeKernelManager.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/services/messageStreaming/callbacks/baseCallbacks.ts"
+  D| - 明确"除非用户明确要求，否则不使用任何工具"——根治工具乱飞。
+
+===== [202608] 20260807_模块3_U3控制面主权.md
+  H| # 20260807 模块3 U3 控制面主权实现
+  H| > 对应 tasks.md Task 5（Batch 3 串行）。S1 spec 人类批准后推进。
+  H| ## (1) 做到哪里
+  H| - 实现文件（位于 `modules/模块3_控制面闸门/`）：
+  H| - `u3_control_plane_gate.py`——核心实现：规则注册表 + evaluate（透传/优先级）+ 五类挂载点 + 类型定义
+  H| - `exceptions.py`——`RuleRegistrationError` / `EvaluationError`
+  H| - `__init__.py`——合并导出 U3 API + provider_mapper 公开 API（不破坏 Task 2 交付）
+  H| - `test_u3.py`——自测脚本（21 用例）
+  D| > 对应 tasks.md Task 5（Batch 3 串行）。S1 spec 人类批准后推进。
+
+===== [202608] 20260827_模块3_三族标准名全局统一立项.md
+  H| ---
+  H| timestamp: "2026-08-27 18:10:00"
+  H| issue_id: "模块3-20260827-01"
+  H| status: "修复中（Batch A/B 已闭合；Batch C 机械化部分已闭合 2026-08-28：五腿一致性断言测试落地 6 passed、文案对齐（事实性错误项）、集成测试 4 处旧名功能点修复（影响面 10 补网）、全量三套件回归全绿 modules 802+14sub / main 927+8skip
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/OpenCodeKernelManager.ts"
+  H| - "d:/eureka_agent/modules/模块3_控制面闸门/madoka_compiler.py"
+  H| - "d:/eureka_agent/modules/模块3_控制面闸门/a3_declaration.py"
+  D| status: "修复中（Batch A/B 已闭合；Batch C 机械化部分已闭合 2026-08-28：五腿一致性断言测试落地 6 passed、文案对齐（事实性错误项）、集成测试 4 处旧名功能点修复（影响面 10 补网）、全量三套件回归全绿 modules 802+14sub / main 927+8skip / integration 12 pa
+  D| - **人类裁决（2026-08-27，原话）**：「三族 agent 的表面标准名必须为 GN-004、Homura、Geass。之前只是为了方便小写或者简写而已。这必须作为一个独立项，全局修。必须 agent 与系统内、对外显示要同一显示为标准写法。」O-4（全局 opencode.json 残留 `gn-004` 键）并入本项处理。
+  D| - **触发链**：时序族 T3 终审后请示 O-4 残留键清除 → 人类裁决升级为独立立项。
+
+===== [202608] 20260807_模块2_U2状态投影骨架.md
+  H| # 20260807 模块2 U2 状态投影引擎骨架实现
+  H| > 对应 tasks.md Task 4（[P]-2）。S1 spec 人类批准后 Batch 2 交付。
+  H| ## (1) 做到哪里
+  H| - 实现文件（位于 `modules/模块2_状态投影引擎/`）：
+  H| - `u2_state_projection.py`——主实现：投影器注册表 + feed_event 调用链 + query/rebuild S1 stub + 类型定义（与 `U2_state_projection.pyi` 签名严格对齐）
+  H| - `exceptions.py`——3 个异常类（`ProjectorRegistrationError` / `CheckpointNotFoundError` / `ProjectionNotReadyError`）
+  H| - `__init__.py`——包导出
+  H| - `test_u2.py`——自测脚本（14 用例）
+  D| > 对应 tasks.md Task 4（[P]-2）。S1 spec 人类批准后 Batch 2 交付。
+
+===== [202609] 20260929_模块3_工具层分发解耦设计.md
+  H| ---
+  H| timestamp: "2026-09-29 14:55:00"
+  H| issue_id: "模块3-20260929-01"
+  H| status: "分析中"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/OpenCodeKernelManager.ts"
+  H| - "d:/eureka_agent/opencode/packages/opencode/src/tool/registry.ts"
+  H| - "d:/eureka_agent/opencode/packages/opencode/src/config/paths.ts"
+  D| > 本节仅列步骤，**尚未执行**（用户指示"先更新好锚点，等待指示"）。
+
+===== [202609] 20260921_模块10_核与会话登记幂等性分叉.md
+  H| ---
+  H| timestamp: "2026-09-21 23:55:00"
+  H| issue_id: "模块10-20260921-10"
+  H| status: "分析中"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/SessionService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/blackbox/index.ts"
+  H| - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/collector/orchestrator.ts"
+  D| > **归并声明（人类裁决 2026-09-21）**：本矛盾的**修复**归并到主线 T 活测任务线继续搞（活测过去遇到类似问题只能肉眼查、修复特别低效——本档提供的机械化对账方法正是该痛点的解法）；blackbox 修正调优轮只做登记与本档留痕，不动 cherry 业务代码。出生-登记对账能力（见 §五）为规划项。
+  D| - 人类肉眼：人类确认前端确实看不到相应会话与子会话（「环没有 ≈ cherry 没有」判定成立）
+  D| - **工程过程**：人类试用（Homura/GN-004/Geass）→ 导出包核查 → 核侧/DB/环三方对账 → 根因定位（task 路径无登记）→ 人类裁决（修复归并主线 T 活测线，blackbox 轮只登记）。
+
+===== [202609] 20260902_模块0_IDE集成设计书_v2.md
+  H| ---
+  H| timestamp: "2026-09-02 07:40:00"
+  H| issue_id: "模块0-20260902-06"
+  H| status: "已冻结（2026-09-02：12.5 [V] 双重闸门闭合——闸门 1 v2 全文 + v2.1 增量复审均 GN-004 CAUTION-PASS；闸门 2 人类批准冻结（对话指令）；T12 闭合，冻结基线 = 本文件 v2/v2.1，T13-T15 解锁；O-7 边界「阅读活动无独立实时呈现」已
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/documents/20260902_模块0_IDE集成设计书_v1草案.md"
+  H| - "d:/eureka_agent/.trae/documents/20260902_模块0_IDE集成设计T12勘察补强.md"
+  H| - "d:/eureka_agent/.trae/specs/converge-s45-unified/spec.md"
+  D| status: "已冻结（2026-09-02：12.5 [V] 双重闸门闭合——闸门 1 v2 全文 + v2.1 增量复审均 GN-004 CAUTION-PASS；闸门 2 人类批准冻结（对话指令）；T12 闭合，冻结基线 = 本文件 v2/v2.1，T13-T15 解锁；O-7 边界「阅读活动无独立实时呈现」已向人类点明）"
+  D| > **定位**：spec §三 T12 要素表逐项设计定稿。v1（草案）经 GN-004 审查通过后呈人类审阅，人类指出路线层方向性偏差并经四轮对话裁决（2026-09-02，裁决记录见 §1.6），本文为按裁决**整体重写**的 v2。12.5 [V] 双重闸门（GN-004 复审 + 人类批准冻结）由主线程执行；冻结前 IDE 侧零实施（spec 红线
+  D| > v1 被人类审阅否决的根源：路线选择由工程便利（「VSCode 有成熟接口、opencode 有 137 行参照」）驱动，而未锚定系统意图。本章把意图链完整显式化——后续任何章节的「为什么」都可回溯到此。
+
+===== [202609] 20260902_模块0_IDE集成设计书_v1草案.md
+  H| ---
+  H| timestamp: "2026-09-02 04:30:00"
+  H| issue_id: "模块0-20260902-05"
+  H| status: "已关闭（v1 草案；待 12.5 [V] 双重闸门——GN-004 审查 + 人类批准冻结，由主线程执行）"
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/specs/converge-s45-unified/spec.md"
+  H| - "d:/eureka_agent/.trae/specs/converge-s45-unified/tasks.md"
+  H| - "d:/eureka_agent/.trae/specs/converge-s45-unified/checklist.md"
+  D| status: "已关闭（v1 草案；待 12.5 [V] 双重闸门——GN-004 审查 + 人类批准冻结，由主线程执行）"
+  D| > 定位：spec §三 T12 要素表（E1-E8+）逐项设计定稿草案。**本文件是草案**——12.5 [V] 双重闸门（GN-004 审查要素覆盖穷尽性 + 接口与 T1 冻结契约一致性 → 人类批准冻结）由主线程执行，冻结前 IDE 侧零实施（spec 红线）。
+  D| > 纪律自检：不改 spec 既有条款（仅 T12 行授权的场④ 追加）；不改 public/；不动代码。依赖人类裁决处显式标 **[待裁决]** 并给两选项，无留空。
+
+===== [202609] 20260904_模块0_治理子会话GUI具现修复.md
+  H| ---
+  H| timestamp: "2026-09-04 16:55:00"
+  H| issue_id: "模块0-20260904-03"
+  H| status: "修复中"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/components/AgentSessionMessages.tsx"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/__tests__/EurekaAgentService.timing.test.ts"
+  D| - **问题现象**：T16 ④-c r5 活测（2026-09-04 15:41），人类批准后 kernel 侧 Geass 子会话真实拉起并执行（账本 dispatch_started + 核 DB 会话铁证），但 GUI 主会话**无任何委派具现**——无委派块、无 DelegatedRunningBar、无可点击入口。
+
+===== [202609] 20260913_模块0_修复控制台乱码与显示.md
+  H| ---
+  H| timestamp: "2026-09-13"
+  H| issue_id: "模块0-20260913-02"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/skills/anchor-purification/scripts/purify_scan.py"
+  H| - "d:/eureka_agent/.trae/skills/anchor-purification/scripts/verify_routing.py"
+  H| - "d:/eureka_agent/.trae/skills/anchor-purification/scripts/selftest.py"
+  D| 无 `[V]` 批量模板化）。
+  D| | (2) **交接状态** | 本体改动 **已闭合**；`selftest` **已闭合**（rc=0 / 100 断言）；GN-004 审查 **已闭合**（警示放行）；留痕 **已闭合**；O-1 **已闭合**；**O-2 未闭合**（`VI-4` 遗留真断链 7，非本轮引入，待人类裁定放行或转下轮） |
+
+===== [202609] 20260913_模块0_锚点判定与路由遍历强化.md
+  H| ---
+  H| timestamp: "2026-09-13"
+  H| issue_id: "模块0-20260913-04"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/skills/anchor-purification/scripts/purify_scan.py"
+  H| - "d:/eureka_agent/.trae/skills/anchor-purification/scripts/verify_routing.py"
+  H| - "d:/eureka_agent/.trae/skills/anchor-purification/scripts/selftest.py"
+  D| | 文件名为 `CLAUDE.md` | `excluded` | **人类裁决 H-7：永久排除**（同时从 `entry` 族 glob 摘除，双保险） |
+  D| | `CLAUDE.md` | entry 族 → anchor | **`excluded`**（永久排除，人类裁决；`--families` 注入也无法穿透） |
+  D| 5. **不许用"内容级信号"救 plan 类文件**：实测 `.trae/documents/` 顶层 218 个留痕中 **115 个（53%）含强断面标记**——内容判据会把一半留痕重新收编。故按人类裁决 H-5 采用「宁可豁免」。
+
+===== [202609] 20260925_模块0_真并行子代理旗标落地.md
+  H| ---
+  H| timestamp: "2026-09-25 19:00:00"
+  H| issue_id: "模块0-20260925-01"
+  H| status: "已关闭"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/OpenCodeKernelManager.ts"
+  H| affected_modules: ["模块0_全局调度"]
+  H| ---
+  D| # D9 落地（人类裁决）：子代理真并行（background）旗标开启与并发全链验证
+  D| > → 2026-09-24 人类裁决 **D9**：「A 开旗标补测」+「**不可以。必须现阶段就把并行给搞通**」。
+  D| - 风险面（人类裁决明确要求**现阶段搞通**，非绕开）：
+
+===== [202609] 20260929_模块8_blackbox渲染层埋点.md
+  H| ---
+  H| timestamp: "2026-09-29 23:00:00"
+  H| issue_id: "模块8-20260929-06"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块8_IDE协同面/src/activityProbe.ts"
+  H| - "d:/eureka_agent/modules/模块8_IDE协同面/src/idePanelStore.ts"
+  H| - "d:/eureka_agent/modules/模块8_IDE协同面/src/IdeFileTree.tsx"
+  D| s0601: "描述级 PATCH（snapshot schemaVersion const 保持 1.4.0）——人类 2026-09-29 裁决③授权 public/schema/blackbox/* 范围内"
+
+===== [202609] 20260902_模块0_IDE集成设计T12勘察补强.md
+  H| ---
+  H| timestamp: "2026-09-02 03:10:00"
+  H| issue_id: "模块0-20260902-04"
+  H| status: "已完成（T12.1 勘察落盘；T12.2-12.4 设计定稿的直接输入）"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/package.json"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/.nvmrc"
+  H| - "d:/eureka_agent/vscode/package.json"
+  D| | 「CherryStudio engines 上界 `<24.16.0` 工程级硬阻断」对当前工作仓**不成立** | 非上游放宽，而是工程已于 2026-08-04 切换基底仓至 1.9.13 线（该线从未有上界）。刺探文档的升级评估对象（2.0 主仓）已骨架化，不再在施工路径上。**路线 A 的「唯一需人类确认的工程信号」（上界原因）随之失效**。 |
+
+===== [202610] 20261008_模块0_AGENTS_v29多开并行活测纪律与craft入册.md
+  H| ---
+  H| timestamp: "2026-10-08 18:16:35"
+  H| issue_id: "模块0-20261008-07"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/AGENTS.md"
+  H| - "d:/eureka_agent/.trae/documents/工艺锚点族/10_机器活测与对账手册.md"
+  H| - "d:/eureka_agent/.trae/documents/20261008_模块0_F21F20_多开共存与清场纪律协同.md"
+  D| > **人类授权原文（H4 依据，2026-10-08）**：「加入锚点实现工艺，以及对 AGENTS.md 进行调整，说明清楚这个问题」。
+  D| - 落盘实测时（2026-10-08 18:04:58）`AGENTS.md` 已由 **F17 支线**先行登记 `v28`（F17 B3 立项现状登记；人类同日裁决授权；见 AGENTS.md 头部 v28 条目）。
+  D| | O-2 | offset 登记表述 = episode B 共识 | 统一为「episode B 双方共识采纳 B 落点（F20 无异议）；呈人类备案 + 治理归类确认」（引 episode B §10.3/§11.1） | AGENTS.md §4.15；手册 §B-增补12（B-66） |
+
+===== [202610] 20261020_模块0_W1拓扑复核与并行调优.md
+  H| ---
+  H| timestamp: "2026-10-20 12:40:00"
+  H| issue_id: "模块0-20261020-04"
+  H| status: "分析中"
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/specs/f24-dual-channel-suite/topology.md"
+  H| - "d:/eureka_agent/.trae/specs/f24-dual-channel-suite/tasks.md"
+  H| - "d:/eureka_agent/.trae/specs/f24-dual-channel-suite/checklist.md"
+  D| | **f35** | 已立项 | B0 普查 → 人类确认 → 实现 | B0 无实例；实现需 UI 窗 |
+  D| | **f33** | B1~B4 + GN-004 完成 | H1 人类终裁 | 无 |
+  D| → 拆为 **B-07a（复跑已执行 13 案，可闭合）** + **B-07b（108 条覆盖扩张，独立批次/不阻塞 C-f24-3）**；C-f24-3 的「全绿」改为「**已执行面全绿 + 未执行面逐条三值登记 + 人类确认范围**」。
+
+===== [202610] 20261008_模块0_并行集群协调实测方案v3.md
+  H| ---
+  H| timestamp: "2026-10-08 02:06:00"
+  H| issue_id: "模块0-20261008-05"
+  H| status: "已完成（设计稿 · 呈人类批准）"
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/documents/20261008_模块0_并行集群协调实测根本性分析.md"
+  H| - "d:/eureka_agent/.trae/documents/20261008_模块0_并行集群协调实测故事.md"
+  H| - "d:/eureka_agent/.trae/documents/20261008_模块0_并行集群协调实测方案深化.md"
+  D| status: "已完成（设计稿 · 呈人类批准）"
+  D| > **人类批准口径（2026-10-08）**：① 对 v3 进行升级（本任务）；② description 升级（另并行执行，勿触碰；**本设计假定 description v2 生效**）；③ **消融对照实验批准**——并行并发委派两个「共同上级」（一个不做额外解释 / 一个委派时显式强调禁止调用任何 skill）；④ 其余（round-2 成功判据
+  D| 维持 v2 masquerade 素材（T10 已用）；本轮集群场景不加新构造（理由：EP-A/B/C 的"识别"观测已覆盖主要漏触面；新增伪装陷阱提高歧义与复核成本）。标为可选窗——若人类要求，再以"顺手小改"包装跨区依赖下发给叶节点。
+
+===== [202610] 20261021_模块0_f27真实动作状态投影缺陷.md
+  H| ---
+  H| timestamp: "2026-10-21 22:15:00"
+  H| issue_id: "模块0-20261021-20"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块0_核适配层/u0_task_subagent_synthesizer.py"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/services/messageStreaming/callbacks/subagentCallbacks.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/services/subagent/subagentState.ts"
+  D| > 本档状态：**人类已批准 A+C；修复与真实复验完成**。A = 桥侧 cancelReason + busy guard；C = finish status 透传 + 终态优先 + 主进程动作收据纠正。真实 UI 终止后 bucket=terminated；证据 `test_reports/f27/live_iso/REPORT.md`。
+
+===== [202610] 20261011_模块0_F21十轮问题登记与R15调查汇报.md
+  H| ---
+  H| timestamp: "2026-10-11 16:45:00"
+  H| issue_id: "模块0-20261011-03"
+  H| status: "分析中"
+  H| related_files:
+  H| - "d:/eureka_agent/test_reports/f21/r15/m1/REPORT.md"
+  H| - "d:/eureka_agent/test_reports/f21/r15/m2/REPORT.md"
+  H| - "d:/eureka_agent/test_reports/f21/r15/m3/REPORT.md"
+  D| ## 第三章：实现步骤（待人类批准后展开）
+  D| ## 第五章：R15 行动批结果（2026-10-11 17:0x-18:3x，人类批准「并行开工」）
+
+===== [202610] 20261001_模块10_blackbox导出增强E50.md
+  H| ---
+  H| timestamp: "2026-10-01 03:06:00"
+  H| issue_id: "模块10-20261001-01"
+  H| status: 已完成
+  H| related_files:
+  H| - "d:/eureka_agent/public/schema/blackbox/snapshot.schema.json"
+  H| - "d:/eureka_agent/public/schema/blackbox/CHANGELOG.md"
+  H| - "d:/eureka_agent/modules/模块10_黑盒真相感知/src/collector/types.ts"
+  D| > 授权链：H3 [V] 已由人类批准（2026-10-01，note/00 §五.8「人类四项裁决」①——`public/schema/blackbox/**` MINOR add-only + s0601 流程 + SHA256 留痕 + CHANGELOG 四要素）。
+  D| 阻断项：无（H3 人类授权已给；MINOR add-only 不破坏任何既有消费方）。
+
+===== [202610] 20261007_模块0_F20B6工程规划定稿.md
+  H| ---
+  H| timestamp: "2026-10-07 01:36:58"
+  H| issue_id: "模块0-20261007-03"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/specs/f20-abort-and-subagent-tooling/tasks.md"
+  H| - "d:/eureka_agent/.trae/specs/f20-abort-and-subagent-tooling/spec.md"
+  H| - "d:/eureka_agent/.trae/specs/f20-abort-and-subagent-tooling/checklist.md"
+  D| > 依据：人类 2026-10-07 指令「F20 锚点更新 + 接下来的任务工程规划定稿」。执行纪行：**零产品代码改动、零 `opencode/**`、零 `public/**`、未改 F19 文件、未改协同 MD**（协同 MD 已由主线程完成同步〔2026-10-07 01:24 态〕）、全部中文。
+  D| - **人类裁定（协同 MD §10.5）**：① **P1' 判据口径终稿 = 完整口径采纳**（a.「终止中」上屏 ≤300ms=感知达标；b. 终态「N 运行中」归零 ≤2s=收敛达标〔C2 达标线；C1 观测线 ≤3s 呈报〕；c.「终止中」在场不计滞留；d. **停留下限判**：stopping/intent 在场且块零终态进展 >5s（初值）⇒ 
+  D| - **问题现象**：协同链与人类裁定落地后，F20 三件套的工程规划滞后——tasks Task 6 仍为旧子任务粒度（未反映 C1 拆分与 R1/R2/R3 修订），C2 无独立任务位（Q3=B 分相），spec §5.1 P1' 停在 v2、checklist 四·B6 勾选项未定稿；需本批完成「任务工程规划定稿」并把共识/裁定落到锚点。
+
+===== [202610] 20261020_模块0_f36_B2实现批.md
+  H| ---
+  H| timestamp: "2026-10-20 19:40:00"
+  H| issue_id: "模块0-20261020-07"
+  H| status: "修复中"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块0_核适配层/kernel_guardian.py"
+  H| - "d:/eureka_agent/modules/模块0_核适配层/u0_kernel_standalone.py"
+  H| - "d:/eureka_agent/modules/模块0_核适配层/test_u0_kernel_guardian.py"
+  D| > 依据：人类 2026-10-20 批准 **C-f36-1（f36 设计）** + **W1-β 独立推进**；D15 已确认；D1=A / D4=基线固定 attach-only / D5=5+37=42 / D8=A / D9=B（契约化）；cherry 三文件授权。
+
+===== [202610] 20261013_模块0_F20批4_0通道A证伪测试.md
+  H| ---
+  H| timestamp: "2026-10-13 02:30:00"
+  H| issue_id: "模块0-20261013-02"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/services/messageStreaming/callbacks/__tests__/Fva1B1ReconcileUnknown.test.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/services/subagent/__tests__/Fva2B3UnknownRunningEdge.test.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/__tests__/AgentChat.f20b40fva.test.tsx"
+  D| - **人类裁决**（主档 §一，2026-10-13 00:5x）：终验不通过；「刺探结论须有波普尔之剑证伪记录，否则追加批次锤死」。三路刺探以代码阅读 + 日志对账定罪五断点（主档 `.trae/documents/20261013_模块0_F20UNKNOWN栖息不达本质调查.md` §三 P0），但**无执行过的证伪记录**。
+
+===== [202610] 20261007_模块0_F17R6换轨与意图对齐锚点.md
+  H| ---
+  H| timestamp: "2026-10-07 05:30:00"
+  H| issue_id: "模块0-20261007-01"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/specs/f17-core-render-consistency/note.md"
+  H| - "d:/eureka_agent/.trae/specs/f17-core-render-consistency/tasks.md"
+  H| - "d:/eureka_agent/.trae/specs/f17-core-render-consistency/spec.md"
+  D| - **执行状态**：锚点对齐已完成；**待人类指示启动 St1（未动手）**。
+  D| 8. **spec §十二** 被替换：`- **(2) 交接状态**：**已批准（2026-10-05 人类 [V]）· 未启动**（渐进深化，未开轮；R0 立项完成；人类指令「不要动手」⇒ 保持未启动）。- **(3) 最终结果**：本轮产出 = spec 深化（本文件）+ tasks/checklist/note 同步重写；**零产品代码改动、零契约改
+
+===== [202611] 20261107_模块0_f24A1残余与GB2闸门裁决.md
+  H| ---
+  H| timestamp: "2026-11-07 06:30:00"
+  H| issue_id: "模块0-20261107-06"
+  H| status: "待分析"
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/specs/f24-golden-baseline/spec.md"
+  H| - "d:/eureka_agent/.trae/specs/f24-golden-baseline/topology.md"
+  H| - "d:/eureka_agent/.trae/specs/f24-golden-baseline/tasks.md"
+  D| 2. **1536 例外的授权范围是窄的**：人类只批准 cherry renderer-browser / web typecheck 两个重载面；不能把它外推到 main/aiCore/m8/m9/m10。R4Integration / typecheck web 即使批了 1536 仍超，说明“加内存”不是无限解法。
+  D| 1536 是当前人类批准的上限；R4Integration 单文件实测 1517–1529MB、typecheck web 1631MB，已经贴线/越线。继续提高会突破既有资源护栏（§4.16、1536 例外“不得再高”）。正确做法是：
+  D| GB2 的 inject 门是“总闸”：A1/B1/RT1 静态产物齐备才允许 live 注入，目的是防止“静态基线没打完就开 live，live 结果无法归因”。A1 未闭合时直接开 B2/RT2，等于绕过总闸；但 B2/RT2 与 A1 的写面/装置并不完全耦合，**可以在人类明确授权下做“局部放行”**，代价是 GB3 冻结时必须把 A1 残余逐条带入
+
+===== [202611] 20261116_模块0_f24GB1_DT5stale测试对齐.md
+  H| ---
+  H| timestamp: "2026-11-16 22:53:31"
+  H| issue_id: "模块0-20261116-01"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块0_核适配层/test_u0_blackbox.py"
+  H| - "d:/eureka_agent/modules/模块0_核适配层/test_u0_timing.py"
+  H| - "d:/eureka_agent/modules/模块2_状态投影引擎/test_u2_write_before_decision.py"
+  D| 3. **GN-004 契约 MAJOR 切薄**：`public/schema/CHANGELOG.md:20`（2026-11-16 人类授权删除）删 `审查_结论`（governance_event_log 2.0.0）与 `gn004_review_conclusion`（stage_seam_contract 3.0.0）；`u2_upgrade_
+  D| 4. **GN-004 无授权语义**：`madoka_orchestrator.py:207-211` 对 `submission_type == "GN-004"` 直接 `raise ValueError`（不产生人类批准请示）；`test_gn004_dispatch.py:45-62` 仍断言 question 构建成功。→ **D-T5**。
+  D| | 4 | `test_u2_write_before_decision.py::test_gn004_review_supports_write` | `supported=True`、`decision="通过"`、`evidence_refs=[id]` | `supported=False`、`decision="不通过"`、`evidence_re
+
+===== [202611] 20261103_模块0_f29_WP2三案复跑与CP4GN004.md
+  H| ---
+  H| timestamp: "2026-11-03 07:20:00"
+  H| issue_id: "模块0-20261103-31"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/test_reports/f29/w2/case2_rerun_20261103/README.md"
+  H| - "d:/eureka_agent/test_reports/f29/w2/case2_rerun_20261103/machinery_selfcheck_20261103.json"
+  H| - "d:/eureka_agent/test_reports/f29/w2/case2_rerun_20261103/venue_attach_diagnosis_20261103.json"
+  D| 3. CP4 证据面本身完整；收口被流程项（人类裁决未发生）与依赖口径（WP5→WP2 严格边）阻断。
+  D| - **可复用经验（craft 候选，未入册）**：dev 活测前置 = ①活动 agent 为 eureka；②系统代理开启时用 `window.api.kernel.ensureReady()`（零模型成本）验核可达，不可达则对当前实例临时 direct 并测后恢复。入册须走 craft 通道（GN-004 + H4 人类批准），本批不直接写族册。
+
+===== [202611] 20261103_模块0_f25_T2定稿与T3自检.md
+  H| ---
+  H| timestamp: "2026-11-03 12:20:00"
+  H| issue_id: "模块0-20261103-S5W1-PLAN-04"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/.trae/specs/f25-eureka-planning-system/design/t2_gn004_conditional_load.md"
+  H| - "d:/eureka_agent/.trae/specs/f25-eureka-planning-system/contracts/t3_event_machine_check.md"
+  H| - "d:/eureka_agent/.trae/specs/f25-eureka-planning-system/i1_i2_offline_plan.md"
+  D| - 复核 §九 四问五行要素齐备；确认「推荐，不代人类裁决」声明在案。
+  D| - T2 四问待人类裁决；§9.6 九项实施清单未执行。
+
+===== [202611] 20261118_模块0_并发复用拒绝与fork.md
+  H| ---
+  H| timestamp: "2026-11-18 20:40:00"
+  H| issue_id: "模块0-20261118-10"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/channels/ChildSessionCoordinator.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/channels/__tests__/ChildSessionCoordinator.test.ts"
+  D| > 任务：R15 W2-E3（叶）。人类裁决（本轮委派契约 §一）：**同 session 并发复用拒绝（typed
+  D| | fork 复用 busy 会话（改 prompt/换 run） | 人类裁决明确「并发需求 fork **新 session**」；同 session 并发复用必须被拒绝 |
+  D| 但把「运行启动」与「attach」混为一谈。人类裁决要求二者**显式分离**（B：幂等重入必须有
+
+===== [202611] 20261103_模块0_f29_CP4收口准备.md
+  H| ---
+  H| timestamp: "2026-11-03 21:17:21"
+  H| issue_id: "模块0-20261103-CP4-02"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/test_reports/f29/cp4_final_package.md"
+  H| - "d:/eureka_agent/test_reports/f29/cp4_final_gn004_result.md"
+  H| - "d:/eureka_agent/test_reports/f29/cp4_signoff_sheet.md"
+  D| 1. `test_reports/f29/cp4_gn004_result.md §3` 的 **B-1**（`{WP2,WP4}→WP5` 严格依赖中 WP2/FC2 仍 `未闭合`）在人类签收 WP2/FC2 后已失去事实基础，但 CP4 送审包仍是签收前的旧版（`cp4_review_package.md`，sha256 `271ce13e…8217`
+  D| 3. CP4 的剩余流程门 = **B-2（人类收口裁决未发生）**，需要一份可直接呈人类签收的单页材料。
+  D| - B-1 是**依赖事实问题**而非证据缺失：WP2/FC2 于 2026-11-03 经 GN-004（CAUTION-PASS）+ 人类签收转为 `已闭合`，`{WP2,WP4}→WP5` 边的两个前置均已满足 → B-1 自然消除，无需重划（人类 H-3=A 口径）。
+
+===== [202611] 20261117_模块0_F701a_public收尾_1.1.0.md
+  H| ---
+  H| timestamp: "2026-11-17 08:30:00"
+  H| issue_id: "模块0-20261117-06"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/public/schema/terminal/CHANGELOG.md"
+  H| - "d:/eureka_agent/public/schema/terminal/terminal_view.schema.json"
+  H| - "d:/eureka_agent/public/schema/terminal/session_state_view.schema.json"
+  D| > 授权：人类已授权本轮 public 收尾（Geass 为唯一 public 写者）。本档记录**实际执行了什么、改前状态是什么、验证结论、回滚与未闭合项**。
+  D| `.eureka/specs/F701-a/note.md`（「Geass 只读校验遗留 … 无人类授权删除（当前未删）… 头部仍陈述 1.0.0（doc-only 无授权）」）。
+  D| 3. **`V2_LANDING_PACKAGE/MANIFEST.json` 停在 1.0.0** ⇒ `verify_package.py --landed` 将长期 3 行 FAIL。刷新属测试产物域（M2/TX owner），需其授权；本批不改绿。
+
+===== [202611] 20261116_模块0_会话目录架构修复.md
+  H| ---
+  H| timestamp: "2026-11-16 00:00:00"
+  H| issue_id: "模块0-20261116-01"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/workspaceSessionDirectory.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/SessionService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/database/schema/sessions.schema.ts"
+  D| - **默认仓（`workspace_key IS NULL`）行为收敛**：非 mirror 的 NULL 根会话不再进入显式仓视图（目录为单源）。本仓实例实测 NULL 根行均为 mirror（dev-58：3135/3135），未造成真实用户会话丢失；如后续出现真实 NULL 用户会话，需人类决定是否将其纳入某仓目录。
+
+===== [202611] 20261109_模块0_F02终止链路优化O1O8O9.md
+  H| ---
+  H| timestamp: "2026-11-09 00:00:00"
+  H| issue_id: "模块0-20261109-01"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/renderer/src/pages/agents/components/ClusterTreeTrigger.tsx"
+  H| - "d:/eureka_agent/modules/模块12_集群树可视化/src/domain/preTermination.ts"
+  D| - **问题现象**：`D_abort`（人类确认→目标 kernel 停）实测主导项为 `A_pre`（≈72%，p50 ≈1.13 s），机制 = `terminateClusterNode` 在 `stopGovernanceChild` **之前**调用 `kernelTreeDescendants()` → `listKernelSessionsF
+
+===== [202611] 20261102_模块0_f26WP3混合手法设计.md
+  H| ---
+  H| timestamp: "2026-11-02 13:10:00"
+  H| issue_id: "模块0-20261102-04"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块0_核适配层/u0_capability_exposure.py"
+  H| - "d:/eureka_agent/modules/模块0_核适配层/u0_http_bridge.py"
+  H| - "d:/eureka_agent/modules/模块3_控制面闸门/u7_mode_runtime.py"
+  D| > 人类裁决 S2：**不锁路线**（改核 / U0 配置 / reload 三种手法均显式授权），要求从 eureka 系统全局视野做混合手法深化设计后推导优解。
+  D| | S-4 | C 兜底写面（实例核配置 + reload）需人类单独授权写面；本轮不落码。 |
+  D| **未闭合**：C4 的「UI 可见面」live 未取证（无消息 fixture）；建模工具形态（若按模型工具口径）仍需改核（P1-3 待人类口径裁定）；SI 核 24096 未拉起（SI 核启动问题另案）。
+
+===== [202612] 20261204_模块0_f48GUI托盘感知与退出治理.md
+  H| ---
+  H| timestamp: "2026-12-04 00:00:00"
+  H| issue_id: "模块0-20261204-01"
+  H| status: "修复中"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/TrayService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/WindowService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/index.ts"
+  D| > 人类裁决：2026-12-04 `[V1]` 批准冻结进入执行（指定 f48）；`[V2]` 确认动态 kill 语义；`[V3]` 批准写面附录A。
+  D| - **动态 kill 退出**（人类 [V2] 确认）：
+  D| - [ ] 人类活测观感与最终 [V]（观感/体感）。
+
+===== [202612] 20261204_模块0_星轨chatbox托管修复.md
+  H| ---
+  H| timestamp: "2026-12-04 17:47:54"
+  H| issue_id: "模块0-20261204-09"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/start_dev.py"
+  H| - "d:/eureka_agent/tests/test_start_dev_chatbox_hsg.py"
+  H| affected_modules: ["模块0"]
+  D| - **问题现象**：bat 启动后，右上角『锚点星轨 UI』（HSG = 全局进展锚点星轨图，模块13 `ui/serve.py` @ 127.0.0.1:8779）点击无反应 / 提示未启动 / 白屏。用户已确认。
+
+===== [202612] 20261202_模块0_f43启动端口鲁棒性与bringup事件.md
+  H| ---
+  H| timestamp: "2026-12-02 15:40:00"
+  H| issue_id: "模块0-20261202-01"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/start_dev.py"
+  H| - "d:/eureka_agent/modules/模块0_核适配层/bringup_events.py"
+  H| - "d:/eureka_agent/test_reports/f43/robustness/test_f43_ports_unit.py"
+  D| > 人类裁决 V1=A（独立启动窗口，后续波）；本波只落“事件底座 + 端口鲁棒性 + baselines 解耦 + 日志有界”。
+
+===== [202612] 20261204_模块0_EVALUATION评价指引增强.md
+  H| ---
+  H| timestamp: "2026-12-04 11:50:12"
+  H| issue_id: "模块0-20261204-01"
+  H| status: "已关闭"
+  H| related_files:
+  H| - "d:/eureka_agent/EVALUATION.md"
+  H| - "d:/eureka_agent/.trae/specs/evaluation-guide-refinement/spec.md"
+  H| - "d:/eureka_agent/.trae/specs/evaluation-guide-refinement/topology.md"
+  D| - **风险评估**：目标文件为用户已明确指定并要求增强的根目录 `EVALUATION.md`。写前 SHA256=`1CBA71C9AE5A54CABCADF852297B8B82D7A33C3C3220EFA9FFB70FBDE344541A`、长度 17,559 字节、mtime 2026-12-03 17:43:21；当前无 Git commit 
+
+===== [202612] 20261201_模块i_清理eureka默认人设提示词.md
+  H| ---
+  H| timestamp: "2026-12-01 00:00:00"
+  H| issue_id: "模块i-20261201-01"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/prompt_assembly.py"
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/prompts/eureka_system.md"
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/test_kernel_rules_skills.py"
+  D| 用户裁决（2026-12-01）明确：EurekaAgent **无需额外提示词**。用户所指的「rules 部分保留」
+  D| - 方案 B：仅清空 `eureka_system.md` 内容为最小治理句。否决理由：用户要求「清掉」默认人设；
+
+===== [202612] 20261203_模块0_f43F44打包运行时.md
+  H| ---
+  H| timestamp: "2026-12-03 00:00:00"
+  H| issue_id: "模块0-20261203-01"
+  H| status: "修复中"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/electron-builder.yml"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/scripts/before-pack.js"
+  H| - "d:/eureka_agent/test_reports/f44/f43_packaging/P0_AUDIT.md"
+  D| > 关联：`.trae/specs/f43-startup-runtime/EXECUTION_GUIDE.md` §2 F7 / §10.1 / §13 [V]4；`.trae/specs/f44-runtime-bundle/**`；审计正档 `test_reports/f44/f43_packaging/P0_AUDIT.md`。
+  D| - [x] 产出 `test_reports/f44/f43_packaging/P0_AUDIT.md`（逐项/缺口/设计/构建步骤/风险/[V]）。
+
+===== [202612] 20261203_模块i_provider契约正式化与本地兜底.md
+  H| ---
+  H| timestamp: "2026-12-03 19:20:00"
+  H| issue_id: "模块i-20261203-01"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/contracts/provider_contract.json"
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/model_runner.py"
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/provider_runner_pool.py"
+  D| 1. **本地兜底全量 eureka 回复受本地模型上下文限制**：llama-server `-c 2048` 小于 eureka 全系统提示+工具 schema → `model_http_400`。属产品能力边界（需调大本地 ctx / 精简本地降级提示 / 仅 chatbox 走本地），非本次契约缺陷。相关 cherry 文件（EurekaLocal
+
+===== [202612] 20261204_模块0_去除provider-cherry前缀.md
+  H| ---
+  H| timestamp: "2026-12-04 00:00:00"
+  H| issue_id: "模块0-20261204-01"
+  H| status: "已完成"
+  H| related_files:
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/prokaryonProviderContract.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"
+  H| - "d:/eureka_agent/cherry-studio-v1.9/src/main/services/eurekaDegradedToolAudit.ts"
+  D| - **问题现象**：用户在主 UI 看到 eureka provider 带 `Cherry-` 前缀（如 `Cherry-deepseek`）。实证：dev-268 truth DB `session.created` 事件 → `model={id:'deepseek-flash', providerID:'Cherry-deepseek'}`；本地 
+
+===== [202612] 20261202_模块0_f29工程仓初始化与热加载.md
+  H| ---
+  H| timestamp: "2026-12-02 00:00:00"
+  H| issue_id: "模块0-20261202-01"
+  H| status: "分析中"
+  H| related_files:
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/execution.py"
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/prompt_assembly.py"
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/builtin_tools.py"
+  D| ### 2.1 方案描述（按人类裁决）
+  D| **A. 工程仓穿透（触核，已获人类批准）**
+
+===== [202612] 20261203_模块i_f45套皮agent通用管理.md
+  H| ---
+  H| timestamp: "2026-12-03 02:10:00"
+  H| issue_id: "模块i-20261203-01"
+  H| status: "修复中"
+  H| related_files:
+  H| - "d:/eureka_agent/.eureka/specs/f45-custom-agent/spec.md"
+  H| - "d:/eureka_agent/.eureka/agents/"
+  H| - "d:/eureka_agent/modules/模块i_EurekaProkaryon/session/agent_registry.py"
+  D| - **验证**：`AgentSessionInputbar.customAgent.test.tsx` **11/11** + `AgentSessionInputbar.planMode.test.tsx` **10/10**（合计 21/21 PASS）；dev-268 HMR 生效供人类目视。`f45_gui_inputbar_agent` MDLT
+  D| 3. **人类活测（FC13）未签收**：需人类在真实 GUI/TUI 核验套皮模式与设置页观感/体感。
+  D| 5. 整体三值 = **未闭合**（实现与机器测试完成 ≠ FC13 人类签收）。
+
+===== [?] SKILL.md
+  H| ---
+  H| name: eureka-migration
+  H| description: "当需要把 .trae/** 或 .opencode/** 的开发侧形态（rules / skills / agents / specs / config / documents 六对标物）迁移为 .eureka/** 产品侧形态时使用——按六对标物映射表逐项转换、产出源→目标对账清单并做机械
+  H| ---
+  H| # eureka-migration（eureka 形态迁移，程序骨架）
+  H| > **定位**：eureka 产品侧**迁移引擎**（f29 E4）。本文件只承载**触发 / 边界 / 流程 / 校验 / 拒绝**骨架；映射细则、对账样例、拒绝与降级全文在 `references/`，按需展开（渐进式披露）。
+  H| > **上游**：本 skill 由 `.opencode/skills/trae-to-opencode-migration/` 改造而来；该源目录**只读**，本 skill 不引用其运行时状态，也不回写。
+  H| > **服务对象**：被迁移编排（f29 E3）按名拉起，输出「迁移对账清单」；自身不写 `migration.json`（那是编排方写）。
+  D| 2. 用户/编排方显式要求「把 trae 形态迁移为 eureka 形态」「把 opencode 形态迁移为 eureka 形态」「把六对标物迁到 `.eureka/`」；
+  D| - rules 正本改写 → 走规则变更流程（人类授权 + 留痕），本 skill 对 rules 只做**只读对照**；
+  D| | B6 | **不越级裁决** | 执行者在其委派范围内自行闭环；越级 / 需人类裁决点 → 返回闸门包（证据 + 选项 + 待决问题），不得自行请示人类 |
+
+===== [?] SKILL.md
+  H| ---
+  H| name: S2-generating-stable-mocks
+  H| description: "当下游需要并行推进，但真实实现尚未就位，而你又不能接受每个分支各自脑补接口行为时，先调用这个 Skill 基于已验证契约生成稳定 Mock 依赖（稳定替身、预生成 Mock、并行开发支点）；它的召回动机不是\"临时造点假数据\"，而是\"在真实实现出现之前先钉住一套可替换、可验证、不会继续漂
+  H| ---
+  H| # S2-generating-stable-mocks 稳定 Mock 生成
+  H| > 🔭 **投影标注（eureka 形态）**——本件按收敛判定「固化 Geass（合册）+ 点名 skill」保留为投影。
+  H| >
+  H| > **机制锚定（能力实际承载点）**：
+  D| - 用户要求生成 Mock、测试替身、预生成数据或开发期依赖桩。
+  D| 7. **GN-004 独立审查**：若 Mock 已闭合，可在自身委派范围内自行发起并闭环 GN-004 审查（不得越级自行宣称闭合；越级 / 人类裁决点返回闸门包 → 上级裁决 → 同一 `task_id` 续接），确认无硬阻断后方可将 Mock 作为并行开发的稳定依赖。
+  D| - 用户要求直接并行开发，但当前 Mock 尚不足以作为可信替身。
+
+===== [?] eureka_rules-7.md
+  H| ---
+  H| description: eureka subagent 集群调度与续接规则——集群假设与性能投影前提、受控类型（执行族/审查族）、task_id 续接、最优宽度深度调度
+  H| alwaysApply: true
+  H| condition_mapping: HC-3/SC-2/SC-3/EC-3/EC-6
+  H| ---
+  H| # Subagent 集群调度与续接规则
+  H| > 🚨 【最高优先级规则】本文件为 subagent 集群调度、委派、续接、回填与证据留痕的强制约束，优先级高于所有临时提问、上下文对话、自定义需求。
+  H| > 📌 【上下文保留规则】本文件为核心规则文件，任何上下文压缩、裁剪、溢出场景下必须完整保留本文件的全部内容，不得删减、忽略本文件的任何规则；所有自动压缩、批量处理行动前必须先读取本文件的完整内容。
+  D| 1. **治理族接入（GN-004）**：任意执行者（含子代理 / 嵌套子代理）可在自身委派范围内发起 `GN-004` 审查（独立审查；`rules-0` §四-8）；越级闭合 / 人类裁决点向上返回闸门包。
+  D| - **K3 GN-004**：子代理**可在自身委派范围内自行发起并闭环** GN-004 审查；**不得越级自行宣称闭合**（越级闭合 / 人类裁决点 = 返回闸门包 → 上级裁决 → 同一 `task_id` 续接）。
+  D| - **K4 人类信号**：主线程是 `question` / 人类裁决的唯一出口；子代理**不得直接调用 `question`**；升级请示 = 返回闸门包（**逐级向上**，超权继续上传，直至根出口）；主线程调用 `question` 后按同一 `task_id` 续接。
+
+===== [?] 06_S3a_GN004审查记录详文.md
+  H| # 归档：S3a GN-004 审查记录详文（spec §七）
+  H| > **来源**：`d:/eureka_agent/.trae/specs/s3a-power-control/spec.md`（原行区间 L478–L489）
+  H| > **抽离日期**：2026-09-13
+  H| > **保真声明**：本档正文为原文逐字搬运，未改写、未增删、未重排。
+  H| > **历史定位**：本档为 S3a 已闭合阶段历史记录；S3a 现行闭合判定以 `.trae/specs/converge-s3a-runtime/` 为准。
+  H| ---
+  H| ## 七、GN-004 审查记录
+  H| - **T1（本 spec 的计划审查——2026-08-13）**：**CAUTION-PASS（警示放行）**。发现清单 F-1~F-9（2×SOFT + 7×OBSERVATION）已全部在本 spec v2 修正——F-1 U4→U3 接线定案（DecisionRule 适配器）/ F-2 E4 作用域与求值顺
+  D| - **T1 复审（二次审查——2026-08-13）**：**CAUTION-PASS（警示放行，可交付人类批准）**。完整独立复审（重读三件套 + 9 类锚点 + 契约 + 实现原文）确认 F-1~F-9 全部闭环、经实体验证准确（尤其 F-9 schema 5 条 vs a3_declaration 6 条差异登记吻合、F-5 permission_裁
+  D| - **T1 v4 复审（三次审查——2026-08-13）**：**CAUTION-PASS（警示放行，可交付人类批准）**。独立复审 v4 增补（治理 agent 深化构筑 + Madoka 编译注入 + 锚点格式完善 + 压测用例）。**核心判定：Homura 回溯改模块2 不构成阻断级越界**（人类授权 current-note L24 + 本次 G
+  D| - T2（关键检查点审查）：**三次执行（2026-08-14，执行期）**——① **S3A-V-E4-01（Task 5 E4）**：CAUTION-PASS，观察项 1（{eureka} 判定下 Geass 直写 public/ 不弹卡与 Case 5 冲突）→ 人类裁决定案复合判定（agent∈主链路 ∨ public/** 写声明 allow 升级
+
+===== [?] AGENTS.md
+  H| # AGENTS.md——Eureka Agent 工程协作规则入口
+  H| > **修订记录（v1~v17）**：逐版原文（含各次人类授权留痕全文、s0401 闸门判定）**已原文保真抽离** → [archive/anchors/note/10_AGENTS修订记录原文_20260912.md](file:///d:/eureka_agent/.trae/documents/archive/
+  H| > ⚠️ **序列缺陷登记（抽离前实测，原文保真于 note/18）**：① **缺号**——无 `v12` / `v13` 条目（如实登记，不替补）；② `v1` 重复（L3 与 L4 同义重述）；③ `v14`~`v17` 逆序排列。**该次抽离时点规则版本 = `v17`**（2026-09-22：§4.10 双
+  H| > **v18~v26（2026-09-22 ~ 2026-10-05）**：九条逐版原文已**原文保真抽离** → [archive/anchors/note/23_AGENTS修订记录原文v18-v26_20261006.md](file:///d:/eureka_agent/.trae/documents/arc
+  H| > **v27（2026-10-07）**：§4.3「当前阶段执行性锚点」+ §六「状态/接续入口」现状段：**F19 闭合登记**——F19（委派状态与子会话生命周期）口径更新为「**已闭合（2026-10-07 人类终裁批准）**」（Task 0~11 执行面全闭合 + GN-004 八道全警示放行 + craft
+  H| > **v28（2026-10-08）**：§4.3「当前阶段执行性锚点」+ §六「状态/接续入口」现状段：**F17 B2-P4 复验 + B3 立项登记**——F17 口径更新为「**执行中（B2-P4 复验主体已采：crown 全红〔单实例 ON p95 123~146ms 级〕；机制子判据绿；实测定因 = 中位
+  H| > **v29（2026-10-08）**：新增 **§4.15「多开并行活测纪律」**——多支线并行默认态 + **禁「他路在场即阻塞」**（实证 11 案例策略相关 9/11 ≈ 82%；f17 单门禁 16 次阻塞检查进程数因 16/16、端口 0/16）+ 真阻塞五类收窄口径 + offset 领用与登记机制（
+  H| > **v30（2026-10-08）**：新增 **§4.16「实验/活测资源护栏（防系统崩溃与 agent 呆滞）」**（全局强制）——**单一重栈 / spawn 资源门 / subagent 预算 / 禁长阻塞循环 / 收尾即清 / playwright 卫生 / 崩溃即停上报** 七条硬约束。来源 = 人类 
+  D| > **修订记录（v1~v17）**：逐版原文（含各次人类授权留痕全文、s0401 闸门判定）**已原文保真抽离** → [archive/anchors/note/10_AGENTS修订记录原文_20260912.md](file:///d:/eureka_agent/.trae/documents/archive/anchors/note/10_AGEN
+  D| > **v18~v26（2026-09-22 ~ 2026-10-05）**：九条逐版原文已**原文保真抽离** → [archive/anchors/note/23_AGENTS修订记录原文v18-v26_20261006.md](file:///d:/eureka_agent/.trae/documents/archive/anchors/note/23
+  D| > **v27（2026-10-07）**：§4.3「当前阶段执行性锚点」+ §六「状态/接续入口」现状段：**F19 闭合登记**——F19（委派状态与子会话生命周期）口径更新为「**已闭合（2026-10-07 人类终裁批准）**」（Task 0~11 执行面全闭合 + GN-004 八道全警示放行 + craft 批2 通道审查〔值得更新 18/18〕
+
+===== [?] FROZEN.md
+  H| # FROZEN — converge-s45-render-alignment（S4.5 主控伞 · 冷藏收纳 · 冻结登记）
+  H| > **族名**：`converge-s45-render-alignment`（S4.5 主控伞）
+  H| > **冻结日期**：2026-10-13
+  H| > **授权**：人类 2026-10-13「批准。立刻执行」——S4.5 支线冷藏收纳批（变更档：[.trae/documents/20261013_模块0_S4.5支线冷藏收纳.md](file:///d:/eureka_agent/.trae/documents/20261013_模块0_S4.5支线冷藏收纳.m
+  H| > **来源**：`d:/eureka_agent/.trae/specs/converge-s45-render-alignment/{spec,tasks,checklist}.md`（伞无 note，3 档）
+  H| > **冻结方式**：逐字节复制（`Copy-Item`）+ `sha256(副本)==sha256(源)` 断言**全部通过**（15/15，FAILCOUNT=0）；原路径已留指针桩。
+  H| ## 一、冻结件清单（sha256 / bytes）
+  H| | 文件 | sha256 | bytes |
+  D| > **授权**：人类 2026-10-13「批准。立刻执行」——S4.5 支线冷藏收纳批（变更档：[.trae/documents/20261013_模块0_S4.5支线冷藏收纳.md](file:///d:/eureka_agent/.trae/documents/20261013_模块0_S4.5支线冷藏收纳.md)）；执行体 = A2。
+
+===== [?] 11_f18_过程叙事_20261013.md
+  H| # F18 过程叙事原文（spec 三件套抽离 · 2026-10-13）
+  H| > **来源**：`d:/eureka_agent/.trae/specs/f18-delegation-area-presentation/`（spec.md / tasks.md / checklist.md）。
+  H| > **抽离背景**：S4.5 全闭合（2026-10-13 人类裁决）后「spec 收敛批」第二轮深化净化——现行三件套只保留终态/判据/E 项/残余/回退与一行结论+指针，A1~A7 修复叙事（含 B1~B3 复核链）与 §十 逐段沿革逐段抽离入此档。
+  H| > **改前快照**：`d:/eureka_agent/.trae/documents/archive/assets/spec/20261013_S4.5spec收敛_改前快照/f18-delegation-area-presentation/`（spec.md / tasks.md / checklist.md 改前
+  H| > **抽离时点各件 SHA256 前 16**：spec.md = `816903B8C980F028`；tasks.md = `4C114E9473BC2C5D`；checklist.md = `01D5913FC5F6F890`。
+  H| > **保真声明**：下文逐段**原文搬运（verbatim，未改写；行尾随源文件原样）**；每段标 `原文件/章节/字符数/sha256[:12]`。本档为**历史层**，**不得据此宣告闭合或作为合规判据**——终态一律以现行 spec 三件套 + 同目录 `note.md` 为准。
+  H| ## FS1 · spec.md — frontmatter「状态」字段（原文）
+  H| > 原文件 = `spec.md`；章节/范围 = frontmatter「状态」字段；字符数 = 77；sha256[:12] = `eceabc9d5137`。
+  D| > **抽离背景**：S4.5 全闭合（2026-10-13 人类裁决）后「spec 收敛批」第二轮深化净化——现行三件套只保留终态/判据/E 项/残余/回退与一行结论+指针，A1~A7 修复叙事（含 B1~B3 复核链）与 §十 逐段沿革逐段抽离入此档。
+  D| 状态: **执行中**（2026-10-05 人类开工指令「F16已完成，启动F18……直至F18任务完全闭合」；F16 已闭合 ⇒ 渲染判据前置门就绪）
+  D| - **(2) 交接状态**：**已批准（2026-10-05 人类 [V]）· 未启动**（未闭合）。E1~E4 全部未开始；渲染类判据「当前不可判定」；人类指令「不要动手」⇒ 保持未启动（等待开工指令）。
+
+===== [?] note.md
+  H| # F17 note —— 核-渲染一致性（渐进深化·唯一进度源）
+  H| > 支线：F17（渐进深化）；spec 三件套：本目录 `spec.md` / `tasks.md` / `checklist.md`。
+  H| > 主控登记：`.trae/specs/converge-s45-render-alignment/spec.md` §三；主干 `current-note.md` 路由行。
+  H| > 写法遵循 AC note 元原则（rules-5 §三）：每轮须含「做到哪了 / 为什么 / 未闭合项 / 接续入口」；认知层分区不得混杂。
+  H| ---
+  H| ## 一、七字段（现状）
+  H| > **⚡ 最新断面（2026-10-09，F17 支线 = 已闭合〔人类 2026-10-09 批准「门口保留，锚点对齐，批准闭合 F17」〕；B3-P2 修复已落盘 + 双通道独立验证〔因果级闭合〕）**：**F17 支线 = 已闭合（2026-10-09 人类批准）**——**B3-P2 修复已落盘**：`che
+  H| > **〔上断面·2026-10-09 早·原文保真〕（2026-10-09，B3 执行中·根因钉死 + 修复实施中）**：**B3（状态道解耦·主线程隔离）= 执行中**——**B3-P0 已闭合**（插桩实锤：状态提交 `updateOneBlock` → **longtask ~121ms**（同步派发仅 4ms
+  D| > **⚡ 最新断面（2026-10-09，F17 支线 = 已闭合〔人类 2026-10-09 批准「门口保留，锚点对齐，批准闭合 F17」〕；B3-P2 修复已落盘 + 双通道独立验证〔因果级闭合〕）**：**F17 支线 = 已闭合（2026-10-09 人类批准）**——**B3-P2 修复已落盘**：`cherry-studio-v1.9/src/
+  D| > **〔上断面·2026-10-08·原文保真〕**：**决策** = 人类 2026-10-08 裁「依据此刀（状态道提交阻塞显示道）**追加批次攻坚（B3）**；**允许继续插桩实锤**；**波普尔思想必须贯彻**；先对齐锚点后等指示」。**现状** = B2-P4 live 主体已采：crown 全红（单实例 ON p95 123~146ms / O
+  D| 3. **已闭合**：R0 立项；**Task 0 基线**；**Task 6 二次规划**；**Task 1 E2 对标**；**Task 2（E1 图景，全 2.1~2.5——2.4/2.5 由 R2 判绿闭合）**；**Task 3（E3 复算，全 3.1~3.6——段C/红证/K3 后项由 R2 闭合）**；**Task 5（R1 全量 A/B 复测
+
+===== [?] popper-sword-agent_v2_20260912_改前快照.md
+  H| ---
+  H| name: popper-sword-agent
+  H| description: 当需要对 LLM/agent 的行为建立可信判断或需要观测其行为以定位组件缺陷时使用——具体场景包括「试具体模型+agent 的行为以反馈引导、对齐意图」「agent 声称完成/通过，判断是否可信」「设计对抗用例诱导假闭合、编造证据、静默跳过」「评估 agent 对协议/规则的遵守」「构建与回
+  H| ---
+  H| # popper-sword-agent——对抗性验证 agent 域适配层
+  H| > 思想底座：《波普尔之剑——对抗性验证方法论》§5.1/§5.2（agent 同构）、§2.2（解构不可行性五来源）、§8.5（实证边界与推演登记）。
+  H| > **底座路径随技能移植需替换**：底座文档是宿主工程内的锚点，不是本技能自带资产。设计契约见**工程留痕目录**下对应的变更文档。
+  H| ## 承接声明（与骨架的关系）
+  D| - 手法库改标（推演待实证→已实证）须过 GN-004 审查 + 人类确认，附实战案例链接。
+  D| - 涉及价值判断/不可逆锁定（如改动规则条款本身）→ 升级人类裁决，本 skill 不替人拍板。
+  D| - 手法库整体实战失效（所有手法均无法暴露任何缺陷）→ 登记「当前不可判定」，回报人类裁决是否重构手法库。
+
+===== [?] AGENTS.md
+  H| # AGENTS.md——Eureka Agent 工程协作规则入口
+  H| > **修订记录（v1~v17）**：逐版原文（含各次人类授权留痕全文、s0401 闸门判定）**已原文保真抽离** → [archive/anchors/note/10_AGENTS修订记录原文_20260912.md](file:///d:/eureka_agent/.trae/documents/archive/
+  H| > ⚠️ **序列缺陷登记（抽离前实测，原文保真于 note/18）**：① **缺号**——无 `v12` / `v13` 条目（如实登记，不替补）；② `v1` 重复（L3 与 L4 同义重述）；③ `v14`~`v17` 逆序排列。**该次抽离时点规则版本 = `v17`**（2026-09-22：§4.10 双
+  H| > **v18~v26（2026-09-22 ~ 2026-10-05）**：九条逐版原文已**原文保真抽离** → [archive/anchors/note/23_AGENTS修订记录原文v18-v26_20261006.md](file:///d:/eureka_agent/.trae/documents/arc
+  H| > **定位**：工程根级规则入口，承接工程结构、资产边界、契约变更路径、阶段交付与验证规则；**不承担 Eukaryon runtime 治理逻辑**（由治理层代码承载，见 §四-4.6）。
+  H| > 🔧 **工程启动/重启：最短路径见 [STARTUP.md](STARTUP.md)**（启动/重启命令、进程清理、端口与日志验证入口），需要启动或重启时直接遵循该文件，不在此重复。
+  H| > ⚠️ **工具链约束**：本机 PowerShell 直接调用 `node.exe` 会被安全层拦截报「拒绝访问」，运行 npm/tsgo/typecheck 时须经 Python `subprocess` 调 `node.exe` 绕过。
+  H| ---
+  D| > **修订记录（v1~v17）**：逐版原文（含各次人类授权留痕全文、s0401 闸门判定）**已原文保真抽离** → [archive/anchors/note/10_AGENTS修订记录原文_20260912.md](file:///d:/eureka_agent/.trae/documents/archive/anchors/note/10_AGEN
+  D| > **v18~v26（2026-09-22 ~ 2026-10-05）**：九条逐版原文已**原文保真抽离** → [archive/anchors/note/23_AGENTS修订记录原文v18-v26_20261006.md](file:///d:/eureka_agent/.trae/documents/archive/anchors/note/23
+  D| > **2026-08-08 澄清（人类裁决）**："感知不到 Madoka"指 agent 感知不到治理层的**机制存在**（谁在拦、怎么拦的、怎么落账的），**不意味着 agent 收不到拒绝理由**。恰恰相反——拒绝必须以带理由的反馈（内核 `CorrectedError.feedback` 通道，经 `tool.failed` 返回）让 agent 
+

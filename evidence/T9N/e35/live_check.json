@@ -1,0 +1,47 @@
+{
+  "scenario": "real bridge standalone, kernel absent (kill-kernel equivalent / fail-closed counterfactual)",
+  "kernel_listening_precheck": false,
+  "bridge_port_precheck": false,
+  "checks": [
+    {
+      "probe": "BRG-HIST-ERRSEM",
+      "method": "GET",
+      "url": "http://127.0.0.1:8770/api/session/{sentinel}/message",
+      "status": 502,
+      "body_head": "{\"error\": {\"name\": \"KernelConnectionError\", \"message\": \"核不可达 GET /api/session/e35-errsem-invalid/message: All connection attempts failed\"}}",
+      "expectStatus": [
+        502,
+        504
+      ],
+      "verdict_by_contract": "ACTIVE (branch confirmed fail-closed)"
+    },
+    {
+      "probe": "BRG-ABORT-ERRSEM",
+      "method": "POST",
+      "url": "http://127.0.0.1:8770/api/session/{sentinel}/interrupt",
+      "status": 502,
+      "body_head": "{\"error\": {\"name\": \"KernelConnectionError\", \"message\": \"核不可达 POST /session/e35-errsem-invalid/abort: All connection attempts failed\"}}",
+      "expectStatus": [
+        502,
+        504
+      ],
+      "verdict_by_contract": "ACTIVE (branch confirmed fail-closed)"
+    }
+  ],
+  "i7": {
+    "healthz": {
+      "status": 200,
+      "body_head": "{\"data\": {\"pid\": 30344, \"uptimeMs\": 195, \"version\": \"EurekaU0Bridge/1.0\", \"startedAt\": 1790720775014}}"
+    },
+    "bridge_pid": 30344,
+    "port_owner_pid": 30344,
+    "owner_pid_match": true
+  },
+  "cleanup": {
+    "bridge_rc": 1,
+    "port_released": true,
+    "kernel_untouched": true
+  },
+  "kernel_listening_during": false,
+  "verdict": "PASS"
+}

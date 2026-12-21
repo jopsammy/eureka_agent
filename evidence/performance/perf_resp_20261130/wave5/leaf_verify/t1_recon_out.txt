@@ -1,0 +1,74 @@
+﻿cands: ['D:\\eureka_agent\\modules\\模块i_EurekaProkaryon\\data\\truth_eureka.db']
+tables: ['aep_lease', 'event', 'event_run_terminal', 'event_sequence', 'outbox', 'rm_message', 'rm_part', 'rm_session', 'rm_terminal', 'rm_watermark']
+  table aep_lease                cols=['session_id', 'executor_id', 'shard_id', 'fencing_token', 'state', 'acquired_at_ms', 'expires_at_ms', 'updated_at_ms']
+  table event                    cols=['event_id', 'aggregate_id', 'seq', 'type', 'data', 'durable', 'causation_id', 'correlation_id', 'fencing_token', 'schema_version', 'appended_at_ms']
+  table event_run_terminal       cols=['aggregate_id', 'run_start_seq', 'terminal_seq', 'terminal_event_id']
+  table event_sequence           cols=['aggregate_id', 'seq', 'fencing_token', 'schema_version', 'updated_at_ms']
+  table outbox                   cols=['outbox_id', 'event_id', 'aggregate_id', 'seq', 'type', 'payload', 'created_at_ms', 'status', 'attempts', 'published_at_ms']
+  table rm_message               cols=['message_id', 'session_id', 'role', 'seq', 'created_at_ms', 'content', 'data']
+  table rm_part                  cols=['part_id', 'message_id', 'session_id', 'seq', 'type', 'data']
+  table rm_session               cols=['session_id', 'state', 'version', 'seq', 'agent', 'created_at_ms', 'updated_at_ms', 'terminal_reason', 'terminal_event_id']
+  table rm_terminal              cols=['session_id', 'reason', 'terminal_seq', 'terminal_event_id', 'interrupt_id', 'final_message_id']
+  table rm_watermark             cols=['aggregate_id', 'projected_seq']
+evt_table: event ['event_id', 'aggregate_id', 'seq', 'type', 'data', 'durable', 'causation_id', 'correlation_id', 'fencing_token', 'schema_version', 'appended_at_ms']
+
+=== event type counts (all) ===
+  message.assistant                  2090
+  tool.call                          1820
+  tool.result                        1805
+  part.reasoning.delta               1554
+  part.text.delta                    1184
+  session.status                     921
+  message.user                       914
+  session.terminal                   879
+  session.created                    832
+  part.text                          722
+  part.reasoning.started             191
+  part.reasoning.ended               185
+  part.text.started                  145
+  part.text.ended                    144
+  part.reasoning                     27
+
+=== recent sessions ===
+{'sid': 'ses_mlpvdf6xrgab2tk4d7ktitsi', 'mx': 1796146985534, 'n': 53}
+{'sid': 'ses_evcvzkqkavxpzaztnfjwtktw', 'mx': 1796146947713, 'n': 27}
+{'sid': 'ses_vd5jxr7x4jbibuxvcevveovx', 'mx': 1796146855475, 'n': 27}
+{'sid': 'ses_2rhmtacu7r6fd4wgb4pa6khs', 'mx': 1796146846302, 'n': 27}
+{'sid': 'ses_xj66mbii3b4xfyxx6phpqcpf', 'mx': 1796146834695, 'n': 27}
+{'sid': 'ses_o2yh5eaw63ytnb464q5j5c4z', 'mx': 1796146826806, 'n': 27}
+
+=== newest session ses_mlpvdf6xrgab2tk4d7ktitsi distinct types ===
+  session.created                    n=1    span=1796146878625..1796146878625
+  message.user                       n=2    span=1796146878729..1796146982882
+  session.status                     n=2    span=1796146878733..1796146982885
+  part.reasoning.started             n=2    span=1796146879484..1796146983498
+  part.reasoning.delta               n=18   span=1796146879515..1796146985505
+  part.text.started                  n=2    span=1796146880467..1796146985003
+  part.text.delta                    n=18   span=1796146880472..1796146985512
+  part.reasoning.ended               n=2    span=1796146880751..1796146985509
+  part.text.ended                    n=2    span=1796146880759..1796146985522
+  message.assistant                  n=2    span=1796146880780..1796146985530
+  session.terminal                   n=2    span=1796146880784..1796146985534
+
+=== first 3 data samples per type (truncated) ===
+  [session.created] {"agent": "eureka", "created_at_ms": 1796146878624, "info": {"agent": "eureka", "id": "ses_mlpvdf6xrgab2tk4d7ktitsi", "metadata": null, "model": {"id": "deepseek-flash", "providerID": "Cherry-deepseek"}, "parentID": null, "title": null}, "model_id": "deepseek-flash", "model_provider": "Cherry-deepseek", "parentID": null, "session_id": "ses_mlpvdf6xrgab2tk4d7ktitsi", "title": null}
+  [message.user] {"delivery": "steer", "message_id": "msg_6ggleeaztha2gjxdjyqtgimw", "parts": null, "role": "user", "text": "用一个日常生活的比喻说明为什么需要独立的裁判，两句话。"}
+  [session.status] {"sessionID": "ses_mlpvdf6xrgab2tk4d7ktitsi", "status": "busy"}
+  [part.reasoning.started] {"message_id": "msg_tcwez3k6klwjzz5ka7zeayss", "part_id": "prt_uwpd4abj7bp6gu252bid3tqs", "type": "reasoning"}
+  [part.reasoning.delta] {"index": 0, "message_id": "msg_tcwez3k6klwjzz5ka7zeayss", "part_id": "prt_uwpd4abj7bp6gu252bid3tqs", "text": "The"}
+  [part.reasoning.delta] {"index": 1, "message_id": "msg_tcwez3k6klwjzz5ka7zeayss", "part_id": "prt_uwpd4abj7bp6gu252bid3tqs", "text": " user"}
+  [part.text.started] {"message_id": "msg_tcwez3k6klwjzz5ka7zeayss", "part_id": "prt_gucwduungvta5piwmyb27yjy", "type": "text"}
+  [part.text.delta] {"index": 0, "message_id": "msg_tcwez3k6klwjzz5ka7zeayss", "part_id": "prt_gucwduungvta5piwmyb27yjy", "text": "比如打篮球让场上球员自己吹哨，就算他真心觉得自己没犯规，边界球也总会往对自己有利"}
+  [part.text.delta] {"index": 1, "message_id": "msg_tcwez3k6klwjzz5ka7zeayss", "part_id": "prt_gucwduungvta5piwmyb27yjy", "text": "的"}
+  [part.reasoning.ended] {"chunks": 9, "message_id": "msg_tcwez3k6klwjzz5ka7zeayss", "part_id": "prt_uwpd4abj7bp6gu252bid3tqs", "text": "The user asks for a two-sentence everyday-life metaphor explaining why an independent referee is needed. This is a simple, one-step query — no skill needed, no planning. Just answer.\n\nLet me give a clean two-sentence metaphor: 打篮球时球员自己吹哨，就算他真心觉得自己没犯规，也难免把出界的球算成自己的。\n\nTwo sentences exa
+  [part.text.ended] {"chunks": 9, "message_id": "msg_tcwez3k6klwjzz5ka7zeayss", "part_id": "prt_gucwduungvta5piwmyb27yjy", "text": "比如打篮球让场上球员自己吹哨，就算他真心觉得自己没犯规，边界球也总会往对自己有利的判。裁判之所以要站在场外、不参与得分，就是因为「我没犯规」这句话由犯规的人自己说，永远只能算陈述，不能算结论。", "type": "text"}
+  [message.assistant] {"chunks": 137, "created_at_ms": 1796146880779, "http_status": 200, "latency_ms": 1998, "message_id": "msg_tcwez3k6klwjzz5ka7zeayss", "model": "deepseek-flash", "reasoning": "The user asks for a two-sentence everyday-life metaphor explaining why an independent referee is needed. This is a simple, one-step query — no skill needed, no planning. Just answer.\n\nLet me give a clean two-sentence metaph
+  [session.terminal] {"accepted_at": "2026-12-01T17:41:20.783Z", "cascade_ordering": "independent", "cascade_policy": "none", "cause": "run_completed", "committed_at": "2026-12-01T17:41:20.784Z", "confirmed_at": "2026-12-01T17:41:20.784Z", "error_code": null, "error_details": null, "executor_shard_id": "shard-1", "failed_shard_id": null, "fencing_token": 2, "final_message_id": "msg_6ggleeaztha2gjxdjyqtgimw", "forced":
+  [message.user] {"delivery": "steer", "message_id": "msg_3cjdr2b6avqil6mz4zgvig35", "parts": null, "role": "user", "text": "长任务里检查点为什么必须可独立确认？一句话。"}
+  [session.status] {"sessionID": "ses_mlpvdf6xrgab2tk4d7ktitsi", "status": "busy"}
+  [part.reasoning.started] {"message_id": "msg_k46kspr5sejgbq2g25ld4ra4", "part_id": "prt_3gfm4fmrjwuueagm6ylitdo7", "type": "reasoning"}
+  [part.text.started] {"message_id": "msg_k46kspr5sejgbq2g25ld4ra4", "part_id": "prt_4pimn37mdkywfkttkz74did6", "type": "text"}
+  [part.reasoning.ended] {"chunks": 9, "message_id": "msg_k46kspr5sejgbq2g25ld4ra4", "part_id": "prt_3gfm4fmrjwuueagm6ylitdo7", "text": "The user asks a one-sentence question. Just answer concisely. No tools needed — it's a short conceptual question. But wait — should I check the skill trigger? \"长任务\" — the G0 skill triggers \"after the first tool result if the task is long\". This is a one-step chat/question. Skip.\n\nA
+  [part.text.ended] {"chunks": 9, "message_id": "msg_k46kspr5sejgbq2g25ld4ra4", "part_id": "prt_4pimn37mdkywfkttkz74did6", "text": "因为长任务的每一步都踩在上一步的“已完成”上，如果检查点只由做着的人自己宣布通过，那第一次假闭合就会被当成后续所有工作的地基，等发现地基是空的，已经盖到顶了——独立确认就是为了在每个停靠点把「我说的」换成「验过的」，让错误在还能回头的那一步就暴露。", "type": "text"}
+  [message.assistant] {"chunks": 243, "created_at_ms": 1796146985525, "http_status": 200, "latency_ms": 2597, "message_id": "msg_k46kspr5sejgbq2g25ld4ra4", "model": "deepseek-flash", "reasoning": "The user asks a one-sentence question. Just answer concisely. No tools needed — it's a short conceptual question. But wait — should I check the skill trigger? \"长任务\" — the G0 skill triggers \"after the first tool result if t
+  [session.terminal] {"accepted_at": "2026-12-01T17:43:05.534Z", "cascade_ordering": "independent", "cascade_policy": "none", "cause": "run_completed", "committed_at": "2026-12-01T17:43:05.534Z", "confirmed_at": "2026-12-01T17:43:05.534Z", "error_code": null, "error_details": null, "executor_shard_id": "shard-1", "failed_shard_id": null, "fencing_token": 4, "final_message_id": "msg_3cjdr2b6avqil6mz4zgvig35", "forced":

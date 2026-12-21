@@ -1,0 +1,109 @@
+{
+  "inputs": {
+    "ws_total_70k_B": 2227678269.2349057,
+    "hot_read_p50_ms": 0.19099999917671084,
+    "full_blob_rto_ms": 0.19099999917671084,
+    "delta_K90_rto_ms": 3.7937811288838255
+  },
+  "tiers": {
+    "hot": {
+      "lat_mult": 1.0,
+      "cost_per_GB": 1.0,
+      "note": "measured latency; NVMe"
+    },
+    "warm": {
+      "lat_mult": 3.0,
+      "cost_per_GB": 0.35,
+      "note": "[推断] 2-5x latency; SATA/HDD"
+    },
+    "cold": {
+      "lat_mult": 50.0,
+      "cost_per_GB": 0.08,
+      "note": "[推断] 20-100x latency; object/tape"
+    }
+  },
+  "age_split_bytes": {
+    "hot_0_7d": 18287507.0,
+    "warm_7_30d": 11265754.0,
+    "cold_30_90d": 6573241.0
+  },
+  "age_split_frac": {
+    "hot_0_7d": 0.5062075204513297,
+    "warm_7_30d": 0.3118418162932021,
+    "cold_30_90d": 0.18195066325546824
+  },
+  "cost_model": {
+    "note": "relative unit; hot=1.0 [设计]",
+    "all_hot": 0.036126502,
+    "tiered": 0.02275638018,
+    "reduction_pct": 37.00917907856122
+  },
+  "scenarios": {
+    "all_hot": {
+      "cost_index": 0.036126502,
+      "rto_full_blob_ms": 0.19099999917671084,
+      "rto_delta_K90_ms": 3.7937811288838255
+    },
+    "tiered": {
+      "cost_index": 0.02275638018,
+      "cost_reduction_pct": 37.00917907856122,
+      "rto_full_blob_ms": 0.5729999975301325,
+      "rto_delta_K90_ms": 11.381343386651476
+    },
+    "worst_cold_restore": {
+      "rto_full_blob_ms": 9.549999958835542,
+      "rto_delta_K90_ms": 189.68905644419127
+    }
+  },
+  "extrapolate_550k": {
+    "scenario_same_throughput": {
+      "assumption": "same change throughput (Δ/ckpt constant)",
+      "SA_total": {
+        "N7": 1.0010448101608984,
+        "N30": 1.001688450338282,
+        "N90": 1.0020639957303812
+      }
+    },
+    "scenario_proportional": {
+      "assumption": "change throughput scales with file count (×7.86)",
+      "extra_bytes": {
+        "N7": 143687555.0,
+        "N30": 232204193.57142857,
+        "N90": 283851087.14285713
+      },
+      "SA_total": {
+        "N7": 1.0082092226927728,
+        "N30": 1.0132663955150716,
+        "N90": 1.0162171093101373
+      }
+    },
+    "grade": "[推断]"
+  },
+  "coldable": [
+    {
+      "item": "blobs age > 30d",
+      "action": "cold",
+      "cost": "restore RTO x50"
+    },
+    {
+      "item": "persistent-tree nodes of old roots",
+      "action": "cold/pack",
+      "cost": "tree walk slower"
+    },
+    {
+      "item": "journal archive (jseq < oldest retained root)",
+      "action": "cold/roll",
+      "cost": "audit scan slower"
+    },
+    {
+      "item": "CDC chunk index / bloom of historical blobs",
+      "action": "cut/cold",
+      "cost": "dedup hit rate drops"
+    },
+    {
+      "item": "per-checkpoint full manifests",
+      "action": "cut (derive by diff)",
+      "cost": "diff CPU on demand"
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "task": "packaging toolchain prep (NSIS prefetch + version/cache consistency + preflight + static risk checks)",
+  "date": "2026-12-18",
+  "cwd": "D:\\eureka_agent\\cherry-studio-v1.9",
+  "verdicts": {
+    "nsis_cache_ready": "PASS",
+    "electron_consistency": "PASS",
+    "wincodesign_ready": "PASS",
+    "toolchain_preflight": "PASS",
+    "workspace_lock_untouched": "PASS",
+    "rebuild_selection_hook": "NOT_RUN_BY_DESIGN (dev stack running; must run before real build)",
+    "blockers": [],
+    "risks": [
+      "Real packaging must run `pnpm rebuild selection-hook` first (electron-builder.yml npmRebuild:false; files list excludes selection-hook prebuilds/src); currently 14 electron + 3 node processes running may lock node_modules/selection-hook/build/Release/selection-hook.node.",
+      "Old dist exists (2026-11-26): win-unpacked (267 files, 784.55MB) + builder-debug.yml, no setup.exe; archive/clean decision before real build left to main thread/human (not deleted by this task).",
+      "Signing env unset (WIN_SIGN/CHERRY_CERT/CSC_LINK/CSC_KEY_PASSWORD all false); scripts/win-sign.js no-op without WIN_SIGN -> current build would be unsigned; scripts/notarize.js no-op on non-darwin.",
+      "winCodeSign cache hygiene observation: Cache/winCodeSign contains 24 numeric duplicate extraction dirs + 24 matching .7z files (719.38MB total) alongside legacy winCodeSign-2.6.0; not modified (outside NSIS-prefetch scope)."
+    ]
+  },
+  "network": {
+    "github_releases_reachable": true,
+    "nsis_download": {
+      "url": "https://github.com/electron-userland/electron-builder-binaries/releases/download/nsis-3.0.4.1/nsis-3.0.4.1.7z",
+      "http_status": 200,
+      "bytes": 1287512,
+      "elapsed_s": 0.73,
+      "sha512_b64_expected": "VKMiizYdmNdJOWpRGz4trl4lD++BvYP2irAXpMilheUP0pc93iKlWAoP843Vlraj8YG19CVn0j+dCo/hURz9+Q==",
+      "sha512_b64_actual": "VKMiizYdmNdJOWpRGz4trl4lD++BvYP2irAXpMilheUP0pc93iKlWAoP843Vlraj8YG19CVn0j+dCo/hURz9+Q==",
+      "sha512_match": true
+    },
+    "nsis_resources_download": {
+      "url": "https://github.com/electron-userland/electron-builder-binaries/releases/download/nsis-resources-3.4.1/nsis-resources-3.4.1.7z",
+      "http_status": 200,
+      "bytes": 730800,
+      "elapsed_s": 0.59,
+      "sha512_b64_expected": "Dqd6g+2buwwvoG1Vyf6BHR1b+25QMmPcwZx40atOT57gH27rkjOei1L0JTldxZu4NFoEmW4kJgZ3DlSWVON3+Q==",
+      "sha512_b64_actual": "Dqd6g+2buwwvoG1Vyf6BHR1b+25QMmPcwZx40atOT57gH27rkjOei1L0JTldxZu4NFoEmW4kJgZ3DlSWVON3+Q==",
+      "sha512_match": true
+    },
+    "prefetch_method": "node via Python subprocess calling app-builder-lib@26.8.1 out/binDownload.js getBinFromUrl() directly (same call NSIS_PATH()/NSIS_RESOURCES_PATH() use); app-builder downloaded + sha512-verified + extracted into its standard cache layout"
+  },
+  "nsis_source_spec": {
+    "module": "node_modules/.pnpm/app-builder-lib@26.8.1_dmg-_0d3d1be713e47174c93fb8852dafbdd3/node_modules/app-builder-lib/out/targets/nsis/nsisUtil.js",
+    "NSIS_PATH": {"releaseName": "nsis-3.0.4.1", "filename": "nsis-3.0.4.1.7z", "sha512": "VKMiizYdmNdJOWpRGz4trl4lD++BvYP2irAXpMilheUP0pc93iKlWAoP843Vlraj8YG19CVn0j+dCo/hURz9+Q=="},
+    "NSIS_RESOURCES_PATH": {"releaseName": "nsis-resources-3.4.1", "filename": "nsis-resources-3.4.1.7z", "sha512": "Dqd6g+2buwwvoG1Vyf6BHR1b+25QMmPcwZx40atOT57gH27rkjOei1L0JTldxZu4NFoEmW4kJgZ3DlSWVON3+Q=="},
+    "makensis_used_by_electron_builder": "<NSIS_PATH>/Bin/makensis.exe (NsisTarget.js:536)",
+    "complete_marker_note": "app-builder-lib 26.8.1 delegates download/extract to app-builder-bin (download-artifact) via binDownload.getBinFromUrl -> getBin -> executeAppBuilder; cache layout is extracted dir named <releaseName>-<basename> under Cache/<name>/ with NO .complete markers (source shows .complete logic only in the separate _downloadArtifact/@electron-get tar.gz path not used here). Verified: no *.complete under Cache/nsis or Cache/winCodeSign."
+  },
+  "nsis_cache": {
+    "cache_root": "C:\\Users\\jopsa\\AppData\\Local\\electron-builder\\Cache",
+    "nsis_dir": "C:\\Users\\jopsa\\AppData\\Local\\electron-builder\\Cache\\nsis\\nsis-3.0.4.1-nsis-3.0.4.1",
+    "nsis_resources_dir": "C:\\Users\\jopsa\\AppData\\Local\\electron-builder\\Cache\\nsis\\nsis-resources-3.4.1-nsis-resources-3.4.1",
+    "nsis_dir_exists": true,
+    "nsis_resources_dir_exists": true,
+    "complete_markers_in_nsis": [],
+    "makensis_bin": "C:\\Users\\jopsa\\AppData\\Local\\electron-builder\\Cache\\nsis\\nsis-3.0.4.1-nsis-3.0.4.1\\Bin\\makensis.exe",
+    "makensis_version_cmd": {"argv": ["...\\Bin\\makensis.exe", "/VERSION"], "rc": 0, "stdout": "v3.04"},
+    "makensis_root_version_cmd": {"rc": 0, "stdout": "v3.04"},
+    "key_files": {
+      "Bin/makensis.exe": true,
+      "elevate.exe": true,
+      "Bin/zlib1.dll": true,
+      "Plugins/x86-unicode/*.dll": 16,
+      "Plugins/x86-ansi/*.dll": 16,
+      "nsis-resources/plugins/x86-unicode/nsis7z.dll": {"exists": true, "bytes": 434176},
+      "nsis-resources/plugins/x86-ansi/nsis7z.dll": true,
+      "nsis-resources/plugins/x64-unicode/nsis7z.dll": true
+    },
+    "sizes": {
+      "nsis-3.0.4.1": {"files": 343, "bytes": 7280179, "mb": 6.94},
+      "nsis-resources-3.4.1": {"files": 22, "bytes": 2998788, "mb": 2.86},
+      "cache_nsis_total": {"files": 365, "bytes": 10278967, "mb": 9.8}
+    }
+  },
+  "other_caches_check": {
+    "winCodeSign": {
+      "legacy_dir": "C:\\Users\\jopsa\\AppData\\Local\\electron-builder\\Cache\\winCodeSign\\winCodeSign-2.6.0",
+      "exists": true,
+      "rcedit_x64": {"exists": true, "bytes": 1326080},
+      "rcedit_ia32_exists": true,
+      "signtool_x64": {"exists": true, "bytes": 418864},
+      "signtool_ia32_exists": true,
+      "numeric_duplicate_dirs": 24,
+      "numeric_7z_files": 24,
+      "base_size_mb": 719.38
+    },
+    "electron": {
+      "package_json_electron": "41.2.1",
+      "installed_package_version": "41.2.1",
+      "dist_electron_exe_exists": true,
+      "dist_electron_exe_bytes": 222962176,
+      "electron_exe_version_cmd": {"rc": 0, "stdout": "v41.2.1"},
+      "cache_zip": "C:\\Users\\jopsa\\AppData\\Local\\electron\\Cache\\electron-v41.2.1-win32-x64.zip",
+      "cache_zip_exists": true,
+      "cache_zip_bytes": 142577070,
+      "cache_zip_mtime": "2026-09-11 13:55:38",
+      "zip_entries": 75,
+      "zip_has_electron_exe": true,
+      "zip_has_version_file": true,
+      "consistent": true
+    },
+    "electron_builder_package_json": "26.8.1",
+    "app_builder_bin_bundled": "node_modules/.pnpm/app-builder-bin@5.0.0-alpha.12 (no cache download needed)",
+    "7zip_bin_bundled": "node_modules/.pnpm/7zip-bin@5.2.0 (getPath7za; no cache download needed)",
+    "additional_downloads_needed_for_current_win_nsis_config": [],
+    "additional_downloads_rationale": "electron-builder.yml win.target = [nsis]; nsis.include = build/nsis-installer.nsh (present, 19588 bytes); downloadAlternateFFmpeg not set -> injectFFMPEG not triggered; msi/wix, mac, linux, fpm caches not applicable; perMachine:true uses nsis/<...>/elevate.exe (present)."
+  },
+  "toolchain_preflight": {
+    "electron-builder": {"rc": 0, "stdout": "26.8.1"},
+    "electron-vite": {"rc": 0, "stdout": "electron-vite/5.0.0 win32-x64 node-v24.18.0"},
+    "tsx": {"rc": 0, "stdout": "tsx v4.21.0 / node v24.18.0"},
+    "pnpm": {"rc": 0, "stdout": "10.27.0", "path": "C:\\Users\\jopsa\\AppData\\Roaming\\npm\\node_global\\pnpm.CMD"},
+    "node": {"rc": 0, "stdout": "v24.18.0"},
+    "pnpm openapi:check": {"rc": 0, "stdout": "openapi:check passed", "elapsed_s": 1.64},
+    "watch_files_unchanged_before_after": {
+      "pnpm-workspace.yaml": true,
+      "pnpm-lock.yaml": true,
+      "package.json": true,
+      "electron-builder.yml": true,
+      "src/main/apiServer/generated/openapi-spec.json": true
+    },
+    "watch_files_sha256_before": {
+      "pnpm-workspace.yaml": "0A02D09D50473E7701F76E82B4D74084C07F91661E4ED3B054629F1E05451300",
+      "pnpm-lock.yaml": "DC1AF3EBAB657EE65685CB09D9EC93C7F7E617A95093FAF1E267A960D5229EFA",
+      "package.json": "2C01C94F4D4F74D513D33AD2475AFD054472E79472C410D41ED169540A849322"
+    }
+  },
+  "static_assets_and_lock_risks": {
+    "native_modules": {
+      "node_modules/selection-hook/build/Release/selection-hook.node": {"exists": true, "bytes": 270848, "mtime": "2026-09-11 13:55:29"},
+      "node_modules/@homebridge/node-pty-prebuilt-multiarch/build/Release/pty.node": {"exists": true, "bytes": 305664, "mtime": "2026-07-24 07:17:42"}
+    },
+    "running_processes_snapshot": {"electron": 14, "node": 3, "total": 17},
+    "rebuild_note": "真实打包需先执行 `pnpm rebuild selection-hook`；当前有多个 Electron/dev 实例在运行，可能锁 .node（实际打包前需安排停止 dev 栈/关闭占用，否则 rebuild 可能失败）。本次未执行 rebuild（按要求）。",
+    "dist": {
+      "root_entries": [
+        {"name": "win-unpacked", "dir": true, "mtime": "2026-11-26 01:10:51", "files": 267, "bytes": 822656554, "mb": 784.55},
+        {"name": "builder-debug.yml", "dir": false, "bytes": 10744, "mtime": "2026-11-26 01:10:51"}
+      ],
+      "setup_exe_count": 0,
+      "recommendation": "旧 dist（2026-11-26，仅 win-unpacked + builder-debug.yml，无 setup.exe）是否清理/归档由主线程/人类决定；本次未删除。"
+    },
+    "signing_env": {"WIN_SIGN": false, "CHERRY_CERT": false, "CSC_LINK": false, "CSC_KEY_PASSWORD": false},
+    "signing_scripts": {
+      "scripts/win-sign.js": "无 WIN_SIGN 时 no-op（静态确认）",
+      "scripts/notarize.js": "非 darwin no-op（静态确认）"
+    },
+    "runtime_binaries": {
+      "resources/binaries/win32-x64/rtk.exe": {"exists": true, "bytes": 8004608, "mtime": "2026-03-18 13:33:22"},
+      "resources/binaries/win32-x64/.rtk-version": {"exists": true, "bytes": 6, "mtime": "2026-12-18 16:03:27"}
+    },
+    "makensis_on_path": null,
+    "7z_on_path": null
+  },
+  "evidence_files": {
+    "dir": "D:\\eureka_agent\\test_reports\\packaging_prep_20261218\\toolchain",
+    "summary": "summary.json",
+    "prefetch_nsis.py": "prefetch_nsis.py",
+    "prefetch_nsis.js": "prefetch_nsis.js",
+    "prefetch_logs": ["prefetch_nsis.log", "prefetch_nsis_resources.log"],
+    "prefetch_result": "prefetch_nsis_result.json",
+    "checksum_verify": ["verify_nsis_checksum.py", "nsis_checksum_verify.json", "nsis_downloads_check/nsis-3.0.4.1.7z", "nsis_downloads_check/nsis-resources-3.4.1.7z"],
+    "preflight": ["preflight.py", "preflight_result.json", "logs/*.log"],
+    "cache_verify": ["verify_cache.py", "verify_cache_result.json"]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "case": "f702-b8-g19",
+  "leaf": "B8 (G19 tool_intent policy, V5=A default-give-tools)",
+  "run": "20261126T043149Z",
+  "verdict_owner": "leaf-executor (implementation) -> overall PENDING_INDEPENDENT_REVIEW",
+  "policy": {
+    "default": "provide tools unless obviously not needed",
+    "obviously_not_needed": "empty / whitespace-only user text only",
+    "legacy_switch": "EUREKA_TOOL_POLICY=legacy -> byte-for-byte old word-list hard gate",
+    "tool_intent_field": "message.assistant.data.tool_intent kept (= has_tool_intent result); observation only, NOT a gate"
+  },
+  "p0_hard_gate_cost": {
+    "wordlist_miss_count": 7,
+    "wordlist_miss_no_intent": 7,
+    "old_gate_tools_none_trigger_rate": 1.0,
+    "step5_failure_form": "tools=None -> 0 tool calls -> 0/5 completed",
+    "evidence": "p0/adapter/p0_cost/p0_cost.json"
+  },
+  "criteria": {
+    "m1": {"value": "PASS", "mechanism": "5-step tool task 5/5; tools=None count 0", "green_evidence": "p3/green/m1_green/m1_step5.json", "red_evidence": "p1/red_v2/m1_red/m1_step5.json (FAIL 0/5, tools_none=6)"},
+    "m2": {"value": "PASS", "mechanism": "word-list-miss tool prompt -> tools visible + tool executed + completed", "green_evidence": "p3/green/m2_green/m2_wordlist_miss.json", "red_evidence": "p1/red_v2/m2_red/m2_wordlist_miss.json (FAIL tools_visible=false)"},
+    "m3": {"value": "PASS", "legacy": "miss -> tools=None/tool_call=0; hit -> tools present/tool_call=1", "evidence": "p3/green/m3_legacy/m3_legacy.json"},
+    "m4": {"value": "PASS", "observable": "tool_intent field present; miss=False (tools still offered), hit=True", "evidence": "p3/green/m4_observable/m4_observable.json"},
+    "m5": {"value": "PASS", "suites": {"a1_model": 37, "exec": 26, "revival": 6, "toolintent": 92, "e12": 8, "txfence": 2, "r15": 8, "total": 179}, "evidence": "p3/regress_r1b/**, p3/regress_r2/**"},
+    "m6_live": {"value": "PASS", "miss_tools_offered": true, "miss_used_tools": "2/2", "step5_completed": "5/5", "step5_tool_used": "5/5", "step5_tool_feedback": "5/5", "tools_none_observed": 0, "all_requests_have_tools": true, "model": "deepseek-flash", "isolation": "dedicated kernel 23480 + recording proxy 18480, 1 fixed shard, autoscaler off, dedicated truth DB", "evidence": "live_v3/live_summary.json, live_v3/provider_requests.jsonl, live_v3/cleanup.json"}
+  },
+  "write_surface": {
+    "session/execution.py": {"pre": "5cd25bdf79b73fe25e6e7f04c1a0a1474f9d5dc5f7d390854bda0f3bacd16c09", "post": "d77c8f3d2ffafb1ebe52c676b64813d00f8d7f9a270a01a2a424795abe2f2c98"},
+    "session/tool_intent.py": {"pre": "abb873afd068a1a59659c12fd332acbef89d31c37349c5eedfe078058bb40a88", "post": "c3546e91fc1c926b0e288457fdb6900c726eee6610bd6be7cdf0a2a824eaf84e"}
+  },
+  "protected_unchanged_by_b8": ["session/builtin_tools.py", "session/router.py", "session/model_runner.py", "session/config.py", "u0/u0_kernel_adapter.py", "public/** (92 files)"],
+  "external_concurrent_changes_not_by_b8": ["session/http_api.py (mtime 12:42:22)", "u0/u0_http_bridge.py (mtime 12:33:35)"],
+  "residuals": [
+    "token cost: TOOL_SPECS now sent on every non-empty turn (incl. pure-text + subagent children) -> prompt token increase (V5=A accepted tradeoff; not measured as a hard gate)",
+    "default policy also offers tools to task subagent children (V5=A consequence); benign with real model",
+    "live used non-streaming (F701_MODEL_STREAM=0) + local recording proxy forwarding to the real provider (to capture request payload tools presence); real provider used",
+    "live kernel used 1 fixed shard + autoscaler off for deterministic fresh-session-per-prompt (production autoscaler out of B8 scope)"
+  ]
+}

@@ -1,0 +1,96 @@
+`optimizeDeps.rollupOptions` / `ssr.optimizeDeps.rollupOptions` is deprecated. Use `optimizeDeps.rolldownOptions` instead. Note that this option may be set by a plugin. Set VITE_DEPRECATION_TRACE=1 to see where it is called.
+[vite:react-swc] We recommend switching to `@vitejs/plugin-react-oxc` for improved performance as no swc plugins are used. More information at https://vite.dev/rolldown
+`optimizeDeps.rollupOptions` / `ssr.optimizeDeps.rollupOptions` is deprecated. Use `optimizeDeps.rolldownOptions` instead. Note that this option may be set by a plugin. Set VITE_DEPRECATION_TRACE=1 to see where it is called.
+
+[1m[46m RUN [49m[22m [36mv3.2.4 [39m[90md:/eureka_agent/cherry-studio-v1.9[39m
+
+ [31m❯[39m [30m[45m renderer [49m[39m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts [2m([22m[2m17 tests[22m[2m | [22m[31m8 failed[39m[2m)[22m[32m 24[2mms[22m[39m
+   [32m✓[39m groupDelegationsIntoBatches（§5.1 并列语义 / §5.2 主键=childSessionId）[2m > [22m同父 3 路并列 → 单批有序 children（按 childSessionId 主键）[32m 4[2mms[22m[39m
+   [32m✓[39m groupDelegationsIntoBatches（§5.1 并列语义 / §5.2 主键=childSessionId）[2m > [22m同 ref 不同 childSessionId → 两路各自成项（ref 非主键；不静默丢块）[32m 1[2mms[22m[39m
+   [32m✓[39m groupDelegationsIntoBatches（§5.1 并列语义 / §5.2 主键=childSessionId）[2m > [22m不同父 → 多批[32m 0[2mms[22m[39m
+   [32m✓[39m groupDelegationsIntoBatches（§5.1 并列语义 / §5.2 主键=childSessionId）[2m > [22m未归属（无 childSessionId/parentSessionId）→ 独立未归属批次（显式，不静默）[32m 0[2mms[22m[39m
+   [32m✓[39m groupDelegationsIntoBatches（§5.1 并列语义 / §5.2 主键=childSessionId）[2m > [22m重复 childSessionId → 去重（幂等键 = childSessionId 唯一）[32m 0[2mms[22m[39m
+   [32m✓[39m groupDelegationsIntoBatches（§5.1 并列语义 / §5.2 主键=childSessionId）[2m > [22mN=8 并列 → children 有序 8 条（E56 N 路）[32m 1[2mms[22m[39m
+   [32m✓[39m aggregateDelegationBatches（§5.4 聚合层 totalCount/activeCount/omittedCount）[2m > [22mactiveCount 按运行态 + omittedCount 显式（窗口截断）[32m 1[2mms[22m[39m
+   [32m✓[39m IV1 同一性（N 路各自 id 集合稳定）[2m > [22m同一批两次快照：children 有序集合逐位一致（指纹稳定）[32m 1[2mms[22m[39m
+   [32m✓[39m sectionDelegations（§5.2 组内按 role 分节）[2m > [22m按 role 分节且保持首次出现序[32m 0[2mms[22m[39m
+[31m   [31m×[31m collapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m默认阈值 = 6（人类 2026-10-05 裁决定格）[39m[32m 9[2mms[22m[39m
+[31m     → expected undefined to be 6 // Object.is equality[39m
+[31m   [31m×[31m collapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m总数 = 6（≤ 默认阈值）→ 不折叠：全部可见、omitted=0[39m[32m 1[2mms[22m[39m
+[31m     → (0 , collapseDelegationSections) is not a function[39m
+[31m   [31m×[31m collapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m总数 = 8（> 6）→ 单节折叠：前 6 可见 + 末 2 进 omitted（显式且原对象可取回）[39m[32m 1[2mms[22m[39m
+[31m     → (0 , collapseDelegationSections) is not a function[39m
+[31m   [31m×[31m collapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m多节：全库 9 条（worker 7 + governor 2）> 6 → 仅超窗口节折叠，未超节全可见[39m[32m 1[2mms[22m[39m
+[31m     → (0 , collapseDelegationSections) is not a function[39m
+[31m   [31m×[31m collapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22mJ4c 阈值可配：同 4 条——windowLimit=6 不折叠，windowLimit=3 折叠（触发点随阈值变化）[39m[32m 1[2mms[22m[39m
+[31m     → (0 , collapseDelegationSections) is not a function[39m
+[31m   [31m×[31m collapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22mJ4c 归类轴可配：classify 注入（按 parentSessionId）⇒ 分节键随注入轴变化[39m[32m 1[2mms[22m[39m
+[31m     → (0 , collapseDelegationSections) is not a function[39m
+[31m   [31m×[31m collapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m默认 classify（role 单轴）：role 缺失条目归 unknown 节[39m[32m 0[2mms[22m[39m
+[31m     → (0 , collapseDelegationSections) is not a function[39m
+[31m   [31m×[31m collapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m空输入 → 空节数组（边界）[39m[32m 1[2mms[22m[39m
+[31m     → (0 , collapseDelegationSections) is not a function[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 8 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m renderer [49m[39m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts[2m > [22mcollapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m默认阈值 = 6（人类 2026-10-05 裁决定格）
+[31m[1mAssertionError[22m: expected undefined to be 6 // Object.is equality[39m
+
+[32m- Expected:[39m 
+6
+
+[31m+ Received:[39m 
+undefined
+
+[90m [2m❯[22m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts:[2m133:45[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m renderer [49m[39m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts[2m > [22mcollapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m总数 = 6（≤ 默认阈值）→ 不折叠：全部可见、omitted=0
+[31m[1mTypeError[22m: (0 , collapseDelegationSections) is not a function[39m
+[90m [2m❯[22m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts:[2m138:22[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m renderer [49m[39m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts[2m > [22mcollapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m总数 = 8（> 6）→ 单节折叠：前 6 可见 + 末 2 进 omitted（显式且原对象可取回）
+[31m[1mTypeError[22m: (0 , collapseDelegationSections) is not a function[39m
+[90m [2m❯[22m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts:[2m149:22[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m renderer [49m[39m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts[2m > [22mcollapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m多节：全库 9 条（worker 7 + governor 2）> 6 → 仅超窗口节折叠，未超节全可见
+[31m[1mTypeError[22m: (0 , collapseDelegationSections) is not a function[39m
+[90m [2m❯[22m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts:[2m167:22[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m renderer [49m[39m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts[2m > [22mcollapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22mJ4c 阈值可配：同 4 条——windowLimit=6 不折叠，windowLimit=3 折叠（触发点随阈值变化）
+[31m[1mTypeError[22m: (0 , collapseDelegationSections) is not a function[39m
+[90m [2m❯[22m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts:[2m180:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m renderer [49m[39m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts[2m > [22mcollapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22mJ4c 归类轴可配：classify 注入（按 parentSessionId）⇒ 分节键随注入轴变化
+[31m[1mTypeError[22m: (0 , collapseDelegationSections) is not a function[39m
+[90m [2m❯[22m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts:[2m195:22[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m renderer [49m[39m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts[2m > [22mcollapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m默认 classify（role 单轴）：role 缺失条目归 unknown 节
+[31m[1mTypeError[22m: (0 , collapseDelegationSections) is not a function[39m
+[90m [2m❯[22m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts:[2m203:22[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m renderer [49m[39m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts[2m > [22mcollapseDelegationSections（F18 E4：按类型归类收纳 · omitted 显式可取回 · 阈值/轴可配）[2m > [22m空输入 → 空节数组（边界）
+[31m[1mTypeError[22m: (0 , collapseDelegationSections) is not a function[39m
+[90m [2m❯[22m src/renderer/src/services/subagent/__tests__/subagentBatch.test.ts:[2m209:12[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m8 failed[39m[22m[2m | [22m[1m[32m9 passed[39m[22m[90m (17)[39m
+[2m   Start at [22m 12:56:21
+[2m   Duration [22m 3.12s[2m (transform 79ms, setup 228ms, collect 41ms, tests 24ms, environment 1.29s, prepare 285ms)[22m
+

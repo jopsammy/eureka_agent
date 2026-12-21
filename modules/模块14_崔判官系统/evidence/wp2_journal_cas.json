@@ -1,0 +1,121 @@
+{
+  "suite": "wp2_journal_cas",
+  "generated_at": "2026-11-15T16:33:31Z",
+  "pid": 30872,
+  "tests": {
+    "crc32c_vector": "0xE3069283",
+    "frame_format": "u32_le(len) || payload || u32_le(crc32c)",
+    "torn_recovery_code": "CUI-E-306",
+    "cas_split": "tmp -> fsync -> rename -> dir fsync",
+    "dedup_key": "signal_id"
+  },
+  "redgreen": [
+    {
+      "case_id": "cas_oid_mismatch_rejected",
+      "detail": "existing blob hash mismatch -> CUI-E-203",
+      "red_evidence": "AssertionError: counterfactual: corrupted blob must be readable",
+      "green_evidence": "passed",
+      "red_ok_assertionerror": true,
+      "green_ok_pass": true,
+      "pair_ok": true
+    },
+    {
+      "case_id": "crc32c_castagnoli_vector",
+      "detail": "Ref vector 123456789 = 0xE3069283",
+      "red_evidence": "AssertionError: counterfactual: vector must differ",
+      "green_evidence": "passed",
+      "red_ok_assertionerror": true,
+      "green_ok_pass": true,
+      "pair_ok": true
+    },
+    {
+      "case_id": "event_fidelity_small_corpus",
+      "detail": "100 unique signals stored once (dedup of 20 duplicates)",
+      "red_evidence": "AssertionError: counterfactual: duplicates must be stored",
+      "green_evidence": "passed",
+      "red_ok_assertionerror": true,
+      "green_ok_pass": true,
+      "pair_ok": true
+    },
+    {
+      "case_id": "ingest_dedup_and_watermark_regression",
+      "detail": "signal_id dedup + CUI-E-307",
+      "red_evidence": "AssertionError: counterfactual: duplicate must have been appended",
+      "green_evidence": "passed",
+      "red_ok_assertionerror": true,
+      "green_ok_pass": true,
+      "pair_ok": true
+    },
+    {
+      "case_id": "journal_torn_tail_truncated",
+      "detail": "valid prefix preserved, CUI-E-306",
+      "red_evidence": "AssertionError: counterfactual: torn tail must be reported",
+      "green_evidence": "passed",
+      "red_ok_assertionerror": true,
+      "green_ok_pass": true,
+      "pair_ok": true
+    }
+  ],
+  "redgreen_summary": {
+    "cases": 5,
+    "pair_ok": 5,
+    "pair_failed": 0,
+    "all_pair_ok": true
+  },
+  "event_fidelity": {
+    "unique_signals": 100,
+    "duplicate_signals": 20,
+    "stored_intent_records": 100,
+    "fidelity": 1.0,
+    "q_event": 100
+  },
+  "selfcheck": {
+    "pid": 30872,
+    "generated_at": "2026-11-15T16:33:31Z",
+    "rss_mb": 27.082,
+    "avail_mb": 11070.906,
+    "tempdir": "C:\\Users\\jopsa\\AppData\\Local\\Temp",
+    "tempdir_exists": true,
+    "observed_files": [
+      {
+        "path": "D:\\eureka_agent\\modules\\模块14_崔判官系统\\test_wp2_journal_cas.py",
+        "exists": true,
+        "size": 10185,
+        "mtime": "2026-11-03T14:06:50.430349Z",
+        "sha256": "bbb1bf1cf900fd91f020e66e4308147bb52a31313a7e57cab05a6b801758e71f"
+      },
+      {
+        "path": "D:\\eureka_agent\\modules\\模块14_崔判官系统\\track_a\\journal.py",
+        "exists": true,
+        "size": 6255,
+        "mtime": "2026-11-03T13:59:53.275603Z",
+        "sha256": "228e4656b183519cadd6fc7cfe28e92599b95d8dd46edfe384706220900d3516"
+      },
+      {
+        "path": "D:\\eureka_agent\\modules\\模块14_崔判官系统\\track_a\\cas.py",
+        "exists": true,
+        "size": 2779,
+        "mtime": "2026-11-03T13:59:57.577693Z",
+        "sha256": "ef096dd33844c2a2b41e605049d02c4d01395a3e979777f3316c23efc7c2e066"
+      },
+      {
+        "path": "D:\\eureka_agent\\modules\\模块14_崔判官系统\\track_a\\crc32c.py",
+        "exists": true,
+        "size": 734,
+        "mtime": "2026-11-03T13:59:30.293665Z",
+        "sha256": "ba3b0f828840e07f19f978a391a152b7af2b941df70967009e01728efa35c12a"
+      },
+      {
+        "path": "D:\\eureka_agent\\modules\\模块14_崔判官系统\\track_a\\events.py",
+        "exists": true,
+        "size": 6162,
+        "mtime": "2026-11-03T14:00:48.760016Z",
+        "sha256": "72a6f500ad9674c2251bc52ee9f49892d2b251da68ff313fc9a867c3935b81eb"
+      }
+    ],
+    "missing_files": [],
+    "observation_succeeded": true,
+    "tempdirs_seen": 9,
+    "tempdirs_cleaned": true
+  }
+}

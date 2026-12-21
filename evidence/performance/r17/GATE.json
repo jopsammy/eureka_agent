@@ -1,0 +1,750 @@
+{
+ "r17_historical_pointer": {
+  "task": "R17-HISTORICAL (new independent middle-layer, 2026-11-21)",
+  "deliverables": "test_reports/r17_historical/{REPORT.md,GATE.json,independent_verify.md,measure/**}",
+  "step1_flow_code_level": "PASS (stop_pilot_r17.py:619-621/630-633/635-643/644-648)",
+  "step2_live_single_sample": "BLOCKED (hist-smoke-001: inject ok, tree node=3<4, root lease_expired ~31s, gate not reached)",
+  "historical_child_stop": "PASS (4 PASS / 7 confirm.ok of 29 child-stop samples)",
+  "D_total_ms_child_stop": {"n": 4, "p50": 440.9, "p95": 539.7, "min": 390.3, "max": 556.3},
+  "under_300ms": "FAIL (0/4; p50 gap ~ +140.9ms)",
+  "n_21_valid": "BLOCKED (historical n=4; new-run 0)",
+  "formal_mdlt": "BLOCKED(recipe_unregistered r17_dtotal_child_stop)",
+  "GATE": "BLOCKED",
+  "verification_leaf_task_id": "ses_e02dbb239ffehy2KvoGTuzNytg",
+  "note": "child-stop only; root-stop D_total 1098.3ms NOT mixed; shared kernel/bridge + offset-59 untouched; live unlock = restart isolated kernel 23349 with EUREKA_LEASE_TTL_MS=180000 (not executed)"
+ },
+ "r17_clean2_pointer": {
+  "task": "R17-CLEAN2 (new independent middle-layer, 2026-11-20)",
+  "deliverables": "test_reports/r17_clean2/{REPORT.md,GATE.json,ANALYSIS.json,evidence/**,measure/**}",
+  "bringup": "PASS (offset-77; kernel 38900/23349 + bridge 8252/8788 + dev READY; readiness 8/8)",
+  "clean_sampling": "valid 9 strict (5 C2 + 4 C0) / attempted 18; invalid 9 not counted; n=9 < 21 target",
+  "tree_gate": "PASS (9/9 node>=10, label=2, root_busy; stable-gate fix live-proven)",
+  "D_total_ms": {"p50": 1002.5, "min": 776.0, "max": 1830.0, "c2_p50": 946.4, "c0_p50": 1209.0},
+  "B_render_decomp": {"notify_gap_p50": 748.9, "render_p50": 114.3, "note": "notify_gap (main terminal -> React render_start) dominates; UI render ~114ms"},
+  "under_300ms": "FAIL (not <300; n=9<21 residual)",
+  "invariants": "PASS 9/9",
+  "cleanup": "PASS (residue=[]; own ports free; shared + offset-59 unchanged)",
+  "task_id": null,
+  "note": "no product/C2/tree changes; only harness injection hardening (change doc 20261120_模块0_R17CLEAN2注入硬化.md)"
+ },
+ "r17_rerun": {
+  "task": "R17-RERUN (new independent middle-layer, 2026-11-20)",
+  "gate": "BLOCKED",
+  "gate_reason": "FIX independently re-verified PASS (129/129 tests + HB-1 guard + source file:line). LIVE re-run BLOCKED(dev_bringup): isolated offset-70 dev not READY in 240s x3 (api-cache port 23404->23403 fixed; then dev_not_ready NOT_READY 0/3 ports, no electron-vite). Concurrent offset-59 dev instance + new 2026-11-20 start_dev idempotent/detached + D: ~3.17GB. No live sample => D_total / n>=21 / <300ms UNDECIDABLE (not PASS, not product FAIL).",
+  "fix_verify": {
+   "status": "PASS",
+   "unit_tests": "8 files / 129 tests PASS (incl r17Fix 11)",
+   "hb1_guard": "PASS (defaults 285/112/30; rejects 301/118/31 before spawn)",
+   "source_confirmed": "R-PANEL EurekaAgentService.ts:9679/9708/9748; R-ROOT-NOOP :7849-7886/:7926-7933",
+   "evidence": "test_reports/r17_rerun/fix_verify/**"
+  },
+  "four_value": {
+   "fix_verify": "PASS",
+   "real_tree_valid": "BLOCKED(dev_bringup)",
+   "c0_baseline_n21": "UNDECIDABLE",
+   "c2_paired_n21": "UNDECIDABLE",
+   "D_total": "UNDECIDABLE",
+   "lt_300ms": "UNDECIDABLE",
+   "write_surface": "PASS",
+   "cleanup": "PASS"
+  },
+  "n_columns": {
+   "valid_full": 0,
+   "valid_d_total_only": 0,
+   "operationalised": 0,
+   "pairs_full": 0,
+   "pairs_d_total_only": 0
+  },
+  "kpi": {
+   "status": "UNDECIDABLE",
+   "reason": "no live sample",
+   "D_total_ms": null,
+   "A_main_ms": null,
+   "B_render_ms": null,
+   "D_commit_ms": null,
+   "D_DOM_ms": null
+  },
+  "live_attempts_summary": {
+   "offset": 70,
+   "ports": {
+    "kernel": 23342,
+    "bridge": 8781,
+    "vite": 5243,
+    "cdp": 9403,
+    "api": 23403
+   },
+   "result": "dev never READY in 240s x3; kernel 23342 + bridge 8781 booted then torn down (mine); offset-59 (5232/9392/23392, since 2026-11-19 17:58) not ours untouched; shared 23336/8770 untouched",
+   "harness_reconcile_disabled": "launch_dev70_r17.py:256-258 (delay 1h / attempts 0) => R-PANEL reconcile parse path NOT exercised live even if dev boots"
+  },
+  "task_id": null,
+  "task_id_note": "no subagent dispatch (single-device serial closure; role compression)",
+  "evidence": "test_reports/r17_rerun/REPORT.md + test_reports/r17_rerun/GATE-rerun.json",
+  "residuals": [
+   "R17-LIVE-BOOT: isolated dev not READY; needs window without offset-59 instance or D: reclaimed or permission to stop offset-59",
+   "R-PANEL live pending (reconcile disabled in launcher)",
+   "R-ROOT-NOOP live pending real root-stop",
+   "n>=21 / paired / D_total / <300ms / physical residual pending dev bring-up",
+   "D: ~3.17GB (dev70_stdout.log 724MB + old ide_panel baselines)"
+  ],
+  "closing_boundary": "R17-RERUN group-level delivery only; D_total and <300ms UNDECIDABLE (not PASS); global/product/S5 not claimed; G2 main-thread"
+ },
+ "schema": "r17.a3.gate.v2",
+ "round": "R17-A3",
+ "revision": "W13-correction (per GN-004 independent_review_a3.md)",
+ "generated_at": "2026-11-20",
+ "gate": "BLOCKED",
+ "gate_reason": "D_total = BLOCKED(R-PANEL_DOM); n>=21 not reached; W16 batch additionally tainted by HB-1 (batch-level time-wall breach, unapproved). R-PANEL is a PROVEN DEFECT (main-process legacy /session parser contract drift: real payload {sessions,next_cursor}+session_id vs parser accepting only Array/{data}+r.id at EurekaAgentService.ts:9634/9659/9695/9701-9702) and a MAJOR ENABLING FACTOR, but NOT a proven sole/sufficient cause: sample 006 produced DOM=10 in the same window (00:47:39 root human record) while 379 'payload shape invalid' lines persisted in 00:40-00:55. Secondary R-ROOT-NOOP: finalizeHumanGlobalStopInner activity snapshot empty (:7796; no-op :7849-7850) -> root record occasionally not produced (C0 t_main absent; W16 p01 t_ui_root=null). Main-process behavior fix = gate package; NOT authorized in A3 (spec R17-8). n split three ways (no mixing): valid_full=1 (006, PASS_REJUDGED), operationalised=1 (p01, PASS_OPERATIONALISED, HB-1 tainted), valid_d_total_only=1 (C0 007); strict valid=0. paired: full=0, D_total-only=1 (007 vs 006, delta=-319.3ms, n=1). <300ms NOT achieved; NOT PASS. A3 prerequisites cleared: G-LEASE-WIRE (default 30000 unchanged, env 180000 -> span 180194ms, lease_expired 0, fencing 34 passed) and read-only commit mark (D_commit/D_DOM measurable, zero side effect).",
+ "hb1_time_wall_breach": {
+  "id": "HB-1",
+  "status": "registered_unapproved_overrun_P0_candidate",
+  "driver_file": "test_reports/r17/paired/w16/batch_driver_w16.py",
+  "driver_line": 152,
+  "whole_s_default": 1180.0,
+  "w12_baseline": {
+   "file": "test_reports/r17/paired/w12/batch_driver_w12.py",
+   "line": 174,
+   "whole_s_default": 285.0
+  },
+  "measured_chunks": [
+   {
+    "chunk": "chunk_b1.json",
+    "wall_total_s": 359.2,
+    "cases": 4,
+    "stop_reason": "stall_4_consecutive_nonvalid"
+   },
+   {
+    "chunk": "chunk_a2_1.json",
+    "wall_total_s": 361.7,
+    "cases": 5,
+    "stop_reason": null
+   },
+   {
+    "chunk": "chunk_a2_2.json",
+    "wall_total_s": 541.9,
+    "cases": 5,
+    "stop_reason": null
+   }
+  ],
+  "approved": false,
+  "approval_ref": null,
+  "impact": "W16 batch (including the only full C2 sample p01) NOT usable as compliant closure evidence; do not rerun/extend before human ruling; subsequent batches <=300s.",
+  "classification": "P0 candidate pending human ruling (adapter-single-case vs driver-chunk interpretation); per spec section 6 / checklist K14 / HG-4 / AGENTS 4.13 v46",
+  "note_stop_rule": "W16 v2 used '10-case batch 0/10<5/10 stop' instead of W12 '4-consecutive non-valid' rule; not the same rule; explain together with HB-1 (not 'no stop breach')."
+ },
+ "n_columns": {
+  "definitions": {
+   "valid_full": "gate hit AND full decomposition (t_main + t_ui (root or first_nonroot) + commit mark)",
+   "valid_d_total_only": "gate hit AND only D_total computable (no t_main or no root marker)",
+   "operationalised": "post-hoc rejudge or single-side (e.g. t_ui_root=null -> first_nonroot; read-time selfcheck failed then rejudged)"
+  },
+  "samples": [
+   {
+    "case": "w12b1-006-c2",
+    "arm": "C2",
+    "D_total_ms": 757.0,
+    "decomposition": "full (t_main + t_ui_root + commit)",
+    "read_time_selfcheck": "selfcheck_failed(terminal_ingress=false) -> post-hoc rejudge",
+    "label": "valid_full",
+    "verdict_label": "PASS_REJUDGED",
+    "batch_compliance": "W12 compliant (285s wall)"
+   },
+   {
+    "case": "w16-p01-c2",
+    "arm": "C2",
+    "D_total_ms": 638.4,
+    "decomposition": "partial (t_main + commit; t_ui_root=null -> first_nonroot)",
+    "read_time_selfcheck": "inner=UNDECIDABLE(no_terminal_dom_flip_observed)",
+    "label": "operationalised",
+    "verdict_label": "PASS_OPERATIONALISED",
+    "batch_compliance": "W16 HB-1 tainted (not compliant closure evidence)"
+   },
+   {
+    "case": "w12b1-007-c0",
+    "arm": "C0",
+    "D_total_ms": 1076.3,
+    "decomposition": "d_total_only (t_main=null; first_nonroot)",
+    "read_time_selfcheck": "rejudged_valid_d_total=true",
+    "label": "valid_d_total_only",
+    "verdict_label": "C0_d_total_only",
+    "batch_compliance": "W12 compliant (285s wall)"
+   }
+  ],
+  "counts": {
+   "valid_full": 1,
+   "operationalised": 1,
+   "valid_d_total_only": 1,
+   "strict_valid": 0,
+   "c2_d_total_samples": 2,
+   "c0_full": 0,
+   "c0_d_total_only": 1,
+   "pairs_full": 0,
+   "pairs_d_total_only": 1
+  },
+  "pair_detail": {
+   "c0_case": "w12b1-007-c0",
+   "c2_case": "w12b1-006-c2",
+   "D_total_c0_ms": 1076.3,
+   "D_total_c2_ms": 757.0,
+   "delta_c2_minus_c0_ms": -319.3,
+   "note": "n=1 D_total-only pair; not statistically meaningful; C0 uses first_nonroot adoption, C2 uses root"
+  },
+  "note": "Do NOT use either column to claim n>=21 or <300ms achievable (K32)."
+ },
+ "product_kpi": {
+  "definition": "composer pause (root stop-all) -> cluster tree terminal DOM first visible; t_ui = min(t_ui_root, t_ui_first_nonroot) (G-KPI approved; instrumented adopt_t_ui, tie->root)",
+  "status": "BLOCKED",
+  "blocked_reason": "R-PANEL_DOM (+ W16 HB-1 taint)",
+  "c2_samples": [
+   {
+    "case": "w12b1-006-c2",
+    "arm": "C2",
+    "gate": {
+     "node_count": 10,
+     "label_count": 3,
+     "busy_n": 5,
+     "root_busy": true
+    },
+    "A_main_ms": 378.6,
+    "B_render_ms": 378.4,
+    "D_total_ms": 757.0,
+    "identity_abs_err_ms": 0.0,
+    "D_commit_ms": 106.2,
+    "D_DOM_ms": 20.3,
+    "commit_seq": 1,
+    "verdict_label": "PASS_REJUDGED",
+    "evidence": "test_reports/r17/paired/w12/W12_REPORT.md section 4 + paired/w12/rejudge_w12.json"
+   },
+   {
+    "case": "w16-p01-c2",
+    "arm": "C2",
+    "gate": {
+     "node_count": 10,
+     "label_count": 3,
+     "busy_n": 3,
+     "root_busy": true
+    },
+    "A_main_ms": 111.6,
+    "B_render_ms": 526.8,
+    "D_total_ms": 638.4,
+    "identity_abs_err_ms": 0.0,
+    "D_commit_ms": 148.5,
+    "D_DOM_ms": 29.0,
+    "commit_seq": 1,
+    "t_ui_root": null,
+    "t_ui_root_null_reason": "root record no-op (R-ROOT-NOOP)",
+    "verdict_label": "PASS_OPERATIONALISED",
+    "batch_compliance": "W16 HB-1 tainted",
+    "evidence": "test_reports/r17/paired/w16/W16_REPORT.md section 3/4"
+   }
+  ],
+  "c2_n": 2,
+  "c0_n_full": 0,
+  "c0_n_d_total_only": 1,
+  "lt_300": false,
+  "lt_300_verdict": "NOT ACHIEVED / NOT PASS",
+  "dominance": {
+   "b_render_dominant": true,
+   "b_render_range_ms": [
+    378.4,
+    526.8
+   ],
+   "a_main_range_ms": [
+    111.6,
+    378.6
+   ]
+  },
+  "physical_residual_ms": {
+   "to_300ms_gap_range": [
+    338.4,
+    457.0
+   ],
+   "main_lever": "B_render",
+   "secondary_lever": "A_main"
+  }
+ },
+ "paired": {
+  "pairs_full": 0,
+  "pairs_d_total_only": 1,
+  "c0_full": 0,
+  "c0_d_total_only": 1,
+  "c2_d_total_samples": 2,
+  "c2_gain": "UNDECIDABLE",
+  "reason": "full pair = 0 (C0 full n=0); D_total-only pair = 1 (n=1 no statistical power); W16 batch HB-1 tainted"
+ },
+ "lt_300": false,
+ "lease_wire": {
+  "status": "CLOSED",
+  "file": "modules/模块i_EurekaProkaryon/session/server.py",
+  "verified_lines": {
+   "def": 40,
+   "write_gateway_call": 45,
+   "build_runtime_call": 62
+  },
+  "default_30000": true,
+  "env_180000": true,
+  "span": "180194ms",
+  "span_default": "30000ms",
+  "lease_expired_0": true,
+  "red_first_strength": "formatted_string",
+  "red_first_note": "probe_lease_ttl.py has 0 literal assert / 0 raise AssertionError; verdict via 'span == expected' (line 166); defect_stack is a formatted string. Discriminating power comes from default(PASS 30000) vs extended(FAIL 30000 -> PASS 180000) double-run, NOT a real assertion. PENDING change to real 'assert span == expected'. NOT claimed as a real assertion.",
+  "fencing_regression": "34 passed / 0 failed (gateway 17 / tx6 1 / reclaim 8 / capacity 8)",
+  "fencing_semantics_unchanged": true,
+  "env_scope_note": "EUREKA_LEASE_TTL_MS affects ANY instance that sets it (config.py:138-140 -> server.py:62); no 'test-only' technical isolation; default (unset) path unchanged.",
+  "evidence": [
+   "test_reports/r17/arms/lease_wire/REPORT.md",
+   "test_reports/r17/arms/lease_wire/f40/**",
+   "test_reports/r17/arms/lease_wire/probe_lease_ttl.py"
+  ]
+ },
+ "commit_mark": {
+  "status": "CLOSED",
+  "key": "window.__r17commit",
+  "gated_by": "__eureka_f02_instrument",
+  "ring_max": 64,
+  "fields": [
+   "applied_at",
+   "notified_at",
+   "committed_at",
+   "commit_seq"
+  ],
+  "landing_points_verified": {
+   "applied_at": "services/subagent/terminalFacts.ts:323",
+   "notified_at": "services/subagent/clusterTerminalFactsStore.ts:299",
+   "committed_at_commit_seq": "pages/agents/components/ClusterTreeTrigger.tsx:1689",
+   "api": "services/subagent/f02Probe.ts"
+  },
+  "zero_side_effect": true,
+  "zero_side_effect_note": "code-level + W11-ZERO-SIDE-EFFECT test record; browser zero-side-effect test NOT independently rerun this round (GN-004 U-2)",
+  "real_sample": {
+   "D_commit_ms": 148.5,
+   "D_DOM_ms": 29.0,
+   "commit_seq": 1
+  },
+  "obs7_dom_pairing_caveat": "p01 commit_mark.target_id is root while t_ui_policy=first_nonroot; same React commit this case so D_DOM holds, but if root and first_nonroot are not in the same commit the current impl subtracts root commit from child flip (potential cross-node pairing; not致病 this case)",
+  "evidence": [
+   "test_reports/r17/arms/commit_mark/W11_EVIDENCE.md",
+   "test_reports/r17/arms/commit_mark/evidence_selftest/**",
+   "test_reports/r17/arms/commit_mark/evidence_vitest2/**"
+  ]
+ },
+ "panel": {
+  "root_cause_label": "proven_defect_plus_major_enabling_factor",
+  "proven_defect": true,
+  "enabling_factor": true,
+  "sufficient_or_unique_cause": "UNDECIDABLE",
+  "root_cause": "R-PANEL: main-process legacy /session parser contract drift. Legacy GET /session returns 200 {sessions:[...], next_cursor} with row-key session_id (/api/session returns 404); parser accepts only Array / {data:[]} + row-key r.id -> delegation backfill / kernel mirror reconcile / gap heal permanently fail-closed. This is a REAL defect and a MAJOR ENABLING FACTOR, but NOT proven sufficient/unique: sample 006 produced DOM=10 in the same window while 379 'payload shape invalid' lines persisted in 00:40-00:55.",
+  "root_cause_lines": {
+   "mapKernelSessionRecord": "EurekaAgentService.ts:9634",
+   "parseKernelSessionListPayload": "EurekaAgentService.ts:9659",
+   "listKernelSessionsLegacy": "EurekaAgentService.ts:9695",
+   "reject_throw": "EurekaAgentService.ts:9701-9702",
+   "v2_mid_pagination": "EurekaAgentService.ts:9757"
+  },
+  "coexistence_fact": "sample 006 00:47:39 root human record produced (dev70_stdout.log:8628614), db_snapshot 006 subtree=10; same window 00:40-00:55 still 379 lines 'payload shape invalid' => fail-closed is NOT a necessary condition for DOM>=10",
+  "kernel_range": "9-21 (W16 v2 batchA; per-case 001 10, 003 12, 004 14, 006 9, 007 21, 008 17, 009 14, 010 10)",
+  "dom_range": "1-9 (never >=10)",
+  "agents_db_11_16": "UNDECIDABLE",
+  "agents_db_note": "W16 v2 'agents.db 11-16' has no persistent DB transcript; conflicting trace w16a2-007 last_poll.db_nodes=0 / root_mapping.struct.subtree=1; samples_w16.jsonl lacks field -> deleted as a conclusion (only kernel/DOM two-layer counts remain recomputable)",
+  "secondary": "R-ROOT-NOOP: finalizeHumanGlobalStopInner activity snapshot empty (EurekaAgentService.ts:7796; no-op :7849-7850) -> root record occasionally not produced",
+  "authorized_in_a3": false,
+  "evidence": [
+   "test_reports/r17/arms/r_panel/GATE_PACKAGE.md",
+   "test_reports/r17/arms/r_panel/R_PANEL_REPORT.md",
+   "test_reports/r17/arms/r_panel/shape_evidence.json",
+   "test_reports/r17/paired/w16/W16_V2_REPORT.md section 3.1"
+  ]
+ },
+ "iterations": [
+  {
+   "id": "V4a",
+   "change": "root terminal summary floor 500->1800 chars",
+   "result": "first gate hit after change (W12 006); no pre-change valid baseline -> gain unproven",
+   "action": "keep (env parallel template only)",
+   "reason": "harmless + needed pause window"
+  },
+  {
+   "id": "V4b",
+   "change": "click [data-scene-btn=current] after injection (scene switch)",
+   "result": "013/014 tree full 10 but panel 1/3 -> no improvement",
+   "action": "keep as env-gated default OFF",
+   "reason": "no improvement; default OFF avoids side effect"
+  },
+  {
+   "id": "V4c",
+   "change": "kernel session.created drives panel refresh",
+   "result": "003/004 jitter 12-13 -> panel collapse to 1; negative gain",
+   "action": "rolled back to default OFF (rate-limit 1.5s)",
+   "reason": "negative gain; switch kept for diagnosis"
+  },
+  {
+   "id": "V4d",
+   "change": "_truth_terminal_wait (bounded <=16s)",
+   "result": "removes selfcheck false-negative (006 post-hoc)",
+   "action": "keep (instrument fix)",
+   "reason": "fixes instrument false-negative, not product"
+  },
+  {
+   "id": "V4e",
+   "change": "per-poll poll_trace + summary (<=240)",
+   "result": "diagnosed R-PANEL main cause",
+   "action": "keep (read-only instrument)",
+   "reason": "read-only observation"
+  }
+ ],
+ "cumulative_gain": {
+  "this_round": "instrument fixes only (V4a/V4d/V4e instrumental; V4b/V4c default OFF)",
+  "product_ms_optimizations_applied": false,
+  "note": "No stable distribution -> no blind optimization"
+ },
+ "hit_rates": {
+  "w12_batch1_c2": {
+   "attempted": 14,
+   "gate": 2,
+   "rate": "14%",
+   "verdict": "BLOCKED(gate_hit_rate)",
+   "batch_compliance": "W12 compliant"
+  },
+  "w16_v1_c2": {
+   "attempted": 7,
+   "gate": 1,
+   "rate": "14.3%",
+   "verdict": "4 consecutive non-valid stop",
+   "batch_compliance": "HB-1 tainted"
+  },
+  "w16_v2_c2": {
+   "attempted": 10,
+   "gate": 0,
+   "rate": "0%",
+   "verdict": "0/10 stop",
+   "batch_compliance": "HB-1 tainted"
+  }
+ },
+ "invariants": {
+  "K26_lease_wire_default_unchanged": {
+   "status": "PASS",
+   "detail": "no-env span=30000; unit_default 30000 both"
+  },
+  "K27_lease_wire_env_effective": {
+   "status": "PASS",
+   "detail": "env=180000 -> span=180194ms; lease_expired=0"
+  },
+  "K28_fencing_semantics_unchanged": {
+   "status": "PASS",
+   "detail": "34 passed; fencing_token=1 initial unchanged"
+  },
+  "K29_commit_mark_read_only": {
+   "status": "PASS",
+   "detail": "mark only writes globalThis.__r17commit; zero-side-effect test record (not independently rerun)"
+  },
+  "K30_n_ge_21_valid": {
+   "status": "BLOCKED",
+   "detail": "valid_full=1 / operationalised=1 / valid_d_total_only=1; C0 full=0; HB-1 taint"
+  },
+  "K31_iteration_gain_recorded": {
+   "status": "PASS",
+   "detail": "V4a-V4e values/action/reason"
+  },
+  "K32_no_fabrication": {
+   "status": "PASS",
+   "detail": "no fixture/aux substitution; no n>=21/<300 claim; BLOCKED/UNDECIDABLE preserved"
+  },
+  "K12_red_first_literal": {
+   "status": "NOT_SATISFIED_DISCRIMINATION_HOLDS",
+   "detail": "lease RED=formatted_string (not real assert); pending real assert"
+  },
+  "K20_A_main_B_render_measurable": {
+   "status": "PASS",
+   "detail": "006/p01 identity abs_err=0.0ms"
+  },
+  "K25_t_ui_dual_report": {
+   "status": "PASS",
+   "detail": "root/first_nonroot/adopted/source recorded"
+  }
+ },
+ "limitations": {
+  "clean_pool": {
+   "status": "UNDECIDABLE",
+   "value": "UNDECIDABLE(clean_pool_not_evidenced)",
+   "reason": "pool_evidence=arm_name_only; no sessions=0 evidence"
+  },
+  "root_flip_count": {
+   "status": "UNDECIDABLE",
+   "reason": "instrument records first flip per session id only"
+  },
+  "w16v2_agents_db": {
+   "status": "UNDECIDABLE",
+   "reason": "no persistent DB transcript; trace db_nodes=0 / subtree=1 conflict"
+  },
+  "obs13_post_hoc_terminal": {
+   "status": "UNDECIDABLE",
+   "reason": "006 post-hoc terminal event (evt_490388e3529043b7a940fc68) not independently verifiable; truth DB reopened; only transcript evidence"
+  },
+  "obs7_dom_pairing": {
+   "status": "NOTE",
+   "reason": "D_DOM root-commit vs first_nonroot-flip cross-node pairing potential; not致病 this case"
+  }
+ },
+ "gn004_a3": {
+  "doc": "test_reports/r17/independent_review_a3.md",
+  "verdict": "independent input (NOT pass); HB-1 hard-block-candidate; no SOFT_BLOCK",
+  "hb1": "registered (see hb1_time_wall_breach)",
+  "dispositions": {
+   "HB-1": "registered P0 candidate; W16 not compliant; <=300s; human ruling",
+   "OBS-1": "red_first_strength=formatted_string (corrected)",
+   "OBS-2": "env scope noted (no test-only isolation)",
+   "OBS-3": "n unified to three columns",
+   "OBS-4": "PASS_REJUDGED / PASS_OPERATIONALISED labels",
+   "OBS-5": "R-PANEL reworded to proven-defect + enabling-factor; 006 coexistence added",
+   "OBS-6": "agents_db 11-16 -> UNDECIDABLE",
+   "OBS-7": "D_DOM cross-node pairing caveat noted",
+   "OBS-8": "specs/ledger backfill belongs to lead; W13 actual_agent_id current-undecidable (not captured this session)",
+   "OBS-9": "file_line_drift_verified retracted/corrected (no drift; 40/45/62, 323/299/1689)",
+   "OBS-10": "clean pool -> UNDECIDABLE",
+   "OBS-11": "vitest.config.ts added to write surface",
+   "OBS-12": "stop_pilot source restored + pyc fallback removed",
+   "OBS-13": "post-hoc terminal -> UNDECIDABLE",
+   "OBS-14": "W16 v2 stop rule noted (differs from W12 4-consecutive)"
+  }
+ },
+ "file_line_drift_verified": {
+  "status": "RETRACTED_PREVIOUS_ERROR_NO_DRIFT",
+  "previous_error": "Earlier GATE wrongly claimed 'server.py 40/45/62 -> 36/41/58' and 'commit mark 323/299/1689 -> 322/298/1686'. This was WRONG (PowerShell Get-Content line-number offset).",
+  "authoritative_current": {
+   "server_py_def": 40,
+   "server_py_write_gateway_call": 45,
+   "server_py_build_runtime_call": 62,
+   "eureka_noop": "7849-7850",
+   "eureka_map_kernel_session_record": 9634,
+   "eureka_parse_kernel_session_list_payload": 9659,
+   "eureka_list_kernel_sessions_legacy": 9695,
+   "eureka_reject_throw": "9701-9702",
+   "eureka_v2_mid_pagination": 9757,
+   "terminalFacts_applied": 323,
+   "clusterTerminalFactsStore_notified": 299,
+   "ClusterTreeTrigger_committed": 1689
+  },
+  "verification_method": "read tool + grep + Python splitlines (three-way consistent)"
+ },
+ "harness_restore": {
+  "stop_pilot_source": {
+   "path": "test_reports/r17/_harness/stop_pilot_r17.py",
+   "restored_from": "test_reports/r17/_harness/stop_pilot_r17.py.CORRUPT_20261120",
+   "method": "newline-normalize CRLF->LF, strip BOM; 5 corrupted prompt-builder functions stubbed (raise); other functions intact ASCII",
+   "stubbed_functions": [
+    "_gc",
+    "tree_prompt_parallel",
+    "tree_prompt_longwindow",
+    "tree_prompt_longwindow_v2",
+    "tree_prompt"
+   ],
+   "sha256": "0661af3e17403689e263a6b69d19762d68d6a1dd4b4290f00af1cbfc806a3b22",
+   "py_compile": "OK"
+  },
+  "archived_pyc_reference": {
+   "path": "test_reports/r17/_harness/__pycache__/stop_pilot_r17.cpython-313.pyc",
+   "sha256": "83ee14ce0b9fac29fd72a640409fc142bb10ae05cb921db65054920131567a8d",
+   "loaded": false,
+   "note": "retained as authoritative executable reference; NOT silently loaded"
+  },
+  "timing_decomp": {
+   "path": "test_reports/r17/_harness/timing_decomp_r17.py",
+   "change": "_load_sp loads restored source; missing source -> explicit RuntimeError (no silent pyc fallback)",
+   "sha256": "52d46c97f475c090875deebd13197429b4090bb8463ee38dc55e02e9ddd77a66",
+   "py_compile": "OK"
+  },
+  "not_rerun_live": true,
+  "not_rerun_same_ids": true
+ },
+ "write_surface_check": {
+  "this_leaf_w13_correction": {
+   "files": [
+    "test_reports/r17/REPORT.md",
+    "test_reports/r17/REPORT.html",
+    "test_reports/r17/GATE.json",
+    "test_reports/r17/_harness/stop_pilot_r17.py",
+    "test_reports/r17/_harness/timing_decomp_r17.py",
+    "test_reports/r17/arms/ARMS.md"
+   ],
+   "out_of_bounds_writes": false
+  },
+  "a3_authorized_product_kernel_writes": {
+   "kernel": {
+    "file": "modules/模块i_EurekaProkaryon/session/server.py",
+    "change": "_start_inline_gateway passes lease_ttl_ms (default 30000 unchanged)",
+    "authorized": true,
+    "by_leaf": "W10"
+   },
+   "renderer_commit_mark": {
+    "files": [
+     "cherry-studio-v1.9/src/renderer/src/services/subagent/f02Probe.ts",
+     "cherry-studio-v1.9/src/renderer/src/services/subagent/terminalFacts.ts",
+     "cherry-studio-v1.9/src/renderer/src/services/subagent/clusterTerminalFactsStore.ts",
+     "cherry-studio-v1.9/src/renderer/src/pages/agents/components/ClusterTreeTrigger.tsx",
+     "cherry-studio-v1.9/src/renderer/src/pages/agents/components/__tests__/ClusterTreeTrigger.test.tsx",
+     "cherry-studio-v1.9/vitest.config.ts"
+    ],
+    "change": "read-only commit mark only; vitest.config.ts single-line browser include registration",
+    "authorized": true,
+    "by_leaf": "W11"
+   },
+   "not_written": {
+    "public": false,
+    "main_process_behavior": false,
+    "event_lease_default": false,
+    "bridge": false,
+    "current_note": false,
+    "trae_specs": false
+   }
+  },
+  "main_process_behavior_change_in_a3": false
+ },
+ "human_decisions_required": [
+  {
+   "id": "HB-1",
+   "content": "rule on W16 batch-level time-wall breach: A (chunk=batch -> P0 incident, W16 not compliant) or B (batch=adapter single-case -> document batch-wall semantics but still lower driver default to <=300s)",
+   "owner": "human",
+   "blocked_write_surface": false,
+   "status": "pending"
+  },
+  {
+   "id": "G-PANEL-LIST",
+   "content": "main-process list parser additive shape compatibility {sessions,next_cursor} + session_id",
+   "owner": "main process",
+   "blocked_write_surface": true,
+   "status": "pending"
+  },
+  {
+   "id": "G-PANEL-REPARENT",
+   "content": "bounded re-parent sweep",
+   "owner": "main process",
+   "blocked_write_surface": true,
+   "status": "pending"
+  },
+  {
+   "id": "G-ROOT-NOOP",
+   "content": "fix finalizeHumanGlobalStopInner activity snapshot/decision",
+   "owner": "main process",
+   "blocked_write_surface": true,
+   "status": "pending"
+  },
+  {
+   "id": "G-DOM-LAG",
+   "content": "cluster tree reads in-memory registry instead of ~60s batch-flushed DB",
+   "owner": "main process",
+   "blocked_write_surface": true,
+   "status": "pending"
+  },
+  {
+   "id": "G-DOM-FLIP-ANOMALY",
+   "content": "reproduce e08-type 'terminated but not visible' >=3 times",
+   "owner": "product (read-only)",
+   "blocked_write_surface": false,
+   "status": "candidate"
+  },
+  {
+   "id": "G-KPI",
+   "content": "t_ui=min(root, first_nonroot) + root marker",
+   "owner": "human [V]",
+   "blocked_write_surface": false,
+   "status": "approved"
+  },
+  {
+   "id": "G-CHILD-STOP-KPI",
+   "content": "whether product KPI becomes child-node terminate visible",
+   "owner": "human [V]",
+   "blocked_write_surface": false,
+   "status": "not_adopted"
+  }
+ ],
+ "residuals": [
+  "HB-1: W16 batch-level time-wall breach (1180s default; chunks 359.2/361.7/541.9s; unapproved) -> W16 not compliant closure evidence; P0 candidate; human ruling",
+  "R-PANEL: proven defect (parser drift) + major enabling factor; sufficient/unique cause UNDECIDABLE (006 same-window DOM=10 coexistence)",
+  "R-ROOT-NOOP: finalize activity snapshot empty -> root record not produced (gate package G-ROOT-NOOP)",
+  "R-C0-MAIN: C0 no main-process record -> A_main/B_render = null+reason=c0_no_root_record",
+  "R-N21: n>=21 / paired (full=0, D_total-only=1)",
+  "R-LT300: <300ms not achieved (757.0/638.4 both >300, B_render dominant)",
+  "R-ANOM: e08-type terminal-invisible needs >=3 reproductions",
+  "R-DT2: W12 dbn polling always 0 = probe D-T2",
+  "W16 v2 agents.db 11-16 = UNDECIDABLE (no persistent transcript)",
+  "clean pool sessions=0 = UNDECIDABLE(clean_pool_not_evidenced)",
+  "006 post-hoc terminal event = UNDECIDABLE (DB reopened; transcript only)",
+  "W13 actual_agent_id = current-undecidable (not captured this session; lead to backfill)"
+ ],
+ "revision_note": "R17-A3 corrected per GN-004 independent_review_a3.md: n three-column split; HB-1 registered; R-PANEL wording; file_line retracted; lease red-first strength; clean pool UNDECIDABLE; agents.db UNDECIDABLE; verdict labels; harness restored + silent pyc fallback removed",
+ "g2": "N/A(execution thread)",
+ "closing_boundary": "Only R17-A3 group-level delivery (corrected) may be claimed; product/global/S5 closure NOT claimed; D_total=BLOCKED(R-PANEL_DOM) and W16 batch limited by HB-1; <300ms NOT achieved and NOT PASS; GN-004 A3 is independent input (HB-1 hard-block candidate); G2 not passed so no global closure",
+ "r17_rerun3": {
+  "schema": "r17.rerun3.v2",
+  "ts": "2026-11-20T14:37:38+08:00",
+  "offset": 77,
+  "instance_tag": "dev-77",
+  "bringup": "PASS",
+  "resource_gate": {
+   "status": "FIXED",
+   "mechanism": "AVAIL_CONFIRM_TICKS=3 debounce (1.5s window @ 0.5s tick) + preflight/probe stable median",
+   "threshold_mb": 6144,
+   "threshold_lowered": false,
+   "red_first": "10/10 PASS (evidence/redfirst_avail_gate.json)",
+   "adapter_selftest": "ALL_PASSED=True (S1-S21)",
+   "instrument": "OS ullAvailPhys == psutil.available == L.free_mb (delta 0); ~14GB baseline"
+  },
+  "r17_sampling": "BLOCKED(r_panel_gate_unreachable)",
+  "n_attempted": 4,
+  "n_valid": 0,
+  "n_paired": 0,
+  "D_total": null,
+  "lt_300ms": "NOT ACHIEVED (UNDECIDABLE)",
+  "gate_evidence": {
+   "best_case": "r3v2c-001-c2",
+   "wall_s": 104.1,
+   "polls": 149,
+   "max_node": 9,
+   "max_label": 0,
+   "max_busy_n": 8,
+   "root_k_resolved": false,
+   "db_nodes": 0,
+   "root_busy_seen": false,
+   "note": "R-PANEL registration/panel lag; v2 tree landed in agents.db AFTER window; resource not blocking (~11GB, no resource_avail_low)"
+  },
+  "physical_remaining": "UNDECIDABLE this run (historical A3 reference only: ~338-457ms vs 300, B_render dominant)",
+  "fix_hashes": {
+   "start_dev.py": "8ACE927C6412E9DA89D53903BB585B8B2B1A0492648B6F664761F4ED93D56757",
+   "launch_dev70_r17.py": "CA4C381224FECA569BC3EE791EB984B6E929E0C03493B94D5C00A7BCE31C7778"
+  },
+  "changed_files": [
+   "test_reports/_harness/test_entry_adapter.py",
+   "test_reports/r17/_harness/f02deep_common_r17.py",
+   "test_reports/r17/_harness/probe_r17.py",
+   "test_reports/r17/_harness/stop_pilot_r17.py"
+  ],
+  "cleanup": "PASS; 5250/9410/23410/8788/23349 FREE; shared 8770=23188/23336=10508/8779=11108 + dev-59 5232/9392/23392 unchanged; residue=[]",
+  "task_id": null,
+  "evidence": "test_reports/r17_rerun3/**"
+ },
+ "r17_clean_pointer": {
+  "round": "R17-CLEAN",
+  "date": "2026-11-20",
+  "role": "new mid-layer (independent)",
+  "delivery": "test_reports/r17_clean/{REPORT.md,RECIPE.md,GATE.json,evidence/**}",
+  "harness_oscillation_fix": "PASS (predicate-level red-first; end-to-end live NOT proven this round)",
+  "bringup": "instruments functional PASS (kernel/bridge/dev READY); readiness gate BLOCKED(resource_avail_low:5745)",
+  "live_sampling": "BLOCKED(resource_avail_low): with offset-77 stack up avail stably 5546-5668MB <6144 (37 samples, 34/34 1.5s windows); threshold not lowered",
+  "D_total_under_300": "UNDECIDABLE (no live valid sample)",
+  "residual": "system lacks 3rd-stack headroom under 6144-with-stack gate; resume needs avail>=8192MB stable or exclusive window",
+  "gn004_observation_task_id": "ses_e08105b98ffeySz5F3mTuf2mzi (CAUTION-PASS; SB-1 over-claim + OBS-1/OBS-3 fixed this round)"
+ },
+ "r17_notify_fix_pointer": {
+  "round": "R17-NOTIFY-FIX",
+  "date": "2026-11-20",
+  "role": "new mid-layer (independent)",
+  "delivery": "test_reports/r17_notify/{REPORT.md,GATE.json,ANALYSIS.json,analysis_L1.md,measure/**}",
+  "locate": "notify_gap governed by S1 (main emit -> renderer first touch) p50 668.3 of 748.9 (89.2%); S2 0.1 / S3 11.2; S1 = pre 192.6 + sum(sibling full-tree commits) 222.0 + post 129.4; root always last",
+  "fix": "terminal window-event same-task coalescing (new terminalEventQueue.ts) + root record synchronous flush + root-first dispatch; rollback flag __eureka_terminal_event_batch=false",
+  "fix_effect": "nf-007-c2 notify_gap 638.1 vs baseline p50 748.9 (-110.8ms/-14.8%); n=1 (A-variant 3 samples were +154ms and were superseded by root sync flush)",
+  "D_total_under_300": "FAIL (best 1016.9ms)",
+  "n_ge_21_paired": "NOT MET (valid 4, final-variant 1) -> BLOCKED(resource_avail_low), gate not lowered",
+  "residual_primary": "remaining ~616ms is renderer main-thread blocking before terminal handling (sibling terminal full-tree commit precedes root); send_at/ipc_recv/lag marks missing -> final split UNDECIDABLE",
+  "cleanup": "own 5 ports FREE, residue=[]; stop verdict FAIL due to EXTERNAL shared 8770 owner drift (23188->13996)",
+  "ledger": {"mid_layer_task_id": null, "L1_subagent_task_id": "ses_e079c7103ffeSC92kGcF58bln6"}
+ }
+}

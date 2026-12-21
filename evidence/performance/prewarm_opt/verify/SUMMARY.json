@@ -1,0 +1,87 @@
+{
+  "schema": "prewarm-verify-summary/v1",
+  "code_correctness": "see REPORT",
+  "channelA": {
+    "files": 4,
+    "tests_passed": 50,
+    "tests_skipped": 1,
+    "rc": 0,
+    "evidence": "verify/channelA/independent_rerun.txt"
+  },
+  "cold_genuine": {
+    "n": 3,
+    "verdict": "PASS",
+    "per_run": [
+      {
+        "idx": 1,
+        "kernel": 8290,
+        "bridge": 4603,
+        "total": 8605,
+        "overlap": true,
+        "serial_counterfactual": 12893,
+        "saved": 4288
+      },
+      {
+        "idx": 2,
+        "kernel": 8311,
+        "bridge": 6387,
+        "total": 8332,
+        "overlap": true,
+        "serial_counterfactual": 14698,
+        "saved": 6366
+      },
+      {
+        "idx": 4,
+        "kernel": 7678,
+        "bridge": 6634,
+        "total": 7693,
+        "overlap": true,
+        "serial_counterfactual": 14312,
+        "saved": 6619
+      }
+    ],
+    "total_p50": 8332,
+    "kernel_p50": 8290,
+    "bridge_p50": 6387,
+    "all_overlap": true,
+    "all_seq_ok": true,
+    "any_resource_gate": false,
+    "any_degraded": false
+  },
+  "cold_contaminated_excluded": [
+    {
+      "idx": 3,
+      "kernel_duration_ms": 14,
+      "total": 5959,
+      "note": "attached to respawned leftover kernel; not a cold spawn"
+    }
+  ],
+  "baseline_pre_change": {
+    "n_all": 21,
+    "n_cold": 8,
+    "all_overlap_false": true,
+    "all_total_eq_k_plus_b": false,
+    "cold_totals": [
+      11996,
+      12510,
+      12766,
+      13462,
+      13471,
+      13522,
+      13710,
+      17312
+    ],
+    "cold_p50": 13466,
+    "cited_17312": 17312
+  },
+  "warm": {
+    "verdict": "BLOCKED",
+    "reason": "shared kernel 23336 / bridge 8770 DOWN; warm-attach requires starting shared face = cross-branch shared resource; no coordination -> not executed",
+    "evidence": "23336/8770 no listener at check time"
+  },
+  "mdlt": {
+    "verdict": "BLOCKED",
+    "reason": "no registered recipe/manifest for real startup/prewarm timing; writing recipe outside authorized write-surface (verify/**) not permitted -> gate packet",
+    "recipes_grep": "no prewarm/startup timing recipe; 84 manifests none match"
+  }
+}

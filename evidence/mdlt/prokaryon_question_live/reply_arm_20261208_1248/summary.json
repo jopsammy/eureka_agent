@@ -1,0 +1,38 @@
+{
+  "case_id": "reply_arm_20261208_1248",
+  "recipe": {"recipe_id": "prokaryon_question_live", "version": "1.0.0", "arm": "reply", "mode": "bridge-direct (not GUI card click)"},
+  "verdict": "PASS",
+  "restart": {
+    "method": "precise full-instance teardown (dev tree 21880 /T + kernel_guardian 23112 /T + HSG 23060 /T) then fresh detached start_dev --replace --target chatbox --renderer prebuilt, then manual relaunch of kernel/bridge/HSG (chatbox target does NOT bring up eureka services)",
+    "old_pids": {"start_dev": 21880, "dev_node": 16532, "electron": 22220, "bridge": 22944, "kernel_guardian": 23112, "kernel_router": 22632, "shard": 16548, "hsg": 22980},
+    "new_pids": {"start_dev": 22772, "electron": 20440, "kernel_router": 10552, "shard_1": 19856, "bridge": 23324, "hsg": 22848},
+    "old_ports_owner": {"23336": 22632, "8770": 22944, "23333": 22220, "8779": 22980},
+    "new_ports_owner": {"23336": 10552, "8770": 23324, "23333": 20440, "8779": 22848}
+  },
+  "bridge_backend": {"EUREKA_KERNEL_BACKEND": "prokaryon", "source": "explicit", "base_url": "http://127.0.0.1:23336", "strict": true, "healthz_source": "/healthz.kernel_backend"},
+  "health": {"kernel_healthz_23336": 200, "bridge_healthz_8770": 200, "hsg_8779_listening": true, "electron_event_stream": "connected@12:54:34"},
+  "e2e": {
+    "session_id": "ses_npe2hbz2c7fin45uyb4qnfwj",
+    "agent": "eureka",
+    "model": "deepseek-flash",
+    "question_event_session": "ses_npe2hbz2c7fin45uyb4qnfwj",
+    "asked": {"seq": 12, "id": "que_z2x4cq74p3rzogudwa6zhts3", "tool_callID": "call_00_wHoAunurkdJB7Iycr0xA1043", "appended_at_ms": 1796706013871},
+    "reply": {"endpoint": "POST /api/session/ses_npe2hbz2c7fin45uyb4qnfwj/question/que_z2x4cq74p3rzogudwa6zhts3/reply", "body": {"answers": [["是"]]}, "http_status": 200, "elapsed_ms": 18},
+    "replied": {"seq": 13, "requestID": "que_z2x4cq74p3rzogudwa6zhts3", "answers": [["是"]], "appended_at_ms": 1796706015810},
+    "rejected_timeout_for_rid": null,
+    "question_not_found_in_logs": 0
+  },
+  "selfcheck": {
+    "asked_is_real_db_row": true,
+    "replied_is_real_db_row": true,
+    "two_process_confirmed": "router executor pid 10552 (23336) + shard-1 pid 19856 (6898) hold session; asked written in shard, reply forwarded router->shard",
+    "direct_bridge_live_not_gui": true
+  },
+  "residuals": [
+    "GUI AskUserQuestionCard click arm not executed (bridge-direct only)",
+    "reject arm not executed",
+    "timeout arm not executed",
+    "formal MDLT adapter (test_entry_adapter.py) not used; driver is task-specified bridge-direct live procedure"
+  ],
+  "notes": "kernel/bridge/HSG relaunched via detached standalone launchers because --target chatbox only starts electron (start_dev.py:6005-6008). They are not tracked by start_dev state (same as prior orphaned kernel guardian)."
+}

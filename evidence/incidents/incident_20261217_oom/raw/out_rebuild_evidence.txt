@@ -1,0 +1,25 @@
+=== OUT REBUILD / C1 EVIDENCE ===
+D:\eureka_agent\test_reports\incident_20261217_restart_delegation\build_out.log: lines=3142 mtime=2026-12-17T23:12:58.282287
+3137:  [38;5;240m   │[0m [38;5;115mHelp[0m: Consider using indirect eval. For more information, check the documentation: https://rolldown.rs/guide/troubleshooting#avoiding-direct-eval
+3138: [38;5;246m────╯[0m
+3139: [39m
+3140: [32m✓ built in 16.42s[39m
+3141: 
+3142: EXIT_CODE = 0 elapsed=25.05s
+D:\eureka_agent\cherry-studio-v1.9\out\main\index.js size=27246403 mtime=2026-12-17T23:31:26.125825
+D:\eureka_agent\cherry-studio-v1.9\out\renderer\index.html size=20387 mtime=2026-12-17T23:31:39.481682
+D:\eureka_agent\cherry-studio-v1.9\out\renderer\assets\useAgentClient-BDbFqRiQ.js size=12506248 mtime=2026-12-17T23:31:39.112735
+
+D:\eureka_agent\test_reports\incident_20261217_restart_delegation\verify\independent_verify_round2.md: lines=312
+15: **最终判定：PASS**（针对 R1 回修及前序 F1/F2/F3 收口的代码/测试/构建层独立复核；回归已消除，指定复跑与相邻回归全绿。运行时端到端闭合仍待重启 + MDLT/活测 → 该层面为 UNDECIDABLE/残余，见 §6/§9。）
+16: 
+17: - R1 回修已核对：`settleRestoredInterruptedBlocks`（`subagentCallbacks.ts:753-774`）在 `nextStatus===CANCELLED` 时允许改写 `UNKNOWN/SUCCESS/ERROR`（legacy 污染态），其它真实终态（DONE/FAILED/CANCELLED）仍 `continue` 不降级；`subagentCallbacks.canonicalAxes.test.ts` 独立重跑 **7 passed**，先前失败用例（UNKNOWN×false→CANCELLED）已转绿。
+18: - 本轮独立重跑 8 个 renderer 文件合计 **75 passed / 0 failed**（指定 5 文件 47 passed：canonicalAxes 7 + 4 个 restored 相关 27；相邻回归 3 文件 41 passed：useSubagentRunning.r7 24 + delegationRunningIdempotency 15 + Fva1B1ReconcileUnknown 2），`EXIT_CODE=0`（`verify/_round2c_renderer_vitest.json`）。
+19: - `out/` 再次重建：main mtime 23:12:41（27,246,209 bytes）、renderer `useAgentClient-cTtf8dmR.js` mtime 23:12:57（12,512,642 bytes），均晚于最新源码 23:12:24；`build_out.log` `built in 16.42s` / `EXIT_CODE = 0 elapsed=25.05s`；新标记均命中。窗口内仅 `subagentCallbacks.ts` 改动；`public/.trae/rules/.eureka/current-note` 未动；变更档仍未同步（残余）。
+20: - 历史记录：§7 为第一轮 round2（F1/F2/F3 → FAIL）；§8 为 23:10 回修后补验（R1 回归 → FAIL）；§9 为本轮 R1 修复复验（最终 PASS）。残余（运行时重启/活测待执行、AgentChat/delegationAbort 单参 `mapMadokaStatus`、变更档同步等）保留，不阻塞本次代码层 PASS。
+301: ### 9.3 `out/` 核对（R1 回修后）
+302: 
+303: - `out/main/index.js`：27,246,209 bytes，mtime **2026-12-17 23:12:41**；含 `settleInterrupted` ×2、`terminal_resumable` ×12、`可续性不可判定（非运行态` ×1、`已中断·可续` ×3。
+304: - `out/renderer/assets/useAgentClient-cTtf8dmR.js`（新 hash）：12,512,642 bytes，mtime **2026-12-17 23:12:57**；含 `freshRun` ×3、`no terminal fact and no fresh-run evidence` ×1、`权威状态戳：已中断·可续（非运行）` ×2、`权威状态戳：已中断·可续性不可判定（非运行）` ×3、`权威状态戳：已中断·不可续（用户显式终止）` ×3、`parkInterrupted` ×3。
+305: - 产物 mtime 晚于最新源码 23:12:24；`build_out.log` 尾部 `built in 16.42s` / `EXIT_CODE = 0 elapsed=25.05s`。
+306: 

@@ -1,0 +1,101 @@
+{
+  "task": "E24 / OB-30 「第二轮指令 203s 无反应」根因",
+  "batch": "T9-N7",
+  "author": "f13-infra-sweep 支线 T9-N7 subagent",
+  "ts": "2026-09-30",
+  "incident": {
+    "human_report": "两个 subagent 并行结束后，第二轮指令「失去反应」（未执行未汇报），很久后突然完成",
+    "blackbox_package": "blackbox_20260929_133645/",
+    "export_utc": "2026-09-29T05:36:45.020Z",
+    "export_local": "2026-09-29T13:36:45+08:00",
+    "blackbox_start_utc": "2026-09-29T05:13:53.499Z",
+    "silent_window_utc": ["2026-09-29T05:33:18.360Z", "2026-09-29T05:36:40.113Z"],
+    "silent_window_len_s": 201.753,
+    "note": "note/00 §7.1 记 203.7s（口径差属端点选取：seq576 内核 idle → seq577 watcher burst）"
+  },
+  "blackbox_incident_readings": {
+    "seq576": {"atMs": 1790659998360, "source": "核", "type": "session.status", "summary": "状态 idle"},
+    "seq577": {"atMs": 1790660200113, "source": "watcher 帧", "type": "burst", "summary": "×457 change d:start_dev_latest.log"},
+    "seq578_581_ring": {"atMs": 1790660200150, "source": "环", "items": ["子会话 ses_LMCd running→succeeded", "子会话 ses_IsgL running→succeeded", "会话出现 ses_jQR4", "会话出现 ses_arIS"]},
+    "seq583_584_gate": {"atMs": 1790660201873, "source": "阀", "items": ["解锁 D:/eurekasubaddtest", "解锁 d:/eureka_agent"]},
+    "activityHistogram_window": "1790660000000..1790660190000 各 10s 桶仅 watcher（19-32/桶 ≈ 1.9-3.2/s），kernel=0",
+    "watcher_rate_per_s": 2.264,
+    "watcher_burst_consistency": "×457 / 201.753s = 2.26/s —— 与 activityHistogram 桶内 watcher 速率一致（同一批帧）",
+    "watcher_root_anomaly": ["d:/eurekasubaddtest", "d:/eureka_agent", "d:sandbox（缺斜杠畸形）"],
+    "app_eventloop_delay": {"elP50Ms": 109.05, "elP99Ms": 110.3, "uptimeMs": 1374322},
+    "bringup": {"WCH_ready_ms": 634577, "KRL_first": "FAILED(后 ACTIVE)"},
+    "chainLine": {"pulseAgeMs": null, "state": "broken"},
+    "schema_version": "1.2.0"
+  },
+  "code_mechanism_findings": {
+    "ring_gate_are_snapshot_diff": {
+      "files": ["modules/模块10_黑盒真相感知/src/collector/orchestrator.ts"],
+      "lines": ["727 diffGateIntoFlow(snapshot.meta.capturedAtMs)", "898 diffSessionsIntoFlow(...)", "1121 diffGateIntoFlow 定义", "1142 diffSessionsIntoFlow 定义"],
+      "conclusion": "「环」「阀」事件仅在 getSnapshot() 组装快照时按 diff 产生（首观只建基线不出行）——非周期源；无 getSnapshot 则无此类行"
+    },
+    "watcher_frame_inplace_coalesce": {
+      "file": "modules/模块10_黑盒真相感知/src/collector/orchestrator.ts",
+      "lines": "298-327",
+      "conclusion": "watcher 帧在 WATCHER_COALESCE_WINDOW_MS(3s) 窗内【原位更新同一行】×N，其 atMs 前进到末帧；连续帧（无 3s 间隔）→ 整窗合一行，窗关闭/末帧时刻即行现身的 atMs"
+    },
+    "kernel_events_only_source_for_turn_trace": {
+      "file": "modules/模块10_黑盒真相感知/src/collector/orchestrator.ts",
+      "line": 437,
+      "conclusion": "turnTrace 只在 appendKernelEvent 内累积——核静默 ⇒ turnTrace 不更新"
+    },
+    "ui_prompt_path": {
+      "files": ["cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts"],
+      "chain": "renderer(CDP)→main(IPC invoke)→ EurekaAgentService:905 await waitUntilConnected(SSE_CONNECT_TIMEOUT_MS=10s) → :913 sendKernelPrompt → requestJson(:1129) → BRIDGE_BASE_URL(127.0.0.1:8770)/api/session/:id/prompt → 桥 → 核 :4096 prompt_async",
+      "key": "SSE_CONNECT_TIMEOUT_MS=10000（:112）；prompt 经【桥】而非核直连；relay 只消费 SSE 事件不在 prompt 发送路径上"
+    }
+  },
+  "independent_sources": {
+    "bridge_log": {
+      "path": "modules/模块0_核适配层/data/logs/bridge.log",
+      "last_incoming_prompt_before_gap": {"line": 2632728, "t_local": "2026-09-29 13:29:46.936", "req": "POST /api/session/ses_f145c1585ffeA9pMs22iSVjQR4/prompt", "code": 200},
+      "next_line_after_gap": {"line": 2639450, "t_local": "2026-09-29 13:38:24.646", "req": "GET /api/event", "note": "GES/桥→核 SSE 重连，非 prompt"},
+      "incoming_prompt_post_in_window": false,
+      "conclusion": "13:29:46.936 → 13:38:24.646 之间【无任何】入站 POST /api/session/*/prompt；203s 静默窗整体落在该缺口内 ⇒ 第二轮指令未到桥"
+    },
+    "kernel_opencode_log": {
+      "path": "C:/Users/jopsa/.local/share/opencode/log/opencode.log",
+      "last_turn_line": {"line": 37501, "t_utc": "2026-09-29T05:32:54.396Z", "text": "message=\"exiting loop\" session.id=ses_f145c1585ffeA9pMs22iSVjQR4"},
+      "next_line": {"line": 37502, "t_utc": "2026-09-29T05:38:24.622Z", "text": "message=\"event connected\""},
+      "lines_between": 0,
+      "post_window_until_restart": "05:38:24 起仅 5:07min 节奏 event connected（05:38/05:43/…/07:03）；07:17:19 内核重启（loading config/bootstrapping）",
+      "conclusion": "内核 05:32:54.396 → 05:38:24.622 零日志；窗口内无 loop/stream ⇒ 内核未处理任何轮次"
+    },
+    "kernel_db": {
+      "path": "C:/Users/jopsa/.local/share/opencode/opencode-dev.db",
+      "message_table": {"last_user_msg_before_window": "2026-09-29T05:32:50.713Z (ses_f145c1585)", "next_user_msg_after": "2026-09-29T07:17:24.663Z (ses_f13f98dc)", "user_msgs_in_window": 0},
+      "incident_session": {"id": "ses_f145c1585ffeA9pMs22iSVjQR4", "title": "发起无治理族裁决", "agent": "eureka", "messages": 5, "updated_utc": "2026-09-29T05:32:54.398Z"},
+      "event_table": {"session.next.prompt.admitted.1": 36, "session.next.prompted.1": 36, "ts_range": ["1786686865579", "1786794788005"], "note": "36 对 admit/prompted 全在 2026-08 期（与 session_input 36 行同代）→ 现行路径不发该事件（印证 T9-N6c）"},
+      "conclusion": "内核 durable 消息表在窗内【无任何 user 消息】⇒ 第二轮指令未被内核准入"
+    },
+    "cherry_agents_db": {
+      "path": "C:/Users/jopsa/AppData/Roaming/CherryStudioDev/Data/agents.db",
+      "last_session_touch_before_gap": {"updated_at": "2026-09-29T05:32:36.328Z", "id": "session_1790659956328_45yl81r0v（Homura）"},
+      "next": "2026-09-29T07:16:19.807Z (E27活测_pre_delete)",
+      "session_messages_rows": 0,
+      "conclusion": "cherry 登记簿窗内零会话新增/更新 ⇒ 与内核/bridge 同向"
+    }
+  },
+  "live_reproduction": {
+    "script": "evidence/T9N/e24/e24_repro.py",
+    "result_file": "evidence/T9N/e24/e24_repro.json",
+    "env": "CDP 9333 渲染层；内核经 window.api.kernel.ensureReady() 拉起（4096 healthy）",
+    "scenario": "UI 发送 P1（要求并行委派两个后台子代理）→ 主会话 turn ended → 立即发送 P2",
+    "p2_send_atMs": 1790702390703,
+    "p2_turn_admitted_atMs": 1790702391796,
+    "p2_admit_latency_s": 1.09,
+    "phenomenon_reproduced": false,
+    "observation": "seqCursor 连续推进(20→281)、channelAlive=true、droppedCount=0；longTaskCount 25→437 平稳增长；longTaskMaxMs 557（页面加载遗留）衰减；elDelayP50 72-118ms / elDelayP99 96-557ms；无 200s 级停滞，无全源静默",
+    "conclusion": "当前健康世界线【未复现】；第二轮指令 admitted 延迟 ~1.1-1.5s；现象为世界线条件性（内核静默/transient），非稳态缺陷"
+  },
+  "i7_instrument_selfcheck": {
+    "reload_class": "n/a（本轮未做 reload 归因；现场以 CDP 通道活性 + timeOrigin 读数为准，见 e24_env.json）",
+    "dom_class": "锚点命中：.agent-navbar / [data-testid=agent-session-inputbar-shell] 均 true（e24_env.json ready）",
+    "injection_class": "n/a（未做注入）",
+    "process_class": "内核 4096 /api/health 可达（kernel_healthy=true）；CDP /json/version 200（cdp_alive_after=true）"
+  }
+}

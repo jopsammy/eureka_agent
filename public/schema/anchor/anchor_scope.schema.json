@@ -1,0 +1,368 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:scope:v1",
+  "title": "Eureka scope registry (scope/v1)",
+  "$comment": "@version 1.0.0 (CH-HSG-2). Schema of the scope registry ONLY; the registry DATA stays at modules/模块13_Homura-s-gun锚点契约/core/scopes.yaml (H-04 owns it). The schema never enumerates scopes (L-02 reads the registry). H-04 metadata blocks (derivation / derivation_rules / unknown_scope_policy / cross_scope_rules / cluster_key) are pinned by core keys but tolerate additive metadata (owner: H-04).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "registry_id",
+    "owner",
+    "updated_at",
+    "scope_string_form",
+    "scopes"
+  ],
+  "properties": {
+    "version": {
+      "const": "scope/v1"
+    },
+    "registry_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "maintainer_leaf": {
+      "type": "string",
+      "minLength": 1
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "authority_note": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope_string_form": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grammar",
+        "canonical_forms",
+        "rules",
+        "normalization",
+        "match_semantics"
+      ],
+      "properties": {
+        "grammar": {
+          "type": "string",
+          "minLength": 1
+        },
+        "canonical_forms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "normalization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "trim",
+            "unify_slashes",
+            "case_insensitive_match",
+            "strip_repo_root"
+          ],
+          "properties": {
+            "trim": {
+              "type": "boolean"
+            },
+            "unify_slashes": {
+              "type": "boolean"
+            },
+            "case_insensitive_match": {
+              "type": "boolean"
+            },
+            "strip_repo_root": {
+              "type": "boolean"
+            }
+          }
+        },
+        "match_semantics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path_derivation",
+            "detail"
+          ],
+          "properties": {
+            "path_derivation": {
+              "enum": [
+                "segment_prefix",
+                "exact",
+                "none"
+              ]
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "scopes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scope",
+          "project",
+          "line",
+          "phase",
+          "environment",
+          "owner",
+          "status",
+          "parent",
+          "description",
+          "allowed_path_prefixes",
+          "aliases",
+          "supersedes"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phase": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "environment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "active",
+              "legacy",
+              "deprecated"
+            ]
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "allowed_path_prefixes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "supersedes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "derivation": {
+      "type": "object",
+      "required": [
+        "order",
+        "on_ambiguous"
+      ],
+      "properties": {
+        "order": {
+          "type": "string"
+        },
+        "on_no_match": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on_ambiguous": {
+          "enum": [
+            "reject",
+            "first_match"
+          ]
+        },
+        "rule_id_on_no_match": {
+          "type": "string"
+        },
+        "rule_id_on_ambiguous": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "derivation_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "scope",
+          "match"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "match": {
+            "enum": [
+              "segment_prefix",
+              "exact"
+            ]
+          },
+          "prefix": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "unknown_scope_policy": {
+      "type": "object",
+      "required": [
+        "action",
+        "rule_id"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "reject",
+            "quarantine"
+          ]
+        },
+        "active_set": {
+          "type": "boolean"
+        },
+        "quarantine_only": {
+          "type": "boolean"
+        },
+        "quarantine_bucket": {
+          "type": "string"
+        },
+        "rule_id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "cross_scope_rules": {
+      "type": "object",
+      "required": [
+        "ancestor_definition",
+        "inheritance",
+        "uniqueness",
+        "override"
+      ],
+      "properties": {
+        "ancestor_definition": {
+          "type": "string"
+        },
+        "inheritance": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "uniqueness": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "override": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "cluster_key": {
+      "type": "object",
+      "required": [
+        "formula",
+        "format",
+        "separator"
+      ],
+      "properties": {
+        "formula": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "separator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": {
+          "type": "string"
+        },
+        "determinism": {
+          "type": "string"
+        },
+        "owner_of_definition": {
+          "type": "string"
+        },
+        "consumers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "consumer_note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-shard-manifest:v1",
+  "title": "Eureka anchor ShardManifest (shard-manifest/v1) + Readiness (definitions.readiness) — merged into public/schema/anchor/ family; semantically independent",
+  "$comment": "@version 1.0.0 | source: .trae/specs/f37-anchor-discovery/spec.md §13.2.5 | 已落位（landed 2026-11-13）in public/schema/anchor/ | 授权链：人类裁决 2026-11-13（1B 落位路径 / 2A 枚举冻结 / 3A content_oid 可空 / 4A O-7 四项全纳入 / Readiness.not_ready.shard_id 可选）+ s0601 草案 + 人类批准 + Geass 写入；本批因 governance 通道不可达经人类显式授权直拉 Geass（仅本批，不泛化） | 并入现有 anchor 族，仍保持语义独立。`definitions.readiness` encodes the reader contract with FIVE values — ok(rows) / not_ready(reason) / timeout / failed(error_code) / corrupt(evidence). The five variants have DIFFERENT required field sets and `additionalProperties:false`, so they can never be structurally identical (三者不得同形). Frozen injection mapping (consumer duty, oracle case covers it): not_ready ⇒ '第 N 片尚未就绪(reason)，未参与本次判断'; ok(rows=0) ⇒ '该片已就绪，确认无声明头'; timeout ⇒ '当前不可判定(超时)' + UNDECIDABLE. NOT expressible here: `complete` requires an openable final DB (publish order shard_N.db.tmp → fsync → rename → manifest_N.json.tmp → fsync → rename), `.tmp` present without final ⇒ partial, and `complete_count == count(complete)`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "shard_id",
+    "generation",
+    "rows",
+    "max_anchor",
+    "status",
+    "root_hash",
+    "input_watermark"
+  ],
+  "properties": {
+    "shard_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "$comment": "例如 'hs:<bucket>'；不约束哈希算法（WP-03 冻结）。"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rows": {
+      "type": "integer",
+      "minimum": 0,
+      "$comment": "该片行数。rows>0 与 max_anchor 的一致性由消费方核对。"
+    },
+    "max_anchor": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/anchorId"
+        }
+      ],
+      "$comment": "片内最大锚点 id；rows==0 时允许 null。"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "building",
+        "partial",
+        "complete",
+        "failed"
+      ]
+    },
+    "root_hash": {
+      "$ref": "#/definitions/sha256"
+    },
+    "input_watermark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "q_event",
+        "q_write"
+      ],
+      "properties": {
+        "q_event": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "q_write": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "$comment": "该片构建所消费的输入水位；与 InjectionSegment.watermark 的 q_event/q_write 对齐（q_effect 属注入侧）。"
+    },
+    "error_code": {
+      "type": "string",
+      "pattern": "^CUI-E-[0-9]{3}$",
+      "$comment": "status=failed 时必填（见 allOf）。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "error_code"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "pending"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rows": {
+            "const": 0
+          },
+          "max_anchor": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "anchorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    },
+    "readiness": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "rows"
+          ],
+          "properties": {
+            "state": {
+              "const": "ok"
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "$comment": "ok(rows)。rows=0 是「已就绪且确认无声明头」，不是「不可判定」。"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "reason"
+          ],
+          "properties": {
+            "state": {
+              "const": "not_ready"
+            },
+            "reason": {
+              "enum": [
+                "partial",
+                "pending",
+                "building",
+                "missing_manifest",
+                "no_checkpoint"
+              ]
+            },
+            "shard_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "$comment": "可选（人类 2026-11-13 裁决）：per-shard 时建议携带；缺省仍合法；有值时仍校验字符串。"
+            }
+          },
+          "$comment": "not_ready(reason)。注入面：annotate「第 N 片尚未就绪(reason)，未参与本次判断」。`shard_id` 可选（per-shard 时建议携带；缺省仍合法）。"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "const": "timeout"
+            }
+          },
+          "$comment": "timeout（无附加载荷）。注入面：annotate「当前不可判定(超时)」+ UNDECIDABLE。"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "error_code"
+          ],
+          "properties": {
+            "state": {
+              "const": "failed"
+            },
+            "error_code": {
+              "type": "string",
+              "pattern": "^CUI-E-[0-9]{3}$"
+            }
+          },
+          "$comment": "failed(error_code)。"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "evidence"
+          ],
+          "properties": {
+            "state": {
+              "const": "corrupt"
+            },
+            "evidence": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              }
+            }
+          },
+          "$comment": "corrupt(evidence)。evidence 非空：不得用空数组表达损坏。"
+        }
+      ],
+      "$comment": "五值判别式 = state；五分支 required 集合两两不同（ok:{state,rows} / not_ready:{state,reason}(shard_id 可选，2026-11-13 追加裁决) / timeout:{state} / failed:{state,error_code} / corrupt:{state,evidence}），且 additionalProperties:false ⇒ 绝不同形。"
+    }
+  }
+}

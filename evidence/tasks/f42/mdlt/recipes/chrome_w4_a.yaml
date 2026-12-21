@@ -1,0 +1,355 @@
+# f42 TUI MDLT · chrome W4-A (layout / sidebar / footer / theme / resize)
+# Leaf: chrome domain (W4). Deterministic replay / dead bridge only; no provider turn.
+# Every case carries functional + display + feedback assertions.
+#
+# Semantic coverage (implemented subset):
+#   CH-001 sidebar container/width/padding   CH-002 auto-show by width
+#   CH-003 manual toggle takes effect once    CH-005 independent sidebar scroll
+#   CH-006 sidebar header/count + node titles CH-017 footer cwd·branch
+#   CH-025 idle status/hints                  CH-057 resize reflow
+#   theme: dark/light via Ctrl-T and /theme (status name + VT color attrs)
+#
+# Partial items (CH-001 exact-42, CH-002 >120 + subagent rule, CH-005 scrollbar,
+# CH-006 title-not-count) are registered as GAP in WAVES/W4_chrome_gaps.json.
+cases:
+  # ---- CH-001 / CH-006 / CH-002: sidebar present, positioned on the right ----
+  - id: "ch.a_sidebar_140"
+    domain: "chrome"
+    semantic_ids: ["CH-001", "CH-006", "CH-002"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: s}
+    assertions:
+      - {type: line_regex, regex: "\u4f1a\u8bdd \\(0\\)", screen: s}
+      - {type: contains_at, text: "\u4f1a\u8bdd (0)", screen: s}
+      - {type: contains_at, text: "\uff08\u65e0\u4f1a\u8bdd\uff09", screen: s}
+      - {type: region_bounds, r0: 0, c0: 98, r1: 0, c1: 119, mode: contains, text: "\u4f1a\u8bdd (0)", screen: s}
+      - {type: region_bounds, r0: 0, c0: 0, r1: 0, c1: 95, mode: contains, text: "eureka-tui", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  # ---- CH-002 / CH-057: narrow terminal auto-hides the sidebar ----
+  - id: "ch.a_sidebar_80_hidden"
+    domain: "chrome"
+    semantic_ids: ["CH-002", "CH-057"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 80
+    rows: 24
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: s}
+    assertions:
+      - {type: not_contains, text: "\u4f1a\u8bdd (", screen: s}
+      - {type: contains_at, text: "Enter \u53d1\u9001", screen: s}
+      - {type: contains_at, text: "\u203a", screen: s}
+      - {type: contains_at, text: "FOLLOW(100%)", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  # ---- CH-006 / CH-001: sidebar header count + node labels (CJK) ----
+  - id: "ch.a_sidebar_cluster"
+    domain: "chrome"
+    semantic_ids: ["CH-006", "CH-001"]
+    priority: "P0"
+    replay: "scenarios/ch_cluster.json"
+    cols: 140
+    rows: 40
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 900}
+      - {type: observe, label: s}
+    assertions:
+      - {type: line_regex, regex: "\u4f1a\u8bdd \\(8\\)", screen: s}
+      - {type: contains_at, text: "\u4f1a\u8bdd (8)", screen: s}
+      - {type: contains_at, text: "\u9891\u9053\u4e00\u53f7", screen: s}
+      - {type: contains_at, text: "\u9891\u9053\u4e09\u53f7", screen: s}
+      - {type: contains_at, text: "\u9891\u9053\u516b\u53f7", screen: s}
+      - {type: region_bounds, r0: 0, c0: 98, r1: 0, c1: 119, mode: contains, text: "\u4f1a\u8bdd (8)", screen: s}
+
+  # ---- CH-003: Ctrl-B hides the sidebar on the first press (W4 fix) ----
+  - id: "ch.a_sidebar_toggle_wide"
+    domain: "chrome"
+    semantic_ids: ["CH-003"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 600}
+      - {type: observe, label: before}
+      - {type: send_key, key: Ctrl-B, settle_ms: 700}
+      - {type: observe, label: toggled}
+    assertions:
+      - {type: contains_at, text: "\u4f1a\u8bdd (", screen: before}
+      - {type: not_contains, text: "\u4f1a\u8bdd (", screen: toggled}
+      - {type: contains_at, text: "eureka-tui", screen: toggled}
+      - {type: contains_at, text: "FOLLOW", screen: toggled}
+
+  # ---- CH-003: a second Ctrl-B restores the sidebar (toggle is durable) ----
+  - id: "ch.a_sidebar_toggle_restore"
+    domain: "chrome"
+    semantic_ids: ["CH-003"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_key, key: Ctrl-B, settle_ms: 300}
+      - {type: send_key, key: Ctrl-B, settle_ms: 400}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "\u4f1a\u8bdd (", screen: s}
+      - {type: contains_at, text: "\uff08\u65e0\u4f1a\u8bdd\uff09", screen: s}
+
+  # ---- CH-003 / CH-002: manual override can force it visible when narrow ----
+  - id: "ch.a_sidebar_override_narrow"
+    domain: "chrome"
+    semantic_ids: ["CH-003", "CH-002"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 80
+    rows: 24
+    steps:
+      # wait out the 5s startup toast so the narrow sidebar is not overlaid
+      - {type: wait, ms: 5600}
+      - {type: send_key, key: Ctrl-B, settle_ms: 600}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "\u4f1a\u8bdd (", screen: s}
+      - {type: contains_at, text: "\uff08\u65e0\u4f1a\u8bdd\uff09", screen: s}
+      - {type: contains_at, text: "\u203a", screen: s}
+
+  # ---- CH-005: independent sidebar scroll (Ctrl+Down/Up moves sidebar_offset) ----
+  - id: "ch.a_sidebar_scroll"
+    domain: "chrome"
+    semantic_ids: ["CH-005"]
+    priority: "P0"
+    replay: "scenarios/ch_cluster.json"
+    cols: 140
+    rows: 40
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 900}
+      - {type: observe, label: top}
+      - {type: send_raw, seq: "\x1b[1;5B", settle_ms: 250}
+      - {type: send_raw, seq: "\x1b[1;5B", settle_ms: 250}
+      - {type: observe, label: down}
+      - {type: send_raw, seq: "\x1b[1;5A", settle_ms: 250}
+      - {type: observe, label: up}
+    assertions:
+      - {type: contains_at, text: "\u9891\u9053\u4e00\u53f7", screen: top}
+      - {type: not_contains, text: "\u9891\u9053\u4e00\u53f7", screen: down}
+      - {type: contains_at, text: "\u9891\u9053\u4e09\u53f7", screen: down}
+      - {type: not_contains, text: "\u9891\u9053\u4e00\u53f7", screen: up}
+      - {type: contains_at, text: "\u9891\u9053\u4e8c\u53f7", screen: up}
+
+  # ---- CH-017: footer shows cwd·branch at the bottom status row ----
+  - id: "ch.a_footer_cwd_branch"
+    domain: "chrome"
+    semantic_ids: ["CH-017"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "eureka_agent\u00b7main", screen: s}
+      - {type: line_regex, regex: "idle.*dark.*eureka_agent\u00b7main", screen: s}
+      - {type: region_bounds, r0: 39, c0: 0, r1: 39, c1: 139, mode: contains, text: "eureka_agent\u00b7main", screen: s}
+
+  # ---- CH-025: idle status line + footer key hints ----
+  - id: "ch.a_footer_idle_hints"
+    domain: "chrome"
+    semantic_ids: ["CH-025"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "Enter \u53d1\u9001", screen: s}
+      - {type: contains_at, text: "Ctrl-B \u4fa7\u680f", screen: s}
+      - {type: contains_at, text: "Ctrl-X leader", screen: s}
+      - {type: contains_at, text: "Ctrl-P \u9762\u677f", screen: s}
+      - {type: contains_at, text: "idle", screen: s}
+      - {type: contains_at, text: "eureka_agent\u00b7main", screen: s}
+
+  # ---- CH-025 / CH-057: hints + status survive the 80x24 tier ----
+  - id: "ch.a_footer_hints_80"
+    domain: "chrome"
+    semantic_ids: ["CH-025", "CH-057"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 80
+    rows: 24
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "Enter \u53d1\u9001", screen: s}
+      - {type: contains_at, text: "Ctrl-B \u4fa7\u680f", screen: s}
+      - {type: contains_at, text: "idle", screen: s}
+      - {type: contains_at, text: "FOLLOW(100%)", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  # ---- CH-057 / CH-002: resize 80->140 reflows and auto-shows the sidebar ----
+  - id: "ch.a_resize_80_to_140"
+    domain: "chrome"
+    semantic_ids: ["CH-057", "CH-002"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 80
+    rows: 24
+    steps:
+      - {type: wait, ms: 600}
+      - {type: resize, cols: 140, rows: 40, settle_ms: 800}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "\u4f1a\u8bdd (", screen: s}
+      - {type: contains_at, text: "eureka-tui", screen: s}
+      - {type: contains_at, text: "FOLLOW(100%)", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  # ---- CH-057 / CH-002: resize 140->80 reflows and hides the sidebar ----
+  - id: "ch.a_resize_140_to_80"
+    domain: "chrome"
+    semantic_ids: ["CH-057", "CH-002"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 600}
+      - {type: resize, cols: 80, rows: 24, settle_ms: 800}
+      - {type: observe, label: s}
+    assertions:
+      - {type: not_contains, text: "\u4f1a\u8bdd (", screen: s}
+      - {type: contains_at, text: "\u203a", screen: s}
+      - {type: contains_at, text: "FOLLOW(100%)", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  # ---- theme: Ctrl-T dark->light flips VT color attrs + status name ----
+  - id: "ch.a_theme_ctrlt"
+    domain: "chrome"
+    semantic_ids: ["CH-025"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 600}
+      - {type: observe, label: dark}
+      - {type: send_key, key: Ctrl-T, settle_ms: 500}
+      - {type: observe, label: light}
+    assertions:
+      - {type: attr_is, text: "\u203a", attr: fg, value: "256:3", screen: dark}
+      - {type: attr_is, text: "idle", attr: fg, value: "256:8", screen: dark}
+      - {type: contains_at, text: "dark", row: 39, screen: dark}
+      - {type: attr_is, text: "\u203a", attr: fg, value: "256:5", screen: light}
+      - {type: attr_is, text: "idle", attr: fg, value: "256:7", screen: light}
+      - {type: contains_at, text: "light", row: 39, screen: light}
+      # A valid theme change is info-class -> silent (app.rs:420-423 log_info, no toast).
+      - {type: not_contains, text: "\u63d0\u793a", screen: light}
+
+  # ---- theme: /theme light command path ----
+  - id: "ch.a_theme_cmd_light"
+    domain: "chrome"
+    semantic_ids: ["CH-025"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 500}
+      - {type: send_text, text: "/theme light", enter: true}
+      - {type: wait, ms: 400}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "light", row: 39, screen: s}
+      - {type: attr_is, text: "\u203a", attr: fg, value: "256:5", screen: s}
+      - {type: attr_is, text: "idle", attr: fg, value: "256:7", screen: s}
+      # Valid theme is info-class -> silent (app.rs:420-423); status name + attrs prove it.
+      - {type: not_contains, text: "\u63d0\u793a", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+
+  # ---- theme: Ctrl-T twice returns to dark ----
+  - id: "ch.a_theme_back_dark"
+    domain: "chrome"
+    semantic_ids: ["CH-025"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 500}
+      - {type: send_key, key: Ctrl-T, settle_ms: 250}
+      - {type: send_key, key: Ctrl-T, settle_ms: 350}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "dark", row: 39, screen: s}
+      - {type: attr_is, text: "\u203a", attr: fg, value: "256:3", screen: s}
+      - {type: attr_is, text: "idle", attr: fg, value: "256:8", screen: s}
+
+  # ---- CH-057 / CH-001: 140x40 layout renders without break ----
+  - id: "ch.a_layout_140"
+    domain: "chrome"
+    semantic_ids: ["CH-057", "CH-001"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "eureka-tui", screen: s}
+      - {type: contains_at, text: "\u957f\u7a0b\u5b9e\u8df5 Agent \u00b7 TUI", screen: s}
+      - {type: contains_at, text: "\u8f93\u5165\u6d88\u606f\u5f00\u59cb", screen: s}
+      - {type: contains_at, text: "FOLLOW(100%)", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+      - {type: contains_at, text: "\u250c", screen: s}
+      - {type: contains_at, text: "\u2518", screen: s}
+
+  # ---- CH-057: 80x24 layout renders without break ----
+  - id: "ch.a_layout_80"
+    domain: "chrome"
+    semantic_ids: ["CH-057"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 80
+    rows: 24
+    steps:
+      - {type: wait, ms: 700}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "eureka-tui", screen: s}
+      - {type: contains_at, text: "\u957f\u7a0b\u5b9e\u8df5 Agent \u00b7 TUI", screen: s}
+      - {type: contains_at, text: "\u8f93\u5165\u6d88\u606f\u5f00\u59cb", screen: s}
+      - {type: not_contains, text: "\ufffd", screen: s}
+      - {type: contains_at, text: "\u250c", screen: s}
+      - {type: contains_at, text: "\u2518", screen: s}
+
+  # ---- CH-001 / CH-006: long CJK session title truncates in the sidebar ----
+  - id: "ch.a_sidebar_trunc_cjk"
+    domain: "chrome"
+    semantic_ids: ["CH-001", "CH-006"]
+    priority: "P0"
+    replay: "scenarios/ch_long_cjk.json"
+    cols: 140
+    rows: 40
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 6000}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "\u2026", screen: s}
+      - {type: not_contains, text: "\u53f2\u65e0\u524d\u4f8b\u7684\u8d85\u957f\u4f1a\u8bdd\u6807\u9898\u7528\u4e8e\u9a8c\u8bc1\u4fa7\u680f\u622a\u65ad\u5bf9\u9f50\u6548\u679c", screen: s}
+      - {type: contains_at, text: "\u53f2\u65e0\u524d\u4f8b", screen: s}

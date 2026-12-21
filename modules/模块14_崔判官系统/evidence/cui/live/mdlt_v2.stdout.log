@@ -1,0 +1,71 @@
+# F38 CUI MDLT v2 — stdout log (transcribed from live run, 2026-11-04)
+# instance dev-31-f38mdlt (offset 31; vite 5204 / cdp 9364 / api 23364)
+
+===== Phase C preflight.py (attempt 1, BLOCKED on harness issues) =====
+{"verdict": "BLOCKED", "blocked_code": "agent_api",
+ port_reconcile: all_equal=true (23364),
+ agent_api: /api/health=404, /v1/agents=401 (missing credentials),
+ eureka: after 70.8s still chatbox (clicked wrap DIV, not span[role=switch]),
+ route: "" ,
+ provider_config: ok=false,
+ input: textareas=2, send_enabled=11,
+ resource: free_mb=9016 probe_rss=49.1 dev31_tree_rss=1237.7}
+=> root causes: (1) clicked wrap DIV not inner span[role=switch]; (2) real health route is /health; /v1/agents needs x-api-key.
+
+===== Phase C preflight.py (attempt 2, PASS) =====
+{"verdict": "PASS", "blocked_code": null,
+ port_reconcile: runtime_ports=23364 renderer=23364 getStatus=23364 listen=23364 all_equal=true,
+ agent_api: /health=200, /api/health=404 (by design), /v1/agents=200 (x-api-key),
+ eureka: before chatbox -> clicked span role=switch -> after madokaEnabled=true state=eureka hash=#/agents (elapsed 1.9s),
+ route: #/agents,
+ provider_config: ok=true (Cherry-deepseek apiKey + eureka agent),
+ input: textareas=2 send_enabled=5 toast_error=false,
+ resource: free_mb=8396 probe_rss=49.5 dev31_tree_rss=1380.5}
+
+===== Phase D mdlt_v2.py — attempt1 (weak criteria; archived) =====
+[step] page {"url": "http://127.0.0.1:5204/#/agents"}
+[step] precondition {"madokaEnabled": true, "hash": "#/agents", "textareas": 2}
+[step] injected {"mode": "keyboard_type", "readback_match": true, "readback_len": 46, "active": "TEXTAREA:在这里输入消息，按 Enter 发送 -", "elapsed_s": 1.7}
+[step] enter {"pressed": true}
+[step] ring_user {"elapsed": 0.6, "db_user": 0, "post_seen": true}
+[step] ring_assistant {"elapsed": 0.6, "db_asst": 0, "dom_needle": 1}
+[step] ring_dom {"elapsed": 0.6, "dom": {"needle": 1, "other": 0}}
+[step] ring_tool {"elapsed": 9.2, "tools": ["bash"]}
+=> verdict PASS (WEAK: dom needle=1 was the user's own prompt; false-green caught) -> archived run_attempt1_weak_criteria.json
+
+===== Phase D mdlt_v2.py — attempt2 (strict criteria; product D_end) =====
+[step] page {"url": "http://127.0.0.1:5204/#/agents"}
+[step] precondition {"madokaEnabled": true, "hash": "#/agents", "textareas": 2}
+[step] injected {"mode": "keyboard_type", "readback_match": true, "readback_len": 46, "elapsed_s": 1.7}
+[step] enter {"pressed": true}
+[step] ring_user {"elapsed": 0.5, "db_user": 0, "post_seen": true}
+[step] ring_tool {"elapsed": 6.1, "tools": ["bash"]}
+[step] ring_assistant {"elapsed": 6.1, "db_asst": 1}
+{"verdict": "FAIL", "reason": "step_timeout(hard)",
+ "rings": {"user": 0.5, "tool": 6.1, "assistant": 6.1, "dom": null},
+ "dom_final": {"needle": 1, "other": 0}}
+# DB had complete assistant text: "原始输出如下：\n\n```\nF38-MDLT-073522\n```"
+# DOM showed truncated "F38-MDLT" + "回合中断：响应流已结束但未收到终态，已按中断结算。可重试。"
+=> archived run_attempt2_strict.json
+
+===== Phase D mdlt_v2.py — attempt3 (strict criteria; PRIMARY = run.json) =====
+[step] page {"url": "http://127.0.0.1:5204/#/agents"}
+[step] precondition {"madokaEnabled": true, "hash": "#/agents", "textareas": 2}
+[step] injected {"mode": "keyboard_type", "readback_match": true, "readback_len": 46, "active": "TEXTAREA:在这里输入消息，按 Enter 发送 -", "elapsed_s": 1.8}
+[step] enter {"pressed": true}
+[step] ring_user {"elapsed": 0.6, "db_user": 0, "post_seen": true}
+[step] ring_tool {"elapsed": 7.8, "tools": ["bash"]}
+[step] ring_assistant {"elapsed": 7.8, "db_asst": 1}
+[step] ring_dom {"elapsed": 7.8, "dom": {"needle": 2, "other": 0}}
+{"verdict": "PASS", "reason": "all_rings_met",
+ "rings": {"user": 0.6, "tool": 7.8, "assistant": 7.8, "dom": 7.8},
+ "dom_final": {"needle": 2, "other": 0}}
+OUTER_RC 0
+
+===== Phase E cleanup =====
+BEFORE 4096=25096 8770=9320
+killed UI/vite leaves: 8752 27132 1176 11712 25720 26028(electron main) 14260(esbuild) 26112(vite node) 28904(conhost)
+(launcher 28840 and its bridge 9320/worker 8404 exited as cascade)
+AFTER 5204=FREE 9364=FREE 23364=FREE 8770=FREE 4096=25096
+residual: none (only self-matching scan command)
+=> dev31_cleanup.json ; OFFSET_REGISTRY release appended

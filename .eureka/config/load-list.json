@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0.0",
+  "id": "eureka/config/load-list.json",
+  "title": "全局锚点自动热加载清单（f29 WP7 / E8，静态计划层）",
+  "description": "承载『哪些全局锚点默认进入上下文』的清单。本文件是清单（manifest），不是生效结果：生效开关在 .eureka/config/settings.json#anchor_hotload。默认保守——只启用 core 层锚点，高危/大体积锚点一律 disabled。",
+  "generated_at": "2026-11-08",
+  "scope": "project",
+  "mode": "conservative",
+  "mode_semantics": {
+    "off": "不加载任何锚点。",
+    "conservative": "只加载 tier=core 且 enabled=true 的锚点。",
+    "full": "加载全部 enabled=true 的锚点；须人类显式选择，不得默认。"
+  },
+  "activation": {
+    "switch": ".eureka/config/settings.json#anchor_hotload",
+    "schema_ref": ".eureka/config/settings.schema.json#/properties/anchor_hotload",
+    "current_state": "not_activated",
+    "reason": "settings.json 尚未创建；settings.schema.json 的 anchor_hotload.mode 默认 off。本清单不改变默认生效面。",
+    "activation_requires": [
+      "settings.json 存在且 anchor_hotload.mode ∈ {conservative, full}",
+      "WP7 live：改 current-note.md → 下一轮 → 核侧可检索（FC7 通道 B）"
+    ]
+  },
+  "estimate": {
+    "method": "ceil(utf8_chars / 1.6)（CJK 为主的保守代理；非真实 tokenizer 计量）",
+    "measured_at": "2026-11-08",
+    "enabled_tokens": 13927,
+    "budget_tokens": 16384,
+    "live_measurement": "pending（WP7 live 待测；本值为静态代理，不当作 FC7 证据）"
+  },
+  "anchors": [
+    {
+      "path": "current-note.md",
+      "enabled": true,
+      "tier": "core",
+      "load": "always",
+      "utf8_chars": 22283,
+      "token_estimate": 13927,
+      "risk": "medium",
+      "rationale": "跨断面全局现状锚点；默认全局加载可让 eureka 每轮看到最新现状。风险 = token 成本 + 自认知漂移（锚点内容被当成当前事实）。"
+    },
+    {
+      "path": "AGENTS.md",
+      "enabled": false,
+      "tier": "high-risk",
+      "load": "on-change",
+      "utf8_chars": 46435,
+      "token_estimate": 29022,
+      "risk": "high",
+      "rationale": "由 prompt_assembly 作为项目 instruction 注入；热加载重复，保持 disabled。"
+    },
+    {
+      "path": "README.md",
+      "enabled": false,
+      "tier": "reference",
+      "load": "on-change",
+      "utf8_chars": 6274,
+      "token_estimate": 3922,
+      "risk": "low",
+      "rationale": "人类向入口文档，非 runtime 决策依据；默认不进上下文。"
+    },
+    {
+      "path": ".eureka/README.md",
+      "enabled": false,
+      "tier": "reference",
+      "load": "on-change",
+      "utf8_chars": 2759,
+      "token_estimate": 1725,
+      "risk": "low",
+      "rationale": "产品侧体系说明；按需读取即可，默认不进上下文。"
+    },
+    {
+      "path": ".eureka/HISTORY.md",
+      "enabled": false,
+      "tier": "high-risk",
+      "load": "on-change",
+      "utf8_chars": 13175,
+      "token_estimate": 8235,
+      "risk": "medium",
+      "rationale": "历史中枢（append-only），体量大且非现状；默认不进上下文，避免历史淹没现状。"
+    }
+  ],
+  "risk_notes": [
+    "token 成本：conservative 模式启用 current-note.md 约 13927（代理值）；若实测偏高，应下调为 off 或引入摘要层（后续 WP7 决定）。",
+    "自认知漂移：锚点内容进入上下文后，模型可能把历史段当现状；缓解 = 只加载 current-note.md（七字段首屏）而不加载 HISTORY/ARCHIVE。",
+    "优先级：settings.json#anchor_hotload.mode = off 时本清单整体不生效；本文件不得覆盖 settings 的开关语义。"
+  ],
+  "not_claimed": [
+    "本文件是静态清单，不是 FC7 闭合证据；FC7 仍需 WP7 live（改 current-note.md → 下一轮 → 核侧可检索）。",
+    "本文件不写 settings.json，不改变当前生效面（current_state=not_activated）。"
+  ]
+}

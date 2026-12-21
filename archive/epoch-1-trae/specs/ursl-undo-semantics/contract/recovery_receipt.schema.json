@@ -1,0 +1,226 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/recovery_receipt.schema.json",
+  "title": "URSL RecoveryReceipt（灾难恢复收据）契约模板",
+  "description": "URSL 语义契约的 RecoveryReceipt 结构模板（P4.1 扩展；不是 public 契约）。与 UndoReceipt 共享 applied/conflict/skipped/coverage/verdict/status/ts 核心，但类型分离：RecoveryReceipt 面向系统面，附加 recovery_key / quarantine / rto_ms / sa，且不含 out_of_scope / residuals / legs / cognitive / redo_ref / confirmation_of / original_receipt_id。coverage 与 verdict 同时呈现但语义不同：coverage 是恢复覆盖诚实度，verdict 是对 COVERED 面的总判定（complete 不得在 conflict/skipped 非空或 coverage 不完整时出现）。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约扩展；结构真相源 = dto.py RecoveryReceipt + receipt.apply_recovery_result + .trae/documents/20261104_模块0_URSL撤销与灾难恢复双语义路线.md §九/§9.1）。版本常量 v=eureka.recovery.receipt/1。additionalProperties:false：未知字段即非法载荷；out_of_scope/residuals/redo_ref/confirmation_of/original_receipt_id/legs/cognitive 一律拒绝，防止 Recovery 与 Undo 收据混同。「事件保真」当前无 DTO 字段，本模板不发明（残余 A-GAP-2）；affected 语义由 applied/conflict/skipped 承载。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "receipt_id",
+    "request_id",
+    "request_intent_key",
+    "recovery_key",
+    "session_id",
+    "target",
+    "applied",
+    "conflict",
+    "skipped",
+    "coverage",
+    "quarantine",
+    "rto_ms",
+    "sa",
+    "verdict",
+    "status",
+    "ts"
+  ],
+  "properties": {
+    "cancelled": {
+      "type": "boolean",
+      "description": "恢复是否在安全点被取消（例如被高优先级 Undo 抢占）；true 时 coverage/verdict 必为 partial（除非 undecidable 优先）。"
+    },
+    "preempted": {
+      "type": "boolean",
+      "description": "本次执行是否由抢占触发（来自 F38 ExecutionResult）。"
+    },
+    "v": {
+      "const": "eureka.recovery.receipt/1",
+      "description": "DTO 版本常量；不接受其他版本。"
+    },
+    "receipt_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "收据稳定身份。"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "本次请求信封 ID。"
+    },
+    "request_intent_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "前置、稳定幂等键（含 reason/authority/target/quarantine/policy 维度）。"
+    },
+    "recovery_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "后置审计幂等键（含 target.root/seq/R）；防止重复恢复执行。"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "目标会话 id。"
+    },
+    "target": {
+      "$ref": "#/definitions/Target"
+    },
+    "applied": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "已恢复/已应用路径或对象（legs 聚合结果）。"
+    },
+    "conflict": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AuditEntry" },
+      "description": "守卫冲突项；元素结构由 F38 审计 payload 定义。"
+    },
+    "skipped": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AuditEntry" },
+      "description": "跳过项；非空必然使 verdict≠complete。"
+    },
+    "coverage": {
+      "type": "string",
+      "enum": ["complete", "partial", "undecidable"],
+      "description": "恢复覆盖诚实度（系统不变量判据；与 verdict 不同名不同义）。"
+    },
+    "quarantine": {
+      "$ref": "#/definitions/Quarantine"
+    },
+    "rto_ms": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "实际恢复耗时（毫秒）；未实测时 null / 不得伪造；按 F38 FC27 承诺，不另立第二套。"
+    },
+    "sa": {
+      "type": ["number", "null"],
+      "description": "成功率/可用性指标（SA）；未实测时 null / 不得伪造（不得写 0.0/1.0）；具体口径归 FC27。"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["complete", "partial", "undecidable"],
+      "description": "恢复总判定；complete 不得在 conflict/skipped 非空或 coverage 不完整时出现。"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["applied", "noop", "failed"],
+      "description": "执行状态：applied 首次执行 / noop 幂等命中 / failed 执行失败。"
+    },
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "时间戳（ISO 8601 字符串）。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "verdict": { "const": "complete" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "coverage": { "const": "complete" },
+          "conflict": { "maxItems": 0 },
+          "skipped": { "maxItems": 0 },
+          "cancelled": { "const": false }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "cancelled": { "const": true } },
+        "required": ["cancelled"]
+      },
+      "then": {
+        "properties": {
+          "verdict": { "enum": ["partial", "undecidable"] },
+          "coverage": { "enum": ["partial", "undecidable"] }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "undecidable" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": { "coverage": { "const": "undecidable" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "partial" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "coverage": { "enum": ["complete", "partial"] }
+        },
+        "not": {
+          "properties": {
+            "coverage": { "const": "complete" },
+            "conflict": { "maxItems": 0 },
+            "skipped": { "maxItems": 0 },
+            "cancelled": { "const": false }
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "CheckpointRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "root"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "root": { "type": "string", "minLength": 1 }
+      },
+      "description": "checkpoint 引用。"
+    },
+    "Target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "root", "coverage"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "root": { "type": "string", "minLength": 1 },
+        "coverage": {
+          "type": "string",
+          "enum": ["complete", "partial", "undecidable"]
+        }
+      },
+      "description": "本次恢复所选目标检查点（receipt 侧只含 seq/root/coverage；target.reason 属 plan）。"
+    },
+    "AuditEntry": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "F38 审计 payload（spec 定义为 list[dict]）；本模板不发明内部字段。"
+    },
+    "Quarantine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["applied", "branch_id", "checkpoints"],
+      "properties": {
+        "applied": {
+          "type": "boolean",
+          "description": "是否实际启用 quarantine 保留。"
+        },
+        "branch_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "quarantine 分支标识（未启用时为执行模式或 main）。"
+        },
+        "checkpoints": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "被隔离保留的检查点 root。"
+        }
+      },
+      "description": "坏分支隔离保留（不删除）。"
+    }
+  }
+}

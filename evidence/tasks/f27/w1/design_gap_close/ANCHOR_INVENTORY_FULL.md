@@ -1,0 +1,192 @@
+# f27 · 锚点全量盘点（自动生成，2026-11-02）
+
+> 生成源：`run_probe.py` → `probe_output.json.anchors`。
+> 扫描面：`modules/模块12_集群树可视化/src` + `cherry-studio-v1.9/src/renderer/src`；排除 `__tests__` / `*.test.ts(x)`。
+> 计数 = 精确 token 命中行数；`prod_jsx` 排除注释行；每个 token 仅列**首个**生产位置，完整列表见 `probe_output.json`。
+
+## 一、生产已实现（prod > 0）
+
+| token | prod | prod_jsx | test | 首个生产位置 |
+|---|---:|---:|---:|---|
+| `data-cluster-action` | 6 | 4 | 22 | `module12:view/ClusterTreeNode.tsx:162` |
+| `data-cluster-action-blocked` | 4 | 4 | 0 | `module12:view/ClusterTreeNode.tsx:175` |
+| `data-cluster-action-busy` | 1 | 1 | 3 | `module12:view/TerminationModal.tsx:123` |
+| `data-cluster-action-cancel` | 1 | 1 | 0 | `module12:view/TerminationModal.tsx:212` |
+| `data-cluster-action-confirm` | 1 | 1 | 0 | `module12:view/TerminationModal.tsx:204` |
+| `data-cluster-action-error` | 1 | 1 | 0 | `module12:view/TerminationModal.tsx:195` |
+| `data-cluster-action-notice` | 1 | 1 | 5 | `module12:view/NodeActionPanel.tsx:201` |
+| `data-cluster-action-target` | 4 | 4 | 7 | `module12:view/ClusterTreeNode.tsx:163` |
+| `data-cluster-actions` | 1 | 1 | 0 | `module12:view/ClusterTreeNode.tsx:159` |
+| `data-cluster-anomaly-chip` | 2 | 1 | 2 | `module12:view/ClusterTreeHudBottomBar.tsx:12` |
+| `data-cluster-arbitration` | 2 | 2 | 5 | `module12:view/ClusterTreeCanvas.tsx:224` |
+| `data-cluster-arbitration-badge` | 5 | 3 | 3 | `module12:view/ClusterTreeCanvas.tsx:275` |
+| `data-cluster-arbitration-silence` | 2 | 2 | 3 | `module12:view/ClusterTreeCanvas.tsx:225` |
+| `data-cluster-arbitration-unmapped` | 1 | 1 | 0 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:1209` |
+| `data-cluster-archive` | 1 | 1 | 16 | `module12:view/ClusterTreeArchive.tsx:521` |
+| `data-cluster-archive-readonly` | 1 | 1 | 0 | `module12:view/ClusterTreeHudBottomBar.tsx:171` |
+| `data-cluster-archive-view` | 2 | 1 | 12 | `module12:view/ClusterTreeIso.tsx:20` |
+| `data-cluster-bottom-mode` | 3 | 3 | 0 | `module12:view/ClusterTreeHudBottomBar.tsx:169` |
+| `data-cluster-bottom-row` | 2 | 2 | 0 | `module12:view/ClusterTreeHudBottomBar.tsx:170` |
+| `data-cluster-bottombar` | 4 | 3 | 1 | `module12:view/ClusterTreeHudBottomBar.tsx:10` |
+| `data-cluster-brand-mark` | 1 | 1 | 1 | `module12:view/BrandMark.tsx:4` |
+| `data-cluster-bucket` | 15 | 15 | 19 | `module12:view/ClusterTreeCanvas.tsx:221` |
+| `data-cluster-can-act` | 2 | 2 | 0 | `module12:view/ClusterTreeCanvas.tsx:223` |
+| `data-cluster-canvas` | 1 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:217` |
+| `data-cluster-card` | 3 | 2 | 31 | `module12:view/LabelLayer.tsx:172` |
+| `data-cluster-card-open` | 1 | 1 | 1 | `module12:view/ClusterTreePanel.tsx:286` |
+| `data-cluster-confirm` | 3 | 3 | 17 | `module12:view/ClusterTreePanel.tsx:238` |
+| `data-cluster-delegates` | 1 | 1 | 2 | `module12:view/ClusterTreeHudTopBar.tsx:94` |
+| `data-cluster-depth` | 3 | 3 | 1 | `module12:view/ClusterTreeCanvas.tsx:217` |
+| `data-cluster-detail-column` | 1 | 1 | 0 | `module12:view/ClusterTreePanel.tsx:288` |
+| `data-cluster-detail-mode` | 5 | 5 | 0 | `module12:view/ClusterTreeIso.tsx:320` |
+| `data-cluster-drag-handle` | 3 | 2 | 4 | `module12:view/ClusterTreeHudTopBar.tsx:61` |
+| `data-cluster-drag-state` | 1 | 1 | 6 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:413` |
+| `data-cluster-empty` | 2 | 2 | 2 | `module12:view/ClusterTreeArchive.tsx:63` |
+| `data-cluster-fit` | 1 | 1 | 3 | `module12:view/ClusterTreeHudBottomBar.tsx:221` |
+| `data-cluster-footer-total` | 3 | 1 | 3 | `module12:view/ClusterTreeHudBottomBar.tsx:5` |
+| `data-cluster-fresh` | 1 | 1 | 0 | `module12:view/ClusterTreeCanvas.tsx:240` |
+| `data-cluster-fresh-count` | 1 | 1 | 3 | `module12:view/ClusterTreeCanvas.tsx:1037` |
+| `data-cluster-fs-label` | 3 | 1 | 6 | `module12:view/ClusterTreeHudTopBar.tsx:7` |
+| `data-cluster-fs-state` | 3 | 2 | 0 | `module12:view/ClusterTreeHudBottomBar.tsx:225` |
+| `data-cluster-fs-toggle` | 3 | 1 | 22 | `module12:view/ClusterTreeHudTopBar.tsx:7` |
+| `data-cluster-gov-chip` | 2 | 1 | 5 | `module12:view/ClusterTreeHudBottomBar.tsx:12` |
+| `data-cluster-growth` | 2 | 2 | 3 | `module12:view/ClusterTreeCanvas.tsx:239` |
+| `data-cluster-growth-ms` | 1 | 1 | 1 | `module12:view/ClusterTreeCanvas.tsx:1038` |
+| `data-cluster-guard` | 1 | 1 | 4 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:518` |
+| `data-cluster-guard-close` | 1 | 1 | 2 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:525` |
+| `data-cluster-guard-retry` | 1 | 1 | 2 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:522` |
+| `data-cluster-header-legacy` | 1 | 1 | 0 | `module12:view/ClusterTreeHudTopBar.tsx:158` |
+| `data-cluster-header-meta` | 2 | 1 | 1 | `module12:view/ClusterTreeHudTopBar.tsx:10` |
+| `data-cluster-inset-bottom` | 3 | 3 | 0 | `module12:view/ClusterTreeHudBottomBar.tsx:168` |
+| `data-cluster-inset-top` | 1 | 1 | 0 | `module12:view/ClusterTreeHudTopBar.tsx:57` |
+| `data-cluster-iso` | 4 | 4 | 1 | `module12:view/ClusterTreeIso.tsx:375` |
+| `data-cluster-iso-height` | 1 | 1 | 1 | `module12:view/ClusterTreeIso.tsx:431` |
+| `data-cluster-iso-nodes` | 1 | 1 | 0 | `module12:view/ClusterTreeIso.tsx:429` |
+| `data-cluster-iso-omitted` | 1 | 1 | 0 | `module12:view/ClusterTreeArchive.tsx:39` |
+| `data-cluster-iso-rails` | 1 | 1 | 0 | `module12:view/ClusterTreeCanvas.tsx:1059` |
+| `data-cluster-iso-stage` | 1 | 1 | 36 | `module12:view/ClusterTreeCanvas.tsx:1032` |
+| `data-cluster-iso-total` | 4 | 4 | 0 | `module12:view/ClusterTreeIso.tsx:377` |
+| `data-cluster-iso-width` | 1 | 1 | 1 | `module12:view/ClusterTreeIso.tsx:430` |
+| `data-cluster-label` | 2 | 1 | 0 | `module12:view/LabelLayer.tsx:59` |
+| `data-cluster-label-chrome` | 1 | 1 | 0 | `module12:view/LabelLayer.tsx:66` |
+| `data-cluster-leaf-width` | 1 | 1 | 1 | `module12:view/ClusterTreeHudTopBar.tsx:96` |
+| `data-cluster-max-depth` | 1 | 1 | 1 | `module12:view/ClusterTreeHudTopBar.tsx:95` |
+| `data-cluster-message-input` | 3 | 0 | 11 | `module12:view/ClusterTreeNode.tsx:21` |
+| `data-cluster-missing` | 2 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:119` |
+| `data-cluster-missing-node` | 1 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:240` |
+| `data-cluster-mode` | 1 | 1 | 0 | `module12:view/ClusterTreeHudTopBar.tsx:58` |
+| `data-cluster-node` | 13 | 12 | 163 | `module12:view/ClusterTreeCanvas.tsx:215` |
+| `data-cluster-omitted` | 2 | 1 | 2 | `module12:view/ClusterTreeViewport.tsx:11` |
+| `data-cluster-omitted-after` | 1 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:195` |
+| `data-cluster-omitted-before` | 1 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:194` |
+| `data-cluster-omitted-explicit` | 1 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:196` |
+| `data-cluster-panel` | 1 | 1 | 6 | `module12:view/ClusterTreeIso.tsx:425` |
+| `data-cluster-panel-pos` | 1 | 1 | 1 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:414` |
+| `data-cluster-panel-root` | 3 | 2 | 17 | `module12:view/ClusterTreePanel.tsx:281` |
+| `data-cluster-pool` | 1 | 1 | 1 | `module12:view/ClusterTreeCanvas.tsx:1075` |
+| `data-cluster-rail` | 1 | 1 | 2 | `module12:view/ClusterTreeCanvas.tsx:1094` |
+| `data-cluster-rail-fresh` | 2 | 2 | 3 | `module12:view/ClusterTreeCanvas.tsx:1096` |
+| `data-cluster-rail-state` | 1 | 1 | 0 | `module12:view/ClusterTreeCanvas.tsx:1095` |
+| `data-cluster-render-node` | 1 | 1 | 0 | `module12:view/ClusterTreeArchive.tsx:55` |
+| `data-cluster-replay` | 1 | 1 | 10 | `module12:view/ClusterTreeIso.tsx:311` |
+| `data-cluster-replay-active` | 1 | 1 | 1 | `module12:view/ClusterTreePanel.tsx:284` |
+| `data-cluster-replay-back` | 1 | 1 | 2 | `module12:view/ClusterTreeIso.tsx:361` |
+| `data-cluster-replay-enter` | 1 | 1 | 2 | `module12:view/ClusterTreeArchive.tsx:600` |
+| `data-cluster-replay-mode` | 1 | 1 | 0 | `module12:view/ClusterTreeIso.tsx:314` |
+| `data-cluster-replay-nodes` | 1 | 1 | 2 | `module12:view/ClusterTreeIso.tsx:315` |
+| `data-cluster-replay-origin` | 1 | 1 | 1 | `module12:view/ClusterTreeIso.tsx:316` |
+| `data-cluster-replay-readonly` | 1 | 1 | 0 | `module12:view/ClusterTreeIso.tsx:357` |
+| `data-cluster-return-current` | 1 | 1 | 1 | `module12:view/ClusterTreeHudBottomBar.tsx:175` |
+| `data-cluster-role` | 2 | 2 | 3 | `module12:view/ClusterTreeCanvas.tsx:219` |
+| `data-cluster-row` | 3 | 3 | 0 | `module12:view/ClusterTreeCanvas.tsx:218` |
+| `data-cluster-safe-requested-right` | 1 | 1 | 1 | `module12:view/ClusterTreeCanvas.tsx:1036` |
+| `data-cluster-safe-right` | 2 | 2 | 7 | `module12:view/ClusterTreeCanvas.tsx:1035` |
+| `data-cluster-scene` | 5 | 5 | 2 | `module12:view/ClusterTreeIso.tsx:313` |
+| `data-cluster-solver` | 1 | 1 | 0 | `module12:view/ClusterTreeCanvas.tsx:228` |
+| `data-cluster-stat` | 2 | 2 | 13 | `module12:view/ClusterTreeHudBottomBar.tsx:110` |
+| `data-cluster-stat-` | 1 | 0 | 1 | `module12:view/ClusterTreeHudBottomBar.tsx:11` |
+| `data-cluster-stat-blocked` | 1 | 1 | 1 | `module12:view/ClusterTreeHudBottomBar.tsx:95` |
+| `data-cluster-stat-completed` | 1 | 1 | 2 | `module12:view/ClusterTreeHudBottomBar.tsx:97` |
+| `data-cluster-stat-preparing` | 1 | 1 | 4 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:425` |
+| `data-cluster-stat-requested` | 1 | 1 | 0 | `module12:view/ClusterTreeHudBottomBar.tsx:96` |
+| `data-cluster-stat-running` | 1 | 1 | 6 | `module12:view/ClusterTreeHudBottomBar.tsx:94` |
+| `data-cluster-stat-terminated` | 1 | 1 | 5 | `module12:view/ClusterTreeHudBottomBar.tsx:98` |
+| `data-cluster-stat-total` | 1 | 1 | 5 | `module12:view/ClusterTreeHudBottomBar.tsx:93` |
+| `data-cluster-stat-unknown` | 1 | 1 | 2 | `module12:view/ClusterTreeHudBottomBar.tsx:99` |
+| `data-cluster-state` | 2 | 2 | 13 | `module12:view/ClusterTreeCanvas.tsx:220` |
+| `data-cluster-stats` | 2 | 1 | 10 | `module12:view/ClusterTreeHudBottomBar.tsx:10` |
+| `data-cluster-terminated` | 2 | 2 | 1 | `module12:view/ClusterTreeCanvas.tsx:222` |
+| `data-cluster-terrace` | 1 | 1 | 2 | `module12:view/ClusterTreeCanvas.tsx:1086` |
+| `data-cluster-topbar` | 2 | 1 | 9 | `module12:view/ClusterTreeHudTopBar.tsx:10` |
+| `data-cluster-tree-breathing` | 2 | 1 | 1 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:136` |
+| `data-cluster-tree-idle` | 2 | 1 | 2 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:136` |
+| `data-cluster-tree-open` | 2 | 1 | 6 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:135` |
+| `data-cluster-tree-origin-source` | 1 | 1 | 4 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:410` |
+| `data-cluster-tree-panel` | 2 | 2 | 26 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:409` |
+| `data-cluster-tree-panel-close` | 1 | 1 | 4 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:433` |
+| `data-cluster-tree-panel-placeholder` | 2 | 1 | 2 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:15` |
+| `data-cluster-tree-panel-stats` | 1 | 1 | 0 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:467` |
+| `data-cluster-tree-tip` | 2 | 2 | 2 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:164` |
+| `data-cluster-tree-tip-text` | 1 | 1 | 0 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:151` |
+| `data-cluster-tree-trigger` | 2 | 1 | 39 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:135` |
+| `data-cluster-turn-duration` | 1 | 1 | 3 | `module12:view/ClusterTreeHudTopBar.tsx:116` |
+| `data-cluster-turn-start` | 2 | 1 | 4 | `module12:view/ClusterTreeHudTopBar.tsx:11` |
+| `data-cluster-turn-tools` | 1 | 1 | 6 | `module12:view/ClusterTreeHudTopBar.tsx:126` |
+| `data-cluster-turn-work` | 1 | 1 | 4 | `module12:view/ClusterTreeHudTopBar.tsx:121` |
+| `data-cluster-unassigned-count` | 1 | 1 | 2 | `module12:view/ClusterTreeHudTopBar.tsx:105` |
+| `data-cluster-viewport` | 1 | 1 | 4 | `module12:view/ClusterTreeViewport.tsx:186` |
+| `data-cluster-viewport-scroller` | 1 | 1 | 3 | `module12:view/ClusterTreeViewport.tsx:208` |
+| `data-cluster-window-count` | 2 | 1 | 1 | `module12:view/ClusterTreeViewport.tsx:10` |
+| `data-cluster-window-end` | 1 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:191` |
+| `data-cluster-window-limit` | 1 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:187` |
+| `data-cluster-window-start` | 1 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:190` |
+| `data-cluster-window-total` | 1 | 1 | 0 | `module12:view/ClusterTreeViewport.tsx:189` |
+| `data-cluster-z` | 2 | 1 | 2 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:210` |
+| `data-cluster-z-full` | 2 | 1 | 2 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:210` |
+| `data-cluster-zoom-in` | 1 | 1 | 2 | `module12:view/ClusterTreeHudBottomBar.tsx:218` |
+| `data-cluster-zoom-out` | 1 | 1 | 2 | `module12:view/ClusterTreeHudBottomBar.tsx:215` |
+| `data-cluster-zoom-percent` | 1 | 1 | 4 | `module12:view/ClusterTreeHudBottomBar.tsx:211` |
+| `data-r9-count` | 1 | 1 | 0 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:425` |
+| `data-r9-entry-chip` | 2 | 1 | 1 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:133` |
+| `data-r9-entry-pending` | 1 | 1 | 14 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:154` |
+| `data-r9-entry-phase` | 2 | 1 | 9 | `cherry:pages/agents/components/ClusterTreeTrigger.tsx:133` |
+| `data-r9-ghost` | 4 | 2 | 21 | `module12:view/ClusterIntentGhost.tsx:10` |
+| `data-r9-ghost-copy` | 1 | 1 | 3 | `module12:view/ClusterIntentGhost.tsx:122` |
+| `data-r9-ghost-copy-index` | 1 | 1 | 14 | `module12:view/ClusterIntentGhost.tsx:121` |
+| `data-r9-ghost-copy-static` | 1 | 1 | 2 | `module12:view/ClusterIntentGhost.tsx:123` |
+| `data-r9-ghost-hover` | 1 | 1 | 3 | `module12:view/ClusterIntentGhost.tsx:120` |
+| `data-r9-ghost-hover-hit` | 2 | 2 | 2 | `module12:view/ClusterIntentGhost.tsx:109` |
+| `data-r9-ghost-removal` | 1 | 1 | 0 | `module12:view/ClusterIntentGhost.tsx:103` |
+| `data-r9-ghost-visibility` | 3 | 1 | 5 | `module12:view/ClusterIntentGhost.tsx:11` |
+| `data-r9-instance-id` | 2 | 1 | 10 | `module12:view/ClusterTreeCanvas.tsx:242` |
+| `data-r9-intent-child-kernel` | 1 | 1 | 0 | `module12:view/ClusterIntentGhost.tsx:102` |
+| `data-r9-intent-key` | 2 | 1 | 3 | `module12:view/ClusterIntentGhost.tsx:10` |
+| `data-r9-pending-intents` | 1 | 1 | 2 | `module12:view/ClusterTreeCanvas.tsx:1144` |
+| `data-r9-root-phase` | 2 | 2 | 4 | `module12:view/ClusterTreePanel.tsx:289` |
+| `data-r9-session-id` | 1 | 1 | 6 | `module12:view/ClusterTreeCanvas.tsx:216` |
+| `data-r9-usage-badge` | 2 | 1 | 10 | `module12:view/ClusterTreeCanvas.tsx:265` |
+| `data-r9-usage-count` | 2 | 1 | 8 | `module12:view/ClusterTreeCanvas.tsx:243` |
+| `data-r9-usage-instance` | 2 | 1 | 9 | `module12:view/ClusterTreeCanvas.tsx:245` |
+| `data-r9-usage-origin` | 2 | 1 | 4 | `module12:view/ClusterTreeCanvas.tsx:246` |
+| `data-r9-usage-reuse` | 2 | 1 | 4 | `module12:view/ClusterTreeCanvas.tsx:247` |
+| `data-r9-usage-session` | 2 | 1 | 3 | `module12:view/ClusterTreeCanvas.tsx:244` |
+| `data-r9-usage-total` | 3 | 1 | 7 | `module12:view/ClusterTreeIso.tsx:116` |
+| `data-r9-usage-unassigned` | 2 | 1 | 3 | `module12:view/ClusterTreePanel.tsx:101` |
+
+## 二、生产未实现（prod = 0）
+
+| token | test | 首个测试位置 | 处置 |
+|---|---:|---|---|
+| `data-cluster-archive-root` | 1 | `cherry:pages/agents/components/__tests__/R4Integration.r4.test.tsx:17` | 仅测试使用 / 非契约锚点 |
+| `data-cluster-guard-child` | 3 | `cherry:pages/agents/components/__tests__/ClusterTreeDragGuard.r5b2.test.tsx:325` | 仅测试使用 / 非契约锚点 |
+| `data-cluster-iso-dismiss` | 1 | `cherry:pages/agents/components/__tests__/R4Hud.r4.test.tsx:366` | 仅测试使用 / 非契约锚点 |
+| `data-cluster-iso-solver` | 1 | `cherry:pages/agents/components/__tests__/R4Hud.r4.test.tsx:369` | 仅测试使用 / 非契约锚点 |
+| `data-cluster-label-info` | 1 | `cherry:pages/agents/components/__tests__/R4Hud.r4.test.tsx:368` | 仅测试使用 / 非契约锚点 |
+| `data-cluster-receipt-chip` | 1 | `cherry:pages/agents/components/__tests__/R4Hud.r4.test.tsx:367` | 仅测试使用 / 非契约锚点 |
+| `data-r9-node-id` | 2 | `module12:__tests__/usageCanvas.r9.test.tsx:6` | 仅测试使用 / 非契约锚点 |
+| `data-r9-node-kind` | 1 | `module12:__tests__/intentGhosts.r9.test.ts:393` | 作废（V2 不再依赖） |
+| `data-r9-real-active` | 5 | `cherry:pages/agents/components/__tests__/ClusterRootTurnActive.r9.test.tsx:20` | 仅测试使用 / 非契约锚点 |
+
+> **补充**：data-r9-turn-visibility 与 data-r9-error-boundary 在生产/测试中 **均 0 次出现**（不在上表 token 集合内），已在 SUP-R9-07 收敛版作废。
+>
+> **结论**：生产已实现锚点 164 个；生产未实现 9 个（其中 data-r9-node-kind 已在 SUP-R9-07 收敛版作废；其余为测试专用 token）。

@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSG · Gravity Field · 引力场（B3）</title>
+<style>
+
+:root{ --r:7px; --label-size:11.5px; }
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink)}
+body{font:12px/1.45 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+button{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:6px;padding:10px 14px 8px;min-width:0}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.brand{font-size:13px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+.sub{font-size:11.5px;color:var(--ink2);min-width:0;overflow-wrap:anywhere}
+.grow{flex:1 1 auto;min-width:0}
+.badge{flex:none;border:1px solid var(--line2);border-radius:var(--r);padding:2px 7px;font-size:11px;color:var(--ink2);background:var(--panel2);white-space:nowrap}
+.snap{font-size:11px;color:var(--ink3);white-space:nowrap}
+.btn{border:1px solid var(--line2);background:var(--panel2);border-radius:var(--r);padding:4px 9px;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--panel)}
+.btn:focus-visible,.srow:focus-visible,.claim-row:focus-visible,.crumb button:focus-visible,.anchor:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.qbar{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;min-width:0}
+.qbar .cell{min-width:0;border-left:3px solid var(--line2);padding-left:7px}
+.qbar .cell:first-child{border-left:0;padding-left:0}
+.qbar .q{font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap}
+.qbar .a{font-size:11.5px;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}
+.qbar .a b{font-variant-numeric:tabular-nums}
+.qbar .links{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}
+.qbar .links .btn{padding:1px 7px;font-size:11px}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:3px;font-size:11px;color:var(--ink3);min-height:18px}
+.crumb button{border:0;background:transparent;color:var(--ink2);cursor:pointer;padding:0 2px;font-size:11px}
+.crumb button:hover{text-decoration:underline;color:var(--ink)}
+.crumb .sep{color:var(--ink3);opacity:.7}
+.crumb .here{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.stage{display:grid;grid-template-columns:190px minmax(0,1fr) 320px;gap:8px;min-height:0}
+.rail,.panel,.mapsec{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-height:0;min-width:0}
+.rail{display:block;overflow:auto}
+.block{padding:7px 9px;border-bottom:1px solid var(--line)}
+.block:last-child{border-bottom:0}
+.rail h3{margin:0 0 4px;font-size:10.5px;color:var(--ink3);font-weight:600;letter-spacing:.03em}
+.scopeName{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.scopeMeta{font-size:11px;color:var(--ink2);margin-top:2px;line-height:1.45;overflow-wrap:anywhere}
+.idx{display:flex;flex-direction:column;gap:2px}
+.srow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;border:1px solid transparent;background:transparent;border-radius:6px;padding:2px 4px;text-align:left;cursor:pointer;font-size:11px;color:var(--ink2)}
+.srow:hover{background:var(--panel2)}
+.srow[aria-pressed="true"]{border-color:var(--line2);background:var(--panel2)}
+.srow b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+.mini{font-size:11px;color:var(--ink3);line-height:1.5;overflow-wrap:anywhere}
+.mapsec{display:grid;grid-template-rows:auto minmax(0,1fr) 30px;position:relative;overflow:hidden}
+.maphead{display:flex;align-items:center;gap:8px;padding:5px 9px;border-bottom:1px solid var(--line);min-width:0}
+.maphead strong{font-size:11.5px;white-space:nowrap}
+.lod{font-size:10.8px;color:var(--ink3);overflow-wrap:anywhere;min-width:0}
+.cam{display:flex;gap:4px;flex:none}
+.cam .btn{padding:1px 6px;font-size:11px;min-width:24px;text-align:center}
+.mapwrap{position:relative;min-height:0;overflow:hidden;background:var(--mapbg)}
+svg#map{display:block;width:100%;height:100%;touch-action:none;cursor:grab;overflow:visible}
+svg#map:active{cursor:grabbing}
+#viewport{transform-origin:0 0}
+.mapwrap .tip{position:absolute;display:none;max-width:250px;border:1px solid var(--line2);background:var(--panel);border-radius:6px;padding:5px 7px;font-size:11px;line-height:1.4;color:var(--ink);pointer-events:none;z-index:5;overflow-wrap:anywhere}
+.mapwrap .tip.on{display:block}
+.mapwrap .tip b{display:block;font-weight:600;margin-bottom:2px}
+.mapwrap .tip span{display:block;color:var(--ink2)}
+.focusbar{display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px;padding:5px 9px;border-top:1px solid var(--line);font-size:11px;color:var(--ink2);height:30px;overflow:hidden;visibility:visible;background:var(--panel2)}
+.focusbar.on{visibility:visible}
+.fchip{border:1px solid var(--line2);border-radius:999px;padding:1px 6px;background:var(--panel);font-size:10.5px;white-space:nowrap}
+.fchip.hot{color:var(--amber);border-color:var(--amber)}
+.panel{display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.phead{display:flex;align-items:center;gap:6px;padding:6px 9px;border-bottom:1px solid var(--line);min-width:0}
+.phead strong{font-size:11.5px}
+.pbody{overflow:auto;min-height:0;padding:7px 9px}
+.empty{font-size:11px;color:var(--ink3);line-height:1.5;overflow-wrap:anywhere}
+.subhead{font-size:11px;color:var(--ink3);margin:8px 0 2px}
+.claim-row{display:grid;grid-template-columns:1fr auto;gap:3px 8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:5px 2px;cursor:pointer}
+.claim-row:hover{background:var(--panel2)}
+.claim-row[aria-pressed="true"]{background:var(--panel2)}
+.claim-row .rid{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+.claim-row .rtags{font-size:10.5px;color:var(--ink3);white-space:nowrap}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.sumcard{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:var(--panel2)}
+.sumcard .k{font-size:11px;color:var(--ink3)}
+.sumcard .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.dossier h2{margin:0 0 6px;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:3px 8px;font-size:11px;padding:6px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kv dt{color:var(--ink3)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.warn{color:var(--rust)}
+details{border:1px solid var(--line);border-radius:6px;margin-top:7px;background:var(--panel2)}
+summary{cursor:pointer;padding:5px 8px;font-size:11px;color:var(--ink2)}
+details pre{margin:0;padding:6px 8px;border-top:1px solid var(--line);font-size:11px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink2);max-height:180px;overflow:auto}
+.actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acts-note{font-size:10.5px;color:var(--ink3);margin-top:5px;line-height:1.45;overflow-wrap:anywhere}
+.statusline{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:10.8px;color:var(--ink3);min-height:16px}
+.num{font-variant-numeric:tabular-nums}
+.mapsec[data-focus="true"] [data-key-label]{opacity:0}
+.datawarn{border:1px solid var(--rust);color:var(--rust);border-radius:var(--r);padding:4px 8px;font-size:11px}
+@media(max-width:1250px){
+  .app{padding:8px 10px 6px;gap:5px}
+  .stage{grid-template-columns:168px minmax(0,1fr) 292px;gap:6px}
+  .qbar{grid-template-columns:1fr 1.15fr 1fr;padding:5px 8px}
+  .qbar .a{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+
+
+:root{
+  --bg:#1A1815; --panel:#24211C; --panel2:#2C2822; --mapbg:#171512;
+  --ink:#E8E0D2; --ink2:#C2B7A4; --ink3:#9E937F;
+  --line:rgba(220,205,180,.14); --line2:rgba(220,205,180,.3);
+  --amber:#C08A44; --rust:#B0644A;
+  --st-open:#C08A44; --st-closed:#7E8F72; --st-undet:#837B6E;
+  --group-ph:#9E937F; --group-open:#C08A44; --group-ub:#B0644A;
+  --labelbg:#211E19;
+  --label-font:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+}
+.mapwrap{background:var(--mapbg)}
+.trust{fill:none;stroke:rgba(220,205,180,.26);stroke-width:1.1;stroke-dasharray:7 5}
+.trust-label{font-size:10.5px;fill:var(--ink3);letter-spacing:.02em}
+.well-ring{fill:none;stroke-width:.8;opacity:.55}
+.well-core{fill:none;stroke-width:1;opacity:.7}
+.well-label{font-size:11px;fill:var(--ink3);letter-spacing:.03em}
+.well-label b{fill:var(--ink2)}
+.anchor{cursor:pointer;transition:opacity 180ms ease}
+.anchor.is-dim{opacity:.24}
+.s-open .body{fill:var(--st-open);stroke:var(--st-open)}
+.s-closed .body{fill:var(--st-closed);stroke:var(--st-closed)}
+.s-undet .body{fill:var(--st-undet);stroke:var(--st-undet)}
+.b-ph .body{fill:var(--mapbg);stroke:var(--st-undet)}
+.b-ph .hole{fill:var(--st-undet);opacity:.4}
+.b-ub .body{stroke-dasharray:2.6 2.1}
+.s-open .st-ring{stroke:var(--st-open)}
+.s-closed .st-ring{stroke:var(--st-closed)}
+.s-undet .st-ring{display:none}
+.anchor.is-selected .sel-ring{opacity:1}
+.anchor.is-selected .body{stroke-width:1.8}
+.land{transform-box:fill-box;transform-origin:center;animation:inhale 660ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes inhale{from{opacity:0;transform:translate(var(--dx,0px),var(--dy,0px)) scale(.45)}to{opacity:1;transform:none}}
+.core-ring{fill:var(--mapbg);stroke:var(--amber);stroke-width:1.2}
+.core-label{font-size:11px;fill:var(--ink2)}
+.core-label.dim{font-size:10.5px;fill:var(--ink3)}
+.claim-label{pointer-events:none}
+.claim-label .leader{stroke:rgba(220,205,180,.35);stroke-width:.8;fill:none}
+.claim-label .leader-dot{fill:var(--amber)}
+.claim-label rect{fill:var(--labelbg);stroke:rgba(220,205,180,.24);stroke-width:.8}
+.claim-label .lab-text{font-family:var(--label-font);font-size:11.5px;fill:var(--ink)}
+.claim-label.is-dim{opacity:.22}
+.focus-extra rect{stroke:var(--amber);stroke-width:1.1}
+.focus-extra .lab-text{fill:var(--ink);font-weight:600}
+.selray{stroke:var(--amber);stroke-width:1.1;fill:none;stroke-dasharray:1;stroke-dashoffset:1;animation:drawline 320ms ease-out 1 both;opacity:.9}
+@keyframes drawline{to{stroke-dashoffset:0}}
+
+</style>
+</head>
+<body>
+
+<div class="app" data-sample="B3" data-total="86" data-source="archive">
+  <header class="topbar">
+    <div class="brand">Homura-s-gun · Gravity Field · 引力场</div>
+    <div class="sub">archive <b>86</b> · scope <b>f37/b7</b> · claim_type closure · 批量导入 2026-10-30 09:40（1 批）</div>
+    <div class="grow"></div>
+    <span class="badge">只读归档快照</span>
+    <span class="snap">快照 seq <b class="num">10161</b> · 2026-10-31 03:52</span>
+    <button class="btn" id="reload" title="重新读取本地 archive86.js，不连接核或实时数据">重新加载本地快照</button>
+  </header>
+
+  <section class="qbar" aria-label="首屏三问">
+    <div class="cell">
+      <div class="q">① 这是什么</div>
+      <div class="a">archive <b>86</b> 条 · scope <b>f37/b7</b> · claim_type <b>closure</b> · 批量导入 2026-10-30 09:40（1 批）</div>
+    </div>
+    <div class="cell">
+      <div class="q">② 有没有问题</div>
+      <div class="a">状态 <b>74 当前不可判定 / 8 未闭合 / 4 已闭合</b>；桶 <b>62 placeholder / 12 open / 12 unbacked</b>；authority <b>none 86</b>；evidence <b>86/86</b>；<b>0 supported</b></div>
+    </div>
+    <div class="cell">
+      <div class="q">③ 先看哪</div>
+      <div class="a">先看 <b>8 未闭合</b>，再看 <b>12 unbacked 无证据</b>。两组均可点，右侧出精确清单。
+        <div class="links"><button class="btn" data-filter-status="未闭合">8 未闭合</button><button class="btn" data-filter-bucket="legacy_unbacked">12 无证据</button></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="crumb" id="crumb" aria-label="面包屑"></div>
+
+  <main class="stage">
+    <aside class="rail">
+      <div class="block">
+        <h3>范围 scope</h3>
+        <div class="scopeName">f37/b7 :: closure</div>
+        <div class="scopeMeta">86 条 claim · 3 个真实空间分区 · 只读归档<br>导入批次 2026-10-30 09:40</div>
+      </div>
+      <div class="block">
+        <h3>断言状态 asserted_status</h3>
+        <div class="idx">
+          <button class="srow" data-filter-status="未闭合" aria-pressed="false"><span><i class="sw" style="background:var(--st-open)"></i>未闭合</span><b data-count="8">8</b></button>
+          <button class="srow" data-filter-status="已闭合" aria-pressed="false"><span><i class="sw" style="background:var(--st-closed)"></i>已闭合</span><b data-count="4">4</b></button>
+          <button class="srow" data-filter-status="当前不可判定" aria-pressed="false"><span><i class="sw" style="background:var(--st-undet)"></i>当前不可判定</span><b data-count="74">74</b></button>
+        </div>
+      </div>
+      <div class="block">
+        <h3>桶 bucket</h3>
+        <div class="idx">
+          <button class="srow" data-filter-bucket="legacy_unbacked" aria-pressed="false"><span><i class="sw" style="background:var(--group-ub)"></i>unbacked 无证据</span><b data-count="12">12</b></button>
+          <button class="srow" data-filter-bucket="legacy_open" aria-pressed="false"><span><i class="sw" style="background:var(--group-open)"></i>open 开放</span><b data-count="12">12</b></button>
+          <button class="srow" data-filter-bucket="legacy_placeholder" aria-pressed="false"><span><i class="sw" style="background:var(--group-ph)"></i>placeholder 占位</span><b data-count="62">62</b></button>
+        </div>
+      </div>
+      <div class="block">
+        <h3>归档级结论</h3>
+        <div class="mini">authority none <b data-count="86">86</b>（责任缺口，不是 per-claim 差异）<br>evidence <b>86/86</b> 文件存在<br>supported <b data-count="0">0</b>（未核验为支撑）<br>archived ≠ 已闭合。</div>
+      </div>
+    </aside>
+
+    <section class="mapsec" id="mapsec" data-lod="dot" data-focus="false">
+      <div class="maphead">
+        <strong>Gravity Field · 三个引力井</strong>
+        <span class="lod" id="lodLine">自动布局：3 组 / 0 手动档位</span>
+        <span class="grow"></span>
+        <span class="cam"><button class="btn" id="zoomOut" title="相机缩小">−</button><button class="btn" id="zoomIn" title="相机放大">＋</button><button class="btn" id="fit" title="适配视口">适配</button></span>
+      </div>
+      <div class="mapwrap" id="mapwrap">
+        <svg id="map" role="img" aria-label="引力场：三个真实引力井对应三个 bucket，86 个锚点按确定性径向求解落位，中心 scope 核心由信任边界包围。">
+          <g id="viewport">
+            <g id="under"></g>
+            <g id="stars"></g>
+            <g id="over"></g>
+            <g id="focus"></g>
+            <g id="labels"></g>
+          </g>
+        </svg>
+        <div class="tip" id="tip" role="tooltip"></div>
+      </div>
+      <div class="focusbar" id="focusbar"></div>
+    </section>
+
+    <aside class="panel">
+      <div class="phead"><strong id="panelTitle">总览</strong><span class="grow"></span><span class="snap" id="panelMeta"></span></div>
+      <div class="pbody" id="panelBody"></div>
+    </aside>
+  </main>
+
+  <footer class="statusline">
+    <span>快照 seq <b class="num">10161</b></span><span>·</span>
+    <span>生成 2026-10-31 03:52</span><span>·</span>
+    <span>导入批次 2026-10-30 09:40（1 批，不是时间演化）</span><span>·</span>
+    <span>只读归档，不是实时数据</span><span>·</span>
+    <span id="footAge">年龄 —</span>
+  </footer>
+</div>
+
+<script src="../../../data/archive86.js"></script>
+<script>
+(function(){
+"use strict";
+
+const VARIANT = {
+  key:"B3",
+  font:"11.5px -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif",
+  desc:"引力场：三个真实引力井 = 3 个 bucket，86 个锚点按确定性径向求解落在井周围；中心 scope 核心由一条信任边界包围（authority none / evidence 86/86 / 0 supported）。默认只标 12 个关键锚点。",
+  build(W,H,claims,byId){
+    const s=Math.min(W,H);
+    const open={key:"legacy_open",cx:W*0.48,cy:H*0.28,rx:s*0.17,ry:s*0.16,label:"open 12",color:"#C08A44",tint:"rgba(192,138,68,.05)"};
+    const ph={key:"legacy_placeholder",cx:W*0.27,cy:H*0.66,rx:s*0.25,ry:s*0.22,label:"placeholder 62",color:"#9E937F",tint:"rgba(158,147,127,.04)"};
+    const ub={key:"legacy_unbacked",cx:W*0.78,cy:H*0.62,rx:s*0.16,ry:s*0.15,label:"unbacked 12",color:"#B0644A",tint:"rgba(176,100,74,.04)"};
+    const core={x:W*0.50,y:H*0.48,r:15};
+    const stars=new Map(); const order=[];
+    function put(c,x,y,r,angle,region,well){ const o={claim:c,x:x,y:y,r:r,angle:angle,region:region,well:well}; stars.set(c.id,o); order.push(o); }
+    const openClaims=claims.filter(c=>c.bucket==="legacy_open").slice().sort(byStatusId);
+    const unc=openClaims.filter(c=>c.asserted_status==="未闭合");
+    const clo=openClaims.filter(c=>c.asserted_status==="已闭合");
+    unc.forEach((c,i)=>{ const a=(-90+i*360/unc.length)*Math.PI/180; put(c,open.cx+open.rx*.72*Math.cos(a),open.cy+open.ry*.72*Math.sin(a),4.8,a,"open",open); });
+    clo.forEach((c,i)=>{ const a=(-90+45+i*90)*Math.PI/180; put(c,open.cx+open.rx*.38*Math.cos(a),open.cy+open.ry*.38*Math.sin(a),4.6,a,"open",open); });
+    const phc=claims.filter(c=>c.bucket==="legacy_placeholder").slice().sort(byStatusId);
+    phc.forEach((c,i)=>{ const a=i*2.399963+0.9, rr=Math.sqrt((i+0.5)/phc.length)*.84; put(c,ph.cx+ph.rx*rr*Math.cos(a),ph.cy+ph.ry*rr*Math.sin(a),3.4,a,"ph",ph); });
+    const ubc=claims.filter(c=>c.bucket==="legacy_unbacked").slice().sort(byStatusId);
+    ubc.forEach((c,i)=>{ const a=(-90+i*360/ubc.length+15)*Math.PI/180; put(c,ub.cx+ub.rx*.64*Math.cos(a),ub.cy+ub.ry*.64*Math.sin(a),4.1,a,"ub",ub); });
+    return {W:W,H:H,stars:stars,order:order,core:core,regions:[open,ph,ub],maxR:4.8};
+  },
+  under(geom,W,H){
+    let out="";
+    const pts=[[W*0.055,H*0.44],[W*0.20,H*0.085],[W*0.70,H*0.052],[W*0.945,H*0.30],[W*0.925,H*0.80],[W*0.55,H*0.95],[W*0.13,H*0.87]];
+    out+='<polygon class="trust" points="'+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+'"></polygon>';
+    for(const r of geom.regions){
+      out+='<g class="region" data-region-bucket="'+r.key+'" role="button" tabindex="0" aria-label="筛选 '+esc(r.label)+'">';
+      [0.42,0.68,0.94].forEach((f,idx)=>{
+        out+='<ellipse class="well-ring" cx="'+r.cx.toFixed(2)+'" cy="'+r.cy.toFixed(2)+'" rx="'+(r.rx*f).toFixed(2)+'" ry="'+(r.ry*f).toFixed(2)+'" stroke="'+r.color+'" '+(idx===1?'stroke-dasharray="4 5"':'')+'></ellipse>';
+      });
+      out+='<ellipse cx="'+r.cx.toFixed(2)+'" cy="'+r.cy.toFixed(2)+'" rx="'+r.rx.toFixed(2)+'" ry="'+r.ry.toFixed(2)+'" fill="'+r.tint+'" stroke="'+r.color+'" stroke-width=".9" opacity=".65"></ellipse>';
+      if(r.key==="legacy_open"){
+        const ly=r.cy-r.ry-7;
+        out+='<text class="well-label" x="'+r.cx.toFixed(2)+'" y="'+ly.toFixed(2)+'" text-anchor="middle">'+esc(r.label)+'</text>';
+        out+='<text class="well-label" data-region-status="未闭合" x="'+(r.cx-42)+'" y="'+(ly+14)+'" text-anchor="middle">未闭合 8</text>';
+        out+='<text class="well-label" data-region-status="已闭合" x="'+(r.cx+42)+'" y="'+(ly+14)+'" text-anchor="middle">已闭合 4</text>';
+      }else{
+        const by=r.cy+r.ry+16;
+        const tail=r.key==="legacy_unbacked"?"当前不可判定 12 · 断环":"当前不可判定 62 · 低亮";
+        out+='<text class="well-label" x="'+r.cx.toFixed(2)+'" y="'+by.toFixed(2)+'" text-anchor="middle">'+esc(r.label)+'</text>';
+        out+='<text class="well-label" data-region-status="当前不可判定" x="'+r.cx.toFixed(2)+'" y="'+(by+14).toFixed(2)+'" text-anchor="middle">'+tail+'</text>';
+      }
+      out+='</g>';
+    }
+    out+='<text class="trust-label" x="'+(W/2)+'" y="'+(H-9)+'" text-anchor="middle">信任边界 · authority none 86 · evidence 86/86 · 0 supported（归档级结论）</text>';
+    return out;
+  },
+  over(geom,W,H){
+    const c=geom.core;
+    let out='<circle class="core-ring" cx="'+c.x+'" cy="'+c.y+'" r="'+c.r+'"></circle>';
+    out+='<circle cx="'+c.x+'" cy="'+c.y+'" r="3" fill="none" stroke="'+'var(--ink3)'+'" stroke-width="1"></circle>';
+    out+='<text class="core-label" x="'+(c.x+23)+'" y="'+(c.y-4)+'">scope core</text>';
+    out+='<text class="core-label dim" x="'+(c.x+23)+'" y="'+(c.y+10)+'">f37/b7 :: closure</text>';
+    out+='<text class="core-label dim" x="'+(c.x+23)+'" y="'+(c.y+24)+'">0 supported</text>';
+    return out;
+  },
+  labels(geom,keyStars,W,H,wrap){
+    const open=geom.regions[0];
+    const font=VARIANT.font;
+    const raw=keyStars.map(s=>({s:s}));
+    raw.sort((a,b)=>a.s.y-b.s.y);
+    const topRaw=raw.slice(0,4);
+    const rest=raw.slice(4).sort((a,b)=>a.s.x-b.s.x);
+    const leftRaw=rest.slice(0,4), rightRaw=rest.slice(4);
+    const gap=6;
+    const lwTop=clamp((W*0.60-gap*3)/4,80,150);
+    const totalTop=4*lwTop+3*gap, x0=(W-totalTop)/2;
+    function box(it,bw,i,x,y){
+      const lines=wrap(it.s.claim.anchor_id,bw-16,font);
+      const h=lines.length*13+7;
+      return {claim:it.s.claim,sx:it.s.x,sy:it.s.y,lines:lines,w:bw,h:h,x:x,y:y};
+    }
+    const top=topRaw.map((it,i)=>box(it,lwTop,i,x0+i*(lwTop+gap),6));
+    const lw=clamp(W*0.18,110,160);
+    const ph=geom.regions[1];
+    const yTop=Math.max(10,open.cy-open.ry-22);
+    const yBottom=Math.min(H-34,open.cy+open.ry+40,ph.cy-ph.ry-24);
+    function packCol(arr,side){
+      const boxes=arr.map(it=>box(it,lw,0,side==="left"?6:W-6-lw,0));
+      const total=boxes.reduce((a,b)=>a+b.h,0);
+      const gp=boxes.length>1?Math.max(3,(yBottom-yTop-total)/(boxes.length-1)):0;
+      let y=yTop;
+      boxes.forEach(b=>{ b.y=y; y+=b.h+gp; });
+      if(y-gp>yBottom){ const shift=y-gp-yBottom; boxes.forEach(b=>{ b.y-=shift; }); }
+      boxes.forEach(b=>{ b.ax=b.sx; b.ay=b.sy; });
+      return boxes;
+    }
+    top.forEach(b=>{ b.ax=b.sx; b.ay=b.sy; });
+    return top.concat(packCol(leftRaw,"left"),packCol(rightRaw,"right"));
+  },
+  starVars(s,geom,i){
+    const dx=((s.x-geom.core.x)*-0.22).toFixed(1);
+    const dy=((s.y-geom.core.y)*-0.22).toFixed(1);
+    return "--dx:"+dx+"px;--dy:"+dy+"px;animation-delay:"+((i%8)*5)+"ms";
+  }
+};
+
+
+const A = window.HSG_ARCHIVE;
+const claims = A.claims.slice();
+const byId = new Map(claims.map(c=>[c.id,c]));
+const KEY = claims.filter(c=>c.asserted_status!=="当前不可判定");
+const STATUS_ORDER = ["未闭合","已闭合","当前不可判定"];
+const BUCKET_ORDER = ["legacy_placeholder","legacy_open","legacy_unbacked"];
+const BUCKET_LABEL = {legacy_placeholder:"placeholder 占位",legacy_open:"open 开放",legacy_unbacked:"unbacked 无证据"};
+const BUCKET_SHORT = {legacy_placeholder:"placeholder",legacy_open:"open",legacy_unbacked:"unbacked"};
+const byStatusId = (a,b)=> STATUS_ORDER.indexOf(a.asserted_status)-STATUS_ORDER.indexOf(b.asserted_status) || a.anchor_id.localeCompare(b.anchor_id);
+const $ = id=>document.getElementById(id);
+const mapwrap=$("mapwrap"), svg=$("map"), viewport=$("viewport"), underG=$("under"), starsG=$("stars"), overG=$("over"), focusG=$("focus"), labelsG=$("labels"), tip=$("tip"), mapsec=$("mapsec"), panelBody=$("panelBody"), crumb=$("crumb"), focusbar=$("focusbar"), lodLine=$("lodLine");
+const state={filter:null,selected:null,panelScroll:0,cameraBefore:null};
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W=0,H=0,k=1,tx=0,ty=0,geom=null,keyBoxes=[],camRaf=0,built=false;
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function ageText(){
+  const t=Date.parse(A.generated_at);
+  if(!isFinite(t)) return "年龄不可判定";
+  const d=Date.now()-t;
+  if(d<0) return "快照时间晚于本机时钟（请核对）";
+  const m=Math.floor(d/60000);
+  if(m<60) return m+" 分钟前";
+  const h=Math.floor(m/60);
+  return h<48 ? h+" 小时 "+(m%60)+" 分前" : Math.floor(h/24)+" 天前";
+}
+function matches(c,f){
+  if(!f) return true;
+  return f.kind==="status" ? c.asserted_status===f.value : c.bucket===f.value;
+}
+
+const wrapCtx=document.createElement("canvas").getContext("2d");
+function wrapText(text,maxW,font){
+  wrapCtx.font=font;
+  const source=String(text);
+  const tokens=source.match(/[^:\-_/]+[:\-_/]?/g)||[source];
+  const lines=[]; let cur="";
+  for(const tok of tokens){
+    if(wrapCtx.measureText(tok).width>maxW){
+      for(const ch of tok){
+        if(cur && wrapCtx.measureText(cur+ch).width>maxW){ lines.push(cur); cur=ch; }
+        else cur+=ch;
+      }
+    }else{
+      if(cur && wrapCtx.measureText(cur+tok).width>maxW){ lines.push(cur); cur=tok; }
+      else cur+=tok;
+    }
+  }
+  if(cur) lines.push(cur);
+  return lines.length ? lines : [""];
+}
+
+function labelMarkup(p, isKey){
+  const px=clamp(p.ax,p.x+3,p.x+p.w-3);
+  const py=clamp(p.ay,p.y+3,p.y+p.h-3);
+  return '<g class="claim-label'+(isKey?' key-label':' focus-extra')+'"'+(isKey?' data-key-label':'')+' data-id="'+esc(p.claim.id)+'">'+
+    '<line class="leader" x1="'+p.ax.toFixed(2)+'" y1="'+p.ay.toFixed(2)+'" x2="'+px.toFixed(2)+'" y2="'+py.toFixed(2)+'"></line>'+
+    '<circle class="leader-dot" cx="'+p.ax.toFixed(2)+'" cy="'+p.ay.toFixed(2)+'" r="1.5"></circle>'+
+    '<rect x="'+p.x.toFixed(2)+'" y="'+p.y.toFixed(2)+'" width="'+p.w.toFixed(2)+'" height="'+p.h.toFixed(2)+'" rx="2"></rect>'+
+    '<text class="lab-text" x="'+(p.x+5).toFixed(2)+'" y="'+(p.y+13).toFixed(2)+'">'+p.lines.map((ln,i)=>'<tspan x="'+(p.x+5).toFixed(2)+'" y="'+(p.y+13+i*13).toFixed(2)+'">'+esc(ln)+'</tspan>').join("")+'</text>'+
+  '</g>';
+}
+
+function renderLabels(){
+  const keyStars=KEY.map(c=>geom.stars.get(c.id)).filter(Boolean);
+  keyBoxes=VARIANT.labels(geom,keyStars,W,H,wrapText);
+  labelsG.innerHTML=keyBoxes.map(p=>labelMarkup(p,true)).join("");
+}
+
+function placeFocusLabel(s){
+  const font=VARIANT.font;
+  const maxW=180;
+  const lines=wrapText(s.claim.anchor_id,maxW,font);
+  const w=maxW+8;
+  const h=lines.length*13+7;
+  const cands=[
+    {x:s.x+14,y:s.y-h/2},
+    {x:s.x-14-w,y:s.y-h/2},
+    {x:s.x-w/2,y:s.y+14},
+    {x:s.x-w/2,y:s.y-14-h}
+  ];
+  let best=null;
+  for(const c of cands){
+    const x=clamp(c.x,6,W-6-w), y=clamp(c.y,6,H-6-h);
+    const box={x,y,w,h};
+    const hit=keyBoxes.some(b=>!(box.x+box.w<b.x-3||box.x>b.x+b.w+3||box.y+box.h<b.y-3||box.y>b.y+b.h+3));
+    if(!hit){ best=box; break; }
+  }
+  if(!best){ best={x:clamp(s.x+14,6,W-6-w),y:clamp(s.y-h/2,6,H-6-h),w,h}; }
+  return {claim:s.claim,lines,w,h,x:best.x,y:best.y,ax:s.x,ay:s.y};
+}
+
+function renderFocus(){
+  let out="";
+  if(state.selected && geom && geom.stars.has(state.selected)){
+    const s=geom.stars.get(state.selected);
+    out+='<line class="selray" pathLength="1" x1="'+s.x.toFixed(2)+'" y1="'+s.y.toFixed(2)+'" x2="'+geom.core.x.toFixed(2)+'" y2="'+geom.core.y.toFixed(2)+'"></line>';
+    out+=labelMarkup(placeFocusLabel(s),false);
+  }
+  focusG.innerHTML=out;
+}
+
+function starHTML(s,i){
+  const c=s.claim,r=s.r;
+  const stClass=c.asserted_status==="未闭合"?"s-open":c.asserted_status==="已闭合"?"s-closed":"s-undet";
+  const bClass=c.bucket==="legacy_unbacked"?"b-ub":c.bucket==="legacy_placeholder"?"b-ph":"b-open";
+  const vars=VARIANT.starVars?VARIANT.starVars(s,geom,i):("animation-delay:"+((i%10)*8)+"ms");
+  const hole=c.bucket==="legacy_placeholder"?'<circle class="hole" r="'+(r*0.4).toFixed(2)+'"></circle>':"";
+  const ring=c.asserted_status==="未闭合"?'<circle class="st-ring" r="'+(r+2.8).toFixed(2)+'" fill="none" stroke-width=".8"></circle>':c.asserted_status==="已闭合"?'<circle class="st-ring" r="'+(r+2.4).toFixed(2)+'" fill="none" stroke-width=".8"></circle>':"";
+  return '<g class="anchor '+stClass+' '+bClass+'" data-anchor data-id="'+esc(c.id)+'" data-status="'+esc(c.asserted_status)+'" data-bucket="'+esc(c.bucket)+'" transform="translate('+s.x.toFixed(2)+' '+s.y.toFixed(2)+')" tabindex="0" role="button" aria-label="'+esc(c.anchor_id)+' · '+esc(c.asserted_status)+' · '+esc(BUCKET_LABEL[c.bucket])+'">'+
+    '<g class="land" style="'+vars+'">'+
+      '<circle class="hit" r="'+Math.max(10,r+6).toFixed(1)+'" fill="transparent"></circle>'+
+      '<circle class="body" r="'+r+'" stroke-width="1.2"></circle>'+
+      hole+ring+
+      '<circle class="sel-ring" r="'+(r+5).toFixed(2)+'" fill="none" stroke-width="1.4" opacity="0"></circle>'+
+    '</g>'+
+  '</g>';
+}
+
+function applyCam(){
+  viewport.style.transform="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px) scale("+k.toFixed(4)+")";
+  updateLOD();
+}
+function updateLOD(){
+  const sr=(geom?geom.maxR:4.8)*k;
+  const lod=sr>=11?"full":sr>=7?"compact":"dot";
+  if(mapsec.dataset.lod!==lod) mapsec.dataset.lod=lod;
+  lodLine.textContent="自动布局：3 组 / 0 手动档位 · 自动 LOD "+lod+"（星屏显半径 "+sr.toFixed(1)+"px）";
+}
+function animateCam(to,ms){
+  if(camRaf){ cancelAnimationFrame(camRaf); camRaf=0; }
+  if(reduce || ms<=0){ k=to.k; tx=to.tx; ty=to.ty; applyCam(); return; }
+  const from={k:k,tx:tx,ty:ty}, t0=performance.now();
+  function step(now){
+    const p=Math.min(1,(now-t0)/ms), e=1-Math.pow(1-p,3);
+    k=from.k+(to.k-from.k)*e; tx=from.tx+(to.tx-from.tx)*e; ty=from.ty+(to.ty-from.ty)*e;
+    applyCam();
+    if(p<1) camRaf=requestAnimationFrame(step); else camRaf=0;
+  }
+  camRaf=requestAnimationFrame(step);
+}
+function focusCam(s,targetK){
+  const endK=clamp(targetK,1,3.4);
+  const endTx=W*0.5-W*0.5*endK;
+  const endTy=H*0.5-H*0.5*endK;
+  animateCam({k:endK,tx:endTx,ty:endTy},320);
+}
+function fitCam(){ animateCam({k:1,tx:0,ty:0},320); }
+
+function refreshPanel(){
+  if(state.selected) showDossier();
+  else if(state.filter) showList();
+  else showOverview();
+}
+function claimRow(c){
+  return '<button class="claim-row" data-id="'+esc(c.id)+'" aria-pressed="'+(state.selected===c.id)+'"><span class="rid">'+esc(c.anchor_id)+'</span><span class="rtags">'+esc(c.asserted_status)+' · '+esc(c.bucket.replace("legacy_",""))+'</span></button>';
+}
+function showOverview(){
+  $("panelTitle").textContent="总览";
+  $("panelMeta").textContent="12 个关键 claim";
+  panelBody.innerHTML='<div class="empty">'+VARIANT.desc+'</div>'+
+    '<div class="sumgrid">'+
+      '<div class="sumcard"><div class="k">先看</div><div class="v" style="color:var(--st-open)">8</div><div class="k">未闭合（全部在 open 桶）</div></div>'+
+      '<div class="sumcard"><div class="k">再看</div><div class="v" style="color:var(--group-ub)">12</div><div class="k">unbacked 无证据</div></div>'+
+    '</div>'+
+    '<div class="subhead">12 个关键 claim（8 未闭合 + 4 已闭合，全部在 open 桶；默认标签只给这 12 个）</div>'+
+    KEY.slice().sort(byStatusId).map(claimRow).join("");
+}
+function showList(){
+  const list=claims.filter(c=>matches(c,state.filter)).sort((a,b)=>STATUS_ORDER.indexOf(a.asserted_status)-STATUS_ORDER.indexOf(b.asserted_status)||a.anchor_id.localeCompare(b.anchor_id));
+  const label=state.filter.kind==="status"?"状态："+state.filter.value:"桶："+BUCKET_LABEL[state.filter.value];
+  $("panelTitle").textContent=label+" · "+list.length+" 条";
+  $("panelMeta").textContent="精确清单（列表）";
+  panelBody.innerHTML=list.map(claimRow).join("")||'<div class="empty">无匹配 claim。</div>';
+}
+function showDossier(){
+  const c=byId.get(state.selected); if(!c) return;
+  $("panelTitle").textContent="Claim 卷宗";
+  $("panelMeta").textContent="只读归档";
+  panelBody.innerHTML='<div class="dossier">'+
+    '<h2>'+esc(c.anchor_id)+'</h2>'+
+    '<dl class="kv">'+
+      '<dt>claim id</dt><dd>'+esc(c.id)+'</dd>'+
+      '<dt>claim_type</dt><dd>'+esc(c.claim_type)+'</dd>'+
+      '<dt>asserted_status</dt><dd>'+esc(c.asserted_status)+'</dd>'+
+      '<dt>observed_status</dt><dd>未观测（归档快照）</dd>'+
+      '<dt>bucket</dt><dd>'+esc(BUCKET_LABEL[c.bucket])+'</dd>'+
+      '<dt>authority</dt><dd class="warn">none（归档级结论：86/86，不是 per-claim 差异）</dd>'+
+      '<dt>evidence_state</dt><dd>文件存在（86/86）；<span class="warn">未核验为支撑（0 supported）</span></dd>'+
+      '<dt>valid_until</dt><dd>未提供（归档数据无该字段）</dd>'+
+      '<dt>generation</dt><dd>'+c.generation+'（全量同代；无前驱/后继）</dd>'+
+      '<dt>scope</dt><dd>'+esc(c.scope)+'</dd>'+
+      '<dt>导入批次</dt><dd>2026-10-30 09:40（1 批）</dd>'+
+      '<dt>source_file</dt><dd>'+esc(c.source_file)+'</dd>'+
+    '</dl>'+
+    '<details><summary>原文与断言（折叠）</summary><pre>'+esc(JSON.stringify(c,null,2))+'</pre></details>'+
+    '<details id="evd"><summary>证据与出处（折叠）</summary><pre>evidence_ref: '+esc(c.evidence_ref)+'\nevidence_hash: '+esc(c.evidence_hash)+'\ncontent_hash: '+esc(c.content_hash)+'\n证据状态：文件存在 86/86；未核验为支撑（0 supported）</pre></details>'+
+    '<div class="actions">'+
+      '<button class="btn" data-act="copy">复制 id</button>'+
+      '<button class="btn" data-act="evidence">查看证据引用</button>'+
+      '<button class="btn" data-act="back">返回组</button>'+
+      '<button class="btn" disabled title="归档快照没有 active 锚点">查看活锚点</button>'+
+      '<button class="btn" disabled title="file:// 样张不能解析 .anchors 源文件">打开源文件</button>'+
+    '</div>'+
+    '<div class="acts-note">不可用动作原因：归档快照无 active 锚点；样张以 file:// 打开，不能解析 .anchors 源文件。选中、筛选与清单位置在返回后保留。</div>'+
+  '</div>';
+  requestAnimationFrame(()=>{ panelBody.scrollTop=0; });
+}
+
+function renderChips(){
+  const bits=['<button data-crumb="root">全部</button>','<span class="sep">›</span>','<button data-crumb="scope">f37/b7</button>'];
+  if(state.filter){
+    const label=state.filter.kind==="status"?"状态："+state.filter.value:"桶："+BUCKET_LABEL[state.filter.value];
+    bits.push('<span class="sep">›</span><button data-crumb="filter">'+esc(label)+'</button>');
+  }
+  if(state.selected) bits.push('<span class="sep">›</span><span class="here">'+esc(byId.get(state.selected).anchor_id)+'</span>');
+  crumb.innerHTML=bits.join("");
+}
+function updateFocusbar(){
+  if(!state.selected){
+    focusbar.className="focusbar on";
+    focusbar.innerHTML='<span class="fchip">布局 3 组 · 0 手动档位</span>'+
+      '<span class="fchip">86 锚点在场</span>'+
+      '<span class="fchip">默认 12 关键标签</span>'+
+      '<span class="fchip">evidence 86/86 · 0 supported</span>';
+    return;
+  }
+  const c=byId.get(state.selected);
+  const sg=claims.filter(x=>x.asserted_status===c.asserted_status).length;
+  const bg=claims.filter(x=>x.bucket===c.bucket).length;
+  focusbar.className="focusbar on";
+  focusbar.innerHTML='<span class="fchip">祖先 f37/b7</span>'+
+    '<span class="fchip">兄弟 '+(claims.length-1)+'</span>'+
+    '<span class="fchip hot">'+esc(BUCKET_SHORT[c.bucket])+' '+bg+' · 同状态 '+sg+'</span>'+
+    '<span class="fchip">证据 86/86 · 0 supported</span>'+
+    '<span class="fchip">generation '+c.generation+' · 无前驱/后继</span>';
+}
+function applyState(){
+  document.querySelectorAll(".anchor").forEach(el=>{
+    const c=byId.get(el.dataset.id);
+    const dim=(state.filter&&!matches(c,state.filter))||(state.selected&&state.selected!==c.id);
+    el.classList.toggle("is-dim",!!dim);
+    el.classList.toggle("is-selected",state.selected===c.id);
+  });
+  document.querySelectorAll(".claim-label[data-key-label]").forEach(el=>{
+    const c=byId.get(el.dataset.id);
+    const dim=(state.filter&&!matches(c,state.filter))||(state.selected&&state.selected!==c.id);
+    el.classList.toggle("is-dim",!!dim);
+  });
+  document.querySelectorAll(".region").forEach(el=>{
+    const on=state.filter&&state.filter.kind==="bucket"&&state.filter.value===el.dataset.regionBucket;
+    el.classList.toggle("is-filtered",!!on);
+  });
+  document.querySelectorAll(".srow").forEach(el=>{
+    const on=state.filter&&(state.filter.kind==="status"?el.dataset.filterStatus===state.filter.value:el.dataset.filterBucket===state.filter.value);
+    el.setAttribute("aria-pressed",on?"true":"false");
+  });
+  mapsec.dataset.focus=state.selected?"true":"false";
+}
+function clearFocus(){ focusbar.className="focusbar"; focusbar.innerHTML=""; focusG.innerHTML=""; }
+
+function selectClaim(id){
+  if(!byId.has(id)) return;
+  if(!state.selected) state.cameraBefore={k:k,tx:tx,ty:ty};
+  state.selected=id;
+  state.panelScroll=panelBody.scrollTop;
+  renderChips(); applyState(); updateFocusbar(); renderFocus(); showDossier();
+  const s=geom.stars.get(id);
+  if(s) focusCam(s,k>1.08?k:1.18);
+}
+function back(){
+  if(!state.selected) return;
+  state.selected=null;
+  clearFocus(); renderChips(); applyState(); updateFocusbar(); refreshPanel();
+  requestAnimationFrame(()=>{ panelBody.scrollTop=state.panelScroll; });
+  if(state.cameraBefore){ animateCam(state.cameraBefore,320); state.cameraBefore=null; }
+}
+function setFilter(kind,value){
+  state.selected=null; state.cameraBefore=null; clearFocus();
+  if(state.filter && state.filter.kind===kind && state.filter.value===value) state.filter=null;
+  else state.filter={kind:kind,value:value};
+  renderChips(); applyState(); updateFocusbar(); renderFocus(); refreshPanel();
+}
+function resetAll(){
+  state.filter=null; state.selected=null; state.cameraBefore=null; clearFocus();
+  renderChips(); applyState(); updateFocusbar(); renderFocus(); refreshPanel(); fitCam();
+}
+
+function showTip(c,clientX,clientY){
+  tip.innerHTML='<b>'+esc(c.anchor_id)+'</b><span>claim_type '+esc(c.claim_type)+'</span><span>asserted_status '+esc(c.asserted_status)+'</span><span>bucket '+esc(BUCKET_LABEL[c.bucket])+'</span>';
+  tip.classList.add("on");
+  const r=mapwrap.getBoundingClientRect();
+  const tw=tip.offsetWidth, th=tip.offsetHeight;
+  const lx=clamp(clientX-r.left+12,6,r.width-tw-6);
+  const ly=clamp(clientY-r.top+12,6,r.height-th-6);
+  tip.style.left=lx+"px"; tip.style.top=ly+"px";
+}
+function hideTip(){ tip.classList.remove("on"); }
+
+function build(){
+  const rect=mapwrap.getBoundingClientRect();
+  W=Math.max(320,Math.round(rect.width));
+  H=Math.max(280,Math.round(rect.height));
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  geom=VARIANT.build(W,H,claims,byId);
+  underG.innerHTML=VARIANT.under(geom,W,H);
+  starsG.innerHTML=geom.order.map(starHTML).join("");
+  overG.innerHTML=VARIANT.over(geom,W,H);
+  renderLabels();
+  k=1;tx=0;ty=0;
+  applyCam();
+  applyState(); renderChips(); updateFocusbar(); refreshPanel(); renderFocus();
+}
+
+function checkCounts(){
+  const st=STATUS_ORDER.map(x=>claims.filter(c=>c.asserted_status===x).length);
+  const bk=BUCKET_ORDER.map(x=>claims.filter(c=>c.bucket===x).length);
+  const ok=claims.length===86 && st[0]===8 && st[1]===4 && st[2]===74 && bk[0]===62 && bk[1]===12 && bk[2]===12;
+  if(!ok){
+    const d=document.createElement("div");
+    d.className="datawarn";
+    d.textContent="数据自检失败：status "+st.join("/")+"；bucket "+bk.join("/")+"。不要相信本页结论。";
+    document.querySelector(".qbar").before(d);
+  }
+}
+
+function copyText(t){
+  const done=()=>{};
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).catch(()=>legacyCopy(t)).then(done);
+  }else{ legacyCopy(t); done(); }
+}
+function legacyCopy(t){
+  const ta=document.createElement("textarea");
+  ta.value=t; ta.style.position="fixed"; ta.style.left="-9999px"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  ta.remove();
+}
+
+/* ---------- events (bound once) ---------- */
+starsG.addEventListener("pointerover",e=>{
+  const g=e.target.closest(".anchor"); if(!g) return;
+  showTip(byId.get(g.dataset.id),e.clientX,e.clientY);
+});
+starsG.addEventListener("pointermove",e=>{
+  const g=e.target.closest(".anchor"); if(!g) return;
+  showTip(byId.get(g.dataset.id),e.clientX,e.clientY);
+});
+starsG.addEventListener("pointerout",e=>{ if(e.target.closest(".anchor")) hideTip(); });
+starsG.addEventListener("focusin",e=>{
+  const g=e.target.closest(".anchor"); if(!g) return;
+  const r=g.getBoundingClientRect();
+  showTip(byId.get(g.dataset.id),r.left+r.width/2,r.top+r.height/2);
+});
+starsG.addEventListener("focusout",e=>{ if(e.target.closest(".anchor")) hideTip(); });
+starsG.addEventListener("click",e=>{
+  const g=e.target.closest(".anchor"); if(!g) return;
+  selectClaim(g.dataset.id);
+});
+starsG.addEventListener("keydown",e=>{
+  const g=e.target.closest(".anchor");
+  if(g && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); selectClaim(g.dataset.id); }
+});
+svg.addEventListener("click",e=>{
+  const st=e.target.closest("[data-region-status]");
+  if(st){ setFilter("status",st.dataset.regionStatus); return; }
+  const rg=e.target.closest("[data-region-bucket]");
+  if(rg){ setFilter("bucket",rg.dataset.regionBucket); return; }
+});
+crumb.addEventListener("click",e=>{
+  const b=e.target.closest("[data-crumb]"); if(!b) return;
+  if(b.dataset.crumb==="root" || b.dataset.crumb==="scope") resetAll();
+  else if(b.dataset.crumb==="filter"){ state.filter=null; state.selected=null; clearFocus(); renderChips(); applyState(); updateFocusbar(); renderFocus(); refreshPanel(); }
+});
+document.querySelector(".rail").addEventListener("click",e=>{
+  const s=e.target.closest("[data-filter-status]");
+  if(s){ setFilter("status",s.dataset.filterStatus); return; }
+  const b=e.target.closest("[data-filter-bucket]");
+  if(b){ setFilter("bucket",b.dataset.filterBucket); return; }
+});
+document.querySelector(".qbar").addEventListener("click",e=>{
+  const s=e.target.closest("[data-filter-status]");
+  if(s){ setFilter("status",s.dataset.filterStatus); return; }
+  const b=e.target.closest("[data-filter-bucket]");
+  if(b){ setFilter("bucket",b.dataset.filterBucket); return; }
+});
+panelBody.addEventListener("click",e=>{
+  const row=e.target.closest(".claim-row");
+  if(row){ selectClaim(row.dataset.id); return; }
+  const act=e.target.closest("[data-act]");
+  if(act){
+    if(act.dataset.act==="back") back();
+    else if(act.dataset.act==="copy" && state.selected){
+      copyText(state.selected);
+      act.textContent="已复制";
+      setTimeout(()=>{ if(act) act.textContent="复制 id"; },1200);
+    }else if(act.dataset.act==="evidence"){
+      const d=$("evd"); if(d){ d.open=true; d.scrollIntoView({block:"nearest"}); }
+    }
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){
+    if(state.selected) back();
+    else if(state.filter) resetAll();
+  }
+});
+
+/* camera */
+svg.addEventListener("wheel",e=>{
+  e.preventDefault();
+  if(camRaf){ cancelAnimationFrame(camRaf); camRaf=0; }
+  const r=svg.getBoundingClientRect();
+  const px=(e.clientX-r.left)*(W/r.width);
+  const py=(e.clientY-r.top)*(H/r.height);
+  const nk=clamp(k*Math.exp(-e.deltaY*0.0012),1,5);
+  const ratio=nk/k;
+  tx=px-(px-tx)*ratio; ty=py-(py-ty)*ratio; k=nk;
+  applyCam();
+},{passive:false});
+let drag=null;
+svg.addEventListener("pointerdown",e=>{
+  if(e.target.closest(".anchor")||e.target.closest("[data-region-bucket]")) return;
+  if(camRaf){ cancelAnimationFrame(camRaf); camRaf=0; }
+  drag={x:e.clientX,y:e.clientY,tx:tx,ty:ty,w:svg.getBoundingClientRect().width};
+  try{ svg.setPointerCapture(e.pointerId); }catch(_e){}
+});
+svg.addEventListener("pointermove",e=>{
+  if(!drag) return;
+  const sc=W/drag.w;
+  tx=drag.tx+(e.clientX-drag.x)*sc;
+  ty=drag.ty+(e.clientY-drag.y)*sc;
+  applyCam();
+});
+function endDrag(){ drag=null; }
+svg.addEventListener("pointerup",endDrag);
+svg.addEventListener("pointercancel",endDrag);
+$("zoomIn").addEventListener("click",()=>{
+  if(camRaf){ cancelAnimationFrame(camRaf); camRaf=0; }
+  const nk=clamp(k*1.25,1,5), ratio=nk/k;
+  tx=W/2-(W/2-tx)*ratio; ty=H/2-(H/2-ty)*ratio; k=nk; applyCam();
+});
+$("zoomOut").addEventListener("click",()=>{
+  if(camRaf){ cancelAnimationFrame(camRaf); camRaf=0; }
+  const nk=clamp(k/1.25,1,5), ratio=nk/k;
+  tx=W/2-(W/2-tx)*ratio; ty=H/2-(H/2-ty)*ratio; k=nk; applyCam();
+});
+$("fit").addEventListener("click",fitCam);
+
+/* init */
+checkCounts();
+const age=ageText();
+$("footAge").textContent="年龄 "+age;
+$("reload").addEventListener("click",()=>location.reload());
+function ensureSize(){
+  const r=mapwrap.getBoundingClientRect();
+  if(!built || Math.abs(r.width-W)>1.5 || Math.abs(r.height-H)>1.5){
+    built=true; build();
+  }
+}
+requestAnimationFrame(ensureSize);
+if(window.ResizeObserver){ new ResizeObserver(()=>requestAnimationFrame(ensureSize)).observe(mapwrap); }
+window.addEventListener("load",()=>requestAnimationFrame(ensureSize));
+
+})();
+</script>
+</body>
+</html>

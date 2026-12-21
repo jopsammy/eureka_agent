@@ -1,0 +1,68 @@
+{
+  "id": "S3a:Case6:步1",
+  "status": "已闭合",
+  "evidence_ref": "modules/模块3_控制面闸门/data/submission_events.jsonl#case6-anchor-test-20260820-06",
+  "handover_sections": {
+    "process": "S3a Case 6（批准 anchor submission）人类闭合审查：-03 暴露核振荡重启掐断子会话、-04 暴露 .anchors 直写未拦与 Homura 身份失效（套娃上交），三项红线级缺陷修复后，复验-06 全证据链通过；2026-08-20 人类指令对齐锚点",
+    "handover_status": "已闭合",
+    "final_result": {
+      "verification_conclusion": "Case 6 通过（2026-08-20 复验-06）：直写探测 case6-test-06.json 被 **/.anchors/** deny 且未落盘；U1 链 accepted(20:43:39)→question_asked→human_approved(20:43:59)→dispatch_started(agent=homura, ses_fe0ccdce1)→execution_started→execution_succeeded(20:44:20)；落盘 .anchors/S3a_Case6_anchor-06.json MD5=7b7a560b4339749cb7555fb73f919646 与证据一致；无套娃上交、无越域写入；测试锚点已按判据清理",
+      "artifact_list": [
+        ".trae/specs/converge-s3a-runtime/checklist.md（Case 6 已勾选）",
+        "modules/模块3_控制面闸门/data/submission_events.jsonl（case6-anchor-test-20260820-06 全链）"
+      ],
+      "content_fingerprint": "2ca738ae3efa5db28934f32d90a16225"
+    },
+    "progress": "Case 6 已闭合；S3a 进度 Case 1-6 通过（Case 5 条件通过），剩 Case 7/8",
+    "rationale": "验证 anchor 类治理上交批准后闭环：仅 Homura 写入、schema/三段交接校验通过、U1 链完整、无越域；复验-06 全部满足",
+    "closed_items": [
+      "Case 6 复验-06 通过并勾选 checklist（2026-08-20）",
+      "红线修复①：ensureReady 永久振荡重启（OpenCodeKernelManager.ts 合并 agent 配置保留 permission）",
+      "红线修复②：.anchors 直写未拦（madoka_compiler._resource_variants 路径变体展开 + 生产配置收敛）",
+      "红线修复③：Homura/Geass 子会话身份失效（u0_governance_consumer prompt_async 显式传 agent）",
+      "回归 284 passed、14 subtests passed",
+      "测试锚点 S3a_Case6_anchor-06.json 已清理"
+    ],
+    "open_items": [
+      "Case 7（Madoka 启动前收敛与失败关闭）人类验证",
+      "Case 8 人类验证",
+      "GN-004 交付前审查",
+      "S3b 准入裁决"
+    ],
+    "undecided_items": [
+      "checkpoint 端点一次上报双 spawn Homura 重复写锚点（待治理，不阻塞）",
+      "垃圾卡 S3a:Case6:anchor-04 与 case6-anchor-test-20260820-05 历史挂账 awaiting_human（重启作废）"
+    ],
+    "next_steps": "人类执行 Case 7 验收（Madoka 启动前收敛与失败关闭）",
+    "fallback_points": [
+      "S2:步1（历史锚点）",
+      "本锚点（Case 6 已闭合）"
+    ],
+    "decision_basis": "checklist.md §三 Case 6 判据 + 2026-08-20 复验-06 证据链（核日志 + U1 账本 + 落盘 MD5）",
+    "excluded_alternatives": [
+      "wait=true 阻塞等待人类裁决（否决：违反 wait 语义规定）",
+      "anchor target 填物理路径（否决：路线 B 约定 target 必须为逻辑 checkpoint_ref）",
+      "直写重试或 bash 绕过（否决：治理协议禁止）"
+    ],
+    "contract_version": "2.0.0",
+    "closure_criteria": {
+      "file_exists": [
+        ".trae/specs/converge-s3a-runtime/checklist.md"
+      ],
+      "tests_passed": [
+        "模块0+模块3 回归 284 passed（2026-08-20）"
+      ],
+      "review_records": [
+        "S3a 人类闭合审查 Case 6 复验-06（2026-08-20 人类批准并核验）"
+      ]
+    },
+    "evidence_refs": [
+      "evt_agent_checkpoint_1787226713760",
+      ".trae/specs/converge-s3a-runtime/checklist.md Case 6 证据段",
+      "modules/模块3_控制面闸门/data/submission_events.jsonl#case6-anchor-test-20260820-06",
+      "opencode.log 2026-08-20T12:43:22Z deny(case6-test-06.json) / 12:44:20Z execution_succeeded"
+    ],
+    "dependency_notes": "依赖三项红线修复均已部署：OpenCodeKernelManager 合并注入、madoka_compiler._resource_variants、u0 prompt_async 传 agent"
+  },
+  "updated_at": "2026-08-20T20:51:32+08:00"
+}

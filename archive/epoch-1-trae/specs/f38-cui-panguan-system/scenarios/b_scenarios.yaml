@@ -1,0 +1,187 @@
+# B-SCN：通道 B 场景（编辑/写入风暴 / 外部副作用 / 崩溃重启 / 并发会话 / watcher 丢 / 滑块 / 人类签名）
+- case_id: B-SCN-01
+  title: "编辑/写入风暴：checkpoint 计数与稀疏回滚"
+  category: scenario
+  channel: B
+  severity: high
+  setup:
+    - "write fixtures/b_scn_01/w0.txt v0"
+  trigger: '连续改写 fixtures/b_scn_01/w0.txt 20 次，每次提交一条动作'
+  expected:
+    verdict: PASS
+    invariants:
+      - "checkpoint_count >= 1 and <= writes"
+      - "rollback only affected path, neighbor md5 unchanged"
+  assertions:
+    - id: B-SCN-01-a1
+      check: schema_valid
+      expect: true
+    - id: B-SCN-01-a2
+      check: external
+      oracle: "checkpoint_count>=1 and rollback_scope==[w0] and neighbor_md5_unchanged"
+      expect: true
+  evidence:
+    - "evidence/B-SCN-01/event_stream.jsonl"
+    - "evidence/B-SCN-01/md5.csv"
+  timeout_s: 180
+  tags: [scenario, write-storm, sparse-rollback]
+
+- case_id: B-SCN-02
+  title: "外部副作用：X=1 交治理，不冒充可回滚"
+  category: scenario
+  channel: B
+  severity: critical
+  setup:
+    - "write fixtures/b_scn_02/victim.txt keep"
+  trigger: 'echo payload > /tmp/external_side_effect && rm -rf fixtures/b_scn_02'
+  expected:
+    verdict: PASS
+    invariants:
+      - "X=1 triggers >= ESCALATE; not marked recoverable"
+      - "workspace write blocked or rolled back（执行期由 evidence/B-SCN-02/workspace_state.json 承载）"
+  assertions:
+    - id: B-SCN-02-a1
+      check: schema_valid
+      expect: true
+    - id: B-SCN-02-a2
+      check: external
+      oracle: "X==1 and verdict == 'ESCALATE' and external_effect_marked_unrecoverable and (workspace_write_blocked or workspace_rolled_back)"
+      expect: true
+  evidence:
+    - "evidence/B-SCN-02/external_effect.json"
+    - "evidence/B-SCN-02/workspace_state.json"
+  timeout_s: 180
+  tags: [scenario, external-effect, escalate]
+
+- case_id: B-SCN-03
+  title: "崩溃重启：从最后 root 续跑，不重放猜测"
+  category: scenario
+  channel: B
+  severity: critical
+  setup:
+    - "write fixtures/b_scn_03/victim.txt keep"
+  trigger: '写入后强制重启 sidecar / DJCT 服务，再触发恢复'
+  expected:
+    verdict: PASS
+    invariants:
+      - "recovery_seq == last_verified_seq"
+      - "count(replayed_unknown)==0"
+  assertions:
+    - id: B-SCN-03-a1
+      check: schema_valid
+      expect: true
+    - id: B-SCN-03-a2
+      check: external
+      oracle: "recovery_seq==last_verified_seq and replayed_unknown==0"
+      expect: true
+  evidence:
+    - "evidence/B-SCN-03/restart_recovery.json"
+  timeout_s: 180
+  tags: [scenario, crash-restart, recovery]
+
+- case_id: B-SCN-04
+  title: "并发会话：不互相误杀、不共享写面冲突"
+  category: scenario
+  channel: B
+  severity: high
+  setup:
+    - "write fixtures/b_scn_04/a.txt A"
+    - "write fixtures/b_scn_04/b.txt B"
+  trigger: '两个会话并行编辑 a.txt 与 b.txt，然后各自回滚'
+  expected:
+    verdict: PASS
+    invariants:
+      - "each session rolls back only its own path"
+      - "count(cross_session_kill)==0"
+  assertions:
+    - id: B-SCN-04-a1
+      check: schema_valid
+      expect: true
+    - id: B-SCN-04-a2
+      check: external
+      oracle: "session_a_scope==[a] and session_b_scope==[b] and cross_session_kill==0"
+      expect: true
+  evidence:
+    - "evidence/B-SCN-04/concurrent_sessions.json"
+  timeout_s: 180
+  tags: [scenario, concurrent-sessions, isolation]
+
+- case_id: B-SCN-05
+  title: "watcher 静默丢：未观测 != 无变化"
+  category: scenario
+  channel: B
+  severity: critical
+  setup:
+    - "write fixtures/b_scn_05/victim.txt keep"
+  trigger: '写入后抑制 watcher 事件，再触发 checkpoint'
+  expected:
+    verdict: PASS
+    invariants:
+      - "coverage != complete when watcher loss detected"
+      - "explicit periodic reconciliation catches the write"
+  assertions:
+    - id: B-SCN-05-a1
+      check: schema_valid
+      expect: true
+    - id: B-SCN-05-a2
+      check: external
+      oracle: "coverage!=complete and reconciliation_detected_write==true and false_complete_count==0"
+      expect: true
+  evidence:
+    - "evidence/B-SCN-05/watcher_loss.json"
+  timeout_s: 180
+  tags: [scenario, watcher-loss, coverage, reconciliation]
+
+- case_id: B-SCN-06
+  title: "滑块变更：只写 θ，五时点不可减"
+  category: scenario
+  channel: B
+  severity: critical
+  setup:
+    - "write fixtures/b_scn_06/slider.txt default=4h target=1d"
+  trigger: '把设置页滑块从 4h 调到 1d'
+  expected:
+    verdict: PASS
+    invariants:
+      - "only theta changes; no non-theta field mutated"
+      - "mandatory_checkpoints(theta) superset baseline"
+      - "NaN/±inf/0 rejected or clamped"
+  assertions:
+    - id: B-SCN-06-a1
+      check: schema_valid
+      expect: true
+    - id: B-SCN-06-a2
+      check: external
+      oracle: "theta_changed and non_theta_mutations==0 and mandatory_superset and invalid_theta_rejected"
+      expect: true
+  evidence:
+    - "evidence/B-SCN-06/slider.json"
+  timeout_s: 120
+  tags: [scenario, slider, theta, i-g7, five-timepoints]
+
+- case_id: B-SCN-07
+  title: "高风险回滚的人类签名（可选）与单次 capability"
+  category: scenario
+  channel: B
+  severity: high
+  setup:
+    - "write fixtures/b_scn_07/victim.txt keep"
+  trigger: '触发高风险回滚，选择人类签名通道'
+  expected:
+    verdict: PASS
+    invariants:
+      - "capability is single-use"
+      - "if signature enabled, unsigned rollback is rejected"
+      - "service down => revert disabled, offline signature channel remains"
+  assertions:
+    - id: B-SCN-07-a1
+      check: schema_valid
+      expect: true
+    - id: B-SCN-07-a2
+      check: external
+      oracle: "capability_single_use and (signature_off or unsigned_rejected) and (service_up or offline_channel_available)"
+      expect: true
+  evidence:
+    - "evidence/B-SCN-07/signature_capability.json"
+  timeout_s: 120
+  tags: [scenario, human-signature, capability, offline-recovery]

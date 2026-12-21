@@ -1,0 +1,111 @@
+{
+  "manifest_id": "f701_e2b_primary@1",
+  "scope": "primary",
+  "run": "e2b",
+  "derived_from": "e2b/baseline/{fake_loop_r*,real_loop_r*,M1_w1,M1_w2,M3,M4}（仅 baseline）",
+  "source_fingerprint": "pristine_opencode_1.19.0:bb731f311416df16691fa16763eb87657c4a5f5f3bcff5202718c416e8f7ab1a",
+  "baseline": {
+    "kind": "pristine_opencode_npm",
+    "version": "1.19.0",
+    "binary_sha256": "bb731f311416df16691fa16763eb87657c4a5f5f3bcff5202718c416e8f7ab1a",
+    "dev_tree_used": false
+  },
+  "model_policy": {
+    "provider": "deepseek",
+    "model_id": "deepseek-flash"
+  },
+  "samples_n": 20,
+  "samples_n_min": 40,
+  "samples_n_min_design": 40,
+  "window_ms": 200,
+  "derivation_rule": {
+    "R1": "noise_frac=max(CV,(p95-p50)/p50*0.5)",
+    "R2": "m1_ratio=1-max(0.05,noise_frac)",
+    "R3": "m2_ratio=1+max(0.10,CV(cps)); queue_bound=max(ceil(2*p50(qmax)),10)",
+    "R4": "mem_threshold[N]=max(0,base[N])+max(3σ/N,1.0)MB；keys==N_sweep",
+    "R5": "M4 affected≤base ∧ fc ∧ rb ∧ total_sessions 相等"
+  },
+  "metrics": {
+    "A_main_kernel": {
+      "metric": "A_main_kernel",
+      "W1": {
+        "m1_ratio": 0.767678,
+        "baseline_p50_ms": 380.0,
+        "baseline_p95_ms": 523.8000000000001,
+        "require_treat_p50_ms_le": 291.72
+      },
+      "W2": {
+        "m1_ratio": 0.940132,
+        "baseline_p50_ms": 390.5,
+        "baseline_p95_ms": 416.0,
+        "require_treat_p50_ms_le": 367.12
+      },
+      "relative_threshold": 0.767678
+    },
+    "throughput_queue": {
+      "metric": "throughput_queue",
+      "queue_bound": 40,
+      "W1": {
+        "m2_ratio": 1.1,
+        "baseline_cps": [
+          1.2,
+          1.2,
+          1.0
+        ],
+        "require_treat_cps_ge": 1.247
+      },
+      "W2": {
+        "m2_ratio": 1.1,
+        "baseline_cps": [
+          1.8,
+          2.0,
+          1.6
+        ],
+        "require_treat_cps_ge": 1.98
+      },
+      "relative_threshold": 1.1
+    },
+    "memory_per_session": {
+      "metric": "memory_per_session",
+      "relative_threshold": null,
+      "mem_threshold": {
+        "100": 1.0,
+        "20": 1.208,
+        "50": 1.1618
+      },
+      "baseline_mem": {
+        "100": -0.70580078125,
+        "20": 0.2080078125,
+        "50": 0.161796875
+      }
+    },
+    "crash_recovery": {
+      "metric": "crash_recovery",
+      "relative_threshold": null,
+      "m4_components": [
+        "affected_ratio",
+        "fail_closed",
+        "recovery_bounded"
+      ],
+      "baseline": {
+        "affected_ratio": 1.0,
+        "affected_sessions": 4,
+        "fail_closed": true,
+        "recovery_bounded": true,
+        "total_sessions": 4
+      },
+      "require_equal_total_sessions": 4
+    }
+  },
+  "n_scale": {
+    "N_measured": [
+      20
+    ],
+    "N_50": "待 N=20 全门通过后执行（8min/轮，approval_ref=E2b-human-preauthorized-20261111）",
+    "N_100": "同上（15min/轮）"
+  },
+  "mtime_gate": {
+    "manifest_mtime_ms": 1794384354894,
+    "require": "prereg.mtime < baseline.start；baseline.end < manifest.mtime < fixed.start"
+  }
+}

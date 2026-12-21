@@ -1,0 +1,99 @@
+{
+  "batch": "f37-anchor-discovery / WP-01 / L0-B2 adapter leaf (1B 2A 3A 4A)",
+  "decisions": {
+    "1": "1B 挂 public/schema/anchor/（$id = urn:eureka:anchor-<kebab>:v1；不新建 anchor_discovery/）",
+    "2": "2A 按草案冻结 pending_reason / state / Readiness.reason",
+    "3": "3A content_oid 保留可空",
+    "4": "4A ShardManifest.error_code + coverage.complete_shard_count + k_total + k_included 全纳入 1.0.0"
+  },
+  "target_paths": [
+    "public/schema/anchor/change_record.schema.json",
+    "public/schema/anchor/anchor_record.schema.json",
+    "public/schema/anchor/injection_segment.schema.json",
+    "public/schema/anchor/pending_candidate.schema.json",
+    "public/schema/anchor/shard_manifest.schema.json"
+  ],
+  "new_ids": {
+    "change_record": "urn:eureka:anchor-change-record:v1",
+    "anchor_record": "urn:eureka:anchor-record:v1",
+    "injection_segment": "urn:eureka:anchor-injection-segment:v1",
+    "pending_candidate": "urn:eureka:anchor-pending-candidate:v1",
+    "shard_manifest": "urn:eureka:anchor-shard-manifest:v1"
+  },
+  "existing_family_ids_unchanged": {
+    "anchor.schema.json": "urn:eureka:anchor:v1",
+    "anchor_header.schema.json": "urn:eureka:anchor-header:v1",
+    "anchor_adapter.interface.json": "urn:eureka:anchor-adapter:v1",
+    "anchor_evidence.schema.json": "urn:eureka:anchor-evidence:v1",
+    "anchor_scope.schema.json": "urn:eureka:scope:v1",
+    "inconsistency.schema.json": "urn:eureka:inconsistency:v1",
+    "signal.schema.json": "urn:eureka:signal:v1"
+  },
+  "f40": {
+    "entry": "test_reports/_harness/test_entry_adapter.py",
+    "run_id": "20261113T160129Z_28100",
+    "evidence_dir": "test_reports/f37/drift/anchor-discovery/wp01/evidence/1B_20261113_shardopt_final3",
+    "counts": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0,
+      "STALL": 0,
+      "TIMEOUT": 0
+    },
+    "exit_code": 0,
+    "wall_actual_total_s": 0.548,
+    "wall_violation": false,
+    "orphans": [],
+    "avail_mb_start": 12128.4,
+    "avail_mb_min": 11978.5
+  },
+  "contract_tests": {
+    "total_cases": 52,
+    "valid_accepted": 23,
+    "invalid_rejected": 29,
+    "double_feed_pairs": 3,
+    "double_feed_field_diff": 0,
+    "family_coexistence": "S6 PASS（五类 $id 唯一，且与既有 anchor/* 七项 $id 无冲突）",
+    "family_changelog_index_recognition": "S7 PASS（族 CHANGELOG staging 与全局索引 staging 均识别五类文件）",
+    "red_first": "52/52 cases RED_OK + S3/S6/S7/S1-draft/S1-landed/S8 RED_OK",
+    "readiness_cases": 12,
+    "valid_readiness_values": 7,
+    "shard_id_optional": "S8 PASS: not_ready without shard_id valid; with shard_id still valid"
+  },
+  "artifacts": {
+    "wp01_result.json": "test_reports/f37/drift/anchor-discovery/wp01/contracts/artifacts/wp01_result.json",
+    "wp01_red_first.json": "test_reports/f37/drift/anchor-discovery/wp01/contracts/artifacts/wp01_red_first.json",
+    "wp01_double_feed.json": "test_reports/f37/drift/anchor-discovery/wp01/contracts/artifacts/wp01_double_feed.json",
+    "wp01_schema_digests.json": "test_reports/f37/drift/anchor-discovery/wp01/contracts/artifacts/wp01_schema_digests.json"
+  },
+  "schema_sha256": {
+    "change_record.schema.json": "568ce10e72674d4c53a09dbd30c886cc0dd38c2ba41cf513d95401827aaa9f0f",
+    "anchor_record.schema.json": "43444b1e4bb7cf7c1a5ca62b4c6b3e19ae45e428c73ff6821a4bf96cb7ec070c",
+    "injection_segment.schema.json": "5e63470a721ddde37928301273e49287cf321cad6089309af4260b0d6c2cc265",
+    "pending_candidate.schema.json": "85075734a1a2f48e4320e6c715cff781d5a308d259b9c434bc1cd0b812c218ca",
+    "shard_manifest.schema.json": "46c9635874c66a77158846303b78d58daf97abb09f1f822287f2fca747e50acc"
+  },
+  "public_writes": false,
+  "design_forks_pending": [],
+  "gn004": {
+    "session_id": "ses_e2aabef53ffeKMNh6MoWSJAGlG",
+    "result": "round1 CAUTION-PASS; round2 M1/M2/M4 closed, M3 fail; round3 R1-R4 closed -> can hand off",
+    "hard": 0,
+    "soft_block": 0,
+    "must_fix_addressed": [
+      "M1",
+      "M2",
+      "M3",
+      "M4",
+      "R1",
+      "R2",
+      "R3",
+      "R4"
+    ],
+    "landing_batch_requirement": "M5"
+  },
+  "human_rulings": [
+    "Readiness.not_ready.shard_id optional (field retained, removed from required; string checked when present)"
+  ]
+}

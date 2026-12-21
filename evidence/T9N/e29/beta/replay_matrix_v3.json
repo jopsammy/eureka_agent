@@ -1,0 +1,129 @@
+{
+  "batch": "T9-N6b / E29-β P0-B 复跑（模块8 真相面 + 渲染层埋点五指标接线后）",
+  "ts": "2026-09-29 22:58:00",
+  "method": "6 项反馈作回放样本；判据=「仅靠新包能否定根因」；supersedes=replay_matrix_v2.json（T9-N6c）",
+  "new_package": "evidence/T9N/e29/beta/new_export3/blackbox_20260929_225403",
+  "live_context": {
+    "kernel_sse_observed": true,
+    "note": "真实 dev 内：用户消息内联代码绝对路径 → ClickableFilePath 链接 → 真实点击（chat_ref）→ 五指标 0→真值；导出新包。I7 reload/dom/process 三器自检成立（t9n6b_live.json / t9n6b_live_dom.json / t9n6b_process.json）。"
+  },
+  "p0b_live_evidence": {
+    "rendererProbe_five_indicators": {
+      "revealRequests": 1,
+      "treeNodesLoaded": 2933,
+      "editorOpenCount": 1,
+      "lastRevealPathTail": "t9n6b_probe.md",
+      "lastRevealSource": "chat_ref"
+    },
+    "editor_behavior": "editorPath=d:/eureka_agent/test_reports/t9n6b_probe.md + monaco 挂载（reveal 真读文件并打开）",
+    "m8_state": "ACTIVE（非 UNKNOWN）"
+  },
+  "item_matrix": [
+    {
+      "no": 1,
+      "ob": "OB-29",
+      "title": "新建会话误报「会话映射缺失」",
+      "judge": "不能定根因",
+      "delta_vs_v2": "无变化",
+      "evidence_new_pkg": "rendererProbe 增五指标（reveal/editor/tree）但**仍无** activeSessionId/messageCount 接线位，无 history-unavailable-banner DOM 面。",
+      "missing": "渲染层 activeSessionId/messageCount 接线 + banner 存在性 DOM（非 P0-B 范围）"
+    },
+    {
+      "no": 2,
+      "ob": "OB-30",
+      "title": "第二轮指令 203s 静默后批量补账",
+      "judge": "可定根因（观测面就绪）；具体事故定根因归 E24/T9-N7",
+      "delta_vs_v2": "无变化（承 T9-N6c）",
+      "evidence_new_pkg": "turnTrace **非空**（本包 4 回合，admitted/prompted 可分，含 stepCount/firstToolAtMs/endedAtMs/endReason）；eventTail 四字段（firstSeq=0/dropped=0/suppressed=113/aggregated=444）可解释 seq 洞。",
+      "missing": "「第二轮 203s 静默」场景本身需 E24 复现；P0-B 渲染层五指标为其加强面（现已在场）。"
+    },
+    {
+      "no": 3,
+      "ob": "OB-31",
+      "title": "E21 reveal 失效（树不定位）",
+      "judge": "部分",
+      "delta_vs_v2": "**不能 → 部分（本批升级）**",
+      "evidence_new_pkg": "rendererProbe **含** revealRequests=1 / lastRevealPathTail=t9n6b_probe.md / lastRevealSource=chat_ref / editorOpenCount=1 / treeNodesLoaded=2933——可判「是否发生过 reveal、目标末段、来源入口、编辑器是否打开」；E21 类问题的前半（请求是否发出/到哪）可定。",
+      "missing": "「树是否定位/展开/高亮」的成功/失败**无直接指标**（树节点 selected 态未入包）——后半不可判，故仅「部分」。若要抬至可定根因须新增树定位结果面（本批未落）。"
+    },
+    {
+      "no": 4,
+      "ob": "OB-32",
+      "title": "裁决卡滞留/切会话仍显示/无法最小化",
+      "judge": "不能定根因",
+      "delta_vs_v2": "无变化",
+      "evidence_new_pkg": "governance.pendingList 明细在场（本包 0 条）；仍无「卡是否渲染/归属哪会话/是否最小化」的卡态 DOM 面。",
+      "missing": "渲染层 U6 卡态 DOM 指标（非 P0-B 范围）"
+    },
+    {
+      "no": 5,
+      "ob": "OB-33",
+      "title": "E22 advisory 失败（工具层 enum 缺 advisory）",
+      "judge": "不能定根因",
+      "delta_vs_v2": "无变化",
+      "evidence_new_pkg": "无对应观测面（工具层在仓外进程内）。",
+      "missing": "结构性边界（隐私 #9 排除内容层）；非本域"
+    },
+    {
+      "no": 6,
+      "ob": "OB-34",
+      "title": "委派区缺失（agent 记锚点后委派区无条目）",
+      "judge": "部分",
+      "delta_vs_v2": "无变化",
+      "evidence_new_pkg": "delegation 节在场（本包 children=[]/reason=no_active_parent，本回合无活跃父）+ sessionRing 在场（30 行/共 534）。",
+      "missing": "委派事件明细 / 全量口径（设计档未闭合项4）"
+    }
+  ],
+  "item_tally": {
+    "可定根因_前提就绪": 1,
+    "部分": 2,
+    "不能": 3,
+    "partial_or_better": 3,
+    "target_ge_4_partial": false,
+    "delta_vs_v2": "#3 OB-31 由「不能」升为「部分」（P0-B reveal 五指标接线）；#2/#6 维持；#1/#4/#5 维持不能。partial_or_better 2 → 3。"
+  },
+  "closure_judgement": {
+    "authority_per_item": "设计档 `20260929_模块10_blackbox导出覆盖度荟萃与补面设计.md` §四 验证方式（逐项目标：#1/#3/#5/#6 ≥ 部分；#2 可定根因）",
+    "authority_ge4": "ledger/33 §十.5（E29-β 闭合信号：回放样本达标〔≥4 部分、#2 可定根因〕）",
+    "per_item_target": {
+      "result": "#1 不能✗ / #3 部分✓ / #5 不能✗ / #6 部分✓ / #2 可定根因（前提就绪）✓",
+      "met_count": "3/5（#2/#3/#6）",
+      "verdict": "未达标（#1/#5 未达「≥部分」）"
+    },
+    "ge4_partial_per_item": {
+      "expression": "部分或更好（含可定根因）= 3（#2、#3、#6）",
+      "threshold": "≥4",
+      "verdict": "未达标（缺 1）"
+    },
+    "ge4_partial_per_category": {
+      "expression": "设计档 §1.4 十五类口径：partial-or-better = C6（事件静默/turnTrace） + C9（委派/delegation·sessionRing） + C13（IDE 渲染与跳转/P0-B reveal 五指标）= 3；能定根因类别 = 0",
+      "threshold": "≥4",
+      "verdict": "未达标（缺 1）"
+    },
+    "two_lenses_conclusion": "两种口径结论一致：均**未达标**（逐项=3<4；类别=3<4）。较 v2（逐项 2 / 类别 2）各 +1（#3 / C13），增幅来自 P0-B reveal 五指标接线。",
+    "overall": "E29-β 整体**仍未闭合**（如实登记）：唯一剩余差距 = 需要 1 项从「不能」抬至「部分」。#1/#4 需卡态/会话 DOM 面；#5 属结构性边界（不可能）。建议由主线程裁决 E29-β 收口口径（是否接受 #5 为永久排除项，从而实质达标）。"
+  },
+  "frame_privacy": {
+    "snapshot_json_bytes": 41314,
+    "budget_48kb": 49152,
+    "frame_budget": "PASS",
+    "privacy": "PASS（全包无 PROMPT 注入文本/内容层泄漏/完整盘符路径；reveal 路径仅末段）",
+    "evidence": "evidence/T9N/e29/beta/t9n6b_calibration.json"
+  },
+  "third_party_cross": {
+    "note": "本批 6 项非观测面缺口（#1/#4 卡态/会话面、#5 工具层）无新增第三方源；#3 的 reveal 五指标真值已由「真实点击行为 + 编辑器打开」双向佐证（t9n6b_live.json / t9n6b_live_dom.json）。"
+  },
+  "evidence": [
+    "evidence/T9N/e29/beta/new_export3/blackbox_20260929_225403/",
+    "evidence/T9N/e29/beta/t9n6b_live.json",
+    "evidence/T9N/e29/beta/t9n6b_live_dom.json",
+    "evidence/T9N/e29/beta/t9n6b_live_judgement.json",
+    "evidence/T9N/e29/beta/t9n6b_calibration.json",
+    "evidence/T9N/e29/beta/t9n6b_process.json",
+    "evidence/T9N/e29/beta/replay_matrix_v2.json"
+  ],
+  "_correction": {
+    "superseded_by": "replay_matrix.json（v4，T9-N6d）",
+    "note": "v3 = T9-N6b 态（可达项达 ≥4 部分未达标，实际 3）。v4 在 #1/#4 补面后重判。本副本保留原文不改。"
+  }
+}

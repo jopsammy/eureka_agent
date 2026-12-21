@@ -1,0 +1,51 @@
+# f42 TUI MDLT · session-view recipe
+# Ground truth: probes 2026-11-26. Real-bridge cases do one short/streamed provider round
+# (model fixed deepseek-flash) and assert only observable TUI feedback, not exact wording.
+cases:
+  - id: "sv.empty_follow_default"
+    domain: "session_view"
+    semantic_ids: ["SV-072", "SV-003", "SV-047"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: wait, ms: 600}
+      - {type: observe, label: home}
+    assertions:
+      - {type: contains_at, text: "FOLLOW(100%)", screen: home}
+      - {type: contains_at, text: "›", screen: home}
+
+  - id: "sv.wheel_manual"
+    domain: "session_view"
+    semantic_ids: ["SV-055", "SV-060"]
+    priority: "P0"
+    bridge: "dead"
+    steps:
+      - {type: send_mouse, kind: wheel, direction: up, count: 3, settle_ms: 400}
+      - {type: observe, label: wheel}
+      - {type: send_key, key: End, settle_ms: 400}
+      - {type: observe, label: end}
+    assertions:
+      - {type: contains_at, text: "MANUAL", screen: wheel}
+      - {type: contains_at, text: "FOLLOW", screen: end}
+
+  - id: "sv.stream_round"
+    domain: "session_view"
+    semantic_ids: ["SV-018", "SV-019", "SV-020", "SV-006", "SV-048"]
+    priority: "P0"
+    bridge: "real"
+    cols: 120
+    rows: 40
+    steps:
+      # Sample from the moment of submission so a fast provider round cannot
+      # finish before the observation window opens (live timing only; the
+      # assertion — real frame motion during the round — is unchanged).
+      - {type: send_text, text: "请逐行输出数字 1 到 30，每行只写一个数字，不要解释。", enter: true}
+      - {type: observe, label: live, sample_ms: 2600, interval_ms: 100}
+      - {type: wait, until: {contains: "● 连接"}, timeout_ms: 8000}
+      - {type: wait, until: {regex: "idle"}, timeout_ms: 20000}
+      - {type: observe, label: final}
+    assertions:
+      - {type: sampled_change, label: live, min_changes: 1}
+      - {type: contains_at, text: "● 连接", screen: final}
+      - {type: line_regex, regex: "会话 \\(\\d+\\)", screen: final}
+      - {type: contains_at, text: "▎", screen: final}

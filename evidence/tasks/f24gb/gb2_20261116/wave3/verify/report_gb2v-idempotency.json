@@ -1,0 +1,203 @@
+{
+  "case_id": "gb2v-idempotency",
+  "verdict": "PASS",
+  "counts": {
+    "PASS": 23,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "UNDECIDABLE": 0
+  },
+  "checks": [
+    {
+      "id": "dedupe.key_derivation",
+      "verdict": "PASS",
+      "detail": "canonical 键由机制层派生：cap.fork:ses_gb2verify_parent:msg_gb2v_fixture:ui-msg_gb2v_fixture",
+      "evidence": {
+        "key": "cap.fork:ses_gb2verify_parent:msg_gb2v_fixture:ui-msg_gb2v_fixture"
+      }
+    },
+    {
+      "id": "dedupe.first_ok",
+      "verdict": "PASS",
+      "detail": "首次 fork -> 200；核调用 1 次",
+      "evidence": {
+        "status": 200,
+        "body_head": "{\"data\": {\"id\": \"ses_gb2verify_child_fixture\", \"parentID\": \"ses_gb2verify_parent\", \"title\": \"fixture\", \"state\": \"active\"}}",
+        "calls": [
+          {
+            "method": "POST",
+            "path": "/session/ses_gb2verify_parent/fork",
+            "kwargs": []
+          },
+          {
+            "method": "GET",
+            "path": "/session/ses_gb2verify_child_fixture",
+            "kwargs": [
+              "not_found_ok"
+            ]
+          },
+          {
+            "method": "POST",
+            "path": "/session/ses_gb2verify_parent/fork",
+            "kwargs": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "dedupe.replay_no_reexec",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 同键二次 fork 未再调核（核 /fork 调用总数 1）",
+      "evidence": null
+    },
+    {
+      "id": "dedupe.replay_same_body",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 回放响应与首响逐字等价（同资源）",
+      "evidence": null
+    },
+    {
+      "id": "dedupe.ledger_single_active_row",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 账本该 key 活跃行数 = 1（tombstone 仍算剔除）",
+      "evidence": null
+    },
+    {
+      "id": "dedupe.query_projection",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 查询面回读该键：count=1 且 row 已剔除 response（{\"ledger_path\": \"C:\\\\Users\\\\jopsa\\\\AppData\\\\Local\\\\Temp\\\\gb2v-idem-g4rcubyj\\\\cap_ledger.jsonl\", \"count\": 1, \"rows\": [{\"key\": \"cap.fork:ses_gb2verify_parent:msg_gb2v_fixture:ui-msg_gb2v_fixture\", \"capability\": \"fork\", \"request_id\": \"ui-msg_g）",
+      "evidence": null
+    },
+    {
+      "id": "dedupe.different_key_executes",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 异键再次 fork -> 核再执行（累计 /fork 调用 2；status=200）",
+      "evidence": null
+    },
+    {
+      "id": "dedupe.forged_key_rejected",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 非 canonical 的 X-Eureka-Idempotency-Key -> 400（同源校验拒绝；body={\"error\": {\"code\": \"invalid\", \"category\": \"invalid\", \"retryable\": false, \"message\": \"请求不合法\", \"capability\": \"fork\", \"status\": 400, \"internal\": {\"name\": \"ValueError\", \"message\": \"幂等键与机制层派生不一致（三处同源校验）：传入）",
+      "evidence": null
+    },
+    {
+      "id": "partB.server_closed",
+      "verdict": "PASS",
+      "detail": "进程内桥 server 已关闭",
+      "evidence": null
+    },
+    {
+      "id": "bridge.start",
+      "verdict": "PASS",
+      "detail": "私有桥 @11693 pid=30880（真实共享账本只读）",
+      "evidence": {
+        "sidecar": {
+          "schemaVersion": "1.0.0",
+          "ready": true,
+          "instanceTag": "dev-default",
+          "pid": 30880,
+          "bridgeHost": "127.0.0.1",
+          "bridgePort": 11693,
+          "boundAtMs": 1795005911755,
+          "kernelBaseUrl": "http://127.0.0.1:23336",
+          "runtimePortsFile": "",
+          "modeControlTokenPath": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\gb2v-idem-bridge-3wqj78pw\\tok.txt",
+          "spectrumOffset": "0",
+          "selfIteration": false,
+          "asOf": "2026-11-18T20:45:11.755361+08:00"
+        }
+      }
+    },
+    {
+      "id": "idem.http",
+      "verdict": "PASS",
+      "detail": "GET /api/idempotency -> 200 (count=10)",
+      "evidence": {
+        "status": 200,
+        "body_head": "{\"data\": {\"ledger_path\": \"D:\\\\eureka_agent\\\\modules\\\\模块0_核适配层\\\\data\\\\capability_ledger.jsonl\", \"count\": 10, \"rows\": [{\"key\": \"cap.unrevert:ses_e5a118724ffeuwGkuoUywaX5LJ\", \"capability\": \"unrevert\", \"request_id\": null, \"session_id\": \"ses_e5a118724ffeuwGkuoUywaX5LJ\", \"resource_ids\": [\"ses_e5a118724ffeuwGkuoUywaX5LJ\", \"deepseek-flash\"], \"ts\": 1793786638518}, {\"key\": \"cap.revert:ses_e5a118724ffeuwGkuoUywaX5LJ:msg_1a6034e44001BWSJuyKK6WuGXr\", \"capability\": \"revert\", \"request_id\": null, \"session_id\": \"ses_e5a118724ffeuwGkuoUywaX5LJ\", \"resource_ids\": [\"ses_e5a118724ffeuwGkuoUywaX5LJ\", \"deepseek-flash\"], \"ts\": 1793786628417}, {\"key\": \"cap.fork:ses_e5a118724ffeuwGkuoUywaX5LJ:msg_1a5fed64a001pn4CAsGlN"
+      }
+    },
+    {
+      "id": "idem.rows_no_response",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; rows 中无 response 字段（10 行）",
+      "evidence": null
+    },
+    {
+      "id": "idem.count_consistent",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; count == len(rows)",
+      "evidence": null
+    },
+    {
+      "id": "idem.ledger_path",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; ledger_path 指向真实共享账本（D:\\eureka_agent\\modules\\模块0_核适配层\\data\\capability_ledger.jsonl）",
+      "evidence": null
+    },
+    {
+      "id": "idem.key_derivation_source",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; key_derivation.source 指向模块3 机制层（模块3_控制面闸门.capability_keys.idempotency_key）",
+      "evidence": null
+    },
+    {
+      "id": "idem.oracle_keys_match",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; rows 键集合与独立读取账本一致（10 行；total_active=10）",
+      "evidence": null
+    },
+    {
+      "id": "idem.alias_equivalent",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; GET /api/capability/ledger 与 /api/idempotency JSON 深等",
+      "evidence": null
+    },
+    {
+      "id": "idem.filter_capability",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; ?capability=fork -> 仅 fork 行（5 行）",
+      "evidence": null
+    },
+    {
+      "id": "idem.limit_1",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; ?limit=1 -> 1 行",
+      "evidence": null
+    },
+    {
+      "id": "idem.limit_invalid_0",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; ?limit=0 -> 400（code=EUREKA_BAD_REQUEST）",
+      "evidence": null
+    },
+    {
+      "id": "idem.limit_invalid_501",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; ?limit=501 -> 400（code=EUREKA_BAD_REQUEST）",
+      "evidence": null
+    },
+    {
+      "id": "idem.limit_invalid_abc",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; ?limit=abc -> 400（code=EUREKA_BAD_REQUEST）",
+      "evidence": null
+    },
+    {
+      "id": "bridge.stop",
+      "verdict": "PASS",
+      "detail": "私有桥清理 port_closed=True bridge_alive=False",
+      "evidence": {
+        "port": 11693,
+        "stop_flow_rc": 0,
+        "stop_flow_out": "{\"stopped\": true, \"guardPath\": \"C:\\\\Users\\\\jopsa\\\\AppData\\\\Local\\\\Temp\\\\gb2v-idem-bridge-3wqj78pw\\\\guard.json\", \"guardPid\": 41892, \"guardKilled\": true, \"bridgePid\": 30880, \"bridgeKilled\": true, \"pidfileRemoved\": true, \"b7WorkerPid\": null, \"b7WorkerKilled\": false}\n",
+        "port_closed": true,
+        "bridge_pid_alive_after": false,
+        "guardian_pid_alive_after": false
+      }
+    }
+  ],
+  "avail_mb_at_end": 6946,
+  "partB_root": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\gb2v-idem-g4rcubyj",
+  "real_ledger": "D:\\eureka_agent\\modules\\模块0_核适配层\\data\\capability_ledger.jsonl"
+}

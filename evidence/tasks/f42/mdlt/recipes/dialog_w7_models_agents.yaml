@@ -1,0 +1,67 @@
+# f42 TUI MDLT · W7 7E-2 · models/agents = trial-static catalogue (human ruling 2026-11-27).
+#
+# Product reality: /models and /agents are TRIAL-STATIC tables (project-known
+# constants, no live endpoint), every row carries the "试用期静态" suffix, and a
+# selection is only remembered inside the UI ("仅本界面记忆，未切换") — it never
+# switches the live model/agent. Reopening the list shows the " (当前)" marker.
+# Supersedes the old *_blocked_phase2 cases (models / variants / provider-agent).
+cases:
+  - id: "w7.models_trial_static_remember"
+    domain: "dialog"
+    semantic_ids: ["DG-120", "DG-130"]
+    priority: "P0"
+    exe: "D:/eureka_agent/modules/模块16_TUI终端面/target/debug/eureka-tui.exe"
+    bridge: "dead"
+    cols: 120
+    rows: 34
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "/models", enter: true}
+      - {type: wait, until: {contains: "模型目录"}, timeout_ms: 5000}
+      - {type: observe, label: list}
+      - {type: send_key, key: Enter, settle_ms: 300}
+      - {type: observe, label: selected}
+      - {type: send_text, text: "/models", enter: true}
+      - {type: wait, until: {contains: "模型目录"}, timeout_ms: 5000}
+      - {type: observe, label: reopened}
+    assertions:
+      - {type: contains_at, text: "模型目录", screen: list}
+      - {type: contains_at, text: "试用期静态", screen: list}
+      - {type: contains_at, text: "deepseek-flash", screen: list}
+      - {type: contains_at, text: "已选择模型: deepseek-flash", screen: selected}
+      - {type: contains_at, text: "仅本界面记忆，未切换", screen: selected}
+      - {type: contains_at, text: "(当前)", screen: reopened}
+      - {type: not_contains, text: "Select model", screen: list}
+
+  - id: "w7.agents_trial_static_remember"
+    domain: "dialog"
+    semantic_ids: ["DG-110", "DG-140"]
+    priority: "P0"
+    exe: "D:/eureka_agent/modules/模块16_TUI终端面/target/debug/eureka-tui.exe"
+    bridge: "dead"
+    cols: 120
+    rows: 34
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "/agents", enter: true}
+      - {type: wait, until: {contains: "Agent 目录"}, timeout_ms: 5000}
+      - {type: observe, label: list}
+      - {type: send_key, key: Down, settle_ms: 180}
+      - {type: send_key, key: Enter, settle_ms: 300}
+      - {type: observe, label: selected}
+      - {type: send_text, text: "/agents", enter: true}
+      - {type: wait, until: {contains: "Agent 目录"}, timeout_ms: 5000}
+      - {type: observe, label: reopened}
+    assertions:
+      - {type: contains_at, text: "Agent 目录", screen: list}
+      - {type: contains_at, text: "试用期静态", screen: list}
+      - {type: contains_at, text: "eureka", screen: list}
+      - {type: contains_at, text: "Geass", screen: list}
+      - {type: contains_at, text: "Homura", screen: list}
+      - {type: contains_at, text: "GN-004", screen: list}
+      - {type: contains_at, text: "已选择 agent: Geass", screen: selected}
+      - {type: contains_at, text: "仅本界面记忆，未切换", screen: selected}
+      - {type: contains_at, text: "(当前)", screen: reopened}
+      - {type: not_contains, text: "Connect a provider", screen: list}

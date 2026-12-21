@@ -1,0 +1,62 @@
+{
+  "phase": "A",
+  "instanceTag": "dev-30",
+  "asOf": "2026-11-04T05:40:00+08:00",
+  "method": "exact PID terminate (Stop-Process -Id, no /T, no name matching), leaves-first",
+  "launcher_pid": 26784,
+  "known_pids": {
+    "launcher_python": 26784,
+    "electron_main": 10480,
+    "vite_node": 25100
+  },
+  "ports": {
+    "vite": 5203,
+    "cdp": 9363,
+    "api": 23334
+  },
+  "before": {
+    "5203_owner": 25100,
+    "9363_owner": 10480,
+    "23334_owner": 10480,
+    "4096_owner": 25096,
+    "8770_owner": 6824,
+    "8770_note": "shared bridge 6824 and worker 26952 were direct children of launcher 26784 (SharedBridgeSupervisor-owned)"
+  },
+  "tree_decision": {
+    "excluded_subtree": [6824, 26952, 11364, 13516],
+    "reason": "PID 6824 = shared bridge on 8770, spawned as child of dev-30 launcher. Honoring 'do not touch 8770', its subtree was excluded from the explicit kill list."
+  },
+  "kill_results": [
+    {"pid": 28928, "name": "electron", "result": "killed"},
+    {"pid": 29464, "name": "electron", "result": "killed"},
+    {"pid": 29492, "name": "electron", "result": "killed"},
+    {"pid": 29648, "name": "electron", "result": "killed"},
+    {"pid": 14440, "name": "electron", "result": "already_gone"},
+    {"pid": 13900, "name": "electron", "result": "killed"},
+    {"pid": 32508, "name": "electron", "result": "already_gone"},
+    {"pid": 10480, "name": "electron_main", "result": "killed"},
+    {"pid": 22912, "name": "esbuild", "result": "already_gone"},
+    {"pid": 1016, "name": "conhost", "result": "already_gone"},
+    {"pid": 25100, "name": "vite_node", "result": "killed"},
+    {"pid": 13752, "name": "conhost", "result": "killed"},
+    {"pid": 26784, "name": "launcher_python", "result": "already_gone"}
+  ],
+  "after": {
+    "5203": "FREE",
+    "9363": "FREE",
+    "23334": "FREE",
+    "4096_owner": 25096,
+    "8770": "FREE",
+    "8770_side_effect": "Bridge 6824 and worker 26952 exited together with launcher 26784 (parent-child teardown). 8770 is now FREE. This is a deviation from '8770 owner unchanged': dev-30 was the bridge owner, so cleaning dev-30 released it. No other live dev instance currently depends on 8770 (all other offsets released)."
+  },
+  "shared_surfaces": {
+    "kernel_4096_owner_before": 25096,
+    "kernel_4096_owner_after": 25096,
+    "kernel_unchanged": true,
+    "bridge_8770_before": 6824,
+    "bridge_8770_after": "FREE",
+    "bridge_unchanged": false
+  },
+  "verdict": "PASS_WITH_DEVIATION",
+  "verdict_note": "dev-30 fully released; 5203/9363/23334 FREE; kernel 4096 unchanged. Shared bridge 8770 was owned by dev-30's launcher and exited with it (8770 now FREE)."
+}

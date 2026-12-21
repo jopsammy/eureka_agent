@@ -1,0 +1,349 @@
+# f42 TUI MDLT · shell W4 leaf (B): composer / exit guard / palette / slash /
+# which-key / help / exit / session.error toast.
+# New file (does NOT modify recipes/shell.yaml or recipes/chrome.yaml).
+# Shell-domain P0 items: SH-024/026/027/028/031/036/049/056.
+# Pure-UI cases use bridge=dead; SH-056 error toast is driven by deterministic
+# replay frames (`session.error`) so the toast path is exercised end-to-end.
+# Every case carries functional + display + feedback assertions.
+cases:
+  # ---------- SH-024 composer input layer (selection/undo/redo are a GAP) ----------
+  - id: "sh4.composer_edit_ops"
+    domain: "shell"
+    semantic_ids: ["SH-024"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "alpha beta"}
+      - {type: wait, ms: 200}
+      - {type: send_key, key: Ctrl-W}
+      - {type: wait, ms: 150}
+      - {type: send_key, key: Ctrl-A}
+      - {type: send_text, text: "X"}
+      - {type: send_key, key: Ctrl-E}
+      - {type: send_text, text: "!"}
+      - {type: wait, ms: 250}
+      - {type: observe, label: edit}
+    assertions:
+      - {type: contains_at, text: "Xalpha !", screen: edit}
+      - {type: contains_at, text: "› Xalpha !", screen: edit}
+      - {type: not_contains, text: "alpha beta", screen: edit}
+      - {type: contains_at, text: "Enter 发送", screen: edit}
+
+  - id: "sh4.composer_multiline_newline"
+    domain: "shell"
+    semantic_ids: ["SH-024"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "line1"}
+      - {type: send_key, key: Ctrl-J}
+      - {type: wait, ms: 150}
+      - {type: send_text, text: "line2"}
+      - {type: wait, ms: 250}
+      - {type: observe, label: multi}
+    assertions:
+      - {type: contains_at, text: "line1", screen: multi}
+      - {type: contains_at, text: "line2", screen: multi}
+      - {type: contains_at, text: "› line1", screen: multi}
+      - {type: ordered, texts: ["line1", "line2"], screen: multi}
+      - {type: not_contains, text: "streaming", screen: multi}
+      - {type: nonblank_rows, min: 8, screen: multi}
+
+  # ---------- SH-026 exit input guard (Ctrl-Q / leader+q are unguarded = GAP) ----------
+  - id: "sh4.ctrl_c_clears_nonempty"
+    domain: "shell"
+    semantic_ids: ["SH-026"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "draft"}
+      - {type: wait, ms: 200}
+      - {type: observe, label: typed}
+      - {type: send_key, key: Ctrl-C}
+      - {type: wait, ms: 300}
+      - {type: observe, label: cleared}
+    assertions:
+      - {type: contains_at, text: "draft", screen: typed}
+      - {type: not_contains, text: "draft", screen: cleared}
+      - {type: contains_at, text: "›", screen: cleared}
+      - {type: contains_at, text: "Enter 发送", screen: cleared}
+      - {type: not_contains, text: "再按 Ctrl-C 退出", screen: cleared}
+
+  - id: "sh4.ctrl_c_empty_two_stage"
+    domain: "shell"
+    semantic_ids: ["SH-026"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-C}
+      - {type: wait, until: {contains: "再按 Ctrl-C 退出"}, timeout_ms: 3000}
+      - {type: observe, label: armed}
+      - {type: send_key, key: Ctrl-C}
+      - {type: wait, ms: 600}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "再按 Ctrl-C 退出", screen: armed}
+      - {type: process_exited, exit_code: 0, screen: final}
+
+  # ---------- SH-027 command palette (category/keybind footer/suggested = GAP) ----------
+  - id: "sh4.palette_list"
+    domain: "shell"
+    semantic_ids: ["SH-027"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-P}
+      - {type: wait, until: {contains: "命令面板"}, timeout_ms: 4000}
+      - {type: observe, label: palette}
+    assertions:
+      - {type: contains_at, text: "命令面板", screen: palette}
+      - {type: contains_at, text: "/help", screen: palette}
+      - {type: contains_at, text: "/quit", screen: palette}
+      - {type: contains_at, text: "显示命令帮助", screen: palette}
+      - {type: contains_at, text: "↑↓/Enter", screen: palette}
+      - {type: contains_at, text: "↑↓ 选择", screen: palette}
+
+  - id: "sh4.palette_filter_select"
+    domain: "shell"
+    semantic_ids: ["SH-027"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-P}
+      - {type: wait, until: {contains: "命令面板"}, timeout_ms: 4000}
+      - {type: send_text, text: "sw"}
+      - {type: wait, ms: 300}
+      - {type: observe, label: filtered}
+      - {type: send_key, key: Down}
+      - {type: observe, label: moved}
+      - {type: send_key, key: "Esc", settle_ms: 300}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "命令面板", screen: filtered}
+      - {type: contains_at, text: "/switch", screen: filtered}
+      - {type: not_contains, text: "/quit", screen: filtered}
+      - {type: contains_at, text: "/switch", screen: moved}
+      - {type: not_contains, text: "命令面板", screen: closed}
+
+  # ---------- SH-028 slash completion (generated slashName/alias = GAP) ----------
+  - id: "sh4.slash_filter"
+    domain: "shell"
+    semantic_ids: ["SH-028"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "/he"}
+      - {type: wait, until: {contains: "补全"}, timeout_ms: 4000}
+      - {type: observe, label: comp}
+    assertions:
+      - {type: contains_at, text: "补全", screen: comp}
+      - {type: contains_at, text: "/help", screen: comp}
+      - {type: contains_at, text: "Tab 补全", screen: comp}
+      - {type: line_regex, regex: "/help", screen: comp}
+
+  - id: "sh4.slash_tab_complete"
+    domain: "shell"
+    semantic_ids: ["SH-028"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "/th"}
+      - {type: wait, until: {contains: "补全"}, timeout_ms: 4000}
+      - {type: observe, label: comp}
+      - {type: send_key, key: Tab}
+      - {type: wait, ms: 300}
+      - {type: observe, label: done}
+    assertions:
+      - {type: contains_at, text: "/theme", screen: comp}
+      - {type: contains_at, text: "补全", screen: comp}
+      - {type: contains_at, text: "› /theme", screen: done}
+      - {type: not_contains, text: "项 (Tab)", screen: done}
+
+  # ---------- SH-031 which-key (global ctrl+alt+k toggle is MISSING = GAP) ----------
+  - id: "sh4.whichkey_leader"
+    domain: "shell"
+    semantic_ids: ["SH-031"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-X}
+      - {type: wait, until: {contains: "leader (Ctrl+X)"}, timeout_ms: 4000}
+      - {type: observe, label: wk}
+    assertions:
+      - {type: contains_at, text: "leader (Ctrl+X)", screen: wk}
+      - {type: contains_at, text: "帮助", screen: wk}
+      - {type: contains_at, text: "会话列表", screen: wk}
+      - {type: contains_at, text: "新建会话", screen: wk}
+      - {type: contains_at, text: "切换主题", screen: wk}
+      - {type: contains_at, text: "命令面板", screen: wk}
+      - {type: contains_at, text: "键位", screen: wk}
+      - {type: contains_at, text: "取消", screen: wk}
+
+  # ---------- SH-036 Help dialog (title "Help"/scroll/leader keys = GAP) ----------
+  - id: "sh4.help_open_close"
+    domain: "shell"
+    semantic_ids: ["SH-036"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "/help", enter: true}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 5000}
+      - {type: observe, label: help}
+      - {type: send_key, key: "Esc", settle_ms: 350}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "信息", screen: help}
+      - {type: contains_at, text: "Enter/Esc 关闭", screen: help}
+      - {type: contains_at, text: "命令:", screen: help}
+      - {type: contains_at, text: "/help", screen: help}
+      - {type: contains_at, text: "/quit", screen: help}
+      - {type: contains_at, text: "/sessions", screen: help}
+      - {type: contains_at, text: "/switch", screen: help}
+      - {type: not_contains, text: "命令:", screen: closed}
+
+  - id: "sh4.help_via_leader"
+    domain: "shell"
+    semantic_ids: ["SH-036"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-X}
+      - {type: wait, until: {contains: "leader:"}, timeout_ms: 3000}
+      - {type: send_text, text: "h"}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 4000}
+      - {type: observe, label: help}
+    assertions:
+      - {type: contains_at, text: "命令:", screen: help}
+      - {type: contains_at, text: "信息", screen: help}
+      - {type: contains_at, text: "/theme <dark|light>", screen: help}
+      # W4 #7: help now lists leader + key bindings (was stale not_contains before fix)
+      - {type: contains_at, text: "leader (Ctrl+X)", screen: help}
+
+  # ---------- SH-049 exit (ctrl+d / epilogue = GAP) ----------
+  - id: "sh4.exit_ctrl_q"
+    domain: "shell"
+    semantic_ids: ["SH-049"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-Q, settle_ms: 900}
+      - {type: observe, label: final}
+    assertions:
+      - {type: process_exited, exit_code: 0, screen: final}
+
+  - id: "sh4.exit_leader_q"
+    domain: "shell"
+    semantic_ids: ["SH-049"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 120
+    rows: 30
+    startup_ms: 900
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_key, key: Ctrl-X}
+      - {type: wait, until: {contains: "leader:"}, timeout_ms: 3000}
+      - {type: observe, label: leader}
+      - {type: send_text, text: "q"}
+      - {type: wait, ms: 700}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "leader:", screen: leader}
+      - {type: process_exited, exit_code: 0, screen: final}
+
+  # ---------- SH-056 session.error toast (ignore aborted/dedupe/queue = GAP) ----------
+  - id: "sh4.error_event_toast"
+    domain: "shell"
+    semantic_ids: ["SH-056"]
+    priority: "P0"
+    replay: "scenarios/sh_error_event.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ERRTOAST42"}, timeout_ms: 9000}
+      - {type: wait, ms: 300}
+      - {type: observe, label: err}
+    assertions:
+      - {type: contains_at, text: "ERRTOAST42", screen: err}
+      - {type: contains_at, text: "提示", screen: err}
+      - {type: contains_at, text: "会话错误: ERRTOAST42", screen: err}
+      - {type: contains_at, text: "⚠", screen: err}
+      - {type: line_regex, regex: "idle", screen: err}
+      - {type: contains_at, text: "›", screen: err}
+      # toast renders into hint_area = row (rows-2) (layout.rs:155,905); 30 rows -> row 28
+      - {type: region_bounds, r0: 28, c0: 0, r1: 28, c1: 119, mode: contains, text: "提示", screen: err}
+
+  - id: "sh4.error_toast_expires"
+    domain: "shell"
+    semantic_ids: ["SH-056"]
+    priority: "P0"
+    replay: "scenarios/sh_error_event.json"
+    cols: 120
+    rows: 30
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "ERRTOAST42"}, timeout_ms: 9000}
+      - {type: observe, label: err}
+      - {type: wait, ms: 2500}
+      - {type: observe, label: still}
+      - {type: wait, ms: 3200}
+      - {type: observe, label: expired}
+    assertions:
+      - {type: contains_at, text: "提示", screen: err}
+      - {type: contains_at, text: "提示", screen: still}
+      - {type: not_contains, text: "提示", screen: expired}
+      - {type: contains_at, text: "会话错误: ERRTOAST42", screen: expired}
+      - {type: line_regex, regex: "idle", screen: expired}

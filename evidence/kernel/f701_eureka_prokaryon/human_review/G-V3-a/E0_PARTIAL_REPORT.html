@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>F701 · E0 实测报告（G-V3-a PARTIAL v2）</title>
+<style>
+  :root { --fg:#1f2328; --muted:#57606a; --line:#d0d7de; --warn:#9a6700; --bad:#a40e26; --ok:#1a7f37; --info:#0969da; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 40px; font-family:"Segoe UI","Microsoft YaHei",sans-serif; color:var(--fg); line-height:1.55; max-width:1180px; }
+  h1 { font-size:25px; margin:0 0 6px; }
+  h2 { font-size:18px; margin:30px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  h3 { font-size:14.5px; margin:16px 0 8px; }
+  code { background:#f6f8fa; padding:1px 5px; border-radius:4px; font-size:92%; }
+  table { border-collapse:collapse; width:100%; margin:10px 0 14px; font-size:13px; }
+  th,td { border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top; }
+  th { background:#f6f8fa; }
+  .banner { border:2px solid var(--warn); background:#fff8e6; padding:14px 18px; border-radius:8px; margin:14px 0 8px; }
+  .bad { color:var(--bad); font-weight:600; } .ok { color:var(--ok); font-weight:600; }
+  .muted { color:var(--muted); }
+  img { max-width:100%; border:1px solid var(--line); border-radius:6px; margin:6px 0 2px; }
+  .cap { font-size:12.5px; color:var(--muted); margin:0 0 14px; }
+  ul,ol { margin:6px 0 12px 22px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:900px){ .grid{grid-template-columns:1fr;} }
+  pre { background:#f6f8fa; border:1px solid var(--line); border-radius:6px; padding:12px; font-size:12px; overflow:auto; }
+</style>
+</head>
+<body>
+
+<h1>F701 · E0 实测报告（<span class="bad">G-V3-a PARTIAL</span> · v2：已有真实 A/B 数值）</h1>
+<p class="muted">2026-11-10 · F701 group lead · 版本 v4-r9（E0 执行登记）· 唯一入口 = F40 适配器</p>
+
+<div class="banner">
+<b>本轮结论：E0 跑完（M1–M4 两臂三跑，全部真实测量）；VERDICT = <span class="bad">not_met</span>（M2 未达标）；G-ROUND-GO = <span class="bad">false</span> → F0 未启动 → 仍为 PARTIAL（不冒充门提交）。</b><br>
+三项阻塞中 <b>两项已解除</b>（臂适配层已建 + 凭据以 fake provider 规避 + N=100 在 27s 内跑完，未降 N）；<b>新增两项需人类裁决</b>：M2 口径语义、语义门 provider。
+</div>
+
+<h2>1. E0 四指标 A/B（真实数值；主臂判定 = fixed）</h2>
+<table>
+<tr><th>指标</th><th>baseline（opencode dev + fake provider）</th><th>fixed（A0，2 shards）</th><th>adaptive（A0）</th><th>门限（由 baseline 派生）</th><th>VERDICT</th></tr>
+<tr><td><b>M1</b> `A_main_kernel` p50</td><td>461.0 ms（p95 552.2，n=40）</td><td><b>63.5 ms</b>（p95 89.2）</td><td><b>31.5 ms</b>（p95 ~）</td><td>≤ 397.1 ms（m1_ratio 0.8615）</td><td class="ok">PASS（比值 0.138）</td></tr>
+<tr><td><b>M2</b> 稳态事件吞吐</td><td>12.041 eps（queue_max 1）</td><td>1.576 eps（queue_max 4）</td><td>0.988 eps（queue_max 4）</td><td>≥ 20.371 eps（m2_ratio 1.6918）；queue ≤ 10</td><td class="bad">FAIL（比值 0.131）</td></tr>
+<tr><td><b>M3</b> 每会话内存边际</td><td>N1 −40.2 / N10 −3.78 / N50 −0.65 / N100 −1.24 MB</td><td>2.684 / 0.547 / 0.110 / 0.056 MB</td><td>2.672 / 0.545 / 0.108 / 0.055 MB</td><td>N1 8.077 / 其余 1.000 MB</td><td class="ok">PASS（四项全 ≤）</td></tr>
+<tr><td><b>M4</b> 崩溃隔离/恢复</td><td>affected 1.00 / fail-closed ✓ / recovery ✓</td><td>1.00 / ✓ / ✓</td><td>1.00 / ✓ / ✓</td><td>treat ≤ base ∧ fail_closed ∧ recovery_bounded</td><td class="ok">PASS（<span class="muted">但三臂均 1.0 → 区分力受限</span>）</td></tr>
+</table>
+<p class="cap">数值直接取自 <code>run_0/{baseline,treatment_fixed,treatment_adaptive}/M*.json</code>；门限取自 <code>run_0/threshold_manifest.json</code>（派生规则 R1–R5 在看处理臂结果前写定）。</p>
+
+<div class="grid">
+  <div><img src="charts/e0_m1.png" alt="M1"><p class="cap">图 1 · M1：处理臂 63.5ms vs 基线 461ms → 大幅超越（门限 397.1）。</p></div>
+  <div><img src="charts/e0_m2.png" alt="M2"><p class="cap">图 2 · M2：1.58 eps vs 基线 12.04 eps → 未达标（门限 20.37）。<b>口径语义问题</b>，见 §4。</p></div>
+</div>
+<img src="charts/e0_m3.png" alt="M3">
+<p class="cap">图 3 · M3：基线边际为负（opencode 会话落 SQLite，RSS 边际被噪声主导）→ 门限用 <code>max(0,base)+max(3σ/N,1MB)</code>；A0 的 2.68MB(N=1) 在门限 8.08MB 内。</p>
+<img src="charts/e0_m4.png" alt="M4">
+<p class="cap">图 4 · M4：三臂 affected 均 1.0 —— 处理臂种子会话落点集中（2 shards 下全落同一分片）→ <code>[fixture_limited]</code>，本指标本轮<b>无区分力</b>。</p>
+<img src="charts/e0_gates.png" alt="gates">
+<p class="cap">图 5 · 轮内门：verdict not_met ∧ SEM BLOCKED ∧ AEP MISSING → G-ROUND-GO = false → F0 不启动。</p>
+
+<h2>2. 红先证（16/16 键，两跑制）</h2>
+<img src="charts/redfirst.png" alt="redfirst">
+<p class="cap">图 6 · <code>metrics/redfirst.py</code>：16 键全部 RED（反事实 → <code>AssertionError</code>）+ GREEN。判据非恒真。<b>其中 11 键本轮无 live 证据</b>（AEP 4 项 + AEP-1..5 + 语义/honesty），已在分析草稿登记。</p>
+
+<h2>3. 架构（A0 落地形态）</h2>
+<div class="grid">
+  <div><img src="charts/plane_coverage.png" alt="planes"><p class="cap">图 7 · 四平面最小切片覆盖（冷面 = N/A 声明）。</p></div>
+  <div><img src="charts/a0_codebase.png" alt="codebase"><p class="cap">图 8 · A0 产出规模（61 文件 / ~702KB）。</p></div>
+</div>
+<pre>
+ 探针（metrics/**，16 键红先证）
+   │ canonical HTTP/SSE/DB
+   ├── 基线臂：arms/baseline_adapter.py ──► opencode serve 1.19（隔离 XDG）
+   │            └── arms/mirror.py（5ms 轮询 opencode.event → sidecar 兼容 event 表，偏置 ≤5ms）
+   │            └── arms/fake_openai_server.py（本地 deterministic，无密钥）
+   └── 处理臂：modules/模块i_EurekaProkaryon（WriteGateway + ExecutionApp + AEP shards，真 OS 进程）
+</pre>
+<p class="cap">两臂<b>同一套探针</b>、同一 <code>W_ms=200</code>、同一 <code>N_declared=100</code>；入口均为 F40 适配器（九件证据齐）。</p>
+
+<h2>4. 差距与根因（供 A0-REWORK；非 F0）</h2>
+<table>
+<tr><th>#</th><th>差距</th><th>实测证据</th><th>性质</th></tr>
+<tr><td>G-1</td><td><b>M2 口径奖励「事件更多」</b>：A0 单次 run 后静默 → 1.58 eps；opencode 持续 churn（SSE/标题/流式）→ 12.04 eps</td><td>图 2；`M2.fixed.json` db 494→500（+6 行/5s）vs 基线 769→830（+61 行/5s）</td><td><b>度量语义</b>（非实现缺陷）→ 需人类裁决改口径（V2/s0601）或补模型面</td></tr>
+<tr><td>G-2</td><td>语义门不可测：基线 fake provider、处理臂无模型</td><td>`run_0/semantics/E0_SEM_BLOCKED.md`</td><td>夹具/provider → 需真实 provider（凭据注入方式待裁）</td></tr>
+<tr><td>G-3</td><td>AEP 实验轴缺失：`secondary_aep` 无法派生</td><td>`threshold_manifest.secondary_aep.MISSING.md`（文件数 0）</td><td>装置未接（probe_aep 未入 run_case）→ 下轮</td></tr>
+<tr><td>G-4</td><td>M4 无区分力：三臂 affected 均 1.0（种子落点集中）</td><td>图 4；`M4.fixed.json` affected 集合 = shard-2 而 kill 的是 shard-1</td><td>夹具/种子分布 → 需按 shard 分配种子</td></tr>
+<tr><td>G-5</td><td>M3 基线为负（噪声主导）</td><td>图 3；`rss_noise.json` σ_idle=2.69MB</td><td>口径限制 → 门限已按 σ 派生（分辨率 1MB@N≥10）</td></tr>
+<tr><td>G-6</td><td>基线非 pristine（dev 核 dirty=39）</td><td>`prereg` 指纹 + `note §15.2 F-1`</td><td>方法论 → 结论须标注「对当前 dev 核」</td></tr>
+</table>
+
+<h2>5. 解阻进展（本轮）</h2>
+<table>
+<tr><th>上轮阻塞</th><th>本轮处置</th><th>结果</th></tr>
+<tr><td>`arm_adapter_missing`</td><td>新建 `arms/{baseline_adapter,mirror,arm_env,run_case}.py`；canonical API ↔ opencode 翻译 + sidecar 兼容 event 表</td><td class="ok">解除（M1–M4 四指标全部跑通）</td></tr>
+<tr><td>`m2_scale_over_wall`</td><td>N=100 concurrency + fake provider（2 chunk/5ms）+ 5s 稳态窗；实测整案 27–28s</td><td class="ok">解除（<b>未降 N</b>；无 OVERRUN_REQUEST）</td></tr>
+<tr><td>`credential_injection_pending`</td><td>不注入真实密钥；改用本地 deterministic fake provider（两臂同源）</td><td class="ok">解除（代价：SEM 不可测 → BLOCKED，如实登记）</td></tr>
+<tr><td>（新）M2 口径 / SEM provider / AEP 轴 / M4 夹具</td><td>登记为 A0-REWORK 输入；不自行改判据</td><td class="bad">待人类裁决 / 下轮</td></tr>
+</table>
+
+<h2>6. 证据索引</h2>
+<ul>
+  <li>预注册：`run_0/../prereg/E0_prereg.json`（41/41 机判）</li>
+  <li>基线：`run_0/baseline/{M1,M2,M3,M4}.baseline.json` + `metrics.json` + `rss_noise.json`</li>
+  <li>处理臂：`run_0/treatment_fixed/M*.fixed.json`、`run_0/treatment_adaptive/M*.adaptive.json`（run2；run1 保留为 `*_run1.json`）</li>
+  <li>门限：`run_0/threshold_manifest.json`（+ `.flat.json` 探针投影）；时序门 primary_ok = true</li>
+  <li>分析草稿：`run_0/analysis/E0_ANALYSIS.md`（204/204 一致性）</li>
+  <li>判定：`run_0/verdict.json` / `verdict.md`（独立 owner；64/64 自检）</li>
+  <li>门：`run_0/G_ROUND_GO.md`（false）</li>
+  <li>九件证据：`run_0/*/M*_*/`（每案 result/time_wall/preflight/cmd/stdout/stderr/progress/resources/orphans）</li>
+</ul>
+
+<p class="muted" style="margin-top:26px;border-top:1px solid var(--line);padding-top:12px;">
+本报告为 <b>PARTIAL</b>：E0 已真实执行，但 G-ROUND-GO 未过（verdict not_met ∧ SEM BLOCKED ∧ AEP MISSING），F0 未启动。
+不宣称 A0 闭合、不宣称新核可替代旧核；M1/M3/M4 的 PASS 仅表示「在本轮门限下通过」，不等于整体达标。
+</p>
+</body>
+</html>

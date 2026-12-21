@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/subagent/subagent_cluster_actions.schema.json",
+  "title": "subagent 集群动作 IPC 契约（agent-session-stream:cluster-* 通道，f27 集群树）",
+  "description": "f27 集群树动作面的 IPC 契约：在树上对 subagent 会话执行「终止节点（含子树级联）」与「向上级会话投递一条留言」两条 invoke 通道。体例沿用 ide_panel/blackbox 同构（本域为 cherry 主进程↔渲染层既有命名空间 `agent-session-stream:` 的 cluster-* 子面；通道常量在 sessionStreamIpc.ts / preload/index.ts 双侧同字面）。**契约权威定义 = 本文件**；cherry 侧 TS 类型与常量为其编译期投影，须以投影测试锁定与本文一致（防双源漂移——AGENTS.md §4.12 单一真相源纪律）。",
+  "$comment": "@version 1.0.0（2026-10-17，经 s0601，人类显式裁决 = 「b 现在正式契约化」：首轮冻结。承接 = f27 spec §六 输出契约 4 / topology §6.1 C3 冻结（2026-10-17 主线程）/ WP-D 变更档契约偏差登记（终止载荷补 actorSessionId —— 主线程 2026-10-17 裁定接受）；实现承载 = cherry `src/main/services/agents/services/channels/sessionStreamIpc.ts` + `EurekaAgentService.ts`（f27 WP-D 动作段）+ `src/preload/index.ts` + 渲染层 `pages/agents/hooks/useClusterTreeActions.ts`；证据 = `test_reports/f27/wp-d/**`。冻结前就地实现先例 = F20 D2-main（2026-10-12）；本裁决 b 为其后续正式化，落定后实现自「待迁移态」转正）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["namespace", "invokeHandlers", "errorCodes"],
+  "properties": {
+    "namespace": {
+      "type": "string",
+      "const": "agent-session-stream:",
+      "description": "IPC 命名空间前缀（本契约覆盖其 cluster-* 子通道 2 条；命名空间其余既有通道 [subscribe/abort/interrupt/lifecycle 等] 不在本契约范围）。"
+    },
+    "invokeHandlers": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/definitions/InvokeHandler" },
+      "description": "集群动作 invoke 清单（共 2）：agent-session-stream:cluster-terminate / agent-session-stream:cluster-send-parent-message。"
+    },
+    "errorCodes": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["MISSING_ACTOR", "FORBIDDEN", "NO_FOREST"] },
+      "minItems": 3,
+      "description": "越权闸门拒绝码（§5.5 停止链同款语义）：MISSING_ACTOR = actor 缺失（语义必需字段未随行）；FORBIDDEN = actor 非严格祖先 / 越权（含「根节点 [= 演员自身] 点击终止」的严格祖先拒绝；主会话全停走既有输入栏通路，不属本域）；NO_FOREST = 森林未接线（fail-safe 级；生产路径于模块加载期完成森林接线，正常不可达）。**线级传输约定**：经 Electron `handle` rejection 传输时仅 `message` 上达、码字面不过线（同 ide_panel 先例）；渲染层按 message 呈现、不按码判路；码语义为应用层（主进程 / 单测）口径。拒绝一律 fail-loud（渲染层 hook 不吞、不降级）；其余底层错误原样透传，不另造码。"
+    }
+  },
+  "definitions": {
+    "InvokeHandler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "request", "response", "errors"],
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": ["agent-session-stream:cluster-terminate", "agent-session-stream:cluster-send-parent-message"],
+          "description": "invoke 通道名（双侧同字面；已由 `preloadActorForward.test.ts` f27 组钉死防漂移）。"
+        },
+        "request": {
+          "oneOf": [
+            { "$ref": "#/definitions/ClusterTerminateRequest" },
+            { "$ref": "#/definitions/ClusterParentMessageRequest" }
+          ],
+          "description": "请求载荷（按 channel 分形）。"
+        },
+        "response": {
+          "oneOf": [
+            { "$ref": "#/definitions/ClusterTerminateResult" },
+            { "$ref": "#/definitions/ClusterParentMessageResult" }
+          ],
+          "description": "响应载荷（按 channel 分形）。"
+        },
+        "errors": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "该 channel 可能抛出的拒绝码（取自 errorCodes 全集；经 IPC rejection 上抛——线级仅 message 上达，码语义为应用层口径；调用方必须处理约定的异常）。"
+        }
+      },
+      "description": "单条 invoke 通道契约。"
+    },
+    "ClusterTerminateScope": {
+      "type": "string",
+      "enum": ["node", "subtree"],
+      "description": "终止域：node = 单节点；subtree = 自身 + 后代级联（逐子走同一停止链——F20 E1 `stopSessionCascade`；树内节点均为 registry 腿；不自造停止路径 [I5]）。"
+    },
+    "ClusterTerminateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "scope"],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "被终止节点 id（cherry 会话 id 口径；节点终止复用既有停止链 `stopGovernanceChild`）。"
+        },
+        "scope": { "$ref": "#/definitions/ClusterTerminateScope" },
+        "actorSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "发起者会话 id（§5.5 闸门入场字段，**授权动作语义必需**：缺失 ⇒ `MISSING_ACTOR` fail-loud 拒绝——刻意不容错；`guardChildAction` 先审计语义下：未登记 target 先审计跳过、已登记目标恒拒；结构上列为可选以与既有 interrupt 通道 `{sessionId, actorSessionId}` 先例及实现签名一致）。"
+        }
+      },
+      "description": "终止请求载荷（C3 冻结 `{sessionId, scope}` + 偏差接受补 `actorSessionId`）。"
+    },
+    "ClusterTerminateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "state", "scope"],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "description": "主进程**确证口径**：true = 已确证达终态（成功 / 失败均含）；非确证（如 unknown 等）为 false——不伪造确证。**注：ok/state 仅确证对象节点自身；subtree 级联为 best-effort**（子项异常登记 `'refused'`/`'error'` 观测留痕、不上抛、不推翻自身结果）——消费方不得以 `ok:true` 读作全子树确证。"
+        },
+        "state": {
+          "type": "string",
+          "description": "终止后节点状态（子会话状态机口径；词表见 `subagent_state.schema.json`）。"
+        },
+        "reason": {
+          "type": "string",
+          "description": "可选——非确证 / 拒绝详情（fail-loud 透传）。"
+        },
+        "scope": { "$ref": "#/definitions/ClusterTerminateScope", "description": "回显终止域。" }
+      },
+      "description": "终止结果（主进程确证口径）。"
+    },
+    "ClusterParentMessageRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parentSessionId", "text"],
+      "properties": {
+        "parentSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "上级（父）会话 id——由调用方从 C1 VM `ClusterTreeNodeVM.parentId` 解析；**I6：留言只投对应上级，不投被终止节点自身**。"
+        },
+        "text": {
+          "type": "string",
+          "description": "留言文本；空 / 空白 ⇒ **短路** `{delivered:false, reason:'empty'}`（hook 层短路不发 IPC；直达 preload 的空 text 由主进程同形防御兜底——留言可选，终止不依赖留言 [I6]）。"
+        },
+        "actorSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "发起者会话 id（语义必需同 terminate）。actor == 目标（自身会话注入场景）放行；其余走严格祖先（`guardChildAction`）fail-loud。"
+        }
+      },
+      "description": "向上级留言请求载荷。"
+    },
+    "ClusterParentMessageResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["delivered"],
+      "properties": {
+        "delivered": {
+          "type": "boolean",
+          "description": "投递是否成功。false 时 `reason` 必含（fail-close 不伪造）。"
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["empty", "unresolved", "bridge-error"],
+          "description": "empty = 空留言短路（未发 IPC）；unresolved = 父会话不可解析（fail-close）；bridge-error = 桥投递失败（cherry→桥 `POST /api/session/:sid/prompt`；**不带 `agent`**——parent 可能为子会话，核按会话自身代理执行，刻意区别于主会话 invoke 通路的 `'eureka'` 硬编码）。"
+        }
+      },
+      "description": "留言投递结果。"
+    }
+  }
+}

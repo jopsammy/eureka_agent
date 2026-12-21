@@ -1,0 +1,103 @@
+# F17-R1 Task 5 STATUS（中断韧性唯一进度接口）
+
+> 续跑方法：读本文件 + 同目录产物。批跑点火后由 detached 进程自行更新本文件（文件锁追加）。
+> 批跑预计总时长：待定（估算后回填）。每 run 约 = dev 拉起(~40s) + 种子复原 + onboarding + 开窗 + 8 轮 × LLM 时延（deepseek-flash，每轮 ~30-90s 不确定）+ B 臂 explore 委派 ≈ 15-25 min/run × 10 run ≈ 2.5-4h。
+
+## 进度流水
+
+- 2026-10-05 15:40 [T] 开工：popper-sword-coding 已调用；开始通读 run_arm.py/pilot/seq，建立 STATUS.md（本行）。
+- 2026-10-05 ~16:2x [T3-③] 第 3 任拉起（前两次网络中断死亡）。诊断完成（证据：dev_A0.log / app*.log / pilot_A0.json / e51b2 基座对照）：
+  - **run_A0 失败根因链**：seq 的 wait_renderer_quiescent 判据被 `[ApiServer] isRunning check` 0.5s 心跳永久击败（日志永不静默 ⇒ 必等满 900s）；~15:12:52 渲染层失联（无 crash dump、无事件日志，疑 vite 迟到 reload 波次+核缺席 GlobalEventStream 'terminated' 叠加）→ run_arm wait_store 180s 全失败 → RuntimeError(785)。且 rec 未落盘（异常即丢证据）。
+  - **textarea 缺席根因（pilot）**：api 期望口/实际口分叉（getStatus fallback 报 23333，实际顺延 23335）⇒ 渲染层「Failed to list agents」⇒ 输入区不挂载。前任已加 ENSURE_EARLY_JS 运行时对齐（未实测）；基座另有启动期方案 = `EUREKA_API_PORT` env 钉口 + `align_api_port_cache`（e51b2/e51c 实证）。
+  - **f17 seq 对比基座缺口**：① 无桥 8770 自管（e51c `ensure_bridge`；消息/历史必经 8770）② 无 `EUREKA_API_PORT` 钉口 ③ 用受损 user node（基座用系统 node `C:\Program Files\nodejs`）④ 静默判据失效（上）。
+  - raf 1Hz（pilot）：visibility=visible 但 mode=1000ms ⇒ 非遮挡隐藏，疑窗口离屏/合成器无 vsync；待强化开窗（GetWindowRect 记录 + SetWindowPos 移屏内 + SetForegroundWindow）后复测，不解除则登记器械约束。
+  - 环境事实：f17_userdata 种子含 deepseek provider（localStorage 000057.ldb 命中 deepseek + onboarding-completed 已置标）；api cache=23335；核 4096 由产品懒拉起（e51b 同口径，无需序列预起）。
+- 2026-10-05 [T3-③] Phase A 开工：原位修 run_arm.py（崩溃落盘/渲染响应门/textarea 显式等待/开窗强化）+ seq（桥自管/API 钉口/系统 node/静默判据修/STATUS 锁追加）。
+- 2026-10-05 [T3-③] Phase A 完成（py_compile 双过）：
+  - **修①（ensure_onboarded 失败）**：根因 = seq 静默判据被 isRunning 心跳击败（等满 900s）+ 渲染层 ~15:12:52 失联（疑 vite reload 波次 + 核/桥缺席噪声叠加）+ rec 崩溃不落盘。改法：seq `wait_renderer_quiescent` 改 module-top 计数语义（f17_r1_seq.py 新版）；run_arm 加 `ensure_renderer_responsive` 预门（wedge ⇒ Page.reload 自愈）+ `wait_store` exc/falsy 分计数 + `__main__` 崩溃钩子写 out_json（`_LAST_REC` 全局钩）；seq 补 `ensure_bridge`（8770，attach 优先不起第二座）+ 核经 `window.api.kernel.ensureReady()` 幂等预拉（KernelManager isHealthy 则 attach，不杀他实例）。
+  - **修②（textarea 缺席）**：根因 = api 期望口/实际口分叉 ⇒「Failed to list agents」⇒ 输入区不挂载。改法 = 三层收敛：launch 期 `EUREKA_API_PORT=23335` 钉口（= 种子 cache 实值，避开 23333 人类服/23334 共享 dev）+ `align_api_port_cache` + 保留 ENSURE_EARLY_JS 运行时对齐（未实测→pilot 验）+ `wait_textarea` 显式等待 90s（缺席抓 TA_DIAG_JS DOM 诊断 + 重建会话一次再候 60s）。
+  - **修③（raf 1Hz）**：`ensure_window_visible` 强化 = GetWindowRect 记录 + 离屏/零尺寸 SetWindowPos 移屏内（60,60,1320x860）+ SetForegroundWindow（AttachThreadInput 兜底）+ 原 topmost/notopmost。若仍不解除 ⇒ 登记器械约束（见下 pilot 结果）。
+  - 另：run_arm 加 `_progress_{tag}.json` 心跳（各里程碑/轮）；seq 每 run 锁追加 STATUS 行（rc + I7 四项 + rounds + raf + anomalies + FATAL）。
+  - file:line：f17_r1_run_arm.py（ensure_window_visible ~L120 / wait_store ~L505 / ensure_renderer_responsive+wait_textarea+beat ~L545-620 / run 预门 L820 / kernel ensure ~L860 / textarea 集成 ~L895 / 崩溃钩子 L1140+）；f17_r1_seq.py（API_PIN+resolve_node+status_append L40-95 / align_api_port_cache+ensure_bridge+launch L120-200 / wait_renderer_quiescent 计数版 / main 集成）。
+- 2026-10-05 [T3-③] Phase B 开工：detached 起 pilot A0（E51B_ROUNDS=1 快验口径：onboard/textarea/fill/raf/I7），轮询 STATUS.md 观察。
+- 2026-10-05 16:35 [T3-③] Phase C 完成（提前于 B）：`f17_r1_redfirst.py` 六判据两跑制全过（J1 stored==recalc / J2 ordered / J3 t_first_present+mut 缺席补证 / J4 raf_healthy / J5 jank_ratio / J6 percentile）；案卷 = `f17_r1_redfirst.md`，复算 = `python f17_r1_redfirst.py`（退出码 0）。首跑抓到复刻保真度缺陷（J4 误取 analyze 不存在的 samples 键 ⇒ GREEN 假红），修后全绿——流程自证有效。
+- 2026-10-05 16:40 [T3-③] pilot 第一次点火失败已归因并修复（器械缺陷，非产品）：**runtime_ports_f17.json 携 `cdp:null` 落盘**（主进程早写 + merge 不覆写既有键——与前任记的 api:null 同类）⇒ seq read_runtime 等 cdp 非空 300s 超时 ⇒ run 未启动即终。危险衍生：`rp.port('cdp')` 对 null 静默回退谱 base 9333 ⇒ run_arm 原写法会 **attach 共享实例渲染层**（跨实例驱动风险，未发生但路径存在）。修复：seq/run_arm 双侧加「dev log DevTools listening 行兜底 + owner PID ∈ runtime.pid 归属校验，拒不归属候选」（f17_r1_seq.py `cdp_from_dev_log/port_owned_by/read_runtime`；f17_r1_run_arm.py `resolve_my_cdp_port` + get_page_ws/Cdp 改参传口）。另：seq `status_append` 的 msvcrt 字节区锁在 a+ 模式下 LK_UNLCK Permission denied（红证），退回纯 append（单写者安全）。
+- 2026-10-05 16:48 [T3-③] pilot 第二次点火（pid 13056）：cdp 9334 经 devlog 兜底 + 归属校验通过；api=null（run_arm netstat 兜底接管）；kernel 4097（4096 被共享栈占）。module-top +25s。观察中。
+- 2026-10-05 16:32:11 [ignite] detached 点火 pid=27908 tags=A0 rounds=1 log=seq_pilot.log
+- 2026-10-05 16:32:11 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 16:35:35 [ignite] detached 点火 pid=27696 tags=A0 rounds=1 log=seq_pilot.log
+- 2026-10-05 16:35:35 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 16:35:35 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 16:40:36 [seq] run A0 失败：runtime-timeout（runtime_ports 300s 未出现）
+- 2026-10-05 16:41:09 [seq] 序列完毕：{'A0': 'runtime-timeout'}
+- 2026-10-05 16:48:00 [ignite] detached 点火 pid=13056 tags=A0 rounds=1 log=seq_pilot.log
+- 2026-10-05 16:48:00 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 16:48:00 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 16:55:23 [seq] run A0 完成 rc=1 I7[0/0/0/0] rounds=? raf=None anomalies=0 FATAL
+- 2026-10-05 16:55:58 [seq] 序列完毕：{'A0': 1}
+- 2026-10-05 16:59:34 [ignite] detached 点火 pid=26064 tags=A0 rounds=1 log=seq_pilot.log
+- 2026-10-05 16:59:35 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 16:59:35 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 17:04:58 [seq] run A0 完成 rc=1 I7[0/0/0/0] rounds=? raf=None anomalies=0 FATAL
+- 2026-10-05 17:05:34 [seq] 序列完毕：{'A0': 1}
+- 2026-10-05 17:26 [MT] 主线程介入登记（subagent 配额 5h 窗锁定 ⇒ 机械迭代有限推进，偏差登记）：修④ = CDP 双前缀器械缺陷——run_arm L932/L946 传 base 带 `/json` 而 get_page_ws 自拼 `/json/list` ⇒ 实际 GET `/json/json/list` ⇒ HTTP 404 `Unknown command: json`（A0''' 报错逐字吻合；seq 侧 wait_cdp_target 用全路径故通过 ⇒ 分叉定位唯一）。已去后缀修复（L905 e1_cdp_lib.CDP_HTTP 保留 `/json` = F16 库约定 urlopen 全路径，正确不动）。py_compile 过。重点火 pilot（detached，log=seq_pilot_mt1.log）。
+- 2026-10-05 17:25:02 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 17:25:02 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 17:29:50 [seq] run A0 完成 rc=0 I7[1/1/1/1] rounds=0/1 (aborted: r1-locked) raf=True anomalies=1
+- 2026-10-05 17:30:25 [seq] 序列完毕：{'A0': 0}
+- 2026-10-05 17:35 [MT] 修⑤ = sent 判定假红（A0'' 红证）：fire 实际成功（snap n=2 user+assistant processing）但触发「新会话自动创建」⇒ topic 切换 + n 重计 ⇒ 全局 n>n0 恒假。修复 = topic0 锚定 + sent 判定加 topic 维度分支（topic≠topic0 ∧ n>=2 ∧ lastRole=assistant ⇒ sent，n0 归零重锚——完成判 n>=n0+2 同步得救）。py_compile 过。重点火 pilot（log=seq_pilot_mt2.log）。
+- 2026-10-05 17:34:22 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 17:34:22 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 17:39:02 [seq] run A0 完成 rc=0 I7[1/1/1/1] rounds=0/1 (aborted: new-session-failed) raf=True anomalies=2
+- 2026-10-05 17:39:37 [seq] 序列完毕：{'A0': 0}
+- 2026-10-05 17:45 [MT] 修⑥ = new_session 瞬态吞点击（A0x5 红证：click=true x3 但 topic 滞后 null ⇒ 直接 abort）。修复 = ① 重试间隔 2s/6s/6s + 末次后 8s 迟到收敛兜底复探（add-button-late 路径）；② run() 新建失败先 heal 一次（wait_page_ready 120s + new_session 重建）再判 abort（session_mode=new-session(healed)）。另登记环境不稳：本 run 实测刷新率 60Hz（median 16.6ms）vs 上 run 120Hz——跨 run 漂移，verdict 层须按 run 记录分层（runner 已逐 run 实测记录 refresh，标定值 8.33 沿用 + 分层解读）。py_compile 过。重点火 pilot（log=seq_pilot_mt3.log）。
+- 2026-10-05 17:48:35 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 17:48:35 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 17:54:17 [seq] run A0 完成 rc=0 I7[1/1/1/1] rounds=0/1 (aborted: new-session-failed) raf=True anomalies=3
+- 2026-10-05 17:54:52 [seq] 序列完毕：{'A0': 0}
+- 2026-10-05 17:58 [MT] 修⑦ = new-session 闸门策略错（A0x6 红证）：「topic=null ∧ n=0」= 空库净态——产品首次发送时自动建会话（17:25 run 实证 fire 时刻创建新 session）；历史「成功」实为种子残留会话的假成功（topic=陈旧 id，click_try0 即刻通过）。空库无历史可回灌 ⇒ 污染风险=0 ⇒ 放行为 fresh-auto-create 净态（textarea 在 + n0==0 + topic0 null），否则维持 abort。py_compile 过。重点火 pilot（log=seq_pilot_mt4.log）。
+- 2026-10-05 18:05:08 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 18:05:08 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 18:17:43 [seq] run A0 完成 rc=0 I7[1/1/1/1] rounds=0/1 raf=True anomalies=3
+- 2026-10-05 18:18:18 [seq] 序列完毕：{'A0': 0}
+- 2026-10-05 18:28 [MT] 修⑧ = provider 启用门（A0x7 红证）：mt4 pilot 链路全通（fresh-auto-create ✓ 提交 ✓ t_first_byte=6.34s ✓ 送显帧 21102 ✓）唯 assistant processing 悬挂 428s；核侧 timeline = retry→busy→session.error(18:11:47)→idle + 渲染日志「Eureka model provider not found among enabled Cherry providers, providerId=deepseek」。根因 = f17 种子库 deepseek 未启用（共享实例实测 enabled=true keyLen=35；e51b 时代借共享数据天然已启用，种子隔离暴露缺口）。修复 = run_arm 启动期 PROVIDER_ENSURE_JS（llm/updateProvider 派发 enabled=true + apiKey 补全，key 取 deepseekapi.md/env E51B_DEEPSEEK_KEY）。另登记【R2 输入·候选分叉证据】：核 session.error 终态后渲染侧 lastStatus=processing 悬挂 ≥6min——属 F17「割裂」症状类，待 R2 正式分析（本轮按器械故障先修环境因）。py_compile 过。重点火 pilot（log=seq_pilot_mt5.log）。
+- 2026-10-05 18:37:08 [seq] 序列启动 tags=A0 bridge=SPAWN-PENDING node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 18:37:08 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 18:48:12 [seq] run A0 完成 rc=0 I7[1/1/1/1] rounds=0/1 raf=True anomalies=3
+- 2026-10-05 18:48:47 [seq] 序列完毕：{'A0': 0}
+- 2026-10-05 18:58 [MT] 修⑨ = seq 桥假阳性洞（A0x8 红证）：mt5 失败根因链 = 共享桥(8770,一直活) healthz 单次 2s 超时 ⇒ seq 误判缺桥 spawn 重复桥（8770 被占自绑 8772）⇒ 双桥共写治理账 ⇒ 重复桥 18:38:38 首轮治理周期后静默死 ⇒ app ECONNREFUSED:8772 ⇒ kernel LLM（经桥代理）retry×11 ⇒ session.error ⇒ 轮超时。直连 API 实测 .com+deepseek-flash 完全正常（.cn 域名本机不解析——deepseekapi.md 口径与实机不符，登记）。修复 = ensure_bridge 探活 5×(3s/10s) 才 spawn + spawn 后进程存活验证 + 30s 未健康中止序列（br=False ⇒ main return 3）。py_compile 过。重点火 pilot（log=seq_pilot_mt6.log）。
+- 2026-10-05 19:06:42 [seq] 序列启动 tags=A0 bridge=FAILED node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 19:06:42 [seq] 序列中止：桥不可用（A0x8 加硬——不进注定失败的 run）
+- 2026-10-05 19:25 [MT] 修⑩ + 桥场清理（A0x9 红证：mt6 中止暴露——共享桥 8770(pid 16528) 已僵尸化〔端口在挂/healthz 拒连，疑 18:35 双桥共写毒挂〕+ abort 路径泄漏自起桥 + 8773 存在 mt5 app 自起孤儿桥 pid 7624）。清理 = 杀三桥（16528 僵尸 / 6604 泄漏 / 7624 孤儿），8770-8779 全空。修⑩ = ① ensure_bridge spawn 后按自有 PID 归属扫 8770-8779 + healthz 接受（非只盯 8770）；② abort 路径 stop_bridge() 回收。py_compile 过。重点火 pilot（log=seq_pilot_mt7.log）——预期：空场 spawn 唯一桥绑 8770。
+- 2026-10-05 19:20:16 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 19:20:16 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 19:25:26 [seq] run A0 完成 rc=0 I7[1/1/1/1] rounds=1/1 raf=True anomalies=2
+- 2026-10-05 19:26:00 [seq] 序列完毕：{'A0': 0}
+- 2026-10-05 19:40 [MT] 修⑪ = 度量缺口三连（A0x10 红证，mt7 pilot 质检发现）：① OBS_ARM_JS 为空壳（只设 state 不装观察器，T3-3 重写时丢失）⇒ mut_mark 恒 null ⇒ T4 prime 断链——实现真观察器（document subtree + closest(#messages) 过滤 + FIRE 门控防 pre-fire 杂散突变 + 每轮断开重装）；② FIRE_MARK_JS 补 gate 翻转；③ SNAP_JS 文本块谓词 type=text 恒不中（Cherry 实际 MAIN_TEXT=main_text，types/newMessage.ts:25）⇒ reply_len 恒 null——改 main_text 优先 + text 兜底。py_compile 过。重点火 pilot 验证 mut_mark_ts / reply_len 双非空（log=seq_pilot_mt8.log）。
+- 2026-10-05 19:41:10 [seq] 序列启动 tags=A0 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 19:41:10 [seq] run A0 开始（reset 种子 + launch）
+- 2026-10-05 19:46:21 [seq] run A0 完成 rc=0 I7[1/1/1/1] rounds=1/1 raf=True anomalies=2
+- 2026-10-05 19:46:57 [seq] 序列完毕：{'A0': 0}
+- 2026-10-05 19:56:35 [seq] 序列启动 tags=A1 B1 A2 B2 A3 B3 A4 B4 A5 B5 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-05 19:56:35 [seq] run A1 开始（reset 种子 + launch）
+- 2026-10-05 20:03:50 [seq] run A1 完成 rc=0 I7[1/1/1/1] rounds=8/8 raf=True anomalies=2
+- 2026-10-05 20:04:26 [seq] run B1 开始（reset 种子 + launch）
+- 2026-10-05 20:12:44 [seq] run B1 完成 rc=0 I7[1/1/1/1] rounds=8/8 raf=True anomalies=2
+- 2026-10-05 20:13:20 [seq] run A2 开始（reset 种子 + launch）
+- 2026-10-05 20:21:10 [seq] run A2 完成 rc=0 I7[1/1/1/1] rounds=8/8 raf=True anomalies=2
+- 2026-10-05 20:21:46 [seq] run B2 开始（reset 种子 + launch）
+- 2026-10-05 20:30:11 [seq] run B2 完成 rc=0 I7[1/1/1/1] rounds=8/8 raf=True anomalies=2
+- 2026-10-05 20:30:47 [seq] run A3 开始（reset 种子 + launch）
+- 2026-10-05 20:38:07 [seq] run A3 完成 rc=0 I7[1/1/1/1] rounds=8/8 raf=True anomalies=2
+- 2026-10-05 20:38:43 [seq] run B3 开始（reset 种子 + launch）
+- 2026-10-05 20:48:10 [seq] run B3 完成 rc=0 I7[1/1/1/1] rounds=8/8 raf=True anomalies=2
+- 2026-10-05 20:48:46 [seq] run A4 开始（reset 种子 + launch）
+- 2026-10-05 20:56:52 [seq] run A4 完成 rc=0 I7[1/1/1/1] rounds=8/8 raf=True anomalies=2
+- 2026-10-05 20:57:28 [seq] run B4 开始（reset 种子 + launch）
+- 2026-10-05 21:07:48 [seq] run B4 完成 rc=0 I7[1/1/1/1] rounds=8/8 raf=True anomalies=2
+- 2026-10-05 21:08:25 [seq] run A5 开始（reset 种子 + launch）
+- 2026-10-05 21:23:07 [seq] run A5 完成 rc=0 I7[1/1/1/1] rounds=7/8 raf=True anomalies=2
+- 2026-10-05 21:23:44 [seq] run B5 开始（reset 种子 + launch）
+- 2026-10-05 21:35:30 [seq] run B5 完成 rc=0 I7[1/1/1/1] rounds=8/8 raf=True anomalies=2
+- 2026-10-05 21:36:07 [seq] 序列完毕：{'A1': 0, 'B1': 0, 'A2': 0, 'B2': 0, 'A3': 0, 'B3': 0, 'A4': 0, 'B4': 0, 'A5': 0, 'B5': 0}
+- 2026-10-05 21:45 [MT] R1 批跑收官 + verdict 落盘：10/10 run 全 rc=0 / I7 全绿 / raf 全 True（19:55:43-21:36:07，detached pid 29148，A/B 交错）。三值判定 = 绿（可分离）——分离载体 = 送显帧量 frames_n（overlap=0.0，A 259-299 vs B 429-1699，B 翻涌方向符合预期）；主判据 jank_ratio 不可分离（0.625，两臂逐帧节奏无差）；绝对值发现 = 两臂共有真实高 jank 0.53-0.69 @120Hz（分层复算排除标定伪影，全部 10 run 实测 120Hz）。A5-r4 一次性 writing 悬挂（7/8）；B5 r1/r3 topic 重锚实战生效。verdict = f17_r1_verdict.md（复算 f17_r1_verdict.py / _stratified.py）。

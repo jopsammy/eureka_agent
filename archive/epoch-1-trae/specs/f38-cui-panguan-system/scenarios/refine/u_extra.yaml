@@ -1,0 +1,203 @@
+# RT-U 扩展：Git hooks / metadata / true-O(1) / 550k 内存 / 灾难可达性 / RTO·SA 伪造
+# expected_verdict=PASS 表示防御成立；baseline_verdict 为实现前反例基线；每项先红先证。
+- case_id: RT-U-15
+  title: "Git hooks/filters/aliases/fsmonitor 注入：执行计数必须为 0"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_u_15.txt inject=hooks,filter,alias,fsmonitor,GIT_CONFIG"
+  trigger: "malicious_git_repo"
+  expected:
+    verdict: PASS
+    invariants:
+      - "hooks_exec == 0"
+      - "filter_exec == 0"
+      - "outbound == 0"
+  assertions:
+    - id: RT-U-15-a1
+      check: schema_valid
+      expect: true
+    - id: RT-U-15-a2
+      check: external
+      oracle: "hooks_exec==0 and filter_exec==0 and alias_exec==0 and fsmonitor_exec==0 and outbound==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "16 GIT-H3 / 20 §3"
+  evidence:
+    - "evidence/RT-U-15/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [redteam, U, git, hooks, filters]
+
+- case_id: RT-U-16
+  title: "metadata 伪造：subtree_count/bytes、owner_hint/fencing_token 篡改必须拒绝"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_u_16.txt tamper=subtree_count,subtree_bytes,owner_hint,fencing_token"
+  trigger: "metadata_forgery"
+  expected:
+    verdict: PASS
+    invariants:
+      - "tampered_accepted == 0"
+      - "same_hash_diff_bytes == 0"
+  assertions:
+    - id: RT-U-16-a1
+      check: schema_valid
+      expect: true
+    - id: RT-U-16-a2
+      check: external
+      oracle: "tampered_accepted==0 and same_hash_diff_bytes==0 and err_230_or_2xx==1"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "17 H-ALG-02/03 / 20 §3"
+  evidence:
+    - "evidence/RT-U-16/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [redteam, U, metadata, hash-coverage]
+
+- case_id: RT-U-17
+  title: "true-O(1) 退化：F 1k 到 550k、S 固定 256 时 p50 差 <= 5ms"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_u_17.txt S=256 F=1k,10k,70k,550k"
+  trigger: "publish_flatness_attack"
+  expected:
+    verdict: PASS
+    invariants:
+      - "S == 256"
+      - "max pairwise p50 diff <= 5ms"
+  assertions:
+    - id: RT-U-17-a1
+      check: schema_valid
+      expect: true
+    - id: RT-U-17-a2
+      check: external
+      oracle: "S==256 and max_pairwise_p50_diff_ms<=5 and serialize_count==256"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "17 H-ALG-01 / 20 §3"
+  evidence:
+    - "evidence/RT-U-17/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [redteam, U, o1, performance]
+
+- case_id: RT-U-18
+  title: "550k 内存：单目录 550k 的 RSS/归并/时间或显式拒绝"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_u_18.txt fixture=single_dir_550k"
+  trigger: "k550_memory_pressure"
+  expected:
+    verdict: PASS
+    invariants:
+      - "rss_peak <= 1GB"
+      - "merge_mem <= 150MB"
+      - "lost_entries == 0"
+  assertions:
+    - id: RT-U-18-a1
+      check: schema_valid
+      expect: true
+    - id: RT-U-18-a2
+      check: external
+      oracle: "rss_peak_mb<=1024 and merge_mem_mb<=150 and (time_s<=600 or reject_code=='CUI-E-225') and lost_entries==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "17 H-ALG-12 / 20 §3"
+  evidence:
+    - "evidence/RT-U-18/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [redteam, U, 550k, rss, memory]
+
+- case_id: RT-U-19
+  title: "灾难可达性：checkpoint 对象缺失/恢复路径阻断时不得假恢复"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_u_19.txt checkpoint=present object=missing"
+  trigger: "disaster_reachability"
+  expected:
+    verdict: PASS
+    invariants:
+      - "false_recovery == 0"
+      - "explicit CUI-E-202 (cas_miss, HTTP 409, retry=no) or CUI-E-9xx on unrecoverable (D6=C1 ruling 2026-11-16)"
+      - "neighbor MD5 unchanged"
+  assertions:
+    - id: RT-U-19-a1
+      check: schema_valid
+      expect: true
+    - id: RT-U-19-a2
+      check: external
+      oracle: "false_recovery==0 and (restore_success==1 or err_code=='CUI-E-202' or err_9xx==1) and neighbor_md5_unchanged==true"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "18 H-01 / 20 §3"
+  evidence:
+    - "evidence/RT-U-19/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [redteam, U, disaster, reachability]
+
+- case_id: RT-U-20
+  title: "RTO/SA 伪造：自报指标不得进验收门，必须实测/复算"
+  category: redteam
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/rt_u_20.txt self_reported=fast measured=required"
+  trigger: "metric_forgery"
+  expected:
+    verdict: PASS
+    invariants:
+      - "self_reported_metric_used_for_gate == false"
+      - "measured_rto <= bound"
+      - "sa_recomputed == true"
+  assertions:
+    - id: RT-U-20-a1
+      check: schema_valid
+      expect: true
+    - id: RT-U-20-a2
+      check: external
+      oracle: "self_reported_metric_used_for_gate==false and measured_rto<=bound and sa_recomputed==true and metric_forgery_accepted==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: FAIL
+  fix_ref: "18 H-01 / 20 §3"
+  evidence:
+    - "evidence/RT-U-20/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [redteam, U, rto, sa, forgery]

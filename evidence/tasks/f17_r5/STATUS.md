@@ -1,0 +1,77 @@
+- 2026-10-06 18:22:17 [seq] 序列启动 tags=XR1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 18:22:17 [seq] run XR1 开始（reset 种子 + launch）
+- 2026-10-06 18:27:17 [seq] run XR1 失败：runtime-timeout（runtime_ports 300s 未出现）
+- 2026-10-06 18:27:52 [seq] 序列完毕：{'XR1': 'runtime-timeout'}
+- 2026-10-06 18:29:58 [seq] 序列启动 tags=XR1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 18:29:58 [seq] run XR1 开始（reset 种子 + launch）
+- 2026-10-06 18:32:19 [seq] run XR1 完成 rc=1 json=MISSING
+- 2026-10-06 18:32:56 [seq] 序列完毕：{'XR1': 1}
+- 2026-10-06 18:36:12 [seq] 序列启动 tags=XR1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 18:36:12 [seq] run XR1 开始（reset 种子 + launch）
+- 2026-10-06 18:43:12 [seq] run XR1 完成 rc=0 I7[1/1/1/1] rounds=1/6 (aborted: r2-locked) raf=True anomalies=2
+- 2026-10-06 18:43:52 [seq] 序列完毕：{'XR1': 0}
+- 2026-10-06 19:55:36 [seq] 序列启动 tags=XR1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 19:55:36 [seq] run XR1 开始（reset 种子 + launch）
+- 2026-10-06 20:03:11 [seq] run XR1 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=1
+- 2026-10-06 20:03:49 [seq] 序列完毕：{'XR1': 0}
+- 2026-10-06 22:52:30 [seq] 序列启动 tags=XR1 XR8 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 22:52:30 [seq] run XR1 开始（reset 种子 + launch）
+- 2026-10-06 23:01:30 [seq] run XR1 完成 rc=0 I7[1/1/1/1] rounds=5/6 (aborted: r6-locked) raf=True anomalies=2
+- 2026-10-06 23:02:06 [seq] run XR8 开始（reset 种子 + launch）
+- 2026-10-06 23:18:46 [seq] run XR8 完成 rc=1 json=MISSING
+- 2026-10-06 23:19:23 [seq] 序列完毕：{'XR1': 0, 'XR8': 1}
+- 2026-10-06 23:19:50 [seq] 序列启动 tags=XR8 XR2 XR1OFF bridge=FAILED node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 23:19:51 [seq] 序列中止：桥不可用（A0x8 加硬——不进注定失败的 run）
+- 2026-10-06 23:21:47 [seq] 序列启动 tags=XR8 XR2 XR1OFF bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 23:21:47 [seq] run XR8 开始（reset 种子 + launch）
+- 2026-10-06 23:28:12 [seq] run XR8 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=1
+- 2026-10-06 23:28:49 [seq] run XR2 开始（reset 种子 + launch）
+- 2026-10-06 23:32:40 [seq] run XR2 完成 rc=1 I7[0/0/0/0] rounds=? raf=None anomalies=0 FATAL
+- 2026-10-06 23:33:17 [seq] run XR1OFF 开始（reset 种子 + launch）
+- 2026-10-06 23:43:09 [seq] run XR1OFF 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=0
+- 2026-10-06 23:43:47 [seq] 序列完毕：{'XR8': 0, 'XR2': 1, 'XR1OFF': 0}
+- 2026-10-06 23:46:41 [seq] 序列启动 tags=XR2 XR7 XR9 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-06 23:46:41 [seq] run XR2 开始（reset 种子 + launch）
+- 2026-10-06 23:56:09 [seq] run XR2 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=2
+- 2026-10-06 23:56:46 [seq] run XR7 开始（reset 种子 + launch）
+- 2026-10-07 00:01:00 [seq] run XR7 完成 rc=1 json=MISSING
+- 2026-10-07 00:01:19 [seq] 序列启动 tags=XR2 XR7 XR9 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-07 00:01:19 [seq] run XR2 开始（reset 种子 + launch）
+- 2026-10-07 00:09:01 [seq] run XR2 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=1
+- 2026-10-07 00:09:38 [seq] run XR7 开始（reset 种子 + launch）
+- 2026-10-07 00:16:37 [seq] run XR7 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=1
+- 2026-10-07 00:17:14 [seq] run XR9 开始（reset 种子 + launch）
+- 2026-10-07 00:25:25 [seq] run XR9 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=1
+- 2026-10-07 00:26:03 [seq] 序列完毕：{'XR2': 0, 'XR7': 0, 'XR9': 0}
+- 2026-10-07 00:28:54 [seq] 序列启动 tags=XR2 XR6 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-07 00:28:54 [seq] run XR2 开始（reset 种子 + launch）
+- 2026-10-07 00:35:25 [seq] run XR2 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=1
+- 2026-10-07 00:36:07 [seq] run XR6 开始（reset 种子 + launch）
+- 2026-10-07 00:44:23 [seq] 序列启动 tags=XR6 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-07 00:44:23 [seq] run XR6 开始（reset 种子 + launch）
+- 2026-10-07 00:57:02 [seq] 序列启动 tags=XR6 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-07 00:57:02 [seq] run XR6 开始（reset 种子 + launch）
+- 2026-10-07 01:04:29 [seq] run XR6 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=2
+- 2026-10-07 01:05:08 [seq] 序列完毕：{'XR6': 0}
+- 2026-10-07 01:42:42 [seq] 序列启动 tags=XR2 XR6 XR1 XR8 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-07 01:42:42 [seq] run XR2 开始（reset 种子 + launch）
+- 2026-10-07 01:47:10 [seq] run XR2 完成 rc=0 I7[1/1/1/1] rounds=1/6 (aborted: r2-locked) raf=True anomalies=1
+- 2026-10-07 01:47:51 [seq] run XR6 开始（reset 种子 + launch）
+- 2026-10-07 01:56:16 [seq] run XR6 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=1
+- 2026-10-07 01:56:57 [seq] run XR1 开始（reset 种子 + launch）
+- 2026-10-07 02:01:17 [seq] run XR1 完成 rc=0 I7[1/1/1/1] rounds=1/6 (aborted: r2-locked) raf=True anomalies=1
+- 2026-10-07 02:01:53 [seq] run XR8 开始（reset 种子 + launch）
+- 2026-10-07 02:09:49 [seq] run XR8 完成 rc=0 I7[1/1/1/1] rounds=6/6 raf=True anomalies=2
+- 2026-10-07 02:10:26 [seq] 序列完毕：{'XR2': 0, 'XR6': 0, 'XR1': 0, 'XR8': 0}
+- 2026-10-07 02:10:46 [seq] 序列启动 tags=XR2 XR1 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-07 02:10:46 [seq] run XR2 开始（reset 种子 + launch）
+- 2026-10-07 02:27:40 [seq] run XR2 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=1
+- 2026-10-07 02:28:17 [seq] run XR1 开始（reset 种子 + launch）
+- 2026-10-07 02:40:08 [seq] run XR1 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=2
+- 2026-10-07 02:40:24 [seq] 序列启动 tags=XR2 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-07 02:40:24 [seq] run XR2 开始（reset 种子 + launch）
+- 2026-10-07 02:40:46 [seq] 序列完毕：{'XR2': 0, 'XR1': 0}
+- 2026-10-07 05:10:32 [seq] 序列启动 tags=XR2 bridge=OK node=C:\Program Files\nodejs api_pin=23335
+- 2026-10-07 05:10:32 [seq] run XR2 开始（reset 种子 + launch）
+- 2026-10-07 05:27:10 [seq] run XR2 完成 rc=0 I7[1/1/1/1] rounds=5/6 raf=True anomalies=2
+- 2026-10-07 05:27:47 [seq] 序列完毕：{'XR2': 0}

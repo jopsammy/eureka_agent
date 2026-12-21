@@ -1,0 +1,98 @@
+{
+ "purpose": "P4 live 门禁阻塞证据（2026-10-07 夜）——竞争非本会话所有；按『宁可推迟不抢机器』推迟 live 全链",
+ "checks": [
+  {
+   "at": "2026-10-07T23:07Z 前后",
+   "rc": 3,
+   "reasons": [
+    "同机编排/dev 进程 x21",
+    "空闲内存 6036MB < 6144MB"
+   ],
+   "busy_ports": []
+  },
+  {
+   "at": "2026-10-07T23:12:01",
+   "rc": 3,
+   "reasons": [
+    "同机编排/dev 进程 x21",
+    "空闲内存 6106MB < 6144MB"
+   ],
+   "busy_ports": []
+  },
+  {
+   "at": "2026-10-07T23:21:27",
+   "rc": 3,
+   "reasons": [
+    "同机编排/dev 进程 x21",
+    "空闲内存 5823MB < 6144MB"
+   ],
+   "busy_ports": []
+  },
+  {
+   "at": "2026-10-07T23:24:16",
+   "rc": 3,
+   "reasons": [
+    "同机编排/dev 进程 x21"
+   ],
+   "busy_ports": [],
+   "free_mem_mb": 7400,
+   "note": "内存已回（7400>6144）；唯一余因 = 他路 dev 树（4 棵）——进程数口径本身即锁"
+  }
+ ],
+ "ownership_chains": {
+  "tree_main": "23352(electron, dev '.') ← 23296(electron-vite) ← ... ← 416(python start_dev.py)  —— 人类/他路主 dev 实例（共享栈 5173/9333/23334）",
+  "tree_offset300": "13344(electron out-offset-300) ← ... ← 27060(python start_dev.py --no-kill) —— 他路 offset 实例",
+  "tree_offset400": "7312(electron out-offset-400) ← ... ← 33144(python start_dev.py --no-kill) —— 他路 offset 实例",
+  "tree_offset20100": "27304(electron out-offset-20100) ← ... ← 14044(python start_dev.py --self-iteration --no-kill) —— 他路 offset 实例（self-iteration）"
+ },
+ "conclusion": "四树均为 start_dev.py 工具链派生（非本会话任何脚本；F17 本会话探针一律走自管槽位且从不用 start_dev）。候选口段全空（busy_ports=[]）——阻塞原因 = 他路 dev 进程 x21 + 内存带。live 全链（smoke/seq/dual/comfort/recon/ablation-verify）推迟至机器空闲窗口。",
+ "poll_session_20261008": {
+  "window": "2026-10-07 23:25:35 ~ 2026-10-08 00:01:33（重检间隔 ~9min ×4，总等待 ~36min）",
+  "checks": [
+   {
+    "at": "23:25:35",
+    "rc": 3,
+    "reasons": [
+     "同机编排/dev 进程 x21"
+    ],
+    "mem": 7504
+   },
+   {
+    "at": "23:34:42",
+    "rc": 3,
+    "reasons": [
+     "同机编排/dev 进程 x6"
+    ],
+    "mem": 12785,
+    "note": "他路 3 树退出（21→6）"
+   },
+   {
+    "at": "23:43:49",
+    "rc": 3,
+    "reasons": [
+     "同机编排/dev 进程 x6"
+    ],
+    "mem": 11164
+   },
+   {
+    "at": "23:53:04",
+    "rc": 3,
+    "reasons": [
+     "同机编排/dev 进程 x11"
+    ],
+    "mem": 6755,
+    "note": "他路活动回升（6→11）"
+   },
+   {
+    "at": "00:01:33",
+    "rc": 3,
+    "reasons": [
+     "同机编排/dev 进程 x6"
+    ],
+    "mem": 10390
+   }
+  ],
+  "residual_blocker": "他路 dev 树持续活跃（潮汐 6↔11；主树 23352=start_dev 共享实例及其他新起树）；候选口段全程空；内存全程 ≥6755（后期 >10G）",
+  "conclusion": "live 全链维持挂起（门禁口径=任一 dev 实例在场即锁；非端口/内存瓶颈）；需预约静机窗口（他路全退）一次跑完 B2P4_STATUS §5 清单"
+ }
+}

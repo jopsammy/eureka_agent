@@ -1,0 +1,149 @@
+{
+  "schema": "cui/live/port_rootcause@1",
+  "captured_at": "2026-11-04T07:35:00+08:00",
+  "instance": "dev-30",
+  "instance_state_at_capture": "stopped (dev30_cleanup.json Phase A, 05:40 +08:00); analysis is from persisted evidence/logs, not live process",
+  "expected_api": 23363,
+  "actual_api": 23334,
+  "owner": {
+    "pid": 10480,
+    "process": "electron",
+    "cmdline_evidence": "d:\\eureka_agent\\cherry-studio-v1.9\\out-offset-30\\main\\index.js",
+    "is_dev_30": true,
+    "note": "23334 owner == runtime_ports_dev-30.json.pid == dev-30 electron main"
+  },
+  "config_port": 23363,
+  "config_port_at_bind": 23333,
+  "renderer_port": 23363,
+  "port_collision": {
+    "port": 23333,
+    "owner_pid": 26436,
+    "owner_process": "Cherry Studio (production/packaged)",
+    "owner_cmdline_evidence": "D:\\Cherry测试服\\Cherry Studio\\Cherry Studio.exe",
+    "is_dev_30": false
+  },
+  "source_of_truth": {
+    "spectrum": "cherry-studio-v1.9/src/main/apiServer/port_spectrum.json (api.base=23333, env=EUREKA_API_PORT, pick=sequential, fallback_limit=20)",
+    "start_dev_expected": "start_dev.py build_instance_env (lines 600-602) injects EUREKA_API_PORT = 23333 + EUREKA_SPECTRUM_OFFSET; log line '端口谱: ... api=23363'",
+    "api_actual": "test_reports/runtime_ports_dev-30.json.ports.api (written by server.ts on actual bind) + netstat listener owner",
+    "api_expected_in_main": "ApiServerConfig._config.port / ApiServer_GetStatus.config.port",
+    "owner_truth": "os listener table (Get-NetTCPConnection) + process cmdline",
+    "renderer_truth": "renderer runtime.apiServerActualPort <- ApiServer_GetStatus.config.port (useApiServer.ts:84-89)"
+  },
+  "root_cause": "Code defect (ConfigManager load/seed ordering race) triggered by stale disk-cache + external port collision. Sequence: (1) start_dev computed EUREKA_API_PORT=23363 and injected it; (2) main process booted before Redux store ready, so ConfigManager.loadInternal read the stale disk-cache userData/api-server-config-cache.json port=23333 (left by an earlier run) and ignored the env-derived default 23363; (3) 23333 was already occupied by the packaged Cherry Studio (PID 26436), so ApiServer bound 23333+1=23334 and called syncRuntimePort(23334) (runtime memory only); (4) when Redux became ready ~75s later, reevaluateStartupIfFallback reloaded config, the K5 spectrum-first-boot seeding path overwrote _config.port and _configuredPort with DEFAULT_API_PORT=resolvePort('api')=23363, so the drift check compared configuredPort(23363) with fresh.port(23363) and did NOT restart the listener; (5) the still-listening socket remains 23334, but since that moment ApiServer_GetStatus returns config.port=23363, so renderer runtime.apiServerActualPort=23363 and AgentApiClient dials the unbound 23363 -> 'Network Error'. The defect is that the seeding/self-heal path clobbers the running instance's expectation before the drift comparison, and the drift comparison uses the freshly-seeded _configuredPort instead of the real bound port.",
+  "evidence": [
+    {
+      "kind": "doc",
+      "ref": "STARTUP.md §一、§五「API Server 端口说明」",
+      "fact": "API Server port is dynamic: default/persisted 23333, auto +1 when occupied (limit +20, no write-through); offset instances use base+offset (api=23333+N)."
+    },
+    {
+      "kind": "code",
+      "ref": "start_dev.py:575-602,765-772,872",
+      "fact": "ports['api']=_rp.base('api')=23333+offset; env['EUREKA_API_PORT']=str(ports['api']); api_candidates=(ports['api'], ports['api']+1); wait_port_any(api_candidates,180,...)."
+    },
+    {
+      "kind": "code",
+      "ref": "cherry-studio-v1.9/src/main/apiServer/portSpectrum.ts:110-117",
+      "fact": "resolvePort(name): dedicated env (EUREKA_API_PORT) if set, else svc.base + getOffset()."
+    },
+    {
+      "kind": "code",
+      "ref": "cherry-studio-v1.9/src/main/apiServer/config.ts:17,120-138,147-166,222-235",
+      "fact": "DEFAULT_API_PORT=resolvePort('api'); store-not-ready path prefers stale disk-cache over DEFAULT_API_PORT; spectrum-first-boot seeding writes DEFAULT_API_PORT to _config/_configuredPort and disk-cache; syncRuntimePort updates only runtime _config.port; getConfiguredPort returns the load-time expected port."
+    },
+    {
+      "kind": "code",
+      "ref": "cherry-studio-v1.9/src/main/apiServer/server.ts:40-59,103-116",
+      "fact": "Binds configuredPort then configuredPort+attempt on EADDRINUSE (limit 20); on fallback calls syncRuntimePort(actualPort) and never write-through; writes actual bind port to runtime_ports.json."
+    },
+    {
+      "kind": "code",
+      "ref": "cherry-studio-v1.9/src/main/services/ApiServerService.ts:74-106",
+      "fact": "reevaluateStartupIfFallback snapshots peek(), then awaits config.get() (which executes seeding and overwrites _configuredPort), then compares config.getConfiguredPort() with fresh.port -> equal, so no restart even though bound port differs."
+    },
+    {
+      "kind": "code",
+      "ref": "cherry-studio-v1.9/src/renderer/src/hooks/useApiServer.ts:81-91; store/runtime.ts:88-95; utils/agentBaseURL.ts:15-20",
+      "fact": "Renderer apiServerActualPort = GetStatus.config.port; resolveAgentBaseURL prefers actualPort over persisted settings port."
+    },
+    {
+      "kind": "log_start_dev",
+      "ref": "test_reports/start_dev_dev-30.log @ 2026-11-04 03:50:30",
+      "fact": "端口谱：vite=5203 cdp=9363 api=23363 kernel=4096 bridge=8770 —— expected api=23363 (offset 30 applied)."
+    },
+    {
+      "kind": "log_start_dev",
+      "ref": "test_reports/start_dev_dev-30.log @ 2026-11-04 03:50:44.759 / .797 / .799 / .801",
+      "fact": "Redux store not ready, using cached/default config { source: 'disk-cache', port: 23333 } -> Port in use 23333 -> API server started port 23334 -> fallback (configuredPort 23333, actualPort 23334)."
+    },
+    {
+      "kind": "log_start_dev",
+      "ref": "test_reports/start_dev_dev-30.log @ 2026-11-04 03:51:45.836",
+      "fact": "Spectrum instance first boot: seeded apiServer defaults (enabled=true, spectrum port) { port: 23363 } —— seed overwrote config/disk-cache with 23363 AFTER the 23334 bind; no subsequent 'restarting with healed config' / 'API server restarted' line."
+    },
+    {
+      "kind": "log_start_dev",
+      "ref": "test_reports/start_dev_dev-30.log @ 2026-11-04 01:47:56 -> 01:48:09-11 (earlier run, contrast)",
+      "fact": "Earlier cycle did restart: disk-cache 23363 -> bind 23363; store healed to 23333; 'restarting with healed config' -> stopped -> started 23333. This proves drift-restart works only when the comparison is not defeated by seeding."
+    },
+    {
+      "kind": "runtime_ports",
+      "ref": "test_reports/runtime_ports_dev-30.json",
+      "fact": "ports.api=23334, ports.vite=5203, ports.cdp=9363, instanceTag=dev-30, pid=10480, spectrumOffset=30, source=lease; asOf 2026-11-03T19:50:44.959Z (UTC) = local 03:50:44."
+    },
+    {
+      "kind": "listener",
+      "ref": "Get-NetTCPConnection snapshot during analysis (before cleanup)",
+      "fact": "127.0.0.1:23334 owner PID 10480 (dev-30 electron); 127.0.0.1:23333 owner PID 26436 (packaged Cherry Studio); 23363 no listener."
+    },
+    {
+      "kind": "persisted_config",
+      "ref": "test_reports/instances/dev-30/userData/api-server-config-cache.json (apiKey redacted)",
+      "fact": "{enabled:true, port:23363, host:127.0.0.1}; LastWriteTime 2026-11-04 03:51:45 == seed timestamp (so cache was 23333 at bind, overwritten to 23363 by seed)."
+    },
+    {
+      "kind": "recon",
+      "ref": "modules/模块14_崔判官系统/evidence/cui/live/recon.json",
+      "fact": "actual API listening 23334 with /health and /v1/agents 200; renderer runtime.apiServerActualPort=23363, main getStatus.config_port=23363, persisted settings.apiServer.port=23363, 23363 not listening -> AgentApiClient 'Network Error'."
+    },
+    {
+      "kind": "process",
+      "ref": "WMI Win32_Process",
+      "fact": "PID 10480 command line = electron.exe .../out-offset-30/main/index.js (dev-30); PID 26436 = D:\\Cherry测试服\\Cherry Studio\\Cherry Studio.exe (production Cherry, not dev-30)."
+    }
+  ],
+  "minimal_fix": {
+    "recommended_code_fix_not_executed": "In ApiServerService.reevaluateStartupIfFallback, base the drift decision on the real bound port, e.g. capture `const runningPort = apiServer.getActualPort()` before/after config.get(), and restart when `running && runningPort !== null && (runningPort !== fresh.port || runningPort !== seededExpectedPort)`. Equivalently, snapshot `getConfiguredPort()`/actual port BEFORE the reload that triggers K5 seeding, and make seeding not clobber the running instance's configured expectation.",
+    "alternate_code_fix_not_executed": "Make syncRuntimePort authoritative for the running socket and have GetStatus return apiServer.getActualPort() while running (renderer must not receive a seeded expected port that is not bound).",
+    "operational_workaround_not_executed": [
+      "Preflight rejects any start where the API port is in fallback state; relaunch so the first config source equals the spectrum port (current disk-cache is now 23363, so the next clean launch would bind 23363 if it is free).",
+      "Free the base collision: close/relocate the packaged Cherry Studio on 23333, or choose a different offset whose api port is free.",
+      "Before launch, reconcile userData/api-server-config-cache.json to the spectrum port or delete it so the env-derived DEFAULT_API_PORT is used.",
+      "Never 'fix' by patching runtime_ports or restarting only the renderer; the mismatch is in the main-process config/state, not the projection."
+    ]
+  },
+  "preflight_rule": {
+    "name": "MDLT port preflight (port_mismatch gate)",
+    "truth_sources": {
+      "expected": "start_dev log line '端口谱 ... api=<N>' (authoritative expected) OR 23333 + runtime_ports.spectrumOffset (port_spectrum.json api.base) OR explicit EUREKA_API_PORT if set",
+      "actual": "test_reports/runtime_ports_<tag>.json.ports.api (written by server.ts at bind) + OS listener owner (Get-NetTCPConnection)",
+      "renderer": "ApiServer_GetStatus.config.port == renderer runtime.apiServerActualPort (blackbox recon / IPC)"
+    },
+    "three_source_reconciliation": [
+      "T1 expected_api = 23333 + spectrumOffset (or EUREKA_API_PORT)",
+      "T2 actual_api = runtime_ports.ports.api; assert a LISTENING socket exists on actual_api and its owner PID == runtime_ports.pid and the process cmdline contains out-offset-<N> / is the dev-<offset> electron",
+      "T3 renderer_port = ApiServer_GetStatus.config.port (or recon /config/port_diagnosis/main_getStatus_config_port)",
+      "PASS iff T1 == T2 == T3 AND listener owner == dev-<offset> pid AND expected port is the one actually bound",
+      "If expected != actual => BLOCKED(port_mismatch) (fallback/offset drift)",
+      "If actual != renderer => BLOCKED(port_mismatch) (renderer will dial wrong port)",
+      "If owner != dev-<offset> pid => BLOCKED(port_mismatch) (foreign owner / wrong instance)",
+      "If runtime_ports.ports.api is null or no listener => BLOCKED(port_mismatch) (actual unknown; do not infer)",
+      "If start log contains 'API server started on fallback port' with configuredPort != expected_api => BLOCKED(port_mismatch)",
+      "If 23363 (expected) has no listener while actual is 23334 => BLOCKED(port_mismatch)"
+    ],
+    "blocked_code": "BLOCKED(port_mismatch)",
+    "notes": "Expected/实际/renderer 三源全等才放行；两源相同而第三源缺失 => 当前不可判定，按 BLOCKED(port_mismatch) 处理（不得用持久化期望口充当 actual）。判据只用只读真相源，不修改配置、不重启实例。"
+  },
+  "verdict": "CODE_DEFECT (with stale-config + external-port-collision triggers): expected_api=23363 not bound; actual_api=23334 is base+1 fallback from stale disk-cache 23333; owner is dev-30 PID 10480; config/GetStatus/renderer all report 23363 after the K5 seed clobbered the running expectation and suppressed the drift restart."
+}

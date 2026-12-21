@@ -1,0 +1,280 @@
+# f42 TUI MDLT · W5 dialog (A): modal framework / help / theme / toast / palette
+# Focus: modal captures input (no background leak), layered Esc, confirm safe
+# default, toast replace/timeout, command palette vs slash completion.
+cases:
+  # ---- DG-002 / DG-010 / SH-036: help opens, scrolls, closes, focus returns ----
+  - id: "w5.help_open_scroll_close"
+    domain: "dialog"
+    semantic_ids: ["DG-002", "DG-010", "SH-036"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/help", enter: true}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 6000}
+      - {type: observe, label: help}
+      - {type: send_key, key: Down, settle_ms: 120}
+      - {type: send_key, key: PageDown, settle_ms: 180}
+      - {type: observe, label: scrolled}
+      - {type: send_key, key: Esc, settle_ms: 220}
+      - {type: observe, label: closed}
+      - {type: send_text, text: "abc", settle_ms: 150}
+      - {type: observe, label: composer}
+    assertions:
+      - {type: contains_at, text: "命令:", screen: help}
+      - {type: contains_at, text: "leader (Ctrl+X)", screen: help}
+      - {type: frame_changed, a: help, b: scrolled, min_diff: 1}
+      - {type: not_contains, text: "命令:", screen: closed}
+      - {type: contains_at, text: "abc", screen: composer}
+      - {type: not_contains, text: "命令:", screen: composer}
+
+  # ---- DG-007 / SH-019: open modal blocks background chords (Ctrl-T) ----
+  - id: "w5.help_blocks_background"
+    domain: "dialog"
+    semantic_ids: ["DG-007", "SH-019"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/help", enter: true}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 6000}
+      - {type: send_key, key: Ctrl-T, settle_ms: 220}
+      - {type: observe, label: blocked}
+      - {type: send_key, key: Esc, settle_ms: 220}
+      - {type: send_key, key: Ctrl-T, settle_ms: 220}
+      - {type: observe, label: after}
+    assertions:
+      - {type: line_regex, regex: "FOLLOW.*dark", screen: blocked}
+      - {type: line_regex, regex: "FOLLOW.*light", screen: after}
+
+  # ---- DG-007: open modal blocks the exit chord (Ctrl-Q) ----
+  - id: "w5.modal_blocks_ctrl_q"
+    domain: "dialog"
+    semantic_ids: ["DG-007"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/help", enter: true}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 6000}
+      - {type: send_key, key: Ctrl-Q, settle_ms: 220}
+      - {type: send_key, key: Esc, settle_ms: 220}
+      - {type: send_text, text: "abc", settle_ms: 150}
+      - {type: observe, label: alive}
+    assertions:
+      - {type: contains_at, text: "abc", screen: alive}
+      - {type: not_contains, text: "命令:", screen: alive}
+
+  # ---- DG-003 / DG-002: Ctrl-C closes the top modal like Esc ----
+  - id: "w5.modal_ctrl_c_closes"
+    domain: "dialog"
+    semantic_ids: ["DG-003", "DG-002"]
+    priority: "P2"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/help", enter: true}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 6000}
+      - {type: observe, label: open}
+      - {type: send_key, key: Ctrl-C, settle_ms: 220}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "命令:", screen: open}
+      - {type: not_contains, text: "命令:", screen: closed}
+
+  # ---- DG-011: /quit is staged behind a confirm; default = safe No ----
+  - id: "w5.confirm_quit_safe_default"
+    domain: "dialog"
+    semantic_ids: ["DG-011", "DG-010"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/quit", enter: true}
+      - {type: wait, until: {contains: "确认"}, timeout_ms: 5000}
+      - {type: observe, label: confirm}
+      - {type: send_key, key: Enter, settle_ms: 300}
+      - {type: observe, label: cancelled}
+      - {type: send_text, text: "/help", enter: true}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 5000}
+      - {type: observe, label: alive}
+      - {type: send_key, key: Esc, settle_ms: 200}
+    assertions:
+      - {type: contains_at, text: "确认", screen: confirm}
+      - {type: contains_at, text: "Yes", screen: confirm}
+      - {type: contains_at, text: "No", screen: confirm}
+      - {type: not_contains, text: "确认", screen: cancelled}
+      - {type: contains_at, text: "命令:", screen: alive}
+
+  # ---- DG-011: explicit Yes on the confirm really exits ----
+  - id: "w5.confirm_quit_yes_exits"
+    domain: "dialog"
+    semantic_ids: ["DG-011"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/quit", enter: true}
+      - {type: wait, until: {contains: "确认"}, timeout_ms: 5000}
+      - {type: observe, label: confirm}
+      - {type: send_text, text: "y", settle_ms: 150}
+      - {type: send_key, key: Enter, settle_ms: 300}
+      - {type: wait, ms: 900}
+      - {type: observe, label: final}
+    assertions:
+      - {type: contains_at, text: "确认", screen: confirm}
+      - {type: contains_at, text: "Yes", screen: confirm}
+      - {type: process_exited, exit_code: 0, screen: final}
+
+  # ---- DG-011: /retarget is also staged behind a safe confirm ----
+  - id: "w5.confirm_retarget_safe_default"
+    domain: "dialog"
+    semantic_ids: ["DG-011"]
+    priority: "P2"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/retarget http://127.0.0.1:1", enter: true}
+      - {type: wait, until: {contains: "确认"}, timeout_ms: 5000}
+      - {type: observe, label: confirm}
+      - {type: send_key, key: Enter, settle_ms: 300}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "确认", screen: confirm}
+      - {type: contains_at, text: "No", screen: confirm}
+      - {type: not_contains, text: "确认", screen: after}
+      - {type: not_contains, text: "已切换桥目标", screen: after}
+
+  # ---- DG-070 note: a valid theme change is info-class -> silent (no footer toast
+  # now; app.rs:420-423 set_theme only log_info). DG-070 "single toast" is still
+  # exercised by w5.toast_expires (error-class). This pins the silent + status flip.
+  - id: "w5.toast_replace_single"
+    domain: "dialog"
+    semantic_ids: ["DG-070"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 700}
+      - {type: send_text, text: "/theme light", enter: true}
+      - {type: wait, until: {regex: "FOLLOW.*light"}, timeout_ms: 4000}
+      - {type: observe, label: light}
+      - {type: send_text, text: "/theme dark", enter: true}
+      - {type: wait, until: {regex: "FOLLOW.*dark"}, timeout_ms: 4000}
+      - {type: observe, label: dark}
+    assertions:
+      - {type: line_regex, regex: "FOLLOW.*light", screen: light}
+      - {type: line_regex, regex: "FOLLOW.*dark", screen: dark}
+      - {type: not_contains, text: "提示", screen: light}
+      - {type: not_contains, text: "提示", screen: dark}
+      - {type: contains_at, text: "输入消息开始", screen: dark}
+
+  # ---- DG-070 / DG-071: toast auto-expires; error toast normalised ----
+  - id: "w5.toast_expires"
+    domain: "dialog"
+    semantic_ids: ["DG-070", "DG-071"]
+    priority: "P0"
+    replay: "scenarios/sh_error_event.json"
+    cols: 120
+    rows: 34
+    startup_ms: 1200
+    steps:
+      - {type: wait, ms: 800}
+      - {type: send_text, text: "hi", enter: true}
+      - {type: wait, until: {contains: "ERRTOAST42"}, timeout_ms: 6000}
+      - {type: observe, label: shown}
+      - {type: wait, until: {not_contains: "ERRTOAST42"}, timeout_ms: 8000}
+      - {type: observe, label: gone}
+    assertions:
+      - {type: contains_at, text: "提示", screen: shown}
+      - {type: contains_at, text: "ERRTOAST42", screen: shown}
+      - {type: not_contains, text: "提示", screen: gone}
+      - {type: line_regex, regex: "idle", screen: gone}
+
+  # ---- DG-020 / DG-021: command palette filter + execute + close ----
+  - id: "w5.palette_filter_execute_close"
+    domain: "dialog"
+    semantic_ids: ["DG-020", "DG-021"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_key, key: Ctrl-P, settle_ms: 200}
+      - {type: wait, until: {contains: "命令面板"}, timeout_ms: 4000}
+      - {type: send_text, text: "help", settle_ms: 180}
+      - {type: observe, label: filtered}
+      - {type: send_key, key: Enter, settle_ms: 300}
+      - {type: wait, until: {contains: "命令:"}, timeout_ms: 4000}
+      - {type: observe, label: help}
+      - {type: send_key, key: Esc, settle_ms: 220}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "命令面板", screen: filtered}
+      - {type: contains_at, text: "/help", screen: filtered}
+      - {type: contains_at, text: "命令:", screen: help}
+      - {type: not_contains, text: "命令:", screen: closed}
+      - {type: not_contains, text: "命令面板", screen: closed}
+
+  # ---- DG-020: slash completion is a different overlay, no conflict ----
+  - id: "w5.palette_no_slash_conflict"
+    domain: "dialog"
+    semantic_ids: ["DG-020"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/th", settle_ms: 200}
+      - {type: observe, label: slash}
+      - {type: send_key, key: Ctrl-P, settle_ms: 220}
+      - {type: observe, label: command}
+      - {type: send_key, key: Esc, settle_ms: 220}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: contains_at, text: "补全", screen: slash}
+      - {type: contains_at, text: "命令面板", screen: command}
+      - {type: not_contains, text: "补全", screen: command}
+      - {type: not_contains, text: "命令面板", screen: closed}
+
+  # ---- DG-010 / DG-190 (partial): theme command applies; invalid errors ----
+  - id: "w5.theme_command_and_invalid"
+    domain: "dialog"
+    semantic_ids: ["DG-010", "SH-019"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 34
+    steps:
+      - {type: wait, ms: 600}
+      - {type: send_text, text: "/theme light", enter: true}
+      - {type: wait, until: {regex: "FOLLOW.*light"}, timeout_ms: 4000}
+      - {type: observe, label: light}
+      - {type: send_text, text: "/theme nope", enter: true}
+      - {type: wait, until: {contains: "未知主题"}, timeout_ms: 4000}
+      - {type: observe, label: err}
+      - {type: send_key, key: Esc, settle_ms: 220}
+      - {type: observe, label: closed}
+    assertions:
+      - {type: line_regex, regex: "FOLLOW.*light", screen: light}
+      # Valid theme is silent (no info toast); the invalid case still errors -> toast.
+      - {type: not_contains, text: "提示", screen: light}
+      - {type: contains_at, text: "未知主题: nope", screen: err}
+      - {type: not_contains, text: "未知主题", screen: closed}

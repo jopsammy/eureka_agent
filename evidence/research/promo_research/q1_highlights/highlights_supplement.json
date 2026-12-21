@@ -1,0 +1,228 @@
+{
+  "project": "Eureka Agent",
+  "research": "Q1 核心亮点调研 · 补漏（GAP_FILL）",
+  "as_of": "2026-12-05",
+  "source_highlights": "highlights.json",
+  "supplement_count": 7,
+  "inspection": {
+    "objects_total": 54,
+    "covered": 35,
+    "partial": 11,
+    "missing": 8
+  },
+  "layer_map": {
+    "L1": "治理层与理论",
+    "L2": "自建核与运行时",
+    "L3": "表现层与交互",
+    "L4": "工程方法论与测试体系",
+    "L5": "长程实践工艺"
+  },
+  "supplement_reason": "24 条已覆盖五层主干；补漏针对 11 partial / 8 missing 中『有独特理论/设计思想 + 有实证 + 对宣发有价值』的 7 个实现级子系统与方法。",
+  "highlights_supplement": [
+    {
+      "id": "S01",
+      "tier": "L1",
+      "priority": 1,
+      "title": "形式化锚点契约（Homura-s-gun，模块13）",
+      "one_liner": "把『做到哪了』从散文升级为带 Merkle 承诺、状态向量折叠、能力令牌、回滚纪元的正式契约，且由不判语义的机械校验器兜底",
+      "theory": "AnchorLeaf 内容寻址 + StateVector(intact/valid/complete/settled) join/fold + MerkleDAG 统一根算法 + CapabilityToken(可委托/可撤销/quorum) + RollbackEpoch(回滚把受影响 claim 置 UNKNOWN、新 generation+supersedes) + ValidUntil(seq/time/dependency)。校验器只查机制合法性、不判语义真值、永不产出 SUPPORTED。",
+      "evidence": [
+        {
+          "path": "modules/模块13_Homura-s-gun锚点契约/core/INTERFACES.md",
+          "line": 24,
+          "quote": "StateVector(intact, valid, complete, settled)；MerkleDAG；CapabilityToken；RollbackEpoch；ValidUntil（L24-43 协议）"
+        },
+        {
+          "path": "modules/模块13_Homura-s-gun锚点契约/validators/README.md",
+          "line": 3,
+          "quote": "Mechanical legality checker … Local only, no network, no LLM. It does not judge semantic truth and never produces SUPPORTED."
+        },
+        {
+          "path": "modules/模块13_Homura-s-gun锚点契约/validators/README.md",
+          "line": 68,
+          "quote": "L-01..L-08 机械规则 + 归档豁免边界（naked L68-88）"
+        },
+        {
+          "path": "EVALUATION.md",
+          "line": 66,
+          "quote": "模块13 的 validator 机械检查结构、scope 和证据引用，但不判语义真值"
+        }
+      ],
+      "why_not_covered": "H20 讲『锚点体系四级是什么』、H17 讲『锚点星轨 UI + CUI 检查点』，均在概念/表现层；无一条覆盖『锚点作为可密码学承诺、可状态向量折叠、可令牌委托、可回滚的正式契约引擎』。",
+      "promo_hook": "它不只记得你做到哪，还能证明这一步没被改过、能定位谁动了哪一步、能一键撤销并留下新世代。"
+    },
+    {
+      "id": "S02",
+      "tier": "L1",
+      "priority": 2,
+      "title": "治理档位：贤者 / 指挥 / 疯狂",
+      "one_liner": "三档正交配置，最激进的『疯狂』不是关掉治理，而是把决策权换成人类预授权，治理法庭仍全程在岗",
+      "theory": "f26-Q1 冻结语义：治理在岗(review_court_active) ≠ 人类批准，二者正交；常规/指挥档 decision_source=human_approved / human_approval_required=True；狂奔档 decision_source=preauthorized（人类预授权，语义上不等于人类批准）、human_approval_required=False，且 review_court_active 仍为 True；配置缺失时按保守方向归一。",
+      "evidence": [
+        {
+          "path": "modules/模块7_档位配置器/u7_mode_configurator.py",
+          "line": 21,
+          "quote": "f26-Q1 语义：治理在岗(review_court_active) ≠ 人类批准，二者正交；狂奔档 decision_source=preauthorized ≠ 人类批准；review_court_active 仍 True（L21-28）"
+        },
+        {
+          "path": "modules/模块7_档位配置器/u7_mode_configurator.py",
+          "line": 52,
+          "quote": "DISPLAY_TO_PRESET：贤者→常规档 / 指挥→指挥档 / 疯狂→狂奔档（L52-65）"
+        },
+        {
+          "path": ".trae/specs/工程目录拓扑.md",
+          "line": 114,
+          "quote": "U7：常规/狂奔、行动/工作台正交配置；狂奔 = 治理权委托非治理关闭"
+        }
+      ],
+      "why_not_covered": "H02（治理=环境约束）、H06（三族分权）都在讲『治理是什么』；无一条覆盖『治理强度如何作为正交档位被人类按需调高/调低，而调低不等于关闭』这一具体治理取舍。",
+      "promo_hook": "贤者、指挥、疯狂——哪怕调到最野，治理也没被拔掉，只是把签字权提前给了你。"
+    },
+    {
+      "id": "S03",
+      "tier": "L1",
+      "priority": 3,
+      "title": "机向人信号协议（U6 人机信号网关，EC-6/EC-7）",
+      "one_liner": "治理的唯一出口不是日志，是结构化选择题：四类 UI 信号 + 真阻塞式请示 + 幂等回执 + 投递失败分级 fail-closed",
+      "theory": "publish 深拷贝→入口生成 signal_id/question_id→七字段+分形 payload 校验→幂等去重→落账 U1→非阻塞投递；ask_user 真阻塞(Event.wait，默认 300s 超时降级 deferred/SUBMISSION_PENDING_TIMEOUT)；resolve 彻底幂等空操作(无匹配/已 resolve 零副作用不写 U1)；四类 question_card/awaiting_human/notification/governance_status 对应契约 2.0.0。",
+      "evidence": [
+        {
+          "path": "modules/模块6_人机信号网关/u6_human_signal_gateway.py",
+          "line": 2,
+          "quote": "EC-6/EC-7 信号唯一出口 + 四类 UI 信号（question_card / awaiting_human / notification / governance_status）"
+        },
+        {
+          "path": "modules/模块6_人机信号网关/u6_human_signal_gateway.py",
+          "line": 24,
+          "quote": "ask_user 真阻塞（Event.wait timeout，默认 300s；超时降级）；resolve 幂等路由（L24-33）"
+        },
+        {
+          "path": "modules/模块6_人机信号网关/u6_human_signal_gateway.py",
+          "line": 52,
+          "quote": "SignalType 四类枚举 + 契约 2.0.0（L52-67）"
+        }
+      ],
+      "why_not_covered": "H05 是『审查者 GN-004』、H12 只提『EC-7 渲染现成』；无一条把『机向人信号网关（唯一出口/阻塞请示/幂等/失败分级）』作为独立子系统——而这正是治理把判断交回人类的物理通道。",
+      "promo_hook": "治理不往你屏幕上倒日志，它只给你一道能点、能回执、不会重复打扰的选择题。"
+    },
+    {
+      "id": "S04",
+      "tier": "L2",
+      "priority": 4,
+      "title": "本地模型运行时（f44 F44-A）",
+      "one_liner": "没有网络和 API key，eureka 也能跑：Q3_K_M 本地降级 + CPU/Vulkan live + eureka-local 兜底 + 降级横幅 + degraded 审计",
+      "theory": "F44-A 本地模型运行时（Q3_K_M ≈1.41GB，三后端 cpu/cuda/vulkan，GPU 优先 CUDA→Vulkan→CPU）；无标准 provider 时注入 eureka-local，全局 ModelFallbackBanner 提示降级；工具 degraded=true 审计记录 best-effort 全开仅警告；FC1 独立复跑 49+18、CPU 53.14 t/s。",
+      "evidence": [
+        {
+          "path": "current-note.md",
+          "line": 4,
+          "quote": "f44 FC1–FC6：Q3_K_M 本地降级、CPU/Vulkan live、chatbox/eureka、降级横幅、工具 degraded 审计、22 skill 一般化"
+        },
+        {
+          "path": "current-note.md",
+          "line": 419,
+          "quote": "Q3_K_M 焊入、GPU 优先 CUDA→Vulkan→CPU、eureka-local 注入、ModelFallbackBanner、工具 degraded=true 审计；FC1 PASS（49+18）；CPU 53.14 t/s（L419-429）"
+        }
+      ],
+      "why_not_covered": "H24 只讲 prewarm/R18 性能数字，H10 讲热加载；无一条覆盖『本地大模型降级运行 + 多后端 + 降级可观测/可审计』这一运行时能力。",
+      "promo_hook": "断网、没 key，它照样能干活——只是会老实告诉你『我现在是降级模式』。"
+    },
+    {
+      "id": "S05",
+      "tier": "L2",
+      "priority": 5,
+      "title": "状态投影引擎（U2）",
+      "one_liner": "把治理事件投影成『做到哪了』的语义状态，并提供 checkpoint 边界形式化检测与从 U1 回放重建",
+      "theory": "StateProjectionProjector 把 GovernanceEvent 投影为 checkpoint 状态(id/status/evidence_ref/handover_sections)，落 stage_seam_contract.schema.json；rebuild_history 从 U1 回放重建；detect_spec_plan_start / detect_plan_step_complete 把『开始规划/完成第 N 步』识别为形式化 checkpoint 边界；三值闭合校验 + 写前判定作为独立测试面。",
+      "evidence": [
+        {
+          "path": "modules/模块2_状态投影引擎/u2_state_projection.py",
+          "line": 1,
+          "quote": "投影器注册表 + 状态断面投影 + rebuild_history（从 U1 回放重建）"
+        },
+        {
+          "path": "modules/模块2_状态投影引擎/u2_checkpoint_detection.py",
+          "line": 1,
+          "quote": "checkpoint 边界形式化检测 spec_plan_start / plan_step_complete"
+        },
+        {
+          "path": "modules/模块2_状态投影引擎/test_u2_closure_validation.py",
+          "line": 1,
+          "quote": "三值闭合校验测试面"
+        },
+        {
+          "path": "modules/模块2_状态投影引擎/test_u2_write_before_decision.py",
+          "line": 1,
+          "quote": "写前判定（write-before-decision）测试面"
+        }
+      ],
+      "why_not_covered": "H03/H08/H20 只把『状态/读模型/锚点』当名词用；无一条把『U2 把事件流投影成做到哪了的引擎』作为独立对象——而这正是『状态连续性』支柱的落地实现。",
+      "promo_hook": "它读的不是聊天记录，而是一条条治理事实——然后告诉你，现在到底站在哪一步。"
+    },
+    {
+      "id": "S06",
+      "tier": "L4",
+      "priority": 6,
+      "title": "锚点净化方法（anchor-purification）",
+      "one_liner": "让锚点体系长期不腐化：先量化判断值不值得净化、按档位收敛、改前快照+归档路由、任务族结构折叠",
+      "theory": "anchor-purification 对越写越长越乱的长寿文档（current-note/spec/AGENTS/README/锚点族）做四件事：①量化判断值不值得净化（不值得也是结论，硬压可能损失大于收益）；②保守/激进档位由人类选定；③动手前强制改前快照 + 归档路由登记；④结构收敛（闭合任务族折叠）+ 历史中枢归置。",
+      "evidence": [
+        {
+          "path": ".opencode/skills/anchor-purification/SKILL.md",
+          "line": 2,
+          "quote": "量化判断值不值得净化 + 保守/激进档 + 改前快照/归档路由 + 结构收敛/历史中枢"
+        },
+        {
+          "path": "current-note.md",
+          "line": 488,
+          "quote": "锚点净化三波已闭合：current-note −75.5%、任务族折叠 14 族 53 件 sha 全对账（L488）"
+        },
+        {
+          "path": "ANCHORSHISTORY.md",
+          "line": 1066,
+          "quote": "anchor-purification W3 ledger 合并登记"
+        }
+      ],
+      "why_not_covered": "H20 讲锚点是什么/四级结构、H21 讲元纪律/委派/协同；无一条覆盖『锚点体系自身如何被运维净化以长期保活』——这是让 H20 能持续成立的方法。",
+      "promo_hook": "它的记忆宫殿会自己打扫——先算清值不值得扫，扫之前先留底，扫完把闭掉的故事收进历史馆。"
+    },
+    {
+      "id": "S07",
+      "tier": "L4",
+      "priority": 7,
+      "title": "人类控制面二次切分（X5 + X4 规划锻造）",
+      "one_liner": "把一份全局规划落成人类能直接指挥的 3–5 个终端：每面一个 leader + 锚点篮子，照着开终端并行驱动一群 agent",
+      "theory": "X4(kongming) 把任务拉进规划态，按规划五问/九步产出四锚到 .eureka/specs/<task>/，以 L0–L2 分级防流程膨胀；X5(zhongda) 在全局规划完成后二次切分成 3–5 个语义面/可观察窗，产出一页人类控制面 md（60 秒内可照着开终端+做选择）与每面派生的锚点篮子（索引 + 面锚点包，与 md 同源），阶段边界用断面四产物闭合。",
+      "evidence": [
+        {
+          "path": ".opencode/skills/X4-kongming-spec-forge/SKILL.md",
+          "line": 2,
+          "quote": "规划五问/九步/四锚 L0–L2 分级防流程膨胀"
+        },
+        {
+          "path": ".opencode/skills/X5-zhongda-control-surface/SKILL.md",
+          "line": 2,
+          "quote": "全局规划→3–5 个人类可观察控制面 + 每面锚点篮子 + 阶段断面闭合"
+        },
+        {
+          "path": ".eureka/specs/F702-kernel-potential-release/zhongda/",
+          "line": null,
+          "quote": "控制面实例：face-spec / face-topology / face-tasks"
+        }
+      ],
+      "why_not_covered": "H18（AC 范式）是理论、H21（元纪律/委派）是调度哲学；无一条覆盖『如何把一份长程规划面向人类二次切分成可直接指挥的少数控制面』这一人机协同落点。",
+      "promo_hook": "它把一份厚厚的规划，折成 5 个你能亲手指挥的窗口——你开终端，它调集群。"
+    }
+  ],
+  "considered_not_added": [
+    { "object": "音景资产（模块15）", "status": "missing", "reason": "设计独特（功能反馈非音乐），但人类听感 W9 未签收（README §6），证据为资产级非体验级；待签收后再补。" },
+    { "object": "品牌资产（模块11）", "status": "missing", "reason": "纯资产归档、无运行时、无独特理论，不构成能力亮点。" },
+    { "object": "IDE 监视宿主（模块9）", "status": "missing", "reason": "真实工程（utilityProcess 隔离/看门狗/MessagePort/复验地板）但理论独特性低、宣发价值弱，可并入 H14/H19。" },
+    { "object": "U4 契约与校验器 / U5' Subagent 治理域", "status": "partial", "reason": "概念已被 H06/H04 覆盖；5p 模块目录仅 .gitkeep（未实现），不宜作亮点。" },
+    { "object": "子代理机制", "status": "partial", "reason": "H06（三族）/H13（集群树）已覆盖可观测面，不单列。" },
+    { "object": "F34 治理时间墙", "status": "partial", "reason": "H19（时间墙）+ H23（资源护栏）覆盖语义；F34 是具体支线接线。" },
+    { "object": "demand-first-review", "status": "missing", "reason": "范围窄（共享面真实需求审查），可归 H21 方法论族。" },
+    { "object": "s-series（s0101–s0602）", "status": "partial", "reason": "H18+H19 覆盖概念；实现链不单列。" },
+    { "object": "code-review / technical-writing / performance-lowering / gsap / impeccable / acp-* / rb-research-brief-quality", "status": "generic", "reason": "通用工具/外部 skill，非 eureka 独有差异化。" }
+  ]
+}

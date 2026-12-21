@@ -1,0 +1,39 @@
+{
+  "phase": "E_cleanup",
+  "instanceTag": "dev-31-f38mdlt",
+  "asOf": "2026-11-04T05:52:00+08:00",
+  "method": "exact PID terminate (Stop-Process -Id, no /T, no name matching), UI/vite leaves-first",
+  "ports": {"vite": 5204, "cdp": 9364, "api": 23364},
+  "before": {
+    "4096_owner": 25096,
+    "8770_owner": 9320,
+    "5204_owner": 26112,
+    "9364_owner": 26028,
+    "23364_owner": 26028,
+    "launcher": 28840
+  },
+  "tree": {
+    "launcher_28840": {
+      "children_ui": "26112(vite node) -> 26028(electron main) -> renderer/gpu/utility/crashpad (8752,27132,1176,11712,31688,25720); 14260 esbuild",
+      "spawned_shared_bridge": "9320 (u0_http_bridge, listen 8770) -> 8404 (b7_worker)"
+    }
+  },
+  "kill_list": [8752, 27132, 1176, 11712, 31688, 25720, 26028, 14260, 5764, 26112, 28904],
+  "kill_note": "Bridge subtree (9320/8404) not on explicit kill list; launcher exit cascaded; 9320/8404 exited together (SharedBridgeSupervisor owned by dev-31 launcher).",
+  "after": {
+    "5204": "FREE",
+    "9364": "FREE",
+    "23364": "FREE",
+    "4096_owner": 25096,
+    "8770": "FREE",
+    "residual_scan": "no real dev-31 process (only appended OFFSET_REGISTRY self-references)"
+  },
+  "shared_surfaces": {
+    "kernel_4096_before": 25096,
+    "kernel_4096_after": 25096,
+    "kernel_unchanged": true,
+    "bridge_8770": "Dev-31 launcher respawned the shared bridge (owner 9320) because 8770 was FREE at lease time (dev-30 had released it). On dev-31 teardown the owned bridge exited with the launcher -> 8770 returns to its pre-dev-31 state (FREE). No other live dev instance depends on 8770 (all other offsets released)."
+  },
+  "verdict": "PASS_WITH_DEVIATION",
+  "verdict_note": "Instance fully released; 5204/9364/23364 FREE; kernel 4096 unchanged. 8770 is FREE after cleanup (was FREE before dev-31 started, dev-31 spawned+owned 9320). 8770 owner-change is intrinsic to launcher-owned shared bridge teardown, not an attack on another branch's bridge."
+}

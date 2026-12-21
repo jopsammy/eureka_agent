@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "1.0.0",
+  "semanticVersion": "1.1.0",
+  "keySource": "模块3_控制面闸门.capability_keys.idempotency_key",
+  "count": 12,
+  "capabilities": [
+    {
+      "capability": "revert",
+      "idempotency": "convergent",
+      "requiresTarget": true,
+      "eurekaSemantic": "回滚到指定消息：撤销其后的会话效果，但不改变会话主权与既有压缩点边界；重复回滚到同一消息收敛到同一回滚点。"
+    },
+    {
+      "capability": "unrevert",
+      "idempotency": "natural",
+      "requiresTarget": false,
+      "eurekaSemantic": "恢复全部已回滚消息：会话级操作，不改变会话主权；重复恢复无额外副作用。"
+    },
+    {
+      "capability": "compact",
+      "idempotency": "replay",
+      "requiresTarget": true,
+      "eurekaSemantic": "压缩会话上下文并生成压缩点：以内容边界键（排除 compaction 消息的稳定指纹）收敛，重复压缩同一内容边界由账本回放、不发核请求，不产生第二条压缩入库，也不改变会话主权。"
+    },
+    {
+      "capability": "fork",
+      "idempotency": "creative",
+      "requiresTarget": true,
+      "eurekaSemantic": "在指定消息点分叉出新会话：分叉出的会话主权归子会话、父会话不被改写；创造型操作按 requestID 收敛到同一子会话。"
+    },
+    {
+      "capability": "title.update",
+      "idempotency": "natural",
+      "requiresTarget": false,
+      "eurekaSemantic": "更新会话标题：只改标题字段，不触发会话重建，不改变会话主权。"
+    },
+    {
+      "capability": "session.delete",
+      "idempotency": "terminal",
+      "requiresTarget": false,
+      "eurekaSemantic": "删除会话及其数据：终态操作，二次触发稳定返回「已不存在/成功」，不产生第二个副作用。"
+    },
+    {
+      "capability": "message.delete",
+      "idempotency": "terminal",
+      "requiresTarget": true,
+      "eurekaSemantic": "删除单条消息：不回收该消息已产生的文件变更；终态操作，重复删除稳定收敛到「已不存在」。"
+    },
+    {
+      "capability": "part.delete",
+      "idempotency": "terminal",
+      "requiresTarget": true,
+      "eurekaSemantic": "删除消息片段：终态操作，重复删除稳定收敛到「已不存在」，不改动同消息其他片段。"
+    },
+    {
+      "capability": "part.update",
+      "idempotency": "natural",
+      "requiresTarget": true,
+      "eurekaSemantic": "更新消息片段内容：以目标片段为收敛点，同内容重复更新不产生额外副作用（版本/hash 依据）。"
+    },
+    {
+      "capability": "regenerate",
+      "idempotency": "creative",
+      "requiresTarget": true,
+      "eurekaSemantic": "重新生成 assistant 回合：创造型操作，按 requestID 收敛，不重复消耗同一请求的生成副作用。"
+    },
+    {
+      "capability": "branch",
+      "idempotency": "creative",
+      "requiresTarget": true,
+      "eurekaSemantic": "UI 消息分支：复用核 fork 端点但保留独立能力 id；创造型操作，按 requestID 收敛到同一分支，不改父会话主权。"
+    },
+    {
+      "capability": "export",
+      "idempotency": "local",
+      "requiresTarget": false,
+      "eurekaSemantic": "本地导出能力（无核路由）：纯本地副作用，不改变会话状态，重复导出得到同一内容快照。"
+    }
+  ]
+}

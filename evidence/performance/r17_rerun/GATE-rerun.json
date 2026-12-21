@@ -1,0 +1,115 @@
+{
+  "schema": "r17.rerun.gate.v1",
+  "task": "R17-RERUN",
+  "thread": "R17-RERUN new middle-layer (independent)",
+  "generated_at": "2026-11-20",
+  "human_decision": "2026-11-20: after FIX, re-run R17; target D_total < 300ms; product changes allowed",
+  "gate": "BLOCKED",
+  "gate_reason": "FIX independently re-verified PASS at unit/static level (129/129 tests + HB-1 guard + source file:line confirmed). LIVE re-run BLOCKED(dev_bringup): isolated offset-70 dev never became READY within 240s across 3 attempts (after fixing stale api-config-cache port 23404->23403 it returned dev_not_ready NOT_READY, 0/3 ports up, no electron-vite spawned). Concurrent pre-existing offset-59 dev instance (5232/9392/23392, since 2026-11-19 17:58, not ours) + new 2026-11-20 start_dev detached/idempotent behavior + D: ~3.17GB free. No live sample => D_total/n>=21/<300ms all UNDECIDABLE. Not a product red/green.",
+  "fix_verify": {
+    "status": "PASS",
+    "method": "independent re-run via F40 adapter (not trusting r17_fix report)",
+    "source_file_line_confirmed": {
+      "R_PANEL_mapKernelSessionRecord": "EurekaAgentService.ts:9679 (r.id ?? r.session_id), created_at_ms fallback :9699-9700, metadata.parent_session_id :9683-9685",
+      "R_PANEL_parseKernelSessionListPayload": "EurekaAgentService.ts:9708-9726 ({sessions,next_cursor} legacy terminal page + Array/{data})",
+      "R_PANEL_listKernelSessionsLegacy": "EurekaAgentService.ts:9748-9766 (shared parser :9756; invalid shape still throws :9757 fail-closed)",
+      "R_ROOT_NOOP_fresh_busy": "EurekaAgentService.ts:7849-7886 (fresh busy read :7856; correct activity :7864-7885; else R-ALL-SILENT-NOOP :7866-7871)",
+      "R_ROOT_NOOP_emit_cond": "EurekaAgentService.ts:7926-7933 (add affect.targetRunId !== null :7931)"
+    },
+    "unit_tests": {
+      "cmd": "pnpm vitest run --project main (8 files incl r17Fix + kernelMirrorR17 + 6 regression)",
+      "result": "PASS",
+      "files": 8,
+      "tests": 129,
+      "wall_s": 4.16,
+      "rss_mb_max": 1587,
+      "rss_limit_mb": 2048,
+      "evidence": "test_reports/r17_rerun/fix_verify/vitest_green/**"
+    },
+    "hb1_guard": {
+      "result": "PASS",
+      "defaults": {"whole_s": 285.0, "per_case_s": 112, "stall_s": 30.0},
+      "rejects_before_spawn": ["--whole-s 301", "--per-case-s 118", "--stall-s 31"],
+      "ablation_red": "control copy accepts --whole-s 301 (rc=0) => guard load-bearing",
+      "evidence": "test_reports/r17_rerun/fix_verify/hb1_guard/**"
+    }
+  },
+  "live_attempts": {
+    "offset": 70,
+    "ports": {"kernel": 23342, "bridge": 8781, "vite": 5243, "cdp": 9403, "api": 23403},
+    "steps": [
+      {"step": "--start", "result": "kernel READY (pid 29356); bridge down; dev not spawned; outer 290s timeout"},
+      {"step": "--start-bridge", "result": "bridge READY (pid 28760, guard 23652) -> http://127.0.0.1:23342"},
+      {"step": "--start-dev", "result": "BLOCKED api_config_cache_port_mismatch:23404!=23403"},
+      {"step": "fix cache port 23404->23403 (data-only, arm evidence)", "result": "gate passed"},
+      {"step": "--start-dev", "result": "dev_not_ready:NOT_READY; post_ports {5243:false,9403:false,23403:false}; no electron-vite spawned; start_dev log not written (last 17:57:50 = offset-59 instance)"}
+    ],
+    "environment_facts": {
+      "pre_existing_dev_instance": "offset-59 vite 5232 / cdp 9392 / api 23392 (pids 5160/22648, since 2026-11-19 17:58) - NOT ours, untouched",
+      "start_dev_change": "2026-11-20 start_dev.py: default detached + instance state + idempotent + HSG (start_dev.py:121-135)",
+      "disk": "D: free ~3.17GB (clean arm ~1029MB incl 291MB ide_panel baselines; dev70_stdout.log 724MB history)",
+      "harness_reconcile_disabled": "launch_dev70_r17.py:256-258 sets RECONCILE_DELAY_MS=3600000 / MAX_ATTEMPTS=0 / HEAL_INTERVAL=3600000 => R-PANEL reconcile/backfill parse path NOT exercised live even if dev boots"
+    }
+  },
+  "four_value": {
+    "fix_verify": "PASS",
+    "real_tree_valid": "BLOCKED(dev_bringup)",
+    "c0_baseline_n21": "UNDECIDABLE",
+    "c2_paired_n21": "UNDECIDABLE",
+    "D_total": "UNDECIDABLE",
+    "lt_300ms": "UNDECIDABLE (not evaluated; not product FAIL)",
+    "physical_residual": "UNDECIDABLE",
+    "write_surface": "PASS (no public/kernel/bridge/main-process/product writes)",
+    "cleanup": "PASS (my kernel 23342 + bridge 8781 stopped; offset-59 + shared 23336/8770 untouched; orphans=[])"
+  },
+  "n_columns": {
+    "valid_full": 0,
+    "valid_d_total_only": 0,
+    "operationalised": 0,
+    "strict_valid": 0,
+    "pairs_full": 0,
+    "pairs_d_total_only": 0
+  },
+  "kpi": {
+    "definition": "composer pause (root stop-all) -> cluster tree terminal DOM first visible; t_ui=min(root, first_nonroot); approved record G-KPI",
+    "status": "UNDECIDABLE",
+    "reason": "no live sample",
+    "D_total_ms": null,
+    "A_main_ms": null,
+    "B_render_ms": null,
+    "D_commit_ms": null,
+    "D_DOM_ms": null
+  },
+  "iterations": [],
+  "cumulative_gain": {"product_ms_optimizations_applied": false, "reason": "no live sample; no blind optimization"},
+  "write_surface_check": {
+    "written": [
+      "test_reports/r17_rerun/**",
+      "test_reports/r17/arms/clean/userData/api-server-config-cache.json (data-only: port 23404->23403)",
+      "test_reports/r17/GATE.json (rerun block)",
+      "test_reports/r17/REPORT.md (rerun section)",
+      ".trae/specs/r17-dtotal-under-300/note.md (rerun section)",
+      ".trae/specs/r17-dtotal-under-300/tasks.md (rerun ledger)"
+    ],
+    "not_written": {"public": false, "kernel_source": false, "bridge": false, "main_process": false, "renderer_product": false, "current_note": false},
+    "out_of_bounds_writes": false
+  },
+  "cleanup": {
+    "my_kernel_23342": "STOPPED (port_free=true)",
+    "my_bridge_8781": "STOPPED (pid 28760 tree killed)",
+    "offset59_untouched": true,
+    "shared_kernel_23336_untouched": true,
+    "shared_bridge_8770_untouched": true,
+    "orphans": []
+  },
+  "task_id": null,
+  "task_id_note": "No subagent task dispatch by this thread (single-device serial closure, role compression); no task_id to record.",
+  "residuals": [
+    "R17-LIVE-BOOT: isolated offset-70 dev not READY in 240s x3; needs a window without the offset-59 instance (or D: space reclaimed), or explicit permission to stop offset-59 (not this thread's right)",
+    "R-PANEL live not measurable under reconcile-disabled launcher; enable reconcile (recipe change) if live parser validation wanted",
+    "R-ROOT-NOOP live pending real root-stop sample",
+    "n>=21 / paired / D_total / <300ms / physical residual all pending dev bring-up",
+    "D: disk ~3.17GB: dev70_stdout.log 724MB + old ide_panel baselines reclaim candidates"
+  ],
+  "closing_boundary": "Only R17-RERUN group-level delivery (FIX re-verified PASS + LIVE BLOCKED) may be claimed. No product/global/S5 closure; D_total and <300ms NOT evaluated (UNDECIDABLE, not PASS). G2 (current-note.md) belongs to main thread."
+}

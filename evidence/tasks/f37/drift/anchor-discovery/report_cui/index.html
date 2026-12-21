@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>f37 锚点发现 · exp3 三方归一化实验决策报告（CUI 组）</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --muted:#5b6570; --line:#d8dee6; --bg:#ffffff;
+    --blue:#1f618d; --green:#1e8449; --orange:#b9770e; --red:#a93226;
+    --soft:#f5f7fa; --soft2:#eef3f8;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+    font-size:15.5px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:28px 34px 80px;}
+  header.hero{border-bottom:3px solid var(--ink); padding-bottom:18px; margin-bottom:26px;}
+  .kicker{font-size:12.5px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase;}
+  h1{font-size:27px; line-height:1.35; margin:10px 0 8px; letter-spacing:.01em;}
+  .subtitle{font-size:15px; color:var(--muted); margin:0;}
+  .meta-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px 18px; margin-top:16px; font-size:13px; color:var(--muted);}
+  .meta-grid b{color:var(--ink); font-weight:600;}
+  .status-pill{display:inline-block; border:1px solid var(--red); color:var(--red); border-radius:999px; padding:1px 10px; font-size:12px; font-weight:700;}
+  nav.toc{background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:14px 20px; margin:22px 0 30px; font-size:13.5px;}
+  nav.toc b{display:block; margin-bottom:6px; font-size:13px; color:var(--muted); letter-spacing:.08em;}
+  nav.toc a{color:var(--blue); text-decoration:none; margin-right:14px; white-space:nowrap; line-height:2;}
+  nav.toc a:hover{text-decoration:underline;}
+  section{margin:42px 0 0;}
+  h2{font-size:21px; margin:0 0 6px; padding-bottom:8px; border-bottom:1px solid var(--line); letter-spacing:.01em;}
+  h2 .no{color:var(--muted); font-weight:500; margin-right:8px;}
+  h3{font-size:16.5px; margin:26px 0 8px; color:#123;}
+  h4{font-size:14.5px; margin:18px 0 6px; color:#243;}
+  p{margin:9px 0;}
+  ul,ol{margin:8px 0 10px; padding-left:24px;}
+  li{margin:4px 0;}
+  code{font-family:Consolas,"Cascadia Mono",monospace; font-size:.9em; background:#f0f3f6; padding:1px 5px; border-radius:4px; color:#243b53;}
+  .lead{font-size:16px;}
+  .callout{border-left:4px solid var(--blue); background:var(--soft2); padding:12px 16px; margin:16px 0; border-radius:0 8px 8px 0;}
+  .callout.warn{border-left-color:var(--red); background:#fdf0ef;}
+  .callout.ok{border-left-color:var(--green); background:#eef7f0;}
+  .callout.note{border-left-color:var(--orange); background:#fdf6e8;}
+  .callout p:first-child{margin-top:0;} .callout p:last-child{margin-bottom:0;}
+  .grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px;}
+  .card{border:1px solid var(--line); border-radius:10px; padding:15px 18px; background:#fff;}
+  .card h3{margin-top:0;}
+  .card.hot{border-color:#e3b0a8; background:#fffafa;}
+  .kv{font-size:13.5px;}
+  .kv div{display:flex; gap:10px; padding:4px 0; border-bottom:1px dashed #e3e8ee;}
+  .kv div:last-child{border-bottom:none;}
+  .kv span:first-child{color:var(--muted); min-width:110px; flex:0 0 auto;}
+  .badge{display:inline-block; border-radius:4px; padding:0 7px; font-size:11.5px; font-weight:700; line-height:1.7; white-space:nowrap;}
+  .badge.ok{background:#e3f1e6; color:#1e6b36; border:1px solid #b9dcc2;}
+  .badge.bad{background:#f8e0dd; color:#922b21; border:1px solid #e6b0a8;}
+  .badge.warn{background:#fbf0d9; color:#8a5a00; border:1px solid #e8cf99;}
+  .badge.unk{background:#e9edf2; color:#425466; border:1px solid #c9d2dc;}
+  .tag{display:inline-block; background:#eef3f8; color:#2c4a63; border:1px solid #d4e0ea; border-radius:4px; padding:0 6px; font-size:12px; margin-right:4px;}
+  table{border-collapse:collapse; width:100%; margin:12px 0 6px; font-size:13.2px;}
+  th,td{border:1px solid var(--line); padding:6px 8px; vertical-align:top; text-align:left;}
+  th{background:#eef3f8; font-weight:700; color:#17324a;}
+  tr:nth-child(even) td{background:#fafcfe;}
+  td.num{text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .data-table{font-size:12.6px;}
+  .data-table td,.data-table th{padding:5px 7px;}
+  .table-note{font-size:12.5px; color:var(--muted); margin:0 0 14px;}
+  .hint{color:#8a5a00; font-size:11px;}
+  figure{margin:22px 0 26px; page-break-inside:avoid;}
+  figure img{width:100%; height:auto; border:1px solid var(--line); border-radius:8px; background:#fff;}
+  figcaption{font-size:12.8px; color:var(--muted); margin-top:7px; padding-left:2px;}
+  .qbox{border:1px solid var(--line); border-radius:10px; margin:16px 0; overflow:hidden; page-break-inside:avoid;}
+  .qbox .qhead{background:#f2f6fa; border-bottom:1px solid var(--line); padding:9px 14px; font-weight:700; font-size:14.3px;}
+  .qbox .qhead .need{float:right; font-size:12px; font-weight:700; color:var(--red);}
+  .qbox .qhead .tech{float:right; font-size:12px; font-weight:700; color:var(--green);}
+  .qbox .qbody{padding:10px 14px;}
+  .opt{display:flex; gap:10px; padding:6px 0; border-bottom:1px dashed #e3e8ee;}
+  .opt:last-child{border-bottom:none;}
+  .opt .k{font-weight:800; color:var(--blue); flex:0 0 22px;}
+  .footer{margin-top:50px; padding-top:16px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted);}
+  .small{font-size:12.5px; color:var(--muted);}
+  .nowrap{white-space:nowrap;}
+  .print-only{display:none;}
+  @media print{
+    body{font-size:10.5pt; line-height:1.55;}
+    .wrap{max-width:none; padding:0 6mm;}
+    nav.toc{break-inside:avoid;}
+    section{break-inside:auto; margin-top:22px;}
+    h1{font-size:20pt;} h2{font-size:14pt;} h3{font-size:11.5pt;}
+    figure,table,.qbox,.callout,.card{break-inside:avoid;}
+    a{color:var(--ink); text-decoration:none;}
+    .no-print{display:none;}
+    .print-only{display:inline;}
+    thead{display:table-header-group;}
+    tr{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">f37-anchor-discovery · exp3 normalized triad experiment · decision report</div>
+  <h1>锚点发现：从「扫目录」到「吃变更」<br><span style="font-size:17px;color:#5b6570;font-weight:500;">三方归一化实验（原系统 / H-T-M-1 / CUI-Panguan）决策报告</span></h1>
+  <p class="subtitle">叶 E5 交付 · 中文决策报告 + 可复跑图表 · 不裁决开放问题、不宣称产品闭合</p>
+  <div class="meta-grid">
+    <div><b>日期</b>：2026-11-13</div>
+    <div><b>实验组</b>：exp3（GL-CUI）</div>
+    <div><b>输入</b>：E1/E2/E3/E4 产物 + V 独立核验</div>
+    <div><b>口径</b>：同机 · 同语料 · 同变更 · 3 次中位数</div>
+    <div><b>报告性质</b>：<span class="status-pill">决策输入 · 未闭合</span></div>
+    <div><b>复跑</b>：<code>python report_cui/make_charts.py</code></div>
+  </div>
+</header>
+
+<nav class="toc">
+  <b>目录</b>
+  <a href="#s1">1 摘要</a><a href="#s2">2 为什么是必答题</a><a href="#s3">3 三方方案与原理</a>
+  <a href="#s4">4 装置与口径</a><a href="#s5">5 原始数字</a><a href="#s6">6 归一化对比与图</a>
+  <a href="#s7">7 推断逻辑</a><a href="#s8">8 可行性结论</a><a href="#s9">9 开放问题</a>
+  <a href="#s10">10 独立核验</a><a href="#s11">11 附录</a>
+</nav>
+
+<!-- ===================================================================== -->
+<section id="s1">
+  <h2><span class="no">01</span>摘要（一屏）</h2>
+
+  <div class="callout ok">
+    <p><b>三句话结论</b></p>
+    <ol>
+      <li><b>O(1)/O(Δ) 在实测 ≤1e4 成立，但前提是「有变更信号」。</b>首次发现/重建永远是 O(N) 地板：H-T-M-1 在 1e4 首次基线 3.06–3.99 s，CUI-memory 15.0–24.3 s；稳态单条变更 H-T-M-1 4.5–6.1 ms、CUI 5.3–7.5 ms，processed 严格等于 Δ。</li>
+      <li><b>原系统的「快」是 cap=64 的有界盲区换来的，不是增量机制。</b>1e4 只处理 128/6500 ≈ 2% 候选，recall 1.48%；解除 cap 后 8.7–9.2 s（n=1）、recall 65.0%，剩余盲区是 scope/depth/suffix 三类（非注册前缀 755、深度&gt;6 500、非 <code>.md</code> 498）。</li>
+      <li><b>CUI 的 O(Δ) 内核成立，但持久化适配器拖后腿。</b>Δ1 恒写 24 个树节点、与 N 无关；但 sqlite 1e3 单基线 26.0 s（≈14× memory）、fs 100 已 15.2 s（≈151.6 ms/文件），1e4 sqlite 只能 <span class="badge warn">BLOCKED(cost)</span>。H-T-M-1 是当前最轻的默认：无 admin、stdlib、1e4 基线 3–4 s、Δ 5–50 ms、索引 约 1.8 MB。</li>
+    </ol>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>推荐组合（证据支持，非裁决）</h3>
+      <ul>
+        <li><b>轻量默认 = H-T-M-1</b>：A1 写路径自注册 + A4 有界基线 + 4 KB 头探针 + SQLite/MMR/位图。无管理员、无第三方依赖、1e4 可跑。</li>
+        <li><b>发现源/回滚基座 = CUI-Panguan</b>：Delta Journal + CAS + 分片 HAMT 根哈希 + checkpoint。O(Δ) 内核已被实测（Δ1=24 节点），但必须先做持久化批提交/分段 checkpoint，否则只适合内存或 ≤1e3。</li>
+        <li><b>原系统退役为兜底</b>：仅在「无事件源的冷启动对账」使用，且必须 uncapped + 全后缀/全路径；默认 cap=64 不得用于闭合判定。</li>
+      </ul>
+    </div>
+    <div class="card hot">
+      <h3>仍需人类裁 3 项（本报告不自行裁决）</h3>
+      <ol>
+        <li><b>CUI 的长期角色</b>：先投入持久化工程化（批提交/分段 checkpoint/异步刷盘），还是先让 H-T-M-1 落地、CUI 暂作内存/≤1e3 的根哈希基座？</li>
+        <li><b>变更源策略</b>：非管理员 RDCW watcher + 周期对账（低成本），提权 USN worker（可回放关机期，需管理员），还是双源自动降级（最稳最贵）？</li>
+        <li><b>1e5/1e6 是否近期目标</b>：若是，需先做装置/资源工程化；若否，先稳定 ≤1e4，1e5+ 只保留外推模型。</li>
+      </ol>
+      <p class="small">完整 8 道选择题见 <a href="#s9">§9</a>。</p>
+    </div>
+  </div>
+
+  <div class="callout note">
+    <p><b>读法声明</b>：本报告中的绝对毫秒均为<b>同会话 3 次中位数</b>；独立核验实测跨会话可差 <b>~2×</b>（VERIFY3 C1/C1b/G9）。跨系统倍数只在同 N、同批内引用。1e5/1e6 全部是<b>线性外推、未实测</b>，不得作为闭合证据。</p>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s2">
+  <h2><span class="no">02</span>背景：为什么「找锚点」是必答题</h2>
+
+  <h3>2.1 原 spec 给了原则，没给机制</h3>
+  <p>f37 已声明「检测与诊断分离：全局检测必须 O(1)/O(log n)」（<code>f37-homura-s-gun/spec.md:52</code>），并规定了 Merkle DAG + 属性图 + 范围偏序的结构层。但意图考古的结论是：<b>原 spec 只有一条 O(1)/O(log n) 原则 + 「不做全量扫描」的非目标，没有发现机制、没有作用集合、没有验收项</b>（<code>anchor-discovery/spec.md §2</code>）。原则不是机制：它回答「应该多快」，不回答「锚点怎么被找到」。</p>
+
+  <h3>2.2 漂移修复禁全扫，与「任意非标锚点」正面张力</h3>
+  <p><code>f37-drift-repair:220</code> 要求「禁止全仓扫描枚举源」；但现实中锚点可能出现在任意路径、任意后缀、注册前缀之外（5 份 F701 型文档即反例）。如果既不允许基线扫描、又没有变更源，结果只能是<b>永久看不见</b>——治理层在漂移修复时无法回答「还有没有未登记的锚点」。</p>
+
+  <h3>2.3 当前 <code>os.walk</code> 的失败是结构性的</h3>
+  <div class="grid2">
+    <div class="card">
+      <h4>135 份语料：cap=64 命中 0</h4>
+      <p>原实现逐 scope 前缀 <code>os.walk</code> + 只收 <code>.md</code> + <code>cap=64</code> 截断 + 逐文件全文解析（<code>u0_hsg_signal.py:389-432</code>）。在 135 份语料上默认 cap 下命中 0 份——不是解析错，是候选集根本没生成。</p>
+    </div>
+    <div class="card">
+      <h4>5 份非标文档：系统性不可见</h4>
+      <p>路径不在任何注册 scope 前缀的文档永远不会进入候选；即使内容带合法 <code>anchor-header</code>。1e4 实验里这类漏检 755 份，占总 missing 的 15.3%。</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <p><b>这意味着什么：</b>「快」不是当前的主要矛盾，<b>「看不见」才是</b>。一个没有发现层的治理系统，只能在「已知的少量锚点」上做漂移修复；它无法证明自己看见了全部。原系统在 1e4 用 0.20 s 跑完，代价是永久丢掉 98% 的候选——这不是性能优化，是用覆盖率换常数时间。</p>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s3">
+  <h2><span class="no">03</span>三方方案与原理（通俗语言）</h2>
+
+  <h3>3.1 原系统：逐 scope 前缀 walk + 只收 .md + cap=64 + 全文解析</h3>
+  <p><b>怎么工作</b>：对每个注册 scope（<code>s/a</code>、<code>s/b</code>）各自 <code>os.walk</code>，只看 <code>.md</code>，深度到 6 层剪枝，每个 scope 最多收 64 个文件；然后逐文件全文解析 header。没有持久索引，没有变更源，查询 = 再扫一遍。</p>
+  <p><b>为什么「快」是盲区换来的</b>：1e4 语料有 6500 个候选（注册前缀内），cap 只让 128 个（2×64）进入解析——<b>128/6500 ≈ 2%</b>。所以 steady 恒定在 0.18 s，与 N、Δ 都无关；recall 只有 <b>1.48%</b>（74/5013）。解除 cap 后同语料 processed 变成 6500、基线 <b>9.25 s</b> / 稳态 <b>8.68 s</b>（n=1）、recall <b>65.0%</b>——基线时间涨 46×，覆盖率涨 44×。</p>
+  <p class="small">对原系统的准确描述是：<b>有界盲区换常数时间</b>，不是「每次 O(N) 全扫」（VERIFY3 D3 已纠正计划原文）。</p>
+
+  <h3>3.2 H-T-M-1：写路径自注册 + 有界基线 + 4 KB 头探针 + SQLite/MMR/位图</h3>
+  <ul>
+    <li><b>A1 写路径自注册</b>：凡是经合法写路径产生的文件，写入时直接登记事件；前向覆盖 100%，但旁路/存量会漏（需 A4 对账兜底）。</li>
+    <li><b>A4 有界基线</b>：首次/重建做一次 O(N) 全量枚举，之后只吃 Δ；基线不进热路径。</li>
+    <li><b>≤4 KB 头探针</b>：单次打开先读 4096 B，命中 <code>```anchor-header</code> 才继续读全文并解析 claims；非锚点文件只读 4 KB、零 JSON 解析。主语料 header 全部前置（命中 5013/5013），盲区另用小语料证明（header 在 5000 B 之后 → 探不到）。</li>
+    <li><b>SQLite + MMR + 位图倒排</b>：SQLite 存 anchor/path 行；MMR 提供增量 Merkle 根（根哈希常数比较）；scope×type×status 用位图倒排做范围查询。</li>
+  </ul>
+  <p><b>凭什么 O(Δ)/O(1)</b>：事件只给「哪些文件变了」，所以稳态只处理 Δ（实测 processed 1/10/100 严格等于变更数）；探针只读文件头，避免全文 I/O 与解析；MMR 只追加叶、根哈希 O(1) 比较，替代旧 Merkle 的 O(n²) 重算。查询是 SQLite 主键/索引点查，实测 33–67 µs。</p>
+  <div class="callout note">
+    <p><b>限定（必须写进结论）</b>：「roaring」实为 <b>Python int 位图</b>（<code>1 &lt;&lt; idx</code>），不是 RoaringBitmap；单次置位复制 O(N/64) 字。因此「稳态与 N 无关」只在实测 ≤1e4 成立，1e5+ 未验证。非锚点文件的 body hash 只覆盖前 4 KB，其后漂移靠 mtime/size 感知。</p>
+  </div>
+
+  <h3>3.3 CUI-Panguan DJCT：Delta Journal + CAS + Tree（分片 HAMT + 根哈希）+ checkpoint</h3>
+  <ul>
+    <li><b>Delta Journal</b>：只登记脏路径与内容摘要（sha256+len），幂等追加；<code>ingest</code> 不扫目录。</li>
+    <li><b>CAS</b>：内容寻址存储，同内容跨路径复用，去重免费。</li>
+    <li><b>Tree</b>：分片 HAMT + 分片 Merkle，<code>checkpoint</code> 只把 <code>_dirty</code> 集合交给 <code>tree.apply</code>，只重写被变更的 HAMT 路径、分片 leaf、分片 Merkle 路径和根。</li>
+    <li><b>checkpoint</b>：一批 Δ 一次提交；根哈希变化即「有新状态」的 O(1) 证据。</li>
+  </ul>
+  <p><b>凭什么 O(Δ)</b>：journal 幂等追加、tree 只改动分片、根哈希 O(1) 比较。实测 Δ1 恒为 <b>24 个树节点</b>（N=100/1e3/1e4 一致），Δ10 164–179、Δ100 857–1408；memory 每变更 2.8–4.3 ms，三个 N 同量级。</p>
+  <div class="callout warn">
+    <p><b>两条诚实边界（报告必须写清）</b>：</p>
+    <ul>
+      <li><b>D1 来自事件源，不是 CUI 本体。</b>实验里 D1 由 harness 的文件枚举+变更清单（E3）或 RDCW watcher（E4）提供；CUI 本体不做目录扫描。</li>
+      <li><b>D2 不在 CUI 内。</b>claim 抽取（≤4 KB 头探针 + anchor map）是实验适配层补的，<code>query_anchor</code> 读的是适配层 dict（≈2e-7 s），<b>不是 CUI 能力</b>；<code>query_path</code> 才走 <code>tree.get</code>（1.3–2.2 ms）。</li>
+      <li><b>可扩展性事实</b>：1e4 全量 add 的单次 checkpoint 会撞 <code>MAX_FRAME_BYTES=1MB</code>（<code>CUI-E-204</code>，反向 Δ 整批一帧），实验按 2000 文件/段分 5 次；生产化需改协议（流式 reverse/分片 journal）。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s4">
+  <h2><span class="no">04</span>实验装置与口径</h2>
+
+  <h3>4.1 统一语料与变更</h3>
+  <table>
+    <tr><th>项</th><th>口径</th></tr>
+    <tr><td>规模</td><td>N ∈ {100, 1000, 10000}；1e5/1e6 仅模型外推（标注）</td></tr>
+    <tr><td>种子</td><td>130 份真实 <code>.md</code> 正文 + 变体标记</td></tr>
+    <tr><td>布局</td><td><code>scopes/a</code> 45% · <code>scopes/b</code> 20% · <code>misc</code>（非注册前缀）15% · <code>deep</code>（l1..l7，超出深度 6）10% · <code>runtime</code>（<code>.txt</code> 但含 header）10%</td></tr>
+    <tr><td>锚点</td><td>50% 文档带 <code>anchor-header</code>，claim id 唯一；5 份 F701 型外部文档置于 <code>misc/</code></td></tr>
+    <tr><td>变更 K</td><td>{1, 10, 100}；modify 50% / add 30% / delete 20%；K=1 为 modify；确定性 seed</td></tr>
+    <tr><td>隔离</td><td>每次稳态 repeat 从基线语料副本重建；三方同 corpus/同变更清单</td></tr>
+  </table>
+
+  <h3>4.2 指标定义</h3>
+  <ul>
+    <li><code>baseline_s_median</code>：首次索引/基线。同一语料跑 3 次独立实例：第 1 次记<b>冷基线</b>（页缓存/进程冷启动），第 2–3 次记<b>预热后</b>；主表取 3 次中位数，冷/热分列见 <code>data_snapshot.json</code>。</li>
+    <li><code>steady_s_median</code>：变更完成后到「变更可见」的处理时间（3 次中位数，不含写文件本身）。</li>
+    <li><code>processed_files</code>：稳态窗口实际处理文件数；原系统 = 枚举候选数，H-T-M-1/CUI = Δ。</li>
+    <li><code>query_anchor_s</code> / <code>query_path_s</code>：锚点 id → 路径 / 路径查询；原系统冷查 = 重扫；CUI anchor = D2 附加 dict。</li>
+    <li><code>storage_bytes</code>：索引/存储目录字节数；内存后端 = 0（另列 RSS，<b>0 不等于不占内存</b>）。</li>
+    <li><code>RSS</code>：20 ms 采样本进程峰值。</li>
+    <li>正确性：期望锚点映射 vs 实得（recall / precision / missing / extra / path mismatch）。</li>
+  </ul>
+
+  <h3>4.3 执行纪律（F40 唯一入口）</h3>
+  <p>全部正式执行经 <code>test_reports/_harness/test_entry_adapter.py</code>：单 case ≤120 s、整轮 ≤300 s、stall 30 s；1e4 的 CUI 案经批准用 240 s case 墙（实际 158–182 s，未触墙）。无 dev/live、无网络、无 pip、无弹窗。每案 9 件证据（result / time_wall / preflight / cmd / stdout / stderr / progress / resources / orphans）。</p>
+  <p><b>I/O 噪声</b>：稳态计时窗口不含 harness 的语料快照（10k copytree ≈8–11 s/次）与写文件；同批有并发负载时，绝对毫秒可比性下降，结论以「每变更成本 / 同批相对值 / 结构事实」为主。</p>
+
+  <h3>4.4 四值含义与总表</h3>
+  <table>
+    <tr><th>值</th><th>含义</th><th>不得写成</th></tr>
+    <tr><td><span class="badge ok">PASS</span></td><td>实验有效（观测确实发生）+ 判据满足</td><td>—</td></tr>
+    <tr><td><span class="badge bad">FAIL</span></td><td>实验有效，但被测系统未达判据</td><td>—</td></tr>
+    <tr><td><span class="badge warn">BLOCKED</span></td><td>前置/成本/能力门未过（如超时墙、卷权限、资源）</td><td><b>产品坏</b></td></tr>
+    <tr><td><span class="badge unk">UNDECIDABLE</span></td><td>观测动作未发生 / 未接通（如锚点命中 0 却想报渲染缺陷）</td><td><b>通过</b></td></tr>
+  </table>
+
+  <table>
+    <thead><tr><th>系统/实验</th><th>PASS</th><th>BLOCKED</th><th>原因 / 说明</th></tr></thead>
+    <tbody>
+      <tr><td>原系统（cap=64）</td><td>1e2/1e3/1e4 全部</td><td>—</td><td><code>system_verdict=MISSES</code>：实验有效，但覆盖率不达「全命中」</td></tr>
+      <tr><td>原系统（解除 cap）</td><td>1e2/1e3；1e4 仅 n=1 补充口径</td><td>1e4 完整协议（3Δ×3repeat）</td><td>单 repeat ≈86.6 s，单 Δ ≈307 s，3Δ ≈920 s ≫ 墙；BLOCKED(cost)</td></tr>
+      <tr><td>H-T-M-1</td><td>1e2/1e3/1e4 全部</td><td>—</td><td>9/9 <code>PASS + MEETS</code>；Δ 与 N 解耦，recall=1.0</td></tr>
+      <tr><td>CUI-memory</td><td>1e2/1e3/1e4 全部（12 正式 case）</td><td>1e5</td><td>1e5 基线≈150–243 s、RSS≈3.0 GB，BLOCKED(cost+resource)</td></tr>
+      <tr><td>CUI-sqlite</td><td>1e2 全量；1e3 基线探针</td><td>1e4 / 1e5</td><td>1e4 单基线外推≈260 s、单案 7×≈1822 s，BLOCKED(cost)</td></tr>
+      <tr><td>CUI-fs</td><td>1e2 基线探针</td><td>≥1e3</td><td>151.6 ms/文件 → 1e3 单基线≈152 s，BLOCKED(cost)</td></tr>
+      <tr><td>变更源（E4）</td><td>RDCW watcher K=10/K=100；CUI 端到端；H-T-M-1 对照</td><td>USN 卷句柄</td><td><code>CreateFileW(GENERIC_READ)</code> → WinError 5，BLOCKED（预期事实，非产品坏）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.5 红先证与器械自检（每方至少一条「能红」）</h3>
+  <p>红先证 = 先用反事实断言证明判据<strong>能失败</strong>，再用正向断言证明它<strong>能通过</strong>；两者同时成立才算「判据非恒真」。下表全部来自各 adapter 的 <code>red_first()</code> 与 F40 证据，<b>不以 runner 通用项单独背书</b>（通用项是自指判据）。</p>
+  <table>
+    <thead><tr><th>系统</th><th>反事实断言（期望失败 = 红）</th><th>实测红侧</th><th>正向断言（绿）</th></tr></thead>
+    <tbody>
+      <tr><td>原系统（cap=64）</td><td><code>len(anchor_map) == len(expected)</code></td><td>40≠60 / 74≠513 / 74≠5013（AssertionError）</td><td><code>len(map) &lt; len(expected)</code> 通过</td></tr>
+      <tr><td>原系统（uncapped）</td><td><code>recall == 1.0</code></td><td>0.667 / 0.653 / 0.650（AssertionError）</td><td><code>recall &lt; 1.0</code> 通过；<code>processed == enumerated</code> 成立（无增量机制）</td></tr>
+      <tr><td>H-T-M-1</td><td>Δ=1 时 <code>processed == N</code></td><td>1≠10000（AssertionError）</td><td><code>processed == 1</code> 通过</td></tr>
+      <tr><td>H-T-M-1</td><td>漏一个 Δ 后 <code>missing == 0</code></td><td>missing=<code>AD-RED-MISS-B</code>（AssertionError）</td><td><code>missing &gt; 0</code> 通过</td></tr>
+      <tr><td>H-T-M-1（探针）</td><td>「4 KB 探针必命中」</td><td>header 在 5 KB 后 → <code>late_seen=false</code>（断言失败）</td><td>header 前置 → 命中；主语料 5013/5013</td></tr>
+      <tr><td>CUI-Panguan</td><td>Δ 后 <code>root_before == root_after</code></td><td>root 已变化（AssertionError）</td><td><code>root_before != root_after</code> 通过</td></tr>
+      <tr><td>CUI-Panguan</td><td>漏一个 add 后 <code>missing == 0</code></td><td>missing&gt;0（AssertionError）</td><td><code>missing &gt; 0</code> 通过</td></tr>
+      <tr><td>CUI-Panguan（真 Δ）</td><td><code>tree_written_nodes == 0</code></td><td>Δ1/Δ10/Δ100 = 24/164–199/857–1408 节点（AssertionError）</td><td><code>&gt; 0</code> 且 Δ1 节点数与 N 无关</td></tr>
+    </tbody>
+  </table>
+  <p class="small"><b>器械自检</b>：① 基线在变更之前（<code>order_adds_absent_at_baseline</code>：所有 add 锚点在基线快照中不存在；E2/E3 各 12/12 通过）；② MMR 根随 Δ 变化 9/9；③ CUI 树覆盖 1k=1000/1000、10k=10000/10000（证明 correctness 不只看 D2 适配层）；④ F40 每案 9 件证据、<code>orphans=[]</code>、无窗口。</p>
+
+  <h3>4.6 陷阱清单（本次真实踩到，按「装置 / 系统」分）</h3>
+  <table>
+    <thead><tr><th>类</th><th>陷阱</th><th>后果 / 处理</th></tr></thead>
+    <tbody>
+      <tr><td>装置 D-T3</td><td>runner 先 <code>make_changes</code> 再 <code>build_baseline</code></td><td>事件驱动系统「幂等重放」，真实增量被掩盖；已修为 baseline→changes，并把 v1 结果改名留痕作废。</td></tr>
+      <tr><td>装置 D-T3</td><td>每次 repeat 全量 <code>copytree</code>（10k ≈8–11 s）</td><td>只作隔离成本、不计入系统稳态；1e4 拆单 Δ case，避免装置成本撞墙。</td></tr>
+      <tr><td>装置 D-T3</td><td><code>corpus3.make_changes</code> 把 K clamp 到锚点数</td><td>N=100 的 Δ=100 实际 60；表中标 <code>(clamp)</code>，按实际值判 processed。</td></tr>
+      <tr><td>装置 D-T4</td><td>跨会话/并发负载导致计时差 ~2×</td><td>绝对毫秒只作同会话中位数；跨系统倍数只在同 N 同批引用；VERIFY3 C1/C1b/C5 已登记。</td></tr>
+      <tr><td>系统（CUI）</td><td>1e4 反向 Δ 整批一帧撞 1 MB（CUI-E-204）</td><td>按 2000 文件/段分 5 次 checkpoint；报告注明，不作「一次提交」宣称。</td></tr>
+      <tr><td>装置 D-T2</td><td>sqlite 长同步 checkpoint 30 s 无心跳 → 假 STALL</td><td>加 5 s progress heartbeat；STALL 证据保留，判为器械假红而非产品失败。</td></tr>
+      <tr><td>系统（原）</td><td>cap=64 的「快」被误读成增量</td><td>1e4 只处理 128/6500≈2%，recall 1.48%；用 uncapped 对照证明其真实成本 O(候选)。</td></tr>
+      <tr><td>系统（H-T-M-1）</td><td>4 KB 头探针盲区（header 在 4 KB 后）</td><td>主语料 header 前置不埋雷；独立小语料证盲区存在；建议按文档大小阈值/续读处理。</td></tr>
+      <tr><td>系统（变更源）</td><td>USN 非管理员 WinError 5；RDCW 不持久</td><td>RDCW 作非管理员主源；停机期靠周期对账补，不能宣称零漏。</td></tr>
+      <tr><td>系统（CUI）</td><td>memory 后端 <code>storage_bytes=0</code> 不等于不占内存</td><td>1e4 RSS 296–321 MB；表中把 storage 与 RSS 并列，避免误读。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s5">
+  <h2><span class="no">05</span>原始数字</h2>
+  <p>下表由 <code>report_cui/make_charts.py</code> 从 <code>exp3/summary_triad.json</code> 自动注入，<b>未手抄</b>。时间单位为秒（小于 10 ms 显示 ms），storage 为盘上字节，RSS 为稳态进程峰值；query 为单次查询中位数。</p>
+
+  <h3>5.1 三方主表（37 个正式 case）</h3>
+  <!--BEGIN_TRIAD_TABLE-->
+<table class="data-table"><thead><tr>
+<th>系统</th><th>N</th><th>Δ=K</th><th>vintage</th><th>状态</th><th>verdict</th>
+<th>baseline</th><th>steady</th><th>processed</th><th>recall</th>
+<th>storage</th><th>RSS 稳态</th><th>query anchor</th><th>query path</th>
+</tr></thead><tbody>
+<tr><td>原系统（cap=64）</td><td class="num">100</td><td class="num">1</td><td>v1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.093 s</td><td class="num">0.0763 s</td><td class="num">65</td><td class="num">66.67%</td><td class="num">0</td><td class="num">30.2 MB</td><td class="num">76.5 ms</td><td class="num">74.0 ms</td></tr>
+<tr><td>原系统（cap=64）</td><td class="num">100</td><td class="num">10</td><td>v1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.067 s</td><td class="num">0.0767 s</td><td class="num">65</td><td class="num">66.67%</td><td class="num">0</td><td class="num">30.2 MB</td><td class="num">69.1 ms</td><td class="num">73.0 ms</td></tr>
+<tr><td>原系统（cap=64）</td><td class="num">100</td><td class="num">100</td><td>v1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.071 s</td><td class="num">0.0771 s</td><td class="num">69 <span class="hint">(clamp)</span></td><td class="num">73.33%</td><td class="num">0</td><td class="num">30.5 MB</td><td class="num">74.4 ms</td><td class="num">79.6 ms</td></tr>
+<tr><td>原系统（cap=64）</td><td class="num">1,000</td><td class="num">1</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.156 s</td><td class="num">0.1449 s</td><td class="num">128</td><td class="num">14.42%</td><td class="num">0</td><td class="num">31.7 MB</td><td class="num">142.0 ms</td><td class="num">148.9 ms</td></tr>
+<tr><td>原系统（cap=64）</td><td class="num">1,000</td><td class="num">10</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.159 s</td><td class="num">0.1361 s</td><td class="num">128</td><td class="num">14.42%</td><td class="num">0</td><td class="num">33.3 MB</td><td class="num">132.1 ms</td><td class="num">131.4 ms</td></tr>
+<tr><td>原系统（cap=64）</td><td class="num">1,000</td><td class="num">100</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.119 s</td><td class="num">0.1242 s</td><td class="num">128</td><td class="num">14.23%</td><td class="num">0</td><td class="num">32.3 MB</td><td class="num">126.9 ms</td><td class="num">158.6 ms</td></tr>
+<tr><td>原系统（cap=64）</td><td class="num">10,000</td><td class="num">1</td><td>v1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.208 s</td><td class="num">0.1819 s</td><td class="num">128</td><td class="num">1.48%</td><td class="num">0</td><td class="num">45.1 MB</td><td class="num">174.4 ms</td><td class="num">166.3 ms</td></tr>
+<tr><td>原系统（cap=64）</td><td class="num">10,000</td><td class="num">10</td><td>v1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.202 s</td><td class="num">0.1771 s</td><td class="num">128</td><td class="num">1.48%</td><td class="num">0</td><td class="num">45.2 MB</td><td class="num">178.6 ms</td><td class="num">167.9 ms</td></tr>
+<tr><td>原系统（cap=64）</td><td class="num">10,000</td><td class="num">100</td><td>v1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.186 s</td><td class="num">0.1869 s</td><td class="num">128</td><td class="num">1.48%</td><td class="num">0</td><td class="num">44.9 MB</td><td class="num">189.9 ms</td><td class="num">197.7 ms</td></tr>
+<tr><td>原系统（解除 cap）</td><td class="num">100</td><td class="num">1</td><td>v1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.100 s</td><td class="num">0.1055 s</td><td class="num">65</td><td class="num">66.67%</td><td class="num">0</td><td class="num">29.9 MB</td><td class="num">94.3 ms</td><td class="num">82.3 ms</td></tr>
+<tr><td>原系统（解除 cap）</td><td class="num">100</td><td class="num">10</td><td>v1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.119 s</td><td class="num">0.1154 s</td><td class="num">65</td><td class="num">66.67%</td><td class="num">0</td><td class="num">29.6 MB</td><td class="num">133.9 ms</td><td class="num">106.5 ms</td></tr>
+<tr><td>原系统（解除 cap）</td><td class="num">100</td><td class="num">100</td><td>v1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.121 s</td><td class="num">0.1008 s</td><td class="num">69 <span class="hint">(clamp)</span></td><td class="num">73.33%</td><td class="num">0</td><td class="num">30.2 MB</td><td class="num">106.6 ms</td><td class="num">117.6 ms</td></tr>
+<tr><td>原系统（解除 cap）</td><td class="num">1,000</td><td class="num">1</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.909 s</td><td class="num">0.9234 s</td><td class="num">650</td><td class="num">65.30%</td><td class="num">0</td><td class="num">33.0 MB</td><td class="num">814.7 ms</td><td class="num">671.7 ms</td></tr>
+<tr><td>原系统（解除 cap）</td><td class="num">1,000</td><td class="num">10</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.645 s</td><td class="num">0.6136 s</td><td class="num">651</td><td class="num">65.50%</td><td class="num">0</td><td class="num">33.6 MB</td><td class="num">688.6 ms</td><td class="num">641.7 ms</td></tr>
+<tr><td>原系统（解除 cap）</td><td class="num">1,000</td><td class="num">100</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">0.575 s</td><td class="num">0.6400 s</td><td class="num">658</td><td class="num">66.86%</td><td class="num">0</td><td class="num">34.0 MB</td><td class="num">620.6 ms</td><td class="num">618.1 ms</td></tr>
+<tr><td>原系统（解除 cap）</td><td class="num">10,000</td><td class="num">1</td><td>v1_n1</td><td><span class="badge ok">PASS</span></td><td>MISSES</td><td class="num">9.248 s</td><td class="num">8.6758 s</td><td class="num">6500</td><td class="num">65.03%</td><td class="num">0</td><td class="num">51.9 MB</td><td class="num">8.71 s</td><td class="num">7.86 s</td></tr>
+<tr><td>H-T-M-1</td><td class="num">100</td><td class="num">1</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">0.076 s</td><td class="num">4.9 ms</td><td class="num">1</td><td class="num">100.00%</td><td class="num">32.0 KB</td><td class="num">27.1 MB</td><td class="num">55.8 µs</td><td class="num">41.8 µs</td></tr>
+<tr><td>H-T-M-1</td><td class="num">100</td><td class="num">10</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">0.056 s</td><td class="num">0.0125 s</td><td class="num">10</td><td class="num">100.00%</td><td class="num">32.0 KB</td><td class="num">27.4 MB</td><td class="num">62.0 µs</td><td class="num">53.8 µs</td></tr>
+<tr><td>H-T-M-1</td><td class="num">100</td><td class="num">100</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">0.057 s</td><td class="num">0.0262 s</td><td class="num">60 <span class="hint">(clamp)</span></td><td class="num">100.00%</td><td class="num">32.0 KB</td><td class="num">28.0 MB</td><td class="num">58.5 µs</td><td class="num">63.1 µs</td></tr>
+<tr><td>H-T-M-1</td><td class="num">1,000</td><td class="num">1</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">0.481 s</td><td class="num">6.1 ms</td><td class="num">1</td><td class="num">100.00%</td><td class="num">192.0 KB</td><td class="num">29.6 MB</td><td class="num">54.6 µs</td><td class="num">51.8 µs</td></tr>
+<tr><td>H-T-M-1</td><td class="num">1,000</td><td class="num">10</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">0.377 s</td><td class="num">0.0136 s</td><td class="num">10</td><td class="num">100.00%</td><td class="num">192.0 KB</td><td class="num">29.9 MB</td><td class="num">56.0 µs</td><td class="num">53.4 µs</td></tr>
+<tr><td>H-T-M-1</td><td class="num">1,000</td><td class="num">100</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">0.356 s</td><td class="num">0.0517 s</td><td class="num">100</td><td class="num">100.00%</td><td class="num">196.0 KB</td><td class="num">29.7 MB</td><td class="num">63.8 µs</td><td class="num">66.8 µs</td></tr>
+<tr><td>H-T-M-1</td><td class="num">10,000</td><td class="num">1</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">3.990 s</td><td class="num">4.5 ms</td><td class="num">1</td><td class="num">100.00%</td><td class="num">1.73 MB</td><td class="num">51.5 MB</td><td class="num">33.2 µs</td><td class="num">32.2 µs</td></tr>
+<tr><td>H-T-M-1</td><td class="num">10,000</td><td class="num">10</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">3.372 s</td><td class="num">9.4 ms</td><td class="num">10</td><td class="num">100.00%</td><td class="num">1.73 MB</td><td class="num">51.3 MB</td><td class="num">40.0 µs</td><td class="num">36.4 µs</td></tr>
+<tr><td>H-T-M-1</td><td class="num">10,000</td><td class="num">100</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">3.063 s</td><td class="num">0.0491 s</td><td class="num">100</td><td class="num">100.00%</td><td class="num">1.74 MB</td><td class="num">51.4 MB</td><td class="num">50.0 µs</td><td class="num">57.1 µs</td></tr>
+<tr><td>CUI-memory</td><td class="num">100</td><td class="num">1</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">0.179 s</td><td class="num">6.4 ms</td><td class="num">1</td><td class="num">100.00%</td><td class="num">0</td><td class="num">34.7 MB</td><td class="num">200 ns</td><td class="num">1298.6 µs</td></tr>
+<tr><td>CUI-memory</td><td class="num">100</td><td class="num">10</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">0.129 s</td><td class="num">0.0338 s</td><td class="num">10</td><td class="num">100.00%</td><td class="num">0</td><td class="num">35.5 MB</td><td class="num">100 ns</td><td class="num">1180.0 µs</td></tr>
+<tr><td>CUI-memory</td><td class="num">100</td><td class="num">100</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">0.198 s</td><td class="num">0.2095 s</td><td class="num">60 <span class="hint">(clamp)</span></td><td class="num">100.00%</td><td class="num">0</td><td class="num">37.4 MB</td><td class="num">300 ns</td><td class="num">2224.8 µs</td></tr>
+<tr><td>CUI-memory</td><td class="num">1,000</td><td class="num">1</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">2.423 s</td><td class="num">5.3 ms</td><td class="num">1</td><td class="num">100.00%</td><td class="num">0</td><td class="num">64.8 MB</td><td class="num">300 ns</td><td class="num">1499.0 µs</td></tr>
+<tr><td>CUI-memory</td><td class="num">1,000</td><td class="num">10</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">1.538 s</td><td class="num">0.0429 s</td><td class="num">10</td><td class="num">100.00%</td><td class="num">0</td><td class="num">65.2 MB</td><td class="num">400 ns</td><td class="num">1936.8 µs</td></tr>
+<tr><td>CUI-memory</td><td class="num">1,000</td><td class="num">100</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">1.861 s</td><td class="num">0.3936 s</td><td class="num">100</td><td class="num">100.00%</td><td class="num">0</td><td class="num">67.2 MB</td><td class="num">400 ns</td><td class="num">2189.7 µs</td></tr>
+<tr><td>CUI-memory</td><td class="num">10,000</td><td class="num">1</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">18.027 s</td><td class="num">7.5 ms</td><td class="num">1</td><td class="num">100.00%</td><td class="num">0</td><td class="num">318.4 MB</td><td class="num">700 ns</td><td class="num">1730.1 µs</td></tr>
+<tr><td>CUI-memory</td><td class="num">10,000</td><td class="num">10</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">24.300 s</td><td class="num">0.0346 s</td><td class="num">10</td><td class="num">100.00%</td><td class="num">0</td><td class="num">305.8 MB</td><td class="num">600 ns</td><td class="num">1451.2 µs</td></tr>
+<tr><td>CUI-memory</td><td class="num">10,000</td><td class="num">100</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">15.015 s</td><td class="num">0.2840 s</td><td class="num">100</td><td class="num">100.00%</td><td class="num">0</td><td class="num">320.7 MB</td><td class="num">900 ns</td><td class="num">1509.4 µs</td></tr>
+<tr><td>CUI-sqlite</td><td class="num">100</td><td class="num">1</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">3.155 s</td><td class="num">0.0527 s</td><td class="num">1</td><td class="num">100.00%</td><td class="num">5.36 MB</td><td class="num">34.7 MB</td><td class="num">300 ns</td><td class="num">1788.4 µs</td></tr>
+<tr><td>CUI-sqlite</td><td class="num">100</td><td class="num">10</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">3.409 s</td><td class="num">0.3542 s</td><td class="num">10</td><td class="num">100.00%</td><td class="num">5.55 MB</td><td class="num">35.3 MB</td><td class="num">200 ns</td><td class="num">2263.4 µs</td></tr>
+<tr><td>CUI-sqlite</td><td class="num">100</td><td class="num">100</td><td>v2</td><td><span class="badge ok">PASS</span></td><td>MEETS</td><td class="num">3.091 s</td><td class="num">1.5833 s</td><td class="num">60 <span class="hint">(clamp)</span></td><td class="num">100.00%</td><td class="num">6.12 MB</td><td class="num">36.5 MB</td><td class="num">200 ns</td><td class="num">1878.3 µs</td></tr>
+</tbody></table>
+<p class="table-note">共 37 行，由 <code>summary_triad.json</code> 自动注入；数字未手抄。vintage 区分 v1/v2/v1_n1；<code>uncapped@1e4</code> 为 n=1；N=100 的 Δ=100 实际生效 60（corpus3 clamp）。</p>
+<!--END_TRIAD_TABLE-->
+
+  <h3>5.2 持久化后端/1e4 基线探针（不进入主表）</h3>
+  <!--BEGIN_PROBE_TABLE-->
+<table class="data-table"><thead><tr>
+<th>系统</th><th>N</th><th>后端</th><th>baseline</th><th>enum</th><th>ingest</th>
+<th>checkpoint</th><th>checkpoints</th><th>storage</th><th>RSS</th><th>说明</th>
+</tr></thead><tbody>
+<tr><td>CUI-sqlite</td><td class="num">1,000</td><td>sqlite</td><td class="num">26.032 s</td><td class="num">0.049 s</td><td class="num">2.453 s</td><td class="num">23.713 s</td><td class="num">1</td><td class="num">16.82 MB</td><td class="num">44.6 MB</td><td>—</td></tr>
+<tr><td>CUI-fs</td><td class="num">100</td><td>fs</td><td class="num">15.158 s</td><td class="num">6.0 ms</td><td class="num">0.191 s</td><td class="num">15.500 s</td><td class="num">1</td><td class="num">823.5 KB</td><td class="num">31.9 MB</td><td>—</td></tr>
+<tr><td>CUI-memory</td><td class="num">10,000</td><td>memory</td><td class="num">17.983 s</td><td class="num">0.348 s</td><td class="num">10.848 s</td><td class="num">7.136 s</td><td class="num">5</td><td class="num">0</td><td class="num">303.9 MB</td><td>单次基线探针；用于规划 1e4 是否按单 Δ 拆案，不作正式指标</td></tr>
+</tbody></table>
+<p class="table-note">探针不进入三方主表；用于规划持久化后端与 1e4 拆案。</p>
+<!--END_PROBE_TABLE-->
+
+  <h3>5.3 读表必须同时读的 6 条注脚</h3>
+  <ol>
+    <li><b>同会话 3 次中位数</b>；跨会话可差 <b>~2×</b>（VERIFY3 C1/C1b：htm1 1e3 基线 0.377 s vs 0.183/0.188 s）。绝对毫秒不跨会话比。</li>
+    <li><b><code>cui_mem storage=0</code> 是内存后端口径</b>，不是不占空间：1e2/1e3/1e4 稳态 RSS 分别约 35/65/318 MB，必须与 storage 并列读。</li>
+    <li><b>N=100 的 K=100 实际生效 60</b>：<code>corpus3.make_changes</code> 按 anchor 文档数 clamp；表中 processed 已标 <span class="hint">(clamp)</span>。</li>
+    <li><b>CUI-memory 1e4 基线是 5×2000 分段 checkpoint</b>：单次 checkpoint 撞 <code>CUI-E-204</code> 1 MB 帧上限；1e2/1e3 为 1 次。1e4 与 1e3 的「单次基线」不完全同口径。</li>
+    <li><b>CUI 实验 <code>enable_write_lock=False</code></b>：未覆盖跨进程多写者；报告不得据此声称并发写安全。</li>
+    <li><b>vintage 混用</b>：original 1e2/1e4 为 v1、1e3 为 v2；htm1/cui 为 v2。原系统无状态，D-T3 顺序修复不影响其正确性（E1 §11.2），但时间差在装置噪声内。</li>
+  </ol>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s6">
+  <h2><span class="no">06</span>归一化对比与图表</h2>
+  <p>8 张图全部由 <code>make_charts.py</code> 生成（matplotlib，Agg，微软雅黑），数据来自 <code>summary_triad.json</code>；外推图明确标注「未实测」。</p>
+
+  <figure>
+    <img src="charts/01_baseline_vs_N.png" alt="图01 首次基线 vs N">
+    <figcaption><b>图 01 · 首次基线（log-log）</b>：三方首次发现都随 N 增长，没有免费的 O(1)。原系统 cap=64 的平线是「只做 128 个候选」的结果（1e4 仅见 2%），不是 O(1) 发现能力；CUI-sqlite 在 1e2 就已 3.16 s，是持久化常量拖累的第一信号。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="charts/02_steady_vs_K.png" alt="图02 稳态 vs K">
+    <figcaption><b>图 02 · 稳态 vs Δ</b>：H-T-M-1 与 CUI-memory 随 Δ 增长、与 N 基本解耦；原系统三条柱几乎持平（它不看 Δ，只重扫 128 个候选）。N=1e4 的 uncapped 只有 K=1（n=1，斜线柱），其余 Δ 未跑。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="charts/03_recall_vs_N.png" alt="图03 recall vs N">
+    <figcaption><b>图 03 · 覆盖率</b>：原系统从 66.7% → 14.4% → 1.48%，断崖来自 cap；解除 cap 后回到 ~65%，但 scope/深度/后缀三类结构性盲区把天花板压在 65% 左右。H-T-M-1 与 CUI+适配层在主语料上 100%（它们的 D2 覆盖全后缀/全路径，但依赖事件源/D1）。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="charts/04_storage_rss.png" alt="图04 存储与 RSS">
+    <figcaption><b>图 04 · 存储与内存</b>：左图 storage 是盘上字节（原系统/CUI-memory 为 0，因为无持久索引/内存后端）；右图 RSS 是进程峰值。两套口径不可混读：CUI-memory 的 0 storage 对应 318 MB RSS；CUI-sqlite 1e3 盘上 16.8 MB、RSS 仅 44.6 MB。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="charts/05_query_latency.png" alt="图05 查询延迟">
+    <figcaption><b>图 05 · 查询延迟（log）</b>：有索引是 µs–ms，没索引就是再扫一遍（原系统 132–198 ms；uncapped 0.69 s/8.7 s）。CUI 的 anchor 查询是 D2 适配层 dict（≈2e-7 s），不代表 CUI 能力；<code>query_path</code>（tree.get）才是 CUI 本体，1.5 ms 量级。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="charts/06_extrapolation.png" alt="图06 外推">
+    <figcaption><b>图 06 · 1e5/1e6 外推（未实测）</b>：虚线是逐文件常数线性模型，不是实测。1e5：H-T-M-1 ≈31–40 s、CUI-memory ≈150–243 s、sqlite ≈43 min、fs ≈4.2 h；1e6：H-T-M-1 ≈5–7 min、CUI-memory ≈25–40 min、sqlite ≈7.2 h、fs ≈42 h。原系统 cap 的 0.2 s 平线只覆盖 128 个候选，不能当作 1e5 可用性。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="charts/07_dependency_matrix.png" alt="图07 依赖权限矩阵">
+    <figcaption><b>图 07 · 依赖/权限/部署矩阵（定性）</b>：原系统零依赖、跨平台、D2 内置，但没有持久索引；H-T-M-1 唯一“缺”的是关机期覆盖（事件不持久，需对账）；CUI 的 D2 在适配层、跨平台受 watcher 限制、关机期同样需对账。矩阵不是实测得分，只用于排除明显不可行的组合。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="charts/08_four_values.png" alt="图08 四值计数">
+    <figcaption><b>图 08 · 四值状态计数（条目口径）</b>：PASS 44 / BLOCKED 6 / FAIL 0 / UNDECIDABLE 0。BLOCKED 全是成本/能力门（1e4 sqlite、fs≥1e3、1e5 memory、uncapped 完整协议、USN WinError 5），不是产品失败；UNDECIDABLE 为 0 不等于“全部证据都强”，见 §10 的 15 项 GAP。</figcaption>
+  </figure>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s7">
+  <h2><span class="no">07</span>推断逻辑：实测、外推与乐观偏差</h2>
+
+  <h3>7.1 哪些是实测</h3>
+  <ul>
+    <li>1e2/1e3/1e4 的 baseline / steady / processed / recall / storage / RSS / query：同会话 3 次中位数（例外：uncapped@1e4 为 n=1、deadline=118）。</li>
+    <li>CUI 的 24 节点/变更、根哈希变化、order_selfcheck、sqlite/fs 探针、1e4 分段 checkpoint：均为 F40 证据。</li>
+    <li>E4 的 RDCW 零漏检、CUI 端到端 30.5 ms、watcher→可见 34.0/37.4 ms：单次采样（非 3 次中位数）。</li>
+  </ul>
+
+  <h3>7.2 哪些是外推</h3>
+  <table>
+    <thead><tr><th>系统</th><th>基准 N0</th><th>每文件常数 c</th><th>1e5（外推）</th><th>1e6（外推）</th></tr></thead>
+    <tbody>
+      <tr><td>原系统（cap=64）</td><td>1e4</td><td>不适用（候选上界 128）</td><td>≈0.20 s（仅 2% 覆盖）</td><td>≈0.20 s（仅 2% 覆盖）</td></tr>
+      <tr><td>原系统（解除 cap）</td><td>1e4（n=1）</td><td>0.925 ms/文件</td><td>≈92.5 s</td><td>≈925 s（15.4 min）</td></tr>
+      <tr><td>H-T-M-1</td><td>1e4</td><td>0.306–0.399 ms/文件</td><td>≈30.6–39.9 s</td><td>≈306–399 s（5.1–6.7 min）</td></tr>
+      <tr><td>CUI-memory（engine）</td><td>1e4</td><td>1.50–2.43 ms/文件</td><td>≈150–243 s</td><td>≈1501–2430 s（25–40 min）</td></tr>
+      <tr><td>CUI-sqlite</td><td>1e3（探针）</td><td>26.0 ms/文件</td><td>≈2603 s（43 min）</td><td>≈26032 s（7.2 h）</td></tr>
+      <tr><td>CUI-fs</td><td>1e2（探针）</td><td>151.6 ms/文件</td><td>≈15158 s（4.2 h）</td><td>≈151578 s（42 h）</td></tr>
+    </tbody>
+  </table>
+  <p class="small">公式：<code>B(N)=c·N</code>，<code>c=B(N0)/N0</code>。稳态不外推 N，只用三点 <code>T(Δ)=a+b·Δ</code> 拟合。1e5/1e6 均为 <b>模型数字，不是实测</b>。</p>
+
+  <h3>7.3 线性外推的乐观偏差（必须写进任何引用）</h3>
+  <ol>
+    <li><b>逐文件常数假设每文件成本与 N 无关。</b>实测已见双向漂移：uncapped per-file 0.912 ms（1e3）→0.925 ms（1e4，+1.4%）；htm1 0.377→0.337 ms（−10.6%，固定成本摊薄）。误差方向不确定，不能宣称上下界。</li>
+    <li><b>H-T-M-1 的位图不是纯 O(Δ)</b>：<code>1 &lt;&lt; idx</code> 每次会复制整个 Python int；1e6 时单次已达 <b>10² KB 量级</b>，Δ=100 就是数十次大整数复制。实测只到 1e4，1e5+ 属模型风险，不能按纯 O(Δ) 承诺。</li>
+    <li><b>CUI-memory 的 1e5 首先撞资源</b>：1e4 RSS 296–321 MB → 1e5 ≈3.0 GB，超 F40 默认 1024 MB，逼近本机可用内存；所谓「1e5 基线 150–243 s」不可能由本装置测得。</li>
+    <li><b>sqlite/fs 的 1e5+ 受磁盘与目录规模主导</b>：WAL 检查点、NTFS 目录项、Defender 扫描使 per-file 成本随规模上升 ⇒ 线性外推偏乐观。</li>
+    <li><b>外推未计 harness 成本</b>：每个 steady repeat 都 copytree 整个语料；1e5 档仅复制就远超 300 s whole 墙 ⇒ 对任何系统都是 <code>BLOCKED(cost)</code>，不是「慢但可跑」。</li>
+    <li><b>CUI 的 Δ 不是无限线性</b>：反向 Δ 整批一帧，受 <code>MAX_FRAME_BYTES=1MB</code> 限制；Δ 增大到阈值会直接 <code>CUI-E-204</code>，不是线性变慢。</li>
+  </ol>
+  <div class="callout warn">
+    <p><b>限定</b>：本报告的 1e5/1e6 秒数只用于「量级判断与工程预算」，<b>不可作为闭合证据</b>；任何对外承诺必须回到 ≤1e4 实测 + 明确的装置/资源前提。</p>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s8">
+  <h2><span class="no">08</span>可行性结论（分规模）</h2>
+
+  <h3>8.1 1e2：三方都能跑，差异在覆盖与持久化常数</h3>
+  <ul>
+    <li><b>原系统</b>：baseline 67–93 ms、steady 76–77 ms、processed 65–69、recall 66.7–73.3%（missing 20：scope 12 / depth 5 / suffix 3）。</li>
+    <li><b>H-T-M-1</b>：baseline 56–76 ms；steady Δ1/10/100 = 4.9/12.5/26.2 ms；storage 32 KB；recall 100%。</li>
+    <li><b>CUI-memory</b>：baseline 129–198 ms；steady 6.4/33.8/209.5 ms；RSS 35–37 MB；recall 100%。</li>
+    <li><b>CUI-sqlite</b>：baseline 3.09–3.41 s（≈18× memory）；steady 52.7/354.2/1583.3 ms（N=100 的 Δ100 实际 60）。<b>CUI-fs</b>：baseline 15.2 s——1e2 就不可接受。</li>
+  </ul>
+
+  <h3>8.2 1e3：原系统开始「假快」，CUI 持久化开始露出短板</h3>
+  <ul>
+    <li><b>原系统 cap=64</b>：baseline 119–159 ms、steady 124–145 ms，但 processed 恒 128、recall <b>14.4%</b>（missing 439，其中 cap 261≈59.5%）。</li>
+    <li><b>原系统 uncapped</b>：baseline 575–909 ms、steady 614–923 ms、processed 650/651/658、recall 65.3–66.9%。</li>
+    <li><b>H-T-M-1</b>：baseline 356–481 ms；steady 6.1/13.6/51.7 ms；storage 0.19 MB；recall 100%。</li>
+    <li><b>CUI-memory</b>：baseline 1.54–2.42 s；steady 5.3/42.9/393.6 ms；RSS 65 MB；recall 100%。</li>
+    <li><b>CUI-sqlite</b>：仅基线探针 <b>26.03 s</b>（ingest 2.45 s + checkpoint 23.71 s，≈14× memory）；存储 16.8 MB；1e4 外推 260 s → <span class="badge warn">BLOCKED(cost)</span>。</li>
+  </ul>
+
+  <h3>8.3 1e4：只有事件驱动方可用；原系统只剩「看不见的快」</h3>
+  <ul>
+    <li><b>原系统 cap=64</b>：0.19–0.21 s，但 processed 128/6500≈<b>2%</b>、recall <b>1.48%</b>（missing 4939；cap 截断 3186≈64.5%、scope 755、depth 500、suffix 498）。</li>
+    <li><b>原系统 uncapped</b>：基线 9.25 s / 稳态 8.68 s（n=1）、processed 6500、recall 65.0%、missing 1753（scope/depth/suffix，cap 归零）。</li>
+    <li><b>H-T-M-1</b>：baseline 3.06–3.99 s；steady 4.5/9.4/49.1 ms（Δ1 比基线快约 750×）；storage 约 1.8 MB；RSS 41–51 MB；recall 100%。</li>
+    <li><b>CUI-memory</b>：baseline 15.0–24.3 s（5×2000 分段 checkpoint）；steady 7.5/34.6/284.0 ms；RSS 296–321 MB；tree Δ1=24 节点；recall 100%。</li>
+    <li><b>CUI-sqlite</b>：<span class="badge warn">BLOCKED(cost)</span>，单基线外推 ≈260 s；<b>CUI-fs</b>：≥1e3 已 BLOCKED。</li>
+  </ul>
+
+  <h3>8.4 为什么 CUI 的 O(Δ) 内核成立，但持久化适配器拖后腿</h3>
+  <p>CUI 的算法层是成立的：Δ1 恒写 24 个树节点、与 N 无关；Δ10/Δ100 摊薄后约 <b>2.8–4.3 ms/变更</b>（Δ1 含固定开销 5.3–7.5 ms）；根哈希变化即 O(1) 新鲜度证据。问题在<b>持久化后端把「24 节点/变更」逐个同步落盘</b>：</p>
+  <ul>
+    <li><b>sqlite</b>：<code>PRAGMA synchronous=FULL</code> + 每次 <code>put/put_node/commit</code> 同步落盘；1e3 基线 checkpoint 写 12 628 对象 ≈23.7 s（≈1.87 ms/对象）；真 Δ 每变更 ≈26–35 ms（≈7–10× memory）。</li>
+    <li><b>fs</b>：逐对象「tmp 写 → fsync → rename → 目录 fsync」；100 文件 15.2 s（≈151.6 ms/文件），1e3 外推 ≈152 s。</li>
+    <li><b>协议</b>：1e4 反向 Δ 整批一帧撞 1 MB 上限（<code>CUI-E-204</code>），必须分段 checkpoint；生产化需流式 reverse/分片 journal。</li>
+  </ul>
+  <p><b>结论</b>：CUI 的 O(Δ) 内核可复用为 D1/D3 发现源 + 根哈希/回滚基座，但<b>必须先做持久化批提交/分段 checkpoint/异步刷盘</b>；在完成前，CUI 只适合内存后端或 ≤1e3 的受控场景。</p>
+
+  <h3>8.5 推荐组合（证据支持，待人类裁决）</h3>
+  <table>
+    <thead><tr><th>角色</th><th>建议</th><th>前置条件 / 限制</th></tr></thead>
+    <tbody>
+      <tr><td><b>轻量默认</b></td><td><b>H-T-M-1</b>：A1 写路径自注册 + A4 有界基线 + 4 KB 头探针 + SQLite/MMR/位图</td><td>无 admin、stdlib、1e4 可跑；必须补 A4 周期对账（旁路/存量/关机期），4 KB 盲区需按文档大小阈值处理</td></tr>
+      <tr><td><b>发现源/回滚基座</b></td><td><b>CUI-Panguan</b>：Delta Journal + CAS + 分片 HAMT 根哈希 + checkpoint</td><td>先做持久化批提交/分段 checkpoint；否则只投内存或 ≤1e3。1e4 起需处理 1 MB 帧上限</td></tr>
+      <tr><td><b>兜底（退役主路径）</b></td><td><b>原系统</b>：仅无事件源冷启动对账</td><td>必须 uncapped + 全后缀/全路径；<b>默认 cap=64 不得用于闭合判定</b>；任何使用都要显式标「候选≤128、覆盖率未知」。<span class="small">注：本实验的 uncapped 变体仍保留「仅 .md / 2 个注册 scope / 深度≤6」，故 recall 只到 65%；「uncapped + 全后缀/全路径」组合未实测。</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s9">
+  <h2><span class="no">09</span>风险与开放问题（选择题化）</h2>
+  <p class="small">以下每题 A/B/C 互斥、可裁决；标 <span style="color:#a93226;font-weight:700;">需人类裁</span> 的不得由实验组自行选定。本报告只呈选项与证据，不替人类做价值取舍。</p>
+
+  <div class="qbox">
+    <div class="qhead">Q1 · CUI 是否作为长期发现层？<span class="need">需人类裁</span></div>
+    <div class="qbody">
+      <div class="opt"><span class="k">A</span><span>先投入持久化工程化（批量事务 / 分段 checkpoint / 异步刷盘 / 流式 reverse），达标后再定位长期发现层。</span></div>
+      <div class="opt"><span class="k">B</span><span>先让 H-T-M-1 作为默认落地，CUI 暂只做内存/≤1e3 的根哈希与回滚基座，持久化问题后置。</span></div>
+      <div class="opt"><span class="k">C</span><span>直接把 CUI 定为长期发现层，接受 sqlite 1e3 基线 26 s、fs 不可用；生产先只上 memory（掉电不可恢复）。</span></div>
+      <p class="small">证据：CUI 内核 Δ1=24 节点成立；sqlite 1e3 26.0 s、fs 151.6 ms/文件、1e4 sqlite BLOCKED(cost)。</p>
+    </div>
+  </div>
+
+  <div class="qbox">
+    <div class="qhead">Q2 · 1e5/1e6 是否近期目标？<span class="need">需人类裁</span></div>
+    <div class="qbody">
+      <div class="opt"><span class="k">A</span><span>是：先做装置/资源工程化（分批、外部存储、非 copytree 快照），再安排 1e5 实测。</span></div>
+      <div class="opt"><span class="k">B</span><span>否：先稳定 ≤1e4；1e5+ 只保留线性外推模型，不投入实测。</span></div>
+      <div class="opt"><span class="k">C</span><span>只对 H-T-M-1 设 1e5 目标（RSS/存储可行），CUI 不设 1e5 目标。</span></div>
+      <p class="small">证据：1e5 memory RSS≈3.0 GB 超 F40 1024 MB；1e5/1e6 对所有系统都属 BLOCKED(cost+resource)。</p>
+    </div>
+  </div>
+
+  <div class="qbox">
+    <div class="qhead">Q3 · 变更源策略？<span class="need">需人类裁</span></div>
+    <div class="qbody">
+      <div class="opt"><span class="k">A</span><span>RDCW watcher 主 + 周期对账（非管理员，成本最低；停机期靠对账补）。</span></div>
+      <div class="opt"><span class="k">B</span><span>提权 USN worker 主（可回放关机期变更；部署需管理员/卷权限）。</span></div>
+      <div class="opt"><span class="k">C</span><span>双源自动降级（watcher + USN/对账；最稳最贵，实现与运维复杂度最高）。</span></div>
+      <p class="small">证据：USN 非管理员 WinError 5；RDCW 非管理员零漏检；watcher 不是持久账本，停机期事件会丢（E4 §8）。</p>
+    </div>
+  </div>
+
+  <div class="qbox">
+    <div class="qhead">Q4 · 原系统 cap=64 是否立即移除？<span class="need">需人类裁</span></div>
+    <div class="qbody">
+      <div class="opt"><span class="k">A</span><span>立即移除 cap 并退役为兜底（必须 uncapped + 全后缀/全路径；只在冷启动对账使用）。</span></div>
+      <div class="opt"><span class="k">B</span><span>保留 cap 仅作有界兜底，所有结果显式标「候选≤128、覆盖率未知」，不得进闭合判定。</span></div>
+      <div class="opt"><span class="k">C</span><span>改成可配置 max_files，按规模/场景选择；默认值仍不得用于闭合判定。</span></div>
+      <p class="small">证据：1e4 cap=64 recall 1.48%，uncapped 65.0%；cap 截断占 missing 64.5%。</p>
+    </div>
+  </div>
+
+  <div class="qbox">
+    <div class="qhead">Q5 · D2 claim 索引归属？<span class="need">需人类裁</span></div>
+    <div class="qbody">
+      <div class="opt"><span class="k">A</span><span>留在 H-T-M-1（SQLite + MMR + 位图）；CUI 只做 D1/D3 与根哈希基座。</span></div>
+      <div class="opt"><span class="k">B</span><span>并入 CUI 树/适配层，用单一根哈希覆盖 D1+D2，减少两套索引。</span></div>
+      <div class="opt"><span class="k">C</span><span>独立 L3 readmodel + U2 投影器（契约最清晰，但新增一处写面）。</span></div>
+      <p class="small">证据：CUI 本体不做 D2；<code>query_anchor</code> 是适配层 dict，不是 CUI 能力。</p>
+    </div>
+  </div>
+
+  <div class="qbox">
+    <div class="qhead">Q6 · 非 Windows 支持优先级？<span class="need">需人类裁</span></div>
+    <div class="qbody">
+      <div class="opt"><span class="k">A</span><span>现在做 inotify/FSEvents 适配，保证跨平台变更源可用。</span></div>
+      <div class="opt"><span class="k">B</span><span>Windows-first，跨平台延后；先冻结 Windows 单平台契约与验证矩阵。</span></div>
+      <div class="opt"><span class="k">C</span><span>以 Git stat-cache 作跨平台兜底（接受 ignored 盲区/非 git 失效），不先做 OS watcher。</span></div>
+      <p class="small">证据：RDCW 是 Win32 专有；E4 未覆盖 Linux/macOS。</p>
+    </div>
+  </div>
+
+  <div class="qbox">
+    <div class="qhead">Q7 · 4 KB 头探针策略？<span class="tech">技术可选（实现方定，需记录）</span></div>
+    <div class="qbody">
+      <div class="opt"><span class="k">A</span><span>单句柄读前 4 KB，命中后续读，并按文档大小阈值启用（避免小文档双重打开）。</span></div>
+      <div class="opt"><span class="k">B</span><span>直接全文读（简单；1e4 主语料仅 40 MB，可接受）。</span></div>
+      <div class="opt"><span class="k">C</span><span>探针长度可配置（4/8/16 KB），按真实语料实测调；默认 4 KB。</span></div>
+      <p class="small">证据：主语料 header 全部前置，探针无漏检；盲区在独立小语料已证；非锚点文件的 body hash 只覆盖前 4 KB。</p>
+    </div>
+  </div>
+
+  <div class="qbox">
+    <div class="qhead">Q8 · watcher 停机期对账频率？<span class="need">需人类裁</span></div>
+    <div class="qbody">
+      <div class="opt"><span class="k">A</span><span>每会话边界对账一次（成本低，跨会话漂移可控）。</span></div>
+      <div class="opt"><span class="k">B</span><span>固定周期对账（如每小时），长会话期间也能收敛。</span></div>
+      <div class="opt"><span class="k">C</span><span>仅启动时/手动对账（成本最低，长会话内漂移风险最高）。</span></div>
+      <p class="small">证据：RDCW 不持久，进程/机器停机期事件不补发；USN 可回放但需权限。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s10">
+  <h2><span class="no">10</span>独立核验（VERIFY3）</h2>
+  <p><b>核验本身 = PASS</b>：可核验项全部独立复核完成；确定性字段（processed / recall / missing / extra / path_mismatch / 树节点 / 存储字节）逐位一致；计时类 4 项差异已归因为跨会话负载差与计划口径，<b>未发现造假或结构性错误</b>。</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>计数（49 项）</h3>
+      <div class="kv">
+        <div><span>PASS</span><span><b>30</b></span></div>
+        <div><span>MISMATCH</span><span><b>4</b></span></div>
+        <div><span>GAP</span><span><b>15</b></span></div>
+        <div><span>UNDECIDABLE</span><span>0（USN 的 BLOCKED 属被测事实，不计核验失败）</span></div>
+      </div>
+      <p class="small">不写成「全部通过」：4 项 MISMATCH 与 15 项 GAP 是报告口径与证据边界的组成部分。</p>
+    </div>
+    <div class="card">
+      <h3>4 条 MISMATCH（逐条吸收）</h3>
+      <ol class="small">
+        <li><b>C1</b>：htm1 N=1e3 Δ=10 baseline 0.3774 s → 复跑 0.1831 s（−51.5%）。</li>
+        <li><b>C1b</b>：同条件第二次 0.1880 s（−50.2%），系统性而非偶发。</li>
+        <li><b>C5</b>：original_uncapped N=1e3 Δ=10 baseline −30.4%（边缘，仅超 30% 线 0.4pp）。</li>
+        <li><b>D3</b>：计划文本「原系统每次全扫 O(N)」与实测不符（候选恒 128）。</li>
+      </ol>
+    </div>
+  </div>
+
+  <h3>10.1 报告如何吸收</h3>
+  <ul>
+    <li><b>跨会话 2× 噪声</b>：所有绝对毫秒标注「同会话 3 次中位数；跨会话可差 ~2×」；跨系统倍数只在同 N 同批内引用。1e3 的「htm1 / original 基线倍数」被明确标注为不稳定，1e4 的 16.8× 才由结构事实支撑（原系统 cap 有界 + htm1 O(N)）。</li>
+    <li><b>D3 口径</b>：原系统改述为「每次重新枚举，但受 cap=64×2 scope 约束，候选上界 128 ⇒ 时间近似常数；代价是永久性盲区」。全文不再出现「原系统每次 O(N) 全扫」。</li>
+    <li><b>roaring → 位图</b>：H-T-M-1 的倒排索引写为「位图倒排（Python int bitset，非 RoaringBitmap）」，并标注置位 O(N/64)。</li>
+    <li><b>vintage</b>：主表保留 vintage 列（v1/v2/v1_n1），并在 §5.3 说明原系统 1e2/1e4 为 v1、1e3 为 v2；uncapped@1e4 明标 n=1。</li>
+    <li><b>E4 节点措辞</b>：改为「E4：202 节点/10 文件（≈20/文件）；E3：Δ1=24、Δ10=164–199、Δ100=857–1408」，不再写「一致」。</li>
+    <li><b>CUI 口径</b>：每次写「D1=事件源、D2=适配层、query_anchor 非 CUI、storage=0 与 RSS 并列、1e4 分段 checkpoint、enable_write_lock=False」。</li>
+  </ul>
+
+  <h3>10.2 GAP 中哪些是诚实边界</h3>
+  <ul>
+    <li><b>1e5/1e6 不可测</b>：本机与 F40 结构性不可测（资源/时长/墙），只有模型数字。</li>
+    <li><b>CUI 多写者 / 跨进程恢复 / attach 重放</b>：<code>enable_write_lock=False</code>，未覆盖。</li>
+    <li><b>RDCW 高突发</b>：缓冲区 122 溢出未压测；同步读无单次超时；取消只成功一次。</li>
+    <li><b>4 KB 探针盲区</b>：主语料 header 前置，盲区只在独立小语料证明；真实文档头部 &gt;4 KB 的覆盖率未量化。</li>
+    <li><b>原系统 &gt;4 MB 文档</b>：<code>MAX_BYTES</code> 上限导致 capture 跳过，本语料未触发。</li>
+    <li><b>跨会话计时</b>：~2× 波动已量化，未定位元凶（AV/页缓存/CPU）。</li>
+    <li><b>E2/E3 v1 产物</b>：已留痕，本次只抽检 v2；v1 全量未逐案复核（结论已由 v2 取代）。</li>
+    <li><b>runner3 通用 red-first 是自指判据</b>：<code>redfirst_all_non_tautological=true</code> 不能单独背书系统判据；系统级判据是各 adapter 的 <code>red_first()</code>（原系统 2 条、htm1 3 条、CUI 3 条 + 顺序 1 条）。</li>
+  </ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="s11">
+  <h2><span class="no">11</span>附录</h2>
+
+  <h3>11.1 task_id 台账（逐字，不改写）</h3>
+  <table>
+    <thead><tr><th>阶段</th><th>角色</th><th>task_id</th><th>状态</th></tr></thead>
+    <tbody>
+      <tr><td>E1</td><td>原系统</td><td><code>ses_e2f4bb20affeqLM3IEHpITwhnl</code></td><td>已交付（findings + result）</td></tr>
+      <tr><td>E2</td><td>H-T-M-1</td><td><code>ses_e2f4b87d9ffenT0zYw1m4ImDbw</code></td><td>已交付（v2）</td></tr>
+      <tr><td>E3</td><td>CUI-Panguan</td><td><code>ses_e2f3f06a1ffegPubwCWIFihkFK</code></td><td>已交付（v2）</td></tr>
+      <tr><td>E4</td><td>变更源解锁</td><td><code>ses_e2f1ba6d8ffemcpL6qpZKEolPg</code></td><td>已交付</td></tr>
+      <tr><td>V</td><td>独立核验</td><td><code>ses_e2f047c6affe0T0CF4oGRPNxMr</code></td><td>已交付（VERIFY3）</td></tr>
+      <tr><td>E5</td><td>本报告叶</td><td><code>ses_e2eebb9dbffeRMV4t0OBBoz0vR</code></td><td>已交付（报告 + 8 图）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>11.2 文件清单（本报告写面）</h3>
+  <table>
+    <thead><tr><th>路径</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>report_cui/index.html</code></td><td>本报告（离线自包含，UTF-8，中文）</td></tr>
+      <tr><td><code>report_cui/make_charts.py</code></td><td>图表 + 数据快照 + HTML 表格注入（可复跑）</td></tr>
+      <tr><td><code>report_cui/data_snapshot.json</code></td><td>报告数据快照（派生序列、外推、四值、核验、来源）</td></tr>
+      <tr><td><code>report_cui/charts/*.png</code></td><td>8 张图（01–08，见 §6）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>11.3 复跑命令</h3>
+  <pre style="background:#f5f7fa;border:1px solid #d8dee6;border-radius:8px;padding:12px 14px;overflow:auto;font-size:12.5px;"><code># 1) 重新生成 8 张图 + data_snapshot.json，并把主表注入 index.html
+python "D:\eureka_agent\test_reports\f37\drift\anchor-discovery\report_cui\make_charts.py"
+
+# 2) 图表自检（脚本内自动执行）：每张 PNG 存在且 &gt;10 KB
+# 3) HTML 自检（外部检查）：
+#    - 每个 &lt;img src="charts/..."&gt; 文件存在
+#    - 无未替换的模板占位符（fallback 段落已消失）
+#    - 文件编码 UTF-8，无外链 CDN/字体</code></pre>
+
+  <h3>11.4 四值判据（摘录）</h3>
+  <table>
+    <thead><tr><th>值</th><th>判定</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge ok">PASS</span></td><td>前置 PASS + 器械自检 PASS + 逐环判据满足；观测动作确实发生。</td></tr>
+      <tr><td><span class="badge bad">FAIL</span></td><td>前置/器械自检成立，但逐环判据失败（被测系统未达判据）。</td></tr>
+      <tr><td><span class="badge warn">BLOCKED</span></td><td>前置不满足（资源/成本/能力门/权限）→ 不注入、不 spawn；<b>不得写成产品红</b>。</td></tr>
+      <tr><td><span class="badge unk">UNDECIDABLE</span></td><td>观测动作未发生/未接通（如锚点命中 0、探针未连上）；<b>不得写成绿</b>。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>11.5 报告数据快照说明</h3>
+  <p><code>data_snapshot.json</code> 由 <code>make_charts.py</code> 从 <code>summary_triad.json</code> 派生，包含：</p>
+  <ul>
+    <li><code>series</code>：baseline / steady / recall / storage / RSS / query 的按系统×N（×Δ）中位数；</li>
+    <li><code>probes</code>：sqlite 1e3、fs 1e2、memory 1e4 探针；</li>
+    <li><code>extrapolation</code>：公式、N0、每文件常数、1e5/1e6 数值、6 条乐观偏差、<code>not_closure_evidence=true</code>；</li>
+    <li><code>dependency_matrix</code>、<code>four_values</code>、<code>verify3</code>（4 MISMATCH / 15 GAP / 吸收方式）、<code>sources</code>（findings 引用）、<code>task_ids</code>。</li>
+  </ul>
+
+  <div class="callout note">
+    <p><b>报告边界</b>：本报告是决策输入，不是产品验收。它给出「哪条路在什么规模可行、代价是什么、哪些还没验证」；是否采用、如何排期、是否修改契约，仍需人类按 §9 的选择题裁决。</p>
+  </div>
+</section>
+
+<div class="footer">
+  <p>f37-anchor-discovery · exp3 三方归一化实验 · E5 决策报告 · 2026-11-13</p>
+  <p>数据来源：<code>exp3/summary_triad.json</code> + <code>e1_original/e2_htm1/e3_cui/e4_source/findings.md</code> + <code>e5_verify/VERIFY3.md</code>。图表可复跑：<code>python report_cui/make_charts.py</code>。</p>
+</div>
+
+</div>
+</body>
+</html>

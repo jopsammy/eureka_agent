@@ -1,0 +1,82 @@
+FF.FF                                                                    [100%]
+================================== FAILURES ===================================
+_________________________ test_spawns_are_concurrent __________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000256F14D5BA0>
+
+    def test_spawns_are_concurrent(monkeypatch):
+        """RED on serial impl（max_in_flight==1）；GREEN on concurrent impl。"""
+        probe = _SpawnProbe(delay_s=0.15)
+        _install_fakes(monkeypatch, probe)
+        started = time.monotonic()
+        pool = _make_pool(4)
+        elapsed = time.monotonic() - started
+        try:
+            assert probe.spawn_count == 4
+>           assert probe.max_in_flight >= 2, (
+                f"spawn 未并发：max_in_flight={probe.max_in_flight}")
+E               AssertionError: spawn 未并发：max_in_flight=1
+E               assert 1 >= 2
+E                +  where 1 = <test_pool_concurrent_spawn._SpawnProbe object at 0x00000256F15EC1A0>.max_in_flight
+
+test_pool_concurrent_spawn.py:123: AssertionError
+__________________ test_one_failure_cleans_up_all_and_raises __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000256F14D4E90>
+
+    def test_one_failure_cleans_up_all_and_raises(monkeypatch):
+        """任一 shard 失败 → 抛出且所有已起进程被清理（无泄漏）。"""
+        probe = _SpawnProbe(delay_s=0.05, fail_ids={"shard-2"})
+        procs = _install_fakes(monkeypatch, probe)
+        with pytest.raises(ExecutionError):
+            _make_pool(4)
+        assert procs, "应至少启动过子进程"
+        leaked = [p.pid for p in procs if not p.killed]
+>       assert not leaked, f"失败后有子进程未清理：{leaked}"
+E       AssertionError: 失败后有子进程未清理：[50005]
+E       assert not [50005]
+
+test_pool_concurrent_spawn.py:140: AssertionError
+_________________________ test_spawn_concurrency_cap __________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000256F1528380>
+
+    def test_spawn_concurrency_cap(monkeypatch):
+        """显式并发上限生效（校验峰值不超过配置）。"""
+        probe = _SpawnProbe(delay_s=0.1)
+        _install_fakes(monkeypatch, probe)
+>       pool = _make_pool(6, avail_mb=999999, spawn_concurrency_max=2)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_pool_concurrent_spawn.py:160: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+count = 6, avail_mb = 999999, cfg_kwargs = {'spawn_concurrency_max': 2}
+
+    def _make_pool(count: int, avail_mb: int = 999999, **cfg_kwargs) -> Pool:
+>       cfg = PoolConfig(mode="fixed", min_shards=count, max_shards=count, **cfg_kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: PoolConfig.__init__() got an unexpected keyword argument 'spawn_concurrency_max'
+
+test_pool_concurrent_spawn.py:108: TypeError
+_________________________ test_spawn_timings_recorded _________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000256F1528E20>
+
+    def test_spawn_timings_recorded(monkeypatch):
+        """可观测性：每 shard spawn→ready 真实耗时被记录。"""
+        probe = _SpawnProbe(delay_s=0.05)
+        _install_fakes(monkeypatch, probe)
+        pool = _make_pool(3)
+        try:
+>           timings = pool.spawn_timings_ms
+                      ^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Pool' object has no attribute 'spawn_timings_ms'. Did you mean: 'spawn_timeout_s'?
+
+test_pool_concurrent_spawn.py:175: AttributeError
+=========================== short test summary info ===========================
+FAILED test_pool_concurrent_spawn.py::test_spawns_are_concurrent - AssertionE...
+FAILED test_pool_concurrent_spawn.py::test_one_failure_cleans_up_all_and_raises
+FAILED test_pool_concurrent_spawn.py::test_spawn_concurrency_cap - TypeError:...
+FAILED test_pool_concurrent_spawn.py::test_spawn_timings_recorded - Attribute...
+4 failed, 1 passed in 1.61s

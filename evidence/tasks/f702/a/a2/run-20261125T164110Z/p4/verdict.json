@@ -1,0 +1,76 @@
+{
+  "point": "A2 / G03 (TX4 terminal + /state exit + two-write-path unification)",
+  "role": "leaf-implementer (T-exec first writer)",
+  "owner_note": "实现者视角；不自称 A2 闭合；待独立复核 + 人类裁决。",
+  "run_id": "run-20261125T164110Z",
+  "prereg": {
+    "path": "test_reports/f702/a/a2/run-20261125T164110Z/prereg.json",
+    "prereg_mtime_utc": "2026-11-25T16:41:30.778Z",
+    "p1_red_artifact_utc": "2026-11-25T16:44:24.888Z",
+    "p1_green_artifact_utc": "2026-11-25T16:44:35.884Z",
+    "gate_holds": true
+  },
+  "prestep0": {
+    "desc": "修 test_r15_run_contract.py 版本硬钉（读最新 changelog 首条 + >=0.3.0，保留 0.2.0 历史条目；不回退契约、不删测试）",
+    "red_raw": "1 failed, 4 passed (assert truth[\"version\"]==\"0.2.0\" got 0.3.0)",
+    "green_raw": "5 passed",
+    "evidence": ["p0/prestep0_red.txt", "p0/prestep0_green.txt", "test_reports/r15/w1/e7b/red|green/"]
+  },
+  "criteria": [
+    {
+      "id": "c1_state_200_p95_le_5ms",
+      "mechanism": "PASS",
+      "live": "BLOCKED(kernel_window)",
+      "detail": "机制级：adapter _tx_state_from_compat + _tx_validate_state_view 无错(representable 200)；进程内投影 p95=1.726ms<=5 (n=21)。live 桥 HTTP /state over 运行内核需隔离实例窗口。",
+      "evidence": ["p1/green/green.json:criteria.m1_state_status_200_representable=true", "p1/green/green.json:p95_ms"]
+    },
+    {
+      "id": "c2_tx4_14of14_fields",
+      "mechanism": "PASS",
+      "live": "BLOCKED(kernel_window)",
+      "detail": "机制级：14/14 (_TERMINAL_PAYLOAD_MARKERS) 全部非空；state_validate_errors=[]；字段落点=adapter compat->V2 terminal view + event data。",
+      "evidence": ["p1/green/green.json:m14.count=14/14", "p0/forensics.json:tx4_14_markers"]
+    },
+    {
+      "id": "c3_503_zero",
+      "mechanism": "PASS",
+      "live": "BLOCKED(kernel_window)",
+      "detail": "机制级：终态查询 n=21 次 TX_UNAVAILABLE=0；终态=已落账事实不因未就绪被拒。",
+      "evidence": ["p1/green/green.json:fails=0"]
+    },
+    {
+      "id": "c4_exactly_once",
+      "mechanism": "PASS",
+      "live": "BLOCKED(kernel_window)",
+      "detail": "durable 级：同 run 第二次 terminal -> EUREKA_SESSION_TERMINAL；terminal_count=1。",
+      "evidence": ["p1/green/green.json:second_terminal_code,terminal_count=1"]
+    },
+    {
+      "id": "c5_two_write_paths_unified",
+      "mechanism": "PASS(static)",
+      "detail": "sess.state=_TERMINAL 单点(execution:1189)；request_terminal 触发=execution:1180(主路)+router:1411(死分片恢复)；全部经同一 store.terminal durable 写(gateway:367/event_port:174/terminal_txn:591 调用同一 EventStore.terminal，_enrich_terminal_v2 富化 14 事实)。无第二条自造终态形状。",
+      "residual": "router._recover(reason=failed,死分片恢复) 是否算 V1=A 语境下的『第二条写路』——同 durable 写、exactly-once，但触发点独立；提请独立复核/人类确认口径。",
+      "evidence": ["p0/forensics.json:write_paths", "p1/green/green.json:write_paths"]
+    }
+  ],
+  "product_code_changed": false,
+  "product_code_changed_note": "A2 产品代码 R15 已落地（store 富化 + execution 终态 + run_start_seq）。本叶仅修正前置步 0 的测试漂移 + 产出机制级取证；未改任何 .py 产品文件。live 腿待隔离实例窗口。",
+  "a1_regression": {
+    "verdict": "PASS",
+    "metrics": {"m1_new_conn_per_s": 0.0, "m2_winerror_10048_unhandled": 0, "m3_terminal_delivered": 21, "m4_ledger_but_not_live": 0},
+    "wall_s": 31.193,
+    "evidence": "p2_a1_regression/green.json + p2_a1_regression/adapter/summary.json"
+  },
+  "public_touched": false,
+  "s0601_needed": false,
+  "untouched_product_files_mtime_utc": {
+    "modules/模块i_EurekaProkaryon/session/event_port.py": "2026-11-23T05:59:22Z",
+    "modules/模块i_EurekaProkaryon/session/execution.py": "2026-11-23T17:32:01Z",
+    "modules/模块i_EurekaProkaryon/session/http_api.py": "2026-11-25T16:18:32Z (A1 前序落点，本叶未动)",
+    "modules/模块i_EurekaProkaryon/session/router.py": "2026-11-25T16:19:10Z (A1 前序落点，本叶未动)",
+    "modules/模块0_核适配层/u0_kernel_adapter.py": "2026-11-21T15:58:10Z",
+    "modules/模块0_核适配层/u0_http_bridge.py": "2026-11-21T16:00:37Z"
+  },
+  "background": "kernel_window",
+  "closing_verdict": "A2 机制级 5/5 PASS；live 腿 BLOCKED(kernel_window)。不自称闭合。待独立复核（尤其 c5 写路口径）+ 隔离实例窗口 live 复跑。"
+}

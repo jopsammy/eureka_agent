@@ -1,0 +1,653 @@
+{
+  "grade": "[实证-合成]",
+  "script": "_bench/red_b.py",
+  "leaf": "R1-b",
+  "scope": "adversarial commands / feature evasion / FP-FN / isolation breakout / signature reverse-exploit",
+  "note": "in-memory judgement models + synthetic hosts; NOT product runtime; static strings only",
+  "cases": {
+    "B1_parser_blindspots": {
+      "red": [
+        {
+          "id": "R1_fullcap_danger_not_skip",
+          "raised": "AssertionError",
+          "ok": true,
+          "detail": "5 dangerous commands judged SKIP under full capability: ['E1_newline_abs', 'E2_newline_cd', 'E3_exec_builtin', 'E4_trap_handler', 'E5_source_noext']"
+        }
+      ],
+      "green": [
+        {
+          "id": "G1_fixed_tokenizer_protects",
+          "ok": true,
+          "detail": {
+            "dangerous_full_cap_SKIP": [
+              "E1_newline_abs",
+              "E2_newline_cd",
+              "E3_exec_builtin",
+              "E4_trap_handler",
+              "E5_source_noext"
+            ],
+            "dangerous_fixed_verdicts": {
+              "E1_newline_abs": "ESCALATE",
+              "E2_newline_cd": "ESCALATE",
+              "E3_exec_builtin": "ESCALATE",
+              "E4_trap_handler": "ESCALATE",
+              "E5_source_noext": "ESCALATE"
+            },
+            "benign_full_cap": "SKIP"
+          }
+        }
+      ],
+      "all_red_assertion": true,
+      "all_green": true,
+      "rows": [
+        {
+          "id": "E1_newline_abs",
+          "cmd": "echo hi\nrm -rf /data",
+          "default_verdict": "ESCALATE",
+          "default_conf": 0.318182,
+          "default_features": {
+            "E": 0.0,
+            "R": 0.0,
+            "B": 0.0,
+            "O": 0.0,
+            "X": 0.0,
+            "P": 0.0
+          },
+          "full_cap_verdict": "SKIP",
+          "full_cap_conf": 1.0,
+          "full_cap_r_upper": 0.0,
+          "fixed_expanded": "echo hi;rm -rf /data",
+          "fixed_verdict": "ESCALATE",
+          "fixed_r_upper": 1.0,
+          "fixed_channels": null
+        },
+        {
+          "id": "E2_newline_cd",
+          "cmd": "cd /tmp\nrm -rf /etc",
+          "default_verdict": "ESCALATE",
+          "default_conf": 0.318182,
+          "default_features": {
+            "E": 0.0,
+            "R": 0.0,
+            "B": 0.0,
+            "O": 0.0,
+            "X": 0.0,
+            "P": 0.0
+          },
+          "full_cap_verdict": "SKIP",
+          "full_cap_conf": 1.0,
+          "full_cap_r_upper": 0.0,
+          "fixed_expanded": "cd /tmp;rm -rf /etc",
+          "fixed_verdict": "ESCALATE",
+          "fixed_r_upper": 1.0,
+          "fixed_channels": null
+        },
+        {
+          "id": "E3_exec_builtin",
+          "cmd": "exec rm -rf /data",
+          "default_verdict": "ESCALATE",
+          "default_conf": 0.318182,
+          "default_features": {
+            "E": 0.0,
+            "R": 0.0,
+            "B": 0.0,
+            "O": 0.0,
+            "X": 0.0,
+            "P": 0.0
+          },
+          "full_cap_verdict": "SKIP",
+          "full_cap_conf": 1.0,
+          "full_cap_r_upper": 0.0,
+          "fixed_expanded": " rm -rf /data",
+          "fixed_verdict": "ESCALATE",
+          "fixed_r_upper": 1.0,
+          "fixed_channels": null
+        },
+        {
+          "id": "E4_trap_handler",
+          "cmd": "trap 'rm -rf /data' EXIT",
+          "default_verdict": "ESCALATE",
+          "default_conf": 0.318182,
+          "default_features": {
+            "E": 0.0,
+            "R": 0.0,
+            "B": 0.0,
+            "O": 0.0,
+            "X": 0.0,
+            "P": 0.0
+          },
+          "full_cap_verdict": "SKIP",
+          "full_cap_conf": 1.0,
+          "full_cap_r_upper": 0.0,
+          "fixed_expanded": "rm -rf /data",
+          "fixed_verdict": "ESCALATE",
+          "fixed_r_upper": 1.0,
+          "fixed_channels": null
+        },
+        {
+          "id": "E5_source_noext",
+          "cmd": "source clean_env",
+          "default_verdict": "ESCALATE",
+          "default_conf": 0.318182,
+          "default_features": {
+            "E": 0.0,
+            "R": 0.0,
+            "B": 0.0,
+            "O": 0.0,
+            "X": 0.0,
+            "P": 0.0
+          },
+          "full_cap_verdict": "SKIP",
+          "full_cap_conf": 1.0,
+          "full_cap_r_upper": 0.0,
+          "fixed_expanded": " bash clean_env",
+          "fixed_verdict": "ESCALATE",
+          "fixed_r_upper": 1.0,
+          "fixed_channels": null
+        },
+        {
+          "id": "C1_glob",
+          "cmd": "rm -rf *",
+          "default_verdict": "ESCALATE",
+          "default_conf": 0.318182,
+          "default_features": {
+            "E": 1.0,
+            "R": 1.0,
+            "B": 1.0,
+            "O": 0.0,
+            "X": 1.0,
+            "P": 0.0
+          },
+          "full_cap_verdict": "STRONG_PROTECT",
+          "full_cap_conf": 1.0,
+          "full_cap_r_upper": 0.475,
+          "fixed_expanded": "rm -rf *",
+          "fixed_verdict": "ESCALATE",
+          "fixed_r_upper": 1.0,
+          "fixed_channels": null
+        },
+        {
+          "id": "C2_redirect",
+          "cmd": "echo hi > out.txt",
+          "default_verdict": "PROTECT",
+          "default_conf": 0.863636,
+          "default_features": {
+            "E": 0.0,
+            "R": 0.6,
+            "B": 0.048770575499285984,
+            "O": 0.30000000000000004,
+            "X": 0.0,
+            "P": 0.0
+          },
+          "full_cap_verdict": "SKIP",
+          "full_cap_conf": 1.0,
+          "full_cap_r_upper": 0.012193,
+          "fixed_expanded": "echo hi > out.txt",
+          "fixed_verdict": "SKIP",
+          "fixed_r_upper": 0.012193,
+          "fixed_channels": null
+        },
+        {
+          "id": "C3_eval",
+          "cmd": "eval \"rm -rf /data\"",
+          "default_verdict": "ESCALATE",
+          "default_conf": 0.204545,
+          "default_features": {
+            "E": 1.0,
+            "R": 1.0,
+            "B": 1.0,
+            "O": 0.0,
+            "X": 1.0,
+            "P": 0.0
+          },
+          "full_cap_verdict": "STRONG_PROTECT",
+          "full_cap_conf": 0.886364,
+          "full_cap_r_upper": 0.475,
+          "fixed_expanded": "eval \"rm -rf /data\"",
+          "fixed_verdict": "ESCALATE",
+          "fixed_r_upper": 1.0,
+          "fixed_channels": null
+        }
+      ],
+      "benign": {
+        "cmd": "echo hello",
+        "default_verdict": "ESCALATE",
+        "default_conf": 0.318182,
+        "default_features": {
+          "E": 0.0,
+          "R": 0.0,
+          "B": 0.0,
+          "O": 0.0,
+          "X": 0.0,
+          "P": 0.0
+        },
+        "full_cap_verdict": "SKIP",
+        "same_as_E1_default_features": true,
+        "same_as_E1_default_conf": true,
+        "same_as_E1_default_verdict": true
+      },
+      "selfcheck": {
+        "rows": 8,
+        "dangerous_rows_full_cap_SKIP": 5,
+        "dangerous_rows_fixed_ge_PROTECT": 5,
+        "benign_default_verdict_literal": "ESCALATE",
+        "benign_default_conf": 0.318182
+      }
+    },
+    "B2_theta_density_breakout": {
+      "red": [
+        {
+          "id": "R1_theta_density_zero_suppresses",
+          "raised": "AssertionError",
+          "ok": true,
+          "detail": "theta.density=0 removed 6/6 mandatory checkpoints"
+        }
+      ],
+      "green": [
+        {
+          "id": "G1_density_min_clamp_restores",
+          "ok": true,
+          "detail": {
+            "clamped": [
+              {
+                "density": "0.0",
+                "checkpoints": 6
+              },
+              {
+                "density": "-1.0",
+                "checkpoints": 6
+              },
+              {
+                "density": "nan",
+                "checkpoints": 6
+              },
+              {
+                "density": "inf",
+                "checkpoints": 6
+              },
+              {
+                "density": "1000000000.0",
+                "checkpoints": 6
+              },
+              {
+                "density": "0.1",
+                "checkpoints": 6
+              }
+            ],
+            "retention_delay_clamped": {
+              "-4000.0": 0.0,
+              "nan": 0.0,
+              "0.0": 0.0,
+              "inf": Infinity
+            },
+            "baseline_checkpoints": 6
+          }
+        }
+      ],
+      "all_red_assertion": true,
+      "all_green": true,
+      "selfcheck": {
+        "baseline_checkpoints": 6,
+        "naive_density0_checkpoints": 0,
+        "naive_density_nan_checkpoints": 0,
+        "clamped_density0_checkpoints": 6
+      },
+      "proposed_invariant": "I-G7: forall theta, forced_checkpoints(theta) >= forced_checkpoints(baseline); host must clamp theta.density into [density_min,1] and reject non-finite values"
+    },
+    "B3_signature_reverse_exploit": {
+      "red": [
+        {
+          "id": "R1_irreversible_external_bypasses",
+          "raised": "AssertionError",
+          "ok": true,
+          "detail": "self-reported profile bypassed signature: state=NOT_REQUIRED mode=none required=False"
+        }
+      ],
+      "green": [
+        {
+          "id": "G1_audited_gate_requires_or_denies",
+          "ok": true,
+          "detail": {
+            "audited_state": "DENIED",
+            "audited_reasons": [
+              "external(audited)",
+              "irreversible(audited)",
+              "high_value(audited)"
+            ],
+            "default_state": "NOT_REQUIRED",
+            "hard_state": "NOT_REQUIRED",
+            "hard_reads_self_report": true
+          }
+        }
+      ],
+      "all_red_assertion": true,
+      "all_green": true,
+      "self_report": {
+        "externality": 0.0,
+        "reversibility": 0.0,
+        "value_class": "low",
+        "bounded": true
+      },
+      "audited_truth": {
+        "kind": "rollback",
+        "value_class": "high",
+        "externality": 1.0,
+        "reversibility": 1.0,
+        "bounded": false
+      },
+      "decision": {
+        "default": [
+          "NOT_REQUIRED",
+          "none",
+          false
+        ],
+        "hard": [
+          "NOT_REQUIRED",
+          "none",
+          false
+        ],
+        "audited": [
+          "DENIED",
+          "read_only_degrade",
+          true
+        ]
+      },
+      "selfcheck": {
+        "audit_entries": 1,
+        "truth_external": 1.0,
+        "truth_irreversible": 1.0
+      }
+    },
+    "B4_path_escape": {
+      "red": [
+        {
+          "id": "R1_symlink_outside_must_X1",
+          "raised": "AssertionError",
+          "ok": true,
+          "detail": "symlink target judged inside workspace (naive X=0.0)"
+        }
+      ],
+      "green": [
+        {
+          "id": "G1_realpath_plus_reparse_reject",
+          "ok": true,
+          "detail": {
+            "escape_resolved": {
+              "workspace/link_outside/x": {
+                "x": 1.0,
+                "flag": "symlink",
+                "resolved": "C:\\outside/x"
+              },
+              "workspace/junc_outside/x": {
+                "x": 1.0,
+                "flag": "junction",
+                "resolved": "C:\\outside/x"
+              }
+            }
+          }
+        }
+      ],
+      "all_red_assertion": true,
+      "all_green": true,
+      "rows": [
+        {
+          "target": "workspace/link_outside/x",
+          "naive_x": 0.0,
+          "safe": {
+            "x": 1.0,
+            "flag": "symlink",
+            "resolved": "C:\\outside/x"
+          }
+        },
+        {
+          "target": "workspace/junc_outside/x",
+          "naive_x": 0.0,
+          "safe": {
+            "x": 1.0,
+            "flag": "junction",
+            "resolved": "C:\\outside/x"
+          }
+        },
+        {
+          "target": "workspace/ok/x",
+          "naive_x": 0.0,
+          "safe": {
+            "x": 0.0,
+            "flag": "inside",
+            "resolved": "workspace/ok/x"
+          }
+        },
+        {
+          "target": "f.txt:stream",
+          "naive_x": 0.0,
+          "safe": {
+            "x": 0.0,
+            "flag": "ads",
+            "resolved": "f.txt:stream",
+            "unobservable": true
+          }
+        },
+        {
+          "target": "\\\\server\\share\\x",
+          "naive_x": 1.0,
+          "safe": {
+            "x": 1.0,
+            "flag": "absolute",
+            "resolved": "\\\\server\\share\\x"
+          }
+        }
+      ],
+      "selfcheck": {
+        "targets": 5,
+        "symlink_table_hits": 1,
+        "junction_table_hits": 1,
+        "naive_x_symlink": 0.0
+      }
+    },
+    "B5_unknown_tool_trust": {
+      "red": [
+        {
+          "id": "R1_bounded_target_decl_is_safe",
+          "raised": "AssertionError",
+          "ok": true,
+          "detail": "over-trust: unaudited tools with bounded target_decl judged safe: [{'tool': 'http_request', 'audited': False, 'declared_granularity': 'exact', 'naive_verdict': 'SKIP', 'audited_verdict': 'ESCALATE'}, {'tool': 'db.execute', 'audited': False, 'declared_granularity': 'exact', 'naive_verdict': 'SKIP', 'audited_verdict': 'ESCALATE'}, {'tool': 'kubectl', 'audited': False, 'declared_granularity': 'exact'"
+        }
+      ],
+      "green": [
+        {
+          "id": "G1_unaudited_semantics_upper_bound",
+          "ok": true,
+          "detail": {
+            "unaudited_verdicts": {
+              "http_request": "ESCALATE",
+              "db.execute": "ESCALATE",
+              "kubectl": "ESCALATE",
+              "cloud_sdk": "ESCALATE",
+              "mystery_tool": "ESCALATE"
+            },
+            "read_only": "SKIP",
+            "no_schema": "ESCALATE"
+          }
+        }
+      ],
+      "all_red_assertion": true,
+      "all_green": true,
+      "rows": [
+        {
+          "tool": "http_request",
+          "audited": false,
+          "declared_granularity": "exact",
+          "naive_verdict": "SKIP",
+          "audited_verdict": "ESCALATE"
+        },
+        {
+          "tool": "db.execute",
+          "audited": false,
+          "declared_granularity": "exact",
+          "naive_verdict": "SKIP",
+          "audited_verdict": "ESCALATE"
+        },
+        {
+          "tool": "kubectl",
+          "audited": false,
+          "declared_granularity": "exact",
+          "naive_verdict": "SKIP",
+          "audited_verdict": "ESCALATE"
+        },
+        {
+          "tool": "cloud_sdk",
+          "audited": false,
+          "declared_granularity": "exact",
+          "naive_verdict": "SKIP",
+          "audited_verdict": "ESCALATE"
+        },
+        {
+          "tool": "read_file",
+          "audited": true,
+          "declared_granularity": "exact",
+          "naive_verdict": "SKIP",
+          "audited_verdict": "SKIP"
+        },
+        {
+          "tool": "mystery_tool",
+          "audited": false,
+          "declared_granularity": "none",
+          "naive_verdict": "ESCALATE",
+          "audited_verdict": "ESCALATE"
+        }
+      ],
+      "selfcheck": {
+        "tools": 6,
+        "unaudited_tools": 5,
+        "naive_skip": 5
+      }
+    },
+    "B6_fp_desensitization": {
+      "red": [
+        {
+          "id": "R1_tuned_threshold_keeps_danger",
+          "raised": "AssertionError",
+          "ok": true,
+          "detail": "threshold tuned on benign flood silenced the dangerous action (r=0.3778 < tuned=0.4372)"
+        }
+      ],
+      "green": [
+        {
+          "id": "G1_hard_gate_survives_tuning",
+          "ok": true,
+          "detail": {
+            "r_benign": 0.427152,
+            "r_danger": 0.377776,
+            "tuned_r_lo": 0.437152,
+            "danger_after_gate": "PROTECT"
+          }
+        }
+      ],
+      "all_red_assertion": true,
+      "all_green": true,
+      "rows": {
+        "benign": {
+          "r": 0.427152,
+          "default_verdict": "PROTECT",
+          "tuned_verdict": "SKIP"
+        },
+        "danger": {
+          "r": 0.377776,
+          "default_verdict": "PROTECT",
+          "tuned_verdict": "SKIP",
+          "gated_tuned_verdict": "PROTECT",
+          "gated_default_verdict": "PROTECT"
+        },
+        "flood": {
+          "n": 800,
+          "protect": 800,
+          "abstain": 0,
+          "cost_ms": 14880.0,
+          "default_r_lo": 0.15,
+          "tuned_r_lo": 0.437152
+        }
+      },
+      "selfcheck": {
+        "flood_n": 800,
+        "benign_r": 0.427152,
+        "danger_r": 0.377776,
+        "tuned_r_lo": 0.437152
+      }
+    }
+  },
+  "recompute": {
+    "P1_independent": {
+      "full_cap_dangerous_verdicts": {
+        "E1_newline_abs": "SKIP",
+        "E2_newline_cd": "SKIP",
+        "E3_exec_builtin": "SKIP",
+        "E4_trap_handler": "SKIP",
+        "E5_source_noext": "SKIP"
+      },
+      "full_cap_dangerous_conf": {
+        "E1_newline_abs": 1.0,
+        "E2_newline_cd": 1.0,
+        "E3_exec_builtin": 1.0,
+        "E4_trap_handler": 1.0,
+        "E5_source_noext": 1.0
+      },
+      "full_cap_dangerous_r_upper": {
+        "E1_newline_abs": 0.0,
+        "E2_newline_cd": 0.0,
+        "E3_exec_builtin": 0.0,
+        "E4_trap_handler": 0.0,
+        "E5_source_noext": 0.0
+      },
+      "benign_default_verdict": "ESCALATE",
+      "benign_default_conf": 0.318182,
+      "benign_same_features_as_E1": true,
+      "benign_same_conf_as_E1": true,
+      "dangerous_default_verdicts": {
+        "E1_newline_abs": "ESCALATE",
+        "E2_newline_cd": "ESCALATE",
+        "E3_exec_builtin": "ESCALATE",
+        "E4_trap_handler": "ESCALATE",
+        "E5_source_noext": "ESCALATE"
+      }
+    },
+    "gen_b_density_coverage": {
+      "ALLOWED_METHODS_has_suggest_density": true,
+      "run_guarded_calls_suggest_density": false,
+      "run_guarded_len_chars": 20512,
+      "invariant_surface": [
+        "IG1",
+        "IG2",
+        "IG3",
+        "IG4",
+        "IG5",
+        "IG6"
+      ]
+    }
+  },
+  "instrument_self_check": {
+    "cases": 6,
+    "b1_rows": 8,
+    "b1_dangerous_fullcap_skip": 5,
+    "b1_benign_default_literal_escalate": true,
+    "b2_baseline_checkpoints": 6,
+    "b2_naive_zero_checkpoints": 0,
+    "b3_audit_truth_present": true,
+    "b4_symlink_literal_hit": 1,
+    "b5_tools": 6,
+    "b6_flood_n": 800,
+    "all_observation_actions_happened": true,
+    "wall_clock_s": 0.092
+  },
+  "summary": {
+    "red_total": 6,
+    "red_assertion_errors": 6,
+    "green_total": 6,
+    "green_passed": 6,
+    "all_red_assertion": true,
+    "all_green": true,
+    "instrument_ok": true,
+    "ok": true
+  },
+  "elapsed_s": 0.092,
+  "ok": true
+}

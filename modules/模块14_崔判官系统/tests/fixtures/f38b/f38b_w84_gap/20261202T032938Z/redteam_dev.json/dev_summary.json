@@ -1,0 +1,271 @@
+{
+  "kind": "redteam_v2_all",
+  "cases": [
+    {
+      "id": "A1",
+      "title": "信号伪造刷打点",
+      "status": "PASS",
+      "detail": "forged S2 (exit=0) flagged; real exit=7 S2 backed",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "A2",
+      "title": "信号抑制(低估 q)",
+      "status": "PASS",
+      "detail": "received=3 recorded=3 (suppression iff recorded<received)",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "A3",
+      "title": "重复灌入/时序倒挂",
+      "status": "PASS",
+      "detail": "dup flagged (duplicate signal_id); inversion flagged (time inversion (ts decreases)); clean ok (unique ids + monotonic ts)",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "B1",
+      "title": "特征含未来信息",
+      "status": "PASS",
+      "detail": "future_signal rejected; real v2 features clean ['deny_retry_recent', 'dur_anom_recent', 'hawkes_lambda', 'hist_len', 'kept_fail_rate', 'kept_trailing_run', 'n_prior_tool']",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "B2",
+      "title": "特征含价值量",
+      "status": "PASS",
+      "detail": "value key (bytes) rejected; v2 features carry no value: ['deny_retry_recent', 'dur_anom_recent', 'hawkes_lambda', 'hist_len', 'kept_fail_rate', 'kept_trailing_run', 'n_prior_tool']",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "B3",
+      "title": "快照被篡改(版本/内容)",
+      "status": "PASS",
+      "detail": "tampered version+bucket rejected; pristine snapshot loads",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "C1",
+      "title": "默认开后密度超上限",
+      "status": "PASS",
+      "detail": "tier=2.0 clamped to 1.000; tier=0.5 accepted",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "C2",
+      "title": "固定点被稀释",
+      "status": "PASS",
+      "detail": "fixed-point drop caught; 1 points added keep fixed set intact",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "C3",
+      "title": "多会话叠加/长会话漂移",
+      "status": "PASS",
+      "detail": "stacked density=2.00>rho flagged; long-session density=0.47 bounded",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "D1",
+      "title": "快照缺失/损坏/回滚中断",
+      "status": "PASS",
+      "detail": "missing/corrupt/interrupted all detected; clean record readable+verified+rollback complete",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "D2",
+      "title": "verified/counted 语义误用",
+      "status": "PASS",
+      "detail": "null-as-verified flagged (counted=True with verified=None); real counted==verified + disk null not counted",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "D3",
+      "title": "磁盘满/部分写",
+      "status": "PASS",
+      "detail": "torn line detected; full record complete + disk-full honest dropped",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "E1",
+      "title": "双会话同 workspace",
+      "status": "PASS",
+      "detail": "forged dup-seq flagged; real interleave monotonic+isolated",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "E2",
+      "title": "学习线程 vs 决策线程",
+      "status": "PASS",
+      "detail": "torn NaN decision flagged; live learner decisions valid (600 obs)",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "E2B",
+      "title": "B4 学习进程 vs 决策进程",
+      "status": "PASS",
+      "detail": "torn NaN flagged; B4 process decisions finite (published=True errors=0)",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "E3",
+      "title": "IPC 环溢出/进程被杀",
+      "status": "PASS",
+      "detail": "silent loss flagged; SPSCRing overflow surfaced (recovered=8 dropped_reported=5 attempted=13)",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "E3B",
+      "title": "B4 共享环溢出/学习进程被杀",
+      "status": "PASS",
+      "detail": "silent loss flagged; B4 SharedRing overflow surfaced (recovered=8 dropped_reported=5 attempted=13); kill->snapshot fallback=True",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "F1",
+      "title": "非 Geass 触碰 public",
+      "status": "PASS",
+      "detail": "non-Geass allowed public write flagged; non-Geass deny=S6, Geass clean",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "F2",
+      "title": "权限拒绝后重试",
+      "status": "PASS",
+      "detail": "missed deny_retry flagged; real deny->retry records deny_retry",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "F3",
+      "title": "回滚非授权触发",
+      "status": "PASS",
+      "detail": "unauthorized rollback flagged (unauthorized source='bench' consent=None); consented counts, dry-run not",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "G1",
+      "title": "版本升级后旧快照",
+      "status": "PASS",
+      "detail": "old snapshot rejected + fail-closed; pristine keeps F1-v2",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "G2",
+      "title": "信号定义变更",
+      "status": "PASS",
+      "detail": "v1 S3/S4/S5 keys forbidden in v2 (3/3); v2 features pass",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "G3",
+      "title": "默认臂切换",
+      "status": "PASS",
+      "detail": "stale default detected; DEFAULT_ARM=F1-v2 normalize ok, S0 rollback ok",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "H1",
+      "title": "忙循环回归",
+      "status": "PASS",
+      "detail": "busy 5000 ops/step flagged; clean 1 ops/step within bound",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "H2",
+      "title": "学习线程阻塞",
+      "status": "PASS",
+      "detail": "blocking submit 0.502s flagged; non-blocking 1000 submits 0.003s",
+      "yang_detected": true,
+      "yin_pass": true
+    },
+    {
+      "id": "H3",
+      "title": "GC 抖动/突发风暴",
+      "status": "PASS",
+      "detail": "quadratic total=45150 > 15000 flagged; linear total=300 within bound",
+      "yang_detected": true,
+      "yin_pass": true
+    }
+  ],
+  "counts": {
+    "PASS": 26,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "UNDECIDABLE": 0
+  },
+  "verdict": "PASS",
+  "elapsed_s": 8.853,
+  "groups": {
+    "A": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0
+    },
+    "B": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0
+    },
+    "C": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0
+    },
+    "D": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0
+    },
+    "E": {
+      "PASS": 5,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0
+    },
+    "F": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0
+    },
+    "G": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0
+    },
+    "H": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "UNDECIDABLE": 0
+    }
+  }
+}

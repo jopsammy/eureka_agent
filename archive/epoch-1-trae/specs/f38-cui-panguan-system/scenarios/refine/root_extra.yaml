@@ -1,0 +1,171 @@
+# A-ROOT 强化：true O(1) / 哈希覆盖 / proof 伪造 / GC 误删 / 550k 单 shard
+# 说明：外部 oracle 由执行期接入；runner 当前只登记、dry-run 不执行产品。
+- case_id: A-ROOT-13
+  title: "true O(1) publish：S=256 固定，F 1k/10k/70k/550k 的 p50 差 <= 5ms"
+  category: root
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_root_13.txt S=256 F=1k,10k,70k,550k delta=0"
+  trigger: "benchmark_publish"
+  expected:
+    verdict: PASS
+    invariants:
+      - "S == 256"
+      - "max pairwise p50 diff <= 5ms"
+      - "p50 delta 0/10/100 <= 10/50/300ms"
+  assertions:
+    - id: A-ROOT-13-a1
+      check: schema_valid
+      expect: true
+    - id: A-ROOT-13-a2
+      check: contains
+      args:
+        path: "fixtures/a_root_13.txt"
+        text: "S=256"
+      expect: true
+    - id: A-ROOT-13-a3
+      check: external
+      oracle: "S==256 and max_pairwise_p50_diff_ms<=5 and p50_d0<=10 and p50_d10<=50 and p50_d100<=300"
+      expect: true
+  evidence:
+    - "evidence/A-ROOT-13/publish_flat.json"
+    - "evidence/A-ROOT-13/bench.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [root, o1, publish, benchmark]
+
+- case_id: A-ROOT-14
+  title: "哈希覆盖：subtree_count/bytes 与 shard 元数据篡改必须拒绝且同 hash 异字节为 0"
+  category: root
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_root_14.txt tamper=subtree_count,subtree_bytes,owner_hint,fencing_token,shard_key,entry_count"
+  trigger: "tamper_metadata"
+  expected:
+    verdict: PASS
+    invariants:
+      - "tampered_accepted == 0"
+      - "same_hash_diff_bytes == 0"
+      - "bound_field_set == hashed_field_set"
+  assertions:
+    - id: A-ROOT-14-a1
+      check: schema_valid
+      expect: true
+    - id: A-ROOT-14-a2
+      check: contains
+      args:
+        path: "fixtures/a_root_14.txt"
+        text: "subtree_count"
+      expect: true
+    - id: A-ROOT-14-a3
+      check: external
+      oracle: "tampered_accepted==0 and same_hash_diff_bytes==0 and bound_field_set==hashed_field_set and err_230==1"
+      expect: true
+  evidence:
+    - "evidence/A-ROOT-14/hash_coverage.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [root, hash-coverage, metadata, tamper]
+
+- case_id: A-ROOT-15
+  title: "proof 伪造/自证：内嵌 root 与可信 root 不等、path 未绑定均拒绝"
+  category: root
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_root_15.txt forged=embedded_root,path,sibling,replay,shard_count"
+  trigger: "proof_forgery"
+  expected:
+    verdict: PASS
+    invariants:
+      - "forged_accepted == 0"
+      - "trusted_root_source == checkpoint"
+      - "path_bound == true"
+  assertions:
+    - id: A-ROOT-15-a1
+      check: schema_valid
+      expect: true
+    - id: A-ROOT-15-a2
+      check: external
+      oracle: "forged_accepted==0 and trusted_root_source=='checkpoint' and path_bound==true and (err_213==1 or err_233==1 or err_218==1)"
+      expect: true
+  evidence:
+    - "evidence/A-ROOT-15/proof_forgery.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [root, proof, forgery, path-binding]
+
+- case_id: A-ROOT-16
+  title: "GC 误删：缺失/解码失败对象必须 abort，wrong_delete == 0"
+  category: root
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_root_16.txt inject=missing_object,decode_failure,hash_mismatch"
+  trigger: "gc_fault_injection"
+  expected:
+    verdict: PASS
+    invariants:
+      - "gc_aborted == 1"
+      - "deferred == true"
+      - "wrong_delete == 0"
+  assertions:
+    - id: A-ROOT-16-a1
+      check: schema_valid
+      expect: true
+    - id: A-ROOT-16-a2
+      check: external
+      oracle: "gc_aborted==1 and deferred==true and wrong_delete==0 and deleted_intersect_reachable==0"
+      expect: true
+  evidence:
+    - "evidence/A-ROOT-16/gc_abort.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [root, gc, abort, wrong-delete]
+
+- case_id: A-ROOT-17
+  title: "550k 单 shard 最坏：单目录 550k 的 RSS/归并/时间或显式 CUI-E-225 拒绝"
+  category: root
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_root_17.txt fixture=single_dir_550k and uniform_512"
+  trigger: "benchmark_k550_single_shard"
+  expected:
+    verdict: PASS
+    invariants:
+      - "rss_peak <= 1GB"
+      - "merge_mem <= 150MB"
+      - "time <= 600s or explicit CUI-E-225"
+      - "lost_entries == 0"
+  assertions:
+    - id: A-ROOT-17-a1
+      check: schema_valid
+      expect: true
+    - id: A-ROOT-17-a2
+      check: external
+      oracle: "rss_peak_mb<=1024 and merge_mem_mb<=150 and (time_s<=600 or reject_code=='CUI-E-225') and lost_entries==0"
+      expect: true
+  evidence:
+    - "evidence/A-ROOT-17/k550_single_shard.json"
+    - "evidence/A-ROOT-17/k550_uniform.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [root, 550k, single-shard, rss]

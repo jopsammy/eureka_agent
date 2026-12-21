@@ -1,0 +1,203 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/subagent/subagent_state.schema.json",
+  "title": "子会话唯一状态机契约（SubagentState Machine，f14 子会话抽象，1.2.0）",
+  "description": "子会话生命周期的唯一状态机：收敛既有 ≥11 套状态枚举，为全部子会话提供单一权威状态集与合法转移表。@version 1.2.0（f39 V1 additive ERRATA；基线 1.1.0 = 2026-10-21 s0601①）。状态集 = 基态 {requested, spawning, running, blocked, settling} + 终态 {succeeded, failed, cancelled, unknown}。f39 ERRATA：① 终态不可逆仅对**该 run**；新 run = 新 incarnation（新记录），不是撤销旧终态；② **waiting_children 不进 run 状态机**（states 仍 9、baseStates 5、不新增任何 waiting 转移、isRunning 仍只含 spawning/running/settling）；③ `nodeActivity` 是 renderer 派生投影（deriveNodeActivity(runState, subtreeActivity)），不进入 states/transitions/derivedProjections；④ 可在文档中携带只读 `nodeActivity` / `runIncarnation` 投影，不参与状态转移。合法转移表（transitions default）与 1.1.0 逐条一致；表外转移 = 非法 fail-loud。非法值/非法转移 = fail-loud（启动期/编译期契约校验错误），不得静默兜底。",
+  "$comment": "@version 1.2.0（2026-11-06，f39 V1 MINOR additive；人类 2026-11-05 chat 显式批准；s0601 上交 f39-v1-cluster-actions-2.0.0-20261105；W0 草案 = .trae/specs/f39-unified-termination/w0/subagent_state.draft.schema.json；落位证据 = test_reports/f39/geass_landing_20261105/**）。基线 1.1.0（2026-10-21 s0601① f14 首冻）。consumers：subagent_spec 不复制本状态枚举；运行期记录引用本文件的 SubagentState/TerminalState/FailureKind 定义。f39 只新增可选只读投影与 definitions；状态机本体零改动。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "states",
+    "baseStates",
+    "terminalStates",
+    "failureKinds",
+    "transitions",
+    "derivedProjections"
+  ],
+  "properties": {
+    "states": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": { "$ref": "#/definitions/SubagentState" },
+      "default": [
+        "requested",
+        "spawning",
+        "running",
+        "blocked",
+        "settling",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "unknown"
+      ],
+      "description": "run 状态全集（基态 5 + 终态 4 = 9 值）。**waiting_children 不在此数组**。"
+    },
+    "baseStates": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": { "$ref": "#/definitions/BaseState" },
+      "default": ["requested", "spawning", "running", "blocked", "settling"],
+      "description": "run 基态集（非终态）。"
+    },
+    "terminalStates": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/definitions/TerminalState" },
+      "default": ["succeeded", "failed", "cancelled", "unknown"],
+      "description": "run 终态集；unknown 为唯一可逆终态。终态不可逆只对该 run 成立。"
+    },
+    "failureKinds": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "$ref": "#/definitions/FailureKind" },
+      "default": ["error", "human_aborted", "timeout"],
+      "description": "failed 终态的失败分类（run 级）。"
+    },
+    "transitions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/StateTransition" },
+      "description": "合法转移表（run 状态机）。**f39 不新增任何 waiting_children 转移、不新增 terminal→running 转移边**；新 run 由新 incarnation 记录从 running 开始，与旧 run 终态并存。表外转移 = 非法 fail-loud。",
+      "default": [
+        { "from": ["requested"], "to": ["spawning"] },
+        { "from": ["spawning"], "to": ["running"] },
+        { "from": ["spawning"], "to": ["failed"], "failureKind": ["error"], "note": "生成期失败仅允许 failureKind=error。" },
+        { "from": ["running"], "to": ["blocked"] },
+        { "from": ["blocked"], "to": ["running"] },
+        { "from": ["running", "blocked"], "to": ["settling"] },
+        { "from": ["settling"], "to": ["succeeded", "failed", "cancelled", "unknown"] },
+        { "from": ["running"], "to": ["failed"], "failureKind": ["error", "timeout", "human_aborted"] },
+        { "from": ["running"], "to": ["cancelled"] },
+        { "from": ["requested", "spawning", "running", "blocked", "settling"], "to": ["unknown"], "note": "证据不足时显式结算为 unknown；不得默认成 succeeded/failed。" },
+        { "from": ["unknown"], "to": ["succeeded", "failed", "cancelled"], "note": "unknown 为唯一可逆终态；获新证据允许重新结算。" },
+        {
+          "from": ["succeeded", "failed", "cancelled"],
+          "to": ["failed"],
+          "failureKind": ["human_aborted", "timeout", "error"],
+          "evidence": ["action_receipt", "cancel_reason"],
+          "note": "唯一终态重置边（同 run 证据纠正）；与新 run incarnation 不同。"
+        }
+      ]
+    },
+    "derivedProjections": {
+      "$ref": "#/definitions/DerivedProjections",
+      "description": "run 级派生投影（签名/输出与 1.1.0 一致）。**isRunning 不含 waiting_children**；nodeActivity 不在此对象内。"
+    },
+    "evidenceKinds": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "$ref": "#/definitions/EvidenceKind" },
+      "default": ["action_receipt", "cancel_reason"],
+      "description": "终态→failed 纠正允许的证据类型（同 run）。"
+    },
+    "nodeActivity": {
+      "$ref": "#/definitions/NodeActivity",
+      "description": "可选只读派生投影（renderer `deriveNodeActivity(runState, subtreeActivity)` 产出）。**不进入 states/transitions/derivedProjections，不参与状态转移，不是 run 状态**。"
+    },
+    "runIncarnation": {
+      "$ref": "#/definitions/RunIncarnation",
+      "description": "可选只读投影：一次 run 的 incarnation 记录。新 run = 新记录；旧记录不覆盖。"
+    }
+  },
+  "definitions": {
+    "SubagentState": {
+      "type": "string",
+      "enum": ["requested", "spawning", "running", "blocked", "settling", "succeeded", "failed", "cancelled", "unknown"],
+      "description": "唯一 run 状态值域（9 值）。waiting_children 不是 run 状态。"
+    },
+    "BaseState": {
+      "type": "string",
+      "enum": ["requested", "spawning", "running", "blocked", "settling"],
+      "description": "基态（非终态）。"
+    },
+    "TerminalState": {
+      "type": "string",
+      "enum": ["succeeded", "failed", "cancelled", "unknown"],
+      "description": "终态；unknown = 证据不足显式终态（唯一可逆）。"
+    },
+    "FailureKind": {
+      "type": "string",
+      "enum": ["error", "human_aborted", "timeout"],
+      "description": "failed 时的失败分类。"
+    },
+    "NodeActivity": {
+      "type": "string",
+      "enum": ["running", "waiting_children", "completed", "terminal", "idle", "unknown"],
+      "description": "节点活动投影（**不是 SubagentState**）。映射优先级（renderer deriveNodeActivity）：run still active ⇒ running；run terminal + subtree active/unknown ⇒ waiting_children；否则 succeeded ⇒ completed、failed/cancelled ⇒ terminal；无 run/idle ⇒ idle；run unknown ⇒ unknown。"
+    },
+    "RunIncarnation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "runId", "state", "startedAt"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1 },
+        "runId": { "type": "string", "minLength": 1, "description": "run:<sessionId>:<startedAtMs>:<seq> 或核 run id；W0-K1 冻结。" },
+        "state": { "$ref": "#/definitions/SubagentState" },
+        "startedAt": { "type": "string", "minLength": 1 },
+        "endedAt": { "type": ["string", "null"] },
+        "terminal": { "type": "boolean", "description": "该 incarnation 是否已到终态（只读派生；不改变 run 状态机）。" }
+      },
+      "description": "run incarnation 记录。terminal→running 语义 = 新 run 新记录，不是旧记录改写。"
+    },
+    "StateTransition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "description": "单条合法转移（run 状态机）。",
+      "properties": {
+        "from": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/SubagentState" } },
+        "to": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/SubagentState" } },
+        "failureKind": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/FailureKind" } },
+        "note": { "type": "string" },
+        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/EvidenceKind" } }
+      }
+    },
+    "DerivedProjections": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["isRunning", "isTerminal", "isBlocked"],
+      "description": "run 级派生投影定义（与 1.1.0 逐字一致；nodeActivity 不在此）。",
+      "properties": {
+        "isRunning": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["expr", "states"],
+          "description": "isRunning := state ∈ {spawning, running, settling}。**不含 waiting_children**。",
+          "properties": {
+            "expr": { "type": "string", "const": "state in {spawning, running, settling}" },
+            "states": { "type": "array", "items": { "$ref": "#/definitions/SubagentState" }, "default": ["spawning", "running", "settling"] }
+          }
+        },
+        "isTerminal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["expr", "states"],
+          "description": "isTerminal := state ∈ {succeeded, failed, cancelled, unknown}。",
+          "properties": {
+            "expr": { "type": "string", "const": "state in {succeeded, failed, cancelled, unknown}" },
+            "states": { "type": "array", "items": { "$ref": "#/definitions/SubagentState" }, "default": ["succeeded", "failed", "cancelled", "unknown"] }
+          }
+        },
+        "isBlocked": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["expr", "states"],
+          "description": "isBlocked := state == blocked。",
+          "properties": {
+            "expr": { "type": "string", "const": "state == blocked" },
+            "states": { "type": "array", "items": { "$ref": "#/definitions/SubagentState" }, "default": ["blocked"] }
+          }
+        }
+      }
+    },
+    "EvidenceKind": {
+      "type": "string",
+      "enum": ["action_receipt", "cancel_reason"],
+      "description": "越过同 run 终态不可逆的纠正证据。"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "point": "F702 / face-B / B3 (G09 lease terminal release)",
+  "round": "2026-11-26 ruling-A execution (fencing-first)",
+  "human_ruling": {
+    "id": "B3-G09-GATE-1",
+    "date": "2026-11-26",
+    "choice": "A = fencing-first",
+    "text": "接受「终态即释放 lease；迟到写入返回 EUREKA_FENCING_STALE」；不保留 EUREKA_SESSION_TERMINAL 旧码；不走 s0601（store 判定顺序属模块内实现，public 未定义该顺序）。"
+  },
+  "overall_three_value": "已闭合",
+  "scope_note": "机制级闭合；判定 owner = 面-B leader + 待独立复核。",
+  "edit_target": {
+    "file": "modules/模块i_EurekaProkaryon/session/test_run_revival.py:142",
+    "pre_sha256": "bc12220a800adbe04e59432e4b20dc7f6d7b76bb6c78aafba6d81ef549736140",
+    "post_sha256": "bfce7fd938aa2e471eab200872c104d3e50f6aec3f3c85d3e0d7cdb3500ae494",
+    "change": "late[\"code\"] == \"EUREKA_SESSION_TERMINAL\" -> \"EUREKA_FENCING_STALE\" (+ fencing-first comment)"
+  },
+  "execution_py_unchanged_this_round": {
+    "sha256": "37429ed209c8f7a83b943f8893022e541f6a5747a80337f2f103c7abd0a48303",
+    "note": "B3 语义未改（本轮仅测试期望码 + 变更档 + 证据）"
+  },
+  "run2_revival_evidence": {
+    "endpoint": "POST /session/{id}/prompt_async",
+    "status": 204,
+    "run1_terminal_seq": 3,
+    "run_start_seq_run2": 3,
+    "state_run2": "busy",
+    "run2_fencing_token": 4,
+    "run2_terminal_seq": 7,
+    "run2_terminal_reason": "interrupted",
+    "source": "test_reports/r15/w1/e7/green/second_prompt.json + run_revival.json"
+  },
+  "criteria_four_value": {
+    "m1_normal_completion": "PASS",
+    "m2_safety_valve_termination": "PASS",
+    "m3_interrupt": "PASS",
+    "m4_no_fencing_stale": "PASS",
+    "m5_e12_reclaim_not_regressed": "PASS",
+    "m6_b1_regression_and_58": "PASS",
+    "m6_note": "人类裁决 A：期望码更新为 FENCING_STALE；run2 复活已验证；58 passed",
+    "m_adopt_closed_release": "PASS"
+  },
+  "regressions": {
+    "revival_full": {"evidence": "p1/revival", "result": "6 passed"},
+    "b3_probe_green": {"evidence": "p1/green", "result": "5/5 PASS"},
+    "e12": {"evidence": "p3/regress-e12", "result": "8 passed"},
+    "exec": {"evidence": "p3/regress-exec", "result": "26 passed"},
+    "txfence": {"evidence": "p3/regress-txfence", "result": "8 passed"},
+    "r15": {"evidence": "p3/regress-r15", "result": "16 passed"},
+    "total_58": "8+26+8+16 = 58 passed"
+  },
+  "change_doc": ".trae/documents/20261126_模块i_F702_B3终态租约释放与fencing-first口径.md",
+  "prior_run": "test_reports/f702/b/b3/run-20261125T173546Z/",
+  "preflight": {"avail_mb": 13877.7, "avail_floor_mb": 6144, "rss_ok": true}
+}

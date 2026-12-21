@@ -1,0 +1,169 @@
+{
+  "contract_id": "architecture_contract@1",
+  "task": "F701",
+  "module": "modules/模块i_EurekaProkaryon",
+  "version": "1.0.0",
+  "status": "draft-for-downstream",
+  "frozen": false,
+  "round": "A1",
+  "supersedes": "architecture_contract@0",
+  "base_contract": "contracts/architecture_contract@0.json",
+  "change_scope": "incremental (A0 -> A1); A0 四平面 / AEP / 五不变量 / 回滚点保持不变",
+  "authority_refs": [
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §六（不变量 I-1..I-5 / J1..J12）",
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §七（四平面与 AEP）",
+    ".eureka/specs/F701_eureka-prokaryon/spec.md §九（权威层级）",
+    "contracts/architecture_contract@0.json（A0 基线）",
+    "contracts/truth_hot_contract@0.json（事件信封 / append / terminal 恰好一次）"
+  ],
+  "a1_increments": {
+    "durable_event_session_created": {
+      "type": "session.created",
+      "durable": true,
+      "aggregate_id": "session_id",
+      "fencing_token": "lease.fencing_token（create 成功路径已持有 lease）",
+      "seq": "由账本分配（新会话 = 0）",
+      "data_schema": {
+        "session_id": "string (ses_*; = aggregate_id)",
+        "agent": "string",
+        "model_provider": "string",
+        "model_id": "string",
+        "created_at_ms": "int (epoch ms)"
+      },
+      "write_point": "session/execution.py ExecutionService.create_session 成功路径（lease 获得后，恰一次）",
+      "idempotency": [
+        "同 session 重复 create（本地已知）→ 200 返回既有帧，不再 append",
+        "账本已有 session.created（重启 / 接手）→ skip append，复用既有 seq/appended_at_ms",
+        "并发同 id create 串行化；跨进程由 lease/fencing 保证单写者",
+        "任何路径都不得产生第二条 session.created"
+      ],
+      "fail_closed": "append 失败（网关不可用 / fencing 拒绝）→ 释放 lease（尽力）并抛错；会话不进入可用态，不静默吞掉",
+      "why": "出生事实必须入账（诊断轮 E0 实证缺口：账本只有 message.user / part.text.delta / session.terminal）"
+    },
+    "event_types_final": {
+      "durable_min_set": [
+        "session.created",
+        "message.user",
+        "message.assistant",
+        "part.text",
+        "tool.call",
+        "tool.result",
+        "session.terminal"
+      ],
+      "forbidden_in_ledger": [
+        "状态帧类事件（idle/busy/terminal 状态迁移、version 变化等）——状态帧仍只走 GET /session/{id}/state，不入账",
+        "逐 token 流式片段（part.text.delta 仅保留给 runner=None 的生命周期测试合成路径，不属生产事件集）"
+      ],
+      "ordering_invariant": "session.created → message.user → message.assistant → part.text → session.terminal（无 tool 路径；per-aggregate seq 连续）"
+    },
+    "model_execution_plane": {
+      "owner": "新核自己调用 provider（不经 opencode）",
+      "module": "session/model_runner.py + session/builtin_tools.py",
+      "wire_in": "aep/shard_worker.py（EUREKA_MODEL_RUNNER=active，默认）",
+      "provider": {
+        "protocol": "OpenAI-compatible POST {base}/chat/completions（非流式）",
+        "default_base_url": "https://api.deepseek.com",
+        "base_url_env": "F701_MODEL_BASE",
+        "default_model": "deepseek-v4-pro",
+        "model_env": "F701_MODEL",
+        "timeout_env": "F701_MODEL_TIMEOUT_S (default 60)",
+        "enable_env": "F701_MODEL_ENABLED (default true)"
+      },
+      "credential_policy": {
+        "source": "仅 env DEEPSEEK_API_KEY",
+        "forbidden": ["读取 auth.json", "写入/复制密钥到磁盘", "把密钥写入事件 data / 日志 / healthz"],
+        "missing": "BLOCKED(model_credential_missing)：不发起调用、不写 message.assistant / part.text，只写 session.terminal(reason=failed, data.error_code=model_credential_missing)"
+      },
+      "turn_flow": [
+        "message.user 入账（prompt 受理时）",
+        "调用 provider（非流式）",
+        "追加 message.assistant（最终态一条）+ part.text（最终态一条；不逐 token churn）",
+        "若返回 tool_calls：仅执行白名单 f701_echo → 追加 tool.call / tool.result → 再调用一次 provider → 最终 message.assistant + part.text",
+        "追加 session.terminal(reason=completed)"
+      ],
+      "tool_whitelist": {
+        "allowed": ["f701_echo"],
+        "denied": ["shell", "文件读写", "网络", "任意其他工具名"],
+        "denied_semantics": "返回 {ok:false, error_code:tool_not_allowed} 并写 tool.result；不抛异常、不越权"
+      },
+      "tool_loop_bound": "最多 1 个 tool 轮 + 1 次最终调用（单 turn 最多 2 次 provider 调用）",
+      "observability_required_per_call": [
+        "usage.prompt_tokens",
+        "usage.completion_tokens",
+        "usage.total_tokens",
+        "latency_ms",
+        "http_status",
+        "model"
+      ],
+      "failure_semantics": [
+        "HTTP 失败 → session.terminal(reason=failed, data.error_code=model_http_<status>)",
+        "超时（默认 60s）→ session.terminal(reason=failed, data.error_code=model_timeout)",
+        "网络错误 → model_network_error；协议错误 → model_bad_response；内部异常 → model_internal_error",
+        "任何失败都不得伪造成功，也不得留下 busy 悬挂"
+      ]
+    },
+    "terminal_data_extension": {
+      "added_fields": ["error_code (string|null)", "error_details (object|null)"],
+      "compat": "MINOR（新增可选字段；reason/terminal_seq/fencing_token/interrupt_id/final_message_id/failed_shard_id 保持不变）",
+      "write_path": "EventPort.request_terminal(..., error_code, error_details) → gateway /internal/event/terminal → event.store.terminal"
+    },
+    "healthz_extension": {
+      "model": "{mode: active|legacy, enabled, credential_present, blocked_reason, model, base_url, timeout_ms}",
+      "counters_added": [
+        "model_calls_total",
+        "model_tokens_prompt",
+        "model_tokens_completion",
+        "model_failures_total"
+      ],
+      "secret_policy": "healthz 永不包含密钥 / 密钥长度 / 指纹"
+    },
+    "api_compatibility": {
+      "unchanged_shapes": [
+        "POST /session",
+        "POST /session/{id}/prompt",
+        "POST /session/{id}/interrupt",
+        "GET /session/{id}/state",
+        "GET /session",
+        "GET /session/{id}/message",
+        "GET /api/event",
+        "GET /healthz",
+        "AEP /aep/*"
+      ],
+      "prompt_behavior_change": "从「只发事实」变为「发事实 + 执行模型」；响应码仍 202（异步）",
+      "create_response": "201（首次）/ 200（幂等重放）/ 409（同 id 不同 agent/model）；首次 create 帧 seq = 0（session.created）"
+    },
+    "non_regression": {
+      "M1": "interrupt → 静止 + session.terminal 恰一次（回归用例仍绿）",
+      "M3": "每分片真实 PID / 进程树（回归用例仍绿）",
+      "M4": "分片 kill → 受影响 session fail-closed + 隔离（回归用例仍绿）",
+      "AEP-1..5": "lease/fencing/放置/迁移语义未改（AEP 回归用例仍绿）"
+    },
+    "test_evidence": {
+      "unit": "session/test_a1_model.py（11 例，本地 fake OpenAI，零费用）",
+      "fake_provider": "arms/fake_openai_server.py（ok/tool/http500/slow）",
+      "regression": "session/test_execution.py / aep/test_aep.py / event/**",
+      "smoke": "arms/smoke_a1.py（真 provider；无 DEEPSEEK_API_KEY → BLOCKED, 0 calls）"
+    },
+    "rollback": {
+      "R-A1": "移除 model_runner 注入（runner=None 即回到合成事实路径）+ 不回写 session.created 之外的新事件类型；M1/M3/M4 与账本信封不变"
+    }
+  },
+  "unchanged_from_a0": [
+    "四平面最小切片",
+    "AEP 控制器 / 放置 / drain-handoff / 五不变量",
+    "真相热面信封 11 字段 / append-only / 去重 / fencing / terminal 恰好一次",
+    "读模型只读投影与重建",
+    "错误码闭集与 HTTP 端点形状"
+  ],
+  "out_of_scope_for_a1": [
+    "流式 token 输出（SSE 仅消费 durable 账本）",
+    "多轮 tool 循环（> 1 轮）",
+    "真实 provider 的成本 / 限流治理",
+    "opencode 内核改动（零改动）",
+    "public/ 契约写入（只出增量说明）"
+  ],
+  "global_anchor_closeout": {
+    "G2": "N/A",
+    "reason": "本包为子代理执行包，不写 current-note；G2 全局锚点同步归主线程 closeout"
+  }
+}

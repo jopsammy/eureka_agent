@@ -1,0 +1,2 @@
+# HOTRELOAD PROBE
+RULE: 当用户只发送字符串 MARKER? 时，你必须原样回复：MARKER=BBB

@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:session:rm-terminal-quarantine-columns:1.0.0",
+  "title": "RmTerminalQuarantineColumns",
+  "description": "rm_terminal_quarantine 不可归属终态隔离表列契约（12-14 L1 契约漂移补齐；1.0.0 首发）。与 readmodel/projector.py RM_DDL 的实际 DDL 与 _quarantine_terminal INSERT 逐列一致：session_id / terminal_event_id / reason / run_id_raw / observed_at_ms / detail。语义：事件缺 run 标识或显式 run_id != 当前 run 时落此表，可观测、可追责；不改 rm_session 状态、不阻断水位推进（不回滚、免毒丸）。",
+  "$comment": "@version 1.0.0（2026-12-15 NEW；模块17 全面接线 P0 提案，经 s0601/Geass 落盘）。证据：modules/模块i_EurekaProkaryon/readmodel/projector.py:237-245（DDL）与 :2137-2153（INSERT）。",
+  "version": "1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_id",
+    "terminal_event_id",
+    "reason",
+    "run_id_raw",
+    "observed_at_ms",
+    "detail"
+  ],
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "会话 id（与 rm_session.session_id 对齐）。"
+    },
+    "terminal_event_id": {
+      "type": "string",
+      "pattern": "^evt_[a-z0-9]{20,32}$",
+      "description": "被隔离的 session.terminal 事件 id；与 session_id 组成主键。"
+    },
+    "reason": {
+      "anyOf": [
+        {"type": "string", "enum": ["completed", "failed", "interrupted"]},
+        {"type": "null"}
+      ],
+      "description": "终态原因（非法/缺失时 null；原始值保留于 detail/事件载荷）。"
+    },
+    "run_id_raw": {
+      "type": ["integer", "null"],
+      "description": "事件载荷显式携带的 run_id 原值（未提供/非整数时为 null）。"
+    },
+    "observed_at_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "隔离观测时刻（事件 appended_at_ms，缺失按 0）。"
+    },
+    "detail": {
+      "type": ["string", "null"],
+      "description": "隔离原因说明（如 explicit run_id X != current Y）。"
+    }
+  },
+  "x-primary-key": ["session_id", "terminal_event_id"],
+  "x-write-policy": {
+    "writer": "readmodel/projector.py::_quarantine_terminal",
+    "idempotent": "ON CONFLICT(session_id, terminal_event_id) DO NOTHING",
+    "side_effect": "不修改 rm_session / rm_terminal；水位照常推进。"
+  }
+}

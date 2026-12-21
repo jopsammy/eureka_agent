@@ -1,0 +1,2788 @@
+# -*- coding: utf-8 -*-
+"""R15 W1-E5 live measurement probe (dev-62, offset 62) — R14.5 probe copy (additive only).
+
+Copied from `test_reports/f34/r14_5/harness/probe_r14_r145.py` (f34 evidence NOT modified).
+Instance identity: dev-62 (vite 5235 / cdp 9395 / api 23395); shared kernel 23336 / bridge
+8770 are read-only attach. All tiers/fields/judgments are preserved. Default frame log is
+`dev64_e14_stdout.log` in this harness dir (R13_FRAME_LOG overrides).
+
+R13 additions (additive only):
+  * `samples[].r13_metrics` = {metrics: {7 fields}, inputs: {..}, identity: {..}} with
+        D_total  = t_ui        - t_decide
+        D_proj   = t_ui        - t_record
+        D_abort  = t_kernel    - t_decide
+        A_main   = t_frame_emit - t_decide      (REQUIRED in R13; missing = null + reason)
+        B_render = t_ui        - t_frame_emit
+        D_commit = t_commit    - t_store_post
+        D_DOM    = t_ui        - t_commit
+    Missing face -> value null + explicit `null_reason` (never a fabricated 0).
+  * `samples[].path` = iso | fallback-large | empty | archive:<mode> | unknown | conflict:<a>-><b>
+    (classified from real DOM anchors, see PATH_JS / classify_path; iso vs fallback never mixed).
+  * `timeline.json.metrics_summary` = per-field p50/p95/n (linear-interpolated percentile),
+    overall + `by_path` groups (iso / fallback-large / empty / archive / unknown / conflict).
+  * `--force-fallback` writes `globalThis.__eureka_r13_force_fallback=true` via Runtime.evaluate
+    and records the readback + whether the product actually honoured it (`path == fallback-large`).
+    Product hook is owned by leaf B; if it is absent the probe reports `honored=false` and never
+    fabricates a fallback sample.
+  * `assert_r13_metrics()` + `red_first()` R13 section: missing frame_emit => AssertionError;
+    40ms additive metric error => AssertionError; all-field sample => pass.
+
+Legacy R11 additions (kept unchanged):
+  * every sample gets `r11_segments` = {segments: {..}, null_reason: {..}} with
+      frame_to_stream  = stream     - frame_emit   (frame emit mined from dev stdout log)
+      stream_to_store  = store_post - stream
+      store_to_commit  = commit     - store_post
+      commit_to_ui     = t_ui       - commit
+      render_wait      = render_start - store_post
+      render_body      = render_end   - render_start
+      render_commit    = commit       - render_end
+    Missing marks -> field null + explicit `null_reason` (never a fabricated 0).
+  * `window.__f02m` is captured wholesale, so new product stages (`render_start` /
+    `render_end`) land as-is with no probe change.
+  * top-level `identity_check`: per valid sample verify
+      frame_to_stream + stream_to_store + store_to_commit + commit_to_ui ≈ B_render
+    (tolerance <=5ms or <=2%), plus max_abs_err.
+  * passthrough arms (`--entry-narrow` / `--render-narrow` / `--arm NAME=on|off`) write
+    `globalThis.__eureka_*` via CDP Runtime.evaluate, even while the product switch is
+    not yet wired.
+
+Chain origin = human/automation click. Per terminated target we capture:
+  t_action   renderer epoch at terminate-action entry click (open modal)
+  t_decide   renderer epoch at confirm click   ("human click / output intention")
+  t_kernel   kernel DB assistant MessageAbortedError time.completed (target)
+  t_record   parent task part cancelReason.terminal.confirmedAt (target)
+  t_ui       target DOM terminal flip epoch (MutationObserver)
+  t_stop_last  max kernel stop time over busy subtree sessions  ("彻底停")
+  t_ui_last    max DOM terminal flip over observed subtree nodes
+
+Segments:
+  D_click    = t_decide - t_action                (action -> confirm)
+  D_abort    = t_kernel - t_decide                (click -> target kernel stopped)
+  D_record   = t_record - t_kernel                (record stamp vs kernel; historically negative)
+  D_proj     = t_ui - t_record                    (record -> target UI)
+  D_total_kernel = t_ui - t_kernel                (legacy N13 indicator)
+  D_total_click  = t_ui - t_decide                (full click -> target UI)
+  D_stop_spread  = t_stop_last - t_kernel         (extra time for all descendants to stop)
+  D_record_to_stop = t_stop_last - t_record       ("record -> thorough stop")
+  D_stop_to_ui   = t_ui_last - t_stop_last        ("thorough stop -> UI perception")
+  D_total_click_deep = t_ui_last - t_decide       (click -> last descendant UI)
+
+Tiers: single (busy leaf), chain (leaf + repeated abort), parent (parent + 2 busy leaves),
+       deep (root->P->C->D, terminate P), reload (terminate + Page.reload + re-anchor),
+       tool-in-flight (single + assert >=1 running/pending tool on target at confirm),
+       multi-session (2 concurrent roots, abort one leaf, assert other still busy),
+       long-tail (root->P->C->D->E deep chain >3 layers, terminate P; deep+wide metrics).
+Bounded by --case-deadline-s + per-sample stall wall + resource assertions; incremental timeline.
+Red-first built in (including new-tier red cases + R11 identity red cases). No product/public/
+current-note writes. Shared kernel/bridge read-only attach.
+"""
+from __future__ import annotations
+import argparse, asyncio, datetime, json, math, os, re, shutil, subprocess, sys, time, sqlite3, traceback
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+R13_ROOT = os.path.dirname(HERE)  # w21 evidence root
+# R14-W21: import the LOCAL dev-61 R14.5 helper copy (r11/harness copy is dev-51 / CDP 9384).
+sys.path.insert(0, HERE)
+import f02deep_common_r155c as L
+L.OUT = HERE  # R13 harness evidence root (redfirst_round13_*.json lands here)
+
+PASS_MS, DEFECT_MS = 300.0, 1000.0
+TARGET_MS = 300.0
+# F34-R13.5 P7: the kernel face is env-selectable (see f02deep_common_r11). Default unchanged.
+KDB = L.KDB
+KERNEL_BACKEND = L.KERNEL_BACKEND
+SAMPLE_STALL_S = 55.0        # per-sample code-level cap (stall window; R10: 95 -> 55)
+SAMPLE_STALL_S_BY_TIER = {"parent": 80.0, "deep": 88.0, "long-tail": 95.0}
+AVAIL_FLOOR_MB = 6144
+SELF_RSS_LIMIT_MB = 1024
+LONG_TAIL_MIN_BUSY_LEVELS = 4
+# F02-R9 H6 A/B: expected terminal route for this batch ("dedicated" | "chunk").
+EXPECTED_TERMINAL_ROUTE = "dedicated"
+
+# ---- F02-R11 render-segment fields -------------------------------------------------
+# The main process logs `F20 terminal frame emitted { ... atMs: <epoch ms> }` per target
+# to the dev stdout log; that is the only source of t_frame_emit (same join R10 analysis
+# used offline). Read a bounded tail only (no full 100MB log reads).
+# R13 default: the R13 instance log (lead passes --frame-log / R13_FRAME_LOG if elsewhere).
+FRAME_LOG = (os.environ.get("R13_FRAME_LOG")
+             or os.path.join(HERE, "dev65_stdout.log"))
+FRAME_TAIL_BYTES = 4 * 1024 * 1024
+R11_SEGMENT_FIELDS = ("frame_to_stream", "stream_to_store", "store_to_commit", "commit_to_ui",
+                      "render_wait", "render_body", "render_commit")
+R11_IDENTITY_FIELDS = ("frame_to_stream", "stream_to_store", "store_to_commit", "commit_to_ui")
+R11_IDENTITY_ABS_MS = 5.0
+R11_IDENTITY_REL = 0.02
+# ---- F34-R13 seven metrics ---------------------------------------------------------
+R13_METRIC_FIELDS = ("D_total", "D_proj", "D_abort", "A_main", "B_render", "D_commit", "D_DOM")
+R13_REQUIRED_MEASURED = ("D_total", "A_main", "B_render")  # must be non-null or the sample is not R13-valid
+R13_IDENTITY_ABS_MS = 5.0
+R13_IDENTITY_REL = 0.02
+R13_PATHS = ("iso", "fallback-large", "empty", "archive", "unknown", "conflict")
+_ARM_NAME_RE = re.compile(r"^__eureka_[a-z0-9_]+$")
+# ---- R13.5 P9 A1/A2 live arms (probe-side, default OFF) ----------------------------
+R135_HARNESS = os.path.join(os.path.dirname(R13_ROOT), "r13_5", "harness")
+ARMS_JS_PATH = os.path.join(R135_HARNESS, "a1a2_live_arms.js")
+ARMS_REDFIRST_PATH = os.path.join(R135_HARNESS, "a1a2_redfirst.mjs")
+ARMS_NODE_WALL_S = 60
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+_FRAME_BLOCK_RE = re.compile(r"F20 terminal frame emitted \{(.*?)\}", re.S)
+_FRAME_CHILD_RE = re.compile(r"childSessionId:\s*'([^']+)'")
+_FRAME_ATMS_RE = re.compile(r"atMs:\s*(\d+)")
+
+
+def _mark_of(marks, stage, cid):
+    """Read one __f02m[stage][cid]; anything not numeric -> None."""
+    slot = (marks or {}).get(stage)
+    if not isinstance(slot, dict) or not cid:
+        return None
+    v = slot.get(cid)
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def compute_r11_segments(marks, cid, t_ui, frame_emit):
+    """R11 segments for one sample. Missing mark -> None + explicit null_reason (never 0)."""
+    m = marks or {}
+    stream = _mark_of(m, "stream", cid)
+    store_post = _mark_of(m, "store_post", cid)
+    commit = _mark_of(m, "commit", cid)
+    render_start = _mark_of(m, "render_start", cid)
+    render_end = _mark_of(m, "render_end", cid)
+    pairs = {
+        "frame_to_stream": (stream, frame_emit, "stream", "frame_emit"),
+        "stream_to_store": (store_post, stream, "store_post", "stream"),
+        "store_to_commit": (commit, store_post, "commit", "store_post"),
+        "commit_to_ui": (t_ui, commit, "t_ui", "commit"),
+        "render_wait": (render_start, store_post, "render_start", "store_post"),
+        "render_body": (render_end, render_start, "render_end", "render_start"),
+        "render_commit": (commit, render_end, "commit", "render_end"),
+    }
+    segments, null_reason = {}, {}
+    for name, (a, b, an, bn) in pairs.items():
+        if a is None or b is None:
+            segments[name] = None
+            missing = []
+            if a is None:
+                missing.append("missing_" + an)
+            if b is None:
+                missing.append("missing_" + bn)
+            null_reason[name] = "+".join(missing)
+        else:
+            segments[name] = round(float(a) - float(b), 1)
+    return {"segments": segments, "null_reason": null_reason}
+
+
+def b_render_of(t_ui, frame_emit):
+    """B_render = t_ui - t_frame_emit (None if either face is missing)."""
+    if t_ui is None or frame_emit is None:
+        return None
+    return round(float(t_ui) - float(frame_emit), 1)
+
+
+# ---------------------------------------------------------------- F34-R13 metrics
+def _num(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _metric(a, b, an, bn, bn_extra=None):
+    """One R13 metric cell = a - b. Missing face -> null + explicit null_reason (never 0)."""
+    a, b = _num(a), _num(b)
+    if a is None or b is None:
+        reasons = []
+        if a is None:
+            reasons.append("missing_" + an)
+        if b is None:
+            reasons.append("missing_" + bn + ((":" + str(bn_extra)) if bn_extra else ""))
+        return {"value": None, "null_reason": "+".join(reasons)}
+    return {"value": round(a - b, 1), "null_reason": None}
+
+
+def r13_metric_inputs(rec):
+    """Faces used by the seven R13 metrics (all raw, None when absent)."""
+    marks = (rec or {}).get("marks") or {}
+    cid = (rec or {}).get("child_cherry")
+    return {
+        "t_decide": _num((rec or {}).get("t_decide")),
+        "t_kernel": _num((rec or {}).get("t_kernel")),
+        "t_record": _num((rec or {}).get("t_record")),
+        "t_ui": _num((rec or {}).get("t_ui")),
+        "t_frame_emit": _num((rec or {}).get("frame_emit")),
+        "t_store_post": _mark_of(marks, "store_post", cid),
+        "t_commit": _mark_of(marks, "commit", cid),
+    }
+
+
+def compute_r13_metrics(rec):
+    """Seven R13 metrics for one sample; missing face -> null + null_reason (never 0)."""
+    i = r13_metric_inputs(rec)
+    fe_src = (rec or {}).get("frame_emit_source") or {}
+    fe_reason = fe_src.get("reason")
+    fe_extra = str(fe_reason) if (i["t_frame_emit"] is None and fe_reason) else None
+    m = {
+        "D_total": _metric(i["t_ui"], i["t_decide"], "t_ui", "t_decide"),
+        "D_proj": _metric(i["t_ui"], i["t_record"], "t_ui", "t_record"),
+        "D_abort": _metric(i["t_kernel"], i["t_decide"], "t_kernel", "t_decide"),
+        "A_main": _metric(i["t_frame_emit"], i["t_decide"], "frame_emit", "t_decide", fe_extra),
+        "B_render": _metric(i["t_ui"], i["t_frame_emit"], "t_ui", "frame_emit", fe_extra),
+        "D_commit": _metric(i["t_commit"], i["t_store_post"], "t_commit", "t_store_post"),
+        "D_DOM": _metric(i["t_ui"], i["t_commit"], "t_ui", "t_commit"),
+    }
+    return {"metrics": m, "inputs": i, "identity": r13_identity(m)}
+
+
+def _metric_values(metrics):
+    """Accept either {field: {value,..}} or {field: float|None}."""
+    out = {}
+    for k in R13_METRIC_FIELDS:
+        cell = (metrics or {}).get(k)
+        out[k] = _num(cell.get("value")) if isinstance(cell, dict) else _num(cell)
+    return out
+
+
+def r13_identity(metrics):
+    """Identity oracle: A_main + B_render ≈ D_total (telescoping t_ui - t_decide).
+
+    Tolerance = max(5ms, 2% * |D_total|). Unevaluable -> ok=False with explicit reason,
+    never silently green. `metrics` = the seven-cell map or a sample carrying r13_metrics.
+    """
+    if isinstance(metrics, dict) and isinstance(metrics.get("r13_metrics"), dict):
+        metrics = (metrics.get("r13_metrics") or {}).get("metrics")
+    vals = _metric_values(metrics)
+    missing = [k for k in ("D_total", "A_main", "B_render") if vals.get(k) is None]
+    out = {"evaluable": False, "ok": False, "D_total": vals.get("D_total"),
+           "A_main": vals.get("A_main"), "B_render": vals.get("B_render"),
+           "sum_ms": None, "abs_err": None, "tol_ms": None, "reason": None,
+           "missing_fields": missing}
+    if missing:
+        out["reason"] = "missing_fields:" + ",".join(missing)
+        return out
+    total = round(vals["A_main"] + vals["B_render"], 1)
+    err = abs(total - vals["D_total"])
+    tol = max(R13_IDENTITY_ABS_MS, abs(vals["D_total"]) * R13_IDENTITY_REL)
+    out.update(evaluable=True, sum_ms=total, abs_err=round(err, 1), tol_ms=round(tol, 1),
+               ok=bool(err <= tol))
+    if not out["ok"]:
+        out["reason"] = "r13_identity_exceeds_tolerance"
+    return out
+
+
+def r13_identity_ok(metrics):
+    return bool(r13_identity(metrics).get("ok"))
+
+
+def assert_r13_metrics(sample):
+    """Red-first oracle: A_main must be measured and the metric identity must hold.
+
+    Raises AssertionError when (a) any of the seven metrics is missing (A_main included),
+    or (b) A_main + B_render != D_total beyond tolerance.
+    """
+    r13 = (sample or {}).get("r13_metrics") if isinstance(sample, dict) else None
+    if not isinstance(r13, dict):
+        r13 = {"metrics": sample if isinstance(sample, dict) else {}}
+    metrics = r13.get("metrics") or {}
+    for k in R13_REQUIRED_MEASURED:
+        cell = metrics.get(k) or {}
+        assert _num(cell.get("value")) is not None, (
+            "R13 metric %s missing: reason=%s (A_main is mandatory in R13)"
+            % (k, cell.get("null_reason")))
+    ident = r13_identity(metrics)
+    assert ident["ok"], ("R13 metrics identity failed: reason=%s A_main=%s B_render=%s D_total=%s "
+                         "sum_ms=%s abs_err=%s tol_ms=%s"
+                         % (ident.get("reason"), ident.get("A_main"), ident.get("B_render"),
+                            ident.get("D_total"), ident.get("sum_ms"), ident.get("abs_err"),
+                            ident.get("tol_ms")))
+    return ident
+
+
+# ---------------------------------------------------------------- F34-R13 path (DOM)
+# Real product anchors (verified in source, not guessed):
+#   modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx
+#     :517  data-cluster-iso="fallback-large"        (n > CLUSTER_ISO_MAX_NODES = 160)
+#     :534  data-cluster-panel="true" data-cluster-iso="true"  (iso path)
+#     :500  data-cluster-iso="empty"
+#     :483  data-cluster-iso={mode}  on archive scene
+#     :538  data-cluster-iso-nodes / :537 data-cluster-iso-total / :539-540 width/height
+#   ClusterTreeCanvas.tsx:1091 data-cluster-iso-stage="true"
+#   ClusterTreeArchive.tsx:39 data-cluster-iso-omitted / :55 data-cluster-render-node (24-row window)
+PATH_JS = r"""(()=>{const n=(s)=>{try{return document.querySelectorAll(s).length}catch(e){return -1}};
+ const arch=document.querySelector('[data-cluster-scene="archive"]');
+ const pick=(a)=>{const e=document.querySelector('['+a+']');return e?e.getAttribute(a):null;};
+ return {panel_root:n('[data-cluster-panel-root="true"]'),
+         iso_panel:n('[data-cluster-panel="true"][data-cluster-iso="true"]'),
+         iso_stage:n('[data-cluster-iso-stage="true"]'),
+         fallback_large:n('[data-cluster-iso="fallback-large"]'),
+         force_fallback_attr:n('[data-cluster-iso-force-fallback="true"]'),
+         empty:n('[data-cluster-iso="empty"]'),
+         archive:n('[data-cluster-scene="archive"]'),
+         archive_mode:arch?(arch.getAttribute('data-cluster-iso')||null):null,
+         fallback_rows:n('[data-cluster-render-node]'),
+         iso_total:pick('data-cluster-iso-total'),
+         iso_nodes:pick('data-cluster-iso-nodes'),
+         iso_omitted:pick('data-cluster-iso-omitted')};})()"""
+
+
+def classify_path(dom):
+    """Pure path classifier over the PATH_JS count map. Unknown != defect; conflict != mix."""
+    if not isinstance(dom, dict) or not dom:
+        return "unknown", "no_dom_probe"
+    def c(k):
+        v = dom.get(k)
+        return int(v) if isinstance(v, int) and not isinstance(v, bool) else 0
+    if c("archive") > 0:
+        return "archive", "archive_mode=%s" % dom.get("archive_mode")
+    if c("fallback_large") > 0:
+        return "fallback-large", ("panel=fallback-large rows=%d force=%d"
+                                  % (c("fallback_rows"), c("force_fallback_attr")))
+    if c("empty") > 0:
+        return "empty", "iso=empty"
+    if c("iso_panel") > 0 or c("iso_stage") > 0:
+        return "iso", "iso_panel=%d iso_stage=%d" % (c("iso_panel"), c("iso_stage"))
+    return "unknown", "no_iso_no_fallback_anchor (panel_root=%d)" % c("panel_root")
+
+
+def reconcile_path(anchor, flip):
+    """Combine anchor/flip observations without mixing groups."""
+    a = (anchor or {}).get("path") or "unknown"
+    f = (flip or {}).get("path") or "unknown"
+    if a == "unknown" and f == "unknown":
+        return "unknown", {"anchor": a, "flip": f, "consistent": None}
+    if a == "unknown":
+        return f, {"anchor": a, "flip": f, "consistent": None}
+    if f == "unknown":
+        return a, {"anchor": a, "flip": f, "consistent": None}
+    if a == f:
+        return a, {"anchor": a, "flip": f, "consistent": True}
+    return "conflict:%s->%s" % (a, f), {"anchor": a, "flip": f, "consistent": False}
+
+
+def percentile(values, q):
+    """Linear-interpolated percentile (numpy default). No values -> None (never 0)."""
+    vals = sorted(float(v) for v in (values or []) if _num(v) is not None)
+    n = len(vals)
+    if n == 0:
+        return None
+    if n == 1:
+        return round(vals[0], 1)
+    pos = (float(q) / 100.0) * (n - 1)
+    lo = int(math.floor(pos)); hi = min(lo + 1, n - 1); frac = pos - lo
+    return round(vals[lo] + (vals[hi] - vals[lo]) * frac, 1)
+
+
+def summarize_metric(values):
+    vals = [float(v) for v in (values or []) if _num(v) is not None]
+    return {"n": len(vals), "p50": percentile(vals, 50), "p95": percentile(vals, 95),
+            "min": round(min(vals), 1) if vals else None,
+            "max": round(max(vals), 1) if vals else None,
+            "null_count": len([v for v in (values or []) if _num(v) is None]),
+            "values": [round(v, 1) for v in vals]}
+
+
+def _sample_group(sample):
+    p = (sample or {}).get("path") or "unknown"
+    if p.startswith("conflict"):
+        return "conflict"
+    if p.startswith("archive"):
+        return "archive"
+    return p if p in ("iso", "fallback-large", "empty") else "unknown"
+
+
+def build_metrics_summary(samples):
+    """Per-field p50/p95/n overall + by path. Only status=OK samples carry metric values."""
+    ok = [s for s in (samples or []) if s.get("status") == "OK"]
+    def values(sub, field):
+        return [(((s.get("r13_metrics") or {}).get("metrics") or {}).get(field) or {}).get("value")
+                for s in sub]
+    groups = {}
+    for s in ok:
+        groups.setdefault(_sample_group(s), []).append(s)
+    out = {"fields": list(R13_METRIC_FIELDS), "a_main_required": True,
+           "percentile": "linear_interpolation(numpy default)",
+           "n_ok_samples": len(ok), "n_samples": len(samples or []),
+           "n_non_ok_samples": len(samples or []) - len(ok),
+           "note_non_ok": "non-OK samples carry null metrics (sample_not_ok:<status>) and are excluded from p50/p95/n",
+           "path_counts": {g: len(v) for g, v in sorted(groups.items())},
+           "all": {f: summarize_metric(values(ok, f)) for f in R13_METRIC_FIELDS},
+           "by_path": {g: {"n_samples": len(v),
+                           "metrics": {f: summarize_metric(values(v, f)) for f in R13_METRIC_FIELDS}}
+                       for g, v in sorted(groups.items())}}
+    out["a_main_present"] = bool(out["all"]["A_main"]["n"])
+    out["a_main_missing_sample_idxs"] = [s.get("idx") for s in ok
+                                         if ((s.get("r13_metrics") or {}).get("metrics") or {})
+                                         .get("A_main", {}).get("value") is None]
+    return out
+
+
+def finalize_r13(rec, force_fallback_requested=False):
+    """Attach r13_metrics + path to one sample (works for OK / UNDECIDABLE / STALL / TIMEOUT).
+
+    Called once per sample from amain; never overwrites an already-computed r13_metrics.
+    Non-OK samples get all seven cells null with an explicit status reason (never 0).
+    """
+    rec = rec if isinstance(rec, dict) else {}
+    if not isinstance(rec.get("r13_metrics"), dict):
+        if rec.get("status") == "OK":
+            rec["r13_metrics"] = compute_r13_metrics(rec)
+        else:
+            why = "sample_not_ok:%s" % (rec.get("status") or "unknown")
+            if rec.get("reason"):
+                why += ":" + str(rec.get("reason"))[:120]
+            rec["r13_metrics"] = {
+                "metrics": {k: {"value": None, "null_reason": why} for k in R13_METRIC_FIELDS},
+                "inputs": r13_metric_inputs(rec), "identity": r13_identity(
+                    {k: {"value": None, "null_reason": why} for k in R13_METRIC_FIELDS})}
+    anchor = rec.get("path_at_anchor") or {}
+    flip = rec.get("path_at_flip") or rec.get("path_at_end") or {}
+    path, consistency = reconcile_path(anchor, flip)
+    rec["path"] = path
+    rec["path_detail"] = {"consistency": consistency,
+                          "anchor": anchor, "flip": flip,
+                          "force_fallback_requested": bool(force_fallback_requested),
+                          "force_fallback_honored": (path == "fallback-large")
+                          if force_fallback_requested else None}
+    return rec
+
+
+def red_first_r13():
+    """R13 red-first: missing frame_emit / 40ms additive error must raise; all fields pass."""
+    good = {"t_decide": 1000.0, "t_kernel": 1150.0, "t_record": 1200.0, "t_ui": 1400.0,
+            "frame_emit": 1100.0, "child_cherry": "c1",
+            "marks": {"store_post": {"c1": 1200.0}, "commit": {"c1": 1300.0}}}
+    checks = []
+    g = compute_r13_metrics(dict(good))
+    checks.append({"name": "GREEN_r13_all_fields_pass",
+                   "ok": g["metrics"]["A_main"]["value"] == 100.0
+                         and g["metrics"]["B_render"]["value"] == 300.0
+                         and g["metrics"]["D_total"]["value"] == 400.0
+                         and g["metrics"]["D_commit"]["value"] == 100.0
+                         and g["metrics"]["D_DOM"]["value"] == 100.0
+                         and g["metrics"]["D_proj"]["value"] == 200.0
+                         and g["metrics"]["D_abort"]["value"] == 150.0,
+                   "metrics": {k: v["value"] for k, v in g["metrics"].items()}})
+    try:
+        assert_r13_metrics({"r13_metrics": g})
+        checks.append({"name": "GREEN_r13_identity_pass", "ok": True})
+    except AssertionError as exc:
+        checks.append({"name": "GREEN_r13_identity_pass", "ok": False, "error": str(exc)[:300]})
+    missing = dict(good); missing.pop("frame_emit")
+    mg = compute_r13_metrics(missing)
+    checks.append({"name": "RED_r13_missing_frame_emit_is_null",
+                   "ok": mg["metrics"]["A_main"]["value"] is None
+                         and mg["metrics"]["B_render"]["value"] is None
+                         and "missing_frame_emit" in (mg["metrics"]["A_main"]["null_reason"] or "")})
+    try:
+        assert_r13_metrics({"r13_metrics": mg})
+        raised = False; txt = None
+    except AssertionError as exc:
+        raised = True; txt = str(exc)[:400]
+    checks.append({"name": "RED_r13_missing_frame_emit_AssertionError", "ok": raised, "assert_text": txt})
+    drift = json.loads(json.dumps(g))
+    drift["metrics"]["A_main"]["value"] = round(drift["metrics"]["A_main"]["value"] + 40.0, 1)
+    try:
+        assert_r13_metrics({"r13_metrics": drift})
+        raised2 = False; txt2 = None
+    except AssertionError as exc:
+        raised2 = True; txt2 = str(exc)[:400]
+    checks.append({"name": "RED_r13_40ms_additive_error_AssertionError", "ok": raised2, "assert_text": txt2})
+    checks.append({"name": "RED_r13_not_tautological",
+                   "ok": (r13_identity_ok({"r13_metrics": drift}) is True) is False})
+    # path four-way: fallback / iso / empty / unknown are distinct (never mixed)
+    fp = classify_path({"fallback_large": 1, "fallback_rows": 24, "panel_root": 1})[0]
+    ip = classify_path({"iso_panel": 1, "iso_stage": 1, "panel_root": 1})[0]
+    ep = classify_path({"empty": 1, "panel_root": 1})[0]
+    up = classify_path({"panel_root": 1})[0]
+    checks.append({"name": "GREEN_r13_path_classifier_four_way",
+                   "ok": (fp, ip, ep, up) == ("fallback-large", "iso", "empty", "unknown"),
+                   "paths": [fp, ip, ep, up]})
+    checks.append({"name": "RED_r13_path_not_mixed",
+                   "ok": fp != ip and ip != ep and ep != up})
+    return {"checks": checks, "all_ok": all(c["ok"] for c in checks)}
+
+
+def r11_identity(sample):
+    """Judge: frame_to_stream+stream_to_store+store_to_commit+commit_to_ui ≈ B_render.
+
+    Tolerance = max(5ms, 2% of B_render). Not evaluable -> ok=False with explicit reason
+    (never silently green).
+    """
+    seg = ((sample or {}).get("r11_segments") or {}).get("segments") or {}
+    br = (sample or {}).get("B_render")
+    out = {"evaluable": False, "ok": False, "B_render": br, "sum_ms": None,
+           "abs_err": None, "tol_ms": None, "reason": None,
+           "missing_segments": [k for k in R11_IDENTITY_FIELDS if seg.get(k) is None]}
+    if br is None:
+        out["reason"] = "missing_B_render"
+        return out
+    if out["missing_segments"]:
+        out["reason"] = "missing_segments:" + ",".join(out["missing_segments"])
+        return out
+    total = round(sum(float(seg[k]) for k in R11_IDENTITY_FIELDS), 1)
+    err = abs(total - float(br))
+    tol = max(R11_IDENTITY_ABS_MS, abs(float(br)) * R11_IDENTITY_REL)
+    out.update(evaluable=True, sum_ms=total, abs_err=round(err, 1), tol_ms=round(tol, 1),
+               ok=bool(err <= tol))
+    if not out["ok"]:
+        out["reason"] = "identity_exceeds_tolerance"
+    return out
+
+
+def r11_identity_ok(sample):
+    return bool(r11_identity(sample).get("ok"))
+
+
+def assert_r11_identity(sample):
+    """Red-first oracle: must raise AssertionError when the identity does not hold."""
+    r = r11_identity(sample)
+    assert r["ok"], ("R11 identity failed: reason=%s sum_ms=%s B_render=%s abs_err=%s tol_ms=%s"
+                     % (r.get("reason"), r.get("sum_ms"), r.get("B_render"),
+                        r.get("abs_err"), r.get("tol_ms")))
+    return r
+
+
+def read_frame_emits(log_path=None, tail_bytes=FRAME_TAIL_BYTES):
+    """Mine `F20 terminal frame emitted` blocks from a bounded tail of the dev stdout log."""
+    path = log_path or FRAME_LOG
+    res = {"path": path, "exists": os.path.isfile(path), "bytes_read": 0, "emits": {}}
+    if not res["exists"]:
+        res["reason"] = "frame_log_missing"
+        return res
+    try:
+        size = os.path.getsize(path)
+        n = min(size, tail_bytes)
+        with open(path, "rb") as fh:
+            fh.seek(size - n)
+            text = fh.read(n).decode("utf-8", "replace")
+        res["bytes_read"] = n
+        res["log_size_bytes"] = size
+    except OSError as exc:  # bounded, never raises into the sample
+        res["reason"] = "frame_log_read_error:%s" % str(exc)[:160]
+        return res
+    for block in _FRAME_BLOCK_RE.finditer(text):
+        body = block.group(1)
+        cm, am = _FRAME_CHILD_RE.search(body), _FRAME_ATMS_RE.search(body)
+        if not (cm and am):
+            continue
+        try:
+            at = int(am.group(1))
+        except ValueError:
+            continue
+        res["emits"].setdefault(cm.group(1), []).append(at)
+    return res
+
+
+def pick_frame_emit(emits, cid, t_record):
+    """Pick the frame emit closest to t_record (R10 analysis convention)."""
+    cand = [x for x in (emits or {}).get(cid) or [] if isinstance(x, int)]
+    if not cand:
+        return None, "no_frame_emit_in_log_tail"
+    if t_record is None:
+        return None, "t_record_missing_cannot_match_frame"
+    return min(cand, key=lambda x: abs(x - t_record)), None
+
+
+def pick_frame_emit_r13(emits, cid, t_record, t_decide):
+    """R13 picker: anchor at t_record (R10/R11 convention), else fall back to t_decide.
+
+    A_main is mandatory in R13, so a missing t_record must not silently cost the frame
+    pairing when a usable anchor exists. Returns (frame_emit|None, reason|None, anchor).
+    """
+    cand = [x for x in (emits or {}).get(cid) or [] if isinstance(x, int)]
+    if not cand:
+        return None, "no_frame_emit_in_log_tail", None
+    if t_record is not None:
+        return min(cand, key=lambda x: abs(x - t_record)), None, "t_record"
+    if t_decide is not None:
+        return min(cand, key=lambda x: abs(x - t_decide)), None, "t_decide"
+    return None, "no_anchor_t_record_or_t_decide", None
+
+
+def build_identity_check(samples):
+    """Top-level identity_check over valid samples (never reports PASS when unevaluable)."""
+    rows = []
+    for s in samples or []:
+        if s.get("status") != "OK":
+            continue
+        r = dict(s.get("r11_identity") or r11_identity(s))
+        r["idx"] = s.get("idx")
+        r["child_cherry"] = s.get("child_cherry")
+        rows.append(r)
+    evaluated = [r for r in rows if r.get("evaluable")]
+    errs = [r["abs_err"] for r in evaluated if isinstance(r.get("abs_err"), (int, float))]
+    return {
+        "fields": list(R11_IDENTITY_FIELDS),
+        "tolerance": {"abs_ms": R11_IDENTITY_ABS_MS, "rel": R11_IDENTITY_REL},
+        "n_valid_samples": len(rows),
+        "n_evaluated": len(evaluated),
+        "n_failed": sum(1 for r in evaluated if not r.get("ok")),
+        "n_unevaluable": len(rows) - len(evaluated),
+        "max_abs_err": max(errs) if errs else None,
+        "ok": bool(rows) and len(evaluated) == len(rows) and all(r.get("ok") for r in evaluated),
+        "evaluable": bool(rows) and len(evaluated) == len(rows),
+        "samples": rows,
+    }
+
+
+def route_ok(route, expected):
+    """H6 route probe judgment (pure; red-first testable)."""
+    return isinstance(route, str) and route == expected
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+def iso_to_ms(s):
+    try:
+        return int(datetime.datetime.strptime(s, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=datetime.timezone.utc).timestamp() * 1000)
+    except Exception:
+        try:
+            return int(datetime.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp() * 1000)
+        except Exception:
+            return None
+
+
+def classify(ms):
+    if ms is None:
+        return "UNDECIDABLE"
+    if ms < PASS_MS:
+        return "PASS"
+    if ms < DEFECT_MS:
+        return "OBSERVABLE"
+    return "DEFECT"
+
+
+def judge(rec_fields):
+    sc = {"kernel": rec_fields.get("t_kernel") is not None,
+          "guard": rec_fields.get("t_record") is not None,
+          "ui": bool(rec_fields.get("observer_hits", 0) > 0) and rec_fields.get("t_ui") is not None,
+          "clock_ok": rec_fields.get("clock_skew_ms") is not None and abs(rec_fields["clock_skew_ms"]) < 1500}
+    d = rec_fields.get("deltas") or {}
+    out = {"selfcheck": sc, "deltas_ms": d}
+    if not sc["kernel"]:
+        out.update(verdict="UNDECIDABLE", reason="kernel_face_not_established"); return out
+    if not sc["guard"]:
+        out.update(verdict="UNDECIDABLE", reason="guard_face_not_established"); return out
+    if not sc["ui"]:
+        out.update(verdict="UNDECIDABLE", reason="ui_observation_not_established"); return out
+    if not sc["clock_ok"]:
+        out.update(verdict="UNDECIDABLE", reason="clock_skew_or_unverified"); return out
+    total = classify(d.get("D_total_kernel"))  # legacy N13 indicator (kernel->ui)
+    out["classes"] = {k: classify(d.get(k)) for k in ("D_record", "D_proj", "D_total_kernel")}
+    out["classes_full"] = {k: classify(d.get(k)) for k in
+                           ("D_click", "D_abort", "D_total_click", "D_total_click_deep") if d.get(k) is not None}
+    if total == "DEFECT":
+        out.update(verdict="DEFECT", reason="kernel_to_ui_ge_1s_N13"); return out
+    if any(c == "OBSERVABLE" for c in out["classes"].values()):
+        out.update(verdict="OBSERVABLE", reason="lag_in_300ms_1s_must_surface"); return out
+    out.update(verdict="PASS", reason="all_lags_below_300ms"); return out
+
+
+# ---------------------------------------------------------------- prompts
+def prompt_for(tier, nonce):
+    n = nonce
+    if tier in ("single", "chain", "reload", "tool-in-flight"):
+        return ("""请严格按以下步骤真实调用工具（不要只描述，不要自己执行 ping）：\n"""
+                """1) 立即用 task 工具，subagent_type=general，description=\"F02S-%s\"，prompt 设为：\n"""
+                """『请执行 bash 命令 ping -n 120 127.0.0.1，完成后只回复 OK-S-%s。立刻执行。』\n"""
+                """2) 收到 task 返回后一句话汇报，结束。\nnonce=%s""") % (n, n, n)
+    if tier == "parent":
+        return ("""请严格按以下步骤真实调用工具（不要只描述，不要自己执行命令）：\n"""
+                """1) 立即用 task 工具，subagent_type=general，description=\"F02P-%s\"，prompt 设为：\n"""
+                """『你是中间代理。请立即并行发起两个 task 调用（subagent_type=general，description 分别 F02P1-%s / F02P2-%s），"""
+                """prompt 分别为：\"请执行 bash 命令 ping -n 150 127.0.0.1，完成后只回复 OK-P1-%s\"、\"请执行 bash 命令 ping -n 150 127.0.0.1，完成后只回复 OK-P2-%s\"。然后等待两个子代理都返回并汇报。』\n"""
+                """2) 收到 task 返回后一句话汇报，结束。\nnonce=%s""") % (n, n, n, n, n, n)
+    if tier == "deep":
+        return ("""请严格按以下步骤真实调用工具（不要只描述，不要自己执行命令）：\n"""
+                """1) 立即用 task 工具，subagent_type=general，description=F02D1-%s，prompt 设为下面【A】的内容：\n"""
+                """【A】\n"""
+                """你是二级中间代理。请立即用 task 工具（subagent_type=general，description=F02D2-%s）发起一个子任务，其 prompt 设为下面【B】的内容：\n"""
+                """【B】\n"""
+                """你是三级中间代理。请立即用 task 工具（subagent_type=general，description=F02D3-%s）发起一个子任务，其 prompt 设为：执行 bash 命令 ping -n 180 127.0.0.1，完成后只回复 OK-D3-%s。立刻执行。\n"""
+                """【B 结束】\n"""
+                """等待该子任务返回后，你自己执行 bash 命令 ping -n 180 127.0.0.1，完成后汇报。\n"""
+                """【A 结束】\n"""
+                """2) 收到 task 返回后一句话汇报，结束。\nnonce=%s""") % (n, n, n, n, n)
+    if tier == "long-tail":
+        return ("""请严格按以下步骤真实调用工具（不要只描述，不要自己执行命令）：\n"""
+                """1) 立即用 task 工具，subagent_type=general，description=F02L1-%s，prompt 设为下面【A】的内容：\n"""
+                """【A】\n"""
+                """你是二级中间代理(P)。请立即用 task 工具（subagent_type=general，description=F02L2-%s）发起一个子任务，其 prompt 设为下面【B】的内容：\n"""
+                """【B】\n"""
+                """你是三级中间代理(C)。请立即用 task 工具（subagent_type=general，description=F02L3-%s）发起一个子任务，其 prompt 设为下面【C】的内容：\n"""
+                """【C】\n"""
+                """你是四级中间代理(D)。请立即用 task 工具（subagent_type=general，description=F02L4-%s）发起一个子任务，其 prompt 设为：执行 bash 命令 ping -n 180 127.0.0.1，完成后只回复 OK-L5-%s。立刻执行。\n"""
+                """【C 结束】\n"""
+                """等待该子任务返回后，你自己执行 bash 命令 ping -n 60 127.0.0.1，完成后汇报。\n"""
+                """【B 结束】\n"""
+                """等待该子任务返回后，你自己执行 bash 命令 ping -n 60 127.0.0.1，完成后汇报。\n"""
+                """【A 结束】\n"""
+                """2) 收到 task 返回后一句话汇报，结束。\nnonce=%s""") % (n, n, n, n, n, n)
+    if tier == "multi-session":
+        return ("""请严格按以下步骤真实调用工具（不要只描述，不要自己执行 ping）：\n"""
+                """1) 立即用 task 工具，subagent_type=general，description=\"F02M-%s\"，prompt 设为：\n"""
+                """『请执行 bash 命令 ping -n 180 127.0.0.1，完成后只回复 OK-M-%s。立刻执行。』\n"""
+                """2) 收到 task 返回后一句话汇报，结束。\nnonce=%s""") % (n, n, n)
+    return "nonce=%s" % n
+
+
+SEND_BTN_JS = r"""(()=>{const b=Array.from(document.querySelectorAll('button')).find(x=>/send|发送/i.test((x.getAttribute('aria-label')||'')+' '+String(x.className||'')+' '+(x.getAttribute('data-testid')||'')));if(!b)return {ok:false};const d=!!b.disabled;b.click();return {ok:true,disabled:d};})()"""
+
+
+async def inject_robust(cdp, text):
+    last = {"ok": False}
+    for attempt in range(2):
+        try:
+            focus = await cdp.eval(L.FOCUS_CLEAR_JS, timeout=25) or {}
+            if not focus.get("ok"):
+                last = {"ok": False, "focus": focus, "attempt": attempt}
+                await asyncio.sleep(1.5); continue
+            await cdp.cmd("Input.insertText", {"text": text}, timeout=25.0)
+            await asyncio.sleep(0.25)
+            before = await cdp.eval(L.C.COMPOSER_STATE_JS, timeout=25) or {}
+            for kind, extra in (
+                ("rawKeyDown", {"text": "\r", "unmodifiedText": "\r"}),
+                ("char", {"text": "\r", "unmodifiedText": "\r"}),
+                ("keyUp", {}),
+            ):
+                params = {"type": kind, "key": "Enter", "code": "Enter",
+                          "windowsVirtualKeyCode": 13, "nativeVirtualKeyCode": 13}
+                params.update(extra)
+                await cdp.cmd("Input.dispatchKeyEvent", params, timeout=25.0)
+            await asyncio.sleep(0.6)
+            try:
+                after = await cdp.eval(L.C.COMPOSER_STATE_JS, timeout=25) or {}
+            except Exception:
+                after = {}
+            r = {"ok": after.get("value_empty") is not False, "focus": focus, "before": before, "after": after, "attempt": attempt}
+            if r.get("ok"):
+                return r
+            last = r
+        except Exception as exc:
+            last = {"ok": False, "error": "inject_exc:%s" % str(exc)[:120], "attempt": attempt}
+        await asyncio.sleep(1.5)
+    # fallback: verify in kernel whether the text actually landed
+    try:
+        if L.find_nonce_sessions("F02", now_ms() - 60000).get("found"):
+            last["kernel_nonce_found"] = True
+    except Exception:
+        pass
+    return last
+
+
+# ---------------------------------------------------------------- DB collectors
+def in_flight_ok(tools):
+    """True iff >=1 tool part is running/pending. Pure (red-first testable)."""
+    return len([t for t in (tools or []) if (t or {}).get("status") in ("running", "pending")]) >= 1
+
+
+def isolation_ok(target_status_after, other_status_after):
+    """Abort target left busy, isolated other root still busy."""
+    return other_status_after == "busy" and target_status_after != "busy"
+
+
+def long_tail_depth_ok(busy_levels, need=LONG_TAIL_MIN_BUSY_LEVELS):
+    return int(busy_levels or 0) >= int(need)
+
+
+def read_in_flight_tools(sid, want=40):
+    """Read-only: tool parts on target session with status running/pending (in-flight evidence)."""
+    out = []
+    if KERNEL_BACKEND == "prokaryon":
+        # no `part` table; no fabricated in-flight claim (tier is not used on this backend)
+        return out
+    if not os.path.isfile(KDB) or not sid:
+        return out
+    con = sqlite3.connect("file:%s?mode=ro" % KDB.replace("\\", "/"), uri=True)
+    try:
+        rows = list(con.execute(
+            "SELECT id,data FROM part WHERE session_id=? ORDER BY rowid DESC LIMIT ?", (sid, want)))
+    finally:
+        con.close()
+    for pid, data in rows:
+        try:
+            j = json.loads(data)
+        except Exception:
+            continue
+        if j.get("type") != "tool":
+            continue
+        stt = (j.get("state") or {}).get("status")
+        if stt:
+            out.append({"partId": pid, "tool": j.get("tool"), "status": stt,
+                        "callId": ((j.get("state") or {}).get("input") or {}).get("description")})
+    return out
+
+
+def read_t_kernel(sid, want=12):
+    """Kernel stop anchor for one session.
+
+    opencode: newest completed/aborted assistant message `time.completed`.
+    prokaryon: `session.terminal` event `appended_at_ms` (truth DB, authoritative) after
+    polling `GET /session/:id`; falls back to the newest `message.assistant.created_at_ms`
+    only when the session has not reached terminal yet — every return carries an explicit
+    source (never a fabricated timestamp).
+    """
+    if KERNEL_BACKEND == "prokaryon":
+        ms, reason, src = L.truth_db_terminal_ms(sid)
+        if ms is not None:
+            return ms, {"source": src, "reason": reason}
+        st = L.kernel_map_status(sid)
+        if st == "absent":
+            return None, "session_absent"
+        ams, asrc = L.truth_db_last_assistant_ms(sid)
+        if ams is not None:
+            return None, "terminal_pending(state=%s);last_assistant=%s" % (st, asrc)
+        return None, "terminal_pending(state=%s);%s" % (st, src)
+    if not os.path.isfile(KDB):
+        return None, "db_missing"
+    con = sqlite3.connect("file:%s?mode=ro" % KDB.replace("\\", "/"), uri=True)
+    try:
+        rows = list(con.execute("SELECT id,data FROM message WHERE session_id=? ORDER BY rowid DESC LIMIT ?", (sid, want)))
+    finally:
+        con.close()
+    aborted = None; latest_completed = None
+    for mid, data in rows:
+        j = json.loads(data)
+        t = j.get("time") or {}
+        comp = t.get("completed")
+        err = j.get("error")
+        if j.get("role") == "assistant":
+            if comp and latest_completed is None:
+                latest_completed = (comp, mid, err)
+            if comp and isinstance(err, dict) and err.get("name") == "MessageAbortedError" and aborted is None:
+                aborted = (comp, mid, err)
+    if aborted:
+        return aborted[0], {"source": "message.aborted", "msg": aborted[1]}
+    if latest_completed:
+        return latest_completed[0], {"source": "message.completed", "msg": latest_completed[1], "error": latest_completed[2]}
+    return None, "no_completed_assistant_message"
+
+
+def _terminal_candidates(rows):
+    cand = []
+    for row in rows:
+        pid, data = row[0], row[-1]
+        try:
+            j = json.loads(data)
+        except Exception:
+            continue
+        md = ((j.get("state") or {}).get("metadata") or {})
+        term = ((md.get("cancelReason") or {}).get("terminal") or {})
+        conf = term.get("confirmedAt")
+        if conf:
+            cand.append({"part": pid, "sessionId": (md.get("cancelReason") or {}).get("sessionId"),
+                         "confirmedAt": conf, "frameId": term.get("frameId"),
+                         "actor": term.get("actor"), "cause": term.get("cause")})
+    return cand
+
+
+def _pick_candidate(cand, target_sid, want_frame):
+    if not cand:
+        return None, None, "no_terminal_record"
+    if want_frame:
+        for c in cand:
+            if c["frameId"] == want_frame:
+                return iso_to_ms(c["confirmedAt"]), c, "matched_frame"
+    for c in cand:
+        if c["sessionId"] == target_sid:
+            return iso_to_ms(c["confirmedAt"]), c, "matched_session"
+    return iso_to_ms(cand[-1]["confirmedAt"]), cand[-1], "fallback_last"
+
+
+def read_t_record_anywhere(target_sid, want_frame=None):
+    if KERNEL_BACKEND == "prokaryon":
+        # The M13 terminal record (`cancelReason.terminal`) lives in the opencode `part`
+        # table only; the prokaryon truth DB has no such table. Explicit absence, no fake.
+        return None, None, "no_terminal_record_table:prokaryon_truth_db"
+    if not os.path.isfile(KDB):
+        return None, None, "db_missing"
+    row = L.db_session_row(target_sid) or {}
+    parent = row.get("parent_id")
+    con = sqlite3.connect("file:%s?mode=ro" % KDB.replace("\\", "/"), uri=True)
+    try:
+        if parent:
+            rows = list(con.execute("SELECT id, session_id, data FROM part WHERE session_id=? AND data LIKE ?",
+                                    (parent, "%" + target_sid + "%")))
+            cands = _terminal_candidates(rows)
+            if cands:
+                t, info, src = _pick_candidate(cands, target_sid, want_frame)
+                return t, info, "parent_session:" + str(src)
+        if want_frame:
+            rows = list(con.execute("SELECT id, session_id, data FROM part WHERE data LIKE ? LIMIT 100",
+                                    ("%" + want_frame + "%",)))
+            cands = _terminal_candidates(rows)
+            if cands:
+                t, info, src = _pick_candidate(cands, target_sid, want_frame)
+                return t, info, "frame_scan:" + str(src)
+    finally:
+        con.close()
+    return None, None, "no_terminal_record_anywhere"
+
+
+def count_terminal_records(parent_sid, target_sid):
+    if KERNEL_BACKEND == "prokaryon":
+        # unknown (not 0): there is no terminal-record store on the prokaryon truth DB
+        return None
+    if not os.path.isfile(KDB):
+        return None
+    con = sqlite3.connect("file:%s?mode=ro" % KDB.replace("\\", "/"), uri=True)
+    try:
+        rows = list(con.execute("SELECT id,data FROM part WHERE session_id=? AND data LIKE ?", (parent_sid, "%" + target_sid + "%")))
+    finally:
+        con.close()
+    frames = set()
+    for pid, data in rows:
+        j = json.loads(data)
+        md = ((j.get("state") or {}).get("metadata") or {})
+        term = ((md.get("cancelReason") or {}).get("terminal") or {})
+        if term.get("confirmedAt"):
+            frames.add(term.get("frameId") or pid)
+    return len(frames)
+
+
+# ---------------------------------------------------------------- node anchors
+# iso path renders `data-cluster-node` (ClusterTreeCanvas.tsx:234); the >160 fallback
+# row window renders `data-cluster-render-node` (ClusterTreeArchive.tsx:55 ->
+# ClusterTreeNode.tsx:149). R13 must measure both paths, so anchors are attribute-agnostic.
+NODE_ATTRS = ("data-cluster-node", "data-cluster-render-node")
+
+
+def node_selector(cid):
+    return ",".join('[%s="%s"]' % (a, cid) for a in NODE_ATTRS)
+
+
+def node_hits_js(cid):
+    return "(()=>document.querySelectorAll(%s).length)()" % json.dumps(node_selector(cid))
+
+
+def node_click_js(cid):
+    return "(()=>{const el=document.querySelector(%s);if(!el)return false;el.click();return true;})()" % json.dumps(node_selector(cid))
+
+
+def node_anchor_js(cid):
+    return ("(()=>{const id=%s;const r={};"
+            "for(const a of ['data-cluster-node','data-cluster-render-node'])"
+            "{r[a]=document.querySelectorAll('['+a+'=\"'+id+'\"]').length;}"
+            "return r;})()" % json.dumps(cid))
+
+
+def state_at_anchor_js(cid):
+    return ("(()=>{const e=document.querySelector(%s);if(!e)return {present:false};"
+            "return {present:true,anchor:e.hasAttribute('data-cluster-node')?'data-cluster-node':'data-cluster-render-node',"
+            "state:e.getAttribute('data-cluster-state')||e.getAttribute('data-state'),"
+            "term:e.getAttribute('data-cluster-terminated'),activity:e.getAttribute('data-node-activity')};})()"
+            % json.dumps(node_selector(cid)))
+
+
+# ---------------------------------------------------------------- UI JS
+OBS_MULTI = r"""(() => { const ids=%s; const now=()=>performance.timeOrigin+performance.now();
+ window.__f02={ids:ids,timeOrigin:performance.timeOrigin,flips:{},rec:null,recAt:null,mut:0,hits:{},evt:{},evt2:{}};
+ for(const id of ids){window.__f02.hits[id]=document.querySelectorAll('[data-cluster-node="'+id+'"],[data-cluster-render-node="'+id+'"]').length;}
+ window.addEventListener('eureka:cluster-terminal',function(e){const d=(e&&e.detail)||{};const id=d.id;if(id&&window.__f02.evt[id]==null){window.__f02.evt[id]=now();}});
+ window.addEventListener('eureka:session-terminal',function(e){const d=(e&&e.detail)||{};const id=d.id;if(id&&window.__f02.evt2[id]==null){window.__f02.evt2[id]=now();}});
+ const chk=()=>{const t=window.__f02;if(!t)return;t.mut++;
+  for(const id of ids){ if(t.flips[id]==null){const el=document.querySelector('[data-cluster-node="'+id+'"],[data-cluster-render-node="'+id+'"]');if(el){const s=el.getAttribute('data-cluster-state')||el.getAttribute('data-state')||'';const tr=el.getAttribute('data-cluster-terminated');if(s==='cancelled'||s==='failed'||tr==='true'){t.flips[id]=now();}}}}
+  if(t.rec===null){const r=document.querySelector('[data-terminal-record="true"]');if(r&&r.getAttribute('data-frame-id')){t.rec=r.getAttribute('data-frame-id');t.recAt=now();}}
+ };
+ const o=new MutationObserver(chk);o.observe(document.body,{subtree:true,attributes:true,childList:true,attributeFilter:['data-state','data-cluster-state','data-cluster-terminated','data-terminal-record','data-frame-id']});
+ window.__f02.o=o;chk();return {ids:ids,hits:window.__f02.hits,timeOrigin:window.__f02.timeOrigin};})()"""
+READ_MULTI = r"""(()=>{const t=window.__f02||null;if(!t)return {present:false};return {present:true,ids:t.ids,timeOrigin:t.timeOrigin,hits:t.hits,flips:t.flips,rec:t.rec,recAt:t.recAt,evt:t.evt,evt2:t.evt2,mut:t.mut,m:(window.__f02m||null),seq:(window.__f02seq||null)};})()"""
+CONFIRM = r"""(()=>{const b=document.querySelector('[data-terminate-confirm="true"]')||document.querySelector('[data-terminate-entry="true"]');if(!b)return {ok:false,reason:'no_confirm',modal:!!document.querySelector('[data-terminate-modal="true"]')};const t=performance.timeOrigin+performance.now();const d=!!b.disabled;b.click();if(window.__f02)window.__f02.term=t;return {ok:true,decide:t,disabled:d};})()"""
+CLOSE_MODAL = r"""(()=>{const c=document.querySelector('[data-terminate-cancel]');if(c){c.click();return true;}return false;})()"""
+DOM_NODES = r"""(()=>Array.from(document.querySelectorAll('[data-cluster-node],[data-cluster-render-node]')).map(e=>({id:e.getAttribute('data-cluster-node')||e.getAttribute('data-cluster-render-node'),anchor:e.hasAttribute('data-cluster-node')?'data-cluster-node':'data-cluster-render-node',state:e.getAttribute('data-cluster-state')||e.getAttribute('data-state'),depth:e.getAttribute('data-cluster-depth'),term:e.getAttribute('data-cluster-terminated'),activity:e.getAttribute('data-node-activity')})))()"""
+
+# ---- R14-W21 additive observations (probe-side only; no product change) ----------
+# R14-C: stable hash over the FINAL coordinates of every rendered label ([data-label]).
+# canonical = labels sorted by (x,y,id); rounded to 1px; rendered by the same stable viewport.
+LAYOUT_JS = r"""(()=>{
+ const fnv=(s)=>{let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return ('00000000'+h.toString(16)).slice(-8);};
+ const els=Array.from(document.querySelectorAll('[data-label]'));
+ const rows=els.map((e)=>{const r=e.getBoundingClientRect();const id=e.getAttribute('data-label')||'';
+   return {id:id,x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};});
+ const canon=rows.slice().sort((a,b)=>(a.x-b.x)||(a.y-b.y)||(a.id<b.id?-1:a.id>b.id?1:0));
+ const geom=canon.map(r=>[r.x,r.y,r.w,r.h].join(',')).join('|');
+ const raw=rows.slice().sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map(r=>[r.id,r.x,r.y,r.w,r.h].join(',')).join('|');
+ return {count:rows.length, layout_hash:fnv(geom), layout_hash_raw:fnv(raw), geom:geom.slice(0,4000)};
+})()"""
+# R14-D: long-task observer (renderer main thread); probe-side, reset per sample.
+LONGTASK_INSTALL = r"""(()=>{try{if(window.__eureka_lt){return {ok:true,already:true};}window.__eureka_lt=[];if(!('PerformanceObserver' in window)){return {ok:false,reason:'no_PerformanceObserver'};}
+ const po=new PerformanceObserver((list)=>{for(const e of list.getEntries()){try{window.__eureka_lt.push({start:Math.round(e.startTime),dur:Math.round(e.duration)});}catch(_){}}});
+ po.observe({entryTypes:['longtask']});window.__eureka_lt_po=po;return {ok:true};}catch(e){return {ok:false,reason:String(e&&e.message||e)};}})()"""
+LONGTASK_RESET = r"""(()=>{if(window.__eureka_lt){window.__eureka_lt.length=0;}return true;})()"""
+LONGTASK_READ = r"""(()=>{const a=window.__eureka_lt||[];let mx=0;for(const e of a){if(e.dur>mx)mx=e.dur;}
+ return {n:a.length, max_ms:a.length?Math.max.apply(null,a.map(e=>e.dur)):null, entries:a.slice(-40)};})()"""
+# R14-D: commit sequence gate is read from the renderer process env by f02Seq(); set it via CDP.
+SEQ_ENV_JS = r"""(()=>{try{const p=globalThis.process;if(!p||!p.env){return {ok:false,reason:'no_process_env'};}p.env.EUREKA_F02R9B_SEQ='on';return {ok:true,readback:p.env.EUREKA_F02R9B_SEQ};}catch(e){return {ok:false,reason:String(e&&e.message||e)};}})()"""
+
+
+def heartbeat(payload):
+    f = os.environ.get("TEST_WALL_PROGRESS_FILE")
+    line = "PROGRESS " + json.dumps(payload, ensure_ascii=False)
+    if f:
+        try:
+            with open(f, "a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+        except OSError:
+            pass
+    print(line, flush=True)
+
+
+NEW_CHAT_JS = r"""(()=>{const b=Array.from(document.querySelectorAll('button')).find(x=>/添加会话|新建会话|新会话|New Chat|New Session/i.test((x.innerText||'')+(x.getAttribute('aria-label')||'')));if(b){b.click();return true;}return false;})()"""
+
+
+def _newest_root(nodes):
+    depth0 = [n for n in nodes if str(n.get("depth")) == "0" and n.get("id")]
+    if not depth0:
+        return None
+    return sorted(depth0, key=lambda n: str(n.get("id")))[-1].get("id")
+
+
+async def bind_active_root(cdp, force_new=True):
+    await L.ensure_panel_open(cdp, 12)
+    dom = await L.snap(cdp)
+    before = set(n.get("id") for n in (dom.get("nodes") or []) if str(n.get("depth")) == "0")
+    fresh = None
+    if force_new:
+        await cdp.eval(NEW_CHAT_JS)
+        for _i in range(25):
+            if _i % 3 == 0:
+                heartbeat({"phase": "bind_active_root", "i": _i})
+            await asyncio.sleep(0.8)
+            await L.ensure_panel_open(cdp, 6)
+            dom = await L.snap(cdp)
+            cur = set(n.get("id") for n in (dom.get("nodes") or []) if str(n.get("depth")) == "0")
+            new_ids = [x for x in cur if x not in before]
+            if new_ids:
+                fresh = sorted(new_ids)[-1]; break
+    if not fresh:
+        fresh = _newest_root(dom.get("nodes") or [])
+    if not fresh:
+        return None, None
+    # F02-R10: fresh chat can exist in DOM before its kernel mapping is persisted
+    # (fresh userData + large shared-kernel mirror). Wait (bounded) for the mapping
+    # instead of returning a cherry id with kernel=None (root of R10 flaky STALLs).
+    kmap = {}
+    for _w in range(24):
+        kmap = L.kernel_ids_for([fresh])
+        if kmap.get(fresh):
+            break
+        await asyncio.sleep(0.5)
+    return fresh, kmap.get(fresh)
+
+
+async def fresh_children_of(root_k, since_ms, seen=None, budget_s=55.0, nonce=None):
+    seen = seen or set()
+    t_end = time.time() + budget_s
+    dbg = {}
+    last_hb = 0.0
+    while time.time() < t_end:
+        if time.time() - last_hb > 4:
+            heartbeat({"phase": "fresh_children_wait", "root": root_k,
+                       "backend": KERNEL_BACKEND,
+                       "left_s": round(t_end - time.time(), 1)})
+            last_hb = time.time()
+        st = L.kernel_map_status()
+        sessions = L.kernel_sessions(200)
+        cands = []
+        if KERNEL_BACKEND == "prokaryon":
+            # Parent links are absent from the prokaryon truth DB. The per-sample nonce is
+            # the only non-guessing discriminator: the delegated child's prompt carries it.
+            nonce_sids = []
+            for s in sessions:
+                sid = s.get("id")
+                if not sid or sid == root_k:
+                    continue
+                created = int((s.get("time") or {}).get("created") or 0)
+                if created and created < since_ms:
+                    continue
+                if not nonce or not L.truth_db_session_has_text(sid, nonce):
+                    continue
+                nonce_sids.append(sid)
+                upd = int((s.get("time") or {}).get("updated") or created or 1)
+                if st.get(sid) == "busy":
+                    cands.append((upd or 1, sid, "truth_nonce_busy"))
+            dbg = {"backend": KERNEL_BACKEND, "nonce": nonce,
+                   "nonce_sessions": nonce_sids,
+                   "candidates": [{"id": c[1], "src": c[2]} for c in cands],
+                   "root_state": st.get(root_k)}
+            if cands:
+                cands.sort()
+                return cands[-1][1], dbg
+            await asyncio.sleep(1.2)
+            continue
+        for s in sessions:
+            if not isinstance(s, dict):
+                continue
+            sid = s.get("id")
+            if not sid or s.get("parentID") != root_k:
+                continue
+            upd = int((s.get("time") or {}).get("updated") or 0)
+            if upd and upd < since_ms:
+                continue
+            if st.get(sid) == "busy":
+                cands.append((upd or 1, sid, "session_list"))
+        tree = L.session_tree(root_k, depth=1)
+        kids = (tree.get("edges") or {}).get(root_k) or []
+        for k in kids:
+            if k in seen:
+                continue
+            if st.get(k) == "busy":
+                cands.append((1, k, "children"))
+        dbg = {"backend": KERNEL_BACKEND, "candidates": [{"id": c[1], "src": c[2]} for c in cands]}
+        if cands:
+            cands.sort()
+            return cands[-1][1], dbg
+        await asyncio.sleep(1.2)
+    return None, dbg
+
+
+def subtree_sessions(root_sid, depth=5):
+    t = L.session_tree(root_sid, depth=depth)
+    sess = list(t.get("sessions") or [])
+    return [s for s in sess if s != root_sid], t.get("edges") or {}
+
+
+async def wait_subtree_busy(target_k, min_desc, budget=50.0):
+    """Wait until target and >=min_desc descendants are busy; return (desc_list, status_map)."""
+    end = time.time() + budget
+    last = {}
+    while time.time() < end:
+        st = L.kernel_map_status()
+        desc, edges = subtree_sessions(target_k, depth=5)
+        busy_desc = [d for d in desc if st.get(d) == "busy"]
+        last = {"status": st, "desc": desc, "busy_desc": busy_desc, "edges": edges}
+        if st.get(target_k) == "busy" and len(busy_desc) >= min_desc:
+            return last
+        heartbeat({"phase": "wait_subtree_busy", "target": target_k, "busy_desc": len(busy_desc), "need": min_desc})
+        await asyncio.sleep(1.0)
+    return last
+
+
+async def wait_root_idle(root_k, budget=25.0):
+    t = time.time() + budget
+    last_hb = 0.0
+    while time.time() < t:
+        if L.kernel_map_status().get(root_k) != "busy":
+            return True
+        if time.time() - last_hb > 3:
+            heartbeat({"phase": "wait_root_idle", "root": root_k,
+                       "left_s": round(t - time.time(), 1)})
+            last_hb = time.time()
+        await asyncio.sleep(1.0)
+    return False
+
+
+async def _wait_ready(cdp, budget=25.0):
+    end = time.time() + budget
+    while time.time() < end:
+        try:
+            rs = await cdp.eval("document.readyState", timeout=5)
+        except Exception:
+            rs = None
+        if rs == "complete":
+            return True
+        heartbeat({"phase": "reload_wait_ready"})
+        await asyncio.sleep(0.5)
+    return False
+
+
+async def _reload_rebind_and_anchor(cdp, cherry_child, root_cherry, budget=45.0):
+    out = {"anchor_established": False, "attempts": 0, "hits_seen": [], "root_cherry": root_cherry, "steps": []}
+    end = time.time() + budget
+    while time.time() < end:
+        out["attempts"] += 1
+        st = {"attempt": out["attempts"]}
+        t = time.time()
+        try:
+            await L.ensure_agents(cdp, 10)
+            st["agents_ms"] = round((time.time() - t) * 1000, 1)
+            t = time.time()
+            await L.ensure_madoka_eureka(cdp, 20)
+            st["madoka_ms"] = round((time.time() - t) * 1000, 1)
+            t = time.time()
+            await L.ensure_panel_open(cdp, 8)
+            st["panel_ms"] = round((time.time() - t) * 1000, 1)
+        except Exception as exc:
+            out.setdefault("errors", []).append(str(exc)[:120])
+        t = time.time()
+        try:
+            out["reselect_root"] = await cdp.eval(
+                r"""(()=>{const a=[...document.querySelectorAll('[data-session-id]')];const s=a.find(e=>e.getAttribute('data-session-id')===%s);if(s){s.click();return true;}return false;})()"""
+                % json.dumps(root_cherry), timeout=5)
+        except Exception:
+            out["reselect_root"] = None
+        st["reselect_ms"] = round((time.time() - t) * 1000, 1)
+        t = time.time()
+        try:
+            hits = await cdp.eval(node_hits_js(cherry_child), timeout=5)
+        except Exception:
+            hits = 0
+        st["anchorcheck_ms"] = round((time.time() - t) * 1000, 1)
+        st["hits"] = hits
+        out["steps"].append(st)
+        out["hits_seen"].append(hits)
+        if hits:
+            out["anchor_established"] = True; break
+        heartbeat({"phase": "reload_anchor_wait", "hits": hits, "attempts": out["attempts"]})
+        await asyncio.sleep(1.0)
+    return out
+
+
+async def _finish_reload(cdp, rec, cherry_child, reload_issued, root_cherry, root_k):
+    rec["reload_ready"] = await _wait_ready(cdp, 25)
+    rec["t_reload_ready"] = now_ms()
+    if reload_issued is not None:
+        rec["reload_boot_ms"] = rec["t_reload_ready"] - int(reload_issued)
+    anchor = await _reload_rebind_and_anchor(cdp, cherry_child, root_cherry)
+    rec["reload_anchor"] = anchor
+    rec["anchor_established"] = bool(anchor.get("anchor_established"))
+    rec["t_anchor_established"] = now_ms()
+    if rec.get("t_reload_ready") is not None:
+        rec["reload_reanchor_ms"] = rec["t_anchor_established"] - rec["t_reload_ready"]
+    if not anchor.get("anchor_established"):
+        return None
+    # State already visible at anchor time (before installing a mutation observer):
+    # distinguishes product-converged-during-boot from product-still-running-after-reanchor.
+    try:
+        rec["state_at_anchor"] = await cdp.eval(state_at_anchor_js(cherry_child), timeout=6) or {}
+    except Exception as exc:
+        rec["state_at_anchor"] = {"error": str(exc)[:120]}
+    rec["t_state_at_anchor"] = now_ms()
+    try:
+        rec["reload_observer"] = await cdp.eval(OBS_MULTI % json.dumps([cherry_child]), timeout=8) or {}
+    except Exception as exc:
+        rec["reload_obs_error"] = str(exc)[:160]
+    rec["t_observer_install"] = now_ms()
+    rd2 = {}; end = time.time() + 30
+    while time.time() < end:
+        try:
+            rd2 = await cdp.eval(READ_MULTI, timeout=5) or {}
+        except Exception:
+            rd2 = {}
+        flips = rd2.get("flips") or {}
+        if flips.get(cherry_child) is not None:
+            break
+        heartbeat({"phase": "reload_wait_flip", "flips": flips})
+        await asyncio.sleep(0.2)
+    rec["read_post_reload"] = rd2
+    rec["mutation_events"] = rd2.get("mut")
+    rec["observer_hits"] = max(int((rd2.get("hits") or {}).get(cherry_child) or 0),
+                               int(((rec.get("reload_observer") or {}).get("hits") or {}).get(cherry_child) or 0))
+    t_ui = (rd2.get("flips") or {}).get(cherry_child)
+    rec["t_flip"] = t_ui
+    if rec.get("t_anchor_established") and t_ui is not None:
+        rec["after_anchor_to_flip_ms"] = round(t_ui - rec["t_anchor_established"], 1)
+    if reload_issued is not None and t_ui is not None:
+        rec["D_reload_render"] = round(t_ui - reload_issued, 1)
+    return t_ui
+
+
+# ---------------------------------------------------------------- R14-W21 G5 / G8 observability
+def _has_child(payload, child):
+    try:
+        return child in json.dumps(payload, ensure_ascii=False)
+    except Exception:  # noqa: BLE001
+        return child in str(payload)
+
+
+async def g5_three_point(child):
+    """R14-D G5: bridge + kernel /session/status at busy / +0.6s / +2.0s.
+
+    The 600ms spacing is > the bridge read-coalesce TTL (500ms,
+    u0_capacity_params.py readCoalesceTtlMs) so a stale coalesced read cannot fake
+    membership. Timings are direct (not a product measurement).
+    """
+    pts = []
+    plan = [("busy", 0.0), ("plus0", 0.6), ("plus2", 1.4)]
+    prev = 0.0
+    for name, at in plan:
+        if at - prev > 0:
+            await asyncio.sleep(at - prev)
+        prev = at
+        kb = L.http_json("GET", L.KERNEL + "/session/status" + L.ROOT_QUERY, timeout=6)
+        br = L.http_json("GET", L.BRIDGE + "/api/session/status", timeout=6)
+        pts.append({"point": name, "offset_s": at,
+                    "kernel_code": kb.get("code"), "bridge_code": br.get("code"),
+                    "kernel_seen": _has_child(kb.get("json"), child),
+                    "bridge_seen": _has_child(br.get("json"), child),
+                    "bridge_body_head": str(br.get("json"))[:300],
+                    "kernel_body_head": str(kb.get("json"))[:300]})
+    return pts
+
+
+def g8_truth_times(child):
+    """R14-D G8: truth-DB start/terminal/idle timings for one child (read-only).
+
+    The finish *word* vocabulary is NOT frozen (R14 spec O-7) -> the word membership
+    stays `null` (UNDECIDABLE(vocab_unfrozen)); the timings themselves are direct.
+    """
+    out = {"child": child, "types": [], "start_t": None, "terminal_t": None,
+           "terminal_reason": None, "idle_t": None, "null_reason": None}
+    try:
+        con = sqlite3.connect(L.KDB)
+        try:
+            rows = list(con.execute(
+                "select type, data, appended_at_ms from event where aggregate_id=? order by seq",
+                (child,)))
+        finally:
+            con.close()
+    except Exception as exc:  # noqa: BLE001
+        out["null_reason"] = "truth_db_error:%s" % str(exc)[:120]
+        return out
+    out["types"] = [r[0] for r in rows]
+    for etype, data, ts in rows:
+        try:
+            d = json.loads(data) if isinstance(data, str) else (data or {})
+        except Exception:  # noqa: BLE001
+            d = {}
+        if etype == "session.created" and out["start_t"] is None:
+            out["start_t"] = ts
+        if etype == "session.terminal" and out["terminal_t"] is None:
+            out["terminal_t"] = ts
+            out["terminal_reason"] = d.get("reason")
+        if etype == "session.status" and (d.get("status") == "idle") and out["idle_t"] is None:
+            out["idle_t"] = ts
+    return out
+
+
+# ---------------------------------------------------------------- one sample
+async def collect_sample(cdp, root_state, tier, idx, seen_children, deadline, frame_log=None):
+    nonce = "F02%s%d_%d" % (tier[:2].upper(), int(time.time()), idx)
+    rec = {"idx": idx, "tier": tier, "nonce": nonce, "ts": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    heartbeat({"phase": "sample_start", "tier": tier, "idx": idx, "nonce": nonce})
+    try:
+        await cdp.eval(LONGTASK_RESET, timeout=5)
+    except Exception:  # noqa: BLE001
+        pass
+    if time.time() > deadline:
+        rec.update(status="TIMEOUT", reason="case_deadline_before_sample"); return rec
+    root_k = root_state.get("kernel")
+    root_cherry = root_state.get("cherry")
+    if root_k:
+        idle_ok = await wait_root_idle(root_k, 25)
+        if not idle_ok:
+            # Injecting into a busy root queues the prompt behind the previous turn
+            # -> no fresh busy child -> 55s stall. Fail fast (UNDECIDABLE, not product red).
+            rec.update(status="UNDECIDABLE", reason="root_not_idle_after_25s")
+            return rec
+    since = now_ms() - 1500
+    # F02-R10: keep the agents composer reachable across samples (panel/modal state can
+    # survive from the previous terminate flow -> FOCUS_CLEAR_JS would fail).
+    try:
+        await L.ensure_agents(cdp, 6)
+        await cdp.eval(CLOSE_MODAL)
+    except Exception:
+        pass
+    inj = await inject_robust(cdp, prompt_for(tier, nonce))
+    rec["inject_ok"] = bool(inj.get("ok"))
+    if not rec["inject_ok"]:
+        rec.update(status="UNDECIDABLE", reason="inject_failed", inject=inj); return rec
+    if not root_state.get("kernel"):
+        # F34-R13.5 P7: cherry's `agent_session_id` is backfilled when the first turn starts
+        # (observed on the prokaryon stack: the warm empty chat has '' until a prompt runs),
+        # so re-read the mapping before falling back to the exact-nonce truth-DB scan.
+        bind = {"mapping_checked_s": 0, "mapping": None, "nonce": None}
+        if root_cherry:
+            for _rb in range(20):
+                bind["mapping_checked_s"] = round(_rb * 0.5, 1)
+                kmap = L.kernel_ids_for([root_cherry])
+                if kmap.get(root_cherry):
+                    bind["mapping"] = kmap[root_cherry]
+                    break
+                await asyncio.sleep(0.5)
+        if bind["mapping"]:
+            root_state["kernel"] = bind["mapping"]
+            seen_children.add(bind["mapping"])
+            rec["root_bind_src"] = "cherry_mapping_backfill"
+        else:
+            w = L.wait_nonce_sessions(nonce, since, budget_s=20, min_count=1)
+            hits = w.get("hits") or []
+            roots = [h for h in hits if not h.get("parentID")]
+            bind["nonce"] = {"n_hits": len(hits), "roots": [h.get("sessionId") for h in roots]}
+            if roots:
+                root_state["kernel"] = roots[-1]["sessionId"]
+                seen_children.add(root_state["kernel"])
+                rec["root_bind_src"] = "truth_nonce"
+            else:
+                rec["nonce_wait"] = w
+                rec["root_bind"] = bind
+                rec.update(status="UNDECIDABLE", reason="no_active_root_binding(no_mapping)"); return rec
+        rec["root_bind"] = bind
+    root_k = root_state["kernel"]
+    rec["root_kernel"] = root_k
+    budget = max(8.0, min(deadline - time.time(), 55.0))
+    child, wdbg = await fresh_children_of(root_k, since, seen=seen_children, budget_s=budget,
+                                         nonce=nonce)
+    rec["tree_wait"] = wdbg
+    rec["child_since_ms"] = since
+    if not child:
+        rec.update(status="UNDECIDABLE", reason="no_fresh_busy_child")
+        if KERNEL_BACKEND == "prokaryon":
+            # Hard evidence for the attribution (no child was ever created): the root's own
+            # model reply + the nonce-bearing session list (root only).
+            rec["prokaryon_child_scan"] = {
+                "root_state": L.kernel_map_status(root_k),
+                "root_reply_head": L.truth_db_last_assistant_text(root_k)[:600],
+                "nonce_sessions": (wdbg or {}).get("nonce_sessions"),
+                "note": "prokaryon exposes only builtin tool f701_echo; the model reports "
+                        "no task tool, so no delegated child session exists to terminate",
+            }
+        return rec
+    seen_children.add(child)
+
+    # R14-W21 D: G5 dual-endpoint three-point membership (bridge 8770 + kernel), sampled
+    # before the terminate confirm while the child is genuinely busy.
+    try:
+        rec["g5"] = await g5_three_point(child)
+    except Exception as exc:  # noqa: BLE001
+        rec["g5"] = {"error": "%s:%s" % (type(exc).__name__, str(exc)[:160])}
+
+    # ---- subtree snapshot for parent/deep/long-tail; single/chain/reload/tool-in-flight = target only
+    min_desc = 3 if tier == "long-tail" else (2 if tier in ("parent", "deep") else 0)
+    if min_desc:
+        sub_budget = 75.0 if tier == "long-tail" else 50.0
+        ws = await wait_subtree_busy(child, min_desc, budget=max(15.0, min(deadline - time.time(), sub_budget)))
+        rec["subtree_wait"] = {"desc": ws.get("desc"), "busy_desc": ws.get("busy_desc"),
+                               "edges": ws.get("edges")}
+        desc_sessions = ws.get("desc") or []
+    else:
+        desc_sessions = []
+    rec["desc_sessions"] = desc_sessions
+
+    cherry_child = None
+    cmap = {}
+    for _ in range(40):  # F02-R9: cold dev registers child rows slower than R8 (8s -> 20s)
+        cmap = L.kernel_to_cherry_map()
+        cherry_child = (cmap.get(child) or {}).get("cherry")
+        if cherry_child:
+            break
+        await asyncio.sleep(0.5)
+    rec["child_kernel"] = child; rec["child_cherry"] = cherry_child
+    if not cherry_child:
+        rec.update(status="UNDECIDABLE",
+                   reason="child_cherry_map_missing" + ("(no_mapping)" if KERNEL_BACKEND == "prokaryon" else ""))
+        L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (child, L.ROOT_QUERY), payload={}, timeout=15)
+        await wait_root_idle(root_k, 20)
+        return rec
+
+    # observed ids: target + descendants that already have cherry mapping
+    observed = [cherry_child]
+    desc_cherry = {}
+    for d in desc_sessions:
+        c = (cmap.get(d) or {}).get("cherry")
+        if c:
+            desc_cherry[d] = c
+            if c not in observed:
+                observed.append(c)
+    rec["desc_cherry"] = desc_cherry
+
+    await L.ensure_panel_open(cdp, 12); await asyncio.sleep(0.4)
+    hit = 0
+    for _ in range(20):
+        hit = await cdp.eval(node_hits_js(cherry_child))
+        if hit:
+            break
+        await asyncio.sleep(0.4)
+    rec["dom_hits"] = hit
+    rec["dom_nodes"] = await cdp.eval(DOM_NODES)
+    # R13: classify the real render path from DOM anchors (iso <=160 vs fallback-large >160).
+    try:
+        _pdom = await cdp.eval(PATH_JS, timeout=8) or {}
+        _p, _pr = classify_path(_pdom)
+        rec["path_at_anchor"] = {"path": _p, "reason": _pr, "dom": _pdom, "at": now_ms()}
+    except Exception as exc:  # noqa: BLE001
+        rec["path_at_anchor"] = {"path": "unknown", "reason": "path_probe_error:%s" % str(exc)[:120]}
+    try:
+        rec["node_anchor"] = await cdp.eval(node_anchor_js(cherry_child), timeout=6) or {}
+    except Exception as exc:  # noqa: BLE001
+        rec["node_anchor"] = {"error": str(exc)[:120]}
+    if not hit:
+        # Fallback renders only a 24-row window (ClusterTreeArchive.tsx:46): the freshly
+        # created target may legitimately be outside it. That is an observation limit,
+        # not a render defect -> keep UNDECIDABLE with a path-aware reason.
+        _pth = (rec.get("path_at_anchor") or {}).get("path")
+        _why = ("fallback_target_not_in_window" if _pth == "fallback-large"
+                else "ui_anchor_zero_no_render_defect_claim")
+        rec.update(status="UNDECIDABLE", reason=_why)
+        L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (child, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+
+    # snapshot busy subtree RIGHT BEFORE confirm
+    st_pre = L.kernel_map_status()
+    busy_pre = [s for s in ([child] + desc_sessions) if st_pre.get(s) == "busy"]
+    rec["busy_pre"] = busy_pre
+
+    # open modal (capture t_action = action entry click epoch)
+    await cdp.eval(node_click_js(cherry_child))
+    await asyncio.sleep(0.7)
+    ACTION_JS = r"""(()=>{const x=document.querySelector('[data-cluster-action="terminate"][data-cluster-action-target="%s"]');if(!x)return {ok:false};const t=performance.timeOrigin+performance.now();x.click();return {ok:true,t_action:t,disabled:!!x.disabled};})()""" % cherry_child
+    act = await cdp.eval(ACTION_JS)
+    rec["action"] = act
+    t_action = (act or {}).get("t_action")
+    modal = {}
+    for _ in range(40):
+        modal = await cdp.eval(L.UI_STATE_JS)
+        if (modal or {}).get("terminateModalOpen"):
+            break
+        await asyncio.sleep(0.2)
+    rec["modal_open"] = (modal or {}).get("terminateModalOpen")
+    if not rec["modal_open"]:
+        rec.update(status="UNDECIDABLE", reason="terminate_modal_not_open")
+        L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (child, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+
+    # install multi-node observer BEFORE confirm
+    rec["observer"] = await cdp.eval(OBS_MULTI % json.dumps(observed))
+    hits_map = (rec["observer"] or {}).get("hits") or {}
+    rec["observer_hits"] = int(hits_map.get(cherry_child) or 0)
+    if not rec["observer_hits"]:
+        rec.update(status="UNDECIDABLE", reason="observer_not_established")
+        await cdp.eval(CLOSE_MODAL)
+        L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (child, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+
+    # tool-in-flight: snapshot target tool parts immediately before confirm; require >=1 in-flight
+    if tier == "tool-in-flight":
+        rec["in_flight_tools"] = read_in_flight_tools(child)
+        rec["in_flight_count"] = len([t for t in rec["in_flight_tools"]
+                                      if t.get("status") in ("running", "pending")])
+        if not in_flight_ok(rec["in_flight_tools"]):
+            rec.update(status="UNDECIDABLE", reason="no_in_flight_tool_at_confirm",
+                       in_flight=rec["in_flight_tools"])
+            await cdp.eval(CLOSE_MODAL)
+            L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (child, L.ROOT_QUERY), payload={}, timeout=15)
+            return rec
+
+    py_before = now_ms()
+    confirm = await cdp.eval(CONFIRM)
+    py_after = now_ms()
+    rec["confirm"] = confirm
+    if not (confirm or {}).get("ok"):
+        rec.update(status="UNDECIDABLE", reason="confirm_click_failed", confirm=confirm)
+        L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (child, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+    t_decide = confirm.get("decide")
+    rec["t_action"] = t_action
+    rec["clock_skew_ms"] = round(t_decide - (py_before + py_after) / 2.0, 1) if t_decide else None
+
+    # chain: repeated aborts (idempotency); record-first for stable frameId
+    pre_record = {"t_record": None, "src": None, "info": None, "waited_ms": None}
+    if tier == "chain":
+        cur = {}
+        try:
+            cur = await cdp.eval(READ_MULTI, timeout=5) or {}
+        except Exception:
+            cur = {}
+        want = (cur or {}).get("rec")
+        t0 = time.time(); t_end = t0 + 3.0
+        while time.time() < t_end:
+            pt, pinfo, psrc = read_t_record_anywhere(child, want_frame=want)
+            if pt is not None:
+                pre_record.update(t_record=pt, src=psrc, info=pinfo); break
+            await asyncio.sleep(0.3)
+        pre_record["waited_ms"] = round((time.time() - t0) * 1000, 1)
+        rec["record_pre_repeat"] = pre_record
+        reps = []
+        for i in range(2):
+            r = L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (child, L.ROOT_QUERY), payload={}, timeout=10)
+            reps.append({"i": i, "code": r.get("code")})
+        rec["repeat_aborts"] = reps
+        pt2, pinfo2, psrc2 = read_t_record_anywhere(child, want_frame=want)
+        rec["record_after_repeat"] = {"t_record": pt2, "src": psrc2, "info": pinfo2,
+                                      "frame_stable": bool(pre_record.get("info") and pinfo2
+                                                           and pre_record["info"].get("frameId") == pinfo2.get("frameId"))}
+        heartbeat({"phase": "chain_aborts", "idx": idx, "reps": reps,
+                   "frame_stable": rec["record_after_repeat"].get("frame_stable")})
+
+    reload_issued = None
+    if tier == "reload":
+        t0 = time.time(); t_end = t0 + 3.0
+        while time.time() < t_end:
+            pt, pinfo, psrc = read_t_record_anywhere(child, want_frame=None)
+            if pt is not None:
+                pre_record.update(t_record=pt, src=psrc, info=pinfo); break
+            await asyncio.sleep(0.3)
+        pre_record["waited_ms"] = round((time.time() - t0) * 1000, 1)
+        rec["record_pre_reload"] = pre_record
+        try:
+            await cdp.cmd("Page.reload", {"ignoreCache": False}, timeout=10)
+            reload_issued = now_ms(); rec["reload_issued_at"] = reload_issued
+        except Exception as exc:
+            rec["reload_error"] = str(exc)[:120]
+        t_ui = await _finish_reload(cdp, rec, cherry_child, reload_issued, root_cherry, root_k)
+        rd = rec.get("read_post_reload") or {}
+    else:
+        t_flip = time.time() + 60; rd = {}; last_hb = time.time()
+        while time.time() < t_flip:
+            try:
+                rd = await cdp.eval(READ_MULTI, timeout=3) or {}
+            except Exception:
+                rd = {}
+            flips = rd.get("flips") or {}
+            if flips.get(cherry_child) is not None:
+                break
+            if time.time() - last_hb > 3:
+                heartbeat({"phase": "waiting_flip", "tier": tier, "idx": idx}); last_hb = time.time()
+            await asyncio.sleep(0.1)
+        rec["read"] = rd
+        rec["observer_hits"] = max(rec.get("observer_hits") or 0, int((rd.get("hits") or {}).get(cherry_child) or 0))
+        rec["mutation_events"] = (rd or {}).get("mut")
+        t_ui = (rd.get("flips") or {}).get(cherry_child)
+    # F02-R9: post-flip short re-read to capture paint (marks are first-write-wins per target id)
+    marks = (rd or {}).get("m") or {}
+    if t_ui is not None:
+        _marks_deadline = time.time() + 1.2
+        while time.time() < _marks_deadline:
+            if (marks.get("paint") or {}).get(cherry_child) is not None:
+                break
+            await asyncio.sleep(0.05)
+            try:
+                _rd3 = await cdp.eval(READ_MULTI, timeout=5) or {}
+            except Exception:
+                _rd3 = {}
+            _m3 = _rd3.get("m") or {}
+            if _m3:
+                marks = _m3
+    rec["marks"] = marks
+    rec["seq"] = (rd or {}).get("seq")
+    # R14-W21 C: final label layout hash (post-paint; requires two consecutive stable reads).
+    try:
+        _l1 = await cdp.eval(LAYOUT_JS, timeout=8) or {}
+        _l2 = _l1
+        _stable = False
+        for _ in range(5):
+            await asyncio.sleep(0.15)
+            _l2 = await cdp.eval(LAYOUT_JS, timeout=8) or {}
+            if _l2.get("layout_hash") == _l1.get("layout_hash"):
+                _stable = True
+                break
+            _l1 = _l2
+        rec["layout"] = {"label_count": _l2.get("count"),
+                         "layout_hash": _l2.get("layout_hash"),
+                         "layout_hash_raw": _l2.get("layout_hash_raw"),
+                         "stable": _stable,
+                         "geom_head": (_l2.get("geom") or "")[:600],
+                         "null_reason": None if _l2.get("count") is not None else "layout_probe_missing"}
+    except Exception as exc:  # noqa: BLE001
+        rec["layout"] = {"label_count": None, "layout_hash": None,
+                         "null_reason": "layout_probe_error:%s" % str(exc)[:120]}
+    _route_ded = (marks.get("route_dedicated") or {}).get(cherry_child)
+    _route_chk = (marks.get("route_chunk") or {}).get(cherry_child)
+    rec["route"] = "dedicated" if _route_ded is not None else ("chunk" if _route_chk is not None else None)
+    rec["route_ok"] = route_ok(rec["route"], EXPECTED_TERMINAL_ROUTE)
+    rec["t_ui"] = t_ui
+    rec["ui_flips"] = (rd or {}).get("flips")
+    # R13: path at flip (the path the terminated node actually rendered on).
+    try:
+        _pdom2 = await cdp.eval(PATH_JS, timeout=8) or {}
+        _p2, _pr2 = classify_path(_pdom2)
+        rec["path_at_flip"] = {"path": _p2, "reason": _pr2, "dom": _pdom2, "at": now_ms()}
+    except Exception as exc:  # noqa: BLE001
+        rec["path_at_flip"] = {"path": "unknown", "reason": "path_probe_error:%s" % str(exc)[:120]}
+
+    # read kernel + record (retry)
+    t_kernel = None; t_record = None; ksrc = None; rsrc = None; rinfo = None
+    for _ in range(10):
+        t_kernel, ksrc = read_t_kernel(child)
+        t_record, rinfo, rsrc = read_t_record_anywhere(child, want_frame=(rd or {}).get("rec"))
+        if t_record is None and pre_record.get("t_record") is not None:
+            t_record, rinfo, rsrc = pre_record["t_record"], pre_record.get("info"), "pre:" + str(pre_record.get("src"))
+        if t_kernel is not None and t_record is not None:
+            break
+        await asyncio.sleep(0.5)
+    rec["t_decide"] = t_decide
+    rec["t_kernel"] = t_kernel; rec["kernel_src"] = ksrc
+    rec["t_record"] = t_record; rec["record_src"] = rsrc; rec["record_info"] = rinfo
+
+    # ---- F02-R11: frame emit + renderer segments + identity (additive; no R10 field removed)
+    _fe_all = read_frame_emits(frame_log)
+    frame_emit, _fe_reason, _fe_anchor = pick_frame_emit_r13(
+        _fe_all.get("emits") or {}, cherry_child, t_record, t_decide)
+    rec["frame_emit"] = frame_emit
+    rec["frame_emit_source"] = {"log": _fe_all.get("path"), "exists": _fe_all.get("exists"),
+                                "bytes_read": _fe_all.get("bytes_read"),
+                                "log_size_bytes": _fe_all.get("log_size_bytes"),
+                                "reason": _fe_reason, "pick_anchor": _fe_anchor}
+    rec["r11_segments"] = compute_r11_segments(marks, cherry_child, t_ui, frame_emit)
+    rec["B_render"] = b_render_of(t_ui, frame_emit)
+    rec["r11_identity"] = r11_identity(rec)
+
+    # descendant kernel stop times (thorough stop): accept only completed >= t_decide-1000
+    desc_stop = {}
+    for d in desc_sessions:
+        dk, dsrc = read_t_kernel(d)
+        if dk is None:
+            desc_stop[d] = {"t_kernel": None, "src": dsrc, "stale": None}
+        else:
+            desc_stop[d] = {"t_kernel": dk, "src": dsrc, "stale": bool(t_decide and dk < t_decide - 1000)}
+    rec["desc_stop"] = desc_stop
+    valid_desc = [v["t_kernel"] for v in desc_stop.values()
+                  if v.get("t_kernel") is not None and not v.get("stale")]
+    t_stop_last = max(valid_desc) if valid_desc else None
+    rec["t_stop_last"] = t_stop_last
+    flips = (rd or {}).get("flips") or {}
+    ui_flip_vals = [flips.get(c) for d, c in desc_cherry.items() if flips.get(c) is not None]
+    if t_ui is not None:
+        ui_flip_vals.append(t_ui)
+    t_ui_last = max(ui_flip_vals) if ui_flip_vals else None
+
+    _row = L.db_session_row(child) or {}
+    _parent = _row.get("parent_id") or root_k
+    nrec = count_terminal_records(_parent, child)
+    rec["terminal_record_frames"] = nrec
+    rec["duplicate_records"] = (nrec - 1) if isinstance(nrec, int) and nrec >= 1 else None
+
+    # R14-W21 D: longtask + G8 truth-timing observations (read-only).
+    try:
+        rec["longtask"] = await cdp.eval(LONGTASK_READ, timeout=6) or {}
+    except Exception as exc:  # noqa: BLE001
+        rec["longtask"] = {"null_reason": "longtask_read_error:%s" % str(exc)[:120]}
+    try:
+        rec["g8"] = g8_truth_times(child)
+    except Exception as exc:  # noqa: BLE001
+        rec["g8"] = {"null_reason": "g8_read_error:%s" % str(exc)[:120]}
+
+    if t_kernel is not None and t_record is not None and t_ui is not None:
+        d = {}
+        if t_decide:
+            d["D_click"] = round(t_decide - t_action, 1) if t_action else None
+            d["D_abort"] = round(t_kernel - t_decide, 1)
+        d["D_record"] = round(t_record - t_kernel, 1)
+        d["D_proj"] = round(t_ui - t_record, 1)
+        d["D_total_kernel"] = round(t_ui - t_kernel, 1)
+        if t_decide:
+            d["D_total_click"] = round(t_ui - t_decide, 1)
+            if t_action:
+                d["D_total_action"] = round(t_ui - t_action, 1)
+        d = {k: v for k, v in d.items() if v is not None}
+        if t_stop_last is not None and t_kernel is not None:
+            d["D_stop_spread"] = round(t_stop_last - t_kernel, 1)
+            if t_record is not None:
+                d["D_record_to_stop"] = round(t_stop_last - t_record, 1)
+        if t_stop_last is not None and t_ui_last is not None:
+            d["D_stop_to_ui"] = round(t_ui_last - t_stop_last, 1)
+        if t_decide and t_ui_last is not None:
+            d["D_total_click_deep"] = round(t_ui_last - t_decide, 1)
+        rec["deltas"] = d
+    j = judge(rec); rec.update(judge=j); rec["status"] = "OK"
+    if not rec.get("route_ok"):
+        rec["status"] = "UNDECIDABLE"
+        rec["reason"] = "route_mismatch:%s!=%s" % (rec.get("route"), EXPECTED_TERMINAL_ROUTE)
+    heartbeat({"phase": "sample_done", "idx": idx, "verdict": j.get("verdict"),
+               "D_total_click": (rec.get("deltas") or {}).get("D_total_click"),
+               "D_proj": (rec.get("deltas") or {}).get("D_proj")})
+    return rec
+
+
+async def _multi_root_and_leaf(cdp, nonce, deadline):
+    """Create a fresh root, inject a busy-leaf prompt, wait for a busy child. Returns dict."""
+    out = {"ok": False}
+    root_cherry, root_k = await bind_active_root(cdp)
+    since = now_ms() - 1500
+    inj = await inject_robust(cdp, prompt_for("multi-session", nonce))
+    out["inject_ok"] = bool(inj.get("ok"))
+    out["inject"] = inj
+    if not root_k:
+        w = L.wait_nonce_sessions(nonce, since, budget_s=20, min_count=1)
+        roots = [h for h in w.get("hits") or [] if not h.get("parentID")]
+        out["nonce_wait"] = w
+        if roots:
+            root_k = roots[-1]["sessionId"]
+    if not root_k:
+        out["reason"] = "no_root_kernel_binding"
+        return out
+    budget = max(10.0, min(deadline - time.time(), 45.0))
+    leaf, dbg = await fresh_children_of(root_k, since, set(), budget_s=budget, nonce=nonce)
+
+    out.update(root_cherry=root_cherry, root_kernel=root_k, leaf_kernel=leaf,
+               tree_wait=dbg, since=since)
+    if not leaf:
+        out["reason"] = "no_busy_leaf"
+        return out
+    out["ok"] = True
+    return out
+
+
+async def collect_multi_session(cdp, idx, deadline, frame_log=None):
+    """Two concurrent roots (A,B) each with a busy leaf; abort B's leaf, assert A still busy."""
+    nonce = "F02MS%d_%d" % (int(time.time()), idx)
+    rec = {"idx": idx, "tier": "multi-session", "nonce": nonce, "ts": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    heartbeat({"phase": "sample_start", "tier": "multi-session", "idx": idx})
+    A = await _multi_root_and_leaf(cdp, nonce + "A", deadline)
+    rec["rootA"] = {k: v for k, v in A.items() if k != "inject"}
+    if not A.get("ok"):
+        rec.update(status="UNDECIDABLE", reason="rootA_" + str(A.get("reason"))); return rec
+    B = await _multi_root_and_leaf(cdp, nonce + "B", deadline)
+    rec["rootB"] = {k: v for k, v in B.items() if k != "inject"}
+    if not B.get("ok"):
+        rec.update(status="UNDECIDABLE", reason="rootB_" + str(B.get("reason")))
+        L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (A["leaf_kernel"], L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+    leafA, leafB = A["leaf_kernel"], B["leaf_kernel"]
+    st = L.kernel_map_status()
+    rec["a_busy_at_b_ready"] = st.get(leafA) == "busy"
+    rec["busy_pre"] = [s for s in (leafA, leafB) if st.get(s) == "busy"]
+    if not rec["a_busy_at_b_ready"]:
+        rec.update(status="UNDECIDABLE", reason="isolation_witness_not_busy_before_abort")
+        for s in (leafA, leafB):
+            L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (s, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+
+    cmap = {}
+    cherryB = None
+    for _ in range(16):
+        cmap = L.kernel_to_cherry_map()
+        cherryB = (cmap.get(leafB) or {}).get("cherry")
+        if cherryB:
+            break
+        await asyncio.sleep(0.5)
+    rec["child_kernel"] = leafB; rec["child_cherry"] = cherryB
+    rec["rootB_cherry"] = B.get("root_cherry")
+    if not cherryB:
+        rec.update(status="UNDECIDABLE", reason="child_cherry_map_missing")
+        for s in (leafA, leafB):
+            L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (s, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+
+    await L.ensure_panel_open(cdp, 12); await asyncio.sleep(0.4)
+    hit = 0
+    for _ in range(20):
+        hit = await cdp.eval(node_hits_js(cherryB))
+        if hit:
+            break
+        await asyncio.sleep(0.4)
+    rec["dom_hits"] = hit
+    if not hit:
+        rec.update(status="UNDECIDABLE", reason="ui_anchor_zero_no_render_defect_claim")
+        for s in (leafA, leafB):
+            L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (s, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+
+    await cdp.eval(node_click_js(cherryB))
+    await asyncio.sleep(0.7)
+    ACTION_JS = r"""(()=>{const x=document.querySelector('[data-cluster-action="terminate"][data-cluster-action-target="%s"]');if(!x)return {ok:false};const t=performance.timeOrigin+performance.now();x.click();return {ok:true,t_action:t,disabled:!!x.disabled};})()""" % cherryB
+    act = await cdp.eval(ACTION_JS)
+    rec["action"] = act
+    t_action = (act or {}).get("t_action")
+    modal = {}
+    for _ in range(40):
+        modal = await cdp.eval(L.UI_STATE_JS)
+        if (modal or {}).get("terminateModalOpen"):
+            break
+        await asyncio.sleep(0.2)
+    rec["modal_open"] = (modal or {}).get("terminateModalOpen")
+    if not rec["modal_open"]:
+        rec.update(status="UNDECIDABLE", reason="terminate_modal_not_open")
+        for s in (leafA, leafB):
+            L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (s, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+
+    rec["observer"] = await cdp.eval(OBS_MULTI % json.dumps([cherryB]))
+    rec["observer_hits"] = int(((rec["observer"] or {}).get("hits") or {}).get(cherryB) or 0)
+    if not rec["observer_hits"]:
+        rec.update(status="UNDECIDABLE", reason="observer_not_established")
+        await cdp.eval(CLOSE_MODAL)
+        for s in (leafA, leafB):
+            L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (s, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+
+    py_before = now_ms()
+    confirm = await cdp.eval(CONFIRM)
+    py_after = now_ms()
+    rec["confirm"] = confirm
+    if not (confirm or {}).get("ok"):
+        rec.update(status="UNDECIDABLE", reason="confirm_click_failed", confirm=confirm)
+        for s in (leafA, leafB):
+            L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (s, L.ROOT_QUERY), payload={}, timeout=15)
+        return rec
+    t_decide = confirm.get("decide")
+    rec["t_action"] = t_action
+    rec["clock_skew_ms"] = round(t_decide - (py_before + py_after) / 2.0, 1) if t_decide else None
+
+    t_flip = time.time() + 20; rd = {}; last_hb = time.time()
+    while time.time() < t_flip:
+        try:
+            rd = await cdp.eval(READ_MULTI, timeout=5) or {}
+        except Exception:
+            rd = {}
+        if (rd.get("flips") or {}).get(cherryB) is not None:
+            break
+        if time.time() - last_hb > 3:
+            heartbeat({"phase": "waiting_flip", "tier": "multi-session", "idx": idx}); last_hb = time.time()
+        await asyncio.sleep(0.1)
+    rec["read"] = rd
+    rec["observer_hits"] = max(rec.get("observer_hits") or 0, int((rd.get("hits") or {}).get(cherryB) or 0))
+    rec["mutation_events"] = (rd or {}).get("mut")
+    t_ui = (rd.get("flips") or {}).get(cherryB)
+    rec["t_ui"] = t_ui
+    # R13: path (multi-session has no separate anchor/flip probe; record the end-state path).
+    try:
+        _pdom3 = await cdp.eval(PATH_JS, timeout=8) or {}
+        _p3, _pr3 = classify_path(_pdom3)
+        rec["path_at_end"] = {"path": _p3, "reason": _pr3, "dom": _pdom3, "at": now_ms()}
+    except Exception as exc:  # noqa: BLE001
+        rec["path_at_end"] = {"path": "unknown", "reason": "path_probe_error:%s" % str(exc)[:120]}
+
+    t_kernel = None; t_record = None
+    for _ in range(10):
+        t_kernel, ksrc = read_t_kernel(leafB)
+        t_record, rinfo, rsrc = read_t_record_anywhere(leafB, want_frame=(rd or {}).get("rec"))
+        if t_kernel is not None and t_record is not None:
+            break
+        await asyncio.sleep(0.5)
+    rec["t_decide"] = t_decide
+    rec["t_kernel"] = t_kernel; rec["kernel_src"] = ksrc
+    rec["t_record"] = t_record; rec["record_src"] = rsrc; rec["record_info"] = rinfo
+
+    # ---- F02-R11 (multi-session): frame emit + segments + identity (additive)
+    _ms_marks = (rd or {}).get("m") or {}
+    rec["marks"] = _ms_marks
+    _fe_all = read_frame_emits(frame_log)
+    frame_emit, _fe_reason, _fe_anchor = pick_frame_emit_r13(
+        _fe_all.get("emits") or {}, cherryB, t_record, t_decide)
+    rec["frame_emit"] = frame_emit
+    rec["frame_emit_source"] = {"log": _fe_all.get("path"), "exists": _fe_all.get("exists"),
+                                "bytes_read": _fe_all.get("bytes_read"),
+                                "log_size_bytes": _fe_all.get("log_size_bytes"),
+                                "reason": _fe_reason, "pick_anchor": _fe_anchor}
+    rec["r11_segments"] = compute_r11_segments(_ms_marks, cherryB, t_ui, frame_emit)
+    rec["B_render"] = b_render_of(t_ui, frame_emit)
+    rec["r11_identity"] = r11_identity(rec)
+
+    st_after = L.kernel_map_status()
+    rec["isolation"] = {
+        "target_kernel": leafB, "target_status_after": st_after.get(leafB),
+        "other_kernel": leafA, "other_status_after": st_after.get(leafA),
+        "ok": isolation_ok(st_after.get(leafB), st_after.get(leafA)),
+    }
+
+    if t_kernel is not None and t_record is not None and t_ui is not None and t_decide:
+        d = {"D_abort": round(t_kernel - t_decide, 1),
+             "D_record": round(t_record - t_kernel, 1),
+             "D_proj": round(t_ui - t_record, 1),
+             "D_total_kernel": round(t_ui - t_kernel, 1),
+             "D_total_click": round(t_ui - t_decide, 1)}
+        if t_action:
+            d["D_click"] = round(t_decide - t_action, 1)
+        rec["deltas"] = d
+    j = judge(rec); rec.update(judge=j)
+    rec["status"] = "OK"
+    heartbeat({"phase": "sample_done", "idx": idx, "tier": "multi-session",
+               "verdict": j.get("verdict"), "isolation_ok": rec["isolation"]["ok"]})
+    for s in (leafA, leafB):
+        L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (s, L.ROOT_QUERY), payload={}, timeout=15)
+    return rec
+
+
+def anchor_ok(rec_fields):
+    hits = int(rec_fields.get("observer_hits") or 0)
+    return bool(hits > 0) and rec_fields.get("t_ui") is not None
+
+
+def kernel_face_ok(expect, evidence):
+    """Assertion wrapper over the pure classifier (used by red-first two-run)."""
+    verdict = L.classify_kernel_face(expect, evidence)
+    assert verdict["ok"], "kernel face mismatch: expect=%s evidence=%r" % (expect, evidence)
+    return True
+
+
+# ---------------------------------------------------------------- red-first
+def red_first():
+    checks = []
+    base = {"t_kernel": 0.0, "t_record": 50.0, "t_ui": 170.0, "observer_hits": 1, "clock_skew_ms": 0.0,
+            "deltas": {"D_record": 50.0, "D_proj": 120.0, "D_total_kernel": 170.0, "D_total_click": 300.0}}
+    checks.append({"name": "GREEN_total_kernel_170_pass", "ok": judge(dict(base)).get("verdict") == "PASS"})
+    bad = json.loads(json.dumps(base)); bad["deltas"]["D_total_kernel"] = 1500.0; bad["t_ui"] = 1500.0
+    checks.append({"name": "RED_total_kernel_1500_defect", "ok": judge(bad).get("verdict") == "DEFECT"})
+    mid = json.loads(json.dumps(base)); mid["deltas"]["D_total_kernel"] = 500.0; mid["t_ui"] = 500.0
+    checks.append({"name": "RED_total_kernel_500_observable", "ok": judge(mid).get("verdict") == "OBSERVABLE"})
+    nou = json.loads(json.dumps(base)); nou["observer_hits"] = 0; nou["t_ui"] = None
+    checks.append({"name": "RED_anchor0_undecidable", "ok": judge(nou).get("verdict") == "UNDECIDABLE"})
+    nok = json.loads(json.dumps(base)); nok["t_kernel"] = None
+    checks.append({"name": "RED_no_kernel_undecidable", "ok": judge(nok).get("verdict") == "UNDECIDABLE"})
+    sk = json.loads(json.dumps(base)); sk["clock_skew_ms"] = 5000.0
+    checks.append({"name": "RED_clock_skew_undecidable", "ok": judge(sk).get("verdict") == "UNDECIDABLE"})
+    checks.append({"name": "RED_not_tautological", "ok": (judge(bad).get("verdict") == "PASS") is False})
+    a_green = dict(base); a_green.update(observer_hits=1, t_ui=170.0)
+    checks.append({"name": "GREEN_anchor_ok", "ok": anchor_ok(a_green) is True})
+    a_red = dict(base); a_red.update(observer_hits=0, t_ui=None)
+    checks.append({"name": "RED_anchor0_not_ok", "ok": anchor_ok(a_red) is False})
+    checks.append({"name": "RED_anchor_not_tautological", "ok": (anchor_ok(a_red) is True) is False})
+    # full-chain segment sanity: D_total_click = D_click + D_abort + D_record + D_proj
+    seg = {"D_click": 200.0, "D_abort": 1200.0, "D_record": -400.0, "D_proj": 800.0}
+    total_click = seg["D_click"] + seg["D_abort"] + seg["D_record"] + seg["D_proj"]
+    checks.append({"name": "GREEN_full_chain_additive", "ok": abs(total_click - 1800.0) < 0.01 and total_click > seg["D_proj"]})
+    checks.append({"name": "RED_proj_not_total", "ok": (seg["D_proj"] == total_click) is False})
+    two_run = [
+        _two_run("in_flight >=1", in_flight_ok, [{"status": "running"}], []),
+        _two_run("isolation target!=busy & other==busy", isolation_ok, ("idle", "busy"), ("idle", "idle")),
+        _two_run("long_tail busy_levels >=4", long_tail_depth_ok, 4, 3),
+    ]
+    checks.append({"name": "TWO_RUN_new_tier_redfirst", "ok": all(c["ok"] for c in two_run)})
+    h6 = [
+        _two_run("H6 route dedicated when enabled+capable", lambda a, b: route_ok(a, b),
+                 ("dedicated", "dedicated"), ("dedicated", "chunk")),
+        _two_run("H6 route chunk when disabled", lambda a, b: route_ok(a, b),
+                 ("chunk", "chunk"), ("chunk", "dedicated")),
+    ]
+    checks.append({"name": "TWO_RUN_H6_route_redfirst", "ok": all(c["ok"] for c in h6)})
+    # ---- R11 identity red-first (all-7 stages present vs missing mark / drift) ----
+    r11_good = {"t_ui": 330.0, "B_render": 330.0,
+                "r11_segments": {"segments": {"frame_to_stream": 20.0, "stream_to_store": 10.0,
+                                              "store_to_commit": 200.0, "commit_to_ui": 100.0,
+                                              "render_wait": 5.0, "render_body": 190.0,
+                                              "render_commit": 5.0},
+                                 "null_reason": {}}}
+    r11_missing = {"t_ui": 330.0, "B_render": 330.0,
+                   "r11_segments": {"segments": {"frame_to_stream": None, "stream_to_store": 10.0,
+                                                 "store_to_commit": 200.0, "commit_to_ui": 100.0,
+                                                 "render_wait": None, "render_body": None,
+                                                 "render_commit": None},
+                                    "null_reason": {"frame_to_stream": "missing_frame_emit",
+                                                    "render_wait": "missing_render_start+missing_store_post",
+                                                    "render_body": "missing_render_end+missing_render_start",
+                                                    "render_commit": "missing_render_end"}}}
+    r11_drift = json.loads(json.dumps(r11_good)); r11_drift["r11_segments"]["segments"]["frame_to_stream"] = 60.0
+    r11_two_run = [
+        _two_run("R11 identity all-marks vs missing-mark", r11_identity_ok, r11_good, r11_missing),
+        _two_run("R11 identity all-marks vs 40ms drift", r11_identity_ok, r11_good, r11_drift),
+    ]
+    checks.append({"name": "TWO_RUN_R11_identity_redfirst", "ok": all(c["ok"] for c in r11_two_run)})
+    try:
+        assert_r11_identity(r11_missing)
+        raised = False
+    except AssertionError:
+        raised = True
+    checks.append({"name": "RED_r11_missing_mark_AssertionError", "ok": raised})
+    try:
+        _g = assert_r11_identity(r11_good)
+        green_ok = bool(_g.get("ok"))
+    except AssertionError:
+        green_ok = False
+    checks.append({"name": "GREEN_r11_all_marks_pass", "ok": green_ok})
+    checks.append({"name": "GREEN_r11_null_reason_explicit",
+                   "ok": all(k in (r11_missing["r11_segments"]["null_reason"])
+                             for k in ("frame_to_stream", "render_wait", "render_body", "render_commit"))})
+    # ---- R13 seven-metric red-first (A_main mandatory / 40ms additive / all fields) ----
+    rf13 = red_first_r13()
+    checks += rf13["checks"]
+    # ---- F34-R13.5 P7 configurable kernel face: a wrong base must fail, never fall back ----
+    good_pk = {"api_health_role": "executor", "db_has_event_table": True,
+               "db_has_part_table": False, "session_http_code": 200}
+    bad_pk = {"api_health_role": None, "db_has_event_table": True,
+              "db_has_part_table": True, "session_http_code": 404}  # backend=prokaryon + base 4096
+    good_ok = {"api_health_role": None, "db_has_part_table": True}
+    bad_ok = {"api_health_role": "executor", "db_has_part_table": False}
+    kface = [
+        _two_run("P7 kernel face prokaryon vs 4096-mismatch", kernel_face_ok,
+                 ("prokaryon", good_pk), ("prokaryon", bad_pk)),
+        _two_run("P7 kernel face opencode default", kernel_face_ok, ("opencode", good_ok), ("opencode", bad_ok)),
+    ]
+    checks.append({"name": "TWO_RUN_P7_kernel_face_redfirst", "ok": all(c["ok"] for c in kface)})
+    return {"checks": checks, "two_run_new_tiers": two_run, "two_run_h6": h6,
+            "two_run_r11_identity": r11_two_run, "r13": rf13, "p7_kernel_face": kface,
+            "all_ok": all(c["ok"] for c in checks)}
+
+
+# ---------------------------------------------------------------- A1/A2 live arms
+def read_arms_js():
+    """Read the single-source arm filter module (JS) injected into the page."""
+    with open(ARMS_JS_PATH, "r", encoding="utf-8") as fh:
+        return fh.read()
+
+
+def red_first_arms():
+    """Two-run device self-check of the EXACT filter module (node, same file the probe injects).
+
+    A1: terminal-only must drop a non-terminal chunk, all-frame must pass it.
+    A2: after-commit must drop post-commit chunks, off must pass them; sink frozen/unfrozen.
+    Every check is two-run (counterfactual must raise AssertionError, forward must pass).
+    """
+    out = {"available": False, "ok": False, "checks": [], "reason": None}
+    node = shutil.which("node") or shutil.which("node.exe")
+    if not node:
+        out["reason"] = "node_not_found"
+        return out
+    if not os.path.isfile(ARMS_REDFIRST_PATH):
+        out["reason"] = "redfirst_script_missing"
+        return out
+    out["available"] = True
+    try:
+        p = subprocess.run(
+            [node, ARMS_REDFIRST_PATH],
+            cwd=os.path.dirname(ARMS_REDFIRST_PATH),
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=ARMS_NODE_WALL_S, creationflags=NO_WINDOW,
+        )
+        doc = json.loads((p.stdout or "").strip() or "{}")
+        out.update(checks=doc.get("checks") or [], ok=bool(doc.get("all_ok")),
+                   n=doc.get("n"), n_ok=doc.get("n_ok"), rc=p.returncode)
+        if not out["ok"]:
+            out["reason"] = "checks_failed"
+            out["stderr"] = (p.stderr or "")[-500:]
+    except Exception as exc:  # noqa: BLE001
+        out["reason"] = "redfirst_exception:%s" % str(exc)[:200]
+    return out
+
+
+def build_arm_install_js(frame_mode, quiescent):
+    """Build the in-page install expression (run after the module is evaluated)."""
+    parts = ["window.__a1a2_install={};"]
+    if frame_mode == "terminal-only":
+        parts.append("window.__a1a2_install.frame=window.__a1a2.installFrameMode('terminal-only');")
+    if quiescent == "after-commit":
+        parts.append("window.__a1a2_install.quiescent=window.__a1a2.installQuiescent('after-commit');")
+    parts.append("window.__a1a2_install;")
+    return "".join(parts)
+
+
+def build_arm_init_script(src, frame_mode, quiescent):
+    """Document-start installer: wait (bounded) until contextBridge api exists, then patch."""
+    install = build_arm_install_js(frame_mode, quiescent)
+    return (src + "\n;(function(){var tries=0;function boot(){try{"
+            "if(window.api&&window.api.agentSessionStream&&typeof window.api.agentSessionStream.onChunk==='function'){"
+            + install + "return;} }catch(e){} tries++; if(tries>400)return; setTimeout(boot,25);} boot();})();")
+
+
+def find_isolated_context(cdp):
+    """Locate Electron's preload isolated world (Runtime.executionContextCreated events)."""
+    for e in reversed(list(getattr(cdp, "events", []))):
+        if e.get("method") != "Runtime.executionContextCreated":
+            continue
+        c = (e.get("params") or {}).get("context") or {}
+        if c.get("name") == "Electron Isolated Context":
+            return c.get("id")
+    return None
+
+
+async def eval_in_context(cdp, expression, context_id, timeout=15):
+    r = await cdp.cmd("Runtime.evaluate",
+                      {"expression": expression, "contextId": context_id,
+                       "returnByValue": True, "awaitPromise": True}, timeout=timeout)
+    if "exceptionDetails" in r:
+        raise RuntimeError("js error: " + json.dumps(r["exceptionDetails"])[:800])
+    return r.get("result", {}).get("value")
+
+
+async def install_live_arms(cdp, args, result):
+    """Install A1/A2 filters BEFORE any prompt (probe-side, default OFF).
+
+    Default `all` + `off`: no injection, no reload — legacy behaviour byte-identical.
+
+    Primary path: the contextBridge `window.api` is frozen, so `onChunk` cannot be wrapped.
+    Instead we evaluate the SAME filter module in Electron's preload isolated world and wrap
+    `ipcRenderer.emit` for `agent-session-stream:chunk` only — the upstream equivalent of the
+    chunk callback, covering both existing and future subscriptions, with no product change.
+    If the isolated world / `require('electron')` is unavailable, we record hard capability
+    evidence and BLOCK the arm (no silent no-op).
+    """
+    frame_mode = getattr(args, "frame_mode", "all")
+    quiescent = getattr(args, "quiescent", "off")
+    out = {"frame_mode": frame_mode, "quiescent": quiescent,
+           "installed_frame": False, "installed_quiescent": False,
+           "reload_used": False, "addscript_ok": None, "errors": [],
+           "terminal_channel_forced_off": False, "install_path": None}
+    result["live_arms"] = out
+    if frame_mode == "all" and quiescent == "off":
+        out["mode"] = "disabled"
+        return out
+    try:
+        src = read_arms_js()
+    except Exception as exc:  # noqa: BLE001
+        out["errors"].append("read_arms_js:%s" % str(exc)[:160])
+        return out
+
+    # ---- primary: isolated-world ipcRenderer.emit wrapper ---------------------------------
+    try:
+        cid = find_isolated_context(cdp)
+        if cid is None:
+            try:
+                await cdp.cmd("Runtime.disable", {}, timeout=10)
+                await cdp.cmd("Runtime.enable", {}, timeout=10)
+                await asyncio.sleep(0.4)
+            except Exception:  # noqa: BLE001
+                pass
+            cid = find_isolated_context(cdp)
+        out["isolated_context_id"] = cid
+        if cid is not None:
+            await eval_in_context(cdp, src, cid)
+            expr = (
+                "(()=>{try{"
+                "var m=process.getBuiltinModule('module');"
+                "var req=m.createRequire('file:///D:/eureka_agent/p9_probe.js');"
+                "var em=req('electron');var ipc=em&&em.ipcRenderer;"
+                "if(!ipc)return {error:'no_ipcRenderer'};"
+                "if(!window.__a1a2)return {error:'module_missing'};"
+                "var out={ipc:true};"
+                "if(%s)out.frame=window.__a1a2.installIpcEmitFrameMode('terminal-only',ipc);"
+                "if(%s)out.quiescent=window.__a1a2.installIpcEmitQuiescent('after-commit',ipc);"
+                "return out;}catch(e){return {error:String(e).slice(0,240)};}})()"
+                % ("true" if frame_mode == "terminal-only" else "false",
+                   "true" if quiescent == "after-commit" else "false")
+            )
+            inst = await eval_in_context(cdp, expr, cid)
+            out["install_attempt"] = inst
+            out["installed_frame"] = bool((inst.get("frame") or {}).get("ok"))
+            out["installed_quiescent"] = bool((inst.get("quiescent") or {}).get("ok"))
+            if out["installed_frame"] or out["installed_quiescent"]:
+                out["install_path"] = "ipc_emit_isolated"
+                out["installed_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+    except Exception as exc:  # noqa: BLE001
+        out["errors"].append("isolated_install:%s" % str(exc)[:240])
+
+    if frame_mode == "terminal-only":
+        # Dedicated terminal channel would bypass onChunk/emit chunk channel; route terminal
+        # through the chunk channel so the filter can observe/pass it.
+        out["terminal_channel_forced_off"] = True
+    if out.get("install_path"):
+        return out
+
+    # ---- fallback: main-world capability evidence (frozen contextBridge) -----------------
+    try:
+        await cdp.eval(src, timeout=20)
+        cap = await cdp.eval("window.__a1a2 ? window.__a1a2.capability() : null", timeout=10) or {}
+        out["capability"] = cap
+        if cap.get("hasOnChunk") and not cap.get("onChunkWritable"):
+            out["blocked_reason"] = "onChunk_frozen_contextbridge"
+            out["blocked_evidence"] = {
+                "apiFrozen": cap.get("apiFrozen"),
+                "onChunkWritable": cap.get("onChunkWritable"),
+                "onChunkConfigurable": cap.get("onChunkConfigurable"),
+                "writeProbe": cap.get("writeProbe"),
+            }
+        else:
+            out["blocked_reason"] = "isolated_install_failed:" + ",".join(out.get("errors") or [])
+    except Exception as exc:  # noqa: BLE001
+        out["errors"].append("capability:%s" % str(exc)[:160])
+        out["blocked_reason"] = "capability_probe_failed"
+    return out
+
+
+async def reset_live_arms(cdp, args, result):
+    """Per-sample A2 reset (quiescent state is single-turn); cumulative counters survive."""
+    if getattr(args, "quiescent", "off") != "after-commit":
+        return
+    cid = (result.get("live_arms") or {}).get("isolated_context_id")
+    if cid is None:
+        return
+    try:
+        await eval_in_context(
+            cdp,
+            "window.__a1a2 && window.__a1a2.resetIpcQuiescent ? window.__a1a2.resetIpcQuiescent() : null",
+            cid, timeout=10)
+    except Exception as exc:  # noqa: BLE001
+        _la = result.get("live_arms") or {}
+        _la.setdefault("errors", []).append("reset:%s" % str(exc)[:160])
+        result["live_arms"] = _la
+
+
+async def read_live_arm_report(cdp, args, context_id=None):
+    """Read filter stats. For A2, bounded wait (<=3s) for the 1s DOM-stability verify."""
+    expr = ("window.__a1a2 ? (window.__a1a2.reportIpc ? window.__a1a2.reportIpc() "
+            ": window.__a1a2.report()) : null")
+    rep = None
+    deadline = time.time() + (3.0 if getattr(args, "quiescent", "off") == "after-commit" else 0.0)
+    while True:
+        try:
+            if context_id is not None:
+                rep = await eval_in_context(cdp, expr, context_id, timeout=10)
+            else:
+                rep = await cdp.eval(expr, timeout=10)
+        except Exception as exc:  # noqa: BLE001
+            return {"error": str(exc)[:200]}
+        q = (rep or {}).get("quiescent") or {}
+        verified = ((q.get("verify") or {}).get("checked")) or quiet_done(q)
+        if time.time() >= deadline or verified or not q:
+            break
+        await asyncio.sleep(0.2)
+    return rep
+
+
+def quiet_done(q):
+    return bool(q and not q.get("quiescent"))
+
+
+def judge_live_arms(result, args):
+    """Four-value verdicts for A1/A2 (never silently PASS)."""
+    la = result.get("live_arms") or {}
+    rep = la.get("report") or {}
+    installed = rep.get("installed") or {}
+    verdicts = {}
+    frame_mode = getattr(args, "frame_mode", "all")
+    quiescent = getattr(args, "quiescent", "off")
+
+    if frame_mode == "terminal-only":
+        stats = ((rep.get("frame") or {}).get("stats")) or {}
+        v = {"mode": frame_mode}
+        if not (la.get("installed_frame") or installed.get("frame")):
+            v.update(verdict="BLOCKED", reason=la.get("blocked_reason") or "frame_filter_not_installed",
+                     evidence=la.get("blocked_evidence"))
+        elif not stats:
+            v.update(verdict="UNDECIDABLE", reason="no_frame_stats")
+        elif int(stats.get("unknown") or 0) > 0:
+            v.update(verdict="BLOCKED", reason="unknown_chunk_shape:%s" % stats.get("unknown"))
+        elif int(stats.get("total") or 0) == 0:
+            v.update(verdict="UNDECIDABLE", reason="no_chunks_observed_through_wrapper")
+        elif int(stats.get("passed") or 0) == 0:
+            v.update(verdict="UNDECIDABLE", reason="no_terminal_frame_passed")
+        elif int(stats.get("dropped") or 0) == 0:
+            v.update(verdict="UNDECIDABLE", reason="no_nonterminal_chunk_observed")
+        else:
+            v.update(verdict="PASS", reason=None)
+        v["stats"] = stats
+        verdicts["frame"] = v
+
+    if quiescent == "after-commit":
+        q = rep.get("quiescent") or {}
+        v = {"mode": quiescent}
+        verify = q.get("verify") or {}
+        engaged = bool(q.get("quiescent")) or int(q.get("turns") or 0) > 0 or int(q.get("cumEngaged") or 0) > 0
+        dropped = int(q.get("dropped") or 0) + int(q.get("cumDropped") or 0)
+        frozen = bool(q.get("frozen")) or bool(q.get("everFrozen"))
+        if not (la.get("installed_quiescent") or installed.get("quiescent")):
+            v.update(verdict="BLOCKED", reason=la.get("blocked_reason") or "quiescent_filter_not_installed",
+                     evidence=la.get("blocked_evidence"))
+        elif not q:
+            v.update(verdict="UNDECIDABLE", reason="no_quiescent_stats")
+        elif not engaged:
+            v.update(verdict="UNDECIDABLE",
+                     reason="quiescent_not_engaged" + ("_watch_timeout" if q.get("watchTimeout") else ""))
+        elif dropped == 0:
+            v.update(verdict="UNDECIDABLE", reason="no_post_commit_chunk_observed")
+        elif not frozen and not q.get("stylePresent"):
+            v.update(verdict="FAIL", reason="css_freeze_not_applied")
+        else:
+            v.update(verdict="PASS", reason=None,
+                     dom_stable=verify.get("stable"),
+                     dom_claim=("stable" if verify.get("stable") is True else
+                                "changed_by_non_chunk_path" if verify.get("stable") is False else
+                                "unverified"))
+        v.update({k: q.get(k) for k in ("total", "passed", "dropped", "quiescent", "trigger",
+                                        "commitAt", "child", "watchTimeout", "frozen",
+                                        "stylePresent", "turns", "cumDropped", "cumEngaged")})
+        v["dropped_total"] = dropped
+        verdicts["quiescent"] = v
+
+    return verdicts
+
+
+def _apply(fn, arg):
+    return fn(*arg) if isinstance(arg, tuple) else fn(arg)
+
+
+def _two_run(name, fn, good, bad):
+    """Red-first: assert counterfactual -> must raise AssertionError; assert forward -> must pass."""
+    try:
+        assert _apply(fn, bad)
+        red = {"raised": False, "ok": False}
+    except AssertionError:
+        red = {"raised": True, "ok": True}
+    except Exception as exc:  # noqa: BLE001
+        red = {"raised": False, "ok": False, "error": str(exc)[:120]}
+    try:
+        assert _apply(fn, good)
+        green = {"passed": True, "ok": True}
+    except Exception as exc:  # noqa: BLE001
+        green = {"passed": False, "ok": False, "error": str(exc)[:120]}
+    return {"name": name, "red": red, "green": green, "ok": bool(red["ok"] and green["ok"])}
+
+
+# ---------------------------------------------------------------- main
+async def open_cdp(attempts=5, backoff=6.0):
+    last = None
+    for i in range(attempts):
+        heartbeat({"phase": "cdp_connect_try", "attempt": i})
+        try:
+            c = L.C.Cdp()
+            await c.__aenter__()
+            return c
+        except Exception as exc:
+            last = exc
+            heartbeat({"phase": "cdp_connect_retry", "attempt": i, "error": str(exc)[:120]})
+            await asyncio.sleep(backoff)
+    raise RuntimeError("cdp_connect_failed:%s" % str(last)[:180])
+
+
+async def _run_one(cdp, root_state, tier, idx, seen, deadline, frame_log=None):
+    if tier == "multi-session":
+        return await collect_multi_session(cdp, idx, deadline, frame_log)
+    return await collect_sample(cdp, root_state, tier, idx, seen, deadline, frame_log)
+
+
+async def amain(args):
+    started = time.time()
+    deadline = started + args.case_deadline_s
+    out_root = os.environ.get("R13_OUT") or os.path.join(R13_ROOT, "out")
+    out = os.path.join(out_root, args.out_subdir)
+    os.makedirs(out, exist_ok=True)
+    frame_log = args.frame_log or FRAME_LOG
+    rf = red_first()
+    arm_rf = red_first_arms()
+    result = {"tier": args.tier, "tag": args.tag, "mode": "live", "target_samples": args.samples,
+              "started": time.strftime("%Y-%m-%dT%H:%M:%S"), "samples": [], "red_first": rf,
+              "red_first_arms": arm_rf,
+              "live_arm_args": {"frame_mode": getattr(args, "frame_mode", "all"),
+                                "quiescent": getattr(args, "quiescent", "off")},
+              "r11_meta": {"instance": L.INSTANCE, "cdp_port": L.CDP_PORT, "vite_port": L.VITE_PORT,
+                           "api_port": L.API_PORT, "kernel": L.KERNEL, "bridge": L.BRIDGE,
+                           "kernel_backend": KERNEL_BACKEND, "kernel_db": KDB,
+                           "frame_log": frame_log, "frame_tail_bytes": FRAME_TAIL_BYTES},
+              "r13_meta": {"round": "R13", "out_root": out_root, "out_subdir": args.out_subdir,
+                           "force_fallback": bool(getattr(args, "force_fallback", False)),
+                           "metrics": list(R13_METRIC_FIELDS),
+                           "a_main_required": True,
+                           "path_js_anchors": ["data-cluster-iso=fallback-large",
+                                               "data-cluster-panel=true+data-cluster-iso=true",
+                                               "data-cluster-iso-stage=true",
+                                               "data-cluster-iso=empty",
+                                               "data-cluster-scene=archive"],
+                           "percentile": "linear_interpolation(numpy default)"},
+              "resource_gate": {"avail_floor_mb": AVAIL_FLOOR_MB, "self_rss_limit_mb": SELF_RSS_LIMIT_MB,
+                                "sample_stall_s": SAMPLE_STALL_S}}
+    L.write_json("redfirst_round13_%s.json" % args.tier, rf)
+    _arm_on = (getattr(args, "frame_mode", "all") != "all"
+               or getattr(args, "quiescent", "off") != "off")
+    if _arm_on and not arm_rf.get("ok"):
+        result.update(value="BLOCKED", reason="arm_red_first_failed:%s" % arm_rf.get("reason"),
+                      samples=[], n_valid=0, elapsed_s=round(time.time() - started, 1))
+        with open(os.path.join(out, "timeline.json"), "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False, indent=1, default=str)
+        print(json.dumps({"tier": args.tier, "value": "BLOCKED",
+                          "reason": result["reason"],
+                          "red_first_arms": arm_rf}, ensure_ascii=False, indent=1))
+        return 0
+    heartbeat({"phase": "measure_start", "tier": args.tier})
+    # F34-R13.5 P7: when a non-default kernel face is selected, prove it before injecting.
+    # (backend=prokaryon + old-kernel base must be BLOCKED, never silently observed as opencode.)
+    if KERNEL_BACKEND != "opencode":
+        face = L.kernel_face_evidence(None)
+        verdict = L.classify_kernel_face(KERNEL_BACKEND, face)
+        result["kernel_face"] = face
+        result["kernel_face_check"] = verdict
+        if not verdict["ok"]:
+            result.update(value="BLOCKED", reason="kernel_face_mismatch:%s" % KERNEL_BACKEND,
+                          samples=[], n_valid=0,
+                          elapsed_s=round(time.time() - started, 1))
+            with open(os.path.join(out, "timeline.json"), "w", encoding="utf-8") as f:
+                json.dump(result, f, ensure_ascii=False, indent=1, default=str)
+            print(json.dumps({"tier": args.tier, "value": "BLOCKED",
+                              "reason": result["reason"], "kernel_face": face,
+                              "kernel_face_check": verdict}, ensure_ascii=False, indent=1))
+            return 0
+    cdp = await open_cdp()
+    # R14-W21 additive, probe-side only: long-task observer + commit-seq env gate.
+    try:
+        result["longtask_install"] = await cdp.eval(LONGTASK_INSTALL, timeout=8)
+    except Exception as exc:  # noqa: BLE001
+        result["longtask_install"] = {"ok": False, "reason": str(exc)[:120]}
+    try:
+        result["seq_env"] = await cdp.eval(SEQ_ENV_JS, timeout=8)
+    except Exception as exc:  # noqa: BLE001
+        result["seq_env"] = {"ok": False, "reason": str(exc)[:120]}
+    resource_blocked = None
+    root_state = {"cherry": None, "kernel": None}
+    try:
+        # R13.5 P9: A1/A2 probe-side filters must be installed BEFORE any prompt/view
+        # subscription. Default (all/off) = pure no-op (no injection, no reload).
+        await install_live_arms(cdp, args, result)
+        await L.ensure_agents(cdp, 25)
+        # F02-R10: never toggle eureka OFF. The old ensure_madoka_eureka clicks whenever
+        # state!=chatbox-idle; a prior busy root makes phase!=idle -> it would switch madoka
+        # off, wait 60s, and poison the whole invocation. Only click when state==chatbox.
+        _cur = await cdp.eval(L.MADOKA_JS) or {}
+        if _cur.get("state") == "eureka":
+            mad = {"before": _cur, "after": _cur, "ok": True, "skipped_click": True}
+        else:
+            mad = await L.ensure_madoka_eureka(cdp, 45)
+        result["madoka_state"] = (mad.get("after") or {}).get("state")
+        result["madoka_skipped_click"] = bool(mad.get("skipped_click"))
+        await cdp.eval(CLOSE_MODAL)
+        # F02-R9: renderer-only flags (same instance/time/script A/B; no reload)
+        try:
+            _ins = "true" if args.instrument == "on" else "false"
+            _fs = "true" if args.facts_flush_sync == "on" else "false"
+            _p1b = "true" if args.p1b_flush_sync == "on" else "false"
+            _tc_flag = "true" if args.terminal_channel == "on" else "false"
+            # R13.5 P9: the chunk-route arm(s) need terminal frames on the chunk channel.
+            # A1 filters chunks; A2 starts its commit/flip watch when it sees the terminal
+            # chunk. Dedicated channel would bypass the gate for both -> force OFF.
+            if (getattr(args, "frame_mode", "all") == "terminal-only"
+                    or getattr(args, "quiescent", "off") == "after-commit"):
+                _tc_flag = "false"
+                _la = result.get("live_arms") or {}
+                _la["terminal_channel_forced_off"] = True
+                result["live_arms"] = _la
+            _r10_facts = "true" if args.facts_store == "on" else "false"
+            _r10_skip = "true" if args.skip_terminal_probe == "on" else "false"
+            _r10_stable = "true" if args.stable_nodes == "on" else "false"
+            await cdp.eval("(()=>{globalThis.__eureka_f02_instrument=%s;globalThis.__eureka_terminal_facts_flush_sync=%s;globalThis.__eureka_terminal_flush_sync=%s;globalThis.__eureka_terminal_dedicated_channel=%s;globalThis.__eureka_facts_store_shared=%s;globalThis.__eureka_subtree_skip_terminal=%s;globalThis.__eureka_tree_stable_nodes=%s;return true;})()" % (_ins, _fs, _p1b, _tc_flag, _r10_facts, _r10_skip, _r10_stable))
+            try:
+                await cdp.eval("window.api.agentSessionStream.setTerminalFrameChannel(%s)" % _tc_flag)
+            except Exception as _ce:
+                result["terminal_channel_handshake_error"] = str(_ce)[:120]
+            _mirror = True if args.mirror_wake == "on" else False
+            try:
+                result["stop_tuning"] = await cdp.eval("window.api.agentSessionStream.setStopTuning({mirrorWake:%s})" % ("true" if _mirror else "false"))
+            except Exception as _me:
+                result["stop_tuning_error"] = str(_me)[:160]
+            global EXPECTED_TERMINAL_ROUTE
+            EXPECTED_TERMINAL_ROUTE = ("chunk"
+                                       if (args.terminal_channel != "on"
+                                           or getattr(args, "frame_mode", "all") == "terminal-only"
+                                           or getattr(args, "quiescent", "off") == "after-commit")
+                                       else "dedicated")
+            result["renderer_flags"] = {"instrument": args.instrument,
+                                        "facts_flush_sync": args.facts_flush_sync,
+                                        "p1b_flush_sync": args.p1b_flush_sync,
+                                        "terminal_channel": args.terminal_channel,
+                                        "expected_route": EXPECTED_TERMINAL_ROUTE,
+                                        "r10_facts_store": args.facts_store,
+                                        "r10_skip_terminal_probe": args.skip_terminal_probe,
+                                        "r10_stable_nodes": args.stable_nodes,
+                                        "r10_mirror_wake": args.mirror_wake,
+                                        "r11_entry_narrow": args.entry_narrow,
+                                        "r11_render_narrow": args.render_narrow}
+        except Exception as _e:
+            result["renderer_flags_error"] = str(_e)[:120]
+        # F02-R11: generic passthrough arms (write globalThis.__eureka_* via Runtime.evaluate).
+        # Works even if the product switch is not wired yet; read back what actually landed.
+        try:
+            arms = {}
+            if args.entry_narrow in ("on", "off"):
+                arms["__eureka_entry_narrow"] = args.entry_narrow == "on"
+            if args.render_narrow in ("on", "off"):
+                arms["__eureka_render_narrow"] = args.render_narrow == "on"
+            rejected = []
+            for spec in (args.arm or []):
+                name, _, val = str(spec).partition("=")
+                name, val = name.strip(), val.strip().lower()
+                if not _ARM_NAME_RE.match(name) or val not in ("on", "off"):
+                    rejected.append(str(spec))
+                    continue
+                arms[name] = val == "on"
+            inj = {"requested": {k: ("on" if v else "off") for k, v in arms.items()},
+                   "rejected": rejected}
+            if arms:
+                sets = "".join("globalThis.%s=%s;" % (k, "true" if v else "false") for k, v in arms.items())
+                reads = ",".join("%s:globalThis.%s" % (json.dumps(k), k) for k in arms)
+                inj["readback"] = await cdp.eval("(()=>{%s return {%s};})()" % (sets, reads))
+            result["arm_injection"] = inj
+        except Exception as _ae:
+            result["arm_injection_error"] = str(_ae)[:160]
+        # F34-R13: force fallback path (>160 row-window) through the leaf-B product hook.
+        # The hook is owned by leaf B; if it is not wired the probe records honored=false.
+        result["force_fallback"] = {"requested": bool(getattr(args, "force_fallback", False))}
+        if getattr(args, "force_fallback", False):
+            try:
+                _fb = await cdp.eval(
+                    "(()=>{globalThis.__eureka_r13_force_fallback=true;"
+                    "return {readback:globalThis.__eureka_r13_force_fallback,"
+                    "nplus:globalThis.__eureka_r13_nplus};})()")
+                result["force_fallback"].update(
+                    injected=True, readback=(_fb or {}).get("readback"),
+                    nplus_readback=(_fb or {}).get("nplus"),
+                    gated_by_nplus=((_fb or {}).get("nplus") is not True),
+                    error=None)
+            except Exception as _fe:  # noqa: BLE001
+                result["force_fallback"].update(injected=False, readback=None,
+                                                error=str(_fe)[:160])
+        if args.tier != "multi-session":
+            root_cherry, root_k = await bind_active_root(cdp)
+            result["root_cherry"] = root_cherry; result["root_kernel_initial"] = root_k
+            root_state = {"cherry": root_cherry, "kernel": root_k}
+            if not root_cherry:
+                result.update(value="UNDECIDABLE", reason="no_active_root_binding")
+            # F02-R10 warmup: the first panel mount + new-chat on a shared kernel with ~6865
+            # sessions costs ~12s (session/delegation query + tree mount). Pay it once here so
+            # sample 0 is not contaminated; then reuse this warm root for the samples.
+            try:
+                warm_c, warm_k = await bind_active_root(cdp, force_new=True)
+                if warm_c:
+                    root_state = {"cherry": warm_c, "kernel": warm_k}
+                    result["root_cherry"] = warm_c
+                    result["root_kernel_initial"] = warm_k
+                    result["warmup"] = {"cherry": warm_c, "kernel": warm_k}
+                await asyncio.sleep(1.0)
+            except Exception as _we:
+                result["warmup_error"] = str(_we)[:160]
+        if args.tier == "multi-session" or result.get("value") is None:
+            seen = set(L.session_tree(root_state["kernel"], depth=3).get("sessions") or []) if root_state.get("kernel") else set()
+            idx = 0
+            res_log = []
+            while idx < args.samples and time.time() < deadline - 8:
+                av = L.free_mb()
+                rss = L.proc_rss_mb(os.getpid()) if (idx % 5 == 0) else None
+                res_log.append({"idx": idx, "avail_mb": av, "self_rss_mb": rss, "t": round(time.time() - started, 1)})
+                if av < AVAIL_FLOOR_MB:
+                    resource_blocked = "avail_mb=%d < %d" % (av, AVAIL_FLOOR_MB)
+                    break
+                if isinstance(rss, (int, float)) and rss >= SELF_RSS_LIMIT_MB:
+                    resource_blocked = "self_rss_mb=%.0f >= %d" % (rss, SELF_RSS_LIMIT_MB)
+                    break
+                remaining = deadline - time.time()
+                # F02-R10: reuse one root per invocation; after each sample we abort the ROOT's
+                # follow-up turn (kernel-direct) so the next sample starts on an idle root.
+                # This avoids both the 12s new-chat rebind and the "root stays busy" poison.
+                if args.tier != "multi-session" and not root_state.get("kernel"):
+                    try:
+                        c2, k2 = await bind_active_root(cdp, force_new=True)
+                        if c2:
+                            root_state = {"cherry": c2, "kernel": k2}
+                            res_log[-1]["root"] = c2
+                    except Exception as _be:
+                        res_log[-1]["bind_error"] = str(_be)[:120]
+                    remaining = deadline - time.time()
+                cap = min(SAMPLE_STALL_S_BY_TIER.get(args.tier, SAMPLE_STALL_S), max(1.0, remaining))
+                await reset_live_arms(cdp, args, result)
+                t0 = time.time()
+                try:
+                    rec = await asyncio.wait_for(_run_one(cdp, root_state, args.tier, idx, seen, deadline, frame_log), timeout=cap)
+                except asyncio.TimeoutError:
+                    st = "TIMEOUT" if time.time() >= deadline - 8 else "STALL"
+                    rec = {"idx": idx, "tier": args.tier, "status": st,
+                           "reason": "sample_wall_%ss" % round(cap, 1),
+                           "trace": traceback.format_exc()[-1200:],
+                           "waited_ms": round((time.time() - t0) * 1000, 1)}
+                except Exception as exc:  # per-sample isolation: never crash the whole run
+                    rec = {"idx": idx, "tier": args.tier, "status": "UNDECIDABLE",
+                           "reason": "sample_exception:%s" % str(exc)[:200],
+                           "trace": traceback.format_exc()[-1200:]}
+                rec["sample_elapsed_s"] = round(time.time() - t0, 1)
+                finalize_r13(rec, bool(getattr(args, "force_fallback", False)))
+                result["samples"].append(rec)
+                # F02-R10: free the root's follow-up model turn so the next sample is not
+                # queued behind it (kernel-direct abort of the ROOT; no terminal frame/record).
+                if args.tier != "multi-session" and root_state.get("kernel"):
+                    try:
+                        L.http_json("POST", L.KERNEL + "/session/%s/abort%s" % (root_state["kernel"], L.ROOT_QUERY),
+                                    payload={}, timeout=10)
+                        await wait_root_idle(root_state["kernel"], 8)
+                    except Exception:
+                        pass
+                idx += 1
+                with open(os.path.join(out, "timeline.json"), "w", encoding="utf-8") as f:
+                    json.dump(result, f, ensure_ascii=False, indent=1, default=str)
+                await asyncio.sleep(1.5)
+            result["resources"] = res_log
+            result["root_kernel"] = root_state.get("kernel")
+            # R13.5 P9: read A1/A2 filter stats while the renderer is still alive.
+            if (getattr(args, "frame_mode", "all") != "all"
+                    or getattr(args, "quiescent", "off") != "off"):
+                _la = result.get("live_arms") or {}
+                _la["report"] = await read_live_arm_report(cdp, args, _la.get("isolated_context_id"))
+                result["live_arms"] = _la
+            if resource_blocked:
+                result.update(value="BLOCKED", reason=resource_blocked)
+            elif time.time() >= deadline - 8 and len(result["samples"]) < args.samples:
+                result.update(value="TIMEOUT_PARTIAL", reason="case_deadline_reached")
+            else:
+                result.update(value="OK")
+    finally:
+        try:
+            await cdp.__aexit__(None, None, None)
+        except Exception:
+            pass
+
+    def agg(key):
+        vals = [s["deltas"][key] for s in result["samples"] if s.get("deltas") and s["deltas"].get(key) is not None]
+        return {"n": len(vals), "min": min(vals) if vals else None, "max": max(vals) if vals else None, "values": vals}
+
+    verdicts = {}
+    for s in result["samples"]:
+        v = (s.get("judge") or {}).get("verdict") or s.get("status")
+        verdicts[v] = verdicts.get(v, 0) + 1
+    keys = ("D_click", "D_abort", "D_record", "D_proj", "D_total_kernel", "D_total_click", "D_total_action",
+            "D_stop_spread", "D_record_to_stop", "D_stop_to_ui", "D_total_click_deep")
+    result["segment_stats"] = {k: agg(k) for k in keys}
+    result["verdict_counts"] = verdicts
+    result["n_valid"] = sum(1 for s in result["samples"] if s.get("status") == "OK")
+    # R13.5 P9: four-value A1/A2 arm verdicts (never inferred from sample success alone).
+    try:
+        result["live_arms_verdict"] = judge_live_arms(result, args)
+    except Exception as exc:  # noqa: BLE001
+        result["live_arms_verdict"] = {"error": str(exc)[:200]}
+    # F34-R13: seven-metric summary (overall + by path; never mix iso and fallback).
+    result["metrics_summary"] = build_metrics_summary(result["samples"])
+    result["r13_path_counts"] = dict(result["metrics_summary"].get("path_counts") or {})
+    if result.get("force_fallback", {}).get("requested"):
+        _fb_paths = [s.get("path") for s in result["samples"]]
+        result["force_fallback"]["honored_samples"] = sum(1 for p in _fb_paths if p == "fallback-large")
+        result["force_fallback"]["honored"] = bool(result["force_fallback"]["honored_samples"] > 0)
+        result["force_fallback"]["observed_paths"] = _fb_paths
+    result["fallback_coverage"] = {
+        "iso_samples": sum(1 for s in result["samples"] if s.get("path") == "iso"),
+        "fallback_samples": sum(1 for s in result["samples"] if s.get("path") == "fallback-large"),
+        "other_samples": sum(1 for s in result["samples"]
+                             if s.get("path") not in ("iso", "fallback-large")),
+        "force_fallback_requested": bool(getattr(args, "force_fallback", False)),
+        "satisfied": bool(sum(1 for s in result["samples"] if s.get("path") == "fallback-large") > 0),
+    }
+    # F02-R11: identity_check over valid samples (+ max_abs_err); never green when unevaluable.
+    result["identity_check"] = build_identity_check(result["samples"])
+    result["r11_segment_stats"] = {
+        k: {"n": len([s for s in result["samples"]
+                      if ((s.get("r11_segments") or {}).get("segments") or {}).get(k) is not None]),
+            "values": [((s.get("r11_segments") or {}).get("segments") or {}).get(k)
+                       for s in result["samples"]
+                       if ((s.get("r11_segments") or {}).get("segments") or {}).get(k) is not None]}
+        for k in R11_SEGMENT_FIELDS}
+    result.setdefault("value", "OK")
+    result["elapsed_s"] = round(time.time() - started, 1)
+    with open(os.path.join(out, "timeline.json"), "w", encoding="utf-8") as f:
+        json.dump(result, f, ensure_ascii=False, indent=1, default=str)
+    heartbeat({"phase": "measure_done", "tier": args.tier, "n_valid": result["n_valid"], "verdicts": verdicts})
+    print(json.dumps({"tier": args.tier, "n_valid": result["n_valid"], "value": result.get("value"),
+                      "verdicts": verdicts,
+                      "r13_all": result["metrics_summary"].get("all"),
+                      "r13_path_counts": result.get("r13_path_counts"),
+                      "force_fallback": result.get("force_fallback"),
+                      "fallback_coverage": result.get("fallback_coverage"),
+                      "identity_check": {k: result["identity_check"].get(k)
+                                         for k in ("n_valid_samples", "n_evaluated", "n_failed",
+                                                   "n_unevaluable", "max_abs_err", "ok", "evaluable")},
+                      "elapsed_s": result["elapsed_s"]}, ensure_ascii=False, indent=1))
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tier", choices=["single", "chain", "parent", "deep", "reload",
+                                       "tool-in-flight", "multi-session", "long-tail"], default="single")
+    ap.add_argument("--samples", type=int, default=4)
+    ap.add_argument("--case-deadline-s", type=float, default=108.0)
+    ap.add_argument("--out-subdir", default="")
+    ap.add_argument("--tag", default="", help="free-form label persisted in result JSON (e.g. pre/post)")
+    ap.add_argument("--instrument", choices=["on", "off"], default="on")
+    ap.add_argument("--facts-flush-sync", choices=["on", "off"], default="off",
+                    help="renderer flag __eureka_terminal_facts_flush_sync (A/B old P1-b facts flushSync)")
+    ap.add_argument("--p1b-flush-sync", choices=["on", "off"], default="off",
+                    help="renderer flag __eureka_terminal_flush_sync (P1-b terminal block flushSync A/B)")
+    ap.add_argument("--terminal-channel", choices=["on", "off"], default="on",
+                    help="H6 terminal dedicated priority channel A/B (on=dedicated, off=chunk fallback)")
+    ap.add_argument("--facts-store", choices=["on","off"], default="on",
+                    help="R10-P1 shared facts store (__eureka_facts_store_shared)")
+    ap.add_argument("--skip-terminal-probe", choices=["on","off"], default="on",
+                    help="R10-P2 skip terminal subtree re-probe (__eureka_subtree_skip_terminal)")
+    ap.add_argument("--stable-nodes", choices=["on","off"], default="on",
+                    help="R10-P3 stable tree nodes/layout (__eureka_tree_stable_nodes)")
+    ap.add_argument("--mirror-wake", choices=["on","off"], default="on",
+                    help="R10-P4 event-driven mirror wake (main setStopTuning)")
+    ap.add_argument("--entry-narrow", choices=["on", "off", "unset"], default="unset",
+                    help="R11 passthrough: write globalThis.__eureka_entry_narrow (on/off); unset = do not touch")
+    ap.add_argument("--render-narrow", choices=["on", "off", "unset"], default="unset",
+                    help="R11 passthrough: write globalThis.__eureka_render_narrow (on/off); unset = do not touch")
+    ap.add_argument("--arm", action="append", default=[], metavar="NAME=on|off",
+                    help="R11 generic passthrough arm -> globalThis.NAME (NAME must match __eureka_[a-z0-9_]+); repeatable")
+    ap.add_argument("--frame-log", default="",
+                    help="dev stdout log to mine `F20 terminal frame emitted` (default: R13_FRAME_LOG or harness/dev_r13_stdout.log)")
+    ap.add_argument("--force-fallback", action="store_true",
+                    help="R13: write globalThis.__eureka_r13_force_fallback=true (leaf-B hook; honored=false if absent)")
+    # ---- R13.5 P9: A1-frame-only / A2-quiescent (probe-side, default OFF; legacy unchanged) ----
+    ap.add_argument("--frame-mode", choices=["all", "terminal-only"], default="all",
+                    help="A1: all=legacy (no wrapper); terminal-only=wrap onChunk and only pass "
+                         "terminal frames (forces terminal dedicated channel OFF)")
+    ap.add_argument("--quiescent", choices=["off", "after-commit"], default="off",
+                    help="A2: off=legacy (no wrapper); after-commit=drop chunks after the first "
+                         "t_commit/DOM flip and freeze page CSS animation/transition")
+    a = ap.parse_args()
+    return asyncio.run(amain(a))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

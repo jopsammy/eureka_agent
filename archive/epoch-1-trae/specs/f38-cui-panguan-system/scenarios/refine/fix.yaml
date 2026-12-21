@@ -1,0 +1,75 @@
+# A-FIX：抗灾不变量（RTO/SA/稀疏恢复）与 object_oid 分层
+- case_id: A-FIX-01
+  title: "抗灾不变量：RTO 单路径/整断面、SA 可复算、邻域 MD5 不变"
+  category: fix
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_fix_01.txt checkpoint=present rto_single=10 rto_full=500"
+  trigger: "anti_disaster_recovery"
+  expected:
+    verdict: PASS
+    invariants:
+      - "rto_single_ms <= 10"
+      - "rto_full_ms <= 500"
+      - "sa == 100 percent"
+      - "collateral_change == 0"
+  assertions:
+    - id: A-FIX-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-FIX-01-a2
+      check: contains
+      args:
+        path: "fixtures/a_fix_01.txt"
+        text: "checkpoint=present"
+      expect: true
+    - id: A-FIX-01-a3
+      check: external
+      oracle: "rto_single_ms<=10 and rto_full_ms<=500 and sa_percent==100 and collateral_change==0 and target_md5_restored==true"
+      expect: true
+  evidence:
+    - "evidence/A-FIX-01/anti_disaster.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [fix, anti-disaster, rto, sa, md5]
+
+- case_id: A-FIX-02
+  title: "object_oid 分层：content_oid 跨 codec 等；object_oid 仅 raw/同库可比"
+  category: fix
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_fix_02.txt codec=raw,zstd content_oid=stable object_oid=codec-bound"
+  trigger: "object_oid_layering"
+  expected:
+    verdict: PASS
+    invariants:
+      - "content_oid_py == content_oid_rust"
+      - "object_oid compared only raw/same library"
+      - "unconditional object_oid assert == 0"
+  assertions:
+    - id: A-FIX-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-FIX-02-a2
+      check: contains
+      args:
+        path: "fixtures/a_fix_02.txt"
+        text: "content_oid=stable"
+      expect: true
+    - id: A-FIX-02-a3
+      check: external
+      oracle: "content_oid_py==content_oid_rust and object_oid_raw_py==object_oid_raw_rust and unconditional_object_oid_assert==0"
+      expect: true
+  evidence:
+    - "evidence/A-FIX-02/object_oid_layers.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [fix, object-oid, codec, differential]

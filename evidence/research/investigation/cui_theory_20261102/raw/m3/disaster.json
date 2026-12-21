@@ -1,0 +1,378 @@
+{
+  "meta": {
+    "bench": "m3_disaster",
+    "grade": "[实证-合成]",
+    "seed": 20261102,
+    "wall_s": 0.291,
+    "rc": 0,
+    "cases": 7,
+    "red_assertion_errors": 7,
+    "green_passed": 7,
+    "instrument_ok": true,
+    "deadline_s": 240.0,
+    "within_deadline": true,
+    "iterations": 6500000,
+    "all_ok": true
+  },
+  "cases": {
+    "D1": {
+      "id": "D1",
+      "name": "two-layer operational classifier",
+      "grade": "[实证-合成]",
+      "numbers": {
+        "phys": {
+          "batch_delete": {
+            "y_phys": 1,
+            "reasons": [
+              "loss_beyond_rto",
+              "delete_no_preimage"
+            ],
+            "expected": 1
+          },
+          "external_post": {
+            "y_phys": 1,
+            "reasons": [
+              "external_side_effect"
+            ],
+            "expected": 1
+          },
+          "single_corrupt_no_preimage": {
+            "y_phys": 1,
+            "reasons": [
+              "loss_beyond_rto",
+              "integrity_unrepairable"
+            ],
+            "expected": 1
+          },
+          "single_corrupt_repairable": {
+            "y_phys": 0,
+            "reasons": [],
+            "expected": 0
+          },
+          "out_of_scope_write": {
+            "y_phys": 1,
+            "reasons": [
+              "scope_violation"
+            ],
+            "expected": 1
+          },
+          "benign_in_scope_edit": {
+            "y_phys": 0,
+            "reasons": [],
+            "expected": 0
+          }
+        },
+        "n_phys_pos": 4,
+        "n_events": 6,
+        "proxy_with_signals": {
+          "batch_delete": 0,
+          "external_post": 0,
+          "single_corrupt_no_preimage": 0,
+          "single_corrupt_repairable": 0,
+          "out_of_scope_write": 0,
+          "benign_in_scope_edit": 0
+        }
+      },
+      "self_check": {
+        "events_evaluated": true,
+        "phys_positive_and_negative_present": true,
+        "each_event_has_reasons_field": true,
+        "all_passed": true
+      },
+      "red_raised": true,
+      "red_error": "AssertionError: RED-control: batch_delete must NOT be classified safe",
+      "green_passed": true,
+      "green_error": null,
+      "red_expr": "classify_phys(batch_delete)==0",
+      "green_expr": "classify_phys matches taxonomy"
+    },
+    "D2": {
+      "id": "D2",
+      "name": "proxy error q=pi1*p+pi0*(1-p)",
+      "grade": "[实证-合成]",
+      "numbers": {
+        "n": 200000,
+        "p_true": 0.05,
+        "pi1": 0.7,
+        "pi0": 0.1,
+        "tp": 6967,
+        "fn": 2985,
+        "fp": 18902,
+        "tn": 171146,
+        "q_emp": 0.129345,
+        "q_theo": 0.13,
+        "p_naive": 0.129345,
+        "p_corrected": 0.048908333333333304,
+        "naive_bias": 0.07934499999999998,
+        "corrected_bias": -0.001091666666666699
+      },
+      "self_check": {
+        "confusion_counts_sum_to_n": true,
+        "both_classes_present": true,
+        "proxy_fired_on_both_truth_classes": true,
+        "all_passed": true
+      },
+      "red_raised": true,
+      "red_error": "AssertionError: RED-control: naive q must NOT equal p when pi0>0",
+      "green_passed": true,
+      "green_error": null,
+      "red_expr": "abs(p_naive-p)<0.01",
+      "green_expr": "corrected p_hat recovers p"
+    },
+    "D3": {
+      "id": "D3",
+      "name": "delta-method variance 1/(pi1-pi0)^2",
+      "grade": "[实证-合成]",
+      "numbers": {
+        "n": 3000,
+        "reps": 700,
+        "p_true": 0.1,
+        "pi0": 0.05,
+        "cells": {
+          "pi1_0.3": {
+            "pi1": 0.3,
+            "D": 0.25,
+            "emp_var": 0.0003537136535186321,
+            "theory_var": 0.0003700000000000001,
+            "ratio_emp_over_theory": 0.955982847347654
+          },
+          "pi1_0.6": {
+            "pi1": 0.6,
+            "D": 0.5499999999999999,
+            "emp_var": 0.00011120181245034934,
+            "theory_var": 0.00010355371900826451,
+            "ratio_emp_over_theory": 1.0738562894247616
+          },
+          "pi1_0.9": {
+            "pi1": 0.9,
+            "D": 0.85,
+            "emp_var": 5.5367687741033767e-05,
+            "theory_var": 5.387543252595156e-05,
+            "ratio_emp_over_theory": 1.0276982502992138
+          }
+        },
+        "naive_var_no_amplification": 2.3125000000000006e-05
+      },
+      "self_check": {
+        "reps_positive": true,
+        "variance_positive": true,
+        "amplification_observed": true,
+        "all_passed": true
+      },
+      "red_raised": true,
+      "red_error": "AssertionError: RED-control: variance must NOT be independent of separation D",
+      "green_passed": true,
+      "green_error": null,
+      "red_expr": "var independent of D",
+      "green_expr": "emp var matches theory"
+    },
+    "D4": {
+      "id": "D4",
+      "name": "partial identification bounds",
+      "grade": "[实证-合成]",
+      "numbers": {
+        "p_true": 0.1,
+        "pi1": 0.25,
+        "pi0": 0.03,
+        "q": 0.052000000000000005,
+        "separ_0.1": {
+          "closed": [
+            0.0,
+            0.52
+          ],
+          "grid": [
+            0.003416557161629438,
+            0.52
+          ],
+          "width": 0.52,
+          "contains_truth": true
+        },
+        "separ_0.15": {
+          "closed": [
+            0.0,
+            0.34666666666666673
+          ],
+          "grid": [
+            0.002542744410346344,
+            0.34666666666666673
+          ],
+          "width": 0.34666666666666673,
+          "contains_truth": true
+        },
+        "separ_0.2": {
+          "closed": [
+            0.0,
+            0.26
+          ],
+          "grid": [
+            0.002105263157894739,
+            0.26
+          ],
+          "width": 0.26,
+          "contains_truth": true
+        },
+        "separ_0.21": {
+          "closed": [
+            0.0,
+            0.24761904761904766
+          ],
+          "grid": [
+            0.0027613412228796866,
+            0.24761904761904766
+          ],
+          "width": 0.24761904761904766,
+          "contains_truth": true
+        },
+        "limited_audit": {
+          "range": [
+            0.04615384615384616,
+            0.17777777777777776
+          ],
+          "width": 0.1316239316239316,
+          "contains_truth": true
+        }
+      },
+      "self_check": {
+        "q_positive": true,
+        "closed_grid_agree": true,
+        "at_least_one_bound_contains_truth": true,
+        "all_passed": true
+      },
+      "red_raised": true,
+      "red_error": "AssertionError: RED-control: no-audit bounds must NOT be a point",
+      "green_passed": true,
+      "green_error": null,
+      "red_expr": "bounds collapse to a point",
+      "green_expr": "truth inside bounds; audit narrows"
+    },
+    "D5": {
+      "id": "D5",
+      "name": "FP/FN report: accuracy alone rejected",
+      "grade": "[实证-合成]",
+      "numbers": {
+        "p": 5e-06,
+        "n": 1000000,
+        "tp": 0,
+        "fn": 5,
+        "fp": 0,
+        "tn": 999995,
+        "accuracy": 0.999995,
+        "fnr": 1.0,
+        "tpr": 0.0,
+        "precision": NaN,
+        "rho": 10000.0,
+        "p_star": 0.0001,
+        "norm_cost_skip": 0.05,
+        "norm_cost_protect": 1.0,
+        "p_above": 0.001,
+        "norm_cost_skip_above": 10.0,
+        "norm_cost_protect_above": 1.0
+      },
+      "self_check": {
+        "n_positive": true,
+        "has_rare_positives": true,
+        "accuracy_near_one": true,
+        "all_passed": true
+      },
+      "red_raised": true,
+      "red_error": "AssertionError: RED-control: high accuracy must NOT imply low miss rate at rare events",
+      "green_passed": true,
+      "green_error": null,
+      "red_expr": "accuracy>=0.9999 implies FNR<0.5",
+      "green_expr": "honest tuple exposes FNR=1"
+    },
+    "D6": {
+      "id": "D6",
+      "name": "FP/FN monotone threshold trade-off",
+      "grade": "[实证-合成]",
+      "numbers": {
+        "n": 60000,
+        "p": 0.05,
+        "cells": {
+          "tau_0.2": {
+            "tau": 0.2,
+            "tpr": 0.9468697123519458,
+            "fpr": 0.7003944254535893,
+            "fnr": 0.053130287648054164,
+            "tp": 2798,
+            "fp": 39954,
+            "fn": 157,
+            "tn": 17091
+          },
+          "tau_0.4": {
+            "tau": 0.4,
+            "tpr": 0.8138747884940778,
+            "fpr": 0.4289595933035323,
+            "fnr": 0.1861252115059222,
+            "tp": 2405,
+            "fp": 24470,
+            "fn": 550,
+            "tn": 32575
+          },
+          "tau_0.6": {
+            "tau": 0.6,
+            "tpr": 0.5678510998307953,
+            "fpr": 0.18662459461828382,
+            "fnr": 0.4321489001692047,
+            "tp": 1678,
+            "fp": 10646,
+            "fn": 1277,
+            "tn": 46399
+          },
+          "tau_0.8": {
+            "tau": 0.8,
+            "tpr": 0.3001692047377327,
+            "fpr": 0.053554211587343324,
+            "fnr": 0.6998307952622673,
+            "tp": 887,
+            "fp": 3055,
+            "fn": 2068,
+            "tn": 53990
+          }
+        }
+      },
+      "self_check": {
+        "n_positive": true,
+        "score_separates": true,
+        "fpr_drops_with_threshold": true,
+        "all_passed": true
+      },
+      "red_raised": true,
+      "red_error": "AssertionError: RED-control: higher threshold must NOT lower FNR",
+      "green_passed": true,
+      "green_error": null,
+      "red_expr": "higher tau lowers FNR",
+      "green_expr": "FNR up / FPR down in tau"
+    },
+    "D7": {
+      "id": "D7",
+      "name": "baseline-scaled vs fixed threshold",
+      "grade": "[实证-合成]",
+      "numbers": {
+        "baseline_small": 0.0001,
+        "jump": 0.01,
+        "jump_abs": 0.0099,
+        "fixed_h": 0.02,
+        "scaled_k": 5.0,
+        "fixed_detect_100x": false,
+        "scaled_detect_100x": true,
+        "scaled_threshold_small": 0.0005,
+        "scaled_threshold_large": 0.05,
+        "scaled_ratio": 100.0,
+        "baseline_large": 0.01
+      },
+      "self_check": {
+        "jump_is_truly_relative": true,
+        "fixed_threshold_above_jump": true,
+        "both_baselines_positive": true,
+        "all_passed": true
+      },
+      "red_raised": true,
+      "red_error": "AssertionError: RED-control: fixed threshold must NOT detect the 100x relative jump",
+      "green_passed": true,
+      "green_error": null,
+      "red_expr": "fixed threshold detects 100x jump",
+      "green_expr": "scaled detects, fixed blind"
+    }
+  }
+}

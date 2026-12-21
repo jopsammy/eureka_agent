@@ -1,0 +1,53 @@
+# f13_t9j_e21 t9j4_ablation_a_red
+$ pnpm.cmd exec vitest run src/__tests__/e21Reveal.test.tsx
+cwd: d:\eureka_agent\modules\模块8_IDE协同面
+exit_code: 1
+elapsed_s: 11.326
+--- stdout ---
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/eureka_agent/modules/模块8_IDE协同面[39m
+
+ [31m❯[39m [30m[42m module8-ide-panel [49m[39m src/__tests__/e21Reveal.test.tsx [2m([22m[2m5 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 1193[2mms[22m[39m
+   [33m[2m✓[22m[39m E21 判据①：reveal 展开链 + 高亮（IdeFileTree 受控接线）[2m > [22mreveal(nonce) → 深层目标节点渲染在场（祖先链展开）+ 处于选中态 + 缺失目录逐级 listTree 加载 [33m 408[2mms[22m[39m
+   [32m✓[39m E21 判据②：已打开文件再 reveal 切回 active（IdePanel reveal effect）[2m > [22mfiles 预置 A/B（active=B）→ requestJump(A) → store.activeFile=A + EditorPane file prop 到位（:204 早退收敛传导）[32m 270[2mms[22m[39m
+   [32m✓[39m E21 判据③：selectedKeys 单一真相源（store.activeFile 派生）[2m > [22mselectedFile prop（=store.activeFile）变化 → 树选中态跟随；点击节点仍触发 onOpenFile（行为保全）[32m 209[2mms[22m[39m
+[31m   [31m×[31m E21 判据①（OB-28 修复）：真实截断语义（children=[]）下深链 reveal 进场[2m > [22m首载提交后 reveal（live 世界线形态——LEG-A/B 同构）→ deep2 节点渲染在场 + 选中 + 截断层逐级补载[39m[32m 172[2mms[22m[39m
+[31m     → 改前红：截断语义下深层 reveal 链数据不进场（children=[] 误判已加载）: expected null not to be null[39m
+[31m   [31m×[31m E21 OB-28②：walk 后非 roots 链目录 watcher 回收[2m > [22m深链 reveal → 补载目录经 unwatchRoots 回收（不触碰 roots 成员）[39m[32m 128[2mms[22m[39m
+[31m     → 补载的非 roots 目录必须被回收（l3/l4 均非 roots 成员）: expected [ 'D:/ws2/l1/l2/l3/l4' ] to include 'D:/ws2/l1/l2/l3'[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 12:23:22
+[2m   Duration [22m 9.62s[2m (transform 163ms, setup 0ms, collect 6.73s, tests 1.19s, environment 650ms, prepare 205ms)[22m
+
+
+--- stderr ---
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module8-ide-panel [49m[39m src/__tests__/e21Reveal.test.tsx[2m > [22mE21 判据①（OB-28 修复）：真实截断语义（children=[]）下深链 reveal 进场[2m > [22m首载提交后 reveal（live 世界线形态——LEG-A/B 同构）→ deep2 节点渲染在场 + 选中 + 截断层逐级补载
+[31m[1mAssertionError[22m: 改前红：截断语义下深层 reveal 链数据不进场（children=[] 误判已加载）: expected null not to be null[39m
+[36m [2m❯[22m src/__tests__/e21Reveal.test.tsx:[2m322:71[22m[39m
+    [90m320| [39m    [35mconst[39m deep2 [33m=[39m el[33m.[39m[34mquerySelector[39m([32m`[data-path="[39m[36m${[39m[33mFILE_DEEP2[39m[36m}[39m[32m"]`[39m)
+    [90m321| [39m    [90m// 红锚④：改前 l3 的 children=[]（截断）被判已加载 → 跳过补载 → l4/deep2 缺席[39m
+    [90m322| [39m    expect(deep2, '改前红：截断语义下深层 reveal 链数据不进场（children=[] 误判已加载）').not.…
+    [90m   | [39m                                                                      [31m^[39m
+    [90m323| [39m    [34mexpect[39m([34misSelected[39m(deep2[33m![39m)[33m,[39m [32m'深链目标选中态（selectedKeys 派生）'[39m)[33m.[39m[34mtoBe[39m([35mtrue[39m)
+    [90m324| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module8-ide-panel [49m[39m src/__tests__/e21Reveal.test.tsx[2m > [22mE21 OB-28②：walk 后非 roots 链目录 watcher 回收[2m > [22m深链 reveal → 补载目录经 unwatchRoots 回收（不触碰 roots 成员）
+[31m[1mAssertionError[22m: 补载的非 roots 目录必须被回收（l3/l4 均非 roots 成员）: expected [ 'D:/ws2/l1/l2/l3/l4' ] to include 'D:/ws2/l1/l2/l3'[39m
+[36m [2m❯[22m src/__tests__/e21Reveal.test.tsx:[2m356:63[22m[39m
+    [90m354| [39m    expect(unwatchCalls.length, '改前红：walk 触发的 watcher 挂载无回收').toBeGrea…
+    [90m355| [39m    [35mconst[39m recycled [33m=[39m unwatchCalls[33m.[39m[34mflat[39m()
+    [90m356| [39m    expect(recycled, '补载的非 roots 目录必须被回收（l3/l4 均非 roots 成员）').toContai…
+    [90m   | [39m                                                              [31m^[39m
+    [90m357| [39m    [34mexpect[39m(recycled)[33m.[39m[34mtoContain[39m([32m`[39m[36m${[39m[33mWS2[39m[36m}[39m[32m/l1/l2/l3/l4`[39m)
+    [90m358| [39m    expect(recycled, '不得回收 roots 成员（watchRoots 域——面板挂载期管理）').not.toCon…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+

@@ -1,0 +1,1002 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:prokaryon:http_api:1.0.0",
+  "title": "Eureka Prokaryon execution-plane HTTP API + /healthz contract",
+  "description": "PROPOSAL ONLY（未获 V2 批准前不得作为下游编码依据）。根对象 = API 契约目录文档（8 个公共端点 + 11 个 EUREKA_* 错误码闭集）。各端点的请求/响应形状以 definitions 给出，逐一对照 execution_contract@0.json §http 与实现 session/http_api.py / session/execution.py / aep/pool.py。实现与契约文本冲突处以实现为准，差异见 V2_PREP.md §三。",
+  "version": "1.0.0",
+  "type": "object",
+  "required": ["api", "version", "common", "error_codes", "endpoints"],
+  "additionalProperties": true,
+  "properties": {
+    "api": {
+      "const": "eureka-prokaryon"
+    },
+    "version": {
+      "const": "1.0.0"
+    },
+    "common": {
+      "$ref": "#/definitions/common"
+    },
+    "error_codes": {
+      "description": "公共错误码闭集（11 个）。闭集之外不得新增；内部写通道的 EUREKA_WRITE_TOKEN_INVALID（401）不属公共面，见 x-implementation-notes。",
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 11,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/definitions/error_code"
+      }
+    },
+    "endpoints": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "$ref": "#/definitions/endpoint_spec"
+      },
+      "contains": {
+        "properties": {
+          "id": {
+            "const": "E8"
+          }
+        },
+        "required": ["id"]
+      }
+    },
+    "internal_aep_control": {
+      "description": "A0 内部管理面（非产品面）；实现：session/http_api.py:229-264。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["method", "path"],
+        "properties": {
+          "method": {
+            "enum": ["GET", "POST"]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^/aep/"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "x-implementation-notes": {
+    "precedence": "契约文本与实现冲突时以实现为准；差异逐条登记于 test_reports/f701_eureka_prokaryon/run_e0c/V2_PREP.md §三。",
+    "healthz_instance_shape": "契约写 instance.ports{http,cdp,kernel}；实现（session/execution.py:868-872 / router.py:416-420）返回 instance.offset / instance.http_port / instance.pid。schema 两者兼容。",
+    "healthz_counters_missing_vs_contract": "AR0-4（2026-11-11）additive：实现现已输出 events_appended_since_start / interrupts_total / lease_acquired_total / lease_conflicts_total / migrations_total / event_append_lag_ms（旧 5 字段逐字保留）。event_append_lag_ms 在无 append 时为 null。实现另新增 terminal_total 与 model_*。",
+    "healthz_extra_fields": "实现额外输出 model{...}（architecture_contract@1 healthz_extension）；亦输出 pool.shards[].port / .dead。",
+    "extra_endpoint": "实现另有 POST /session/adopt（session/http_api.py:138-143），不在本契约 8 端点内；属 additive 内部能力，未纳入 1.0.0。",
+    "internal_write_channel": "gateway 内部写通道使用 401 EUREKA_WRITE_TOKEN_INVALID（event/gateway.py:87-94），不属公共 11 码闭集；不得对外暴露。",
+    "sse_frame": "GET /api/event 帧：id: <event_id>\\nevent: <type>\\ndata: <envelope-json>\\n\\n；心跳 ': hb\\n\\n' 每 sse_heartbeat_ms（默认 15000ms）。实现：session/http_api.py:266-321。"
+  },
+  "definitions": {
+    "error_code": {
+      "enum": [
+        "EUREKA_BAD_REQUEST",
+        "EUREKA_SESSION_NOT_FOUND",
+        "EUREKA_SESSION_CONFLICT",
+        "EUREKA_SESSION_TERMINAL",
+        "EUREKA_PROMPT_CONFLICT",
+        "EUREKA_LEASE_HELD",
+        "EUREKA_FENCING_STALE",
+        "EUREKA_EVENT_ID_CONFLICT",
+        "EUREKA_SEQ_GAP",
+        "EUREKA_SHARD_DOWN",
+        "EUREKA_NOT_READY"
+      ]
+    },
+    "error_body": {
+      "title": "公共错误体",
+      "description": "实现：session/errors.py:51-57 to_body()。",
+      "type": "object",
+      "required": ["code", "message", "session_id", "details"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/definitions/error_code"
+        },
+        "message": {
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "details": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "common": {
+      "type": "object",
+      "required": ["base", "content_type", "error_body"],
+      "properties": {
+        "base": {
+          "type": "string",
+          "default": "http://127.0.0.1:{port}"
+        },
+        "content_type": {
+          "const": "application/json; charset=utf-8"
+        },
+        "error_body": {
+          "$ref": "#/definitions/error_body"
+        },
+        "status_by_code": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "default": {
+            "EUREKA_BAD_REQUEST": 400,
+            "EUREKA_SESSION_NOT_FOUND": 404,
+            "EUREKA_SESSION_CONFLICT": 409,
+            "EUREKA_SESSION_TERMINAL": 409,
+            "EUREKA_PROMPT_CONFLICT": 409,
+            "EUREKA_LEASE_HELD": 409,
+            "EUREKA_FENCING_STALE": 409,
+            "EUREKA_EVENT_ID_CONFLICT": 409,
+            "EUREKA_SEQ_GAP": 409,
+            "EUREKA_SHARD_DOWN": 409,
+            "EUREKA_NOT_READY": 503
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "endpoint_spec": {
+      "type": "object",
+      "required": ["id", "method", "path", "request", "response", "status"],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^E[1-8]$"
+        },
+        "method": {
+          "enum": ["GET", "POST"]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "request": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "response": {
+          "type": "object"
+        },
+        "status": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [200, 201, 202, 400, 404, 409, 503]
+          }
+        }
+      }
+    },
+    "healthz_response": {
+      "title": "GET /healthz 200 响应",
+      "description": "/healthz = M2 吞吐/队列面、M3 pid 与 RSS、M4 shard 枚举的唯一观测入口（execution_contract@0 §http.endpoints E8）。实现：session/execution.py:839-873（Router 变体 session/router.py:391-421）。",
+      "type": "object",
+      "required": [
+        "ok",
+        "role",
+        "instance_id",
+        "pid",
+        "uptime_ms",
+        "ready",
+        "now_ms",
+        "pool",
+        "counters",
+        "instance"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "role": {
+          "enum": ["executor", "gateway"]
+        },
+        "instance_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "uptime_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "now_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pool": {
+          "$ref": "#/definitions/pool_block"
+        },
+        "counters": {
+          "$ref": "#/definitions/counters"
+        },
+        "instance": {
+          "$ref": "#/definitions/instance_block"
+        },
+        "model": {
+          "type": "object",
+          "description": "architecture_contract@1 healthz_extension：{mode, enabled, credential_present, blocked_reason, model, base_url, timeout_ms}；永不含密钥/长度/指纹。",
+          "additionalProperties": true
+        }
+      }
+    },
+    "healthz_unready": {
+      "title": "GET /healthz 503 响应",
+      "description": "实现：session/http_api.py:216-227。",
+      "type": "object",
+      "required": ["ok", "code"],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "code": {
+          "const": "EUREKA_NOT_READY"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "pool_block": {
+      "title": "healthz.pool",
+      "description": "实现：aep/pool.py:602-614 snapshot()。mode 为 effective_mode（fixed 模式或 manual 被钉死时返回 fixed）。",
+      "type": "object",
+      "required": [
+        "mode",
+        "n_current",
+        "n_target",
+        "min_shards",
+        "max_shards",
+        "target_sessions_per_shard",
+        "shards"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "mode": {
+          "enum": ["adaptive", "manual", "fixed"]
+        },
+        "n_current": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_target": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_shards": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_shards": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "target_sessions_per_shard": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "shards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/shard_row"
+          }
+        }
+      }
+    },
+    "shard_row": {
+      "title": "healthz.pool.shards[]",
+      "description": "实现：aep/pool.py:227-238 ShardHandle.snapshot()。pid 为真实分片进程（M3/M4 外部观测入口）。",
+      "type": "object",
+      "required": [
+        "shard_id",
+        "pid",
+        "sessions_active",
+        "sessions_total",
+        "rss_bytes",
+        "draining",
+        "started_at_ms"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "shard_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sessions_active": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sessions_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rss_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "draining": {
+          "type": "boolean"
+        },
+        "dead": {
+          "type": "boolean"
+        },
+        "started_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "counters": {
+      "title": "healthz.counters",
+      "description": "AR0-4 additive（2026-11-11）：必含 11 项 = 旧 5 项（events_appended_total / queue_depth / queue_depth_max / rejected_total / terminal_total）+ 6 项真实来源计数器（events_appended_since_start / interrupts_total / lease_acquired_total / lease_conflicts_total / migrations_total / event_append_lag_ms）。旧 5 字段逐字保留；event_append_lag_ms 无 append 时为 null。其余为实现扩展项（可选）。",
+      "type": "object",
+      "required": [
+        "events_appended_total",
+        "queue_depth",
+        "queue_depth_max",
+        "rejected_total",
+        "terminal_total",
+        "events_appended_since_start",
+        "interrupts_total",
+        "lease_acquired_total",
+        "lease_conflicts_total",
+        "migrations_total",
+        "event_append_lag_ms"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "events_appended_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "events_appended_since_start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "queue_depth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "queue_depth_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejected_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "terminal_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "interrupts_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lease_acquired_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lease_conflicts_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "migrations_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scale_events_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sse_dropped_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "event_append_lag_ms": {
+          "description": "now - last_append_at_ms；进程内从未落账时为 null（不是 0）。",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_calls_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "model_tokens_prompt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "model_tokens_completion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "model_failures_total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "instance_block": {
+      "title": "healthz.instance",
+      "description": "实现形态 = {offset, http_port, pid}（session/execution.py:868-872）；契约文本形态 = {offset, ports:{http,cdp,kernel}}（execution_contract@0 E8）。schema 兼容两者，至少须有 offset。",
+      "type": "object",
+      "required": ["offset"],
+      "additionalProperties": true,
+      "properties": {
+        "offset": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "http_port": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ports": {
+          "type": "object",
+          "required": ["http"],
+          "additionalProperties": true,
+          "properties": {
+            "http": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cdp": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kernel": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": ["http_port"]
+        },
+        {
+          "required": ["ports"]
+        }
+      ]
+    },
+    "state_frame": {
+      "title": "GET /session/{id}/state 200 响应",
+      "description": "完整帧定义见 session_state.schema.json（本文件内联最小副本以保持单文件可校验）。实现：session/execution.py:87-100 frame()。",
+      "type": "object",
+      "required": [
+        "session_id",
+        "state",
+        "version",
+        "seq",
+        "fencing_token",
+        "executor_shard_id",
+        "executor_pid",
+        "active_message_id",
+        "terminal_reason",
+        "terminal_event_id",
+        "updated_at_ms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "state": {
+          "enum": ["idle", "busy", "terminal"]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": -1
+        },
+        "fencing_token": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "executor_shard_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "executor_pid": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "active_message_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^msg_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal_reason": {
+          "anyOf": [
+            {
+              "enum": ["interrupted", "completed", "failed"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal_event_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^evt_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updated_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "create_session_request": {
+      "type": "object",
+      "required": ["agent", "model"],
+      "additionalProperties": true,
+      "properties": {
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^ses_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "object",
+          "required": ["provider", "model_id"],
+          "additionalProperties": true,
+          "properties": {
+            "provider": {
+              "type": "string",
+              "minLength": 1
+            },
+            "model_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "prompt_request": {
+      "description": "text 与 parts 恰好一个非空（实现校验见 session/execution.py:294-355 prompt()）。",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "message_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^msg_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parts": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["type", "text"],
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delivery": {
+          "enum": ["steer", "queue"]
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "prompt_response": {
+      "type": "object",
+      "required": [
+        "session_id",
+        "message_id",
+        "admitted_seq",
+        "delivery",
+        "admitted_at_ms",
+        "state",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[a-z0-9]{20,32}$"
+        },
+        "admitted_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "delivery": {
+          "enum": ["steer", "queue"]
+        },
+        "admitted_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "state": {
+          "const": "busy"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "interrupt_request": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "interrupt_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^int_[a-z0-9]{20,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "interrupt_response": {
+      "description": "202 = 受理并落终态；200 = noop（idle/terminal）。实现：session/execution.py:743-781。",
+      "type": "object",
+      "required": ["session_id", "interrupt_id", "accepted_at_ms", "state_at_accept"],
+      "additionalProperties": true,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "interrupt_id": {
+          "type": "string",
+          "pattern": "^int_[a-z0-9]{20,32}$"
+        },
+        "accepted_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "state_at_accept": {
+          "enum": ["idle", "busy", "terminal"]
+        },
+        "fencing_token": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "terminal_pending": {
+          "type": "boolean"
+        },
+        "noop": {
+          "type": "boolean"
+        }
+      }
+    },
+    "session_list_response": {
+      "type": "object",
+      "required": ["sessions", "next_cursor"],
+      "additionalProperties": false,
+      "properties": {
+        "sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/session_list_row"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "session_list_row": {
+      "type": "object",
+      "required": [
+        "session_id",
+        "state",
+        "version",
+        "seq",
+        "created_at_ms",
+        "updated_at_ms",
+        "agent",
+        "executor_shard_id",
+        "terminal_reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "state": {
+          "enum": ["idle", "busy", "terminal"]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": -1
+        },
+        "created_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "updated_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "executor_shard_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal_reason": {
+          "anyOf": [
+            {
+              "enum": ["interrupted", "completed", "failed"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "message_list_response": {
+      "type": "object",
+      "required": ["session_id", "messages", "next_cursor"],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[a-z0-9]{20,32}$"
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["message_id", "role", "seq", "created_at_ms", "parts"],
+            "additionalProperties": false,
+            "properties": {
+              "message_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "enum": ["user", "assistant", "tool"]
+              },
+              "seq": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "created_at_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

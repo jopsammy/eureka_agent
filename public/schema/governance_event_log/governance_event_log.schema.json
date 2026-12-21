@@ -1,0 +1,146 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:governance-event-log:2.0.0",
+  "title": "治理事件日志条目（2.0.0）",
+  "description": "Eureka Agent 治理事件日志的单条条目数据契约。2.0.0 在 1.1.0 基础上移除 event_type 枚举中的 `审查_结论`：GN-004 语义切薄后不再产出该事件；历史条目按 legacy 只读处理，不重写、不作支撑证据。",
+  "$comment": "@version 2.0.0（2026-11-16 人类授权删除 `审查_结论`）。MAJOR：event_type 枚举删除一个值，旧日志中的 `审查_结论` 不再通过本 schema；历史 104 条 legacy 不重写、不作支撑。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_type",
+    "checkpoint_ref",
+    "decision",
+    "rationale",
+    "source",
+    "closure_status",
+    "id",
+    "timestamp"
+  ],
+  "properties": {
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "permission_裁决",
+        "状态_标注",
+        "档位_切换",
+        "契约_违规"
+      ],
+      "description": "治理事件的类别，取值必须为四类枚举之一。"
+    },
+    "checkpoint_ref": {
+      "type": "string",
+      "description": "本事件所指向的 checkpoint 的唯一引用标识。语义由 ref_kind 声明：checkpoint ⇒ 必填且为真实 checkpoint id；annotation ⇒ 可为历史注记键（含 per_*）；none ⇒ 必须为空字符串。未提供 ref_kind 的旧条目按其字面值解释（1.0.0 行为）。"
+    },
+    "ref_kind": {
+      "type": "string",
+      "enum": [
+        "checkpoint",
+        "annotation",
+        "none"
+      ],
+      "description": "（1.1.0 新增，可选）checkpoint_ref 的语义类别。checkpoint = 指向真实 checkpoint id（非空、且不得以 per_ 开头）；annotation = 历史/注记类引用（允许 per_* 或空）；none = 明确不指向任何 checkpoint（checkpoint_ref 必须为空）。**缺省不写时按 1.0.0 字面语义处理**；本字段不声明 default，消费方不得物化默认值（否则会把 1,566 条 legacy 行判非法）。"
+    },
+    "decision": {
+      "type": "string",
+      "description": "本事件对应的裁决或决定内容，使用自然语言描述。"
+    },
+    "rationale": {
+      "type": "string",
+      "description": "做出该 decision 的理由与依据。"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "人类裁决",
+        "规则引擎",
+        "GN-004",
+        "系统自动"
+      ],
+      "description": "本事件的产生来源。"
+    },
+    "closure_status": {
+      "type": "string",
+      "enum": [
+        "已闭合",
+        "未闭合",
+        "当前不可判定"
+      ],
+      "description": "本事件所指向 checkpoint 的闭合状态（三值，不得降级为二值）。"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "本事件的全局唯一标识（RFC 4122 UUID）。1.1.0 相对 1.0.0 **新增** `format: uuid`（收紧；1.0.0 只有 `type: string`）：历史中 915 条 32 位十六进制与 13 条 evt_<epoch>_<suffix> 由迁移方案统一改写（见 ch1/migration/dry_run），契约不放宽格式。"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "本事件的产生时间（ISO 8601，含时区）。"
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "ref_kind=checkpoint ⇒ checkpoint_ref 非空且不得为 per_* 历史注记键",
+      "if": {
+        "properties": {
+          "ref_kind": {
+            "const": "checkpoint"
+          }
+        },
+        "required": [
+          "ref_kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "checkpoint_ref": {
+            "minLength": 1,
+            "not": {
+              "pattern": "^per_"
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "ref_kind=none ⇒ checkpoint_ref 必须为空字符串",
+      "if": {
+        "properties": {
+          "ref_kind": {
+            "const": "none"
+          }
+        },
+        "required": [
+          "ref_kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "checkpoint_ref": {
+            "const": ""
+          }
+        }
+      }
+    },
+    {
+      "$comment": "ref_kind=annotation ⇒ 允许 per_* 或空（不额外约束，只声明语义）",
+      "if": {
+        "properties": {
+          "ref_kind": {
+            "const": "annotation"
+          }
+        },
+        "required": [
+          "ref_kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "checkpoint_ref": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

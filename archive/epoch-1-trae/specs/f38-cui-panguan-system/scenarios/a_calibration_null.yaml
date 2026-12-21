@@ -1,0 +1,28 @@
+# A-CAL（null 类）：泄漏 / null AUROC / recode 反例 / A8′ / bound——引用 02 §4、03 §2.4
+- case_id: A-CAL-01
+  title: "泄漏=0、null AUROC≤0.55、recode 反例被拒、A8′≥0.20"
+  category: calibration
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/cal_null.txt leak=0 null_auroc_max=0.55 recode_rejected=true a8p_min=0.20"
+  trigger: "calibration_run"
+  expected:
+    verdict: PASS
+    invariants:
+      - "LIB-LEAK == 0"
+      - "NULL-AUROC <= 0.55 and NULL-RECODE rejected"
+      - "A8P >= 0.20"
+      - "BOUND-FIELD presence == 100%"
+  assertions:
+    - id: A-CAL-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-CAL-01-a2
+      check: external
+      oracle: "LIB-LEAK==0 and NULL-AUROC<=0.55 and NULL-RECODE=='rejected' and A8P>=0.20 and BOUND-FIELD==1.0 (refer 02 §4 / 03 §2.4)"
+      expect: true
+  evidence:
+    - "evidence/A-CAL-01/leak_null_a8p.json"
+  timeout_s: 180
+  tags: [calibration, leakage, null, a8p, bound]

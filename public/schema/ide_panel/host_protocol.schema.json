@@ -1,0 +1,555 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "host_protocol.schema.json",
+  "title": "ide_panel 主↔监视宿主进程协议契约（F7 watcher 极致优化；1.0.0 V0.5 冻结 / 1.1.0 s0601 MINOR 演进）",
+  "description": "F7 支线（watcher 极致优化）主进程（cherry watcher/client/）↔监视宿主子进程（模块9 host，utilityProcess fork）MessagePort 消息契约。设计真相源 = 融合定稿 v3 §一/§2.8-2.9 + 增强B §B1/§B3（协议字段/seq 对账/指纹镜像/看门狗/recover 重放）+ 增强C §C2.4（I2 宿主外观接口）。信封统一 { version, type, id, payload }：type 为判别键（kebab-case）；id 为消息标识（ack 关联键）；version 为协议语义版本。方向约定：主→子 = watch-roots / unwatch-roots / config / heartbeat-ack / recover-request / shutdown / seed-fingerprint / expect-write；子→主 = frame-batch / heartbeat / seq-gap / fingerprint-mirror / fault-report / engine-self-check / recover-report / ack（16 型）。seed-fingerprint = 面板打开文件（readFile 首载）→ 宿主建指纹基线并纳入复验兴趣集；expect-write = 面板自身写盘（saveFile）前登记预期写（窗口内该路径首个 fs-event 被吸收，防自身重建回环）。Windows 路径统一 '/' 分隔。",
+  "$comment": "@version 1.1.0（1.0.0 经 GN-004 审查 + 人类 V0.5 批准双重闸门冻结于 2026-09-11；1.1.0 为 s0601 MINOR 演进——新增 seed-fingerprint / expect-write 两条主→子消息 + FilePath/两 payload 定义，纯新增向后兼容，既有 14 型/字段/错误码枚举零变更）。版本兼容契约：双端同构建发布；接收方 version 与本端 MAJOR 不一致 → 拒绝并上报 IDE_PANEL_HOST_VERSION_INCOMPATIBLE，走显式降级（InProcessHost 进程内假身）；旧 1.0.0 对端收到 1.1.0 新消息类型 → IDE_PANEL_HOST_UNKNOWN_TYPE 显式拒绝，无静默漂移；additionalProperties:false 使未知字段即 INVALID_PAYLOAD，杜绝半升级静默漂移；后续演进由 s0601 流程承载。",
+  "definitions": {
+    "SemverVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "协议语义版本（MAJOR.MINOR.PATCH）。兼容规则：MAJOR 不一致 = 不兼容（拒绝 + IDE_PANEL_HOST_VERSION_INCOMPATIBLE + 显式降级）；同 MAJOR 下双端同构建发布，不允许跨度漂移（见 $comment）。"
+    },
+    "HostProtocolErrorCode": {
+      "type": "string",
+      "enum": [
+        "IDE_PANEL_HOST_INVALID_PAYLOAD",
+        "IDE_PANEL_HOST_UNKNOWN_TYPE",
+        "IDE_PANEL_HOST_VERSION_INCOMPATIBLE"
+      ],
+      "description": "显式错误码全集（3），沿用 ide_panel 族 IDE_PANEL_* 命名风格（ipc.schema.json IdePanelErrorCode 先例）。IDE_PANEL_HOST_INVALID_PAYLOAD = 消息校验失败（schema 不符：缺必填/类型错/越界/未知字段）；IDE_PANEL_HOST_UNKNOWN_TYPE = 未知消息类型（type 不在本契约 16 值内）；IDE_PANEL_HOST_VERSION_INCOMPATIBLE = 协议版本不兼容（MAJOR 不一致）。错误以 fault-report(kind='protocol-error') 或 ack(error) 回传对端并 log ERROR，不产生静默丢弃。"
+    },
+    "HostProtocolErrorShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "$ref": "#/definitions/HostProtocolErrorCode" },
+        "message": { "type": "string", "minLength": 1, "description": "人类可读错误说明（约定形如 '[CODE] 说明'，与 ipc.schema.json IdePanelErrorShape 传输约定同构）。" }
+      },
+      "description": "错误形态（ack.error 与 fault-report.detail 的结构化载体）。"
+    },
+    "RootPath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "监听 root 绝对路径（'/' 分隔）。"
+    },
+    "FilePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "面板侧文件绝对路径（'/' 分隔；可位于任一已监听 root 之下）。"
+    },
+    "SeedFingerprintPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": { "$ref": "#/definitions/FilePath" }
+      },
+      "description": "seed-fingerprint 载荷（主→子，1.1.0 新增）：面板打开文件（readFile 首载）→ 宿主以磁盘现值为该路径建指纹基线并纳入复验兴趣集（幂等：重复 seed 以最新磁盘态覆盖基线）。宿主自行 stat/哈希（不依赖主进程回传值，贴近磁盘现值）。ack(ok=true) 语义 = 登记已受理（best-effort），非「基线已建」——失败不影响面板正确性（复验地板兜底）。"
+    },
+    "ExpectWritePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": { "$ref": "#/definitions/FilePath" }
+      },
+      "description": "expect-write 载荷（主→子，1.1.0 新增）：面板自身写盘（saveFile）「前」登记预期写——宿主在该路径预期写窗口（默认 clocks.EXPECT_WRITE_WINDOW_MS，宿主策略不下放协议面）内吸收首个 fs-event 并以磁盘现值重建基线，使面板自身写盘不产生重建回环；窗口外事件按普通事件求值。幂等覆盖（同路径重复登记刷新窗口）。ack(ok=true) 语义 = 登记已受理（best-effort）。"
+    },
+    "FingerprintEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "mtimeMs", "size"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "文件路径（'/' 分隔，相对所属 root 的绝对路径）。" },
+        "mtimeMs": { "type": "integer", "minimum": 0, "description": "stat 双键之一：修改时间（Unix 毫秒）。复验地板 stat-only 语义（增强B B1.4：mtime+size 双键比对，mtime 分辨率风险如实承袭现状）。" },
+        "size": { "type": "integer", "minimum": 0, "description": "stat 双键之二：字节数。" },
+        "hash": { "type": "string", "minLength": 1, "description": "可选内容 MD5（hex）——仅在真变化帧种子/消费即读盘场景存在；常规镜像条目 stat-only（复验不读全文）。" }
+      },
+      "description": "指纹镜像条目（stat 双键 mtimeMs+size + 可选 hash）。recover 差异比对的原子单位（增强B B1.3 P-3 / γ stateMirror）。"
+    },
+    "WatchRootsPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roots"],
+      "properties": {
+        "roots": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/RootPath" },
+          "description": "待增监听 root 清单（幂等：已监听不重复挂载——沿用 T13 watchRoot 幂等语义）。"
+        }
+      },
+      "description": "watch-roots 载荷（主→子，watchRoots 增）。子进程处理后回 ack；desiredRoots 由主进程 stateMirror 持有为权威。"
+    },
+    "UnwatchRootsPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roots"],
+      "properties": {
+        "roots": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/RootPath" },
+          "description": "待停止监听 root 清单（未监听的条目幂等忽略——ipc.schema.json UnwatchRootsRequest 同形语义）。"
+        }
+      },
+      "description": "unwatch-roots 载荷（主→子，watchRoots 删）。低频人类操作；adapter 内 subscribe/unsubscribe 串行化单飞队列（增强B N-11，#259 触发面消除）。"
+    },
+    "ConfigPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": ["parcel-windows", "fs-watch-recursive"],
+          "default": "parcel-windows",
+          "description": "引擎后端选择。parcel-windows = @parcel/watcher 显式 backend:'windows' 钉死（增强B N-10，Watchman 优先级源码实证 S-B6，属配置项非兜底）；fs-watch-recursive = 降级后端（自检失败/环境对抗面 R5 时显式降级，时间线条目让人类知情）。"
+        },
+        "ignoreMode": {
+          "type": "string",
+          "enum": ["cpp-glob", "js-early-exit"],
+          "default": "cpp-glob",
+          "description": "ignore 求值位置（增强B E1.4 翻车点②）。cpp-glob = C++ 层 glob 过滤（事件分发前求值）；js-early-exit = no-glob 退路：subscribe 不传 glob，过滤下沉子进程 JS 线程早退（目录名集合 O(1) 匹配）——#250 崩溃签名连发时看门狗自动切本档（B2.3-R2③），G0 由 γ 进程边界结构性保持。"
+        },
+        "ignoreGlobs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": ["**/node_modules/**", "**/.git/**", "**/dist/**", "**/build/**", "**/out/**", "**/coverage/**", "**/.next/**", "**/*.asar"],
+          "description": "ignore glob 清单（默认 8 条 = T13 TREE_IGNORED_DIRS 七条 name glob + '**/*.asar'，E1.4 清单追加）。glob 相对路径匹配（S-B3/S-B9 picomatch 编译）。【约束】禁用否定式 '!' 前缀（issue #174：negated ignore 使 watcher 完全失效——写入 adapter 实现约束与评审 rubric）；ignoreMode=js-early-exit 时本字段不下传引擎，仅作早退 matcher 输入投影。"
+        },
+        "debounceMs": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 1000,
+          "default": 100,
+          "description": "子进程内 Debouncer 合批窗口（毫秒，默认 100 = 现状 fsEventDebouncer 窗原样；风暴期 fs.watch 降级形态由本窗吸收，增强B F-5）。窗口常量权威在模块9 shared/clocks.ts 单点，本字段为其协议投影。"
+        },
+        "revalidateIntervalMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 60000,
+          "default": 5000,
+          "description": "InterestRevalidator 兴趣集电平复验周期（毫秒，默认 5000 = 5s 复验地板，增强B B1.4 兜底基线）。"
+        },
+        "revalidateMaxPaths": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 100,
+          "description": "兴趣集路径上限（默认 100；超出截断 + log，截断部分退化到事件+消费即读盘口径——增强B B3.1 InterestRevalidator 行）。"
+        },
+        "heartbeatIntervalMs": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 10000,
+          "default": 2000,
+          "description": "心跳周期（毫秒，默认 2000 = 2s；判挂阈值 6s = 3×心跳为看门狗侧标定，clocks.ts 单点，不经协议下发）。"
+        }
+      },
+      "description": "config 载荷（主→子，配置下发）。全字段可选：缺省字段按本契约 default 补齐；空对象 = 全默认。启动装配时全量下发一次；运行期变更（如 ignoreMode 自动降级）整体重发（幂等覆盖语义）。"
+    },
+    "HeartbeatAckPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0, "description": "回执的心跳序号（echo heartbeat.seq，供子进程确认主进程存活/链路通）。" }
+      },
+      "description": "heartbeat-ack 载荷（主→子，心跳应答）。"
+    },
+    "RecoverRequestPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sinceSeq", "mirror"],
+      "properties": {
+        "sinceSeq": { "type": "integer", "minimum": 0, "description": "主进程已消费的最大 frame-batch seq（死亡窗口起点；子进程补帧 seq 自 sinceSeq+1 重新编号）。" },
+        "mirror": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FingerprintEntry" },
+          "description": "主进程 stateMirror 持有的指纹镜像（陈旧镜像回传）。空数组 = 无镜像（首次启动/镜像未建立）→ 全量初扫补帧。子进程按 desiredRoots 重扫磁盘、与镜像逐条目比对、差异经 Guard 既有管线产出补帧（增强B P-3：补帧集合==死亡窗口实际改动集合为 B4 闭合判据；镜像陈旧只多补不漏补——保守方向，B3.1 指纹镜像行）。"
+        }
+      },
+      "description": "recover-request 载荷（主→子，recover 重放指令）。触发时机：看门狗重启子进程后装配阶段。"
+    },
+    "ShutdownPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "graceMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000,
+          "default": 2000,
+          "description": "优雅退出宽限（毫秒，默认 2000）：子进程先 unwatchAll（增强B N-13 退出期路径）再 process.exit；超时主进程 kill() 强杀。"
+        }
+      },
+      "description": "shutdown 载荷（主→子，停机指令）。正常路径；parentPort 'close' 自退出为不依赖本消息的第二保险（增强B P-4/B3.2-1）。"
+    },
+    "FrameBatchPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "frames"],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "帧批次序号（子进程生命周期内严格单调递增 0 起始；主进程 frameReconciler 据此 gap 检测——下一帧到达即发现断档，seq gap → log ERROR + resync，增强B P-3/B3.1 帧信道行）。子进程重启后 seq 归零（新生命周期自 0 重新编号，主进程以 recover 边界重置对账基线）。"
+        },
+        "frames": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "frames.schema.json#/definitions/FsEventFrame" },
+          "description": "FsEventFrame 批量帧——帧格式直接投影既有 frames.schema.json FsEventFrame（$ref 引用，唯一真相源保持在既有契约，本协议零复制零改形；渲染侧逐字同构红线由该引用结构性承载）。单帧 content ≤2MB（既有闸门）；结构化克隆成本随帧大可测（增强B P-2，B2 注入 2MB 帧实测封送耗时）。"
+        },
+        "emittedAtMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "可选批发出时刻（Unix 毫秒，frameEmitter t3 打点——注入式 PerfProbe 边界回调位；帧到达延迟 M4 观测输入）。"
+        }
+      },
+      "description": "frame-batch 载荷（子→主，FsEventFrame 批量帧）。postMessage 唯一出口（v3 §一 frameEmitter）。"
+    },
+    "HeartbeatPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "rssBytes", "watchedRoots", "lastFrameSeq"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0, "description": "心跳序号（子进程生命周期内单调递增 0 起始；判挂 6s = 3 周期无心跳，看门狗标定）。" },
+        "rssBytes": { "type": "integer", "minimum": 0, "description": "子进程 RSS（字节）——TSFN 队列无上限的内存面封顶观测（增强B N-14/S-B8：JS 线程停滞时原生侧排队无界，由 rss 阈值看门狗封顶）；与 getAppMetrics 归因互证。" },
+        "watchedRoots": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/RootPath" },
+          "description": "子进程当前实际监听 root 清单——pong 计数对账载体（看门狗持续比对 desiredRoots vs watchedRoots，漂移持续 N 周期判异常 = 『活着但瞎了』主形态检测，增强B B3.1 WatcherHostClient 行 / γ §7-R1）。"
+        },
+        "lastFrameSeq": { "type": "integer", "minimum": 0, "description": "最近已发出的 frame-batch seq（无帧时为当前编号基线）——主进程侧帧计数对账辅助。" }
+      },
+      "description": "heartbeat 载荷（子→主，心跳，含 seq）。周期由 config.heartbeatIntervalMs 下发（默认 2s）。"
+    },
+    "SeqGapPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expectedSeq", "actualSeq", "cause"],
+      "properties": {
+        "expectedSeq": { "type": "integer", "minimum": 0, "description": "期望连续的下一个 seq。" },
+        "actualSeq": { "type": "integer", "minimum": 0, "description": "实际到达/将发出的 seq（actualSeq > expectedSeq = 覆盖断档）。" },
+        "cause": {
+          "type": "string",
+          "enum": ["buffer-overflow", "engine-resubscribe", "host-restart", "unknown"],
+          "description": "断档归因。buffer-overflow = 内核缓冲溢出丢帧（S-B1 有显式 err 信号）；engine-resubscribe = 溢出拆订阅后重订阅窗口（增强B N-1 机制级修正：err → 立即 resubscribe + 复验即时全量 + resync）；host-restart = 子进程重启编号归零的边界明示；unknown = 未能归因（按存在性处理，触发 resync）。"
+        }
+      },
+      "description": "seq-gap 载荷（子→主，seq 对账 gap 上报）。子进程自知覆盖断档时主动上报（区别于主进程被动 gap 检测——双保险）；主进程收悉后按 resync 粗帧口径处理（复验差异→真帧闭合）。"
+    },
+    "FingerprintMirrorPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "roots", "entries"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0, "description": "镜像序号（与 frame-batch seq 同编号空间：镜像反映该 seq 时刻的磁盘指纹态）。" },
+        "roots": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/RootPath" },
+          "description": "本镜像覆盖的 root 清单（与当时 watchedRoots 一致）。"
+        },
+        "entries": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FingerprintEntry" },
+          "description": "全量指纹条目（stat 双键为主，hash 摘要仅在已读内容路径存在）。推送时机：初扫完成后 / recover 完成后 / 周期性快照（周期间隔为实现标定项，clocks.ts 单点）。主进程 stateMirror 仅保留最新一份，recover-request 原样回传。"
+        }
+      },
+      "description": "fingerprint-mirror 载荷（子→主，指纹镜像）。用途单一：主进程持有镜像供 recover 差异比对（增强B γ stateMirror：desiredRoots + 指纹镜像 + recover 三件套之一）。"
+    },
+    "FaultReportPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "atMs"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["engine-overflow", "crash-signature", "callback-exception", "self-check-failed", "protocol-error"],
+          "description": "故障类别。engine-overflow = 内核缓冲溢出 err 信号（S-B1，伴随 resubscribe + seq-gap(cause=buffer-overflow)）；crash-signature = OS 级崩溃签名识别（exit code 3221226505 = 0xC0000409 = #250 std::regex_match 栈溢出签名，OS 级不可伪造——连发 2 次触发看门狗自动切 js-early-exit，B2.3-R2③）；callback-exception = JS 事件回调异常吞转（S-B7 纪律：回调抛异常 = napi_fatal_exception 进程致命，adapter 整体 try/catch 后异常经本消息上报）；self-check-failed = 引擎自检失败（触发显式降级 fs-watch-recursive，fail-visible 设计目标）；protocol-error = 协议校验失败/未知类型/版本不兼容（error 字段载 HostProtocolErrorShape）。"
+        },
+        "exitCode": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "进程退出码（kind=crash-signature 时必填；3221226505 为 #250 崩溃签名值——十进制，等于 0xC0000409）。"
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "description": "人类可读故障细节（err 回调文本 / 异常 message / 自检失败原因）。"
+        },
+        "error": { "$ref": "#/definitions/HostProtocolErrorShape" },
+        "atMs": { "type": "integer", "minimum": 0, "description": "故障发生时刻（Unix 毫秒，时间线条目时间戳）。" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "crash-signature" } },
+            "required": ["kind"]
+          },
+          "then": { "required": ["exitCode"] },
+          "description": "crash-signature 必须携带 exitCode（签名识别以退出码为证据，不允许空上报）。"
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "protocol-error" } },
+            "required": ["kind"]
+          },
+          "then": { "required": ["error"] },
+          "description": "protocol-error 必须携带结构化错误（code 三值之一），不允许裸文本上报。"
+        }
+      ],
+      "description": "fault-report 载荷（子→主，故障上报，含崩溃签名 3221226505 字段）。一切故障显式化：log ERROR + 时间线条目（增强B B3.1 各行的『可观测降级信号』协议承载）。"
+    },
+    "EngineSelfCheckPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backend", "ok", "scanMs"],
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": ["parcel-windows", "fs-watch-recursive"],
+          "description": "本次自检针对的引擎后端（与 ConfigPayload.backend 同枚举）。"
+        },
+        "ok": { "type": "boolean", "description": "自检结论（false → fault-report(kind=self-check-failed) 伴随 + 显式降级链路）。" },
+        "scanMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "自检探测扫描耗时（毫秒——引擎自检 scanMs 打点：临时树 subscribe → 写入 → 事件到达全链路时延；标定依据 1s < 2.05s 实测拒绝窗，clocks.ts 单点，B0 断言『subscribe 生效后端』行为侧判据）。"
+        },
+        "detail": { "type": "string", "minLength": 1, "description": "自检细节（探测路径/事件计数/失败原因）。" }
+      },
+      "description": "engine-self-check 载荷（子→主，引擎自检 scanMs 打点）。时机：启动装配 / 引擎切换后（engineSelfCheck，v3 §一 host/engine 单元）。"
+    },
+    "RecoverReportPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fromSeq", "toSeq", "replayedFrames", "scanMs"],
+      "properties": {
+        "fromSeq": { "type": "integer", "minimum": 0, "description": "补帧区间起点（= recover-request.sinceSeq + 1）。" },
+        "toSeq": { "type": "integer", "minimum": 0, "description": "补帧区间终点（本批补帧最大 seq；无差异时 fromSeq-1 语义不出现——replayedFrames=0 且 toSeq=fromSeq 表示零补帧闭合）。" },
+        "replayedFrames": { "type": "integer", "minimum": 0, "description": "补帧总数（闭合判据输入：补帧集合==死亡窗口实际改动集合，增强B P-3；重放期间新事件重复帧由 Guard 指纹闸门幂等吸收，B3.2-2）。" },
+        "scanMs": { "type": "integer", "minimum": 0, "description": "recover 全量重扫耗时（毫秒，recover 窗口观测——R-Σ1 静默窗口量化输入）。" }
+      },
+      "description": "recover-report 载荷（子→主，recover 重放闭合信号）。主进程收到后置 recover 完成态；随后子进程推新 fingerprint-mirror 建立新镜像基线。"
+    },
+    "AckPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ackTo", "ok"],
+      "properties": {
+        "ackTo": { "type": "string", "minLength": 1, "description": "被回执消息的信封 id（主→子控制消息关联键）。" },
+        "ok": { "type": "boolean", "description": "处理结论（false 时 error 必填）。" },
+        "error": { "$ref": "#/definitions/HostProtocolErrorShape" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "ok": { "const": false } },
+            "required": ["ok"]
+          },
+          "then": { "required": ["error"] },
+          "description": "拒绝回执必须携带结构化错误码。"
+        }
+      ],
+      "description": "ack 载荷（子→主，控制消息回执）。主→子控制消息（watch-roots/unwatch-roots/config/recover-request/shutdown/seed-fingerprint/expect-write）均需 ack；主进程 ack 超时 5s 计入健康判定（增强B B3.1 WatcherHostClient 行：无悬挂 await 是设计约束）。frame-batch/heartbeat 等子→主消息不要求反向 ack（电平语义不依赖即时回执）。seed-fingerprint/expect-write 的 ok=true 语义为「登记已受理」（best-effort），非「已生效」。"
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "watch-roots" },
+        "id": { "type": "string", "minLength": 1, "description": "消息标识（ack 关联键；发送方生命周期内唯一）。" },
+        "payload": { "$ref": "#/definitions/WatchRootsPayload" }
+      },
+      "description": "主→子：watchRoots 增。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "unwatch-roots" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/UnwatchRootsPayload" }
+      },
+      "description": "主→子：watchRoots 删。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "config" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/ConfigPayload" }
+      },
+      "description": "主→子：配置下发（启动装配全量下发 + 运行期整体重发）。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "heartbeat-ack" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/HeartbeatAckPayload" }
+      },
+      "description": "主→子：心跳应答。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "recover-request" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/RecoverRequestPayload" }
+      },
+      "description": "主→子：recover 重放指令（含陈旧指纹镜像回传）。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "shutdown" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/ShutdownPayload" }
+      },
+      "description": "主→子：停机指令。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "seed-fingerprint" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/SeedFingerprintPayload" }
+      },
+      "description": "主→子：面板打开文件建基线（1.1.0 新增；readFile 首载驱动，兼入复验兴趣集）。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "expect-write" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/ExpectWritePayload" }
+      },
+      "description": "主→子：面板自身写盘前登记预期写（1.1.0 新增；saveFile 写盘前驱动，防自身重建回环）。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "frame-batch" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/FrameBatchPayload" }
+      },
+      "description": "子→主：FsEventFrame 批量帧（帧格式 $ref 投影既有 frames.schema.json FsEventFrame）。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "heartbeat" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/HeartbeatPayload" }
+      },
+      "description": "子→主：心跳（含 seq + rss + watchedRoots 对账面）。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "seq-gap" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/SeqGapPayload" }
+      },
+      "description": "子→主：seq 对账 gap 上报。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "fingerprint-mirror" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/FingerprintMirrorPayload" }
+      },
+      "description": "子→主：指纹镜像（recover 差异比对基线）。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "fault-report" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/FaultReportPayload" }
+      },
+      "description": "子→主：故障上报（含崩溃签名 3221226505）。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "engine-self-check" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/EngineSelfCheckPayload" }
+      },
+      "description": "子→主：引擎自检 scanMs 打点。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "recover-report" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/RecoverReportPayload" }
+      },
+      "description": "子→主：recover 重放闭合信号。"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "type", "id", "payload"],
+      "properties": {
+        "version": { "$ref": "#/definitions/SemverVersion" },
+        "type": { "type": "string", "const": "ack" },
+        "id": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/definitions/AckPayload" }
+      },
+      "description": "子→主：控制消息回执（ack 超时 5s 计健康判定）。"
+    }
+  ]
+}

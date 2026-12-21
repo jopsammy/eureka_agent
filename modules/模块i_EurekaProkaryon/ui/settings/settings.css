@@ -1,0 +1,301 @@
+/* Eureka Prokaryon 设置页样式（零依赖、无外部字体/CSS/CDN）。 */
+:root {
+  color-scheme: light;
+  --bg: #f5f6f8;
+  --fg: #1c2027;
+  --muted: #6b7280;
+  --border: #d7dbe2;
+  --card: #ffffff;
+  --accent: #3b6ef5;
+  --error: #d92d20;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --fg: #e8ecf2;
+  --muted: #9aa4b2;
+  --border: #2a3040;
+  --card: #171a21;
+  --accent: #5b8cff;
+  --error: #ff6b6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+body {
+  overflow-y: auto;
+}
+
+/* 嵌入态：外层设置页已提供背景，内页透明，避免 iframe 下方出现刺眼白块。 */
+html {
+  background: transparent;
+}
+
+body.embed {
+  background: transparent;
+}
+
+.settings {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 20px 24px;
+}
+
+/* 嵌入态：外壳已提供大标题，内页隐藏重复标题并收紧顶部留白。 */
+body.embed .head {
+  display: none;
+}
+
+body.embed .settings {
+  padding-top: 8px;
+  max-width: none;
+  width: 100%;
+}
+
+.head h1 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  letter-spacing: 0.2px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.status {
+  margin: 14px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.error {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--error);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--error);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+details > summary:hover {
+  color: var(--accent);
+}
+
+.advanced > summary,
+.readonly-details > summary {
+  margin-bottom: 10px;
+}
+
+.mode-switch {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.choice input {
+  accent-color: var(--accent);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.field input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.field input:disabled {
+  color: var(--muted);
+  background: var(--bg);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.field .hint {
+  margin: 0;
+  font-size: 12px;
+}
+
+#adaptive-panel,
+#manual-panel {
+  transition: opacity 120ms ease;
+}
+
+/* 非激活面板直接隐藏，避免残留占位把另一模式参数推到视口外。 */
+#adaptive-panel:not(.is-active),
+#manual-panel:not(.is-active) {
+  display: none;
+}
+
+#adaptive-panel.is-active,
+#manual-panel.is-active {
+  display: block;
+}
+
+/* 只读区：灰显 + 不可编辑（output 非表单控件，靠样式与 aria-readonly 双标记）。 */
+.readonly {
+  border-style: dashed;
+  background: var(--bg);
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  vertical-align: 2px;
+}
+
+.telemetry {
+  margin: 0;
+}
+
+.telemetry .row {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(120px, 200px);
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.telemetry .row:last-child {
+  border-bottom: 0;
+}
+
+.telemetry dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.telemetry dd {
+  margin: 0;
+}
+
+.telemetry output {
+  display: inline-block;
+  min-width: 64px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.telemetry output[data-readonly="true"] {
+  cursor: default;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+button {
+  padding: 9px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--accent);
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .grid,
+  .telemetry .row {
+    grid-template-columns: 1fr;
+  }
+}

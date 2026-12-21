@@ -1,0 +1,137 @@
+﻿# f45-custom-agent MDLT recipe registry (DRAFT)
+# -----------------------------------------------------------------------------
+# STATUS: DRAFT (P14 base). Structure-only registration.
+#   - version is 1.0.0 for all seven recipes (structure registration level).
+#   - last_verified = "not_yet_executed"; NO recipe has produced正式 evidence.
+#   - Judging criteria are NOT fabricated into product PASS/FAIL; they are the
+#     intended per-recipe checks that a real run must satisfy.
+#
+# PROMOTION PATH (out of P14 write boundary; NOT done here):
+#   On f45 B6 (FC12) these seven entries are appended verbatim to the canonical
+#   registry `.opencode/skills/mdlt-machinery/references/recipes.yaml`, and the
+#   manifests under test_reports/f45_custom_agent/mdlt/manifests/<id>.md are
+#   mirrored to `.opencode/skills/mdlt-machinery/references/manifests/<id>.md`.
+#   Until then `--mdlt-gate hard` against the canonical registry will report
+#   `recipe_unknown` by design (the draft registry here is the source of truth
+#   for structural checks via `validate_mdlt_manifest(..., recipes_path=THIS)`).
+#
+# Schema mirrors canonical recipes.yaml: recipe_id / version / scenario / phases /
+# verdict_fields / evidence_set / judge_face / provenance / manual_refs /
+# last_verified / status [/ notes]. recipe_id matches ^[a-z][a-z0-9_]{2,63}$.
+# -----------------------------------------------------------------------------
+
+- recipe_id: "f45_gui_settings_fields"
+  version: "1.0.0"
+  scenario: "GUI /settings/agents 自定义代理设置页逐栏/逐选项/逐按钮可用性：新建/编辑/删除、name/description/prompt、锁模型(模型+variant 下拉)、限制工具(多选)、mode、空态/错误/确认/i18n/aria；oracle = save_status + GET 回读 + 文件内容 + 重进持久化"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "settings_fields.json"]
+  judge_face: "每控件四值独立判定；器械自检=真实指针事件 trusted + elementFromPoint 遮挡 self + 读回变化；oracle 四联：save_status/GET 回读/磁盘 md 内容/重进持久化；UNDECIDABLE 不写产品红绿"
+  provenance:
+    - "test_reports/f45_custom_agent/mdlt/manifests/f45_gui_settings_fields.md"
+    - "test_reports/f45_custom_agent/mdlt/scripts/gui_settings_fields.py"
+    - "test_reports/f45_custom_agent/mdlt/gh_lib_f45.py"
+    - "test_reports/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-95", "B-101", "B-105", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。P0 需真实 dev offset 实例 + CDP 端口参数化（F45_CDP_PORT/F45_VITE_PORT 或 EUREKA_SPECTRUM_OFFSET）。"
+
+- recipe_id: "f45_gui_inputbar_agent"
+  version: "1.0.0"
+  scenario: "GUI 输入栏「自定义代理」按钮套皮链路：点按钮->选择弹层选 agent->左上角标识块->发送时 body 精确携带 agent->再次点击退出->切会话重置为 eureka；回合进行中按钮冻结（V3）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "inputbar_agent.json"]
+  judge_face: "状态机逐环：按钮可见/可点->弹层选项->badge 文本==agent id->发送网络 body.agent 精确->退出后 badge 消失且 body.agent 回 eureka->切会话重置；回合中按钮 disabled + bind 409；真实指针+读回"
+  provenance:
+    - "test_reports/f45_custom_agent/mdlt/manifests/f45_gui_inputbar_agent.md"
+    - "test_reports/f45_custom_agent/mdlt/scripts/gui_inputbar_agent.py"
+    - "test_reports/f45_custom_agent/mdlt/gh_lib_f45.py"
+    - "test_reports/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-95", "B-102", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。发送 body 证据以 CDP Network 域或核 part 记录为准，不采信 UI 自述。"
+
+- recipe_id: "f45_tui_agent_cmd"
+  version: "1.0.0"
+  scenario: "TUI /agent 命令族（info/list/set/off）+ 输入栏右侧 badge + 发送 body 携带 agent + 回合进行中命令冻结（V3）；ConPTY 真机 pt​y_driver，每 case 功能+显示+反馈三断言"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "tui_agent.json"]
+  judge_face: "ConPTY 真控制台（winpty.Background.ConPTY）；/agent list 列出可运行 agent；set <id> 后右侧 badge 文本==id；发送后桥/核侧 session agent==id；off 后 badge 消失且回 eureka；回合中命令返回冻结提示且不切换；屏锚点+后端口证据双判"
+  provenance:
+    - "test_reports/f45_custom_agent/mdlt/manifests/f45_tui_agent_cmd.md"
+    - "test_reports/f45_custom_agent/mdlt/scripts/tui_agent_cmd.py"
+    - "test_reports/f42/mdlt/harness/pty_driver.py"
+    - "test_reports/f42/mdlt/harness/runner.py"
+    - "test_reports/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-87", "B-89", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。PTY 需 pywinpty + 模块16 release exe；管道 stdin 不可用（须 ConPTY）。"
+
+- recipe_id: "f45_prompt_assembly_e2e"
+  version: "1.0.0"
+  scenario: "端到端 prompt 装配：进入套皮模式后 system 提示词末尾追加自定义 agent prompt（marker 计数==1、位于末尾、幂等）；退出后不再追加；治理三族前缀语义不变（回归）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "prompt_assembly.json"]
+  judge_face: "行为/捕获二选一：核持久化的完整 system（若可读）或注入唯一 marker 的行为探针；判据=marker 出现次数==1 且位于末尾且内容==agent prompt；激活/退出两态对照；治理三族前缀回归不变；精确去重（同 prompt 二次进入不重复）"
+  provenance:
+    - "test_reports/f45_custom_agent/mdlt/manifests/f45_prompt_assembly_e2e.md"
+    - "test_reports/f45_custom_agent/mdlt/scripts/prompt_assembly_e2e.py"
+    - "test_reports/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-101", "B-102", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。若核不持久化完整 system prompt，退化为行为 marker 探针（见 spec §十一 回退点）。"
+
+- recipe_id: "f45_model_lock_live"
+  version: "1.0.0"
+  scenario: "模型锁定 live：agent 定义锁模型 M1 时套皮会话实际使用 M1 而非继承 M2；variant 映射生效；provider/model 缺件返回 typed 错误可见、不回落；按会话保持、切会话重置"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "model_lock.json"]
+  judge_face: "核记录/桥请求的 provider+model+variant 与 agent 定义一致；对照：未锁会话继承 M2；缺件=>typed 错误（非静默回落）；variant 空=provider 默认；未知 variant fail-loud；切会话重置为 eureka"
+  provenance:
+    - "test_reports/f45_custom_agent/mdlt/manifests/f45_model_lock_live.md"
+    - "test_reports/f45_custom_agent/mdlt/scripts/model_lock_live.py"
+    - "test_reports/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-103", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。真实 provider 固定 deepseek-flash（AGENTS §4.13）；密钥只读注入不落盘。"
+
+- recipe_id: "f45_tool_restrict_live"
+  version: "1.0.0"
+  scenario: "工具限制 live：agent allowed_tools 精确子集生效（列出的可用、未列出的 fail-closed / 未知工具 4xx）；0 工具 agent 无法写；写工具受限时写面限于会话工作区根（禁 public/.anchors）；未知 agent 不静默获得全量工具"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "tool_restrict.json"]
+  judge_face: "工具面按核侧 tool 调用记录判：允许集命中⇔成功；未允许工具调用被拒且反馈带理由；未知工具 4xx；0 工具 agent 写操作被拒且文件 MD5 不变；写前缀越界（public/.anchors）被拒"
+  provenance:
+    - "test_reports/f45_custom_agent/mdlt/manifests/f45_tool_restrict_live.md"
+    - "test_reports/f45_custom_agent/mdlt/scripts/tool_restrict_live.py"
+    - "test_reports/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-102", "B-105", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。写面越界证据=目标文件 MD5 前后对比 + 核 permission 记录。"
+
+- recipe_id: "f45_task_exposure_live"
+  version: "1.0.0"
+  scenario: "task 暴露 live：mode:subagent 的自定义 agent 出现在 task 工具动态清单并可作为 subagent_type 调用；child 使用其自身 prompt/model/variant/工具限制；四治理族（Geass/Homura/GN-004/eureka）兼容回归"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "task_exposure.json"]
+  judge_face: "task 工具 schema 的 enum 含自定义 subagent id；child 会话 parent_id==父；child system 含该 agent prompt marker；child model/variant==其定义；child 工具面==其限制；未暴露 agent 作 subagent_type 被拒；四治理族仍可调用（回归）"
+  provenance:
+    - "test_reports/f45_custom_agent/mdlt/manifests/f45_task_exposure_live.md"
+    - "test_reports/f45_custom_agent/mdlt/scripts/task_exposure_live.py"
+    - "test_reports/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-101", "B-102", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。CHILD 自配置按核侧 part 记录判，不采信自述；动态 enum 以运行时 tool schema 为准。"

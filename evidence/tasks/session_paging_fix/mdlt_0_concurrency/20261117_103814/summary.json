@@ -1,0 +1,116 @@
+{
+  "stamp": "20261117_103814",
+  "branch": "session_paging_fix / mdlt_0_concurrency",
+  "dev_instance": "dev-58 (kernel 27004 @23336 prokaryon; bridge 8770; vite 5231 / api 23391 / cdp 9391)",
+  "craft_reads": {
+    "craft_read_1": "10_机器活测与对账手册.md L1575-1968 (B-85..B-108) + AGENTS.md §4.13/§4.16",
+    "craft_read_2": "10_机器活测与对账手册.md §B-90..B-94 / §B-101..B-108 (re-read) + AGENTS.md §4.13/§4.16"
+  },
+  "bridge_restart": {
+    "verdict": "PASS",
+    "old_pid": 29648,
+    "old_startedAt_ms": 1794881857742,
+    "new_pid": 4660,
+    "respawn_generation": 4,
+    "respawn_reason": "watch",
+    "supervisor_pid": 27368,
+    "respawn_wait_s": 33.4,
+    "healthz": 200,
+    "kernelBaseUrl": "http://127.0.0.1:23336",
+    "kernelChannel": "up",
+    "kernel_backend": "prokaryon (deepseek:deepseek-flash)",
+    "listen_owner_8770": [4660],
+    "listen_owner_23336": [27004],
+    "contract_mtime": "2026-11-17T10:30:17",
+    "contract_version": "2.0.0",
+    "probe_limits": {"maxDepth": 0, "maxGovernanceDepth": 0, "maxParallelPerBatch": 0, "maxParallelGlobal": 0},
+    "why_restart_needed": "old bridge startedAt 1794881857742 (10:17:37) predates contract mtime 10:30:17 -> it had loaded the old 2/3 defaults; the supervisor respawn (10:39:09) started after the contract change and loaded 0/0",
+    "evidence": "bridge_restart/{preflight.json,kill.json,post.json,budget_probe.json,time_wall.json,result.json}",
+    "adapter": {"status": "PASS", "exit_code": 0, "wall_actual_s": 36.6, "overrun": false}
+  },
+  "cases": {
+    "A": {
+      "name": "task entry -> GN-004/Geass/Homura",
+      "verdict": "FAIL",
+      "reason": "ring_missing: kernel=0, local=0, dom=[]; no governance-family child can be created",
+      "kernel_children": 0,
+      "local_children": 0,
+      "dom_families": [],
+      "budget_rejected": 0,
+      "aep_409": false,
+      "root_cause_evidence": [
+        "attempt1_kernel_session_evidence.json: task tool call subagent_type=GN-004/Geass/Homura -> tool.result error_code=task_subagent_not_allowed ('仅支持 subagent_type=general')",
+        "attempt4_kernel_session_evidence.json: model refused (schema enum only 'general', no tool call)",
+        "tool registry: ALLOWED_TOOL_NAMES=(f701_echo,task,bash,read,write); TASK_ALLOWED_SUBAGENTS=(general)",
+        "substitution proof is in case C: model used subagent_type=general 6x; kernel children agent=eureka (no family identity)"
+      ],
+      "evidence_dir": "A/",
+      "adapter": {"status": "FAIL", "exit_code": 1, "wall_actual_s": 17.6}
+    },
+    "B": {
+      "name": "governance entry -> governance_submit advisory bind_agent",
+      "verdict": "FAIL",
+      "reason": "governance_submit is not registered in the new core tool registry; model answered 'done' with zero tool calls; zero submissions/children",
+      "kernel_children": 0,
+      "local_children": 0,
+      "dom_families": [],
+      "budget_rejected": 0,
+      "aep_409": false,
+      "ledger_submissions": 0,
+      "root_cause_evidence": [
+        "attempt_kernel_session_evidence.json: assistant text 'done', tool_calls=[]; no governance_submit tool in TOOL_SPECS",
+        "ledger test_reports/instances/dev-58/submission_events.jsonl unchanged since 10:30:19 (no new submissions)",
+        "tool registry: ALLOWED_TOOL_NAMES has no governance_submit"
+      ],
+      "evidence_dir": "B/",
+      "adapter": {"status": "FAIL", "exit_code": 1, "wall_actual_s": 17.5}
+    },
+    "C": {
+      "name": "task entry -> 6 x GN-004",
+      "verdict": "FAIL",
+      "reason": "6 task children created but they are agent=eureka / subagent_type=general (no governance family); local governanceType=null; left panel shows 2 rows with family=null and 0 family badges",
+      "kernel_children": 6,
+      "kernel_families": [],
+      "local_children": 6,
+      "local_parent_is_new_root": true,
+      "local_families": [],
+      "dom_key_count": 2,
+      "dom_families": [],
+      "budget_rejected": 0,
+      "aep_409": false,
+      "root_cause_evidence": [
+        "6 tool.result ok=true with content.subagent_type='general' and child_session_ids",
+        "local agents.db rows: source=delegation, parent_session_id=<new root>, configuration.governanceType=null",
+        "kernel session.created: agent=eureka, title 'GN-004 obs N (@general subagent)'",
+        "left panel: [data-delegation-key]=2, [data-delegation-family]=[] (badges empty)"
+      ],
+      "evidence_dir": "C/",
+      "adapter": {"status": "FAIL", "exit_code": 1, "wall_actual_s": 16.0}
+    }
+  },
+  "budget_rejected_total": 0,
+  "budget_rejected_sources_checked": [
+    "test_reports/instances/dev-58/submission_events.jsonl (0 occurrences, whole file)",
+    "dev-58 bridge.log / bridge_stderr.log (0 occurrences)",
+    "kernel events for the 3 parent sessions (0)",
+    "kernel log prokaryon_kernel_dev-58.log (0)"
+  ],
+  "aep_409": false,
+  "aep_note": "No HTTP 409 / capacity / place_wait signal in kernel events or kernel log; case C 6 general children spawned without capacity rejection",
+  "environment_preserved": {
+    "kernel_27004_23336": "listening (unchanged)",
+    "bridge_4660_8770": "listening (restarted per instruction; supervisor respawn)",
+    "dev58_vite_5231": "26288 (unchanged)",
+    "dev58_api_23391_cdp_9391": "29228 (unchanged)",
+    "shared_4096": "NOT listening (untouched)",
+    "human_cherry_23333": "NOT listening (untouched)",
+    "ledger_path": "test_reports/instances/dev-58/submission_events.jsonl (start_dev env EUREKA_SUBMISSION_LEDGER_PATH; modules ledger untouched since 07:44:41)"
+  },
+  "gate_package": {
+    "kind": "new-core capability gap (do not self-fix)",
+    "summary": "dev-58 prokaryon core (23336) exposes only 5 tools and restricts task.subagent_type to 'general'. Neither task-entry nor governance-entry can produce GN-004/Geass/Homura child sessions; left-panel family badges therefore cannot appear. The 0/0 concurrency contract itself is verified loaded, but the family spawn path never reaches the budget layer.",
+    "requested_decision": "Fix in new core (task subagent_type governance allowlist + governance_submit tool) or retarget MDLT to a core that supports these entry points."
+  },
+  "overrun": false,
+  "total_elapsed_note": "all four adapter runs well under per-case 120s wall; no TIMEOUT/STALL in final runs"
+}

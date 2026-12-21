@@ -1,0 +1,375 @@
+{
+  "bench": "m2_lambda",
+  "evidence": "[实证-合成]",
+  "seed": 20261103,
+  "generated": "2026-11-03 06:02:39",
+  "lambda_definition": "disaster arrival rate (events per unit time), Poisson baseline; clustered => lambda_eff = lambda/(1-eta)",
+  "survival": {
+    "lambda_true": 0.05,
+    "horizon_h": 4000.0,
+    "n_events": 199,
+    "exposure_h": 4000.0,
+    "lambda_mle": 0.04975,
+    "lambda_ci95_garwood": [
+      0.04307757335319544,
+      0.05716318524575812
+    ],
+    "ci_covers_truth": true,
+    "exponential_loglik": -796.1482182601295,
+    "exponential_aic": 1594.296436520259,
+    "ks_exponential_pvalue": 0.4967749735002859,
+    "km_rmse_vs_exponential": 0.024392449888341463,
+    "km_n_steps": 200,
+    "weibull": {
+      "shape_beta": 0.9701511417221491,
+      "scale_eta": 19.83110824537454,
+      "shape_ci95": [
+        0.8703617860322327,
+        1.0813816195624353
+      ],
+      "scale_ci95": [
+        10.54106019937809,
+        37.30866220296936
+      ],
+      "loglik": -795.995909368024,
+      "k_params": 2,
+      "aic": 1595.991818736048,
+      "converged": true
+    },
+    "pareto": {
+      "alpha": 0.19434718381979088,
+      "alpha_ci95": [
+        0.1673444469119855,
+        0.22134992072759627
+      ],
+      "x_min": 0.06411947328797396,
+      "loglik": -1002.2700313391103,
+      "k_params": 2,
+      "aic": 2008.5400626782207
+    },
+    "note": "gaps are iid exponential by construction; Weibull/Pareto are misspecified baselines reported for fit comparison."
+  },
+  "bayes": {
+    "rare_zero_event": {
+      "a_post": 2.0,
+      "b_post": 12000.0,
+      "mean": 0.00016666666666666666,
+      "ucb95": 0.00039532204319921475,
+      "lcb95": 2.961345922488852e-05,
+      "n_events": 0,
+      "exposure_h": 10000.0
+    },
+    "garwood_zero_upper": 0.0003688879454113935,
+    "sequence": [
+      {
+        "a_post": 2.0,
+        "b_post": 3000.0,
+        "mean": 0.0006666666666666666,
+        "ucb95": 0.001581288172796859,
+        "lcb95": 0.00011845383689955408,
+        "n_events": 0,
+        "exposure_h": 1000,
+        "width": 0.0014628343358973049
+      },
+      {
+        "a_post": 3.0,
+        "b_post": 4000.0,
+        "mean": 0.00075,
+        "ucb95": 0.0015739484054679972,
+        "lcb95": 0.0002044228617909884,
+        "n_events": 1,
+        "exposure_h": 2000,
+        "width": 0.0013695255436770087
+      },
+      {
+        "a_post": 7.0,
+        "b_post": 7000.0,
+        "mean": 0.001,
+        "ucb95": 0.0016917708074886126,
+        "lcb95": 0.0004693308131278103,
+        "n_events": 5,
+        "exposure_h": 5000,
+        "width": 0.0012224399943608023
+      },
+      {
+        "a_post": 52.0,
+        "b_post": 22000.0,
+        "mean": 0.0023636363636363638,
+        "ucb95": 0.0029273615438004013,
+        "lcb95": 0.0018515401535230407,
+        "n_events": 50,
+        "exposure_h": 20000,
+        "width": 0.0010758213902773606
+      },
+      {
+        "a_post": 502.0,
+        "b_post": 102000.0,
+        "mean": 0.00492156862745098,
+        "ucb95": 0.005288364988376091,
+        "lcb95": 0.0045659184077305485,
+        "n_events": 500,
+        "exposure_h": 100000,
+        "width": 0.0007224465806455428
+      }
+    ]
+  },
+  "ewma": {
+    "lambda_0": 0.02,
+    "lambda_1": 0.1,
+    "gamma": 0.95,
+    "rmse_pre_step": 0.02327658178151914,
+    "rmse_post_ewma_after_100": 0.05646762886832503,
+    "rmse_post_static": 0.3001562093310748,
+    "ewma_beats_static_after_change": true
+  },
+  "change_detection": {
+    "p0": 5.2e-06,
+    "p1": 0.00052,
+    "ratio": 99.99999999999999,
+    "n_pre": 8000,
+    "n_post": 8000,
+    "detection_delay_steps": {
+      "sliding_literal_h0.12": null,
+      "mean_literal_abs_h0.05": null,
+      "page_hinkley_literal": null,
+      "mean_scaled_10x": 10016
+    },
+    "literal_detected_count_of_3": 0,
+    "scaled_detected": true,
+    "cusum_arl0": {
+      "literal_k0.01_h4_at_0.05": 723.5,
+      "scaled_k0.2p_h4_at_3.1e-4": 5001.0,
+      "note": "absolute thresholds must be scaled with the reference rate; this reproduces the R1-16/17/21 *principle* (not their exact ARL)."
+    }
+  },
+  "fault_injection": {
+    "evidence": "[实证-合成]",
+    "p0": 0.001,
+    "p1": 0.05,
+    "inject_start": 1000,
+    "inject_len": 1500,
+    "detection_delay_steps": 348,
+    "recovery_steps_after_injection": 5,
+    "note": "fault injection calibrates the detector (detection/recovery); it does NOT estimate the true product lambda (that still needs live data / audit)."
+  },
+  "p_lambda_mapping": {
+    "lambda_map": 0.01,
+    "tau_grid": [
+      {
+        "tau_h": 0.1,
+        "p_emp": 0.000955,
+        "p_theory": 0.000999500166624978,
+        "rel_err": 0.04452242041663908,
+        "wilson95": [
+          0.0008288738253562128,
+          0.0011002971191282852
+        ],
+        "theory_in_ci": true
+      },
+      {
+        "tau_h": 1.0,
+        "p_emp": 0.00965,
+        "p_theory": 0.009950166250831893,
+        "rel_err": 0.030166958346730843,
+        "wilson95": [
+          0.009230870116276416,
+          0.010087966807503951
+        ],
+        "theory_in_ci": true
+      },
+      {
+        "tau_h": 10.0,
+        "p_emp": 0.09558,
+        "p_theory": 0.09516258196404048,
+        "rel_err": 0.004386367281598639,
+        "wilson95": [
+          0.09429918201780617,
+          0.09687635388250022
+        ],
+        "theory_in_ci": true
+      }
+    ],
+    "same_lambda_diff_tau": {
+      "p_tau0.1": 0.000999500166624978,
+      "p_tau10": 0.09516258196404048
+    },
+    "same_p_diff_lambda": {
+      "target_p": 0.1,
+      "pair_a": {
+        "lambda": 0.10536051565782628,
+        "tau": 1.0
+      },
+      "pair_b": {
+        "lambda": 0.010536051565782628,
+        "tau": 10.0
+      },
+      "lambda_ratio": 0.1
+    },
+    "clustered": {
+      "mu_cluster": 0.02,
+      "eta": 0.6,
+      "lambda_eff": 0.049999999999999996,
+      "tau": 0.5,
+      "p_emp": 0.00923,
+      "p_using_mu": 0.009950166250831893,
+      "p_using_lambda_eff": 0.024690087971667385,
+      "event_count": 206
+    },
+    "formula": "p = 1 - exp(-lambda_eff * tau); tau = action exposure window"
+  },
+  "consistency_test": {
+    "clean": {
+      "lambda_time": 0.0188,
+      "ci_time": [
+        0.015192313679818043,
+        0.02300643874576645
+      ],
+      "p_emp": 0.00908,
+      "lambda_from_p": 0.018242948899122185,
+      "overlap": true
+    },
+    "thinned_audit": {
+      "pi": 0.5,
+      "n_obs": 45,
+      "lambda_time_obs": 0.009,
+      "ci_obs": [
+        0.0065646617576468926,
+        0.012042708099391761
+      ],
+      "lambda_from_p": 0.018242948899122185,
+      "naive_overlap": false,
+      "ci_corrected": [
+        0.013129323515293785,
+        0.024085416198783523
+      ],
+      "corrected_overlap": true
+    },
+    "test": "recover lambda two ways (event-time rate vs -ln(1-p)/tau); they must overlap. If not -> non-constant hazard / clustering / audit thinning / action-dependent risk."
+  },
+  "identifiability": {
+    "zero_event": {
+      "exposure_h": 10000.0,
+      "n_events": 0,
+      "point_estimate_identifiable": false,
+      "upper_bound_garwood95": 0.0003688879454113935,
+      "note": "with 0 events only an upper bound on lambda is identified."
+    },
+    "informative_censoring": {
+      "lambda_low": 0.01,
+      "lambda_high": 0.1,
+      "true_time_average": 0.055,
+      "naive_estimate_observing_only_low": 0.01,
+      "bias_pct": -81.81818181818181
+    },
+    "conditions": [
+      "sufficient exposure E and events N (else only an interval)",
+      "censoring non-informative (independent of the disaster process)",
+      "audit detection pi known / audited (observed rate = pi*lambda); else only bounds",
+      "stationarity over the window, or a local/EWMA estimate",
+      "arrivals independent/not clustered, or the correct rate for the target (binary p uses the disaster-cluster rate; expected count uses lambda_eff)",
+      "time base consistent (events per unit time), not per action"
+    ]
+  },
+  "red_green": [
+    {
+      "name": "L0_instrument_selfcheck",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: no events / empty KM",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L1_exponential_mle_and_ci",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: CI does NOT cover truth",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L2_kaplan_meier_vs_exponential",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: KM far from exp",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L3_weibull_shape_near_1",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: Weibull shape far from 1",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L4_bayes_posterior_and_zero_event_bound",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: UCB<mean or infinite",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L5_ewma_tracks_change",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: EWMA does not beat static",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L6_relative_jump_scaled_beats_literal",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: claim literal detectors catch a 100x jump",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L7_fault_injection_detects",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: no detection",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L8_p_lambda_mapping",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: mapping mismatch",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L9_same_lambda_diff_tau",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: claim p independent of tau",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L10_same_p_diff_lambda_not_identifiable",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: claim lambda identifiable from p alone",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L11_consistency_thinning",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: claim naive lambda_time overlaps",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L12_clustered_lambda_eff_overestimates_binary_p",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: claim lambda_eff matches binary p",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    },
+    {
+      "name": "L13_informative_censoring_bias",
+      "RED_AssertionError": true,
+      "RED_msg": "RED counterfactual: claim informative censoring unbiased",
+      "GREEN": true,
+      "GREEN_msg": "GREEN passed"
+    }
+  ],
+  "all_green": true,
+  "elapsed_s": 0.353
+}

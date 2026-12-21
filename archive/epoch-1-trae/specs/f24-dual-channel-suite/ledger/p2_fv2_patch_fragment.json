@@ -1,0 +1,83 @@
+{
+  "_patch_meta": {
+    "purpose": "f24 包圆攻坚批 P2 / FV-2：unknown→running 契约边补齐（s0601 补丁片段·草案；不得直接写入 public/）",
+    "draft_ref": ".trae/specs/f24-dual-channel-suite/ledger/p2_fv2_contract_patch_draft.md",
+    "target_file": "public/schema/subagent/subagent_state.schema.json",
+    "target_json_path": "properties.transitions.default",
+    "operation": "append——数组末位追加一条；不改既有条目；当前末条（L58）行尾补逗号后拼接",
+    "insert_after_current_last_entry": {
+      "from": ["unknown"],
+      "to": ["succeeded", "failed", "cancelled"],
+      "note": "unknown 为唯一可逆终态；获新证据允许重新结算。"
+    },
+    "semver": "1.0.0 -> 1.1.0 (MINOR)",
+    "write_channel": "仅治理通道（Geass）经 s0601 + 人类批准后写入；本文件不构成 public/ 写动作",
+    "date": "2026-10-19"
+  },
+  "append_entry": {
+    "from": ["unknown"],
+    "to": ["running"],
+    "note": "未知态获新权威运行证据（内核 busy / Madoka running / 桥反查 running）时允许回运行态；succeeded/failed/cancelled 终态不可逆语义不变。"
+  },
+  "accompanying_text_updates": {
+    "description_version": {
+      "find": "@version 1.0.0（2026-10-01 SB0① 首轮冻结）",
+      "replace": "@version 1.1.0（2026-10-19 s0601 MINOR：补 unknown→running 回运行边；首冻 1.0.0 = 2026-10-01 SB0①）"
+    },
+    "description_unknown_semantics": {
+      "find": "unknown 为唯一可逆终态（获新证据时允许重新结算为 succeeded/failed/cancelled）",
+      "replace": "unknown 为唯一可逆终态（获新证据时允许重新结算为 succeeded/failed/cancelled；获新权威运行证据时允许回运行为 running）"
+    },
+    "comment_version": {
+      "find": "@version 1.0.0（2026-10-01 SB0① f14 子会话契约首冻）",
+      "replace": "@version 1.1.0（2026-10-19 s0601 MINOR：补 unknown→running 回运行边；首冻 1.0.0 = 2026-10-01 SB0① f14 子会话契约首冻）"
+    }
+  },
+  "changelog_entry_markdown": "| `subagent_state.schema.json` | **1.0.0 → 1.1.0（MINOR）** | 转移表追加 `unknown→running` 回运行边（add-only；未知态获新权威运行证据〔内核 busy / Madoka running / 桥反查 running〕时允许回运行态）；description/`$comment` 版本与 unknown 语义括号同步（重结算 + 回运行）。 | FV-2 契约缺口活账（F20 批4 B3 断点；2026-10-13 口径「保持红待 s0601」→ 2026-10-18 人类裁定「立 s0601 补契约」）：权威 running 注入在 unknown 态被静默 no-op，委派区行投影恒 false。 | 三镜像同批同步（渲染 subagentState.ts / 主进程 channels/subagentState.ts / U0 u0_subagent_state.py）+ 渲染/U0 driveTo 终态守卫白名单扩 running；历史负向断言两处翻转（subagentState.test.ts:119 / test_u0_subagent_state.py:126）；FV-2 双红转绿；终态不可逆语义零变化（仅 unknown 源、仅 running 目标）；无状态枚举/字段/其他边变更。 |",
+  "mirror_sync": [
+    {
+      "file": "cherry-studio-v1.9/src/renderer/src/services/subagent/subagentState.ts",
+      "changes": [
+        "TRANSITIONS（L92 后追加同文条目）：{ from: ['unknown'], to: ['running'], note: '（与契约同文）' },",
+        "driveTo 终态守卫（L468-473）白名单扩 'running'：if (cur.state === 'unknown' && (to === 'running' || to === 'succeeded' || to === 'failed' || to === 'cancelled'))",
+        "L467 注释同步；备选方案（二选一）：守卫改契约驱动 cur.state === 'unknown' && isLegalTransition(cur.state, to)"
+      ]
+    },
+    {
+      "file": "cherry-studio-v1.9/src/main/services/agents/services/channels/subagentState.ts",
+      "changes": [
+        "TRANSITIONS（L68 后追加）：{ from: ['unknown'], to: ['running'] },",
+        "无 driveTo 等价物；isLegalPath('unknown','running') 自动变 true；ChildSessionCoordinator L112 unknown 锁不动（主侧无运行期行为变化）"
+      ]
+    },
+    {
+      "file": "modules/模块0_核适配层/u0_subagent_state.py",
+      "changes": [
+        "TRANSITIONS（L94 后追加）：{\"from\": [\"unknown\"], \"to\": [\"running\"]},",
+        "drive_to 终态守卫（L362-366）：to in (\"running\", \"succeeded\", \"failed\", \"cancelled\")"
+      ]
+    }
+  ],
+  "test_sync": [
+    {
+      "file": "cherry-studio-v1.9/src/renderer/src/services/subagent/__tests__/subagentState.test.ts",
+      "change": "L119 翻转：expect(isLegalTransition('unknown','running')).toBe(false) -> toBe(true)；标题同步（必改·旧负断言）"
+    },
+    {
+      "file": "modules/模块0_核适配层/test_u0_subagent_state.py",
+      "change": "L126 翻转：assertFalse(m.is_legal_transition(\"unknown\", \"running\")) -> assertTrue(...)；方法名可改 test_l3_unknown_revive_and_resettle（必改·旧负断言）"
+    },
+    {
+      "file": "cherry-studio-v1.9/src/renderer/src/services/subagent/__tests__/Fva2B3UnknownRunningEdge.test.ts",
+      "change": "预期转绿（不改也绿）；标题/头部注释「预期红」过时 -> 改判「契约 1.1.0 边在场回归」（建议·注释级）"
+    }
+  ],
+  "verification": {
+    "channel_A": [
+      "FV-2a/2b 双绿（对照 L1-g-79.txt 双红基线）",
+      "三 drift 守护绿（renderer subagentState.test.ts L73-78 / main subagentState.main.test.ts L61-65 / test_u0_subagent_state.py D2 L59-69）",
+      "G-1/G-2 翻转绿；回归套件零新增红；tsgo 0"
+    ],
+    "channel_B": "复用 F20 批4 真栈探针（w_falsify2 / w_childdeleg4）回归复跑 unknown×running 场景（零劣化）；保持调用面不动时以回归复跑形式执行并登记理由"
+  }
+}

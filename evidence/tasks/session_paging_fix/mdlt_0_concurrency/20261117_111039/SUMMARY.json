@@ -1,0 +1,96 @@
+{
+  "stamp": "20261117_111039",
+  "scope": "B governance three-family stability rerun x3 (no product changes)",
+  "craft_reads": {
+    "craft_read_5": "10_机器活测与对账手册.md L1582-1621 (B-85..B-89) + L1894-1968 (B-101..B-108) re-read",
+    "agents": "AGENTS.md §4.13 (MDLT v2 / F40 / v46 walls / four values) + §4.16",
+    "recorded_in": "each run mdlt_run.json.craft_reads.craft_read_5"
+  },
+  "preflight_baseline": {
+    "kernel": {"pid": 24320, "port": 23336},
+    "bridge": {"pid": 4660, "port": 8770, "healthz": 200},
+    "dev58": {"vite": "5231/26288", "api": "23391/29228", "cdp": "9391/29228"},
+    "shared_4096": "not listening (untouched)",
+    "human_cherry_23333": "not listening (untouched)"
+  },
+  "runs": [
+    {
+      "run": "B_run1",
+      "verdict": "FAIL",
+      "elapsed_s": 32.8,
+      "kernel_children": 3,
+      "kernel_families": ["geass", "gn004", "homura"],
+      "local_children": 0,
+      "local_parent_is_new_root": false,
+      "local_mirror_rows": 3,
+      "local_parent_session_id_null": 3,
+      "dom_families": [],
+      "dom_key_count": 0,
+      "budget_rejected": 0,
+      "aep_409": false,
+      "spawn_503": false,
+      "any_503": true,
+      "any_503_note": "3 child-state GET /api/session/{child}/state 503 polls at 11:11:02 / 11:11:11; all three submissions had dispatch_started + child_session_id",
+      "sse_drop": true,
+      "sse_drop_note": "3 subagent-start drops at 11:10:48 for parent ses_b7p7xlikfk5fbvtsdh7if7uq (no active subscriber)",
+      "ledger": "3 submissions accepted/question_asked/human_approved/dispatch_started/execution_started -> execution_failed (target file absent; advisory target is not a file)",
+      "evidence": "B_run1/ + B_run1/adjudication.json"
+    },
+    {
+      "run": "B_run2",
+      "verdict": "PASS",
+      "elapsed_s": 7.1,
+      "kernel_children": 3,
+      "kernel_families": ["geass", "gn004", "homura"],
+      "local_children": 3,
+      "local_parent_is_new_root": true,
+      "local_mirror_rows": 0,
+      "dom_families": ["geass", "gn004", "homura"],
+      "dom_key_count": 3,
+      "budget_rejected": 0,
+      "aep_409": false,
+      "spawn_503": false,
+      "any_503": false,
+      "sse_drop": true,
+      "sse_drop_note": "SSE drop lines present but canonical rows existed; drop alone did not break registration",
+      "evidence": "B_run2/"
+    },
+    {
+      "run": "B_run3",
+      "verdict": "PASS",
+      "elapsed_s": 7.4,
+      "kernel_children": 3,
+      "kernel_families": ["geass", "gn004", "homura"],
+      "local_children": 3,
+      "local_parent_is_new_root": true,
+      "local_mirror_rows": 0,
+      "dom_families": ["geass", "gn004", "homura"],
+      "dom_key_count": 3,
+      "budget_rejected": 0,
+      "aep_409": false,
+      "spawn_503": false,
+      "any_503": false,
+      "sse_drop": false,
+      "evidence": "B_run3/"
+    }
+  ],
+  "stability": "2/3 PASS (run1 FAIL: registration race / mirror parent null / SSE drop; run2, run3 PASS)",
+  "budget_rejected_total": 0,
+  "aep_409": false,
+  "aep_note": "No AEP capacity 409; 503s in run1 are child-state GET polls, not spawn failures",
+  "environment": "unchanged (no bridge/core/dev restart, no cleanup)",
+  "gate_package": {
+    "kind": "product registration race (do not self-fix)",
+    "evidence": [
+      "B_run1/adjudication.json (3 kernel children; 3 mirror local rows parent_session_id=null)",
+      "B_run1/script_result.json rings.bridge_scan.samples (3 subagent-start SSE drops at 11:10:48; child-state GET 503 polls)",
+      "B_run1/script_result.json rings.ledger.submissions (all three dispatch_started)"
+    ],
+    "root_cause": "The parent turn can reach terminal before the bridge publishes subagent-start for async governance children. With no active SSE subscriber the event is dropped; the local registration then only creates mirror rows (parent_session_id=null, configuration.parentKernelId=<root>), so the left panel shows no [data-delegation-family] badges. Spawn itself succeeds (3/3 kernel children, 3/3 dispatch_started). Run2 shows SSE drops can occur without breaking a run when canonical rows already exist; the failure combination is drop + mirror-only registration.",
+    "suggested_fix": [
+      "On subagent-start publish, if the parent session is terminal / has no active subscriber, resolve parentKernelId -> canonical root cherry row and write the local delegation row with parent_session_id = root cherry id (registerChildSession) instead of relying on SSE delivery.",
+      "Mirror registration must set parent_session_id to the canonical root cherry id (or the panel must fall back to configuration.parentKernelId) so mirror rows are visible and parent-anchored.",
+      "Optionally queue/replay dropped subagent-start events to the renderer until the delegated area has consumed them."
+    ]
+  }
+}

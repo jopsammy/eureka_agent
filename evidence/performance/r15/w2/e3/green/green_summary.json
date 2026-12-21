@@ -1,0 +1,37 @@
+{
+  "case": "R15 W2-E3 GREEN（修复实现，restore 后 sha256 校验通过）",
+  "product_sha256": "7caa9bc8a1bab925b49f19648af720e33fd3939cdfd745b90cc3e8824c5aad0b",
+  "adapter_case": "test_reports/r15/w2/e3/f40/green/r15_e3_green",
+  "status": "PASS",
+  "exit_code": 0,
+  "wall_actual_s": 4.225,
+  "child_rss_mb_max": 728.691,
+  "tests": "1 file / 11 tests / 11 passed",
+  "cases": [
+    {"id": "R15-E3-A1", "result": "PASS", "judge": "Promise.all 双 start ⇒ [ok:true, BUSY(running,runId=1)]；subscribeCalls=1"},
+    {"id": "R15-E3-A2", "result": "PASS", "judge": "顺序第二次 start ⇒ EUREKA_CHILD_SESSION_BUSY；subscribeCalls=1"},
+    {"id": "R15-E3-A3", "result": "PASS", "judge": "拒绝后 getStatus 逐字不变；零 lifecycle 广播"},
+    {"id": "R15-E3-B1", "result": "PASS", "judge": "attach 两次 ok 同 runId 单订阅；同时刻 start ⇒ BUSY（两入口不混同）"},
+    {"id": "R15-E3-B2", "result": "PASS", "judge": "无活跃 run 时 attach 建立 run（runId=1, subscribeCalls=1）"},
+    {"id": "R15-E3-C1", "result": "PASS", "judge": "fork 新 id ≠ 旧 id；森林父=同父；两 run 均 running；事件互不串流"},
+    {"id": "R15-E3-C2", "result": "PASS", "judge": "fork 前后被撞 run 状态/runId 不变；新 run 先终态不抑制旧 run"},
+    {"id": "R15-E3-C3", "result": "PASS", "judge": "同 sid 终态后新 run：runId=2（generation 不回卷），状态 running，subscribeCalls=2"},
+    {"id": "R15-E3-D1", "result": "PASS", "judge": "登记失败 ⇒ code=EUREKA_FORK_REGISTER_FAILED + orphanKernelSessionId；无森林节点、无 coordinator run"},
+    {"id": "R15-E3-D2", "result": "PASS", "judge": "建会话无 id ⇒ EUREKA_FORK_SESSION_CREATE_FAILED；未进入登记"},
+    {"id": "R15-E3-D3", "result": "PASS", "judge": "入参缺失 ⇒ EUREKA_FORK_INVALID_INPUT；零桥请求"}
+  ],
+  "self_check": {
+    "observation_occurred": true,
+    "subscribe_calls": {"duplicate_case": 1, "fork_case": "old=1, new=1"},
+    "unique_session_ids": 2,
+    "note": "fork 用例断言 new Set([old, new]).size === 2 且桥 POST /api/session 恰 1 次（sessionCreateCalls=1）"
+  },
+  "typecheck": {
+    "case": "test_reports/r15/w2/e3/f40/typecheck/r15_e3_typecheck",
+    "status": "PASS",
+    "command": "tsgo --noEmit -p tsconfig.node.json --composite false",
+    "wall_actual_s": 5.256,
+    "child_rss_mb_max": 1403.078,
+    "note": "RSS 1403MB < 1536MB 例外阈值（runner 与 adapter 均传 --rss-limit-mb 1536）；无 wall violation"
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "artifact": "F702 1-05 人类门决策包 · 机读选择题矩阵",
+  "generated_at": "2026-11-24",
+  "executor": "F702 面-A 叶 · 1-05 H-GATE",
+  "nature": "只准备、不裁决（INV-A-3）；选择题非填空题",
+  "tri_values": {
+    "materials": "完成",
+    "human_adjudication": "未开始",
+    "f702": "未闭合"
+  },
+  "conventions": {
+    "default_semantics": "默认=不答时处置；安全默认为『维持未闭合/不执行』（各源 dossier 均声明人类裁决前不得执行）；源推荐项标 recommended=true 仅建议不代裁",
+    "evidence_source": "test_reports/s5_global_20261113/human_gates/**（2026-11-13 只读材料整理；live/新窗口须重采）",
+    "v12_constraint": "V12 已取消：门批 3 不写任何日期承诺"
+  },
+  "scope": {
+    "batch1": { "pending_items": 4, "options": 12 },
+    "batch2": { "pending_items": 29, "options": 84 },
+    "batch3": { "pending_items": 5, "options": 18 },
+    "total_pending": 38,
+    "total_options": 114,
+    "batch2_count_assertion": "源 MANIFEST totals 44/129；f38 排除 15/45 ⇒ 本批 29/84 = f36(8/25)+f29(12/32)+f39(5/15)+ursl(4/12)"
+  },
+  "excluded": [
+    {
+      "id": "F38-cui-panguan (含 Rb+)",
+      "reason": "V8 已裁（2026-11-24）= 非本包，独立隔壁 9-01",
+      "disposition": "不纳入门批 2、不纳入 F702 V1、不阻塞；不列其 15 项/45 选项",
+      "evidence": "test_reports/s5_global_20261113/human_gates/f38_v1_550k.md；spec V8"
+    }
+  ],
+  "resolved": [
+    { "id": "V1", "status": "已裁=A(2026-11-19)", "note": "interrupt() 接 TX4 14 字段事务终态" },
+    { "id": "V2", "status": "已裁=批准(2026-11-24)", "note": "G07 公共事件契约 MINOR；E1 可落；落盘走 s0601+Geass（执行动作非待裁）" },
+    { "id": "V3", "status": "已裁(2026-11-19)", "note": "完整开放 shell + public/ OS 只读" },
+    { "id": "V4", "status": "已裁=B(2026-11-19)", "note": "task 默认异步 + 同步兼容开关" },
+    { "id": "V5", "status": "已裁=A(2026-11-24)", "note": "G19 tool_intent 默认给工具" },
+    { "id": "V6", "status": "知悉/预注册(非待裁)", "note": "Baseline BC1-BC6" },
+    { "id": "V7", "status": "已裁(2026-11-24)", "note": "取消核独立性 V1 项；F36 单列" },
+    { "id": "V8", "status": "已裁(2026-11-24)", "note": "残差边界；F38/Rb+ 移出；F35 accepted residual" },
+    { "id": "V9", "status": "已裁(2026-11-24)", "note": "C4a 保留+门前提早跑" },
+    { "id": "V10", "status": "已裁(2026-11-24)", "note": "F4 n=31 + 显著性达标" },
+    { "id": "V11", "status": "已裁(2026-11-24)", "note": "G01 不设硬上限，>5 轮汇报" },
+    { "id": "V12", "status": "已取消(2026-11-24)", "note": "不挂日期承诺" },
+    { "id": "R15-写权", "status": "已裁=授予逐文件写权(2026-11-24)", "note": "据面-A 上游指令；正式留痕指针待补（现有文档仍记 Q1-Q3 待裁，呈裁前须对齐）" },
+    { "id": "R15-Q-3(runId)", "status": "已处置", "note": "runId:=\"rs<run_start_seq>\" 按 spec 执行(W1-E1)；推翻须重裁；非本轮待裁" },
+    { "id": "R15-Q-4(TX-7)", "status": "已处置", "note": "默认 A：不修，登记归 BP-4/契约支线走 s0601；非本轮待裁" }
+  ],
+  "pending": [
+    {
+      "id": "Q-A", "batch": 1, "group": "R15",
+      "question": "是否允许 session.idle 只作唤醒信号（唤醒≠证据）？",
+      "options": [
+        { "k": "A", "text": "允许（唤醒≠证据，不违反不作证据）", "recommended": true },
+        { "k": "B", "text": "不允许（A-3 只能降拍间隔/降 fresh RTT）" },
+        { "k": "C", "text": "先只做 F1+F3，F2 搁置" }
+      ],
+      "default": "C",
+      "unanswered_consequence": "F2 搁置，A-3(post_idle p95<=100) 大概率 FAIL",
+      "blocks": ["0-01 R15 收口 A-3", "R16 启动门槛"],
+      "evidence_paths": [".trae/specs/r15-stop-scope-identity/note.md#四-Q-A"]
+    },
+    {
+      "id": "Q-B", "batch": 1, "group": "R15",
+      "question": "A-3 目标可达性：post_idle p95<=100ms 是否接受必须同时修 F2 或重标定拍间隔？",
+      "options": [
+        { "k": "A", "text": "接受，F1+F2+F3 全做" },
+        { "k": "B", "text": "只做 F1+F3，按实测判（可能 FAIL）" },
+        { "k": "C", "text": "重审 50ms 拍间隔标定（牵动 E11 预算）" }
+      ],
+      "default": "B",
+      "unanswered_consequence": "post_idle p95 可能 FAIL，A-3 判据未达，门收口性能尾留缺口",
+      "blocks": ["0-01 R15 收口 A-3", "R16"],
+      "evidence_paths": [".trae/specs/r15-stop-scope-identity/note.md#四-Q-B"]
+    },
+    {
+      "id": "Q-C", "batch": 1, "group": "R15",
+      "question": "R16 是否启动（还是先做 T3 四臂消融）？",
+      "options": [
+        { "k": "A", "text": "先跑四臂消融(2 实例)定位 T3 后再修再 R16", "recommended": true },
+        { "k": "B", "text": "跳过消融，直接修 F1+F3，R16 两臂分报" },
+        { "k": "C", "text": "只交当前全分量+根因，R16 由主线另排" }
+      ],
+      "default": "C",
+      "unanswered_consequence": "R16 不启动，R15 性能收口停在当前态",
+      "blocks": ["R15 收口性能证据", "性能主线"],
+      "evidence_paths": [".trae/specs/r15-stop-scope-identity/note.md#四-Q-C"]
+    },
+    {
+      "id": "Q-D", "batch": 1, "group": "R15",
+      "question": "写面登记缺口（cherry-write-surface 无 R15 行，E11 落点 :4630-4735 超范围）如何补？",
+      "options": [
+        { "k": "A", "text": "把 R15 行（含实际落点）补进 cherry-write-surface.md" },
+        { "k": "B", "text": "认定 tasks §零.1 足够（风险：与 AGENTS §4.2.1 冲突）" },
+        { "k": "C", "text": "由 Geass 走 s0601" }
+      ],
+      "default": "A",
+      "unanswered_consequence": "写面登记缺口留存，已落码无逐文件登记（留痕缺口）",
+      "blocks": ["R15 后续写动作合规依据", "AGENTS §4.2.1 一致性"],
+      "evidence_paths": [".trae/specs/r15-stop-scope-identity/note.md#四-Q-D", ".trae/specs/s5-finalization/cherry-write-surface.md"]
+    },
+
+    { "id": "F36-D1", "batch": 2, "group": "f36", "question": "C-f36-1 判据闭合口径", "options": [ {"k":"A","text":"分层条件批准","recommended":true}, {"k":"B","text":"补 RED 全量重做"}, {"k":"C","text":"不批准维持未闭合"}, {"k":"D","text":"推迟到 W1-β 一并裁"} ], "default": "维持未闭合", "unanswered_consequence": "f36 W7/W1-β 收口、对外措辞受阻", "blocks": ["f36 闭合","面-A 门收口叙事"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f36.md#F36-D1"] },
+    { "id": "F36-D2", "batch": 2, "group": "f36", "question": "W6/W7 是否现在进 GN-004 T3 + 人类 final", "options": [ {"k":"A","text":"现在收口","recommended":true}, {"k":"B","text":"先补 B-04/R0b 再收口"}, {"k":"C","text":"暂不收口先回写锚点"} ], "default": "维持未闭合", "unanswered_consequence": "f36 闭合登记/current-note 七字段④未推进", "blocks": ["f36 闭合(主线程 G2)"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f36.md#F36-D2"] },
+    { "id": "F36-D3", "batch": 2, "group": "f36", "question": "形式 ack（f27/f34/桥owner/f37）补齐 or 人类书免", "options": [ {"k":"A","text":"人类书面豁免"}, {"k":"B","text":"补齐 ack 后再审","recommended":true}, {"k":"C","text":"部分豁免"} ], "default": "维持未闭合", "unanswered_consequence": "GN-004 T3 结论/证据可采纳性受阻", "blocks": ["f36 收口证据强度"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f36.md#F36-D3"] },
+    { "id": "F36-D4", "batch": 2, "group": "f36", "question": "P-1 B7 稳定门处置（0/5、CPU 峰值 43.7%）", "options": [ {"k":"A","text":"追认窗口+记录未满足","recommended":true}, {"k":"B","text":"以现状严格 5/5 重评"}, {"k":"C","text":"维持未满足标残差"} ], "default": "维持未满足", "unanswered_consequence": "f36 合规叙事/后续窗口授权口径受阻", "blocks": ["f36 合规","后续窗口门"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f36.md#F36-D4"] },
+    { "id": "F36-D5", "batch": 2, "group": "f36", "question": "SB-B/C-01 判据补正结论是否接受（并交 GN-004）", "options": [ {"k":"A","text":"接受补正+交 GN-004","recommended":true}, {"k":"B","text":"要求字节级 diff 后重跑"}, {"k":"C","text":"暂不接受"} ], "default": "维持未闭合", "unanswered_consequence": "判据可信度/收口依据受阻", "blocks": ["f36 测试纪律","f36 收口"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f36.md#F36-D5"] },
+    { "id": "F36-D6", "batch": 2, "group": "f36", "question": "C-f36-9（P1-4 判据级超范围）处置", "options": [ {"k":"A","text":"收窄判据另案登记","recommended":true}, {"k":"B","text":"重做判据并补测 kernel=null/回退口"}, {"k":"C","text":"暂挂不计闭合"} ], "default": "暂挂", "unanswered_consequence": "C-f36-9 三值/判据闭合表留缺口", "blocks": ["f36 判据边界"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f36.md#F36-D6"] },
+    { "id": "F36-D7", "batch": 2, "group": "f36", "question": "asOf 契约语义 PATCH（s0601）是否执行", "options": [ {"k":"A","text":"走 s0601 PATCH","recommended":true}, {"k":"B","text":"不改契约仅实现兼容+锚点登记"}, {"k":"C","text":"暂不处置"} ], "default": "暂不处置", "unanswered_consequence": "C-f36-2 契约一致性/后续消费方受阻", "blocks": ["契约面(s0601/Geass)"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f36.md#F36-D7"] },
+    { "id": "F36-D8", "batch": 2, "group": "f36", "question": "V2 边界确认（后续是否无需新增 V2）", "options": [ {"k":"A","text":"确认无需新增 V2","recommended":true}, {"k":"B","text":"现在重划 V2 scope"}, {"k":"C","text":"暂停触核动作至 V2 明确"} ], "default": "维持现状（不扩大授权）", "unanswered_consequence": "后续触核动作合法性未定", "blocks": ["触核授权边界(面-B/门)"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f36.md#F36-D8"] },
+
+    { "id": "F29-D1", "batch": 2, "group": "f29", "question": "CP4 是否收口（H-CP4-1）", "options": [ {"k":"A","text":"批准收口","recommended":true}, {"k":"B","text":"补材料"}, {"k":"C","text":"暂不收口"} ], "default": "维持未闭合", "unanswered_consequence": "CP4 三值/CP6 受阻", "blocks": ["f29 残差(3-09) 面-E"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D1"] },
+    { "id": "F29-D2", "batch": 2, "group": "f29", "question": "CP4 边界强度（H-CP4-2）", "options": [ {"k":"A","text":"接受 W-2/3/4 为已登记边界","recommended":true}, {"k":"B","text":"要求补证"} ], "default": "维持未闭合", "unanswered_consequence": "CP4 收口口径未定", "blocks": ["f29 残差"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D2"] },
+    { "id": "F29-D3", "batch": 2, "group": "f29", "question": "CP4 SB-B 登记（H-CP4-3）", "options": [ {"k":"A","text":"知悉接受修正结果","recommended":true}, {"k":"B","text":"另立审查批复核"} ], "default": "维持未闭合", "unanswered_consequence": "CP4 收口可信度未定", "blocks": ["f29 残差"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D3"] },
+    { "id": "F29-D4", "batch": 2, "group": "f29", "question": "H-3=A 性质（H-CP4-4）", "options": [ {"k":"A","text":"认可为推论并五处标注","recommended":true}, {"k":"B","text":"显式补记为逐字裁决"} ], "default": "维持未闭合", "unanswered_consequence": "CP4 材料自洽/追溯受阻", "blocks": ["f29 追溯"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D4"] },
+    { "id": "F29-D5", "batch": 2, "group": "f29", "question": "f29 支线级 V2 留痕范围", "options": [ {"k":"A","text":"追认 WP8 触核 title 全量"}, {"k":"B","text":"只批 WP0+非触核零核路线","recommended":true}, {"k":"C","text":"不批维持不覆盖"} ], "default": "不批（维持）", "unanswered_consequence": "WP8 改核路线/CP0b/FC0 受阻", "blocks": ["触核授权(面-B/门)"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D5"] },
+    { "id": "F29-D6", "batch": 2, "group": "f29", "question": "F-WP8-1 零核 vs 改核", "options": [ {"k":"A","text":"零核改动","recommended":true}, {"k":"B","text":"改核 prompt.ts"}, {"k":"C","text":"混合"} ], "default": "维持 BLOCKED", "unanswered_consequence": "WP8 执行路线未定", "blocks": ["f29 WP8"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D6"] },
+    { "id": "F29-D7", "batch": 2, "group": "f29", "question": "F-WP8-2 命名系统范围", "options": [ {"k":"A","text":"统一一套"}, {"k":"B","text":"两套显式分列分别闭合","recommended":true}, {"k":"C","text":"仅 agent session"} ], "default": "维持 BLOCKED", "unanswered_consequence": "WP8 覆盖面/FC8 定义未定", "blocks": ["f29 WP8/FC8"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D7"] },
+    { "id": "F29-D8", "batch": 2, "group": "f29", "question": "F-WP8-3 索引写者归属", "options": [ {"k":"A","text":"主进程 updateSession+workspaceSessionIndex","recommended":true}, {"k":"B","text":"新命名 IPC"}, {"k":"C","text":"U0 直写"} ], "default": "维持 BLOCKED", "unanswered_consequence": "索引回填/父子链/集群树受阻", "blocks": ["面-D 集群树"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D8"] },
+    { "id": "F29-D9", "batch": 2, "group": "f29", "question": "F-WP8-4 命名长度口径", "options": [ {"k":"A","text":"产品口径 4–40（48 仅容忍带）","recommended":true}, {"k":"B","text":"以 4–48 为口径"} ], "default": "维持口径待定", "unanswered_consequence": "命名 checker 判据未定", "blocks": ["f29 WP8"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D9"] },
+    { "id": "F29-D10", "batch": 2, "group": "f29", "question": "F-WP8-5 WP9 接线点", "options": [ {"k":"A","text":"ApiService.fetchMessagesSummary"}, {"k":"B","text":"sessionNaming.ts 自带","recommended":true}, {"k":"C","text":"WP9 延后"} ], "default": "维持 BLOCKED", "unanswered_consequence": "FC9/WP9 接线受阻", "blocks": ["f29 WP9"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D10"] },
+    { "id": "F29-D11", "batch": 2, "group": "f29", "question": "cherry 主进程写面补列（B-WP8-1/2/3）", "options": [ {"k":"A","text":"逐文件补列 messageThunk/SessionService/handlers/ApiService","recommended":true}, {"k":"B","text":"只补索引 2 文件"}, {"k":"C","text":"不补列改 U0"} ], "default": "不补列（维持 BLOCKED）", "unanswered_consequence": "WP8 执行当前 BLOCKED", "blocks": ["cherry 写面授权(面-A align)"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D11"] },
+    { "id": "F29-D12", "batch": 2, "group": "f29", "question": "FC3 是否以 WP2 IN-02 completed 回填", "options": [ {"k":"A","text":"回填已闭合"}, {"k":"B","text":"保持未闭合"}, {"k":"C","text":"交 GN-004 显式判定","recommended":true} ], "default": "保持未闭合", "unanswered_consequence": "CP1/WP3/FC3 三值未定", "blocks": ["f29 FC3"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f29.md#F29-D12"] },
+
+    { "id": "F39-D1", "batch": 2, "group": "f39", "question": "V3：聚合/guard 落地前置包", "options": [ {"k":"A","text":"批准前置包","recommended":true}, {"k":"B","text":"先只批 f34 ack+四覆盖重算"}, {"k":"C","text":"暂缓 WP5"} ], "default": "暂缓(WP5 BLOCKED)", "unanswered_consequence": "WP5 开工/guard 归并受阻", "blocks": ["面-E 3-08 F39"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f39.md#F39-D1"] },
+    { "id": "F39-D2", "batch": 2, "group": "f39", "question": "是否签发 JOINT-F34 联合令牌", "options": [ {"k":"A","text":"签发（逐段列名）","recommended":true}, {"k":"B","text":"仅 f39 只读不改 f34"}, {"k":"C","text":"暂不签"} ], "default": "暂不签", "unanswered_consequence": "WP5/WP8-R 改动受阻", "blocks": ["跨支线写权 f34↔f39"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f39.md#F39-D2"] },
+    { "id": "F39-D3", "batch": 2, "group": "f39", "question": "V5：f27 F3/V10.3 冻结 UI 变更（单按钮）", "options": [ {"k":"A","text":"批准+f27 owner ERRATA","recommended":true}, {"k":"B","text":"保持二选一"}, {"k":"C","text":"推迟到 f27 owner 完成"} ], "default": "维持冻结面（不批准）", "unanswered_consequence": "WP4/WP9 UI 实现受阻", "blocks": ["面-D 渲染","面-E"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f39.md#F39-D3"] },
+    { "id": "F39-D4", "batch": 2, "group": "f39", "question": "V4：人类终验（体验/价值）", "options": [ {"k":"A","text":"批准"}, {"k":"B","text":"有条件批准（列可机判条件）","recommended":true}, {"k":"C","text":"不批准"} ], "default": "不批准", "unanswered_consequence": "CP6/f39 闭合受阻", "blocks": ["面-E 座签"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f39.md#F39-D4"] },
+    { "id": "F39-D5", "batch": 2, "group": "f39", "question": "f34 N6/N13 与 C-f34-3 双态处置", "options": [ {"k":"A","text":"维持待裁不退役+C-f34-3 记未达成","recommended":true}, {"k":"B","text":"退役 N6/N13"}, {"k":"C","text":"转 W1-β 一并裁"} ], "default": "维持待裁", "unanswered_consequence": "WP5/f34 ERRATA/W1-β 收口受阻", "blocks": ["f34↔f39 证据语义"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/f39.md#F39-D5"] },
+
+    { "id": "URSL-D1", "batch": 2, "group": "ursl", "question": "是否批准 V-URSL-2（public sa description PATCH，s0601）", "options": [ {"k":"A","text":"批准 PATCH 走 s0601","recommended":true}, {"k":"B","text":"暂不 PATCH，在 f38 _contract 登记差异"}, {"k":"C","text":"合并到下次 public 批量"} ], "default": "暂不 PATCH", "unanswered_consequence": "public 契约一致性/F38 桥接口文档受阻", "blocks": ["契约面(s0601/Geass)"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/ursl.md#URSL-D1"] },
+    { "id": "URSL-D2", "batch": 2, "group": "ursl", "question": "是否确认 C-01~C-03 状态归一规则（append-only 较新记录优先）", "options": [ {"k":"A","text":"认可+G2 append 同步","recommended":true}, {"k":"B","text":"重签全部"}, {"k":"C","text":"维持当前不可判定"} ], "default": "维持当前不可判定", "unanswered_consequence": "四锚/G2 回写、URSL 全局状态可判定性受阻", "blocks": ["URSL 状态可判","G2"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/ursl.md#URSL-D2"] },
+    { "id": "URSL-D3", "batch": 2, "group": "ursl", "question": "P5.3 终验 [V]", "options": [ {"k":"A","text":"批准"}, {"k":"B","text":"有条件批准","recommended":true}, {"k":"C","text":"不批准"} ], "default": "不批准", "unanswered_consequence": "CP-5/URSL 闭合受阻", "blocks": ["面-E 座签"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/ursl.md#URSL-D3"] },
+    { "id": "URSL-D4", "batch": 2, "group": "ursl", "question": "P2c/P5 live MDLT 窗口授权", "options": [ {"k":"A","text":"批准单窗 live(offset+attach+F40+时限)","recommended":true}, {"k":"B","text":"只批只读静态"}, {"k":"C","text":"不批"} ], "default": "不批", "unanswered_consequence": "P2c/P5 live 证据/终验前置受阻", "blocks": ["面-E live 装置"], "evidence_paths": ["test_reports/s5_global_20261113/human_gates/ursl.md#URSL-D4"] },
+
+    { "id": "B3-SIGN", "batch": 3, "group": "release", "question": "签名证书授权（1-01e）", "options": [ {"k":"A","text":"人类提供外部真实 Authenticode 证书并授权签名（不入仓不落盘）","recommended":true}, {"k":"B","text":"仅自签名（内部测试，不对外发行）"}, {"k":"C","text":"暂不签名（4-02 BLOCKED）"}, {"k":"D","text":"推迟到 4-02 再裁"} ], "default": "A（人类未提供证书则等价 C：发行阻断）", "unanswered_consequence": "FC10/FC13/4-02 签名环节 BLOCKED", "blocks": ["面-E 4-02/干净机/座签","面-A 1-01e"], "evidence_paths": ["spec §十三-4 1-01e", "spec §七红9"] },
+    { "id": "B3-AV", "batch": 3, "group": "release", "question": "AV 策略（1-01f）", "options": [ {"k":"A","text":">=2 家主流 AV 不误报为发行门","recommended":true}, {"k":"B","text":"仅 1 家+登记残余"}, {"k":"C","text":"仅记录不阻断"} ], "default": "A", "unanswered_consequence": "AV 验收口径未定，干净机验收不可宣称 PASS", "blocks": ["面-E 4-02"], "evidence_paths": ["spec §十三-4 1-01f"] },
+    { "id": "B3-CLEAN", "batch": 3, "group": "release", "question": "干净机标准（1-01g）", "options": [ {"k":"A","text":"全新 Win profile/VM（无系统 python/无外部 opencode）","recommended":true}, {"k":"B","text":"复用物理机干净账户"}, {"k":"C","text":"全新 VM+网络隔离"}, {"k":"D","text":"推迟到 4-02"} ], "default": "A", "unanswered_consequence": "干净机设备/口径未定，FC10 不可宣称", "blocks": ["面-E 4-02/4-03","面-A 1-01g"], "evidence_paths": ["spec §十三-4 1-01g"] },
+    { "id": "B3-F24B", "batch": 3, "group": "release", "question": "F24-β 再冻结（3-01）", "options": [ {"k":"A","text":"分发前再冻结（作为可分发判据）","recommended":true}, {"k":"B","text":"不冻结沿用现状态+记录"}, {"k":"C","text":"推迟到发行后"} ], "default": "A", "unanswered_consequence": "F24-β 未冻结，3-01/FC11 可分发判据不成立", "blocks": ["面-E 3-01/FC11"], "evidence_paths": ["spec §十三-3 F24(+β)", "spec §十三-2 3-01"] },
+    { "id": "B3-DECO", "batch": 3, "group": "release", "question": "装修范围（含 2 天装修+逃逸就地修；V12 已取消不写日期承诺，仅裁范围/时长口径）", "options": [ {"k":"A","text":"固定 2 天装修窗口+逃逸就地修（入终点判据）","recommended":true}, {"k":"B","text":"装修时长/范围调整（需说明口径，仍不作日期承诺）"}, {"k":"C","text":"仅逃逸就地修，不设固定装修窗"}, {"k":"D","text":"装修推迟到 V1 后"} ], "default": "A（按口径非日历落地）", "unanswered_consequence": "J19 终点定义（含装修）未定，4-03 座签判据不可宣称完整", "blocks": ["面-E 4-03/FC13"], "evidence_paths": ["spec J19", "spec §十三-2 4-03", "spec §2.1 V12"] }
+  ]
+}

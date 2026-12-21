@@ -1,0 +1,136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:anchor-record:v1",
+  "title": "Eureka anchor AnchorRecord (anchor-record/v1) — HTM1 index row; merged into public/schema/anchor/ family; semantically independent",
+  "$comment": "@version 1.0.0 | source: .trae/specs/f37-anchor-discovery/spec.md §13.2.2 | 已落位（landed 2026-11-13）in public/schema/anchor/ | 授权链：人类裁决 2026-11-13（1B 落位路径 / 2A 枚举冻结 / 3A content_oid 可空 / 4A O-7 四项全纳入 / Readiness.not_ready.shard_id 可选）+ s0601 草案 + 人类批准 + Geass 写入；本批因 governance 通道不可达经人类显式授权直拉 Geass（仅本批，不泛化） | 并入现有 anchor 族，仍保持语义独立。Identity vs metadata separation is structural here: `anchor_id` is identity, `path` is metadata. `origin` is an INDEPENDENT field and deliberately does NOT extend the `provenance` enum of public/schema/anchor/anchor.schema.json (Q6). `source_state` is the I-4 stamping point; I-4 is undecidable without it, hence required. NOT expressible here (consumer/oracle duties): rename must migrate `path` only and must NOT change `id/generation/body_hash`; `source_state` must agree with the lifecycle state machine (§13.3); `body_hash`/`content_oid` consistency with the content layer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "anchor_id",
+    "path",
+    "scope",
+    "claim_type",
+    "status",
+    "body_hash",
+    "content_oid",
+    "generation",
+    "origin",
+    "source_state"
+  ],
+  "properties": {
+    "anchor_id": {
+      "$ref": "#/definitions/anchorId",
+      "$comment": "身份。跨代稳定；rename 不得改变。"
+    },
+    "path": {
+      "$ref": "#/definitions/repoPath",
+      "$comment": "元数据。rename 只迁 path。"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*(@[A-Za-z0-9][A-Za-z0-9._-]*)?$",
+      "$comment": "与 public/schema/anchor/anchor.schema.json properties.scope 同形（格式；成员资格 L-02 属 H-04 registry）。"
+    },
+    "claim_type": {
+      "enum": [
+        "closure",
+        "evidence",
+        "coverage",
+        "counter",
+        "craft",
+        "custom"
+      ],
+      "$comment": "与 anchor/v1 claim.claim_type 同一有限词表。"
+    },
+    "status": {
+      "enum": [
+        "declared",
+        "active",
+        "closed",
+        "reopened",
+        "superseded",
+        "retracted",
+        "archived",
+        "quarantined",
+        "unverified"
+      ],
+      "$comment": "沿用 anchor/v1 claim.status 九值，不新增词表；迁移合法性归 §13.3 生命周期判据。"
+    },
+    "body_hash": {
+      "$ref": "#/definitions/sha256"
+    },
+    "content_oid": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      ],
+      "$comment": "[裁决 3A：content_oid 可空] 允许 null：内容不可达（D2 delete / CAS 缺失）时索引行仍须存在，但不得编造 oid。非 null 时语义由内容层核对。"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "$comment": "代际单调归 §13.3 I-6（消费方判据），schema 只钉 >=1。"
+    },
+    "supersedes": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/anchorId"
+        }
+      ],
+      "$comment": "可选。取代的锚点 id；generation 1 必须为 null（语义由消费方判）。"
+    },
+    "origin": {
+      "enum": [
+        "declared",
+        "imported",
+        "inferred",
+        "legacy",
+        "unknown"
+      ],
+      "$comment": "独立来源字段（Q6：不扩 provenance 枚举）。declared = 显式声明块；imported = 外部导入；inferred = 发现器推断（只能产候选，不得影响闭合）；legacy = 历史存量；unknown = 未知。"
+    },
+    "source_state": {
+      "enum": [
+        "FRESH",
+        "STALE",
+        "DEGRADED",
+        "UNKNOWN",
+        "REBUILDING",
+        "INITIALIZING",
+        "QUARANTINED",
+        "DRAINING"
+      ],
+      "$comment": "I-4 来源盖章点（8 态，§13.3.1）。缺失即 I-4 不可判，故 required。只有 FRESH 可影响闭合；本 schema 不做闭合裁决。"
+    }
+  },
+  "definitions": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "repoPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^[^/\\\\](?:[^\\\\]*[^/\\\\])?$",
+      "$comment": "与 ChangeRecord repoPath 同形。"
+    },
+    "anchorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    }
+  }
+}

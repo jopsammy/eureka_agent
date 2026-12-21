@@ -1,0 +1,556 @@
+{
+  "meta": {
+    "auditor": "K4-key-decision-reaudit (TUI + interaction/demo + root human notes + early)",
+    "as_of": "2026-12-08",
+    "baseline": "test_reports/promo_research/q3_decisions/decisions_final.json (41 关键 / 314 entries)",
+    "scope": [
+      "TUI architecture (Rust single-file / node-pty / relation to main UI / exit semantics)",
+      "Interaction & demo scripts 1/2/3 (requirements on MDLT, cluster tree, anchor constellation, governance questioning)",
+      "Root human notes key tradeoffs (疯狂/贤者 mode, eureka/chatbox split, hot reload, rollback/compression, logo/brand, cleanup list)",
+      "Early decisions 2026-07-31..2026-08-13"
+    ],
+    "method": "只读取证：根级人类笔记原文 + f42/f48 四锚 + decisions_final.json entries；只有形成明确取舍/方向/不可逆约束者计入关键决策，纯愿望/待办不计。",
+    "in_41_definition": "true=已被 41 条关键决策覆盖；partial=部分覆盖但关键子项缺失；false=未覆盖",
+    "gap_definition": "true=41 条关键决策存在实质缺口（漏项或降级）"
+  },
+  "entries": [
+    {
+      "id": "K4-TUI-01",
+      "date": "2026-11-26",
+      "area": "TUI-architecture",
+      "decision": "TUI 技术栈锁定 Rust：单文件、零外部运行时依赖；语义基准 = opencode TUI（通用交互/面板/命令/键位/主题），但排除其 IDE 特性。",
+      "evidence": {
+        "path": ".eureka/specs/f42-tui-surface/spec.md",
+        "line": "37",
+        "quote": "J3 | 栈 = Rust（Tier-1 实测：空程序运行时的下界——内存 ~12×、分发 0.1MB vs 93MB、启动 ~4×）；单文件、零外部运行时依赖"
+      },
+      "why_key": "这是不可逆的技术路线选择（[V1] 人类 2026-11-26 锁定 Rust），决定整个 TUI 实现语言、分发形态与性能基线；Tier-1 消融数据（Rust 3.8MB/22ms/0.1MB vs Bun/Node）是证据。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策中无任何 TUI 架构条目；Rust 栈定型完全缺席。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-TUI-02",
+      "date": "2026-11-26",
+      "area": "TUI-architecture",
+      "decision": "TUI = 桥的又一个显示投影 + 后端口；业务通信一律走桥，不新建第二桥 / 不写第二真相；后端口让 GUI/TUI/agent 拉起+操控+观测 TUI。",
+      "evidence": {
+        "path": ".eureka/specs/f42-tui-surface/spec.md",
+        "line": "35",
+        "quote": "J1 | TUI = 正常全保真 TUI + 后端口；业务通信一律走桥，不新建第二桥 / 不写第二真相"
+      },
+      "why_key": "定义 TUI 与主 UI/桥的架构关系（投影而非第二真相源），是防架构分叉的不可逆约束；后端口是 GUI/TUI/agent 三方协同的基础。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无 TUI 与主 UI/桥关系条目。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-TUI-03",
+      "date": "2026-11-26",
+      "area": "TUI-governance",
+      "decision": "裁决三分（起源判定）：root（人类起源：终端直起 / GUI 人点拉起）有裁决；spawned（机器起源：命令/信号链、TUI 内命令、管道、SSH）无裁决路径；后端口协议无任何 decision 类消息。",
+      "evidence": {
+        "path": ".eureka/specs/f42-tui-surface/spec.md",
+        "line": "36",
+        "quote": "J2 | 裁决三分：root（人类起源：终端直起 / GUI 人点拉起）有裁决；spawned（机器起源：命令/信号链拉起、TUI 内命令拉起、管道、SSH）无裁决；后端口协议无「裁决」消息类（任何父、任何子都发不了）。"
+      },
+      "why_key": "防止 agent 替人类裁决的不可逆安全模型；决定 TUI 权限面与人类裁决唯一归属。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无该安全模型；相关 Q3-202611b-30（GUI 人点=root）仅列 重要，未进关键。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-TUI-04",
+      "date": "2026-11-26",
+      "area": "TUI-scope",
+      "decision": "不做多标签/多窗口容器；「多标签」被人类明确否定为我方规划期从 opencode TUI 外推、非人类需求。",
+      "evidence": {
+        "path": ".eureka/specs/f42-tui-surface/spec.md",
+        "line": "167",
+        "quote": "「多标签」为规划期从 opencode TUI 外推，非人类需求；人类 2026-11-26 明示「未提出多标签」"
+      },
+      "why_key": "范围裁剪与需求真实性裁决（否决一个非需求功能），影响 P1.9 语义与 UI 复杂度。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无该范围裁剪条目。",
+      "tier": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-TUI-05",
+      "date": "2026-12-01",
+      "area": "TUI-architecture",
+      "decision": "GUI 拉起 TUI 走 node-pty + xterm.js + 独立 BrowserWindow，零外部依赖（不依赖用户是否装 Windows Terminal），跨平台一致；PTY↔窗口双向接线（data/input/resize/exit），窗口关闭杀 PTY。",
+      "evidence": {
+        "path": ".trae/specs/f42-tui-terminal-window/spec.md",
+        "line": "13",
+        "quote": "点 UI 的 TUI 入口 → 弹出**现代命令行模拟器窗口**（xterm.js + node-pty 起 `eureka-tui`），**零外部依赖**（不依赖用户是否装 Windows Terminal），跨平台一致。"
+      },
+      "why_key": "决定打包安装版 TUI 的宿主形态（Electron 内嵌 PTY 而非系统终端），是不可逆的分发架构取舍；关联 node-pty 原生件打包前置。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无 node-pty/xterm/独立窗口条目。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-TUI-06",
+      "date": "2026-12-04",
+      "area": "TUI-exit",
+      "decision": "TUI 退出语义 = `/quit` 二选一：「只关当前 TUI / 彻底关 eureka 系统」；选前者只停 TUI/PTY、后端继续；spawned 仅「只关当前 TUI」无系统退出决策权；控制端点不可达/鉴权失败则不执行任何 kill、仅关当前 TUI 并诚实提示。",
+      "evidence": {
+        "path": ".eureka/.anchors/specs/f48-gui-tray-lifecycle/spec.md",
+        "line": "64",
+        "quote": "FC10 | TUI 退出命令弹「只关当前 TUI / 彻底关 eureka 系统」二选一；选前者只停 TUI/PTY，eureka 后端继续；选后者由拥有该实例的 Electron 执行动态策略"
+      },
+      "why_key": "退出即杀进程、跨进程、不可逆；该语义同时约束人类感知一致性（不出现「以为关了其实还在跑」）与安全（spawned 无系统退出权）。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无 TUI 退出语义；f48 整体（DEC-202612-017）仅列 重要，未进关键。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-TUI-07",
+      "date": "2026-11-26",
+      "area": "TUI-scope",
+      "decision": "TUI 不复刻 eureka GUI 的 IDE 面（编辑器/diff/文件树/PTY）；eureka 特有语义（档位/治理/后端口/裁决/集群树）按 f42 自有 spec。",
+      "evidence": {
+        "path": ".eureka/specs/f42-tui-surface/spec.md",
+        "line": "24",
+        "quote": "不复刻 eureka GUI 的 IDE 面（编辑器/diff/文件树/PTY）"
+      },
+      "why_key": "界定 TUI 与 GUI 的职责边界（防重复实现、防误搬 opencode IDE 特性），影响模块16 写面与语义范围。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无 TUI/GUI 职责边界条目。",
+      "tier": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-DEMO-01",
+      "date": "2026-12-02",
+      "area": "interaction/demo",
+      "decision": "宣传/演示总纲：构造剧本使 MDLT 可行，并以「人类可以观察着 MDLT 进行，甚至可以录屏作为宣传素材」为前提来构造。",
+      "evidence": {
+        "path": "人类关键剧本.md",
+        "line": "2",
+        "quote": "构造剧本，使得MDLT可行 / 要以“人类可以观察着MDLT进行，甚至可以录屏作为宣传素材”作为前提考虑构造"
+      },
+      "why_key": "这是对 MDLT/演示方向的明确约束（可观察、可录屏、可宣传），决定演出要素与验收形态；非单纯待办。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无任何剧本/演示/MDLT 可观察性条目。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-DEMO-02",
+      "date": "2026-12-02",
+      "area": "interaction/demo",
+      "decision": "剧本1（高速正常运行）要求：配置供应商 → chatbox 转 Eureka 启动 → 使用 skill/工具/命令/搜索 → 委派 subagent → 分别委派 GN-004、Geass、Homura → 撰写文档 → 交付一张有设计感的海报图；主 GUI 全程不崩不爆不乱序、桥核全程无崩溃；TUI 再做一次。",
+      "evidence": {
+        "path": "人类关键剧本.md",
+        "line": "14",
+        "quote": "要有配置供应商的过程 / 要有从chatbox转到Eureka的启动过程 / 需要使用某个skill / 使用过工具 / 使用过命令 / 使用过“搜索” / 委派过一次subagent / 分别委派过至少次GN-004、Geass、Homura / 撰写了一个文档 / 最后交付出一个“图”…/ TUI再做一次"
+      },
+      "why_key": "定义「正常高速」演示的能力覆盖清单与稳定性红线，是 MDLT 剧本验收的内容约束（需求而非已决取舍，故列重要）。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无剧本1 能力覆盖/稳定性要求。",
+      "tier": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-DEMO-03",
+      "date": "2026-12-02",
+      "area": "interaction/demo",
+      "decision": "剧本2（大规模集群并行）要求：主 leader ≥4、整体嵌套深度 ≥5、全树展开持续 ≥2min 且总时长 ≤5min、集群树有自然「乱序感」、在某个叶上「终止」并给出理由「不符合人类意图，重新委派」、演出要点开集群树 UI 与锚点星座 UI。",
+      "evidence": {
+        "path": "人类关键剧本.md",
+        "line": "39",
+        "quote": "主线程委派下去的主leader至少4个 / 整体嵌套深度不低于5 / 不能太过整齐，要使得集群数有一点点的“乱序”感…/ 全树展开后持续时间不能低于2min，总任务时长不能超过5min / 在集群数某个叶上“终止”，并给出理由“不符合人类意图，重新委派” / 演出要点开集群树ui展示出来看 / 全部完事后，点开锚点星座出来看"
+      },
+      "why_key": "对集群树可视化、锚点星座、终止语义、委派深度的演示验收给出量化约束；是 MDLT 剧本2 的判据来源。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无剧本2 量化演示要求。",
+      "tier": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-DEMO-04",
+      "date": "2026-12-02",
+      "area": "interaction/demo",
+      "decision": "剧本3（充分请示）要求：三族治理族都使用、多轮交叉的治理裁决与 question、委派 subagent、最终形成 html 报告。",
+      "evidence": {
+        "path": "人类关键剧本.md",
+        "line": "58",
+        "quote": "有多轮交叉的治理裁决与question / 三族治理族都使用过 / 也是用过委派subagent / 最后形成一个html报告"
+      },
+      "why_key": "定义治理请示演示的覆盖要求（三族 + 多轮交叉），是 MDLT 剧本3 的判据来源。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无剧本3 治理请示演示要求。",
+      "tier": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-01",
+      "date": "2026-10-15",
+      "area": "mode-switch",
+      "decision": "疯狂/贤者双模式：模式 = 拨动开关；疯狂模式剥夺提呈手段、给定目标后自主推进直至闭合（且允许显式自压缩）；贤者模式 = 标准人机协同常规模式，不向 agent 暴露自压缩工具。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "12",
+        "quote": "疯狂模式的含义就是直接定义好目标，给出请求后，直接agent就是没有任何提呈给人类的手段，自己就是一直做，直至在预定的目标或者锚点上彻底闭合为止…贤者模式就是常规模式，长程实践理论里面的标准人机交互协同的模式"
+      },
+      "why_key": "模式语义决定治理权限面与人类裁决频率；已落地为 f26（指挥/疯狂档=治理权委托、UI 拨动唯一通道）。属方向性不可逆取舍。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无模式切换；f26 相关（W2-202611a-13/W2-202611a-16/W2-202611a-28/Q3-068）均列 重要，未进关键。注：疯狂档「显式自压缩工具」子项未见落地记录（存疑，low）。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-02",
+      "date": "2026-10-15",
+      "area": "eureka-chatbox-split",
+      "decision": "eureka 与 chatbox 分离为拨动开关：不拨 = 原生 chatbox（无任何 agent 能力，eureka 独有 UI 消失）；拨到 eureka = blackbox 启动演出后进入满血；拨回 = 回到 chatbox 但上下文保留、仅剥夺 agent 能力。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "23",
+        "quote": "不拨到eureka这边，就是一个常规chatbox，就是原生的cherry、直连基座的chatbox。没有任何agent功能…一拨动到另外一边，就会blackbox那个启动演出，然后进入eureka满血状态。然后再拨回去，就会再次变回去常规chatbox状态（但上下文仍然保持，只是剥夺了一切的agent能力）"
+      },
+      "why_key": "这是 Madoka 抽象层启闭的产品形态定义（eureka ON/OFF），决定 UI、权限、治理是否发生。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已由 W2A-010（E4/E5 产品内入口取代 f14 不做 GUI 开关）与 DEC-202612-011（本地纯对话降级/零 eureka 注入）覆盖。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-03",
+      "date": "2026-10-15",
+      "area": "hot-reload",
+      "decision": "eureka 模式要求热加载：对 AGENTS.md/skills 的改动立刻在下一轮生效（区别于 opencode CLI 单次加载）；并考虑把 current-note 等全局关键锚点纳入默认加载。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "93",
+        "quote": "直观上我认为直接立刻改，立刻在下一轮生效（不管是AGENTS.md，还是skills）…在eureka agent模式下…直接追加定义，例如current-note.md也可以作为默认的全局加载内容之一"
+      },
+      "why_key": "热加载是与 opencode CLI 的核心能力差异，属机制层方向取舍；已落地为 f29 工程仓初始化与热加载。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已由 DEC-202612-004（f29 工程仓初始化与热加载四项裁决）覆盖。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-04",
+      "date": "2026-10-15",
+      "area": "rollback-compression",
+      "decision": "把 opencode 的回滚、压缩等能力做进机制层/桥层/渲染层，归入 Madoka 机制并遵守幂等架构原则；要求融汇贯通设计而非生搬硬套。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "71",
+        "quote": "把opencode的回滚能力、压缩能力等等，做进机制层、桥层、渲染层。同样归入madoka机制上。注意幂等架构的原则"
+      },
+      "why_key": "回滚/压缩是长程实践核心能力，归 Madoka 机制层属架构级方向；已落地为 URSL undo + 崔判官(CUI) 稀疏回滚。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "回滚部分已由 Q3-103（URSL undo）、W2-202611a-02/W2-202611a-05（崔判官/CUI）覆盖；压缩部分无独立关键条目（可能仍在 F702/后续）。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-05",
+      "date": "2026-10-15",
+      "area": "brand-identity",
+      "decision": "品牌/身份收口：应用名定为 Eureka Agent、设计 logo、铲除 cherry 自动更新源、置换全部 cherry logo/反馈链接/UI 说明。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "66",
+        "quote": "应用身份铲干净，变成Eureka Agent…置换干净全部logo、反馈连接、ui说明，以及其他cherry相关的内容"
+      },
+      "why_key": "产品身份与分发形态的方向性定案（去 cherry 化），影响发布版本。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "应用名+logo 已由 Q3W2-202610b-02（Eureka Agent + logo B2）覆盖；自动更新源铲除/全部 cherry 置换散见于 W2-202608-02、DEC-202612-024 等（重要/常规，未单列关键）。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-06",
+      "date": "2026-10-15",
+      "area": "cleanup-list",
+      "decision": "清理清单：切掉 cherry「智能体」侧边栏模式、铲除 claudecode(SDK/CLI) 与 Skill 系统、清点未用功能并删除。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "25",
+        "quote": "切掉原本cherry的智能体模式，统一掉…判断下在eureka语境下那个东西是不是已经可以完整切掉了"
+      },
+      "why_key": "去 cherry 化与去外部 agent 入口的方向性清理，影响应用能力边界与安全面。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无清理清单；W2-202608-02（claudecode 全铲）与 W2-202611a-17（外部 agent 入口彻底移除）均列 重要，未进关键。",
+      "tier": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-07",
+      "date": "2026-10-15",
+      "area": "eureka-init-migration",
+      "decision": ".eureka 初始化/迁移机制：兼容 .opencode/.trae；工程根点 eureka 后刺探是否已有 .eureka，无则轻量请示是否初始化，并可选迁移转化 .trae/.opencode 配置（rules/skills/agents）。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "57",
+        "quote": "madoka引入一个机制。首先是直接兼容.opencode、.trea。同时在工程根点开“eureka”按钮之后，有一个性能极好的刺探，扫一下有没有.eureka。如果没有，弹一个轻量的框，请示用户是否Eureka初始化…是否迁移转化trae和opencode的配置"
+      },
+      "why_key": "决定产品侧体系根与迁移路径（兼容既有 .opencode/.trae），是发布版落地的前提。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已由 DEC-202612-004（f29 工程仓初始化：工程仓穿透/初始化只增不覆盖/不再提醒/独立演出）覆盖。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-08",
+      "date": "2026-10-15",
+      "area": "planning-buttons",
+      "decision": "产品化规划入口：一个「规划模式」按钮（一键拉起 spec 规划 skill）与一个「保存进度现状」按钮（固定提示词拉起 Homura，对齐现状/更新锚点/判断是否需要锚点净化）。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "45",
+        "quote": "做一个“保存进度现状”按钮，本质上是一个固定提示词的内容拉起Homura，对齐现状，更新锚点，自动判断是否需要锚点净化的功能"
+      },
+      "why_key": "把规划纪律与锚点维护固化为产品入口（人类可自主触发），影响 UX 与 Homura 调度路径。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无该产品入口；相关 f25 规划系统、DEC-202612-009（规划按钮修复）为 重要/常规，未进关键。",
+      "tier": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-09",
+      "date": "2026-10-15",
+      "area": "session-naming",
+      "decision": "会话自动命名打通主/子/深度嵌套会话；在规模化集群假设下子会话命名尤其重要，须可人机双向定位、精炼准确。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "85",
+        "quote": "在规模化集群agent的假设前提下，子会话的命名尤其重要。这是人类在看到集群树的前提下，可以仅通过命名迅速确认对应会话的委派任务的核心渠道"
+      },
+      "why_key": "集群可观测性的基础能力，影响集群树可用性；属产品方向。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无会话命名；W2-202611a-20（治理子会话命名同构）为 重要，未进关键。",
+      "tier": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-ROOT-10",
+      "date": "2026-10-15",
+      "area": "visual-consistency",
+      "decision": "全局画面视觉一致性微调（呼吸点对齐正文/左边框、颜色统一等），整体梳理后由人类整体决策。",
+      "evidence": {
+        "path": "人类S5前备忘笔记.md",
+        "line": "49",
+        "quote": "全局画面视觉一致性微调…例如cherry的会话中呼吸三点，是空两格对齐正文的，但eureka的部分呼吸动效是对齐了左边框。还有呼吸动效每个点的颜色都各管各的"
+      },
+      "why_key": "属观感/UX 方向，非不可逆架构取舍；记为常规需求（未形成硬决策）。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无视觉一致性条目（本项亦仅为需求，非硬决策）。",
+      "tier": "常规",
+      "confidence": "medium"
+    },
+    {
+      "id": "K4-EARLY-01",
+      "date": "2026-08-04",
+      "area": "early-tech-stack",
+      "decision": "表现层技术决策：Cherry Studio 1.9.13 为唯一表现层基底；opencode desktop 降级为渲染性能对比基准、不承担工作台；放弃 Cherry 2.0（useChat O(N) + 六维双主权冲突 + 重构未收敛）。",
+      "evidence": {
+        "path": ".trae/documents/20260804_工程预思考_Cherry架构深度刺探与Eureka路径评估.md",
+        "line": "12",
+        "quote": "Eureka Agent 的表现层直接基于 Cherry Studio 1.9.13 构建。opencode desktop 仅作为渲染架构的对比参考，不承担 Eureka 的工作台表现层角色。"
+      },
+      "why_key": "决定整个表现层载体与三层边界，是否决两条备选路径后的方向性选择，是 S1 起一切工程的物质前提。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已在 41 条（EARLY-01）。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-EARLY-02",
+      "date": "2026-08-05",
+      "area": "early-stage-closure",
+      "decision": "S0 筹备阶段正式闭合：冻结工程根与资产边界、自建 runtime 目录拓扑/所有权 DAG、三层全局契约 14 份(@1.0.0)、S 阶段缝接表与 spec 模板；七项架构防漂移检查通过；人类批准。",
+      "evidence": {
+        "path": ".trae/documents/S0_筹备记录.md",
+        "line": "81",
+        "quote": "Task 13 [V]：GN-004 T3 交付前审查 + 人类裁决…结论：警示放行，四项强制验证 A/B/C/D 全部通过…人类已批准闭合"
+      },
+      "why_key": "S0 闭合是 S1–S5 各阶段独立开 spec 并行施工的唯一前提（阶段界线+契约冻结）。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已在 41 条（EARLY-02）。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-EARLY-03",
+      "date": "2026-08-11",
+      "area": "early-governance",
+      "decision": "S2 验收期人类指定治理链『按真实 Homura 运行』：新增桥接治理消费者、Homura 真拉起写 .anchors/（非降级直写）、eureka 写权独占（edit/bash .anchors/** deny），使『跨轮不忘』闭环从声明变为运行时真实闭环。",
+      "evidence": {
+        "path": ".trae/documents/archive/anchors/note/01_S1S2时代断面_202608.md",
+        "line": "30",
+        "quote": "人类指定：按真实 Homura 运行。"
+      },
+      "why_key": "治理链从「声称已接入」到「运行时真实运行 subagent」的分界决策，确立 Homura 真拉起范式，成为后续三族的运行前提。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已在 41 条（EARLY-03）。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-EARLY-04",
+      "date": "2026-08-11",
+      "area": "early-stage-closure",
+      "decision": "S1 阶段集成验证通过 + 人类闭合审查（四门槛 + 7 步骤；步骤⑥语义修订）。",
+      "evidence": {
+        "path": "20260811_S1_阶段集成验证记录.md",
+        "line": "37",
+        "quote": "人类确认：用户已在文件管理器中确认 hello.txt 存在且内容正确（2026-08-11 面述“hello.txt已确认，通过”）"
+      },
+      "why_key": "阶段里程碑闭合，S1→S2 转段前提。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已在 41 条（W2-202608-28）。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-EARLY-05",
+      "date": "2026-08-11",
+      "area": "early-delegation-display",
+      "decision": "S2-b『委派显式展示』子阶段：L0 数据地基 / L1 主线委派思考链 / L2 委派收纳区（子会话只读）/ L3 通用化接口；人类批准七轮对齐方案后实施，8/13 人类闭合审查 5 步 + 红线全过。",
+      "evidence": {
+        "path": ".trae/documents/archive/anchors/note/01_S1S2时代断面_202608.md",
+        "line": "74",
+        "quote": "S2-b『委派显式展示』子阶段立项、实施与闭合——L0 数据地基 / L1 主线委派思考链 / L2 委派收纳区（子会话只读）/ L3 通用化接口"
+      },
+      "why_key": "委派显式展示是后续集群树/委派可视化的早期架构地基（L0–L3 分层）。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无 S2-b 委派显式展示（EARLY-05 仅列 重要）。",
+      "tier": "重要",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-EARLY-06",
+      "date": "2026-08-13",
+      "area": "early-stage-closure",
+      "decision": "s2-continuity 支线闭合（8/13），后续口径更正为已闭合（原「草稿待 GN-004+人类批准」与 GN-004 CAUTION-PASS 记录对齐）。",
+      "evidence": {
+        "path": ".trae/documents/archive/anchors/branches/s2-continuity/spec.md",
+        "line": "16",
+        "quote": "spec 状态：已闭合（2026-08-13）。口径更正登记（2026-09-12 锚点对齐）：本行原文为「草稿（待 GN-004 T1 审查 + 人类批准）」…"
+      },
+      "why_key": "S2 连续性闭环，属早期阶段里程碑；原文已入 41。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已在 41 条（Q3-100）。",
+      "tier": "关键",
+      "confidence": "medium"
+    },
+    {
+      "id": "K4-EARLY-07",
+      "date": "2026-08-07",
+      "area": "early-cleanup",
+      "decision": "claudecode(SDK/CLI) 彻底铲除 + Skill 系统移除 + agent.type 自研化。",
+      "evidence": {
+        "path": "20260807_Cherry_claude全铲.md",
+        "line": "3",
+        "quote": "claudecode(SDK/CLI) 彻底铲除 + Skill 系统移除 + agent.type 自研化（Phase-1 抽取，confidence=high）"
+      },
+      "why_key": "去外部 agent 依赖的方向性清理，奠定一切 agent 功能走 Eureka Prokaryon 核。",
+      "in_41": false,
+      "gap": true,
+      "gap_note": "41 条关键决策无该清理（W2-202608-02 仅列 重要）。",
+      "tier": "重要",
+      "confidence": "medium"
+    },
+    {
+      "id": "K4-EARLY-08",
+      "date": "2026-08-16",
+      "area": "early-route",
+      "decision": "路线裁决：暂停 S3b-S5，先收敛 S3a 真实运行链（方案B submission 事务收敛：wait=true 仅终态、批准≠执行完成）；后续采用「新增阶段完整纵向硬验 + 历史阶段累计薄回归」。",
+      "evidence": {
+        "path": "20260816_模块3_S3a真实运行时收敛结论.md",
+        "line": "9",
+        "quote": "暂停进入 S3b-S5，先收敛 S3a 真实运行链。S3a 证明“拦得住”，S3b 才负责“审得出”。后续阶段采用“新增阶段完整纵向硬验 + 历史阶段累计薄回归”。"
+      },
+      "why_key": "改变阶段推进路线与验收口径，成为后续 S3b 启动前提。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已在 41 条（W2-202608-08）。",
+      "tier": "关键",
+      "confidence": "high"
+    },
+    {
+      "id": "K4-EARLY-09",
+      "date": "2026-08-25",
+      "area": "early-architecture",
+      "decision": "治理子会话回退重整为同一管道（独立 SSE+快照+轮询+协调器被判方向漂移，人类裁定不可接受）。",
+      "evidence": {
+        "path": "20260825_模块0_子会话事件流架构定稿.md",
+        "line": "23",
+        "quote": "人类裁定：「回退重整同一管道，漂移不可接受」。本轮已按此方向回退重整。"
+      },
+      "why_key": "否决漂移架构、重置子会话事件流为单一管道，影响后续渲染/停止/可见性全部实现。",
+      "in_41": true,
+      "gap": false,
+      "gap_note": "已在 41 条（W2-202608-15）。",
+      "tier": "关键",
+      "confidence": "high"
+    }
+  ],
+  "coverage_summary": {
+    "total_entries": 30,
+    "key_tier_entries": 19,
+    "new_key_gap": 7,
+    "new_key_gap_ids": [
+      "K4-TUI-01",
+      "K4-TUI-02",
+      "K4-TUI-03",
+      "K4-TUI-05",
+      "K4-TUI-06",
+      "K4-DEMO-01",
+      "K4-ROOT-01"
+    ],
+    "in_41_true": 12,
+    "in_41_false": 18,
+    "root_note_entries": 10,
+    "root_note_gap_contrib": [
+      "K4-ROOT-01",
+      "K4-ROOT-06",
+      "K4-ROOT-08",
+      "K4-ROOT-09",
+      "K4-ROOT-10"
+    ],
+    "tui_entries": 7,
+    "demo_entries": 4,
+    "early_entries": 9,
+    "notes": "7/31–8/3 在 decisions_final.json 中无任何条目（最早为 2026-08-04 EARLY-01）；早期关键决策集中在 8/4–8/13，7 条已入 41，缺口为 EARLY-05/EARLY-07（重要未进关键）。"
+  }
+}

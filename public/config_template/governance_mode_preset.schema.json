@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/config_template/governance_mode_preset.schema.json",
+  "title": "治理档位配置契约",
+  "description": "治理档位配置（六稿 §7.6 S5）的 ruleset preset schema——由 U7 档位配置器装载 preset 并编译为 U3 控制面策略。定义四种内置档位：常规档（UI 语义「贤者」：全量 EC-7 开启 + 默认 permission ask + 不自主续跑 + 自压缩不暴露）、指挥档（UI 语义「指挥」：EC-7 开启 + permission 默认 allow + 自主续跑 + 自压缩暴露）、指挥·议会档（UI「指挥·议会」：规则面与指挥档等同，另注入议会行为纪律段——双代表协商，不切换主 agent）、狂奔档（UI 语义「疯狂」：权限全 allow + EC-7 关闭 + 自主续跑 + 自压缩暴露）。⚠️ 狂奔档 = 治理权委托而非治理关闭——狂奔档下 GN-004 审查庭必须仍在岗（review_court_active: true），裁决路由器以规则形态在岗做收敛性检查防空转。@version 1.3.0。",
+  "type": "object",
+  "required": ["modes", "defaults"],
+  "additionalProperties": true,
+  "properties": {
+    "modes": {
+      "type": "object",
+      "description": "治理档位 preset 集合——内置常规档 / 指挥档 / 指挥·议会档 / 狂奔档四档（四档均为必填），用户可在 additionalProperties 中扩展新档位。",
+      "properties": {
+        "常规档": { "$ref": "#/definitions/mode_preset" },
+        "指挥档": { "$ref": "#/definitions/mode_preset" },
+        "指挥·议会档": { "$ref": "#/definitions/mode_preset" },
+        "狂奔档": { "$ref": "#/definitions/mode_preset" }
+      },
+      "required": ["常规档", "指挥档", "指挥·议会档", "狂奔档"],
+      "additionalProperties": { "$ref": "#/definitions/mode_preset" }
+    },
+    "defaults": {
+      "type": "object",
+      "description": "默认配置——激活档位默认常规档。",
+      "required": ["active_mode"],
+      "properties": {
+        "active_mode": {
+          "type": "string",
+          "enum": ["常规档", "指挥档", "指挥·议会档", "狂奔档"],
+          "default": "常规档",
+          "description": "当前激活的治理档位，默认 \"常规档\"（全量 EC-7 + 默认 ask，治理最保守的出厂状态）。"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "mode_preset": {
+      "type": "object",
+      "description": "单个治理档位的 ruleset preset 结构（六稿 §7.6 M6：常规/指挥/狂奔沉淀为 U3 的 ruleset preset）。决策来源（decision_source）与治理在岗（review_court_active）正交：preauthorized（预授权）≠ human_approved（人类批准）。",
+      "required": ["mode_name", "ec7_enabled", "permission_default", "auto_continue", "review_court_active", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "mode_name": {
+          "type": "string",
+          "description": "档位名称（与 modes 键名一致，如 \"常规档\" / \"指挥档\" / \"指挥·议会档\" / \"狂奔档\"）。"
+        },
+        "ec7_enabled": {
+          "type": "boolean",
+          "description": "EC-7 人机信号闸门是否开启：常规档 true（全量 EC-7 开启）；指挥档 true；指挥·议会档 true；狂奔档 false（EC-7 关闭）。"
+        },
+        "permission_default": {
+          "type": "string",
+          "enum": ["allow", "ask", "deny"],
+          "description": "权限默认裁决策略：常规档 \"ask\"（默认请示人类）；指挥档 \"allow\"；指挥·议会档 \"allow\"；狂奔档 \"allow\"（权限全 allow，裁决权预先委托给规则）。"
+        },
+        "auto_continue": {
+          "type": "boolean",
+          "description": "是否自主续跑（无需人类确认即继续执行）：常规档 false；指挥档 true；指挥·议会档 true；狂奔档 true。"
+        },
+        "review_court_active": {
+          "type": "boolean",
+          "description": "GN-004 审查庭是否在岗：四档均应为 true——狂奔档 = 治理权委托非治理关闭，审查庭必须仍在岗做收敛性检查防空转。"
+        },
+        "self_compaction_exposed": {
+          "type": "boolean",
+          "default": false,
+          "description": "该档是否暴露自压缩工具：常规档 false / 指挥档 true / 指挥·议会档 true / 狂奔档 true。缺失按 false 处理（= 贤者/常规档语义）；JSON Schema 的 default 仅为注解，load_preset 须在配置缺失该键时归一为 false。"
+        },
+        "decision_source": {
+          "type": "string",
+          "enum": ["human_approved", "preauthorized"],
+          "default": "human_approved",
+          "description": "该档位治理裁决的决策来源：human_approved=人类批准路径（常规档/指挥档/指挥·议会档）；preauthorized=人类预授权（狂奔档），语义上不等于人类批准。与 review_court_active 正交——后者表示治理在岗。缺失按 human_approved 归一（保守）。"
+        },
+        "human_approval_required": {
+          "type": "boolean",
+          "default": true,
+          "description": "该档位受治理裁决点是否必须经人类批准：常规档/指挥档/指挥·议会档 true；狂奔档 false（人类预授权）。缺失按 true 归一（保守）。"
+        },
+        "description": {
+          "type": "string",
+          "description": "档位语义说明。"
+        }
+      }
+    }
+  }
+}

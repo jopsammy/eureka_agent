@@ -1,0 +1,48 @@
+{
+  "v": "eureka.f38b.w87.summary/1",
+  "run_id": "20261202T113713Z",
+  "role": "W87 middle-layer",
+  "timestamp_utc": "2026-12-02T11:37:13Z",
+  "claim_ceiling": "dev-harness self-check (L1/L2 execution-layer). Not formal MDLT bridge/CDP live. Not a product/closed claim.",
+  "verdicts": {
+    "unit_redfirst": {"status": "PASS", "tests": 9, "pairs": 10},
+    "real_turns_execution_layer": {"status": "PASS", "turns": 3, "turn_starts": 3, "user_seqs": [1, 6, 11], "terminal_seqs": [5, 10, 15]},
+    "bridge_cdp_live_mdlt": {"status": "BLOCKED", "reason": "本支线对共享核/桥只读、禁止重启；当前无已起隔离 dev 栈；CDP 注入需可写共享面 → 未进入被测路径"},
+    "s0_comparison": {"status": "PASS", "detail": "turn_start 与 S0 idle 边界 1:1；固定点集合含 turn_start + skipped(S0边界)，⊇ S0 固定点"}
+  },
+  "regression": {
+    "test_cui_producer": {"status": "PASS", "verdict": "PASS"},
+    "test_f38b_w84_gap_closure": {"status": "PASS", "tests": 11},
+    "test_cui_anti_disaster": {"status": "PASS", "tests": 5, "note": "包含 test_e_five_timepoint_coverage：五时点强制集未缩减"},
+    "test_f38b_w85_gn004_fix": {"status": "PASS", "tests": 8}
+  },
+  "three_value": {
+    "closed": [],
+    "open": [
+      "bridge/CDP 真机活测（隔离栈）未跑：BLOCKED（只读/无栈约束）",
+      "turn_start 在真实桥全局流上的端到端（非进程内执行面）未取证：未闭合"
+    ],
+    "undecidable": [],
+    "blocked": ["bridge_cdp_live_mdlt"]
+  },
+  "evidence_files": [
+    "meta.txt",
+    "diagnosis.json",
+    "redfirst.json",
+    "unit_tests.txt",
+    "real_turns.txt",
+    "reg_producer.txt",
+    "reg_w84.txt",
+    "reg_anti_disaster.txt",
+    "reg_w85.txt"
+  ],
+  "task_id": "N/A — 本回合由用户直接拉起为 W87 中层，未再拉起任何 subagent，故无 task_id（未看到 task 工具返回的 task_id）；本回合不分层委派：修复为单闭合、文件级紧耦合（producer+five_tp+tests），拆分会增加合并成本、净收益为负。",
+  "code_changes": [
+    "modules/模块14_崔判官系统/cui/producer.py",
+    "modules/模块14_崔判官系统/cui/strategy_arms.py",
+    "modules/模块14_崔判官系统/cui_contract.py",
+    "modules/模块14_崔判官系统/track_a/five_tp.py",
+    "modules/模块14_崔判官系统/tests/test_f38b_w87_turn_start.py (new)",
+    "modules/模块14_崔判官系统/tests/test_f38b_w87_real_turns.py (new)"
+  ]
+}

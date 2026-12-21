@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/subagent/subagent_spec.schema.json",
+  "title": "子会话身份规格契约（SubagentSpec，f14 子会话抽象四轴语义模型）",
+  "description": "子会话（subagent）身份规格的唯一真相源：以四个正交维度（origin 谁派生 / role 干什么 / authority 权限位势 / depth 深度）替代既有 ≥11 套互相重叠的状态枚举与 7 类「是否运行中」判定源。@version 1.0.0（2026-10-01 SB0① 首轮冻结，f14 支线 E53~E58 依赖）。四轴均必填，且各自含一等显式值 unknown——unknown 必须在枚举内显式给出，禁止以字段缺省/兜底冒充未知（禁止用缺省值兜底）。depth 与 meta 为派生字段（depth 由 parentId 链派生、meta 由 role×authority 查表得出），不构成独立真相源，禁止独立写入。非法值 = fail-loud（启动期/编译期契约校验错误），不得静默兜底。",
+  "$comment": "@version 1.0.0（2026-10-01 SB0① f14 子会话契约首冻）。四轴语义模型定义见 plans/01 §2；runtime 状态机见 subagent_state.schema.json（本契约刻意不复制状态枚举，避免双源）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "parentId", "depth", "origin", "role", "authority", "meta"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "会话标识（sessionId），全局唯一、非空字符串。森林节点（subagent_tree.schema.json）的寻址主键。"
+    },
+    "parentId": {
+      "type": ["string", "null"],
+      "description": "父会话 id。必填；null = 根（人类会话）。父节点存在性由 subagent_tree.schema.json I3.4 校验：非空 parentId 而父缺失 = fail-loud 并标记 orphan，不得静默挂根。"
+    },
+    "depth": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "派生字段（非独立真相源）：根 depth=0，子节点 depth = parent.depth + 1。由 parentId 链派生，禁止独立写入；一致性由 subagent_tree.schema.json I3.2 校验。"
+    },
+    "origin": {
+      "$ref": "#/definitions/Origin"
+    },
+    "role": {
+      "$ref": "#/definitions/Role"
+    },
+    "authority": {
+      "$ref": "#/definitions/Authority"
+    },
+    "meta": {
+      "$ref": "#/definitions/SubagentMeta"
+    }
+  },
+  "definitions": {
+    "Origin": {
+      "type": "string",
+      "enum": ["user", "subagent", "governance", "channel", "internal", "unknown"],
+      "description": "轴一 origin（谁派生）：user 人类会话派生 / subagent 子会话派生 / governance 治理族（Geass/Homura/GN-004）派生 / channel 外部通道派生 / internal 系统内部派生 / unknown 显式未知（证据不足时的合法一等值，非缺省兜底）。"
+    },
+    "Role": {
+      "type": "string",
+      "enum": ["worker", "governor", "reviewer", "authorizer", "recorder", "explorer", "unknown"],
+      "description": "轴二 role（干什么）：worker 执行 / governor 治理调度 / reviewer 独立审查 / authorizer 授权裁决 / recorder 留痕记录 / explorer 探查分析 / unknown 显式未知（一等值，非缺省兜底）。"
+    },
+    "Authority": {
+      "type": "string",
+      "enum": ["none", "read", "advisory", "adjudicative", "contract-writer", "unknown"],
+      "description": "轴三 authority（权限位势）：none 无权限 / read 只读 / advisory 咨询建议 / adjudicative 裁决 / contract-writer 契约写权 / unknown 显式未知（一等值，非缺省兜底）。authority 决定请示默认路由（见 subagent_signal.schema.json 路由规则：none/read⇒local、advisory⇒escalate_one、adjudicative/contract-writer⇒escalate_root）。"
+    },
+    "SubagentMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["displayName", "visualMark"],
+      "description": "派生字段（非独立真相源）：由 role×authority 查表得出，权威查表 = subagent_role_registry 配置契约（role → {visualMark, defaultAuthority, allowedOrigins, description}）。禁止独立写入。",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "展示名（由 role×authority 查表派生；非独立写入源）。"
+        },
+        "visualMark": {
+          "type": "string",
+          "minLength": 1,
+          "description": "视觉标记（由 role×authority 查表派生；非独立写入源）。"
+        }
+      }
+    }
+  }
+}

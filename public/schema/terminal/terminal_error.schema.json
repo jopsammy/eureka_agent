@@ -1,0 +1,263 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:terminal:terminal-error:1.0.0",
+  "title": "TerminalErrorEnvelope",
+  "description": "F701-a TX-1 契约草案（V2 待批，未冻结）。终止接口统一错误/受理信封（桥侧，仅承载 `TX_*` 事务码）。code 的 `TX_*` 子集必须与 terminal_error_codes.schema.json 统一错误码目录的 `TX_*` 子集逐项一致；`model_*` 为 provider/核侧终态码，由 terminal_event / terminal_view 的 error_code.pattern 授予，同属该统一目录但不经本桥错误信封（跨文件一致性由 tests 断言）。fail-closed：未知错误 → TX_UNAVAILABLE，不得映射为成功/空 terminal。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "code",
+    "message",
+    "retryable",
+    "transaction_id",
+    "terminal_ref",
+    "state"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "TX_ACCEPTED",
+        "TX_IDEMPOTENT_REPLAY",
+        "TX_CONFLICT_TERMINAL_CONFIRMED",
+        "TX_IDEMPOTENCY_MISMATCH",
+        "TX_INVALID_SCOPE",
+        "TX_CONFLICT_SCOPE",
+        "TX_INVALID_TRANSITION",
+        "TX_NOT_FOUND",
+        "TX_PERMISSION_DENIED",
+        "TX_FENCED",
+        "TX_LEASE_EXPIRED",
+        "TX_STOP_TIMEOUT",
+        "TX_COMMIT_FAILED",
+        "TX_VERIFY_FAILED",
+        "TX_POST_TERMINAL_REJECTED",
+        "TX_SCHEMA_UNSUPPORTED",
+        "TX_REPLAY_GAP",
+        "TX_UNAVAILABLE",
+        "TX_CASCADE_CHILD_FAILED",
+        "TX_CONFLICT_TERMINAL_CONTENT"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retryable": {
+      "type": "boolean"
+    },
+    "transaction_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "terminal_ref": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "terminal_id",
+            "terminal_event_id",
+            "session_id"
+          ],
+          "properties": {
+            "terminal_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "terminal_event_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "session_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ],
+      "description": "已存在 terminal 时回传引用（只读）；不得用于覆盖写入。"
+    },
+    "state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "accepted",
+        "terminal_pending",
+        "confirmed",
+        "aborted",
+        "failed",
+        null
+      ],
+      "description": "返回时的事务状态；无事务时为 null。"
+    },
+    "conflict_scope": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "scope",
+        "tree_version",
+        "state_seq",
+        "fencing",
+        "scope_snapshot",
+        null
+      ],
+      "description": "TX_CONFLICT_SCOPE / TX_FENCED 的冲突维度细化（草案新增，V2 待裁：是否保留为必填）。"
+    }
+  },
+  "allOf": [
+    {
+      "description": "TX_CONFLICT_TERMINAL_CONFIRMED 必须回传 terminal_ref（可读既有终止，不得重写）。",
+      "if": {
+        "properties": {
+          "code": {
+            "const": "TX_CONFLICT_TERMINAL_CONFIRMED"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "then": {
+        "properties": {
+          "terminal_ref": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "description": "成功语义码（ACCEPTED/REPLAY）retryable 必须 false。",
+      "if": {
+        "properties": {
+          "code": {
+            "enum": [
+              "TX_ACCEPTED",
+              "TX_IDEMPOTENT_REPLAY"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "then": {
+        "properties": {
+          "retryable": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "description": "TX_ACCEPTED = 已受理未终止：state 只能是 accepted，且不得携带 terminal_ref（防“受理当终止”）。",
+      "if": {
+        "properties": {
+          "code": {
+            "const": "TX_ACCEPTED"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "accepted"
+          },
+          "terminal_ref": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "description": "state=confirmed 只能由回放既有已确认事务 / 冲突回执承载；任何失败码不得声称 confirmed（§4.4 超时不得 confirmed）。",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "confirmed"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "code": {
+            "enum": [
+              "TX_IDEMPOTENT_REPLAY",
+              "TX_CONFLICT_TERMINAL_CONFIRMED"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "description": "retryable 与错误码目录绑定（目录为单一源）：非 retryable 码不得写 true。",
+      "if": {
+        "properties": {
+          "code": {
+            "not": {
+              "enum": [
+                "TX_FENCED",
+                "TX_LEASE_EXPIRED",
+                "TX_COMMIT_FAILED",
+                "TX_UNAVAILABLE"
+              ]
+            }
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "then": {
+        "properties": {
+          "retryable": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "description": "retryable 码必须 true（与目录一致）。",
+      "if": {
+        "properties": {
+          "code": {
+            "enum": [
+              "TX_FENCED",
+              "TX_LEASE_EXPIRED",
+              "TX_COMMIT_FAILED",
+              "TX_UNAVAILABLE"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "then": {
+        "properties": {
+          "retryable": {
+            "const": true
+          }
+        }
+      }
+    }
+  ],
+  "x-v2-decisions": {
+    "D7": "不新增成功码；TX_ACCEPTED 不携带 confirmed"
+  }
+}

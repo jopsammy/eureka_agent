@@ -1,0 +1,46 @@
+{
+  "recipe": "E2-G06-delta-sink",
+  "run_id": "run-20261126T041510Z",
+  "verdict_owner": "E2 leaf (implementer) — 待独立复核（owner != implementer）",
+  "overall_points_level": "未闭合",
+  "criteria": {
+    "first_visible_p50_424_5ms": {
+      "mechanism": {"value": "legacy 553ms -> delta 200ms (first-token->first-durable-text proxy)", "four_value": "PASS"},
+      "live": {"four_value": "BLOCKED", "reason": "provider_key_absent"}
+    },
+    "short_reply_added_delta_events": {
+      "mechanism": {"value": 0, "four_value": "PASS"},
+      "live": {"four_value": "BLOCKED", "reason": "provider_key_absent"}
+    },
+    "write_amplification_plus_10pct": {
+      "mechanism": {"value": {"event_pct": 9.09, "byte_pct": 6.95, "workload": "10 short + 1 long"}, "four_value": "PASS"},
+      "live": {"four_value": "BLOCKED", "reason": "provider_key_absent"}
+    },
+    "fencing_stale": {
+      "mechanism": {"value": 0, "four_value": "PASS"},
+      "live": {"four_value": "BLOCKED", "reason": "provider_key_absent"}
+    }
+  },
+  "red_first": "PASS (RED + GREEN both valid)",
+  "s4_s9": {
+    "S4_S6_tests": "已闭合（mechanism; 4 new cases + 2 default-form refactors green）",
+    "S7_execution_project_history": "已闭合（mechanism）",
+    "S8_execution_write_paths": "已闭合（mechanism）",
+    "S9_projector": "已闭合（mechanism; constants/dispatch/handlers + stub + index idempotency）"
+  },
+  "regressions": {
+    "channel_A_53_passed": "PASS",
+    "module_436_passed_excl_freeze": "PASS",
+    "A3_green": "PASS",
+    "B1_B3_B9": "PASS (covered in 436 suite; not touched)"
+  },
+  "live": {"four_value": "BLOCKED", "reason": "provider_key_absent"},
+  "residual": [
+    "live p50 unmeasured (provider key absent)",
+    "readmodel skeleton rm_message row for streaming parts-before-message (additive; needs independent review of downstream assumptions)",
+    "pure-long single-turn may exceed +10% row amp (bounded by coalescing; not per-token)",
+    "u0_http_bridge/u0_kernel_adapter changed by concurrent C3-FIX, not by E2"
+  ],
+  "fallback_switch": "ExecutionService(delta_sink=False) / EUREKA_DELTA_SINK unset => byte-identical legacy (single part.text + runner=None synth form)",
+  "evidence_root": "test_reports/f702/e/e2/run-20261126T041510Z/"
+}

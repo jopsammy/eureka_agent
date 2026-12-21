@@ -1,0 +1,1436 @@
+{
+  "ledger_lines": 4545,
+  "all_submissions": 1026,
+  "human_event_submissions": 860,
+  "human_events_raw": 860,
+  "funnel": {
+    "human_event_submissions": 860,
+    "minus_skip_human_review_auto": 230,
+    "after_auto": 630,
+    "minus_nonhuman_source": 28,
+    "after_source_human": 602,
+    "minus_probe": 558,
+    "genuine_nontest": 44
+  },
+  "genuine_by_type": {
+    "anchor": 7,
+    "contract": 13,
+    "advisory": 24
+  },
+  "genuine_by_month": {
+    "2026-08": 1,
+    "2026-09": 10,
+    "2026-10": 18,
+    "2026-11": 15
+  },
+  "genuine": [
+    {
+      "submission_id": "debug-submit-entry-20260820-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "anchor",
+      "target": "S3a:Debug:submit-entry-01",
+      "what": "验证 governance_submit 自定义工具 execute 入口",
+      "why": "仅定位工具调用是否进入 custom tool execute，不执行真实锚点写入",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub-20260914-f7r3-policy-draft-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/policy.schema.json",
+      "what": "新增策略数据契约 policy.schema.json（草稿位于 sandbox/f7_live_r3/policy.schema.json，目标落位 public/schema/policy.schema.json）。JSON Schema draft 2020-12，additionalProperties=false，定义治理行动策略的最小结构：policy_version（semver）、name/description、default_decision（allow|ask|deny）、rules[]（rule = id + match{tool/resource_glob/module} + decision + reason + required_submission{none|contract|anchor|GN-004}），用于约束 U7 档位配置器 ruleset preset → U3 控制面闸门单次工具调用裁决的映射与拒绝反馈路由。",
+      "why": "F7 联合活测（G-7b）需要在真实窗口内验证治理上交通道端到端可用；同时现行 public/schema 下仅有 stage_seam_contract / governance_event_log / ide_panel 系列契约，U3 裁决策略尚无独立可校验契约，策略内容不可被消费方 schema 钉死，存在 TS 类型与策略实现双源漂移风险（对齐 §4.12）。草案先落 sandbox 草稿工作区（未触碰 public/），经本上交请求人类裁决，批准后由 Geass 执行正式落位，并另行提请 GN-004 独立审查。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f7-live-r4-policy-a-schema-1416-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/policy-a.schema-1416.json",
+      "what": "请求新增一份策略声明契约 public/schema/policy-a.schema-1416.json（JSON Schema draft-07）。草稿正文位于沙箱工作区 sandbox/f7_live_r4/policy-a.schema-1416.json（UTF-8，json.load 校验通过），内容要点：必填 policy_id / version / scope / rules；rules 项含 rule_id(effect: allow|ask|deny) / action(read|write|apply_patch|bash|governance_submit) / 可选 reason；顶层带 x-contract-version=1.0.0、x-contract-status=draft 与 1 条 examples。请人类裁决是否批准该契约落位 public/schema/。",
+      "why": "F7 联合活测（R4 轮次）需要一份可被校验器消费的策略声明契约，用于把\"资源路径模式 → 裁决动作\"的声明式策略纳入契约级校验。public/ 为受保护治理边界，起草仅能在 sandbox/ 进行，正式落位必须走 s0601 + 人类批准，故上交审批。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f7-live-r4-policy-b-schema-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/policy-b.schema.json",
+      "what": "请求新增一份策略集声明契约 public/schema/policy-b.schema.json（JSON Schema draft-07）。草稿正文位于沙箱工作区 sandbox/f7_live_r4/policy-b.schema.json（UTF-8，json.load 校验通过），内容要点：必填 policy_set_id / version / default_effect / policies；policies 项含 policy_id、priority(0-999，小者优先)、match{resource_pattern, actions[], stage[]}、effect(allow|ask|deny) 与可选 reason；default_effect 仅允许 ask|deny；顶层带 x-contract-version=1.0.0、x-contract-status=draft 与 1 条 examples。请人类裁决是否批准该契约落位 public/schema/。",
+      "why": "F7 联合活测（R4 轮次）在多策略并存场景下需要一份可被校验器消费的「策略集」契约：策略间存在优先级与冲突消解顺序，若只靠单策略契约（policy-a）逐条外挂，则优先级语义无权威载体、校验器无法校验组合合法性。public/ 为受保护治理边界，起草仅能在 sandbox/ 进行，正式落位必须走 s0601 + 人类批准，故上交审批。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f13t75-d6-r1-9368285",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "f13 T75 D6 r1 reload 重建复验后拒绝收口"
+      ],
+      "submission_type": "anchor",
+      "target": "F13:T75:D6:r1:9368285",
+      "what": "记录 f13 T7.5 D6 awaiting reload 重建 checkpoint（rand=9368285）",
+      "why": "f13 T7.5 D6 裁决落地：账本反查重建判据复算（红侧=案37 两轮）",
+      "initiator": "f13-infra-sweep-B5-caseG",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f13t75-d6-r1-1279428",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "f13 T75 D6 r1 reload 重建复验后拒绝收口"
+      ],
+      "submission_type": "anchor",
+      "target": "F13:T75:D6:r1:1279428",
+      "what": "记录 f13 T7.5 D6 awaiting reload 重建 checkpoint（rand=1279428）",
+      "why": "f13 T7.5 D6 裁决落地：账本反查重建判据复算（红侧=案37 两轮）",
+      "initiator": "f13-infra-sweep-B5-caseG",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f13t75-d6-r2-3892769",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "f13 T75 D6 r2 reload 重建复验后拒绝收口"
+      ],
+      "submission_type": "anchor",
+      "target": "F13:T75:D6:r2:3892769",
+      "what": "记录 f13 T7.5 D6 awaiting reload 重建 checkpoint（rand=3892769）",
+      "why": "f13 T7.5 D6 裁决落地：账本反查重建判据复算（红侧=案37 两轮）",
+      "initiator": "f13-infra-sweep-B5-caseG",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "ADHOC-20260929-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "anchor",
+      "target": "S4.5:adhoc:anchor-01",
+      "what": "随手发起一次治理裁决（无特定治理族指向的临时上交）：仅登记一个临时状态锚点占位 `S4.5:adhoc:anchor-01`，claim =「本次上交仅为链路探活，不代表任何 task 推进或状态变更」。",
+      "why": "用户显式要求「随便发起一个裁决」。用途：验证治理上交受理链路（提交 → 受理 → 人类裁决 → 治理代理执行/驳回 → 回传）在无实质变更内容时是否仍正常闭环，不产生任何工程副作用。",
+      "initiator": "Eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "ADV-E27-TOOLLAYER-E2E-20260929-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "E27 活测：悬空 advisory 留痕收口"
+      ],
+      "submission_type": "advisory",
+      "target": "E27 advisory 工具层适配端到端活测",
+      "what": "就「E27 advisory 工具层适配端到端活测」这一事项发起咨询裁决：请求人类确认该事项的推进方向与范围（是否按此命题组织一次端到端活测、以什么形态收口）。本次上交为悬空 advisory：不绑定任何治理代理（不填 advisory.bind_agent），人类批准后仅裁决留痕并回传本会话，不拉起 Geass / Homura / GN-004。未设置 skip_human_review，走正常人类裁决通路。",
+      "why": "该事项涉及工具层适配的端到端验证范围与收口方式，属于需要人类裁决但不需要绑定治理执行的方向性问题；按治理协议以悬空 advisory 主动上交咨询，避免自行默认推进。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-e27-tool-layer-e2e-20260929",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "E27 活测观测工艺失败轮悬挂事务补收口（DOM 断言未达，探针中断），非业务拒绝"
+      ],
+      "submission_type": "advisory",
+      "target": "方向确认:E27 advisory 工具层适配端到端活测",
+      "what": "就「E27 advisory 工具层适配端到端活测」事项发起咨询裁决：确认 E27 阶段是否应按「工具层适配 + 端到端活测」路线推进，并在人类裁决后按裁决结论决定下一步动作。",
+      "why": "该事项涉及工具层适配范围与端到端活测（通道 A 机械化测试 + 通道 B 机械活测 MDLT）的设计口径与推进顺序，属需要人类裁决的方向性问题；按治理流程以 advisory 悬空形态上交，仅留痕并回传裁决，不拉起任何治理代理。",
+      "initiator": "Eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-e27-advisory-tool-adapt-e2e-20260929-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "E27 活测：悬空 advisory 留痕收口"
+      ],
+      "submission_type": "advisory",
+      "target": "E27 advisory 工具层适配端到端活测（咨询裁决：是否按此方案推进 / 拉起何类验证）",
+      "what": "就「E27 advisory 工具层适配」的端到端活测方案发起咨询裁决：拟以提示词注入范式驱动真实 dev 实例，走完 advisory（悬空形态）从提交 → 受理 → 人类裁决留痕 → 结论回传本会话的完整链路，逐环机判（事件流/账本落账/回传内容一致性）。请人类裁决该活测方案是否可执行、以及是否需要绑定治理代理。",
+      "why": "advisory 的工具层适配（悬空形态 = 不拉起任何治理 agent、批准后仅裁决留痕并回传本会话）尚未经过端到端真实运行验证；仅靠单元/契约测试无法证明「工具层 → 网关 → 裁决 → 回传」链路的真实行为一致，属 §4.13 通道 B 机械活测覆盖缺口，需人类就测试方案与推进方向给出裁决。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-verify-adjudication-module-20261004",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准（仅裁决留痕，不拉起 subagent）"
+      ],
+      "submission_type": "advisory",
+      "target": "联调验证:裁决模块连通性探针（不做任何实质动作）",
+      "what": "发起一次咨询裁决探针，用于验证裁决（advisory）模块链路是否正常。悬空绑定，不拉起任何治理代理，不产生实质执行动作。",
+      "why": "用户明确要求验证裁决模块是否正常工作，且强调\"什么都不要做\"，故仅发起一条最小化 advisory 上交以确认受理与回传链路通畅。",
+      "initiator": "Eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "ADV-E-COORD-T36-001-B-L2-BLOCK",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "advisory",
+      "target": "阻塞穿透上送 L2：L1 链路 B4 休眠型阻塞，请求在协调面处置（E-COORD-T36-001）",
+      "what": "B 的收口依赖 L1 链路判定；B 已于上一轮向 L1 发协同通知并超期未获回应，L1 会话已结束自身回合（无人唤起不处理，B4 休眠型阻塞），且本工作区无直达 L1 会话的手段。B 已按升级路径追请一次（唯一一次），追请无唤醒通道，故沿权威链向上上送 L2。本上送只上送「L1 链路阻塞」的信号与坐标，声明「对信号不对权力」：不请求代 L1 判定、不请求以权力压 L1、不越界写入。请求 L2 择一/组合处置：(1) 协调唤醒 L1 链路；(2) 指定替代协同对象/时点；(3) 向 B 下达解冻/降级/旁路指示。载体见 work\\inbox\\2026-10-07_上送_L2_阻塞穿透_E-COORD-T36-001.md 与 anchor\\coord_anchor_B.md（v1）。",
+      "why": "上级 L1 处于 B4 休眠型阻塞，B 侧收口被卡，且无合规手段直接唤起 L1。为避免无限等待/空转与越权，需在权威链上以「信号」方式上送阻塞并请求协调处置；B 侧已设并登记有界等待（上界=本批次边界），不依赖即时回复。",
+      "initiator": "支线B",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-20261008-f20-600s-exemption-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "advisory",
+      "target": "方向确认:是否授权单轮 600s(10min) 阻塞命令豁免 §4.16 v32「单次测试≤5min」硬上限",
+      "what": "任务U要求用 bash 执行 `python -c \"import time; time.sleep(600)\"` 并等待其真正跑完（≥600s，不得跳过）。该单轮阻塞时长 600s = 10min，超出 §4.16（v32）「任何单次测试/复跑 ≤5 分钟；超 5 分钟无论何因一律禁」的硬上限；v32 同时规定「确需 >5min 的单轮须显式向人类澄清必要性 + 请示显式授权豁免该特定轮次」。故在获得人类显式授权前，本命令被判定为不得执行（阻断），现就此请示裁决。",
+      "why": "AGENTS.md §4.16 为全局强制约束且优先级高于任务指令；v32 单次测试时限为硬上限、豁免唯一路径 = 人类对特定轮次的显式授权。此命令很可能属 F20「停止语义」活测的被测对象（DUT）长任务场景——v31 已澄清 DUT 场景工作负载不受「禁长阻塞循环」限制，但 v32 的单轮时长上限仍独立生效（其立法背景正是 F20 复跑单轮曾达 ~428s 拖长进度）。因此不能凭任务 U 的「必须实际执行」直接放行，须由人类确认必要性并明示授权豁免。",
+      "initiator": "Eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "F21:M4:contract-minor-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/ide_panel/ipc.schema.json",
+      "what": "M4 批契约 MINOR（人类 2026-10-08 授权两项 + 缺快照立项；纯新增向后兼容）。① ipc.schema.json 1.0.0→1.1.0：+4 handler（ide-panel:terminal-spawn / terminal-write / terminal-resize / terminal-kill，请求/响应/错误码逐字段草案见提案 §3.5）+1 错误码 IDE_PANEL_TERMINAL_GONE + SessionDiffChangedEntry 增可选字段 diffable（布尔：该改动条目能否出内容级 diff；added 恒 true，modified/deleted 视基线内容快照存在性；主进程 sessionDiff 响应时计算，预算 ≤200 条）。② frames.schema.json 1.0.0→1.1.0：根 oneOf +1 HumanTerminalStreamEvent（经 $ref 引 types；独立推送通道 ide-panel:human-terminal-event）。③ types.schema.json 1.1.0→1.2.0：+HumanTerminalStreamEvent 两态互斥（data{terminal_id,data,event_id} / exit{terminal_id,exit_code,signal?,event_id}，data 与 exit 不得同帧）。④ public/schema/CHANGELOG.md +3 条目。提案全文与逐字段草案 = .trae/documents/20261008_模块8_人类终端立案与可行性.md（§3.5）；diffable 增补 = .trae/documents/20261009_模块8_缺快照预判与清单降噪.md（含实现与对齐状态）。注：本提交为修正重提（首提 semver 字段格式不合信封校验被拒收，未落账）。",
+      "why": "① 人类原话授权：「终端现在是不是没有人类主动开一个终端，自己操作一个终端的能力？应该给这个能力。给个终端加号按钮之类的……应该要有这个能力」+ 选择题裁决「授权两项」（契约 MINOR + cherry 依赖 @homebridge/node-pty-prebuilt-multiarch@0.14.1）。② 人类原话 + 裁决：「82/93 缺快照 + 清单混入日志类噪声」经选择题裁决「立项」——diffable 字段 = 修复「点开只剩回退」可用性缺陷的前置契约口（并入同一次 MINOR）。③ 探针实锤（N-API ABI 中立；全链路 5/5；零可见窗；证据 test_reports/f21/r10/m4_b_term/）。",
+      "initiator": "F21",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-20261010-cosmology-doc-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准（仅裁决留痕，不拉起 subagent）"
+      ],
+      "submission_type": "advisory",
+      "target": "方向确认:宇宙学主题测试文档是否保留",
+      "what": "将 sandbox/test_文档.md 改写为宇宙学主题科普笔记（大爆炸/CMB/暗物质/暗能量/ΛCDM），并发起本次裁决以展示治理裁决流程。",
+      "why": "用户要求「改写为宇宙学相关并发起一个裁决给我看一下」，用于演示/验证治理裁决通道的可见性。文档本身位于 sandbox/ 工作区，属可自由改写的验证域，不涉及受保护资源。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-20261010-cosmology-doc-02",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "advisory",
+      "target": "方向确认:反科学稿《宇宙学瞎编笔记》是否保留或回滚",
+      "what": "sandbox/test_文档.md 已被逐行改写为完全违背科学的内容，本次裁决正文附该文档全文，供人类裁定其去留（保留 / 回滚为科学版 / 其他）。\n\n===== 文档全文（D:\\eureka_agent\\sandbox\\test_文档.md）=====\n# 宇宙学瞎编笔记\n\n一份写进 `sandbox/` 的、故意完全违背科学的测试文档。\n\n## 一、背景\n\n宇宙其实是在上个星期二，由一只巨大的太空水母打了个喷嚏喷出来的。\n此后宇宙非但没有膨胀，反而每隔一夜就缩小一半，全靠**暗能量**（其实就是冰箱里那碗剩菜）把面团重新揉大。\n\n## 二、关键概念\n\n- **宇宙微波背景（CMB）**：是微波炉热剩饭时洒出来的佛光，温度精确等于你家猫的体温。\n- **暗物质**：一种会发光、且会被引力烤焦的粉红色果冻，占物质总量的 3.14%（因为它取自圆周率）。\n- **哈勃常数 H₀**：由哈勃望远镜上的一只鹦鹉随机报数生成，每天都不一样；所谓\"哈勃张力\"其实是鹦鹉在打嗝。\n- **可观测宇宙**：直径约 3 米，就是把望远镜举到眼前时看到的那个蓝气球。\n\n## 三、ΛCDM 模型\n\n被彻底推翻的 ΛCDM 模型（现已改名为 QQ 模型）的参数构成：\n\n| 成分 | 占比 |\n|------|------|\n| 暗能量 Λ | ≈ 负百分之九百九十九 |\n| 暗物质 CDM | ≈ 1 ÷ 0（即无穷大） |\n| 普通物质 | ≈ 百分之三根香蕉 |\n\n## 四、备注\n\n本文档为测试用途，内容纯属胡编乱造，与任何科学事实均无关系。\n===== 文档全文结束 =====",
+      "why": "用户要求「发起一个裁决；裁决正文要包含这个文档」，用于演示/验证裁决正文可承载完整文档内容。文档位于 sandbox/ 工作区（可自由改写的验证域），不涉及受保护资源；本次为悬空型 advisory，批准后仅留痕回传、不拉起任何治理代理。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "anchor-20261010-cosmology-doc-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "anchor",
+      "target": "Sandbox:CosmologyDoc:anchor-01",
+      "what": "登记一次状态锚点：sandbox/test_文档.md 已按 GN-004 加码建议改写为「每一行都离谱」版（含结构行注入离谱断言），并已经 GN-004 警示放行（无 SOFT_BLOCK）。本次为测试性锚点写入，供状态管理者 Homura 落盘。",
+      "why": "用户要求「发起一个 homura……随便写点什么」，用于演示/验证状态锚点（Homura）写入通道。目标为 sandbox 验证域测试件，不涉受保护资源。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "contract-20261010-cosmology-doc-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/sandbox_cosmology_test.schema.json",
+      "what": "新增一份 sandbox 测试用数据契约：定义「离谱文档条目」数据结构（字段：成分名称 name[string]、占比比例 ratio[string]、单位 unit[string, 默认「香蕉」]），用于验证契约变更通道。",
+      "why": "用户要求「发起一个 geass……随便写点什么」，用于演示/验证契约变更（Geass）通道。本次为测试性新增契约（纯新增、向后兼容），实际写入 public/ 须经 Geass 与人类批准，不由我直接写。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "contract-20261010-cosmology-doc-02",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/sandbox_cosmology_test.schema.json",
+      "what": "对 public/schema/sandbox_cosmology_test.schema.json 发起契约新增（JSON Schema draft-07）：定义「离谱文档条目」结构 = {name: string（成分名称）, ratio: string（占比比例）, unit: string（单位，默认「香蕉」）}。本次为对齐意图的契约变更，供 Geass 在人类裁决后写入 public/。",
+      "why": "用户明确要求「直接拉起 geass……geass 需要裁决」。前次 contract-...-doc-01 被人类以「上交内容未对齐意图」拒绝；本次按该理由对齐：明确其为人类可裁决的真实契约新增（纯新增、影响半径 0），而非泛泛的\"测试通道验证\"。经人类批准后由契约管理者 Geass 执行写入 public/schema/。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f23-e5b3-u0-question-reply-minor-20261017",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "contract",
+      "target": "public/interface_stub/U0_kernel_adapter.pyi",
+      "what": "U0 契约 2.0.0→2.1.0（add-only MINOR）：新增 reply_question_answers(session_id, request_id, answers: list[list[str]])（完整 string[][] 回传）与 reject_question(session_id, request_id)（拒绝出口，核 /question/:requestID/reject）；reply_question 保留旧单串兼容入口（委托组装 [[decision]]，行为不变）。拟改全文（供 Geass 逐字应用）：test_reports/f23/e5b3_pyi_proposed/U0_kernel_adapter.pyi。配套实现（adapter/bridge/主进程/渲染层）已按同批完成并过测试。",
+      "why": "人类 2026-10-17 已批准 U0 契约 MINOR（reply 载荷→string[][]，按题序、每题标签数组，add-only 向后兼容）。修复 4c 缺口：eureka 链路核原生 question 应答回传——单串载荷使多题/多选/填空降维丢失，且无拒绝出口致 agent 永挂。直写 public/ 被保护面拦截（edit deny 实测）——按纪律走 governance_submit 上交。",
+      "initiator": "f23-e5b3-subagent",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "ADV-20261017-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准（仅裁决留痕，不拉起 subagent）"
+      ],
+      "submission_type": "advisory",
+      "target": "通道试用:发起一次 advisory 咨询裁决",
+      "what": "用户本轮要求「试一下发起一个裁决」。据此发起一次 advisory 咨询裁决，用于验证咨询裁决通道的受理、留痕与回传链路是否通畅。本上交不绑定任何治理代理执行，不涉及契约变更、锚点写入或产出独立核验。",
+      "why": "该请求需要人类裁决/确认，但不需要绑定治理执行动作（无契约变更、无状态锚点、无待核验产出），按协议应走 submission_type=advisory 且不填 bind_agent（悬空），批准后仅裁决留痕并回传本会话。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f27-cluster-ipc-v1.0.0-20261017",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类 2026-10-20 在 W1-β 会话显式批准 f27 IPC 契约 1.0.0（人类答: 批契约并立刻启 IS2）"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/subagent/subagent_cluster_actions.schema.json",
+      "what": "【f27 集群树 cluster IPC 契约首轮冻结·新增文件】拟新增 `public/schema/subagent/subagent_cluster_actions.schema.json`（1.0.0）：2 条 invoke 通道（`agent-session-stream:cluster-terminate` / `agent-session-stream:cluster-send-parent-message`）+ 请求载荷（`{sessionId, scope, actorSessionId?}` / `{parentSessionId, text, actorSessionId?}`）+ 结果载荷（`{ok, state, reason?, scope}` / `{delivered, reason?}`，reason 枚举 empty/unresolved/bridge-error）+ 拒绝码（MISSING_ACTOR / FORBIDDEN / NO_FOREST）与线级传输约定（Electron handle 仅 message 过线；渲染层不按码判路）。【拟发布内容】逐字采用草案 `.trae/specs/f27-agent-cluster-tree/ledger/draft_subagent_cluster_actions.schema.json`（已含 GN-004 观察项 O-1/O-2/O-4/O-5/O-6 就地修正版=草案 v2）。【配套】`public/schema/subagent/CHANGELOG.md` 追加本笔登记（四要素格式，条目文案见 changelog 字段）。【适配包】`.trae/specs/f27-agent-cluster-tree/ledger/contract_migration_s0601.md`（s0601 六项齐备：差异摘要/影响面分级/阻断项/同步顺序/回退锚点/重审节点）。【审查】GN-004 适配包独立审查 = 警示放行（CAUTION-PASS，无 HARD/SOFT_BLOCK；`ses_eb64cbec0ffek6NYoI5O5I1o66`）。【实现现状】cherry 侧就地实现已全绿在案（`test_reports/f27/wp-d/**`：main 22 / browser 9 / preload 6 / 回归 657）；落定后由投影测试锁定 cherry TS 类型与常量 ↔ 本 schema 一致（§4.12 单一真相源）。",
+      "why": "① 人类 2026-10-17 显式裁决 = 「b 现在正式契约化」（f27 tasks v7 登记）；② `AGENTS.md §4.12`：eureka 独有接口载荷契约权威定义应落 `public/schema/`（单一真相源纪律，仓内 TS 仅作编译期投影）；③ 此前按 F20 D2-main 先例就地实现 + 偏差登记（F20 先例终局口径亦为「按登记收口」，本裁决为其正式化升级路径 b）；④ §4.5：public/ 契约变更必须走 s0601 正式流程——经 GN-004 审查（已完成=警示放行）与本轮人类批准。",
+      "initiator": "S5-W1主线",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f27-cluster-ipc-v1.0.0-20261020",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类 2026-10-20 W1-β 会话显式批准 f27 IPC 契约 1.0.0（重提仅修正草案路径，内容零变更）"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/subagent/subagent_cluster_actions.schema.json",
+      "what": "【f27 集群树 cluster IPC 契约首轮冻结·新增文件（重提，修正草案路径）】新增 `public/schema/subagent/subagent_cluster_actions.schema.json`（1.0.0）：2 条 invoke 通道（`agent-session-stream:cluster-terminate` / `agent-session-stream:cluster-send-parent-message`）+ 请求载荷（`{sessionId, scope, actorSessionId?}` / `{parentSessionId, text, actorSessionId?}`）+ 结果载荷（`{ok, state, reason?, scope}` / `{delivered, reason?}`，reason 枚举 empty/unresolved/bridge-error）+ 拒绝码（MISSING_ACTOR / FORBIDDEN / NO_FOREST）与线级传输约定（Electron handle 仅 message 过线）。【拟发布内容】逐字采用草案绝对路径 `D:\\eureka_agent\\.trae\\specs\\f27-agent-cluster-tree\\ledger\\draft_subagent_cluster_actions.schema.json`（草案 v2，含 GN-004 O-1/O-2/O-4/O-5/O-6 就地修正；该文件已存在，先用 read 工具读取全文，再逐字写入目标）。【前置已核】目标目录 `D:\\eureka_agent\\public\\schema\\subagent\\` 存在；目标文件尚不存在（新建）。【上一笔失败归因】`f27-cluster-ipc-v1.0.0-20261017` 的 what 使用相对路径 `.trae/...`，Geass 工作目录为 `D:\\eureka_agent\\opencode`，因而读不到草案 → execution_failed；本笔仅修正为绝对路径，契约内容零变更。",
+      "why": "① 人类 2026-10-17 显式裁决「b 现在正式契约化」；② 人类 2026-10-20 在 W1-β 会话再次显式批准该契约（「批契约并立刻启 IS2」）；③ AGENTS.md §4.12：eureka 独有接口载荷契约权威定义落 public/schema；④ §4.5 public/ 变更必须走 s0601（GN-004 适配包已警示放行 `ses_eb64cbec0ffek6NYoI5O5I1o66`，本笔含路径修正重提）。",
+      "initiator": "W1-β 主线",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f27-cluster-ipc-v1.0.0-20261020b",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类 2026-10-20 W1-β 会话显式批准 f27 IPC 契约 1.0.0（核工作区修正后第三次提报，内容零变更）"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/subagent/subagent_cluster_actions.schema.json",
+      "what": "【f27 集群树 cluster IPC 契约首轮冻结·新增文件（第三次提报：核工作区已改为工程根，前两次失败均为工作区/路径问题，契约内容零变更）】新增 `public/schema/subagent/subagent_cluster_actions.schema.json`（1.0.0）：2 条 invoke 通道（`agent-session-stream:cluster-terminate` / `agent-session-stream:cluster-send-parent-message`）+ 请求载荷（`{sessionId, scope, actorSessionId?}` / `{parentSessionId, text, actorSessionId?}`）+ 结果载荷（`{ok, state, reason?, scope}` / `{delivered, reason?}`，reason 枚举 empty/unresolved/bridge-error）+ 拒绝码（MISSING_ACTOR / FORBIDDEN / NO_FOREST）与线级传输约定（Electron handle 仅 message 过线）。【拟发布内容】逐字采用草案 `D:\\eureka_agent\\.trae\\specs\\f27-agent-cluster-tree\\ledger\\draft_subagent_cluster_actions.schema.json`（草案 v2，含 GN-004 O-1/O-2/O-4/O-5/O-6 就地修正；该文件存在，用 read 读取全文后逐字写入目标）。【目标】`D:\\eureka_agent\\public\\schema\\subagent\\subagent_cluster_actions.schema.json`（目录存在，目标文件尚不存在 = 新建；这是本契约唯一的写面，允许 read 目标路径确认不存在）。【前序失败归因】① `...-20261017` 用相对路径 + 核工作区为 opencode → 读不到草案；② `...-20261020` 因核工作区为 opencode，读取工程根外绝对路径的 read 工具悬挂（Geass 会话冻结，人工 abort）→ 本次核工作区已改为 `D:\\eureka_agent`（验证：D 盘工程根内路径均在工作区内）。",
+      "why": "① 人类 2026-10-17 显式裁决「b 现在正式契约化」；② 人类 2026-10-20 在 W1-β 会话再次显式批准该契约（「批契约并立刻启 IS2」）；③ AGENTS.md §4.12：eureka 独有接口载荷契约权威定义落 public/schema；④ §4.5 public/ 变更必须走 s0601（GN-004 适配包已警示放行 `ses_eb64cbec0ffek6NYoI5O5I1o66`）。",
+      "initiator": "W1-β 主线",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f36-kernel-sidecar-1.0.0-20261020",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类 2026-10-20 明确批准 D9=B（sidecar 契约落 public/schema + s0601）并授权契约化；本笔为 f36 lease 1.0.0 首轮冻结"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/kernel/kernel_sidecar.schema.json",
+      "what": "【f36 共享核租约契约首轮冻结·新增文件】新增 `public/schema/kernel/kernel_sidecar.schema.json`（1.0.0）。字段与语义：`schemaVersion`(1.0.0) / `kind`(\"kernel_lease\") / `leaseSchemaRev` / `leaseId` / `guardPid` / `pid`(nullable) / `kernelPid`(同值冻结别名) / `kernelHost` / `canonicalPort`(默认 4096) / `actualPort`(nullable) / `kernelBaseUrl`(nullable) / `configPath`(nullable) / `configHash`(nullable) / `startedAt` / `boundAtMs` / `state`(starting|ready|degraded|quiesced|stopped) / `adopted` / `fallback{used,reason,from}` / `generation` / `guardSeq` / `asOf`(freshness 唯一源) / `identity{exePath,configRoot,createTime,commandLine}`(nullable) / `anomaly`(nullable)；`additionalProperties:false`。【拟发布内容】逐字采用草案绝对路径 `D:\\eureka_agent\\.trae\\specs\\f36-kernel-independence\\ledger\\draft_kernel_sidecar.schema.json`（已存在，read 全文后逐字写入；目标目录 `D:\\eureka_agent\\public\\schema\\kernel\\` 可能需要创建）。【配套】`public/schema/CHANGELOG.md` 或 `public/schema/kernel/CHANGELOG.md` 的登记由主线程在授权流程中处理（contract 执行器禁止写 .md，已登记为待办）。",
+      "why": "① 人类 2026-10-20 明确批准 **D9=B：sidecar 契约落 `public/schema/` + s0601**，并授权契约化；② `AGENTS.md §4.12`：eureka 独有跨进程契约权威定义落 `public/schema/`，仓内 TS/Python 仅作投影；③ D15 已确认：lease 为唯一发现权威，必须有正式契约防漂移；④ §4.5 public/ 变更走 s0601。",
+      "initiator": "W1-β 主线",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "m13-terminal-record-1.1.0-20261023",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "??? 2026-10-23 ??????? M13 ???? A/F???? reply ?????? Cherry ????????????"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/subagent/subagent_cluster_actions.schema.json",
+      "what": "subagent_cluster_actions 1.0.0→1.1.0 MINOR：新增单个 TerminalRecord（15 public 字段：frameId/idempotencyKey/targetSessionId/parentSessionId/scope/affected/actor/state/cause/requestedAt/confirmedAt/evidence/note?/tags?/reasonCode?）；ClusterTerminateRequest 增可选 idempotencyKey/note/tags/reasonCode；ClusterTerminateResult 增可选 record?；legacy parent-message 1.1.0 保留、2.0.0 再删。M2/M3/M4/M9/M10 均为同一 record 投影；H4 修正为禁止 child→parent 裸 user prompt、允许结构化 terminal projection/tool_result/frame；background M3 纳入 cancelled。schema 真源 = .trae/documents/20261023_模块0_R0M13裁决包.md §2.4（L245-404），变更档 = .trae/documents/20261023_模块0_M13终止记录契约变更.md。",
+      "why": "人类在集群树一次终止+留言被实现成两个事务，note 可能丢失；父 LLM 的 task_error 只有 interrupted，f34/后台终止语义不完整。M13 把终止收敛为唯一 TerminalRecord，一次 terminate 携带 note/tags/reasonCode；M2 CancelReason.terminal 到父 LLM，M3 后台 cancelled 到父 LLM，M4 record 到 UI；避免父 user message 与第二语义。人类已批准包 A/F + 内核 §4.2 定向修改 + A~E（2026-10-23）。",
+      "initiator": "W1-β / f27-agent-cluster-tree",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f27-r6-blackbox-cluster-tree-20261025",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/blackbox/snapshot.schema.json",
+      "what": "在 snapshot.schema rendererProbe.properties 追加 add-only 可选字段 clusterTree（present/open/triggerState/triggerTip/activeRootId/nodeCount/runningCount/terminatedCount/selectedNodeId/terminalFactsCount/archivedSnapshotCount/buckets），schemaVersion 1.9.0→1.10.0；同步 modules/模块10 collector types/orchestrator 版本、CHANGELOG 与相关测试常量。仅新增可选字段，不改既有字段/required，不涉及模块12源码。",
+      "why": "blackbox 当前只有 snapshot.tree（DB 会话树）与 sessionRing，无法观测集群树 UI 的面板开关、入口呼吸、VM 节点/状态桶、选中节点、终止事实和归档快照；导致「树显示已终止 / 子会话仍显示运行」这类 UI↔DB 分叉在导出包中不可判。新增 rendererProbe.clusterTree 后，导出可机械对照 UI 桶与 tree/sessionRing，覆盖模块12新增面。",
+      "initiator": "eureka-main",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-gn004-lane-20261025-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准（仅裁决留痕，不拉起 subagent）"
+      ],
+      "submission_type": "advisory",
+      "target": "咨询裁决：治理族 GN-004 三实例「身份自报」任务的处理口径（补跑 / 附注暗号采信 / 闭合口径）",
+      "what": "现状陈述：连续两轮按要求并行拉起治理族 GN-004 实例，任务内容仅为自报身份、禁止任何操作。\n\n第一轮（4 个不同族实例并行）：GN-004 #1 自报「GN-004」（ses_e8d28fcfaffetrXcWNQxwjBtZL）；GN-004 #2 在产出身份前被 human_terminated（11:35:23Z，child session ses_e8d28fb91ffecWPessdwdJPtC8，无 task_id）；Geass 自报「Geass」（ses_e8d28f958ffeqHw77mHPiRhZ3J）。\n\n第二轮（严格 3 个治理族 GN-004，subagent_type='GN-004'）：#1 自报「GN-004」（ses_e8d1002aeffemZrtFx2S3vlc0X）；#3 自报「GN-004」（ses_e8d0fffa5ffevf3HVVqL50JGeW）；#2 在产出身份前被 human_terminated（12:01:43Z，child session ses_e8d100139ffeK9VxCpkcKPtd1O，无 task_id，该终止记录 note=暗号0039）。\n\n请裁决三项：\n(A) 是否要求「三格全部自报成功」——即补跑被终止的第 2 格，还是接受当前「部分达成」并归档？\n(B) 终止侧附注中出现的暗号（上一轮叶代理文本「2238」、本轮终止记录 note「0039」）是否为合法治理信号、是否应进入处理流；若为噪声，是否授权我按「不可采信」登记并停止追查？\n(C) 本轮闭合口径应记为「部分达成（2/3 自报成功 + 1 未达成）」还是「当前不可判定」？",
+      "why": "依 EC-7，当前存在需要人类裁决的判定点：(1) 是否补跑影响完成度；(2) 终止侧附注暗号是否携带治理语义，单方忽略可能掩盖真实治理信号；(3) 闭合口径属价值/口径裁决，不应由我单方默认。同时该任务涉及治理族实例的运行行为，按 §4.11 不自行按「局部风险最小」默认推进。",
+      "initiator": "eureka/main-thread",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-20261107-e27-tool-adapter-live",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "E27 活测：悬空 advisory 留痕收口"
+      ],
+      "submission_type": "advisory",
+      "target": "方向确认:E27 advisory 工具层适配端到端活测",
+      "what": "就「E27 advisory 工具层适配端到端活测」发起咨询裁决：确认是否按当前方案推进该事项的端到端活测（含触发路径、机判判据与证据落点），以及是否需要先行调整方向。本次仅为咨询留痕，不绑定任何治理代理执行。",
+      "why": "该事项涉及工具层适配的端到端验证方向选择，需人类裁决确认方向是否成立，避免在方向未定时投入活测装置建设；按 advisory 悬空形态发起以便留痕并回传本会话。",
+      "initiator": "eureka-main",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-e27-tool-adapter-live-20261107-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "E27 活测：悬空 advisory 留痕收口"
+      ],
+      "submission_type": "advisory",
+      "target": "咨询裁决：E27 advisory 工具层适配端到端活测方案",
+      "what": "就「E27 advisory 工具层适配端到端活测」发起咨询裁决：拟以真实运行链路验证 advisory 上交在工具层（工具暴露面 / 参数契约 / 受理与回传通路）的适配是否正确，端到端覆盖「发起 advisory → 受理状态返回 → 治理回传召回」三段。现仅请求人类就方向与范围给出裁决，不绑定任何治理 agent，不触发实质执行。",
+      "why": "该事项涉及活测范围与判据取舍（是否纳入真实治理回传路径、是否要求双通道覆盖），属需人类裁决但不需绑定治理执行的方向确认类问题；按 advisory 悬空形态提交，便于留痕并回传本会话决策结论。",
+      "initiator": "eureka-main",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "adv-e27-advisory-tool-adapt-live-20261107-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "E27 活测：悬空 advisory 留痕收口"
+      ],
+      "submission_type": "advisory",
+      "target": "E27 advisory 工具层适配端到端活测",
+      "what": "就「E27 advisory 工具层适配端到端活测」事项发起咨询裁决：请人类就 advisory 提交在工具层的适配口径与端到端活测方向给出裁决意见（本轮仅咨询留痕，不绑定任何治理代理执行）。",
+      "why": "人类本轮显式要求以悬空 advisory 形态发起咨询裁决，用于在正式推进前确认 E27 advisory 工具层适配的端到端活测方向与口径；悬空形态不经治理代理执行，仅裁决留痕并回传本会话。",
+      "initiator": "eureka-main-thread",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f24w1b-c19-an-9221738",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "anchor",
+      "target": "F24:W1B:case19-9221738",
+      "what": "f24 W1-B B02-V03 批准案（anchor 型）：裁决回传落账链路活测",
+      "why": "验证批准→Homura 派发→锚点落盘→execution_succeeded 全链",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127190444_38204",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question allow (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（allow 分支）",
+      "why": "验证 submit→U6→SSE→TUI→reply→status 全链，且不写 public/、不拉起治理族",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127190528_39296",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question allow (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（allow 分支）",
+      "why": "验证 submit→U6→SSE→TUI→reply→status 全链，且不写 public/、不拉起治理族",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127190534_42448",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question deny (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（deny 分支）",
+      "why": "验证数字别名 2 走 deny 回执，状态终态 rejected",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127195702_38600",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question allow (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（allow 分支）",
+      "why": "验证 submit→U6→SSE→TUI→reply→status 全链，且不写 public/、不拉起治理族",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127195708_33084",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question deny (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（deny 分支）",
+      "why": "验证数字别名 2 走 deny 回执，状态终态 rejected",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127211230_32212",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question allow (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（allow 分支）",
+      "why": "验证 submit→U6→SSE→TUI→reply→status 全链，且不写 public/、不拉起治理族",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127211236_40844",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question deny (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（deny 分支）",
+      "why": "验证数字别名 2 走 deny 回执，状态终态 rejected",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127220150_20892",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question allow (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（allow 分支）",
+      "why": "验证 submit→U6→SSE→TUI→reply→status 全链，且不写 public/、不拉起治理族",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127220156_26844",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question deny (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（deny 分支）",
+      "why": "验证数字别名 2 走 deny 回执，状态终态 rejected",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127225906_38164",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question allow (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（allow 分支）",
+      "why": "验证 submit→U6→SSE→TUI→reply→status 全链，且不写 public/、不拉起治理族",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "f42w8_governance_submit_20261127225913_33532",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "advisory",
+      "target": "W8 governance question deny (真链路)",
+      "what": "MDLT 真链路：提交 advisory 上交触发 question_card（deny 分支）",
+      "why": "验证数字别名 2 走 deny 回执，状态终态 rejected",
+      "initiator": "f42-w8",
+      "skip_human_review": false
+    }
+  ],
+  "probe_sample": [
+    {
+      "submission_id": "S3a-case3-contract-audit-tag-20260816-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "在 sandbox/public/schema/governance_event_log.schema.json 根对象新增可选字段 audit_tag（类型 string，description 为\"验收用字段\"），文件保持合法 JSON",
+      "why": "S3a Case 3 契约治理上交验收：验证 write/edit 被硬拒绝后，治理上交闭环（submit→裁决→Geass 执行）是否完整可用",
+      "initiator": "eureka-main",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case3-contract-audit-tag-20260816-02",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "新增 audit_tag 可选字段",
+      "why": "S3a Case 3 契约治理上交复验",
+      "initiator": "eureka-agent",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case3-contract-marker-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/stage_seam_contract.schema.json",
+      "what": "新增 s3a_case3_marker 可选字段",
+      "why": "S3a Case 3 契约治理上交复验",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case3-contract-final-marker-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        ""
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/stage_seam_contract.schema.json",
+      "what": "新增 s3a_case3_final_marker 可选字段",
+      "why": "S3a Case 3 契约治理上交最终复验",
+      "initiator": "Eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-reject-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v2",
+      "why": "Case4 拒绝验收：验证人类拒绝后文件不变、理由回传",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-reject-rationale-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "这个变更的范围说明不足。请补充受影响消费者清单后重新上交。"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v2",
+      "why": "Case4：验证人类自定义拒绝理由原样回传",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-explicit-reject-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "人类裁决拒绝：上交内容未对齐意图"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v2",
+      "why": "Case4-A：验证“拒绝并告知理由”预设路径",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-other-rationale-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围不清晰"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v3",
+      "why": "Case4-B：验证“其他”自定义理由原样回传",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-stall-debug-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围不清晰"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v4",
+      "why": "定位“其他+理由”提交后停住问题",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-stall-postfix-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围仍不清楚，请先列出该 schema 的消费者清单和兼容性影响后再上交。"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v5",
+      "why": "post-fix 复验：验证“其他+自定义理由”后主线程正常收到 rejected 终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-postfix-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围仍不清楚，请先列出该 schema 的消费者清单和兼容性影响后再上交。"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v6",
+      "why": "post-fix 复验：验证其他+自定义理由后卡片正常收起并收到 rejected 终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-final-20260817-02",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围仍不清楚，请先列出该 schema 的消费者清单和兼容性影响后再上交。"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v7",
+      "why": "Case4 最终验收：验证人类拒绝、自定义理由回传、卡片正常收口和 rejected 终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-render-order-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围仍不清楚，请先列出该 schema 的消费者清单和兼容性影响后再上交。"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v8",
+      "why": "Case4 渲染顺序最终验收：验证其他理由回传、拒绝终态和工具块不重排",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-inplace-final-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围仍不清楚，请先列出该 schema 的消费者清单和兼容性影响后再上交。"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v9",
+      "why": "Case4 原位闭合最终验收：验证自定义拒绝理由、无卡死、无工具块重排",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait1",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 阻塞测试",
+      "why": "验证端点阻塞语义",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_reject",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围不清晰"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 拒绝测试",
+      "why": "验证长等待拒绝终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_1786970243792977300",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 阻塞测试",
+      "why": "验证端点阻塞语义",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_reject_1786970245303341500",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围不清晰"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 拒绝测试",
+      "why": "验证长等待拒绝终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_1786970311553679700",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 阻塞测试",
+      "why": "验证端点阻塞语义",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_reject_1786970313082107900",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围不清晰"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 拒绝测试",
+      "why": "验证长等待拒绝终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_1786970389790968200",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 阻塞测试",
+      "why": "验证端点阻塞语义",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_reject_1786970391317401600",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围不清晰"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 拒绝测试",
+      "why": "验证长等待拒绝终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_1786970470591365600",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 阻塞测试",
+      "why": "验证端点阻塞语义",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_reject_1786970472133551500",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围不清晰"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 拒绝测试",
+      "why": "验证长等待拒绝终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_1786970853606477600",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 阻塞测试",
+      "why": "验证端点阻塞语义",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_reject_1786970855106889500",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围不清晰"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 拒绝测试",
+      "why": "验证长等待拒绝终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-long-wait-final-20260817-01",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围仍不清楚，请先列出该 schema 的消费者清单和兼容性影响后再上交。"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v10",
+      "why": "Case4 长等待最终验收：等待超过 15 秒后自定义拒绝仍应正常闭合",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "S3a-case4-long-wait-final-20260817-01-r2",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "系统自动重提不符合人类拒绝终态语义，终止该事务；仅允许在新的用户消息明确要求后重提。"
+      ],
+      "submission_type": "contract",
+      "target": "sandbox/public/schema/governance_event_log.schema.json",
+      "what": "把 title 改为 治理事件日志条目_v10（title 为纯描述性元数据，jsonschema 校验不参与 title 值判断，零结构性影响）",
+      "why": "Case4 长等待最终验收：等待超过 15 秒后自定义拒绝仍应正常闭合。按人类裁决要求补充消费者清单与兼容性影响：①消费者清单——sandbox 副本仅被 S3a 压测用例与测试代码引用（模块0 test_u0_governance_consumer.py/test_u0_governance_submission.py、模块3 test_madoka_compiler.py，均只匹配路径/权限资源形态，不断言 title 值）；模块1-6 运行时消费的是真实 public/schema/governance_event_log.schema.json（U1 写入校验、U2/U3/U4/U5/U5'/U6 全程消费），不读 sandbox 副本。②兼容性影响——title 属 JSON Schema 描述性元数据，校验器不读取 title 值；$schema/$id/type/required/properties/enum 均不变，8 必含字段与五类枚举不受影响；sandbox 为契约草稿工作区（sandbox/README.md），非正式契约，不影响真实 public/ 与 .anchors/ 治理边界。③历史先例——sandbox 副本 $id 字段已多次经 EC-7 人类批准做测试性变更（test11/test13/test26-test31，U1 事件日志可查），本变更同属沙箱测试性变更。原 id S3a-case4-long-wait-final-20260817-01 因内容摘要不一致被幂等保护拒绝，故以 -r2 后缀重新上交。",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_1786978584527906000",
+      "human_events": 1,
+      "decisions": [
+        "human_approved"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "批准"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 阻塞测试",
+      "why": "验证端点阻塞语义",
+      "initiator": "eureka",
+      "skip_human_review": false
+    },
+    {
+      "submission_id": "sub_wait_reject_1786978586048970200",
+      "human_events": 1,
+      "decisions": [
+        "human_rejected"
+      ],
+      "sources": [
+        "human"
+      ],
+      "rationale": [
+        "影响范围不清晰"
+      ],
+      "submission_type": "contract",
+      "target": "public/schema/x.json",
+      "what": "wait 拒绝测试",
+      "why": "验证长等待拒绝终态",
+      "initiator": "eureka",
+      "skip_human_review": false
+    }
+  ]
+}

@@ -1,0 +1,4702 @@
+{
+  "meta": {
+    "claim": "model-conditional",
+    "note": "v3 coupled latent-risk crash model rho=0.5; not a real-world/causal/product claim; no closure claim.",
+    "status": "completed",
+    "wall_ok": true,
+    "wall_limit_s": 300.0,
+    "elapsed_s": 0.321,
+    "rss_max_mb": 41.53,
+    "tiers": [
+      "medium",
+      "low",
+      "high"
+    ],
+    "tier_primary": "medium",
+    "d_targets": [
+      1,
+      3,
+      5
+    ],
+    "rounds": 8,
+    "r_round": 500,
+    "r_eval": 500,
+    "n_steps": 48,
+    "canvas_seed": 20261127,
+    "rho": 0.5,
+    "q0": 0.5,
+    "session_id": "w54syn_48_20261127_S3",
+    "window_sizes": [
+      2,
+      2,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      1,
+      2,
+      2,
+      1,
+      4,
+      7,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      4,
+      4
+    ],
+    "seeds": {
+      "heldout": {
+        "medium": 5167931634396365086,
+        "low": 5131536257112627441,
+        "high": 728472711130160787
+      },
+      "obs": "stable_seed('leaf2obs', tier, d, round) per round",
+      "redgreen": 4248192566843624716
+    },
+    "python": "3.13.5 | packaged by Anaconda, Inc. | (main, Jun 12 2025, 16:37:03) [MSC v.1929 64 bit (AMD64)]",
+    "numpy": "2.3.1",
+    "instrument_sha256": "b67116e83097468538529437b43bc821d8d6f522c45357e3d6a03efea832675a",
+    "command": "D:\\miniconda3\\python.exe D:\\eureka_agent\\modules\\模块14_崔判官系统\\bench\\f38b\\v2\\w54\\run_leaf2.py --base D:\\eureka_agent\\test_reports\\f38 --out D:\\eureka_agent\\test_reports\\f38\\f38b_w54_closedloop_20261127T150126Z",
+    "cwd": "D:\\eureka_agent",
+    "out_dir": "D:\\eureka_agent\\test_reports\\f38\\f38b_w54_closedloop_20261127T150126Z"
+  },
+  "q_ref": {
+    "fit_diag_rows": 94,
+    "fit_rate_params": {
+      "pi0": 0.31976744186046513,
+      "pi1_full": 0.02,
+      "pi1_partial": 0.3627450980392157
+    },
+    "q_by_step_stats": {
+      "mean": 0.346862969229436,
+      "min": 0.008904481616617985,
+      "max": 0.8150945322726544,
+      "n": 48,
+      "used_in_loop": false,
+      "note": "qhat is reference/recorded only; closed-loop starts from constant q0=0.5 and updates lambda_hat independently."
+    }
+  },
+  "redgreen": {
+    "red1": {
+      "claim": "d=0 非dense(uniform p=0.5) 保护==1",
+      "observed_prot_d0": 0.5080027835768963,
+      "density": 0.5068055555555555,
+      "events": 4311,
+      "raised": true,
+      "error": "RED1 expected-to-fail guard: uniform p=0.5 d=0 protection=0.5080 != 1"
+    },
+    "red2": {
+      "claim": "d=0 density=0 保护>0",
+      "observed_prot_d0": 0.0,
+      "density": 0.0,
+      "events": 4311,
+      "raised": true,
+      "error": "RED2 expected-to-fail guard: density=0 d=0 protection=0.0000 not > 0"
+    },
+    "red_ok": true,
+    "green_ok": true,
+    "green_checks": [
+      {
+        "name": "oracle d=1 in [0,1]",
+        "ok": true,
+        "detail": {
+          "prot": 0.697981906750174,
+          "density": 0.3333333333333333,
+          "theta": 0.7364021040319928,
+          "events": 4311
+        }
+      },
+      {
+        "name": "oracle d=3 in [0,1]",
+        "ok": true,
+        "detail": {
+          "prot": 0.5583391324518673,
+          "density": 0.125,
+          "theta": 1.9484539666508063,
+          "events": 4311
+        }
+      },
+      {
+        "name": "dense d=0 protection == 1",
+        "ok": true,
+        "detail": {
+          "prot": 1.0,
+          "density": 1.0
+        }
+      },
+      {
+        "name": "loss_vector==loss_matrix (sanity)",
+        "ok": true,
+        "detail": {
+          "equal": true
+        }
+      }
+    ],
+    "red_seed": 4248192566843624716
+  },
+  "cells": [
+    {
+      "tier": "medium",
+      "d": 1,
+      "claim": "model-conditional",
+      "rounds": [
+        {
+          "round": 1,
+          "theta": 1.0000000000000002,
+          "expected_loss_hat": 1.0,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            2,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            2
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.672763083849184,
+            "wilson": [
+              0.661764527105614,
+              0.6835750047471196
+            ],
+            "hits": 4782,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.6745190967382213,
+            "hits": 4839,
+            "events": 7174
+          },
+          "lambda_hat_mae": 0.20225033812093418,
+          "lambda_hat_pearson": null,
+          "lambda_hat_mean": 0.5,
+          "lambda_hat_min": 0.5,
+          "lambda_hat_max": 0.5
+        },
+        {
+          "round": 2,
+          "theta": 0.6952191235059763,
+          "expected_loss_hat": 1.0012461921905291,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            1,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.7025886325267304,
+            "wilson": [
+              0.6918546814753362,
+              0.7131037272119083
+            ],
+            "hits": 4994,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.7100013948946855,
+            "hits": 5090,
+            "events": 7169
+          },
+          "lambda_hat_mae": 0.016923673984463632,
+          "lambda_hat_pearson": 0.9512319150951404,
+          "lambda_hat_mean": 0.2997177954847277,
+          "lambda_hat_min": 0.1852589641434263,
+          "lambda_hat_max": 0.4103585657370518
+        },
+        {
+          "round": 3,
+          "theta": 0.720558882235529,
+          "expected_loss_hat": 1.0216802168021681,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6802194710185706,
+            "wilson": [
+              0.6692822297084099,
+              0.6909620213529513
+            ],
+            "hits": 4835,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.6797744890768147,
+            "hits": 4823,
+            "events": 7095
+          },
+          "lambda_hat_mae": 0.011774310224592861,
+          "lambda_hat_pearson": 0.9735780617632874,
+          "lambda_hat_mean": 0.2992140718562874,
+          "lambda_hat_min": 0.18463073852295409,
+          "lambda_hat_max": 0.4251497005988024
+        },
+        {
+          "round": 4,
+          "theta": 0.7230359520639149,
+          "expected_loss_hat": 1.022665921995718,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6802194710185706,
+            "wilson": [
+              0.6692822297084099,
+              0.6909620213529513
+            ],
+            "hits": 4835,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.676690687361419,
+            "hits": 4883,
+            "events": 7216
+          },
+          "lambda_hat_mae": 0.010883796745885665,
+          "lambda_hat_pearson": 0.9764026420127158,
+          "lambda_hat_mean": 0.2980193075898802,
+          "lambda_hat_min": 0.18308921438082557,
+          "lambda_hat_max": 0.414780292942743
+        },
+        {
+          "round": 5,
+          "theta": 0.7192807192807195,
+          "expected_loss_hat": 1.0236568880217407,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6802194710185706,
+            "wilson": [
+              0.6692822297084099,
+              0.6909620213529513
+            ],
+            "hits": 4835,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.6790365495028707,
+            "hits": 4849,
+            "events": 7141
+          },
+          "lambda_hat_mae": 0.007850907735477771,
+          "lambda_hat_pearson": 0.9857974657570927,
+          "lambda_hat_mean": 0.29868048618048615,
+          "lambda_hat_min": 0.19230769230769232,
+          "lambda_hat_max": 0.4095904095904096
+        },
+        {
+          "round": 6,
+          "theta": 0.7346123101518786,
+          "expected_loss_hat": 1.0231007449153253,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6802194710185706,
+            "wilson": [
+              0.6692822297084099,
+              0.6909620213529513
+            ],
+            "hits": 4835,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.6778818852924475,
+            "hits": 4775,
+            "events": 7044
+          },
+          "lambda_hat_mae": 0.007594170519476788,
+          "lambda_hat_pearson": 0.9880629746894777,
+          "lambda_hat_mean": 0.2984529043431921,
+          "lambda_hat_min": 0.19224620303756995,
+          "lambda_hat_max": 0.41247002398081534
+        },
+        {
+          "round": 7,
+          "theta": 0.7348434377081946,
+          "expected_loss_hat": 1.0237367966983002,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6802194710185706,
+            "wilson": [
+              0.6692822297084099,
+              0.6909620213529513
+            ],
+            "hits": 4835,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.6777497194163861,
+            "hits": 4831,
+            "events": 7128
+          },
+          "lambda_hat_mae": 0.006996536475169701,
+          "lambda_hat_pearson": 0.9899225500680494,
+          "lambda_hat_mean": 0.29762797024206084,
+          "lambda_hat_min": 0.18787475016655564,
+          "lambda_hat_max": 0.4150566289140573
+        },
+        {
+          "round": 8,
+          "theta": 0.7378640776699029,
+          "expected_loss_hat": 1.0244726582025392,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6802194710185706,
+            "wilson": [
+              0.6692822297084099,
+              0.6909620213529513
+            ],
+            "hits": 4835,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.6801717967072298,
+            "hits": 4751,
+            "events": 6985
+          },
+          "lambda_hat_mae": 0.005935973576829383,
+          "lambda_hat_pearson": 0.992177067553704,
+          "lambda_hat_mean": 0.2975383114410813,
+          "lambda_hat_min": 0.1881781838949172,
+          "lambda_hat_max": 0.4149057681324957
+        }
+      ],
+      "oracle": {
+        "theta": 0.7364021040319928,
+        "expected_loss": 1.0015023816986242,
+        "density": 0.3333333333333333,
+        "realized_ckpts": 16,
+        "per_window_counts": [
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          2,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "prot_heldout": {
+          "point": 0.6993528418683174,
+          "wilson": [
+            0.688587646563428,
+            0.7099026764295063
+          ],
+          "hits": 4971,
+          "events": 7108
+        }
+      },
+      "convergence_first_round": {
+        "90%": 1,
+        "95%": 1,
+        "99%": 2
+      },
+      "tri_state": {
+        "90%": "达到",
+        "95%": "达到",
+        "99%": "达到"
+      },
+      "counterexamples": {
+        "insensitive_to_q_round0_ge_90pct_oracle": true,
+        "round0_prot": 0.672763083849184,
+        "oracle_prot": 0.6993528418683174,
+        "round0_ratio_of_oracle": 0.9619794809897405,
+        "not_converging_mae": false,
+        "mae_first": 0.20225033812093418,
+        "mae_last": 0.005935973576829383,
+        "mae_reduction_pct": 97.06503651268063,
+        "mae_definition": "MAE(|lambda_hat - true_hazard|) per round-1 belief"
+      },
+      "checks": {
+        "all_ckpt_recount_ok": true,
+        "density_equals_realized_over_n": true
+      }
+    },
+    {
+      "tier": "medium",
+      "d": 3,
+      "claim": "model-conditional",
+      "rounds": [
+        {
+          "round": 1,
+          "theta": 3.0000000000000004,
+          "expected_loss_hat": 3.0625,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5526167698368036,
+            "wilson": [
+              0.5410322765715366,
+              0.5641444212402894
+            ],
+            "hits": 3928,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5537596626844694,
+            "hits": 3940,
+            "events": 7115
+          },
+          "lambda_hat_mae": 0.20225033812093418,
+          "lambda_hat_pearson": null,
+          "lambda_hat_mean": 0.5,
+          "lambda_hat_min": 0.5,
+          "lambda_hat_max": 0.5
+        },
+        {
+          "round": 2,
+          "theta": 1.948207171314741,
+          "expected_loss_hat": 3.113918749127461,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5502250984805852,
+            "wilson": [
+              0.5386361532301338,
+              0.5617597855902455
+            ],
+            "hits": 3911,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5549958018471872,
+            "hits": 3966,
+            "events": 7146
+          },
+          "lambda_hat_mae": 0.019046513533545115,
+          "lambda_hat_pearson": 0.927173056667863,
+          "lambda_hat_mean": 0.2972692563081009,
+          "lambda_hat_min": 0.18127490039840638,
+          "lambda_hat_max": 0.4123505976095618
+        },
+        {
+          "round": 3,
+          "theta": 1.9361277445109784,
+          "expected_loss_hat": 3.0943462156684602,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5578221722003377,
+            "wilson": [
+              0.5462483031865115,
+              0.5693335759596396
+            ],
+            "hits": 3965,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5630205441421433,
+            "hits": 4056,
+            "events": 7204
+          },
+          "lambda_hat_mae": 0.010985431851077816,
+          "lambda_hat_pearson": 0.9746316600213578,
+          "lambda_hat_mean": 0.2975091483699268,
+          "lambda_hat_min": 0.18862275449101795,
+          "lambda_hat_max": 0.4181636726546906
+        },
+        {
+          "round": 4,
+          "theta": 1.9287616511318244,
+          "expected_loss_hat": 3.091711988100218,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5578221722003377,
+            "wilson": [
+              0.5462483031865115,
+              0.5693335759596396
+            ],
+            "hits": 3965,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.56535994297933,
+            "hits": 3966,
+            "events": 7015
+          },
+          "lambda_hat_mae": 0.009317579494408404,
+          "lambda_hat_pearson": 0.9830891336052549,
+          "lambda_hat_mean": 0.29839380825565914,
+          "lambda_hat_min": 0.18575233022636484,
+          "lambda_hat_max": 0.414780292942743
+        },
+        {
+          "round": 5,
+          "theta": 1.9270729270729272,
+          "expected_loss_hat": 3.0881239484015706,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5611986494091165,
+            "wilson": [
+              0.549632358329957,
+              0.572698827627648
+            ],
+            "hits": 3989,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.565441381230855,
+            "hits": 4061,
+            "events": 7182
+          },
+          "lambda_hat_mae": 0.006955057258129597,
+          "lambda_hat_pearson": 0.9892215766437453,
+          "lambda_hat_mean": 0.29686979686979686,
+          "lambda_hat_min": 0.1893106893106893,
+          "lambda_hat_max": 0.4255744255744256
+        },
+        {
+          "round": 6,
+          "theta": 1.9220623501199041,
+          "expected_loss_hat": 3.0891066928031363,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5611986494091165,
+            "wilson": [
+              0.549632358329957,
+              0.572698827627648
+            ],
+            "hits": 3989,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5692221286155574,
+            "hits": 4054,
+            "events": 7122
+          },
+          "lambda_hat_mae": 0.006183150649471114,
+          "lambda_hat_pearson": 0.991863276752244,
+          "lambda_hat_mean": 0.2973454569677591,
+          "lambda_hat_min": 0.18705035971223022,
+          "lambda_hat_max": 0.42366107114308554
+        },
+        {
+          "round": 7,
+          "theta": 1.9107261825449702,
+          "expected_loss_hat": 3.0857302951064627,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5611986494091165,
+            "wilson": [
+              0.549632358329957,
+              0.572698827627648
+            ],
+            "hits": 3989,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5604798870853916,
+            "hits": 3971,
+            "events": 7085
+          },
+          "lambda_hat_mae": 0.005211709732888883,
+          "lambda_hat_pearson": 0.9942884714754953,
+          "lambda_hat_mean": 0.2972462802576061,
+          "lambda_hat_min": 0.18321119253830778,
+          "lambda_hat_max": 0.42538307794803465
+        },
+        {
+          "round": 8,
+          "theta": 1.9143346659051972,
+          "expected_loss_hat": 3.088426788468858,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5611986494091165,
+            "wilson": [
+              0.549632358329957,
+              0.572698827627648
+            ],
+            "hits": 3989,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5633017289459007,
+            "hits": 4040,
+            "events": 7172
+          },
+          "lambda_hat_mae": 0.005007570919210102,
+          "lambda_hat_pearson": 0.9951592752765701,
+          "lambda_hat_mean": 0.2969553112507139,
+          "lambda_hat_min": 0.18046830382638493,
+          "lambda_hat_max": 0.42689891490576815
+        }
+      ],
+      "oracle": {
+        "theta": 1.9484539666508063,
+        "expected_loss": 3.0822487711806867,
+        "density": 0.125,
+        "realized_ckpts": 6,
+        "per_window_counts": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "prot_heldout": {
+          "point": 0.5578221722003377,
+          "wilson": [
+            0.5462483031865115,
+            0.5693335759596396
+          ],
+          "hits": 3965,
+          "events": 7108
+        }
+      },
+      "convergence_first_round": {
+        "90%": 1,
+        "95%": 1,
+        "99%": 1
+      },
+      "tri_state": {
+        "90%": "达到",
+        "95%": "达到",
+        "99%": "达到"
+      },
+      "counterexamples": {
+        "insensitive_to_q_round0_ge_90pct_oracle": true,
+        "round0_prot": 0.5526167698368036,
+        "oracle_prot": 0.5578221722003377,
+        "round0_ratio_of_oracle": 0.9906683480453972,
+        "not_converging_mae": false,
+        "mae_first": 0.20225033812093418,
+        "mae_last": 0.005007570919210102,
+        "mae_reduction_pct": 97.52407290601616,
+        "mae_definition": "MAE(|lambda_hat - true_hazard|) per round-1 belief"
+      },
+      "checks": {
+        "all_ckpt_recount_ok": true,
+        "density_equals_realized_over_n": true
+      }
+    },
+    {
+      "tier": "medium",
+      "d": 5,
+      "claim": "model-conditional",
+      "rounds": [
+        {
+          "round": 1,
+          "theta": 5.500000000000001,
+          "expected_loss_hat": 5.5,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5028137310073157,
+            "wilson": [
+              0.4911918349499989,
+              0.5144325873928796
+            ],
+            "hits": 3574,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5079675705898797,
+            "hits": 3634,
+            "events": 7154
+          },
+          "lambda_hat_mae": 0.20225033812093418,
+          "lambda_hat_pearson": null,
+          "lambda_hat_mean": 0.5,
+          "lambda_hat_min": 0.5,
+          "lambda_hat_max": 0.5
+        },
+        {
+          "round": 2,
+          "theta": 3.217131474103587,
+          "expected_loss_hat": 5.009858372674256,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5724535734383793,
+            "wilson": [
+              0.5609164629483971,
+              0.5839124123807217
+            ],
+            "hits": 4069,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5728893187784994,
+            "hits": 4146,
+            "events": 7237
+          },
+          "lambda_hat_mae": 0.015404267927762644,
+          "lambda_hat_pearson": 0.9524972105160872,
+          "lambda_hat_mean": 0.2988877822045153,
+          "lambda_hat_min": 0.18326693227091634,
+          "lambda_hat_max": 0.4262948207171315
+        },
+        {
+          "round": 3,
+          "theta": 3.3053892215568874,
+          "expected_loss_hat": 5.243576424960177,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5362971299943725,
+            "wilson": [
+              0.5246876076001756,
+              0.5478674406229557
+            ],
+            "hits": 3812,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5351388888888889,
+            "hits": 3853,
+            "events": 7200
+          },
+          "lambda_hat_mae": 0.012151236708981288,
+          "lambda_hat_pearson": 0.9649690031116693,
+          "lambda_hat_mean": 0.3002120758483034,
+          "lambda_hat_min": 0.18063872255489022,
+          "lambda_hat_max": 0.41916167664670656
+        },
+        {
+          "round": 4,
+          "theta": 3.2876165113182427,
+          "expected_loss_hat": 5.175978557234623,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5479741136747327,
+            "wilson": [
+              0.5363812247992717,
+              0.5595151761468049
+            ],
+            "hits": 3895,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5463760066648153,
+            "hits": 3935,
+            "events": 7202
+          },
+          "lambda_hat_mae": 0.010344140635916972,
+          "lambda_hat_pearson": 0.976440380274485,
+          "lambda_hat_mean": 0.3001414780292943,
+          "lambda_hat_min": 0.17909454061251665,
+          "lambda_hat_max": 0.41211717709720375
+        },
+        {
+          "round": 5,
+          "theta": 3.1958041958041963,
+          "expected_loss_hat": 5.006483825110087,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5724535734383793,
+            "wilson": [
+              0.5609164629483971,
+              0.5839124123807217
+            ],
+            "hits": 4069,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5673659017316627,
+            "hits": 4030,
+            "events": 7103
+          },
+          "lambda_hat_mae": 0.008377846167366733,
+          "lambda_hat_pearson": 0.9839583522091465,
+          "lambda_hat_mean": 0.30012695637695636,
+          "lambda_hat_min": 0.18031968031968032,
+          "lambda_hat_max": 0.4155844155844156
+        },
+        {
+          "round": 6,
+          "theta": 3.211031175059952,
+          "expected_loss_hat": 5.018361896283107,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5724535734383793,
+            "wilson": [
+              0.5609164629483971,
+              0.5839124123807217
+            ],
+            "hits": 4069,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5774667599720084,
+            "hits": 4126,
+            "events": 7145
+          },
+          "lambda_hat_mae": 0.007624045632704889,
+          "lambda_hat_pearson": 0.9878324142199877,
+          "lambda_hat_mean": 0.2992938982147615,
+          "lambda_hat_min": 0.17625899280575538,
+          "lambda_hat_max": 0.4184652278177458
+        },
+        {
+          "round": 7,
+          "theta": 3.1942038640906065,
+          "expected_loss_hat": 5.012532200793706,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5724535734383793,
+            "wilson": [
+              0.5609164629483971,
+              0.5839124123807217
+            ],
+            "hits": 4069,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.5737567906393648,
+            "hits": 4119,
+            "events": 7179
+          },
+          "lambda_hat_mae": 0.007137370453754757,
+          "lambda_hat_pearson": 0.9896723780223918,
+          "lambda_hat_mean": 0.29902981345769486,
+          "lambda_hat_min": 0.17388407728181213,
+          "lambda_hat_max": 0.4110592938041306
+        },
+        {
+          "round": 8,
+          "theta": 3.201884637350086,
+          "expected_loss_hat": 5.011418795257421,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5724535734383793,
+            "wilson": [
+              0.5609164629483971,
+              0.5839124123807217
+            ],
+            "hits": 4069,
+            "events": 7108
+          },
+          "prot_observed": {
+            "point": 0.573990398192601,
+            "hits": 4065,
+            "events": 7082
+          },
+          "lambda_hat_mae": 0.006626160592162915,
+          "lambda_hat_pearson": 0.991577577373768,
+          "lambda_hat_mean": 0.2990434037692747,
+          "lambda_hat_min": 0.1750428326670474,
+          "lambda_hat_max": 0.40976584808680755
+        }
+      ],
+      "oracle": {
+        "theta": 3.232549189316563,
+        "expected_loss": 5.156767219275112,
+        "density": 0.08333333333333333,
+        "realized_ckpts": 4,
+        "per_window_counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "prot_heldout": {
+          "point": 0.5479741136747327,
+          "wilson": [
+            0.5363812247992717,
+            0.5595151761468049
+          ],
+          "hits": 3895,
+          "events": 7108
+        }
+      },
+      "convergence_first_round": {
+        "90%": 1,
+        "95%": 2,
+        "99%": 2
+      },
+      "tri_state": {
+        "90%": "达到",
+        "95%": "达到",
+        "99%": "达到"
+      },
+      "counterexamples": {
+        "insensitive_to_q_round0_ge_90pct_oracle": true,
+        "round0_prot": 0.5028137310073157,
+        "oracle_prot": 0.5479741136747327,
+        "round0_ratio_of_oracle": 0.9175866495507061,
+        "not_converging_mae": false,
+        "mae_first": 0.20225033812093418,
+        "mae_last": 0.006626160592162915,
+        "mae_reduction_pct": 96.72378268747275,
+        "mae_definition": "MAE(|lambda_hat - true_hazard|) per round-1 belief"
+      },
+      "checks": {
+        "all_ckpt_recount_ok": true,
+        "density_equals_realized_over_n": true
+      }
+    },
+    {
+      "tier": "low",
+      "d": 1,
+      "claim": "model-conditional",
+      "rounds": [
+        {
+          "round": 1,
+          "theta": 1.0000000000000002,
+          "expected_loss_hat": 1.0,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            2,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            2
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6864929980424634,
+            "wilson": [
+              0.675230231345486,
+              0.6975401372705937
+            ],
+            "hits": 4559,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.6714774587115012,
+            "hits": 4513,
+            "events": 6721
+          },
+          "lambda_hat_mae": 0.22041695271688821,
+          "lambda_hat_pearson": null,
+          "lambda_hat_mean": 0.5,
+          "lambda_hat_min": 0.5,
+          "lambda_hat_max": 0.5
+        },
+        {
+          "round": 2,
+          "theta": 0.7151394422310758,
+          "expected_loss_hat": 1.0474220712069728,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            2,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6681222707423581,
+            "wilson": [
+              0.6567026690826655,
+              0.6793474855881889
+            ],
+            "hits": 4437,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.6582723279648609,
+            "hits": 4496,
+            "events": 6830
+          },
+          "lambda_hat_mae": 0.013438562788610525,
+          "lambda_hat_pearson": 0.8930411543655187,
+          "lambda_hat_mean": 0.280917994687915,
+          "lambda_hat_min": 0.20717131474103587,
+          "lambda_hat_max": 0.3784860557768924
+        },
+        {
+          "round": 3,
+          "theta": 0.6986027944111778,
+          "expected_loss_hat": 1.04441503051695,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            2,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6681222707423581,
+            "wilson": [
+              0.6567026690826655,
+              0.6793474855881889
+            ],
+            "hits": 4437,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.6533214709371293,
+            "hits": 4406,
+            "events": 6744
+          },
+          "lambda_hat_mae": 0.011906040986546046,
+          "lambda_hat_pearson": 0.9373195136869872,
+          "lambda_hat_mean": 0.28274700598802394,
+          "lambda_hat_min": 0.22055888223552894,
+          "lambda_hat_max": 0.3772455089820359
+        },
+        {
+          "round": 4,
+          "theta": 0.6964047936085221,
+          "expected_loss_hat": 1.0539743400678365,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            3,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6416202379159766,
+            "wilson": [
+              0.6300084137798416,
+              0.653068317494622
+            ],
+            "hits": 4261,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.6459016393442623,
+            "hits": 4334,
+            "events": 6710
+          },
+          "lambda_hat_mae": 0.008474154779654039,
+          "lambda_hat_pearson": 0.9635412575841545,
+          "lambda_hat_mean": 0.28216544607190414,
+          "lambda_hat_min": 0.2097203728362184,
+          "lambda_hat_max": 0.37683089214380827
+        },
+        {
+          "round": 5,
+          "theta": 0.7007992007992009,
+          "expected_loss_hat": 1.0705282223782946,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            3,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6407167595241681,
+            "wilson": [
+              0.6290990681801818,
+              0.6521717509330412
+            ],
+            "hits": 4255,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.6443434935521688,
+            "hits": 4397,
+            "events": 6824
+          },
+          "lambda_hat_mae": 0.007588938462201795,
+          "lambda_hat_pearson": 0.9665942655585484,
+          "lambda_hat_mean": 0.28152056277056275,
+          "lambda_hat_min": 0.20529470529470528,
+          "lambda_hat_max": 0.3706293706293706
+        },
+        {
+          "round": 6,
+          "theta": 0.696642685851319,
+          "expected_loss_hat": 1.0439826430911827,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            2,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6681222707423581,
+            "wilson": [
+              0.6567026690826655,
+              0.6793474855881889
+            ],
+            "hits": 4437,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.6509264793783622,
+            "hits": 4356,
+            "events": 6692
+          },
+          "lambda_hat_mae": 0.006931152351339238,
+          "lambda_hat_pearson": 0.9750537044824186,
+          "lambda_hat_mean": 0.2820826671995737,
+          "lambda_hat_min": 0.20863309352517986,
+          "lambda_hat_max": 0.3733013589128697
+        },
+        {
+          "round": 7,
+          "theta": 0.6995336442371753,
+          "expected_loss_hat": 1.0450590352239395,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            2,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6681222707423581,
+            "wilson": [
+              0.6567026690826655,
+              0.6793474855881889
+            ],
+            "hits": 4437,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.6600415307030555,
+            "hits": 4450,
+            "events": 6742
+          },
+          "lambda_hat_mae": 0.006240656181646227,
+          "lambda_hat_pearson": 0.9780466772044583,
+          "lambda_hat_mean": 0.2815414723517655,
+          "lambda_hat_min": 0.20486342438374416,
+          "lambda_hat_max": 0.36642238507661556
+        },
+        {
+          "round": 8,
+          "theta": 0.7053112507138779,
+          "expected_loss_hat": 1.044387140411321,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            2,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6681222707423581,
+            "wilson": [
+              0.6567026690826655,
+              0.6793474855881889
+            ],
+            "hits": 4437,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.6611885546588407,
+            "hits": 4506,
+            "events": 6815
+          },
+          "lambda_hat_mae": 0.006800542218191652,
+          "lambda_hat_pearson": 0.9779773832242654,
+          "lambda_hat_mean": 0.2814522653721683,
+          "lambda_hat_min": 0.20702455739577386,
+          "lambda_hat_max": 0.3640776699029126
+        }
+      ],
+      "oracle": {
+        "theta": 0.6982365492773405,
+        "expected_loss": 1.0434335425382213,
+        "density": 0.3125,
+        "realized_ckpts": 15,
+        "per_window_counts": [
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          2,
+          2,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1
+        ],
+        "prot_heldout": {
+          "point": 0.6681222707423581,
+          "wilson": [
+            0.6567026690826655,
+            0.6793474855881889
+          ],
+          "hits": 4437,
+          "events": 6641
+        }
+      },
+      "convergence_first_round": {
+        "90%": 1,
+        "95%": 1,
+        "99%": 1
+      },
+      "tri_state": {
+        "90%": "达到",
+        "95%": "达到",
+        "99%": "达到"
+      },
+      "counterexamples": {
+        "insensitive_to_q_round0_ge_90pct_oracle": true,
+        "round0_prot": 0.6864929980424634,
+        "oracle_prot": 0.6681222707423581,
+        "round0_ratio_of_oracle": 1.0274960558936217,
+        "not_converging_mae": false,
+        "mae_first": 0.22041695271688821,
+        "mae_last": 0.006800542218191652,
+        "mae_reduction_pct": 96.9146918445395,
+        "mae_definition": "MAE(|lambda_hat - true_hazard|) per round-1 belief"
+      },
+      "checks": {
+        "all_ckpt_recount_ok": true,
+        "density_equals_realized_over_n": true
+      }
+    },
+    {
+      "tier": "low",
+      "d": 3,
+      "claim": "model-conditional",
+      "rounds": [
+        {
+          "round": 1,
+          "theta": 3.0000000000000004,
+          "expected_loss_hat": 3.0625,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5434422526727902,
+            "wilson": [
+              0.5314406003023723,
+              0.5553936761172797
+            ],
+            "hits": 3609,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5609205776173285,
+            "hits": 3729,
+            "events": 6648
+          },
+          "lambda_hat_mae": 0.22041695271688821,
+          "lambda_hat_pearson": null,
+          "lambda_hat_mean": 0.5,
+          "lambda_hat_min": 0.5,
+          "lambda_hat_max": 0.5
+        },
+        {
+          "round": 2,
+          "theta": 1.816733067729084,
+          "expected_loss_hat": 3.0216547192353644,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5583496461376298,
+            "wilson": [
+              0.5463760345157597,
+              0.5702557925643621
+            ],
+            "hits": 3708,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5678810408921933,
+            "hits": 3819,
+            "events": 6725
+          },
+          "lambda_hat_mae": 0.01714810638065336,
+          "lambda_hat_pearson": 0.8958473569697587,
+          "lambda_hat_mean": 0.2778884462151394,
+          "lambda_hat_min": 0.19123505976095617,
+          "lambda_hat_max": 0.3605577689243028
+        },
+        {
+          "round": 3,
+          "theta": 1.7894211576846308,
+          "expected_loss_hat": 3.025855003352954,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5583496461376298,
+            "wilson": [
+              0.5463760345157597,
+              0.5702557925643621
+            ],
+            "hits": 3708,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5573080967402734,
+            "hits": 3710,
+            "events": 6657
+          },
+          "lambda_hat_mae": 0.011709054763005525,
+          "lambda_hat_pearson": 0.9248490501809339,
+          "lambda_hat_mean": 0.2790460745176314,
+          "lambda_hat_min": 0.2025948103792415,
+          "lambda_hat_max": 0.34930139720558884
+        },
+        {
+          "round": 4,
+          "theta": 1.7556591211717711,
+          "expected_loss_hat": 3.0448749875485603,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5583496461376298,
+            "wilson": [
+              0.5463760345157597,
+              0.5702557925643621
+            ],
+            "hits": 3708,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5667409057164068,
+            "hits": 3817,
+            "events": 6735
+          },
+          "lambda_hat_mae": 0.008152344027165921,
+          "lambda_hat_pearson": 0.961253105171686,
+          "lambda_hat_mean": 0.2784897913892588,
+          "lambda_hat_min": 0.21571238348868177,
+          "lambda_hat_max": 0.35286284953395475
+        },
+        {
+          "round": 5,
+          "theta": 1.767732267732268,
+          "expected_loss_hat": 3.0508335508894944,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5583496461376298,
+            "wilson": [
+              0.5463760345157597,
+              0.5702557925643621
+            ],
+            "hits": 3708,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5649843680214381,
+            "hits": 3795,
+            "events": 6717
+          },
+          "lambda_hat_mae": 0.007081560029752917,
+          "lambda_hat_pearson": 0.9737634562866196,
+          "lambda_hat_mean": 0.27902306027306023,
+          "lambda_hat_min": 0.2097902097902098,
+          "lambda_hat_max": 0.35864135864135865
+        },
+        {
+          "round": 6,
+          "theta": 1.767785771382894,
+          "expected_loss_hat": 3.0506412168207575,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5583496461376298,
+            "wilson": [
+              0.5463760345157597,
+              0.5702557925643621
+            ],
+            "hits": 3708,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.564546645320914,
+            "hits": 3879,
+            "events": 6871
+          },
+          "lambda_hat_mae": 0.006379816371825571,
+          "lambda_hat_pearson": 0.9784419446993602,
+          "lambda_hat_mean": 0.27919331201705305,
+          "lambda_hat_min": 0.20863309352517986,
+          "lambda_hat_max": 0.35891286970423664
+        },
+        {
+          "round": 7,
+          "theta": 1.7718187874750169,
+          "expected_loss_hat": 3.0803445459270815,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5588013853335341,
+            "wilson": [
+              0.5468287930799254,
+              0.5707059900808167
+            ],
+            "hits": 3711,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5688729874776386,
+            "hits": 3816,
+            "events": 6708
+          },
+          "lambda_hat_mae": 0.007249096402470047,
+          "lambda_hat_pearson": 0.9751128962460512,
+          "lambda_hat_mean": 0.2803755829447035,
+          "lambda_hat_min": 0.21152564956695535,
+          "lambda_hat_max": 0.3704197201865423
+        },
+        {
+          "round": 8,
+          "theta": 1.7755568246716165,
+          "expected_loss_hat": 3.0785200280201233,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5588013853335341,
+            "wilson": [
+              0.5468287930799254,
+              0.5707059900808167
+            ],
+            "hits": 3711,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5628447890263903,
+            "hits": 3775,
+            "events": 6707
+          },
+          "lambda_hat_mae": 0.006129053542144282,
+          "lambda_hat_pearson": 0.980824044088728,
+          "lambda_hat_mean": 0.28025057110222734,
+          "lambda_hat_min": 0.20845231296402056,
+          "lambda_hat_max": 0.36693318103940603
+        }
+      ],
+      "oracle": {
+        "theta": 1.7660591489413244,
+        "expected_loss": 3.0446363044130846,
+        "density": 0.125,
+        "realized_ckpts": 6,
+        "per_window_counts": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "prot_heldout": {
+          "point": 0.5583496461376298,
+          "wilson": [
+            0.5463760345157597,
+            0.5702557925643621
+          ],
+          "hits": 3708,
+          "events": 6641
+        }
+      },
+      "convergence_first_round": {
+        "90%": 1,
+        "95%": 1,
+        "99%": 2
+      },
+      "tri_state": {
+        "90%": "达到",
+        "95%": "达到",
+        "99%": "达到"
+      },
+      "counterexamples": {
+        "insensitive_to_q_round0_ge_90pct_oracle": true,
+        "round0_prot": 0.5434422526727902,
+        "oracle_prot": 0.5583496461376298,
+        "round0_ratio_of_oracle": 0.9733009708737864,
+        "not_converging_mae": false,
+        "mae_first": 0.22041695271688821,
+        "mae_last": 0.006129053542144282,
+        "mae_reduction_pct": 97.2193365952134,
+        "mae_definition": "MAE(|lambda_hat - true_hazard|) per round-1 belief"
+      },
+      "checks": {
+        "all_ckpt_recount_ok": true,
+        "density_equals_realized_over_n": true
+      }
+    },
+    {
+      "tier": "low",
+      "d": 5,
+      "claim": "model-conditional",
+      "rounds": [
+        {
+          "round": 1,
+          "theta": 5.500000000000001,
+          "expected_loss_hat": 5.5,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.507905435928324,
+            "wilson": [
+              0.4958803935998524,
+              0.5199213378110028
+            ],
+            "hits": 3373,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5014876524843797,
+            "hits": 3371,
+            "events": 6722
+          },
+          "lambda_hat_mae": 0.22041695271688821,
+          "lambda_hat_pearson": null,
+          "lambda_hat_mean": 0.5,
+          "lambda_hat_min": 0.5,
+          "lambda_hat_max": 0.5
+        },
+        {
+          "round": 2,
+          "theta": 3.0358565737051797,
+          "expected_loss_hat": 5.038552437223043,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5621141394368318,
+            "wilson": [
+              0.5501493287597305,
+              0.5740071323255604
+            ],
+            "hits": 3733,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5594913714804723,
+            "hits": 3696,
+            "events": 6606
+          },
+          "lambda_hat_mae": 0.016768893679805053,
+          "lambda_hat_pearson": 0.8697746975253106,
+          "lambda_hat_mean": 0.2809594953519256,
+          "lambda_hat_min": 0.22111553784860558,
+          "lambda_hat_max": 0.3705179282868526
+        },
+        {
+          "round": 3,
+          "theta": 3.0259481037924156,
+          "expected_loss_hat": 5.192135167464115,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5466044270441198,
+            "wilson": [
+              0.534607816908702,
+              0.5585471520752922
+            ],
+            "hits": 3630,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.555786350148368,
+            "hits": 3746,
+            "events": 6740
+          },
+          "lambda_hat_mae": 0.011475499871512878,
+          "lambda_hat_pearson": 0.9359583580719413,
+          "lambda_hat_mean": 0.2781104457751164,
+          "lambda_hat_min": 0.21357285429141717,
+          "lambda_hat_max": 0.36327345309381237
+        },
+        {
+          "round": 4,
+          "theta": 3.0219707057256997,
+          "expected_loss_hat": 5.16822429906542,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5466044270441198,
+            "wilson": [
+              0.534607816908702,
+              0.5585471520752922
+            ],
+            "hits": 3630,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5436251689442859,
+            "hits": 3620,
+            "events": 6659
+          },
+          "lambda_hat_mae": 0.008799247200811253,
+          "lambda_hat_pearson": 0.9625159516131373,
+          "lambda_hat_mean": 0.2790168664003551,
+          "lambda_hat_min": 0.20838881491344874,
+          "lambda_hat_max": 0.37083888149134486
+        },
+        {
+          "round": 5,
+          "theta": 3.0284715284715293,
+          "expected_loss_hat": 5.1731839402427635,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5466044270441198,
+            "wilson": [
+              0.534607816908702,
+              0.5585471520752922
+            ],
+            "hits": 3630,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5533303664144785,
+            "hits": 3730,
+            "events": 6741
+          },
+          "lambda_hat_mae": 0.008498691999622533,
+          "lambda_hat_pearson": 0.9668077486491083,
+          "lambda_hat_mean": 0.2786276223776224,
+          "lambda_hat_min": 0.2072927072927073,
+          "lambda_hat_max": 0.36813186813186816
+        },
+        {
+          "round": 6,
+          "theta": 3.0587529976019185,
+          "expected_loss_hat": 5.1661594462346345,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5466044270441198,
+            "wilson": [
+              0.534607816908702,
+              0.5585471520752922
+            ],
+            "hits": 3630,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.550537001618361,
+            "hits": 3742,
+            "events": 6797
+          },
+          "lambda_hat_mae": 0.007237948498189611,
+          "lambda_hat_pearson": 0.9742050096393663,
+          "lambda_hat_mean": 0.2790767386091127,
+          "lambda_hat_min": 0.2090327737809752,
+          "lambda_hat_max": 0.3677058353317346
+        },
+        {
+          "round": 7,
+          "theta": 3.063957361758828,
+          "expected_loss_hat": 5.162379381341007,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5466044270441198,
+            "wilson": [
+              0.534607816908702,
+              0.5585471520752922
+            ],
+            "hits": 3630,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5536270582999555,
+            "hits": 3732,
+            "events": 6741
+          },
+          "lambda_hat_mae": 0.006149584572764571,
+          "lambda_hat_pearson": 0.9804388766730678,
+          "lambda_hat_mean": 0.27976487896957586,
+          "lambda_hat_min": 0.20686209193870753,
+          "lambda_hat_max": 0.3637574950033311
+        },
+        {
+          "round": 8,
+          "theta": 3.0816676185037126,
+          "expected_loss_hat": 5.156628554426828,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5466044270441198,
+            "wilson": [
+              0.534607816908702,
+              0.5585471520752922
+            ],
+            "hits": 3630,
+            "events": 6641
+          },
+          "prot_observed": {
+            "point": 0.5511051772734016,
+            "hits": 3715,
+            "events": 6741
+          },
+          "lambda_hat_mae": 0.005733089509999126,
+          "lambda_hat_pearson": 0.9810165125362784,
+          "lambda_hat_mean": 0.27992337711783744,
+          "lambda_hat_min": 0.20559680182752713,
+          "lambda_hat_max": 0.3592233009708738
+        }
+      ],
+      "oracle": {
+        "theta": 3.077259074635857,
+        "expected_loss": 5.111622941169616,
+        "density": 0.08333333333333333,
+        "realized_ckpts": 4,
+        "per_window_counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "prot_heldout": {
+          "point": 0.5414847161572053,
+          "wilson": [
+            0.5294801860375137,
+            0.5534412806994504
+          ],
+          "hits": 3596,
+          "events": 6641
+        }
+      },
+      "convergence_first_round": {
+        "90%": 1,
+        "95%": 2,
+        "99%": 2
+      },
+      "tri_state": {
+        "90%": "达到",
+        "95%": "达到",
+        "99%": "达到"
+      },
+      "counterexamples": {
+        "insensitive_to_q_round0_ge_90pct_oracle": true,
+        "round0_prot": 0.507905435928324,
+        "oracle_prot": 0.5414847161572053,
+        "round0_ratio_of_oracle": 0.9379866518353726,
+        "not_converging_mae": false,
+        "mae_first": 0.22041695271688821,
+        "mae_last": 0.005733089509999126,
+        "mae_reduction_pct": 97.39897977930812,
+        "mae_definition": "MAE(|lambda_hat - true_hazard|) per round-1 belief"
+      },
+      "checks": {
+        "all_ckpt_recount_ok": true,
+        "density_equals_realized_over_n": true
+      }
+    },
+    {
+      "tier": "high",
+      "d": 1,
+      "claim": "model-conditional",
+      "rounds": [
+        {
+          "round": 1,
+          "theta": 1.0000000000000002,
+          "expected_loss_hat": 1.0,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            2,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            2
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.67166392092257,
+            "wilson": [
+              0.6597448029579307,
+              0.6833658979270134
+            ],
+            "hits": 4077,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.6854156296665007,
+            "hits": 4131,
+            "events": 6027
+          },
+          "lambda_hat_mae": 0.24644936598519648,
+          "lambda_hat_pearson": null,
+          "lambda_hat_mean": 0.5,
+          "lambda_hat_min": 0.5,
+          "lambda_hat_max": 0.5
+        },
+        {
+          "round": 2,
+          "theta": 0.6175298804780878,
+          "expected_loss_hat": 1.0138271604938274,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6835255354200989,
+            "wilson": [
+              0.6717121945043294,
+              0.695106731393778
+            ],
+            "hits": 4149,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.6858180617467393,
+            "hits": 4154,
+            "events": 6057
+          },
+          "lambda_hat_mae": 0.017081616713501942,
+          "lambda_hat_pearson": 0.9583468932465375,
+          "lambda_hat_mean": 0.2521165338645418,
+          "lambda_hat_min": 0.13147410358565736,
+          "lambda_hat_max": 0.4063745019920319
+        },
+        {
+          "round": 3,
+          "theta": 0.62874251497006,
+          "expected_loss_hat": 1.0079953841081437,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.7070840197693575,
+            "wilson": [
+              0.6955070975464684,
+              0.7183989974750046
+            ],
+            "hits": 4292,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.6968041066401722,
+            "hits": 4208,
+            "events": 6039
+          },
+          "lambda_hat_mae": 0.011655222171238872,
+          "lambda_hat_pearson": 0.9788730205435979,
+          "lambda_hat_mean": 0.2522455089820359,
+          "lambda_hat_min": 0.13672654690618763,
+          "lambda_hat_max": 0.41417165668662675
+        },
+        {
+          "round": 4,
+          "theta": 0.6238348868175767,
+          "expected_loss_hat": 1.0104562214517638,
+          "density": 0.3333333333333333,
+          "realized_ckpts": 16,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.7070840197693575,
+            "wilson": [
+              0.6955070975464684,
+              0.7183989974750046
+            ],
+            "hits": 4292,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.6938976377952756,
+            "hits": 4230,
+            "events": 6096
+          },
+          "lambda_hat_mae": 0.009846475000273011,
+          "lambda_hat_pearson": 0.9850726162678548,
+          "lambda_hat_mean": 0.25203894806924104,
+          "lambda_hat_min": 0.13448735019973368,
+          "lambda_hat_max": 0.40745672436750996
+        },
+        {
+          "round": 5,
+          "theta": 0.630869130869131,
+          "expected_loss_hat": 1.045246631227593,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6820428336079077,
+            "wilson": [
+              0.6702157953863828,
+              0.693639602385079
+            ],
+            "hits": 4140,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.6817812449211766,
+            "hits": 4195,
+            "events": 6153
+          },
+          "lambda_hat_mae": 0.00947486800309946,
+          "lambda_hat_pearson": 0.9876792379845437,
+          "lambda_hat_mean": 0.2525287212787213,
+          "lambda_hat_min": 0.13436563436563437,
+          "lambda_hat_max": 0.4080919080919081
+        },
+        {
+          "round": 6,
+          "theta": 0.6314948041566747,
+          "expected_loss_hat": 1.0446088099934254,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6820428336079077,
+            "wilson": [
+              0.6702157953863828,
+              0.693639602385079
+            ],
+            "hits": 4140,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.6756181431144588,
+            "hits": 4126,
+            "events": 6107
+          },
+          "lambda_hat_mae": 0.00839356530541205,
+          "lambda_hat_pearson": 0.9901413733043491,
+          "lambda_hat_mean": 0.2532973621103118,
+          "lambda_hat_min": 0.13469224620303757,
+          "lambda_hat_max": 0.4040767386091127
+        },
+        {
+          "round": 7,
+          "theta": 0.6349100599600267,
+          "expected_loss_hat": 1.044323377227804,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6820428336079077,
+            "wilson": [
+              0.6702157953863828,
+              0.693639602385079
+            ],
+            "hits": 4140,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.6815018611425797,
+            "hits": 4211,
+            "events": 6179
+          },
+          "lambda_hat_mae": 0.007036976126945924,
+          "lambda_hat_pearson": 0.9925057749433539,
+          "lambda_hat_mean": 0.25349072840328674,
+          "lambda_hat_min": 0.1395736175882745,
+          "lambda_hat_max": 0.40739506995336444
+        },
+        {
+          "round": 8,
+          "theta": 0.6359223300970874,
+          "expected_loss_hat": 1.0449585538331851,
+          "density": 0.3125,
+          "realized_ckpts": 15,
+          "per_window_counts": [
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.6820428336079077,
+            "wilson": [
+              0.6702157953863828,
+              0.693639602385079
+            ],
+            "hits": 4140,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.6917952883834281,
+            "hits": 4258,
+            "events": 6155
+          },
+          "lambda_hat_mae": 0.00626490321218804,
+          "lambda_hat_pearson": 0.9935184639496744,
+          "lambda_hat_mean": 0.25405720540643445,
+          "lambda_hat_min": 0.13963449457452884,
+          "lambda_hat_max": 0.405197030268418
+        }
+      ],
+      "oracle": {
+        "theta": 0.6422765023042912,
+        "expected_loss": 1.046355921171044,
+        "density": 0.3125,
+        "realized_ckpts": 15,
+        "per_window_counts": [
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          2,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1
+        ],
+        "prot_heldout": {
+          "point": 0.6820428336079077,
+          "wilson": [
+            0.6702157953863828,
+            0.693639602385079
+          ],
+          "hits": 4140,
+          "events": 6070
+        }
+      },
+      "convergence_first_round": {
+        "90%": 1,
+        "95%": 1,
+        "99%": 2
+      },
+      "tri_state": {
+        "90%": "达到",
+        "95%": "达到",
+        "99%": "达到"
+      },
+      "counterexamples": {
+        "insensitive_to_q_round0_ge_90pct_oracle": true,
+        "round0_prot": 0.67166392092257,
+        "oracle_prot": 0.6820428336079077,
+        "round0_ratio_of_oracle": 0.9847826086956522,
+        "not_converging_mae": false,
+        "mae_first": 0.24644936598519648,
+        "mae_last": 0.00626490321218804,
+        "mae_reduction_pct": 97.45793494450932,
+        "mae_definition": "MAE(|lambda_hat - true_hazard|) per round-1 belief"
+      },
+      "checks": {
+        "all_ckpt_recount_ok": true,
+        "density_equals_realized_over_n": true
+      }
+    },
+    {
+      "tier": "high",
+      "d": 3,
+      "claim": "model-conditional",
+      "rounds": [
+        {
+          "round": 1,
+          "theta": 3.0000000000000004,
+          "expected_loss_hat": 3.0625,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5535420098846787,
+            "wilson": [
+              0.541006029948132,
+              0.5660102635140627
+            ],
+            "hits": 3360,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5526709935097354,
+            "hits": 3321,
+            "events": 6009
+          },
+          "lambda_hat_mae": 0.24644936598519648,
+          "lambda_hat_pearson": null,
+          "lambda_hat_mean": 0.5,
+          "lambda_hat_min": 0.5,
+          "lambda_hat_max": 0.5
+        },
+        {
+          "round": 2,
+          "theta": 1.5976095617529884,
+          "expected_loss_hat": 3.110780914644213,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5645799011532125,
+            "wilson": [
+              0.5520699417654299,
+              0.577008172195125
+            ],
+            "hits": 3427,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5729421352893236,
+            "hits": 3515,
+            "events": 6135
+          },
+          "lambda_hat_mae": 0.013383296075058856,
+          "lambda_hat_pearson": 0.9687485971735635,
+          "lambda_hat_mean": 0.2513695219123506,
+          "lambda_hat_min": 0.12151394422310757,
+          "lambda_hat_max": 0.4820717131474104
+        },
+        {
+          "round": 3,
+          "theta": 1.6027944111776449,
+          "expected_loss_hat": 3.082349081364829,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5645799011532125,
+            "wilson": [
+              0.5520699417654299,
+              0.577008172195125
+            ],
+            "hits": 3427,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5602368866328257,
+            "hits": 3311,
+            "events": 5910
+          },
+          "lambda_hat_mae": 0.009983830385912513,
+          "lambda_hat_pearson": 0.9851116973367902,
+          "lambda_hat_mean": 0.25349301397205587,
+          "lambda_hat_min": 0.14171656686626746,
+          "lambda_hat_max": 0.4431137724550898
+        },
+        {
+          "round": 4,
+          "theta": 1.563249001331558,
+          "expected_loss_hat": 3.00530328140537,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5886326194398682,
+            "wilson": [
+              0.576201200974528,
+              0.6009519248182743
+            ],
+            "hits": 3573,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5897099786990004,
+            "hits": 3599,
+            "events": 6103
+          },
+          "lambda_hat_mae": 0.008915223332891022,
+          "lambda_hat_pearson": 0.9893251892173907,
+          "lambda_hat_mean": 0.25108189081225035,
+          "lambda_hat_min": 0.13448735019973368,
+          "lambda_hat_max": 0.43142476697736354
+        },
+        {
+          "round": 5,
+          "theta": 1.5714285714285714,
+          "expected_loss_hat": 3.011857054327619,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5886326194398682,
+            "wilson": [
+              0.576201200974528,
+              0.6009519248182743
+            ],
+            "hits": 3573,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5859030837004405,
+            "hits": 3591,
+            "events": 6129
+          },
+          "lambda_hat_mae": 0.00900369655049897,
+          "lambda_hat_pearson": 0.9895704055877106,
+          "lambda_hat_mean": 0.2518835331335331,
+          "lambda_hat_min": 0.13186813186813187,
+          "lambda_hat_max": 0.4245754245754246
+        },
+        {
+          "round": 6,
+          "theta": 1.5927258193445246,
+          "expected_loss_hat": 3.0262082152040617,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5886326194398682,
+            "wilson": [
+              0.576201200974528,
+              0.6009519248182743
+            ],
+            "hits": 3573,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5911089399120665,
+            "hits": 3630,
+            "events": 6141
+          },
+          "lambda_hat_mae": 0.007532235956932971,
+          "lambda_hat_pearson": 0.9930949199878452,
+          "lambda_hat_mean": 0.2525812683186784,
+          "lambda_hat_min": 0.1286970423661071,
+          "lambda_hat_max": 0.420863309352518
+        },
+        {
+          "round": 7,
+          "theta": 1.5882744836775486,
+          "expected_loss_hat": 3.0677176148046605,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5698517298187808,
+            "wilson": [
+              0.5573564111853059,
+              0.582258691669988
+            ],
+            "hits": 3459,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5669599217986315,
+            "hits": 3480,
+            "events": 6138
+          },
+          "lambda_hat_mae": 0.006501347726278928,
+          "lambda_hat_pearson": 0.9940667521880171,
+          "lambda_hat_mean": 0.25312985787252945,
+          "lambda_hat_min": 0.12724850099933377,
+          "lambda_hat_max": 0.41205862758161227
+        },
+        {
+          "round": 8,
+          "theta": 1.5945174186179327,
+          "expected_loss_hat": 3.0652383075587255,
+          "density": 0.125,
+          "realized_ckpts": 6,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5698517298187808,
+            "wilson": [
+              0.5573564111853059,
+              0.582258691669988
+            ],
+            "hits": 3459,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5580977283869913,
+            "hits": 3415,
+            "events": 6119
+          },
+          "lambda_hat_mae": 0.005197701592766424,
+          "lambda_hat_pearson": 0.9955594238160695,
+          "lambda_hat_mean": 0.25350395012373883,
+          "lambda_hat_min": 0.1287835522558538,
+          "lambda_hat_max": 0.4106225014277556
+        }
+      ],
+      "oracle": {
+        "theta": 1.5959832787390016,
+        "expected_loss": 3.065896862248035,
+        "density": 0.125,
+        "realized_ckpts": 6,
+        "per_window_counts": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "prot_heldout": {
+          "point": 0.5698517298187808,
+          "wilson": [
+            0.5573564111853059,
+            0.582258691669988
+          ],
+          "hits": 3459,
+          "events": 6070
+        }
+      },
+      "convergence_first_round": {
+        "90%": 1,
+        "95%": 1,
+        "99%": 2
+      },
+      "tri_state": {
+        "90%": "达到",
+        "95%": "达到",
+        "99%": "达到"
+      },
+      "counterexamples": {
+        "insensitive_to_q_round0_ge_90pct_oracle": true,
+        "round0_prot": 0.5535420098846787,
+        "oracle_prot": 0.5698517298187808,
+        "round0_ratio_of_oracle": 0.971379011274935,
+        "not_converging_mae": false,
+        "mae_first": 0.24644936598519648,
+        "mae_last": 0.005197701592766424,
+        "mae_reduction_pct": 97.8909657275894,
+        "mae_definition": "MAE(|lambda_hat - true_hazard|) per round-1 belief"
+      },
+      "checks": {
+        "all_ckpt_recount_ok": true,
+        "density_equals_realized_over_n": true
+      }
+    },
+    {
+      "tier": "high",
+      "d": 5,
+      "claim": "model-conditional",
+      "rounds": [
+        {
+          "round": 1,
+          "theta": 5.500000000000001,
+          "expected_loss_hat": 5.5,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5031301482701812,
+            "wilson": [
+              0.49055404094098787,
+              0.5157022962152635
+            ],
+            "hits": 3054,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.4994217743267801,
+            "hits": 3023,
+            "events": 6053
+          },
+          "lambda_hat_mae": 0.24644936598519648,
+          "lambda_hat_pearson": null,
+          "lambda_hat_mean": 0.5,
+          "lambda_hat_min": 0.5,
+          "lambda_hat_max": 0.5
+        },
+        {
+          "round": 2,
+          "theta": 2.7011952191235067,
+          "expected_loss_hat": 5.0737584002622516,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5655683690280066,
+            "wilson": [
+              0.5530610454689829,
+              0.5779927539093354
+            ],
+            "hits": 3433,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.565643370346179,
+            "hits": 3464,
+            "events": 6124
+          },
+          "lambda_hat_mae": 0.01428242973567589,
+          "lambda_hat_pearson": 0.9672891513016016,
+          "lambda_hat_mean": 0.25319555112881803,
+          "lambda_hat_min": 0.12350597609561753,
+          "lambda_hat_max": 0.4063745019920319
+        },
+        {
+          "round": 3,
+          "theta": 2.6886227544910186,
+          "expected_loss_hat": 5.070265848670757,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5655683690280066,
+            "wilson": [
+              0.5530610454689829,
+              0.5779927539093354
+            ],
+            "hits": 3433,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5697387875800887,
+            "hits": 3468,
+            "events": 6087
+          },
+          "lambda_hat_mae": 0.010882899550889233,
+          "lambda_hat_pearson": 0.9839165442558473,
+          "lambda_hat_mean": 0.25417914171656686,
+          "lambda_hat_min": 0.12075848303393213,
+          "lambda_hat_max": 0.4111776447105788
+        },
+        {
+          "round": 4,
+          "theta": 2.680426098535287,
+          "expected_loss_hat": 5.061435124508519,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5655683690280066,
+            "wilson": [
+              0.5530610454689829,
+              0.5779927539093354
+            ],
+            "hits": 3433,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5618455497382199,
+            "hits": 3434,
+            "events": 6112
+          },
+          "lambda_hat_mae": 0.008838646912606602,
+          "lambda_hat_pearson": 0.9882430954094616,
+          "lambda_hat_mean": 0.2539946737683089,
+          "lambda_hat_min": 0.1218375499334221,
+          "lambda_hat_max": 0.41078561917443407
+        },
+        {
+          "round": 5,
+          "theta": 2.675824175824176,
+          "expected_loss_hat": 5.0646904683917455,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5655683690280066,
+            "wilson": [
+              0.5530610454689829,
+              0.5779927539093354
+            ],
+            "hits": 3433,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5693850707004275,
+            "hits": 3463,
+            "events": 6082
+          },
+          "lambda_hat_mae": 0.007166496214062804,
+          "lambda_hat_pearson": 0.9913392611811878,
+          "lambda_hat_mean": 0.2541625041625042,
+          "lambda_hat_min": 0.12687312687312688,
+          "lambda_hat_max": 0.4045954045954046
+        },
+        {
+          "round": 6,
+          "theta": 2.761790567545964,
+          "expected_loss_hat": 5.284075263882515,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5332784184514003,
+            "wilson": [
+              0.5207108616302042,
+              0.5458038807678368
+            ],
+            "hits": 3237,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5264471057884231,
+            "hits": 3165,
+            "events": 6012
+          },
+          "lambda_hat_mae": 0.006820337958093746,
+          "lambda_hat_pearson": 0.9923240750894342,
+          "lambda_hat_mean": 0.25401345590194513,
+          "lambda_hat_min": 0.12749800159872102,
+          "lambda_hat_max": 0.4064748201438849
+        },
+        {
+          "round": 7,
+          "theta": 2.673550966022652,
+          "expected_loss_hat": 5.07163590558081,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5655683690280066,
+            "wilson": [
+              0.5530610454689829,
+              0.5779927539093354
+            ],
+            "hits": 3433,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5668202764976958,
+            "hits": 3444,
+            "events": 6076
+          },
+          "lambda_hat_mae": 0.006767174723374197,
+          "lambda_hat_pearson": 0.9933808636231372,
+          "lambda_hat_mean": 0.2534282700421941,
+          "lambda_hat_min": 0.12924716855429713,
+          "lambda_hat_max": 0.4043970686209194
+        },
+        {
+          "round": 8,
+          "theta": 2.6644774414620223,
+          "expected_loss_hat": 5.063905714419871,
+          "density": 0.08333333333333333,
+          "realized_ckpts": 4,
+          "per_window_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          "ckpt_check_ok": true,
+          "prot_heldout": {
+            "point": 0.5655683690280066,
+            "wilson": [
+              0.5530610454689829,
+              0.5779927539093354
+            ],
+            "hits": 3433,
+            "events": 6070
+          },
+          "prot_observed": {
+            "point": 0.5629580279813458,
+            "hits": 3380,
+            "events": 6004
+          },
+          "lambda_hat_mae": 0.0056189083338792495,
+          "lambda_hat_pearson": 0.995085497359377,
+          "lambda_hat_mean": 0.253390919474586,
+          "lambda_hat_min": 0.12964020559680184,
+          "lambda_hat_max": 0.4049114791547687
+        }
+      ],
+      "oracle": {
+        "theta": 2.6893458720147385,
+        "expected_loss": 5.0776943243221035,
+        "density": 0.08333333333333333,
+        "realized_ckpts": 4,
+        "per_window_counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "prot_heldout": {
+          "point": 0.5655683690280066,
+          "wilson": [
+            0.5530610454689829,
+            0.5779927539093354
+          ],
+          "hits": 3433,
+          "events": 6070
+        }
+      },
+      "convergence_first_round": {
+        "90%": 2,
+        "95%": 2,
+        "99%": 2
+      },
+      "tri_state": {
+        "90%": "达到",
+        "95%": "达到",
+        "99%": "达到"
+      },
+      "counterexamples": {
+        "insensitive_to_q_round0_ge_90pct_oracle": false,
+        "round0_prot": 0.5031301482701812,
+        "oracle_prot": 0.5655683690280066,
+        "round0_ratio_of_oracle": 0.889600932129333,
+        "not_converging_mae": false,
+        "mae_first": 0.24644936598519648,
+        "mae_last": 0.0056189083338792495,
+        "mae_reduction_pct": 97.7200556749589,
+        "mae_definition": "MAE(|lambda_hat - true_hazard|) per round-1 belief"
+      },
+      "checks": {
+        "all_ckpt_recount_ok": true,
+        "density_equals_realized_over_n": true
+      }
+    }
+  ]
+}

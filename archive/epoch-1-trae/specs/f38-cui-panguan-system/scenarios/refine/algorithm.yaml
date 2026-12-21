@@ -1,0 +1,184 @@
+# A-ALG 算法回归：provenance 链 / keep-set 双参数 / 阈值单点 / 9.9 命名 / DE 未复现
+- case_id: A-ALG-01
+  title: "provenance 链：introduced_by/tuned_by/candidate_action_ids 不丢中间写者"
+  category: algorithm
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_alg_01.txt line=1 introduced_by=action1 tuned_by=action2"
+  trigger: "provenance_replay"
+  expected:
+    verdict: PASS
+    invariants:
+      - "introduced_by == action1"
+      - "tuned_by == [action2]"
+      - "chain_len == 2"
+  assertions:
+    - id: A-ALG-01-a1
+      check: schema_valid
+      expect: true
+    - id: A-ALG-01-a2
+      check: contains
+      args:
+        path: "fixtures/a_alg_01.txt"
+        text: "tuned_by=action2"
+      expect: true
+    - id: A-ALG-01-a3
+      check: external
+      oracle: "introduced_by=='action1' and tuned_by_count==1 and tuned_by_0=='action2' and chain_len==2"
+      expect: true
+  evidence:
+    - "evidence/A-ALG-01/provenance_chain.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [algorithm, provenance, blame, chain]
+
+- case_id: A-ALG-02
+  title: "keep-set 双参数：keep_last_n_roots=256 与 keep_versions_per_path=7 独立"
+  category: algorithm
+  channel: A
+  severity: critical
+  setup:
+    - "write fixtures/a_alg_02.txt keep_last_n_roots=256 keep_versions_per_path=7"
+  trigger: "keepset_dual_parameter"
+  expected:
+    verdict: PASS
+    invariants:
+      - "keep_last_n_roots == 256"
+      - "keep_versions_per_path == 7"
+      - "k7_roots_alias == 0"
+  assertions:
+    - id: A-ALG-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-ALG-02-a2
+      check: contains
+      args:
+        path: "fixtures/a_alg_02.txt"
+        text: "keep_last_n_roots=256"
+      expect: true
+    - id: A-ALG-02-a3
+      check: external
+      oracle: "keep_last_n_roots==256 and keep_versions_per_path==7 and k7_roots_alias==0 and deleted_intersect_reachable==0"
+      expect: true
+  evidence:
+    - "evidence/A-ALG-02/keepset_dual.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [algorithm, keep-set, gc, dual-parameter]
+
+- case_id: A-ALG-03
+  title: "阈值单点：10/50/300ms 为验收门；20/100/500 仅软预算；550k 600s/150MB"
+  category: algorithm
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/a_alg_03.txt acceptance=10,50,300 soft=20,100,500 k550=600,150"
+  trigger: "threshold_static_check"
+  expected:
+    verdict: PASS
+    invariants:
+      - "acceptance thresholds == {10,50,300}"
+      - "soft budget not a gate"
+      - "k550 acceptance == 600s/150MB"
+  assertions:
+    - id: A-ALG-03-a1
+      check: schema_valid
+      expect: true
+    - id: A-ALG-03-a2
+      check: contains
+      args:
+        path: "fixtures/a_alg_03.txt"
+        text: "acceptance=10,50,300"
+      expect: true
+    - id: A-ALG-03-a3
+      check: external
+      oracle: "acceptance_set_eq_10_50_300==1 and unlabeled_second_gate==0 and k550_accept_eq_600_150==1"
+      expect: true
+  evidence:
+    - "evidence/A-ALG-03/threshold_single_source.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 60
+  tags: [algorithm, threshold, single-source, k550]
+
+- case_id: A-ALG-04
+  title: "9.9 命名：无独立 alpha_ret 时只能是 convention，不得称 identity"
+  category: algorithm
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/a_alg_04.txt label=convention independent_alpha_ret=false"
+  trigger: "nine_nine_label_check"
+  expected:
+    verdict: PASS
+    invariants:
+      - "label in {convention,identity}"
+      - "identity requires independent alpha_ret evidence"
+  assertions:
+    - id: A-ALG-04-a1
+      check: schema_valid
+      expect: true
+    - id: A-ALG-04-a2
+      check: contains
+      args:
+        path: "fixtures/a_alg_04.txt"
+        text: "label=convention"
+      expect: true
+    - id: A-ALG-04-a3
+      check: external
+      oracle: "label=='convention' and identity_claim_without_independent_alpha==0"
+      expect: true
+  evidence:
+    - "evidence/A-ALG-04/nine_nine_label.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 60
+  tags: [algorithm, nine-nine, naming, identity]
+
+- case_id: A-ALG-05
+  title: "DE 未复现：18.55% 只可标 unreproduced；corrected <= 0.05 且同一 p_hat 分布"
+  category: algorithm
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/a_alg_05.txt uncorrected=0.129 corrected=0.0123 label=unreproduced"
+  trigger: "de_reproduction_check"
+  expected:
+    verdict: PASS
+    invariants:
+      - "18.55% is not a fact"
+      - "de_corrected <= 0.05"
+      - "same p_hat distribution"
+  assertions:
+    - id: A-ALG-05-a1
+      check: schema_valid
+      expect: true
+    - id: A-ALG-05-a2
+      check: contains
+      args:
+        path: "fixtures/a_alg_05.txt"
+        text: "label=unreproduced"
+      expect: true
+    - id: A-ALG-05-a3
+      check: external
+      oracle: "de_corrected<=0.05 and same_p_hat_distribution==true and claim_18_55_as_fact==0"
+      expect: true
+  evidence:
+    - "evidence/A-ALG-05/de_repro.json"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待执行器；见 20 §4；不得写成已跑"
+  timeout_s: 120
+  tags: [algorithm, de-correction, unreproduced, statistics]

@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.local/schema/mcp_config/1.0.0",
+  "title": "Eureka MCP project config (mcp.json)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "配置结构版本；缺省视为 1.0.0。"
+    },
+    "servers": {
+      "type": "object",
+      "description": "server-id -> 服务器配置。未知字段保留（向后兼容）。",
+      "additionalProperties": {
+        "$ref": "#/definitions/server"
+      }
+    }
+  },
+  "required": ["servers"],
+  "additionalProperties": true,
+  "definitions": {
+    "server": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": ["local", "remote"]
+        },
+        "command": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "local 必填：可执行文件 + 参数。"
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "local 环境变量。"
+        },
+        "url": {
+          "type": "string",
+          "description": "remote 必填：http(s) MCP 端点。"
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "remote 请求头（如 Authorization）。"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 120000,
+          "description": "单次工具调用超时（毫秒）。"
+        },
+        "connectTimeout": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 30000,
+          "description": "连接/初始化超时（毫秒）。"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": true
+    }
+  }
+}

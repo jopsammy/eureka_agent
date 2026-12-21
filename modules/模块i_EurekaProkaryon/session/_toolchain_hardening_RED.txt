@@ -1,0 +1,111 @@
+﻿FFFFFFFF..FFFF..F..                                                      [100%]
+================================== FAILURES ===================================
+______________ test_w1_write_preserves_crlf_and_reports_version _______________
+test_toolchain_hardening.py:73: in test_w1_write_preserves_crlf_and_reports_version
+    assert crlf == 3, data
+E   AssertionError: b'x
+E     y
+E     z
+E     '
+E   assert 0 == 3
+__________ test_w2_write_refuses_binary_by_default_and_allows_optin ___________
+test_toolchain_hardening.py:86: in test_w2_write_refuses_binary_by_default_and_allows_optin
+    assert result.get("ok") is False, result
+E   AssertionError: {'content': {'bytes': 6, 'encoding': 'utf-8', 'encoding_note': 'binary target overwritten as utf-8', 'path': 'w2.bin'}, 'name': 'write', 'ok': True}
+E   assert True is False
+E    +  where True = <built-in method get of dict object at 0x000001EE70111F00>('ok')
+E    +    where <built-in method get of dict object at 0x000001EE70111F00> = {'content': {'bytes': 6, 'encoding': 'utf-8', 'encoding_note': 'binary target overwritten as utf-8', 'path': 'w2.bin'}, 'name': 'write', 'ok': True}.get
+____________________ test_w3_write_preserves_bom_and_crlf _____________________
+test_toolchain_hardening.py:114: in test_w3_write_preserves_bom_and_crlf
+    assert crlf >= 2, data
+E   AssertionError: b'\xef\xbb\xbfn1
+E     n2
+E     '
+E   assert 0 >= 2
+____________________ test_p1_patch_preserves_per_line_eol _____________________
+test_toolchain_hardening.py:138: in test_p1_patch_preserves_per_line_eol
+    assert crlf == 1, data
+E   AssertionError: b'line1\r
+E     LINE2\r
+E     line3\r
+E     line4\r
+E     '
+E   assert 4 == 1
+____________ test_e1_edit_matches_crlf_multiline_or_mentions_crlf _____________
+test_toolchain_hardening.py:158: in test_e1_edit_matches_crlf_multiline_or_mentions_crlf
+    assert "CRLF" in _error_detail(result), result
+E   AssertionError: {'content': {'detail': '鏈湪 e1.txt 涓壘鍒?oldString'}, 'error_code': 'edit_no_match', 'name': 'edit', 'ok': False}
+E   assert 'CRLF' in '鏈湪 e1.txt 涓壘鍒?oldString'
+E    +  where '鏈湪 e1.txt 涓壘鍒?oldString' = _error_detail({'content': {'detail': '鏈湪 e1.txt 涓壘鍒?oldString'}, 'error_code': 'edit_no_match', 'name': 'edit', 'ok': False})
+______________ test_h8_write_encoding_escape_for_low_confidence _______________
+test_toolchain_hardening.py:172: in test_h8_write_encoding_escape_for_low_confidence
+    assert result.get("ok") is True, result
+E   AssertionError: {'content': {'detail': "content cannot be encoded as 'latin-1': 'latin-1' codec can't encode characters in position 0-1: ordinal not in range(256)"}, 'error_code': 'encoding_unrepresentable', 'name': 'write', 'ok': False}
+E   assert False is True
+E    +  where False = <built-in method get of dict object at 0x000001EE6F5CFB40>('ok')
+E    +    where <built-in method get of dict object at 0x000001EE6F5CFB40> = {'content': {'detail': "content cannot be encoded as 'latin-1': 'latin-1' codec can't encode characters in position 0-1: ordinal not in range(256)"}, 'error_code': 'encoding_unrepresentable', 'name': 'write', 'ok': False}.get
+___________________ test_h6_read_last_page_is_not_truncated ___________________
+test_toolchain_hardening.py:184: in test_h6_read_last_page_is_not_truncated
+    assert content.get("truncated") is False, content
+E   AssertionError: {'encoding_used': 'utf-8', 'limit': 2, 'lines_total': 5, 'next_offset': None, ...}
+E   assert True is False
+E    +  where True = <built-in method get of dict object at 0x000001EE700D34C0>('truncated')
+E    +    where <built-in method get of dict object at 0x000001EE700D34C0> = {'encoding_used': 'utf-8', 'limit': 2, 'lines_total': 5, 'next_offset': None, ...}.get
+______________ test_h3_large_ascii_head_gbk_body_low_confidence _______________
+test_toolchain_hardening.py:200: in test_h3_large_ascii_head_gbk_body_low_confidence
+    assert content.get("confidence") == "low", content
+E   AssertionError: {'encoding_used': 'utf-8', 'large_file': True, 'limit': 10, 'lines_total': 5001, ...}
+E   assert None == 'low'
+E    +  where None = <built-in method get of dict object at 0x000001EE700B9800>('confidence')
+E    +    where <built-in method get of dict object at 0x000001EE700B9800> = {'encoding_used': 'utf-8', 'large_file': True, 'limit': 10, 'lines_total': 5001, ...}.get
+_______________ test_h10_path_is_file_typed_error[grep-extra0] ________________
+test_toolchain_hardening.py:256: in test_h10_path_is_file_typed_error
+    assert result.get("error_code") == "path_not_a_directory", result
+E   AssertionError: {'content': {'detail': 'single.txt 涓嶆槸鐩綍'}, 'error_code': 'path_not_allowed', 'name': 'grep', 'ok': False}
+E   assert 'path_not_allowed' == 'path_not_a_directory'
+E     
+E     - path_not_a_directory
+E     + path_not_allowed
+_______________ test_h10_path_is_file_typed_error[glob-extra1] ________________
+test_toolchain_hardening.py:256: in test_h10_path_is_file_typed_error
+    assert result.get("error_code") == "path_not_a_directory", result
+E   AssertionError: {'content': {'detail': 'single.txt 涓嶆槸鐩綍'}, 'error_code': 'path_not_allowed', 'name': 'glob', 'ok': False}
+E   assert 'path_not_allowed' == 'path_not_a_directory'
+E     
+E     - path_not_a_directory
+E     + path_not_allowed
+_______________ test_h10_path_is_file_typed_error[list-extra2] ________________
+test_toolchain_hardening.py:256: in test_h10_path_is_file_typed_error
+    assert result.get("error_code") == "path_not_a_directory", result
+E   AssertionError: {'content': {'detail': 'single.txt 涓嶆槸鐩綍'}, 'error_code': 'path_not_allowed', 'name': 'list', 'ok': False}
+E   assert 'path_not_allowed' == 'path_not_a_directory'
+E     
+E     - path_not_a_directory
+E     + path_not_allowed
+_____________________ test_h7_list_pagination_no_livelock _____________________
+test_toolchain_hardening.py:286: in test_h7_list_pagination_no_livelock
+    assert has_more is False, content
+E   AssertionError: {'claim': 'match_found', 'count': 0, 'coverage': {'as_of': 1796710424.8131955, 'candidates': 0, 'content_complete': True, 'generation': None, ...}, 'depth': 2, ...}
+E   assert True is False
+___________ test_p3_bash_capture_stderr_and_empty_output_diagnosis ____________
+test_toolchain_hardening.py:357: in test_p3_bash_capture_stderr_and_empty_output_diagnosis
+    assert stderr_result.get("ok") is True, stderr_result
+E   AssertionError: {'content': {'detail': 'capture_stderr=true 鏆備笉鏀寔锛圥1 residual锛氬弻 reader 闃叉閿佹湭鍚敤锛夛紱璇蜂繚鎸侀粯璁?false锛坰tderr 鍚堝苟杩?stdout锛?}, 'error_code': 'bash_bad_arguments', 'name': 'bash', 'ok': False}
+E   assert False is True
+E    +  where False = <built-in method get of dict object at 0x000001EE700BF600>('ok')
+E    +    where <built-in method get of dict object at 0x000001EE700BF600> = {'content': {'detail': 'capture_stderr=true 鏆備笉鏀寔锛圥1 residual锛氬弻 reader 闃叉閿佹湭鍚敤锛夛紱璇蜂繚鎸侀粯璁?false锛坰tderr 鍚堝苟杩?stdout锛?}, 'error_code': 'bash_bad_arguments', 'name': 'bash', 'ok': False}.get
+=========================== short test summary info ===========================
+FAILED test_toolchain_hardening.py::test_w1_write_preserves_crlf_and_reports_version
+FAILED test_toolchain_hardening.py::test_w2_write_refuses_binary_by_default_and_allows_optin
+FAILED test_toolchain_hardening.py::test_w3_write_preserves_bom_and_crlf - As...
+FAILED test_toolchain_hardening.py::test_p1_patch_preserves_per_line_eol - As...
+FAILED test_toolchain_hardening.py::test_e1_edit_matches_crlf_multiline_or_mentions_crlf
+FAILED test_toolchain_hardening.py::test_h8_write_encoding_escape_for_low_confidence
+FAILED test_toolchain_hardening.py::test_h6_read_last_page_is_not_truncated
+FAILED test_toolchain_hardening.py::test_h3_large_ascii_head_gbk_body_low_confidence
+FAILED test_toolchain_hardening.py::test_h10_path_is_file_typed_error[grep-extra0]
+FAILED test_toolchain_hardening.py::test_h10_path_is_file_typed_error[glob-extra1]
+FAILED test_toolchain_hardening.py::test_h10_path_is_file_typed_error[list-extra2]
+FAILED test_toolchain_hardening.py::test_h7_list_pagination_no_livelock - Ass...
+FAILED test_toolchain_hardening.py::test_p3_bash_capture_stderr_and_empty_output_diagnosis
+13 failed, 6 passed in 1.90s

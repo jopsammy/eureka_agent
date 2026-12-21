@@ -1,0 +1,126 @@
+--- a/modules/模块i_EurekaProkaryon/event/gateway.py
++++ b/modules/模块i_EurekaProkaryon/event/gateway.py
+@@ -337,50 +337,62 @@
+         )
+ 
+     def _op_append(self, envelope: dict) -> dict:
+-        env = dict(envelope)
+-        if not env.get("event_id"):
+-            env["event_id"] = new_event_id()
+-        stored = self.store.append(env)
+-        if not bool(stored.get("deduped", False)):
+-            self._counters.note_append(int(stored["appended_at_ms"]))
+-        return self._summary(stored)
++        # queue_depth = 事件写平面**在途写**：仅括住 append/terminal；读请求不计。
++        # 依据：iter2 修复——原 ``_serve`` 对每请求 enter/exit，读 counters 自身把
++        # depth 顶到 ≥1，致 guardian ``lag>max 且 depth>0`` gate 恒成立（idle-flap）。
++        self._counters.enter()
++        try:
++            env = dict(envelope)
++            if not env.get("event_id"):
++                env["event_id"] = new_event_id()
++            stored = self.store.append(env)
++            if not bool(stored.get("deduped", False)):
++                self._counters.note_append(int(stored["appended_at_ms"]))
++            return self._summary(stored)
++        finally:
++            self._counters.exit()
+ 
+     def _op_terminal(self, body: Optional[dict]) -> dict:
+-        payload = self._dict(body)
+-        # F701-a Fork-D=A：accepted_at = 本网关**收到终止写请求**的真实时刻（< append）。
+-        accepted_at_ms = self._now_ms()
+-        aggregate_id = payload.get("aggregate_id")
+-        fencing_token = payload.get("fencing_token")
+-        if not isinstance(aggregate_id, str) or not aggregate_id:
+-            raise EventStoreError(
+-                "EUREKA_BAD_REQUEST",
+-                "aggregate_id must be a non-empty string",
+-                {"aggregate_id": aggregate_id},
+-            )
+-        data = payload.get("data", {})
+-        if data is None:
+-            data = {}
+-        if not isinstance(data, dict):
+-            raise EventStoreError(
+-                "EUREKA_BAD_REQUEST", "data must be an object", {"data": data}
+-            )
+-        stored = self.store.terminal(
+-            aggregate_id,
+-            reason=data.get("reason"),
+-            fencing_token=fencing_token,
+-            interrupt_id=data.get("interrupt_id"),
+-            final_message_id=data.get("final_message_id"),
+-            failed_shard_id=data.get("failed_shard_id"),
+-            error_code=data.get("error_code"),
+-            error_details=data.get("error_details"),
+-            causation_id=data.get("causation_id"),
+-            correlation_id=data.get("correlation_id"),
+-            event_id=data.get("event_id"),
+-            accepted_at_ms=accepted_at_ms,
+-        )
+-        if not bool(stored.get("deduped", False)):
+-            self._counters.note_append(int(stored["appended_at_ms"]))
+-        return self._summary(stored)
++        # queue_depth = 事件写平面**在途写**：仅括住 append/terminal；读请求不计。
++        self._counters.enter()
++        try:
++            payload = self._dict(body)
++            # F701-a Fork-D=A：accepted_at = 本网关**收到终止写请求**的真实时刻（< append）。
++            accepted_at_ms = self._now_ms()
++            aggregate_id = payload.get("aggregate_id")
++            fencing_token = payload.get("fencing_token")
++            if not isinstance(aggregate_id, str) or not aggregate_id:
++                raise EventStoreError(
++                    "EUREKA_BAD_REQUEST",
++                    "aggregate_id must be a non-empty string",
++                    {"aggregate_id": aggregate_id},
++                )
++            data = payload.get("data", {})
++            if data is None:
++                data = {}
++            if not isinstance(data, dict):
++                raise EventStoreError(
++                    "EUREKA_BAD_REQUEST", "data must be an object", {"data": data}
++                )
++            stored = self.store.terminal(
++                aggregate_id,
++                reason=data.get("reason"),
++                fencing_token=fencing_token,
++                interrupt_id=data.get("interrupt_id"),
++                final_message_id=data.get("final_message_id"),
++                failed_shard_id=data.get("failed_shard_id"),
++                error_code=data.get("error_code"),
++                error_details=data.get("error_details"),
++                causation_id=data.get("causation_id"),
++                correlation_id=data.get("correlation_id"),
++                event_id=data.get("event_id"),
++                accepted_at_ms=accepted_at_ms,
++            )
++            if not bool(stored.get("deduped", False)):
++                self._counters.note_append(int(stored["appended_at_ms"]))
++            return self._summary(stored)
++        finally:
++            self._counters.exit()
+ 
+     def _op_lease_acquire(self, body: Optional[dict]) -> dict:
+         payload = self._dict(body)
+@@ -525,7 +537,9 @@
+     def _serve(self, method: str) -> None:
+         gateway: WriteGateway = self.server.gateway  # type: ignore[attr-defined]
+         counters = gateway._counters
+-        counters.enter()
++        # 注意：这里**不得** counters.enter()/exit()。``queue_depth`` 语义 = 事件写平面
++        # 在途写（仅 ``_op_append`` / ``_op_terminal`` 计入），读数不计数；否则
++        # ``GET /internal/counters`` 请求自身会把 depth 顶到 ≥1（idle-flap 自诱导根因）。
+         status = 500
+         payload: dict[str, Any] = {
+             "code": "EUREKA_NOT_READY",
+@@ -553,7 +567,6 @@
+                     "details": {},
+                 }
+         finally:
+-            counters.exit()
+             if status >= 400:
+                 counters.reject()
+         self._send(status, payload)

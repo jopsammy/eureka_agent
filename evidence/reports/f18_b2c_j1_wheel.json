@@ -1,0 +1,96 @@
+{
+ "case": "j1_wheel",
+ "target": "session_1790511177578_y9ic1nt3d",
+ "ts_run": "2026-10-05 16:46:24",
+ "i7_port": {
+  "owners": {
+   "5173": [
+    3612
+   ],
+   "9333": [
+    9160
+   ],
+   "4096": []
+  },
+  "ok": false,
+  "note": "4096 未拉起（渲染层案不依赖核）；I7 判定域=5173/9333"
+ },
+ "before": {
+  "st": 0,
+  "sh": 411,
+  "ch": 181,
+  "lastRect": {
+   "top": 807,
+   "bottom": 841,
+   "h": 34
+  },
+  "vh": 602
+ },
+ "wheel_moved": true,
+ "scroll_via": "wheel",
+ "after": {
+  "st": 230.5,
+  "ch": 181,
+  "sh": 411,
+  "lastRect": {
+   "top": 576,
+   "bottom": 610,
+   "h": 34
+  },
+  "at_bottom": true,
+  "last_visible": false,
+  "vh": 602
+ },
+ "wheel_trust": {
+  "n": 1,
+  "trusted": true
+ },
+ "shot": {
+  "path": "f18_b2c_j1_wheel.jpg",
+  "bytes": 76308
+ },
+ "frame_evidence": "已得（帧管线活：截图在案）",
+ "verdict": "红（部分归因：现象+帧证确凿，层级归因确凿，file:line 待 geom 补解剖）",
+ "asserts": [
+  {
+   "name": "I7-进程类：5173/9333 owner 在场（4096 不依赖）",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "I7-DOM类：委派区在场 + active==TARGET",
+   "ok": true,
+   "detail": "items=9"
+  },
+  {
+   "name": "RED|RED-J1：滚到底后末条不可见（反事实）",
+   "ok": false,
+   "detail": null
+  },
+  {
+   "name": "J1②：滚动至底",
+   "ok": true,
+   "detail": "st/ch/sh=230.5/181/411"
+  },
+  {
+   "name": "J1②：滚动后末条视口内 + 行高≥25px",
+   "ok": false,
+   "detail": "lastRect={'top': 576, 'bottom': 610, 'h': 34} vh=602"
+  },
+  {
+   "name": "J1③：wheel 事件 trusted",
+   "ok": true,
+   "detail": "[{\"type\": \"wheel\", \"isTrusted\": true, \"target\": \"DIV\", \"t\": 205933}]"
+  }
+ ],
+ "red_attribution": {
+  "finding": "真实 wheel 滚至底（st=230.5=sh-ch 触底）后末条 lastRect bottom=610 > vh=602（下缘裁 8px）+ fold 收纳行（~612-638）不可见",
+  "baseline_diff": "前任旧实例同终端态 st/ch/sh=230.5/181/411 下 lastRect=526-560 全可见、fold=562-588 可见（f18_b2_j1_j4d_r1_salvaged.json）⇒ 新构建列表盒整体下移 50px",
+  "no_outer_scroll_proof": "before lastRect.top=807 - st 230.5 = 576.5 ≈ after 576（纯内层滚动，无外层参与）",
+  "layer_attribution": "列表内部滚动机制正常（A2 修复层无回归）⇒ 红在侧栏上层布局（section 定位/上游高度变化，F14 会话层合并嫌疑）；外层滚动链未解剖（f18_b2c_geom.json=锁争用）",
+  "frame_evidence": "f18_b2c_j1_wheel.jpg（送显帧：末 Homura 半裁于窗口底缘，fold 行不可见）",
+  "red_vs_instrument": "RED 反事实断言（滚到底后末条不可见应 false）实测 true ⇒ 判据有区分力、观测链真实，非器械假红"
+ },
+ "wheel_instrument": "wheel 死锁已消除（vite deps 清理后）：trusted wheel 事件在案（isTrusted=true）——器械侧绿",
+ "impact_j4d": "fold 行 y≈612-638 超视口 ⇒ J4d 徽标在本几何下亦不可感知/不可点（与 J1 同根因）"
+}

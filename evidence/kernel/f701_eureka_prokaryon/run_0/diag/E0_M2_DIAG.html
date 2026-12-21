@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E0-M2-DIAG · M2 12.9× 差异诊断</title>
+<style>
+  :root{--ink:#1f2733;--muted:#5b6778;--line:#dde3ea;--bg:#f6f8fb;--card:#fff;
+        --blue:#2e6fb7;--orange:#d9822b;--red:#b03030;--green:#2e7d4f;--amber:#8a4b00;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Microsoft YaHei","Segoe UI",system-ui,-apple-system,sans-serif;
+       line-height:1.65;font-size:15px}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 22px 64px}
+  header{border-bottom:3px solid var(--blue);padding-bottom:14px;margin-bottom:22px}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13px}
+  h2{font-size:20px;margin:34px 0 12px;padding-left:10px;border-left:5px solid var(--blue)}
+  h3{font-size:16px;margin:20px 0 8px}
+  p{margin:8px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;
+        box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .verdict{border:2px solid var(--red);background:#fff7f7}
+  .verdict h2{border-left-color:var(--red);margin-top:0}
+  .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;margin-left:4px;vertical-align:1px}
+  .t-meas{background:#e8f1fb;color:#1d5793}
+  .t-der{background:#fff2d9;color:#8a4b00}
+  .t-blk{background:#fde2e2;color:#9b1c1c}
+  .t-neq{background:#fde8e8;color:#9b1c1c}
+  .t-eq{background:#e4f4ea;color:#1f6b40}
+  table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13.5px;background:#fff}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#eef3f8;font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:12.5px;
+       font-family:Consolas,"Cascadia Mono",monospace}
+  pre{background:#1f2733;color:#e8eef6;padding:12px 14px;border-radius:8px;overflow:auto;font-size:12.5px}
+  .src{color:var(--muted);font-size:12px;word-break:break-all}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+  .kpi .box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kpi .v{font-size:25px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:12.5px;color:var(--muted)}
+  figure{margin:18px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+  figure img{width:100%;height:auto;display:block}
+  figcaption{font-size:12.5px;color:var(--muted);margin-top:8px}
+  ul,ol{margin:8px 0 8px 22px;padding:0}
+  li{margin:4px 0}
+  .warn{border-left:5px solid var(--orange);background:#fff9ef;padding:10px 14px;border-radius:6px;margin:12px 0}
+  .chain li{margin:8px 0}
+  .small{font-size:12.5px;color:var(--muted)}
+  .ok{color:var(--green);font-weight:600}
+  .no{color:var(--red);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>E0-M2-DIAG · M2 12.9× 差异诊断</h1>
+  <div class="sub">
+    诊断报告 + 图表作者 · 只读证据（未改 JSON/DB/脚本/阈值，未重跑 live，未写 <code>verdict.json</code>）·
+    路径前缀 <code>R0 = test_reports/f701_eureka_prokaryon/run_0</code> · 生成 2026-11-10 (+08:00)
+  </div>
+</header>
+
+<section class="card verdict">
+  <h2>结论（三选一）：实验语义缺陷</h2>
+  <p><strong>12.9× 的主要成因是实验口径与器械语义</strong>——5s 稳态窗落在注入之后的尾流、两臂事件粒度不同、事件源语义不同；
+     <strong>不是 A0 的架构容量缺陷</strong>，也<strong>不是「当前不可判定」</strong>（就「12.9× 由什么造成」这一问题而言）。</p>
+  <p class="warn"><strong>但</strong>：A0 的<strong>持续负载容量本轮没有被测量</strong>（无 closed-loop 持续压载）；A0 <strong>无模型执行面</strong>，
+     任何「模型驱动吞吐」比较当前<strong>不可比</strong>。因此「A0 持续容量是否达标」仍是<strong>当前不可判定</strong>。
+     本报告<strong>不</strong>断言「A0 已达标」，也<strong>不</strong>断言「A0 容量不足」。</p>
+  <ol class="chain">
+    <li><strong>容量没有崩</strong>：整轮 case elapsed 口径 fake <code>35.43 / 27.69 = 1.28×</code>。
+        <span class="src">R0/diag/normalization.json#/dimensions/8, #/decomposition</span></li>
+    <li><strong>raw 差距 = 粒度 × 窗口覆盖</strong>：<code>1.71× × 4.46× × 0.9978 ≈ 7.61</code>（run2 实测 7.64）；run1 窗口占比 5.95× → 10.15（实测 10.10）。
+        <span class="src">normalization.json#/columns/*/steady_window_rows,total_events</span></li>
+    <li><strong>可复现且非 fake 特有</strong>：real raw <code>9.35×</code> vs fake <code>8.70×</code>，fake 代理相对误差 <code>6.95%</code>。
+        <span class="src">fake_proxy_stats.json#/raw_eps_5s_window, #/fake_proxy_quality</span></li>
+    <li><strong>控制面 A0 不劣（终态更完整）</strong>：A0 每会话 1 条 durable terminal，baseline 0 条；seq / 幂等 / 读模型重建两臂成立。
+        <span class="src">semantic_equiv.json#/control_plane</span></li>
+  </ol>
+</section>
+
+<div class="kpi">
+  <div class="box"><div class="v">8.70× / 9.35×</div><div class="l">raw eps 比（fake / real）</div></div>
+  <div class="box"><div class="v">6.95%</div><div class="l">fake 代理相对误差（比值口径）</div></div>
+  <div class="box"><div class="v">1.71×</div><div class="l">事件粒度（8.55 vs 5.00 events/会话）</div></div>
+  <div class="box"><div class="v">1.28×</div><div class="l">整轮 events/s（fake，case elapsed）</div></div>
+  <div class="box"><div class="v">12.93×</div><div class="l">判定缺口 = 所需 20.37 ÷ 实测 1.58</div></div>
+  <div class="box"><div class="v">46.0%</div><div class="l">baseline 无效 churn 占比（393/855）</div></div>
+</div>
+
+<h2>Q1 · fake 输入是否公平？</h2>
+<div class="card">
+  <p><strong>部分等价</strong>：2 面等价 / 6 面不等价 / 2 项 BLOCKED。<span class="src">R0/diag/input_diff.md · input_diff.json#/conclusion</span></p>
+  <table>
+    <tr><th>面</th><th>判定</th><th>说明</th></tr>
+    <tr><td>A1 prompt 文本与模板</td><td><span class="tag t-eq">EQUIVALENT</span></td><td>同一函数、同一模板字面量</td></tr>
+    <tr><td>A5 注入脚本 / N / 完成度</td><td><span class="tag t-eq">EQUIVALENT</span></td><td>N=100，100/100 受理</td></tr>
+    <tr><td>A6 事件源语义</td><td><span class="tag t-neq">NOT_EQUIVALENT</span></td><td>opencode 广播镜像 vs 原生 durable 账本</td></tr>
+    <tr><td>A3 模型配置</td><td><span class="tag t-neq">NOT_EQUIVALENT</span></td><td>有模型（fake / real）vs 无模型</td></tr>
+    <tr><td>A4 chunk 时序</td><td><span class="tag t-neq">NOT_EQUIVALENT</span></td><td>2×5ms + title 流 vs 3×20ms</td></tr>
+    <tr><td>A2 权限 / 工具面</td><td><span class="tag t-neq">NOT_EQUIVALENT</span></td><td>deny 工具面 vs 无工具面</td></tr>
+    <tr><td>prompt 线形 / case 墙钟</td><td><span class="tag t-neq">差异</span></td><td>parts 数组 vs data.text；24.1s vs 18.1s/17.6s</td></tr>
+    <tr><td>处理臂 M2 逐条 prompt / 逐类计数</td><td><span class="tag t-blk">BLOCKED</span></td><td>treatment.db 被后续 case 覆盖</td></tr>
+  </table>
+  <p class="small">不可比面：事件源语义、模型/内容面、chunk 时序、权限/工具面、prompt 线形、墙钟。</p>
+</div>
+
+<h2>Q2 · 基线事件是否有有效 / 无效之分？</h2>
+<div class="card">
+  <p><strong>有，无效占 46.0%。</strong> <span class="src">R0/diag/taxonomy_report.md · taxonomy_report.json#/arms/baseline/taxonomy</span></p>
+  <pre>effective(e) :=
+  (A) session.created 且为该 aggregate 首个；
+  (B) session.terminal 且为该 aggregate 首个；
+  (C) message.* 且 (aggregate_id, message_id) 未在更早事件出现；
+  (D) part.* 且为该 (aggregate_id, part_id) 的最后一条；
+  (E) tool.* 且为该 (aggregate_id, tool_call_id) 的最后一条；
+  (F) permission.* 且为该 (aggregate_id, request_id) 的最后一条；
+  否则 invalid(churn)。</pre>
+  <table>
+    <tr><th>类别</th><th class="num">total</th><th class="num">effective</th><th class="num">invalid</th><th>说明</th></tr>
+    <tr><td><code>session.created</code></td><td class="num">100</td><td class="num">100</td><td class="num">0</td><td>每会话 1 次</td></tr>
+    <tr><td><code>session.terminal</code></td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td>基线无 durable 终态</td></tr>
+    <tr><td><code>message.*</code></td><td class="num">231</td><td class="num">200</td><td class="num">31</td><td>同 message_id 重复更新</td></tr>
+    <tr><td><code>part.*</code></td><td class="num">193</td><td class="num">162</td><td class="num">31</td><td>流式增量</td></tr>
+    <tr><td><code>session.updated</code></td><td class="num">331</td><td class="num">0</td><td class="num">331</td><td>状态帧，全部 churn</td></tr>
+    <tr><td><code>tool.* / permission.*</code></td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td>deny 工具面</td></tr>
+    <tr><th>合计</th><th class="num">855</th><th class="num">462 (54.0%)</th><th class="num">393 (46.0%)</th><th>计数守恒 = True</th></tr>
+  </table>
+  <p><strong>A0 fixed</strong>：500 行 = <code>message.user 100</code> + <code>part.text.delta 300</code> + <code>session.terminal 100</code>；
+    有效 300 / 无效 200 <span class="tag t-der">[derived]</span>（逐类计数 <span class="tag t-blk">[BLOCKED]</span>：DB 被覆盖）。</p>
+</div>
+
+<h2>Q3 · 稀疏事件是否影响真相核真实运行？</h2>
+<div class="card">
+  <p><strong>不影响「功能是否存在」</strong>；A0 控制面在终态上更完整，但并非全面等价——A0 账本缺 <code>session.created</code>，因果字段也不等价。
+    <span class="src">R0/diag/semantic_equiv.json#/control_plane</span></p>
+  <table>
+    <tr><th>控制面项</th><th>baseline</th><th>A0 fixed</th><th>等价</th></tr>
+    <tr><td>终态事实</td><td>0 条 durable terminal</td><td>1 条 / 会话（派生 100）<span class="tag t-der">[derived]</span></td><td class="ok">方向对 A0 有利</td></tr>
+    <tr><td>seq 无空洞</td><td>100 aggregates，gapless</td><td>残库 1/3 aggregates，gapless</td><td class="ok">是</td></tr>
+    <tr><td>幂等</td><td>重复 id/seq 均 REJECTED，行数不增</td><td>同左 + terminal 唯一索引，第二条 REJECTED</td><td class="ok">写入约束层是</td></tr>
+    <tr><td>因果字段</td><td>causation/correlation 全 NULL（0/855）</td><td>correlation_id = message_id；causation NULL</td><td class="no">否</td></tr>
+    <tr><td>读模型重建</td><td>事件守恒、seq 一致</td><td>同左</td><td class="ok">是</td></tr>
+  </table>
+  <p><strong>控制面总判：<span class="no">NOT_EQUIVALENT</span></strong>（写入约束层等价；终态 / 因果链层不等价）。</p>
+  <p class="small"><strong>粒度低 vs 功能缺失（机判规则原文）</strong>：两类都能观测且控制面等价 → <code>granularity_difference</code>；
+    仅一侧可观测且代码路径确认不产生 → <code>functional_absence(&lt;side&gt;)</code>；两侧都不可观测 → <code>not_comparable_absent_both</code>。</p>
+  <ul>
+    <li><code>message.*</code>/<code>part.*</code> → 粒度差异（1 user + 3 delta vs 200 message + 162 part 最终态）</li>
+    <li><code>session.terminal</code> → <strong>基线功能缺失</strong></li>
+    <li><code>session.created</code> → <strong>A0 功能缺失</strong>（create_session 路径不 append 出生事件）</li>
+    <li><code>tool.*</code>/<code>permission.*</code> → 两侧都无，不可比</li>
+  </ul>
+</div>
+
+<h2>Q4 · 架构 vs 实验语义（归一化 + 12.9× 分解）</h2>
+<div class="card">
+  <table>
+    <tr><th>口径</th><th class="num">baseline</th><th class="num">A0 fixed</th><th class="num">比值</th><th>依据</th></tr>
+    <tr><td>raw eps（5s 窗）</td><td class="num">12.041</td><td class="num">1.576 (run2) / 1.384 (均值)</td><td class="num">7.64× / 8.70×</td><td>normalization.json#/dimensions/9</td></tr>
+    <tr><td>events / 会话</td><td class="num">8.55</td><td class="num">5.00</td><td class="num">1.71×</td><td>#/dimensions/0</td></tr>
+    <tr><td>events / turn</td><td class="num">8.55</td><td class="num">5.00</td><td class="num">1.71×</td><td>#/dimensions/1</td></tr>
+    <tr><td>events / 有效事件</td><td class="num">1.851</td><td class="num">1.667 <span class="tag t-der">[derived]</span></td><td class="num">1.11×</td><td>#/dimensions/4</td></tr>
+    <tr><td>有效事件 / 会话</td><td class="num">4.62</td><td class="num">3.00 <span class="tag t-der">[derived]</span></td><td class="num">1.54×</td><td>#/dimensions/5</td></tr>
+    <tr><td>完成会话 / s</td><td class="num">0.0</td><td class="num">5.538 <span class="tag t-der">[derived]</span></td><td class="num">不可比</td><td>#/dimensions/6</td></tr>
+    <tr><td><strong>整轮 events / s</strong></td><td class="num">35.427</td><td class="num">27.689</td><td class="num"><strong>1.28×</strong></td><td>#/dimensions/8（case elapsed）</td></tr>
+    <tr><td>bytes / event</td><td class="num">462.82</td><td class="num"><span class="tag t-blk">[BLOCKED]</span></td><td class="num">—</td><td>#/dimensions/7</td></tr>
+  </table>
+  <p><strong>分解</strong>：12.93× = 所需 eps <code>20.3711</code> ÷ 实测 <code>1.5757</code>；
+    同 run 恒等式 <code>1.71 × 4.46 × 0.9978 = 7.61 ≈ 7.64</code>（run2）；run1 <code>1.71 × 5.95 × 0.9978 = 10.15 ≈ 10.10</code>。
+    主导项是「事件落在 5s 窗口内的比例」（基线 7.13% vs A0 1.60%）与事件粒度（1.71×），<strong>不是单位时间容量</strong>。</p>
+  <p class="small">real 复核 <span class="tag t-der">[derived]</span>：整轮 <code>13.732 / 7.863 = 1.75×</code>（N=20；含启动摊销），
+    与 fake 的 1.28× 不可互证；fake 是「窗口比值」代理，不是「整轮容量比」代理。</p>
+</div>
+
+<h2>Q5 · 两架构输出是否等价？</h2>
+<div class="card">
+  <p><strong>控制面 <span class="no">NOT_EQUIVALENT</span></strong>（方向对 A0 有利，但 A0 也有缺口）；<strong>内容面 <span class="no">BLOCKED</span></strong>（不可比，不是不等价）。</p>
+  <ul>
+    <li><strong>终态</strong>：baseline 0；A0 1/会话 → 不等价，方向对 A0 有利（durable 终态）。</li>
+    <li><strong>seq</strong>：两臂无空洞 → 等价。<strong>幂等</strong>：重复 id/seq 均 REJECTED 且行数不增 → 等价（A0 另有 terminal 唯一索引）。</li>
+    <li><strong>因果</strong>：baseline 全 NULL；A0 correlation_id 承载 message_id，causation 仍 NULL → 不等价。</li>
+    <li><strong>读模型重建</strong>：两臂事件守恒、seq 一致 → 等价。</li>
+    <li><strong>内容面</strong>：baseline 有模型输出（fake 162 条文本 part；real 为 deepseek-v4-pro）；A0 无模型（本地合成 step-N）→ <strong>BLOCKED</strong>，不得记为等价或通过。</li>
+    <li><strong>有效 / 无效</strong>：baseline 462 / 393（无效 46.0%，其中 session.updated 331 条全 churn）；A0 300 / 200 <span class="tag t-der">[derived]</span>（无效 40.0%）。</li>
+  </ul>
+</div>
+
+<h2>图表</h2>
+
+<figure>
+  <img src="charts/diag_eps.png" alt="raw eps 两臂对比">
+  <figcaption>图 1 · raw eps（5s 稳态窗）：fake 8.70× / real 9.35×；误差棒 = 观测 min–max；fake 代理相对误差 6.95%（比值口径）。</figcaption>
+</figure>
+
+<figure>
+  <img src="charts/diag_decompose.png" alt="12.93 倍分解">
+  <figcaption>图 2 · 12.93× 分解：判定缺口 / raw 8.70× / 窗口占比 4.46× / 粒度 1.71× / 整轮 1.28×（含 run1 5.95× 注记）。</figcaption>
+</figure>
+
+<figure>
+  <img src="charts/diag_events.png" alt="事件分类堆叠">
+  <figcaption>图 3 · 事件分类堆叠：baseline（855 = 462 + 393）vs A0（500 = 300 + 200 <span class="tag t-der">[derived]</span>）；A0 逐类计数 <span class="tag t-blk">[BLOCKED]</span>。</figcaption>
+</figure>
+
+<figure>
+  <img src="charts/diag_normalized.png" alt="多口径归一化">
+  <figcaption>图 4 · 多口径归一化：每会话 1.71× / 每有效事件 1.11× / 整轮 eps 1.28×。</figcaption>
+</figure>
+
+<figure>
+  <img src="charts/diag_m1.png" alt="M1 p50 fake vs real">
+  <figcaption>图 5 · M1 p50（fake 461 → 58.25；real 404 → 40.0）；real 侧存在 title 流口径缺陷（D-T3-2），不能当作主 turn 时延结论。</figcaption>
+</figure>
+
+<h2>反证与未测面</h2>
+<div class="card">
+  <table>
+    <tr><th>反证 / 未测面</th><th>现状</th><th>对结论的作用</th></tr>
+    <tr><td>A0 持续负载容量</td><td>无 closed-loop 持续压载；M2 为 N 次注入 + 5s 尾窗</td><td>「A0 容量是否达标」→ 当前不可判定；「12.9× 主因是否容量缺陷」→ 否</td></tr>
+    <tr><td>A0 无模型执行面</td><td>provider=none，文本为 step-N</td><td>模型驱动吞吐比较不可比</td></tr>
+    <tr><td>fake 代理边界</td><td>raw 比值误差 6.95%；整轮 fake 1.28× vs real [derived] 1.75×</td><td>fake 只代理窗口比值，不代理绝对容量 / 整轮比</td></tr>
+    <tr><td>A0 账本缺口</td><td>session.created 在 A0 侧 functional_absence</td><td>控制面并非「A0 全面更完整」</td></tr>
+    <tr><td>窗口位置 / M1 口径 / 样本量</td><td>窗口仍在注入后开启；M1 title 流；n=1–2 无 CI</td><td>结论限定于本轮口径；不报显著性</td></tr>
+  </table>
+  <p><strong>什么会推翻本结论</strong>：① closed-loop 持续压载下 A0 稳态 eps 仍显著低于基线（同 N、同持续时长 >1.69× 缺口）→ 改判「架构缺陷」；
+    ② 持续压载下 A0 丢事件 / seq 空洞 / 幂等失控 → 控制面「功能成立」也不成立；
+    ③ 控制 N 与启动开销后 real 整轮比仍接近 raw（~9×）→ fake 代理失效，需重做 real 整轮测量。</p>
+</div>
+
+<h2>器械缺陷（只登记，不改）</h2>
+<div class="card">
+  <table>
+    <tr><th>#</th><th>缺陷</th><th>证据</th><th>状态</th></tr>
+    <tr><td>D-T3-1</td><td>M2 窗口在注入之后开启 → 测到尾流 churn，而非持续负载</td><td>normalization.json#/decomposition/decomposition_conclusion</td><td>probe_m2 已边界对齐（v2），窗口位置未改</td></tr>
+    <tr><td>D-T3-2</td><td>real M1 实际中断的是 agent=title 短流，不是长任务主 turn</td><td>ARMS/REAL_ARM.md §7.1；fake_proxy_stats.json#/m1_p50_ms/real_caveat</td><td>未修（夹具变更需人类裁定）</td></tr>
+    <tr><td>D-T1-1</td><td>处理臂 M2 逐类计数不可得（DB 被后续 case 覆盖）</td><td>taxonomy_report.json#/arms/{fixed,adaptive}/snapshot</td><td>已标 [derived]，不用残库冒充</td></tr>
+    <tr><td>D-T4-1</td><td>n 很小（fake baseline n=1，其余 n=2），无 CI</td><td>fake_proxy_stats.json#/note</td><td>只报 min/max 与比值</td></tr>
+    <tr><td>D-T2-1</td><td>real 整轮 elapsed 含适配器/启动开销，N 与 fake 不同</td><td>real_*/M2_real_run*/result.json#/wall_actual</td><td>已声明不可互证</td></tr>
+    <tr><td>D-T3-3</td><td>small_model 未生效（title 仍走 pro）</td><td>ARMS/REAL_ARM.md §7.2</td><td>未改内核，仅登记</td></tr>
+    <tr><td>D-T3-4</td><td>opencode 启动 RSS ≈1.05GB，超默认 1024MB</td><td>ARMS/REAL_ARM.md §2–§3、§8.1</td><td>本轮用 --rss-limit-mb 1536；例外尚未经人类显式签认</td></tr>
+  </table>
+  <p class="small"><strong>密钥纪律</strong>：只读 auth.json → 内存 env；隔离 root 内 auth.json 副本数 = 0；真实 provider 流请求 87 次，429 = 0。
+    <span class="src">ARMS/REAL_ARM.md §2、§5；real_baseline/M2_real_run*/secret_check.json</span></p>
+</div>
+
+<h2>复算与一致性自检</h2>
+<div class="card">
+  <pre>cd D:\eureka_agent\test_reports\f701_eureka_prokaryon
+python run_0\diag\make_diag_charts.py       # 5 张图 + charts_diag.json（只读源 JSON）
+python run_0\diag\report_consistency.py     # 报告数字 vs 源 JSON + HTML 图片引用 + 红侧探针</pre>
+  <p class="small">未写 <code>run_0/verdict.json</code>；未改任何既有 JSON/DB/脚本/阈值；未重跑 live。
+    每个 <code>[derived]</code> / <code>[BLOCKED]</code> 均已在正文显式标注。图表数据与来源见 <code>charts_diag.json</code>。</p>
+</div>
+
+</div>
+</body>
+</html>

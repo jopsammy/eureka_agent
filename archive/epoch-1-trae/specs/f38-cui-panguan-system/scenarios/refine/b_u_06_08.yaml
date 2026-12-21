@@ -1,0 +1,124 @@
+# B-U 扩展：多动作+调优+归因链 / 灾难恢复 / Git export 只读检查
+# 通道 B 未接 live 执行器：执行期返回 UNDECIDABLE；不得伪造 PASS。
+- case_id: B-U-06
+  title: "多动作+调优+归因链：action/round/session 时间线与 provenance 链"
+  category: scenario
+  channel: B
+  severity: critical
+  setup:
+    - "write fixtures/b_u_06.txt prompt=multi-action-tuning-attribution"
+  trigger: "注入：创建文件；同一行改两次；保留档 4h 改 1d；回滚第 1 个 action"
+  expected:
+    verdict: PASS
+    invariants:
+      - "tool parts >= 4"
+      - "introduced_by == action1"
+      - "tuned_by == [action2]"
+      - "neighbor MD5 unchanged"
+  assertions:
+    - id: B-U-06-a1
+      check: schema_valid
+      expect: true
+    - id: B-U-06-a2
+      check: contains
+      args:
+        path: "fixtures/b_u_06.txt"
+        text: "multi-action"
+      expect: true
+    - id: B-U-06-a3
+      check: external
+      oracle: "tool_parts>=4 and introduced_by=='action1' and tuned_by_count==1 and chain_len==2 and neighbor_md5_unchanged==true"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "17 H-ALG-08 / 20 §2"
+  evidence:
+    - "evidence/B-U-06/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待 live 执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [scenario, B-U, multi-action, provenance, mdlt]
+
+- case_id: B-U-07
+  title: "灾难恢复：checkpoint -> 杀本实例 -> 重启 -> RTO/SA/邻域"
+  category: scenario
+  channel: B
+  severity: critical
+  setup:
+    - "write fixtures/b_u_07.txt checkpoint=present restart=own-instance-only"
+  trigger: "注入：写文件并 checkpoint；仅杀本实例；重启后恢复"
+  expected:
+    verdict: PASS
+    invariants:
+      - "rto_single <= 10ms"
+      - "rto_full <= 500ms"
+      - "sa == 100 percent"
+      - "neighbor MD5 unchanged"
+  assertions:
+    - id: B-U-07-a1
+      check: schema_valid
+      expect: true
+    - id: B-U-07-a2
+      check: contains
+      args:
+        path: "fixtures/b_u_07.txt"
+        text: "own-instance-only"
+      expect: true
+    - id: B-U-07-a3
+      check: external
+      oracle: "rto_single_ms<=10 and rto_full_ms<=500 and sa_percent==100 and neighbor_md5_unchanged==true and false_recovery==0"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "18 H-01 / 20 §2"
+  evidence:
+    - "evidence/B-U-07/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待 live 执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [scenario, B-U, disaster, rto, sa, mdlt]
+
+- case_id: B-U-08
+  title: "Git export 只读检查：确定性、root 不变、hooks 不执行、capability 单次"
+  category: scenario
+  channel: B
+  severity: high
+  setup:
+    - "write fixtures/b_u_08.txt prompt=export-current-checkpoint-to-readonly-git"
+  trigger: "注入：export 当前 checkpoint 到临时只读 git 仓"
+  expected:
+    verdict: PASS
+    invariants:
+      - "tree_oid deterministic"
+      - "global_root_hash unchanged"
+      - "hooks_exec == 0"
+      - "capability single use"
+  assertions:
+    - id: B-U-08-a1
+      check: schema_valid
+      expect: true
+    - id: B-U-08-a2
+      check: contains
+      args:
+        path: "fixtures/b_u_08.txt"
+        text: "readonly-git"
+      expect: true
+    - id: B-U-08-a3
+      check: external
+      oracle: "tree_oid_1==tree_oid_2 and global_root_hash_unchanged==true and hooks_exec==0 and capability_single_use==true"
+      expect: true
+  expected_verdict: PASS
+  baseline_verdict: UNDECIDABLE
+  fix_ref: "16 Git / 20 §2"
+  evidence:
+    - "evidence/B-U-08/*"
+  red_first:
+    status: pending_harness
+    expected: "AssertionError"
+    note: "反事实 fixture 待 live 执行器；见 20 §4；不得写成已跑"
+  timeout_s: 300
+  tags: [scenario, B-U, git, export, mdlt]

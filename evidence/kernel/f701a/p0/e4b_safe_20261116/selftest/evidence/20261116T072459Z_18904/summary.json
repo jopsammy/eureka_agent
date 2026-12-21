@@ -1,0 +1,949 @@
+{
+  "selftest": "e4b_safe_20261116_static",
+  "started_at": 1794813899.2578514,
+  "finished_at": 1794813913.2258816,
+  "wall_s": 13.968,
+  "whole_wall_s": 120.0,
+  "per_case_wall_s": 45.0,
+  "self_rss_mb": 33.7,
+  "cases": [
+    {
+      "case": "parent_death_watchdog",
+      "started_at": 1794813899.2581322,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy detach survived parent"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "root_gone_within_12s": true,
+          "child_gone": true,
+          "pre_kill_alive": [
+            true,
+            true
+          ],
+          "pre_kill_pids": [
+            26832,
+            25848,
+            5724
+          ],
+          "dev_pids_after": [],
+          "watchdog_parent_dead": true,
+          "watchdog_exit_reason": "parent_dead",
+          "watchdog_killed": [
+            {
+              "pid": 26832,
+              "tree": true,
+              "ok": true,
+              "elapsed_s": 0.23
+            }
+          ],
+          "sentinel_source": "watchdog_launcher"
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "runner_pid": 27292,
+        "root_pid": 27092,
+        "child_pid": 5764,
+        "tree_started": true,
+        "note": "instrument must see a live 2-level fake dev tree"
+      },
+      "wall_s": 8.597,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "sentinel_preflight",
+      "started_at": 1794813907.8584976,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy preflight admitted prev_uncleaned"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "stale": "prev_uncleaned_dev_alive",
+          "clean": false,
+          "alive_dev_pids": [
+            23536,
+            2396
+          ]
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "sentinel_written": true,
+        "dev_pid_alive": true
+      },
+      "wall_s": 0.112,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "resource_gate",
+      "started_at": 1794813908.1457405,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy gate allowed avail<8192"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "avail_low": {
+            "ok": false,
+            "reason": "BLOCKED(resource_avail_below_8192)",
+            "avail_mb": 7000.0,
+            "dev_tree_rss_mb": 100.0,
+            "avail_floor_mb": 8192.0,
+            "tree_limit_mb": 2048.0
+          },
+          "tree_high": {
+            "ok": false,
+            "reason": "BLOCKED(dev_tree_rss_high)",
+            "avail_mb": 20000.0,
+            "dev_tree_rss_mb": 2500.0,
+            "avail_floor_mb": 8192.0,
+            "tree_limit_mb": 2048.0
+          },
+          "normal": {
+            "ok": true,
+            "reason": null,
+            "avail_mb": 20000.0,
+            "dev_tree_rss_mb": 500.0,
+            "avail_floor_mb": 8192.0,
+            "tree_limit_mb": 2048.0
+          },
+          "avail_none": {
+            "ok": false,
+            "reason": "BLOCKED(resource_avail_unmeasurable)",
+            "avail_mb": null,
+            "dev_tree_rss_mb": 100.0,
+            "avail_floor_mb": 8192.0,
+            "tree_limit_mb": 2048.0
+          },
+          "tree_none": {
+            "ok": false,
+            "reason": "BLOCKED(dev_tree_rss_unmeasurable)",
+            "avail_mb": 20000.0,
+            "dev_tree_rss_mb": null,
+            "avail_floor_mb": 8192.0,
+            "tree_limit_mb": 2048.0
+          },
+          "boot_gate": [
+            true,
+            false,
+            false
+          ],
+          "observed_tree_rss_mb": 40.2,
+          "observed_tree_pids": [
+            10284,
+            18612,
+            21588,
+            23228
+          ]
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "tree_pids": [
+          10284,
+          18612,
+          21588,
+          23228
+        ],
+        "dev_tree_rss_mb": 40.2,
+        "note": "D7: the gate must SEE a multi-level dev tree, not just the adapter"
+      },
+      "wall_s": 0.659,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "http_breaker",
+      "started_at": 1794813908.8099294,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy 1s/15s/16 model tripped a breaker (counterfactual wrong)"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "breaker": {
+            "target": "api",
+            "url": "http://127.0.0.1:1/",
+            "max_concurrency": 2,
+            "max_concurrency_seen": 1,
+            "timeout_s": 5.0,
+            "breaker_streak": 6,
+            "cadence_s": 0.01,
+            "started": 6,
+            "timeouts": 6,
+            "max_timeout_streak": 6,
+            "stopped": true,
+            "stop_reason": "BLOCKED(api_hung)"
+          },
+          "five_only": {
+            "target": "api2",
+            "url": "http://127.0.0.1:1/",
+            "max_concurrency": 2,
+            "max_concurrency_seen": 1,
+            "timeout_s": 5.0,
+            "breaker_streak": 6,
+            "cadence_s": 0.02,
+            "started": 26,
+            "timeouts": 5,
+            "max_timeout_streak": 5,
+            "stopped": false,
+            "stop_reason": null
+          },
+          "concurrency_cap": {
+            "target": "api3",
+            "url": "http://127.0.0.1:1/",
+            "max_concurrency": 2,
+            "max_concurrency_seen": 2,
+            "timeout_s": 5.0,
+            "breaker_streak": 6,
+            "cadence_s": 0.01,
+            "started": 48,
+            "timeouts": 0,
+            "max_timeout_streak": 0,
+            "stopped": false,
+            "stop_reason": null
+          },
+          "queue_maxsize": 8,
+          "legacy_model": {
+            "max_inflight": 15,
+            "breaker_tripped": false,
+            "max_timeout_streak": null,
+            "started": 31,
+            "simulated_s": 30.0,
+            "cadence_s": 1.0,
+            "timeout_s": 15.0,
+            "cap": 16
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "started": 6,
+        "max_concurrency_seen": 1,
+        "note": "instrument must actually launch probes"
+      },
+      "wall_s": 2.145,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "cleanup_mandatory",
+      "started_at": 1794813910.9582152,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy PASS without cleanup.json was still counted as completion"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "exception_path": {
+            "phase": "cleanup",
+            "started_at": 1794813910.959,
+            "ports_still_listening": {},
+            "kill_error": "RuntimeError: simulated kill failure",
+            "status": "FAIL",
+            "cleanup_ok": false,
+            "reason": "cleanup_failed:RuntimeError: simulated kill failure",
+            "ts": 1794813910.959,
+            "cleaned_at_epoch": 1794813910.959425
+          },
+          "success_path": {
+            "phase": "cleanup",
+            "started_at": 1794813910.962,
+            "ports_still_listening": {},
+            "killed": [],
+            "status": "PASS",
+            "cleanup_ok": true,
+            "reason": null,
+            "ts": 1794813910.962,
+            "cleaned_at_epoch": 1794813910.962486
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "cleanup_absent_before": true,
+        "note": "file-existence observation must actually run"
+      },
+      "wall_s": 0.008,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "deadline_stall",
+      "started_at": 1794813910.9684055,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy behaviour never stalled: unconditional_refresh=None raw_sample_counter=None"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "stall_same_key": "stall_no_progress:30.0s",
+          "stall_after_change": "stall_no_progress:30.0s",
+          "refresh_on_change": true,
+          "deadline_expired": true,
+          "r2_state_signature_stall": "stall_no_progress:30.0s",
+          "r2_distinct_states": 1
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "clock_after": 1029.0,
+        "signature_len": 6,
+        "stable_under_list_growth": true,
+        "detects_http_change": true,
+        "note": "fake clock advanced; state signature is 6 fields and ignores list growth"
+      },
+      "wall_s": 0.002,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "single_dev_lock",
+      "started_at": 1794813910.972775,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy lock check refused a second spawn"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "second_spawn": {
+            "ok": false,
+            "reason": "dev_lock_held",
+            "existing": {
+              "owner_pid": 26860,
+              "owner_create_time": 1794813910.974,
+              "offset": 57,
+              "runtime_ports_path": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\single_dev_lock\\runtime_ports_dev-57.json",
+              "acquired_at": 1794813910.98,
+              "acquired_local": "2026-11-16 15:25:10",
+              "runtime_ports_pid": 26860,
+              "runtime_ports_tag": "dev-57",
+              "runtime_ports_offset": 57
+            },
+            "owner_offset": 57,
+            "owner_runtime_ports_path": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\single_dev_lock\\runtime_ports_dev-57.json"
+          },
+          "after_holder_dead": {
+            "ok": true,
+            "reason": null,
+            "lock": {
+              "owner_pid": 18904,
+              "owner_create_time": 1794813899.143,
+              "offset": 57,
+              "runtime_ports_path": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\single_dev_lock\\runtime_ports_dev-57.json",
+              "acquired_at": 1794813911.184,
+              "acquired_local": "2026-11-16 15:25:11",
+              "runtime_ports_pid": 26860,
+              "runtime_ports_tag": "dev-57",
+              "runtime_ports_offset": 57
+            }
+          },
+          "runtime_ports_live_owner": {
+            "ok": false,
+            "reason": "runtime_ports_owner_alive",
+            "owner_runtime_ports_pid": 19000,
+            "existing": null,
+            "owner_runtime_ports_path": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\single_dev_lock\\runtime_ports_dev-57.json"
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "lock": {
+          "ok": true,
+          "reason": null,
+          "lock": {
+            "owner_pid": 26860,
+            "owner_create_time": 1794813910.974,
+            "offset": 57,
+            "runtime_ports_path": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\single_dev_lock\\runtime_ports_dev-57.json",
+            "acquired_at": 1794813910.98,
+            "acquired_local": "2026-11-16 15:25:10",
+            "runtime_ports_pid": 26860,
+            "runtime_ports_tag": "dev-57",
+            "runtime_ports_offset": 57
+          }
+        },
+        "holder_alive": true
+      },
+      "wall_s": 0.419,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "shared_owner_guard",
+      "started_at": 1794813911.570955,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy shared-owner guard noticed the change"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "changed": {
+            "ok": false,
+            "reason": "shared_owner_changed",
+            "changed": {
+              "bridge": {
+                "before": [
+                  222
+                ],
+                "after": [
+                  999
+                ]
+              }
+            },
+            "before": {
+              "kernel": [
+                111
+              ],
+              "bridge": [
+                222
+              ],
+              "cherry": [
+                333
+              ]
+            },
+            "after": {
+              "kernel": [
+                111
+              ],
+              "bridge": [
+                999
+              ],
+              "cherry": [
+                333
+              ]
+            }
+          },
+          "unchanged": {
+            "ok": true,
+            "reason": null,
+            "changed": {},
+            "before": {
+              "kernel": [
+                111
+              ],
+              "bridge": [
+                222
+              ],
+              "cherry": [
+                333
+              ]
+            },
+            "after": {
+              "kernel": [
+                111
+              ],
+              "bridge": [
+                222
+              ],
+              "cherry": [
+                333
+              ]
+            }
+          },
+          "unobservable": {
+            "ok": false,
+            "reason": "shared_owner_unobservable",
+            "changed": {},
+            "before": {
+              "kernel": [],
+              "bridge": [],
+              "cherry": [],
+              "_error": "AccessDenied: net_connections"
+            },
+            "after": {
+              "kernel": [],
+              "bridge": [],
+              "cherry": [],
+              "_error": "AccessDenied: net_connections"
+            },
+            "errors": {
+              "before": "AccessDenied: net_connections",
+              "after": "AccessDenied: net_connections"
+            }
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "note": "before/after inputs must differ to produce a signal"
+      },
+      "wall_s": 0.002,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "sentinel_self_ignore",
+      "started_at": 1794813911.5759017,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "own live sentinel was ignored (counterfactual wrong)"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "own_run": {
+            "blocked": false,
+            "reason": null,
+            "open_sentinels": [],
+            "cleanup": null
+          },
+          "previous_run": {
+            "blocked": true,
+            "reason": "prev_uncleaned_dev_alive",
+            "open_sentinels": [
+              {
+                "sentinel": "sentinel.json",
+                "ts": 1794813911.65,
+                "alive_dev_pids": [
+                  26176,
+                  12332
+                ],
+                "dev_roots": [
+                  26176
+                ],
+                "runner_pid": 26176
+              }
+            ],
+            "alive_dev_pids": [
+              26176,
+              12332
+            ],
+            "cleanup": null
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "dev_pid_alive": true
+      },
+      "wall_s": 0.091,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "resource_samples",
+      "started_at": 1794813911.8470466,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy resources.json had no boot/observe runtime samples"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "samples": [
+            {
+              "phase": "preflight"
+            },
+            {
+              "stage": "boot_wait",
+              "ok": true,
+              "avail_mb": 20000.0,
+              "dev_tree_rss_mb": 500.0,
+              "dev_pids": [
+                1,
+                2
+              ]
+            },
+            {
+              "stage": "observe",
+              "ok": false,
+              "reason": "BLOCKED(resource_avail_below_8192)",
+              "avail_mb": 7000.0,
+              "dev_tree_rss_mb": 600.0,
+              "dev_pids": [
+                3
+              ]
+            }
+          ],
+          "phase": "observe",
+          "status": "BLOCKED"
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "samples": 1,
+        "note": "resources.json baseline must be written before appends"
+      },
+      "wall_s": 0.022,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "sentinel_stop_close",
+      "started_at": 1794813911.872184,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy close-before-stop recreated sentinel.json"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "closed_ok": true,
+          "writes": 2
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "writes": 2
+      },
+      "wall_s": 0.425,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "detached_phase_refused",
+      "started_at": 1794813912.3012145,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy --allow-detached-phases bypass admitted a detached boot"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "boot_with_flag": {
+            "blocked": true,
+            "reason": "BLOCKED(detached_phase_not_permitted_use_--phase_run)",
+            "allow_flag_requested": true,
+            "allow_flag_ignored": true,
+            "warning": "REFUSED: --allow-detached-phases no longer opens the detached single-phase mode; use --phase run"
+          },
+          "run": {
+            "blocked": false,
+            "reason": null,
+            "allow_flag_requested": false,
+            "allow_flag_ignored": false,
+            "warning": null
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "note": "pure decision-function check; no process spawned"
+      },
+      "wall_s": 0.002,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "u39_read_json_missing",
+      "started_at": 1794813912.3413265,
+      "status": "FAIL",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy read_json did not tolerate a missing file (observed='CRASH')"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "AssertionError: {'phase': 'boot', 'status': 'BLOCKED', 'reason': 'BLOCKED(boot_already_attempted_single_boot_policy)', 'started_at': '2026-11-16T07:18:18Z'}",
+        "ok": false,
+        "traceback": "Traceback (most recent call last):\n  File \"D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\run_selftest.py\", line 190, in run_case\n    green[\"detail\"] = green_fn()\n                      ~~~~~~~~^^\n  File \"D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\run_selftest.py\", line 1123, in green_fn\n    assert isinstance(boot, dict) and boot == {}, boot\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'phase': 'boot', 'status': 'BLOCKED', 'reason': 'BLOCKED(boot_already_attempted_single_boot_policy)', 'started_at': '2026-11-16T07:18:18Z'}\n"
+      },
+      "self_check": {
+        "ok": true,
+        "missing": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\u39_read_json_missing\\definitely_absent.json",
+        "dev_lock_absent": true,
+        "legacy_snapshot": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\legacy\\e4b_safe_runner_pre_u39.py",
+        "legacy_sha256": "542c74ec5ab9a4cd9745d71212841b53480ec0abbb55a381baa8b02afea10ea8",
+        "expected_sha256": "542c74ec5ab9a4cd9745d71212841b53480ec0abbb55a381baa8b02afea10ea8",
+        "sha_pinned": true,
+        "note": "observation = missing file really absent + pre-fix snapshot sha-pinned"
+      },
+      "wall_s": 0.012,
+      "per_case_wall_s": 45.0,
+      "reason": "green_failed"
+    },
+    {
+      "case": "u39_cleanup_bootstrap",
+      "started_at": 1794813912.361997,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy did not tolerate missing cleanup.json (observed='CRASH')"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "record": {
+            "phase": "cleanup",
+            "offset": 57,
+            "started_at": "2026-11-16T07:25:12Z",
+            "started_local": "2026-11-16 15:25:12",
+            "status": "FAIL",
+            "cleanup_ok": false,
+            "reason": "simulated_phase_cleanup_crash",
+            "safety_net": true
+          },
+          "loaded": {
+            "phase": "cleanup",
+            "offset": 57,
+            "started_at": "2026-11-16T07:25:12Z",
+            "started_local": "2026-11-16 15:25:12",
+            "status": "FAIL",
+            "cleanup_ok": false,
+            "reason": "simulated_phase_cleanup_crash",
+            "safety_net": true
+          },
+          "second_call": {
+            "phase": "cleanup",
+            "offset": 57,
+            "started_at": "2026-11-16T07:25:12Z",
+            "started_local": "2026-11-16 15:25:12",
+            "status": "FAIL",
+            "cleanup_ok": false,
+            "reason": "simulated_phase_cleanup_crash",
+            "safety_net": true
+          },
+          "boot_lookup": [
+            {},
+            null
+          ],
+          "replaced": {
+            "phase": "cleanup",
+            "offset": 57,
+            "started_at": "2026-11-16T07:25:12Z",
+            "started_local": "2026-11-16 15:25:12",
+            "status": "FAIL",
+            "cleanup_ok": false,
+            "reason": "corrupt_existing",
+            "safety_net": true,
+            "replaced_unreadable": true
+          },
+          "loaded_after_corrupt": {
+            "phase": "cleanup",
+            "offset": 57,
+            "started_at": "2026-11-16T07:25:12Z",
+            "started_local": "2026-11-16 15:25:12",
+            "status": "FAIL",
+            "cleanup_ok": false,
+            "reason": "corrupt_existing",
+            "safety_net": true,
+            "replaced_unreadable": true
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "cleanup_absent_before": true,
+        "legacy_sha256": "542c74ec5ab9a4cd9745d71212841b53480ec0abbb55a381baa8b02afea10ea8",
+        "expected_sha256": "542c74ec5ab9a4cd9745d71212841b53480ec0abbb55a381baa8b02afea10ea8",
+        "sha_pinned": true,
+        "note": "file-existence observation must actually run; snapshot pinned"
+      },
+      "wall_s": 0.005,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "u40_seed_db_ready",
+      "started_at": 1794813912.4129133,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy preflight admitted a DB with a hot journal (U-40 RED)"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "clean": {
+            "ok": true,
+            "reason": null,
+            "db_path": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\u40_seed_db_ready\\clean.db",
+            "db_exists": true,
+            "journal_exists": false,
+            "wal_exists": false,
+            "journal_size": null,
+            "wal_size": null,
+            "quick_check": "ok",
+            "write_probe": "begin_immediate_rollback_ok",
+            "detail": null
+          },
+          "hot": {
+            "ok": false,
+            "reason": "BLOCKED(seed_db_not_ready)",
+            "db_path": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\u40_seed_db_ready\\hot.db",
+            "db_exists": true,
+            "journal_exists": true,
+            "wal_exists": false,
+            "journal_size": 17,
+            "wal_size": null,
+            "quick_check": null,
+            "write_probe": null,
+            "detail": "hot_journal"
+          },
+          "missing": {
+            "ok": false,
+            "reason": "BLOCKED(seed_db_absent)",
+            "db_path": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\u40_seed_db_ready\\missing.db",
+            "db_exists": false,
+            "journal_exists": false,
+            "wal_exists": false,
+            "journal_size": null,
+            "wal_size": null,
+            "quick_check": null,
+            "write_probe": null,
+            "detail": "agents.db missing"
+          },
+          "locked": {
+            "ok": false,
+            "reason": "BLOCKED(seed_db_not_ready)",
+            "db_path": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\u40_seed_db_ready\\locked.db",
+            "db_exists": true,
+            "journal_exists": false,
+            "wal_exists": false,
+            "journal_size": null,
+            "wal_size": null,
+            "quick_check": null,
+            "write_probe": null,
+            "detail": "sqlite:OperationalError: database is locked"
+          }
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "clean_db": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\u40_seed_db_ready\\clean.db",
+        "hot_journal": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\u40_seed_db_ready\\hot.db-journal",
+        "hot_journal_size": 17,
+        "locked_db": "D:\\eureka_agent\\test_reports\\f701a\\p0\\e4b_safe_20261116\\selftest\\evidence\\20261116T072459Z_18904\\u40_seed_db_ready\\locked.db",
+        "note": "observation = real sqlite files + nonzero hot journal"
+      },
+      "wall_s": 0.801,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "u41_boot_count",
+      "started_at": 1794813913.2167878,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy boot_count defaulted to 1 without a boot record (U-41 RED)"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "empty": 0,
+          "two": 2,
+          "str_three": 3,
+          "bool": 0
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "note": "pure decision-function check; no process spawned"
+      },
+      "wall_s": 0.001,
+      "per_case_wall_s": 45.0
+    },
+    {
+      "case": "u43_boot_attempt_reset",
+      "started_at": 1794813913.2209747,
+      "status": "PASS",
+      "red": {
+        "expected": "AssertionError",
+        "observed": "AssertionError",
+        "ok": true,
+        "message": "legacy cleanup left boot_attempted=true after an aborted run (U-43 RED)"
+      },
+      "green": {
+        "expected": "pass",
+        "observed": "passed",
+        "ok": true,
+        "detail": {
+          "reset_state": {
+            "boot_attempted": false,
+            "boot_count": 0
+          },
+          "alive_blocks": false,
+          "port_blocks": false
+        }
+      },
+      "self_check": {
+        "ok": true,
+        "note": "pure decision-function check; no process spawned"
+      },
+      "wall_s": 0.001,
+      "per_case_wall_s": 45.0
+    }
+  ],
+  "counts": {
+    "PASS": 16,
+    "FAIL": 1
+  },
+  "overall": "FAIL",
+  "note": "RED=AssertionError expected; GREEN=pass expected; no dev, no live"
+}

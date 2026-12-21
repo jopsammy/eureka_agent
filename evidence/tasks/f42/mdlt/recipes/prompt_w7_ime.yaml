@@ -1,0 +1,144 @@
+# f42 TUI MDLT · W7 IME split recipe (PR-052)
+# Human ruling 2026-11-27: split PR-052 into two halves.
+#   C1 machine-judgeable  -> committed multi-byte text lands, not lost, not mistaken
+#                            for a command, buffer intact, cursor/echo correct after
+#                            multi-byte/wide commit. Must be PASS.
+#   C2 composition state  -> ConPTY delivers no IME composition events, so the live
+#                            preedit / candidate window is human-trial observation only.
+#                            Machine run is explicitly UNDECIDABLE(platform) with reason.
+# Ground truth (existing, unchanged):
+#   - semantics/domains/PR.md PR-052 "IME 组合字符在提交前落盘"; GAP_ANALYSIS.md
+#     "IME 未接线 composer.rs:100-136 状态机存在、事件循环未喂".
+#   - W6 cc.cjk_mixed_input PASS (CJK via ConPTY send_text works);
+#     cc.emoji_render PASS (emoji render EMOJI<emoji>TAIL, no U+FFFD).
+#   - W1 pr.ime_platform UNDECIDABLE(platform) (no composition session).
+# This file only ADDS cases; prompt.yaml (with pr.ime_platform) is left untouched.
+cases:
+  # ---- C1: committed CJK text lands, no loss, no submit, buffer exact ----
+  - id: "ime.c1_cjk_typed"
+    domain: "prompt"
+    semantic_ids: ["PR-052", "PR-002", "PR-099"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "你好世界", char_delay_ms: 20, settle_ms: 500}
+      - {type: observe, label: cjk}
+    assertions:
+      - {type: contains_at, text: "› 你好世界", screen: cjk}
+      - {type: contains_at, text: "Enter 发送", screen: cjk}
+      - {type: not_contains, text: "\ufffd", screen: cjk}
+      - {type: not_contains, text: "建会话失败", screen: cjk}
+
+  # ---- C1: mixed multi-byte / narrow (CJK + ASCII + katakana) not lost ----
+  - id: "ime.c1_multibyte_mixed"
+    domain: "prompt"
+    semantic_ids: ["PR-052", "PR-099"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "中文 ABC テスト", char_delay_ms: 20, settle_ms: 500}
+      - {type: observe, label: mixed}
+    assertions:
+      - {type: contains_at, text: "中文", screen: mixed}
+      - {type: contains_at, text: "ABC", screen: mixed}
+      - {type: contains_at, text: "テスト", screen: mixed}
+      - {type: not_contains, text: "\ufffd", screen: mixed}
+      - {type: contains_at, text: "Enter 发送", screen: mixed}
+
+  # ---- C1: CJK input is prompt text, not a command; no auto-submit ----
+  - id: "ime.c1_cjk_not_command"
+    domain: "prompt"
+    semantic_ids: ["PR-052", "PR-008", "PR-011"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "你好", char_delay_ms: 20, settle_ms: 800}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "› 你好", screen: after}
+      - {type: contains_at, text: "Enter 发送", screen: after}
+      - {type: not_contains, text: "建会话失败", screen: after}
+      - {type: not_contains, text: "命令:", screen: after}
+
+  # ---- C1: cursor/echo correct after multi-byte commit (wide chars) ----
+  - id: "ime.c1_cjk_cursor_edit"
+    domain: "prompt"
+    semantic_ids: ["PR-052", "PR-003", "PR-099"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "你好", char_delay_ms: 20}
+      - {type: send_key, key: Left}
+      - {type: send_text, text: "X", settle_ms: 400}
+      - {type: observe, label: edited}
+    assertions:
+      - {type: contains_at, text: "› 你X好", screen: edited}
+      - {type: contains_at, text: "Enter 发送", screen: edited}
+
+  # ---- C1: buffer intact — one backspace removes exactly one wide char ----
+  - id: "ime.c1_cjk_backspace_buffer"
+    domain: "prompt"
+    semantic_ids: ["PR-052", "PR-005", "PR-099"]
+    priority: "P1"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "你好世界", char_delay_ms: 20}
+      - {type: send_key, key: Backspace, settle_ms: 400}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "› 你好世", screen: after}
+      - {type: not_contains, text: "› 你好世界", screen: after}
+      - {type: not_contains, text: "\ufffd", screen: after}
+
+  # ---- C1: emoji / wide glyph committed text renders without loss ----
+  # ConPTY cannot reliably INPUT non-BMP emoji (W6 finding: surrogate platform
+  # limit), but committed/replayed wide glyphs MUST render intact. This is the
+  # machine-judgeable "上屏文本不丢" half for emoji.
+  - id: "ime.c1_emoji_wide_render"
+    domain: "prompt"
+    semantic_ids: ["PR-052", "PR-099"]
+    priority: "P1"
+    replay: "scenarios/cc_emoji.json"
+    cols: 100
+    rows: 30
+    steps:
+      - {type: send_text, text: "go", enter: true}
+      - {type: wait, until: {contains: "EMOJI"}, timeout_ms: 9000}
+      - {type: wait, ms: 500}
+      - {type: observe, label: emoji}
+    assertions:
+      - {type: contains_at, text: "EMOJI", screen: emoji}
+      - {type: contains_at, text: "TAIL", screen: emoji}
+      - {type: not_contains, text: "\ufffd", screen: emoji}
+
+  # ---- C2: live IME composition state — NOT observable via ConPTY ----
+  # Explicitly UNDECIDABLE(platform). The undecidable_if simply proves the TUI is
+  # alive (composer prompt "›" rendered), i.e. the instrument self-check holds;
+  # it does NOT claim the composition was observed. Human trial covers the preedit /
+  # candidate window / composition + Enter behaviour in a real terminal.
+  - id: "ime.c2_composition_platform"
+    domain: "prompt"
+    semantic_ids: ["PR-052"]
+    priority: "P0"
+    bridge: "dead"
+    cols: 100
+    rows: 30
+    expected:
+      status: "UNDECIDABLE(platform)"
+      undecidable_if: {contains: "›"}
+      undecidable_reason: "UNDECIDABLE(platform): ConPTY has no IME composition"
+    steps:
+      - {type: send_text, text: "nihao", settle_ms: 400}
+      - {type: observe, label: after}
+    assertions:
+      - {type: contains_at, text: "›", screen: after}

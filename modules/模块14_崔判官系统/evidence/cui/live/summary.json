@@ -1,0 +1,89 @@
+{
+  "task": "F38 CUI MDLT v2 (practice leaf) — preflight -> UI feedback -> inject -> per-ring -> code-level stop -> precise cleanup",
+  "asOf": "2026-11-04T05:52:00+08:00",
+  "instance": {"tag": "dev-31-f38mdlt", "offset": 31, "ports": {"vite": 5204, "cdp": 9364, "api": 23364}, "launcher": 28840},
+
+  "verdict": "PASS",
+  "verdict_scope": "primary strict run = run.json (needle F38-MDLT-073752)",
+  "stability": "FLAKY — intermittent turn-convergence D_end interruption observed in 1 of 2 strict runs",
+  "verdict_note": "PASS applies to the primary measured run (all rings met). The D_end anomaly below is a separate product-visible finding and is NOT downgraded or hidden.",
+
+  "preflight": {
+    "verdict": "PASS",
+    "port_reconcile": {"runtime_ports_api": 23364, "renderer_apiServerActualPort": 23364, "main_getStatus_config_port": 23364, "actual_listen": 23364, "all_equal": true},
+    "agent_api": {"GET /health": 200, "GET /v1/agents": "200 (x-api-key auth)", "GET /api/health": "404 by design (real route is /health, app.ts:88)"},
+    "eureka": {"enabled_via": "real UI click on span[role=switch] inside [data-madoka-switch]", "before": {"madokaEnabled": false, "state": "chatbox"}, "after": {"madokaEnabled": true, "state": "eureka", "hash": "#/agents"}, "elapsed_s": 1.9, "no_localStorage_or_store_edit": true},
+    "route": "#/agents (auto-navigated by engage chain)",
+    "provider_config": {"kernel_provider": "Cherry-deepseek", "kernel_model": "Cherry-deepseek/deepseek-flash", "apiKey_present": true, "eureka_agent_created": true},
+    "input": {"main_textarea": true, "send_buttons_enabled": 5, "toast_error": false},
+    "resource": {"free_mb": 8396, "free_ok": true, "harness_rss_mb": 49.5, "harness_rss_ok": true, "dev31_tree_rss_mb": 1380.5}
+  },
+
+  "injection_primary": {
+    "needle": "F38-MDLT-073752",
+    "other_needle": "F38-MDLT-NEG-073752",
+    "prompt": "请用 bash 工具执行 echo F38-MDLT-073752 并把原始输出原样告诉我。",
+    "inject_mode": "keyboard_type",
+    "readback_match": true,
+    "send": "Enter",
+    "rings": {"user_s": 0.6, "tool_s": 7.8, "assistant_s": 7.8, "dom_s": 7.8},
+    "windows": {"user": 15, "tool": 45, "assistant": 90, "dom": "needle>=2 & other=0"},
+    "db_final": {"user_text": 1, "tool": 1, "assistant_text": 1, "error": null},
+    "dom_final": {"needle": 2, "other": 0},
+    "assistant_echo_present_in_dom": true,
+    "result": "PASS"
+  },
+
+  "anomalies": [
+    {
+      "id": "attempt2_D_end",
+      "needle": "F38-MDLT-073522",
+      "strict_verdict": "FAIL",
+      "reason": "step_timeout(hard): DOM ring never reached needle>=2",
+      "product_visible": true,
+      "observation": "turnConvergenceSentinel D_end fired: '回合中断：响应流已结束但未收到终态，已按中断结算。可重试。' The CUI DOM rendered assistant text truncated to 'F38-MDLT' (missing '-073522'), while the kernel DB contained the COMPLETE assistant text '原始输出如下：\\n\\n```\\nF38-MDLT-073522\\n```'.",
+      "interpretation": "Intermittent turn-convergence false-interruption: kernel produced complete output but CUI did not render it fully and reported D_end. Not a harness artifact (same instrument passed attempt3).",
+      "evidence": "run_attempt2_strict.json"
+    },
+    {
+      "id": "attempt1_weak_criteria",
+      "needle": "F38-MDLT-073433",
+      "note": "First run used a weak DOM criterion (needle>0 fires on the user's own prompt). Archived as run_attempt1_weak_criteria.json. Post-hoc DB/DOM check confirmed it also rendered fully (DOM needle=2). Not counted as a strict run.",
+      "evidence": "run_attempt1_weak_criteria.json"
+    },
+    {
+      "id": "api_health_route",
+      "note": "Task text said GET /api/health; actual source (app.ts:88) exposes GET /health. /api/health returns 404 by design. Preflight probes /health as authoritative and records /api/health for transparency.",
+      "product_visible": false
+    }
+  ],
+
+  "instrument_selfcheck": {
+    "prewarm": "ok", "cdp_connect": "ok", "page": "http://127.0.0.1:5204/#/agents",
+    "dom_anchor_madoka_switch": true,
+    "injection_observed": "POST with needle captured + kernel DB user text + bash tool + assistant text (needle unique per run)",
+    "false_green_caught": "DOM needle>0 alone was false-green (fires on user prompt); corrected to DB assistant_text + DOM needle>=2"
+  },
+
+  "cleanup": {
+    "verdict": "PASS_WITH_DEVIATION",
+    "5204/9364/23364": "FREE",
+    "4096_owner": "25096 (unchanged)",
+    "8770": "FREE after cleanup (dev-31-owned bridge 9320 died with launcher; 8770 was FREE before dev-31)",
+    "residual": "none",
+    "evidence": "dev31_cleanup.json"
+  },
+
+  "undecided": [],
+
+  "files": {
+    "preflight": "preflight.json",
+    "selfcheck": "selfcheck.json",
+    "run_primary": "run.json",
+    "run_attempt2_fail": "run_attempt2_strict.json",
+    "run_attempt1_weak": "run_attempt1_weak_criteria.json",
+    "cleanup": "dev31_cleanup.json",
+    "probe": "mdlt_v2.py",
+    "stdout": "mdlt_v2.stdout.log"
+  }
+}

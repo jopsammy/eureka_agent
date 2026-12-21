@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>F-02 终止链 · 第五轮简报（O2/O3/O5 · 主阅读入口）</title>
+<style>
+  :root { --ink:#1f2430; --muted:#5b6472; --line:#dfe3ea; --bg:#f6f7f9; --card:#fff;
+           --blue:#4c78a8; --orange:#f58518; --red:#e45756; --green:#54a24b; --amber:#d48806;
+           --violet:#7a5aa8; --teal:#2a9d8f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+          font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Roboto,Arial,sans-serif;
+          line-height:1.62; -webkit-text-size-adjust:100%; }
+  header { background:linear-gradient(135deg,#1f2b45,#33466b); color:#fff; padding:34px 24px 26px; }
+  header h1 { margin:0 0 8px; font-size:25px; line-height:1.3; }
+  header .sub { color:#c9d2e3; font-size:13px; margin:3px 0; }
+  header .sub b { color:#fff; }
+  main { max-width:1180px; margin:0 auto; padding:20px 16px 72px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px;
+             padding:20px 22px; margin:16px 0; box-shadow:0 1px 2px rgba(20,30,50,.04); }
+  h2 { font-size:19px; margin:0 0 12px; border-left:4px solid var(--blue); padding-left:10px; line-height:1.4; }
+  h3 { font-size:15px; margin:18px 0 8px; color:#2c3850; }
+  p, li { font-size:14px; }
+  a { color:var(--blue); }
+  code { background:#eef2f8; color:#26364f; padding:1px 5px; border-radius:4px; font-size:12.5px; word-break:break-word; }
+  pre { background:#0f172a; color:#e6edf7; border-radius:8px; padding:12px 14px; overflow:auto; font-size:12px; line-height:1.55; }
+  /* 关键名词悬停解释：虚线下划线 + 原生 tooltip */
+  abbr.term { text-decoration:underline dotted var(--blue); text-underline-offset:3px; cursor:help; border:0; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin:14px 0; }
+  .kpi { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:11px 13px; }
+  .kpi .v { font-size:20px; font-weight:700; color:var(--blue); line-height:1.25; }
+  .kpi .l { font-size:11.5px; color:var(--muted); }
+  .kpi.good .v { color:var(--green); }
+  .kpi.warn .v { color:var(--amber); }
+  .kpi.bad .v { color:var(--red); }
+  .callout { background:#eef8ee; border-left:4px solid var(--green); padding:11px 14px; border-radius:6px; margin:12px 0; font-size:14px; }
+  .note { background:#fff8e6; border-left:4px solid var(--amber); padding:10px 14px; border-radius:6px; margin:12px 0; font-size:13px; }
+  .bad { background:#fdeeee; border-left:4px solid var(--red); padding:10px 14px; border-radius:6px; margin:12px 0; font-size:13px; }
+  .metaphor { background:#eef4fb; border-left:4px solid var(--blue); padding:9px 13px; border-radius:6px; margin:10px 0; font-size:13px; font-style:italic; }
+  .tablewrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table { width:100%; border-collapse:collapse; margin:10px 0 6px; font-size:12.5px; min-width:620px; }
+  th, td { border:1px solid var(--line); padding:6px 8px; vertical-align:top; text-align:left; }
+  th { background:#eef2f8; font-weight:600; }
+  tr:nth-child(even) td { background:#fbfcfe; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .tag.ok { background:#e3f4e3; color:#2f7a2f; }
+  .tag.wip { background:#fff2d6; color:#9a6200; }
+  .tag.no { background:#fde3e3; color:#a12a2a; }
+  .tag.info { background:#e7eefb; color:#2b4c7e; }
+  .up { color:var(--green); font-weight:700; }
+  details { border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin:10px 0; background:#fbfcfe; }
+  summary { cursor:pointer; font-weight:600; color:#2c3850; font-size:13.5px; }
+  .chain { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:10px 0; font-size:12.5px; }
+  .chain .node { background:#eef2f8; border:1px solid var(--line); border-radius:8px; padding:6px 9px; }
+  .chain .arrow { color:var(--muted); }
+  .toc ol { columns:2; column-gap:32px; font-size:13.5px; margin:6px 0; }
+  @media (max-width:720px){ .toc ol { columns:1; } }
+</style>
+</head>
+<body>
+<div data-f02-superseded="round9" style="position:sticky;top:0;z-index:9999;background:#fff3cd;color:#7a5b00;border-bottom:2px solid #f0c36d;padding:10px 16px;font:13px/1.5 Microsoft YaHei,sans-serif;">本报告已被 <b>F02_TERMINATION_REPORT_ROUND9.html</b> 取代（R9 完成轮：H6 专用通道已实现但 A/B 无显著收益、默认 OFF；七类中 6 类 &ge;20 有效、multi-session=BLOCKED；&lt;300ms 未达；f34 未宣称闭合）。旧轮数字保留作历史对照。</div>
+<div id="superseded-by-round8" style="position:sticky;top:0;z-index:99999;background:#3b2f6b;color:#fff;padding:10px 14px;font-family:'Microsoft YaHei',sans-serif;font-size:14px;border-bottom:3px solid #f59e0b">本页为旧轮存档，已被 <b>F02_TERMINATION_REPORT_ROUND8.html</b>（第八轮 D_proj 全链决战 / R7 反向取证）取代；R8 未取新 live 数（共享面 DOWN 未重启，BLOCKED），最近实测基线仍以 ROUND7 为准。</div><div id="superseded-by-round7" style="position:sticky;top:0;z-index:99999;background:#7c2d12;color:#fff;padding:10px 14px;font-family:'Microsoft YaHei',sans-serif;font-size:14px;border-bottom:3px solid #f59e0b">本页为旧轮存档，已被 <b>F02_TERMINATION_REPORT_ROUND7.html</b>（第七轮 D_proj 拆解）取代；数据以 ROUND7 与 DEEP7 为准。</div>
+<div style="background:#5b1f22;color:#ffd9d9;padding:10px 16px;font:600 13px/1.5 -apple-system,'Segoe UI','Microsoft YaHei',sans-serif;text-align:center;border-bottom:2px solid #a8484c;">此报告已被 <a style="color:#ffd9d9;text-decoration:underline" href="./F02_TERMINATION_REPORT_ROUND6.html">F02_TERMINATION_REPORT_ROUND6.html</a> 取代（Round6 O5 永久切除，live 已取得）。旧结论「已被取代 / 废弃」清单见新入口 §九。</div>
+
+<header>
+  <h1>F-02 终止链 · 第五轮简报（O2 / O3 / O5）</h1>
+  <div class="sub"><b>主阅读入口（可读版）</b> · 2026-11-09 · F02-EXTREME5 组 lead · dev-45 / offset 45</div>
+  <div class="sub">核心：O2 真正后置（abort 先发、affected best-effort）+ O3 B+C（核递归取消确证，跳冗余中断）+ O5 250ms settle 逐代码剖析（源码已改，二进制未重建 ⇒ live 未取证）。<b>未宣称 f34 完全闭合。</b></div>
+  <div class="sub">上一轮存档：<code>F02_TERMINATION_REPORT.html</code>（第四轮）· 文本同叙事版：<code>ledger/F02_ROUND5_BRIEF.md</code> · 技术附录：<code>ledger/F02_DEEP_DIVE_5.md</code></div>
+</header>
+
+<main>
+
+<details>
+  <summary><b>阅读说明 / 证据口径 / 名词悬停</b>（点击展开）</summary>
+  <p>本页是第五轮整体图景的<strong>唯一主入口</strong>；文本同叙事版 = <code>ledger/F02_ROUND5_BRIEF.md</code>；技术附录 = <code>ledger/F02_DEEP_DIVE_5.md</code>。上一轮 = <code>F02_TERMINATION_REPORT.html</code>。</p>
+  <p><b>悬停解释：</b>页中带<span style="border-bottom:1px dotted #4c78a8">虚线下划线</span>的名词（如 <abbr class="term" title="确认点击（t_decide）到核端确认停止（t_kernel）的耗时；= A_pre + A_guard + A_stop + A_persist">D_abort</abbr>）把鼠标悬停上去即显示定义。</p>
+  <p><b>证据口径：</b>Round5 为 live 实测（无伪造）；F40 唯一入口，五场景全 PASS。<b>O5 因核运行预编译二进制（opencode.exe 2026-11-06），本轮未重建二进制 ⇒ O5 live = UNDECIDABLE（源码已改 + typecheck + 单测通过）</b>。Round4 post-N 为基线（100 样本，上一轮）。Round5 n=8/场景（reload n=1，统计 UNDECIDABLE）。</p>
+</details>
+
+<details class="toc">
+  <summary><b>目录</b>（点击展开）</summary>
+  <ol>
+    <li><a href="#s30">30 秒总览：这一轮发生了什么</a></li>
+    <li><a href="#chain">固定结构① 时间链（事件 → 锚点 → 指标）</a></li>
+    <li><a href="#nouns">固定结构② 关键名词定义（悬停）</a></li>
+    <li><a href="#stages">固定结构③ 时间段（阶段定义）</a></li>
+    <li><a href="#what">固定结构④ 本轮发生（O2 / O3 / O5）</a></li>
+    <li><a href="#matrix">固定结构⑤ 分析矩阵（状态 + 场景对比）</a></li>
+    <li><a href="#o5">O5 专项：250ms settle 到底怎么运作</a></li>
+    <li><a href="#noopt">仍无技术栈 / 信道 / 架构优化空间？逐项解释或证伪</a></li>
+    <li><a href="#forks">分叉与未决（相对第四轮的变化）</a></li>
+    <li><a href="#evid">证据、复算、交接</a></li>
+  </ol>
+</details>
+
+<section id="s30">
+  <h2>一、30 秒总览：这一轮发生了什么</h2>
+  <div class="kpis">
+    <div class="kpi good"><div class="v">−25%</div><div class="l">single 点击→UI：636 → <b>475ms</b>（Round4 → Round5，n=8）</div></div>
+    <div class="kpi good"><div class="v">−20%</div><div class="l">parent 点击→UI：1120 → <b>892ms</b></div></div>
+    <div class="kpi good"><div class="v">−22%</div><div class="l">deep 点击→UI：932 → <b>727ms</b></div></div>
+    <div class="kpi good"><div class="v">−18%</div><div class="l">chain 点击→UI：674 → <b>556ms</b></div></div>
+    <div class="kpi warn"><div class="v">UNDECIDABLE</div><div class="l">O5 live（内核二进制未重建）</div></div>
+    <div class="kpi"><div class="v">0 crash</div><div class="l">renderer 崩溃；F40 全 PASS</div></div>
+  </div>
+  <p><b>一句话：</b>这一轮把「停止前枚举」从 pre-abort 关键路径上真正后置（O2），并让 cherry 级联消费核 abort 的递归取消确证来跳过冗余 interrupt（O3，F6 严格口径：仍须确证 idle 才发帧）。四场景点击→真实终态下降 18–25%。<b>O5（核 250ms settle）已完成代码级剖析 + 源码优化，但核跑预编译二进制，未重建 ⇒ 未取得 live 收益</b>——这是下一轮唯一剩下的真实杠杆。</p>
+  <div class="metaphor">比喻：以前「拉闸前先把全楼花名册点一遍」（O2 后置了）；而且各楼层本已在拉闸时被电网一并断电，前台却还挨个打电话确认（O3 改成信电网的断电回执，但仍等对方真熄灯）。真正的大头——电网自己熄灯要 0.25s（O5）——还没换电网。</div>
+</section>
+
+<section id="chain">
+  <h2>二、固定结构① 时间链（事件 → 锚点 → 指标）</h2>
+  <p>终止链是一条<b>单向时间链</b>。所有指标都由下列锚点两两相减得到；读图前先认锚点。</p>
+  <div class="chain">
+    <span class="node"><abbr class="term" title="人类在集群树点下终止确认的动作时刻">t_action</abbr></span><span class="arrow">→</span>
+    <span class="node"><abbr class="term" title="主进程收到终止请求并开始处理的时刻（渲染层动作 → 主进程）">t_decide</abbr></span><span class="arrow">→</span>
+    <span class="node"><abbr class="term" title="A_pre 结束、进入停止门的时刻（旧实现=停止前枚举结束）">t_p2</abbr></span><span class="arrow">→</span>
+    <span class="node"><abbr class="term" title="向核发出 abort 的时刻">t_c13</abbr></span><span class="arrow">→</span>
+    <span class="node"><abbr class="term" title="核 abort 响应返回、核端确认运行任务被取消的时刻">t_kernel</abbr></span><span class="arrow">→</span>
+    <span class="node"><abbr class="term" title="主进程落终态记录（TerminalRecord）的时刻；confirmedAt 取确证时刻">t_record</abbr></span><span class="arrow">→</span>
+    <span class="node"><abbr class="term" title="渲染层 DOM 显示真实终态的时刻">t_ui</abbr></span>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th>指标</th><th>定义（谁减谁）</th><th>含义 / 悬停</th><th>本轮的杠杆</th></tr>
+    <tr><td><abbr class="term" title="t_decide → t_kernel；确认→核端停止">D_abort</abbr></td><td><code>t_kernel − t_decide</code></td><td>确认到核真停（真实断电耗时）</td><td>O2 把枚举移出；O5 才能压 250ms</td></tr>
+    <tr><td><abbr class="term" title="t_decide → t_p2；停止前枚举/预检">A_pre</abbr></td><td><code>t_p2 − t_decide</code></td><td>停止前枚举（O1 后已 ~25ms）</td><td><b>O2 后置</b>（不再计入 D_abort 前段）</td></tr>
+    <tr><td><abbr class="term" title="t_c13 − t_p2；停止门/预检">A_guard</abbr></td><td><code>t_c13 − t_p2</code></td><td>停止门安全检查</td><td>安全门，保留</td></tr>
+    <tr><td><abbr class="term" title="t_kernel − t_c13；含核 processor cleanup 的 250ms settle">A_stop</abbr></td><td><code>t_kernel − t_c13</code></td><td>中断→核 abort 返回（≈桥RTT + 250ms settle + 尾）</td><td><b>O5</b>（核侧，唯一实质杠杆）</td></tr>
+    <tr><td><abbr class="term" title="t_record − t_kernel；恒负，因 confirmedAt 戳在确证时刻">D_record</abbr></td><td><code>t_record − t_kernel</code></td><td>戳记约定（恒负），非等待</td><td>F5 保持现状</td></tr>
+    <tr><td><abbr class="term" title="t_ui − t_record；记录→UI 投影">D_proj</abbr></td><td><code>t_ui − t_record</code></td><td>跨进程投影（含级联后处理）</td><td><b>O3</b> 减少级联后处理</td></tr>
+    <tr><td><abbr class="term" title="t_ui − t_decide；点击确认→真实终态">D_total_click</abbr></td><td><code>t_ui − t_decide</code></td><td>人类可感的「真实终态」总耗时</td><td>O2+O3 本轮主受益</td></tr>
+    <tr><td><abbr class="term" title="级联各子的停止时刻离散度">D_stop_spread</abbr></td><td>子树各子 <code>t_stop</code> 离散度</td><td>≈ −4ms（同刻）</td><td>无可压</td></tr>
+  </table></div>
+  <div class="note"><b>恒等式：</b><code>D_total_click = D_abort + D_record + D_proj</code>。因 <code>D_record ≈ −D_abort</code>（confirmAt 早于核完成），所以 <code>D_total ≈ D_proj</code> + 余项——这也解释了为什么「压 D_proj / 级联后处理」直接改善点击→终态。</div>
+</section>
+
+<section id="nouns">
+  <h2>三、固定结构② 关键名词定义（把鼠标悬停在虚线上）</h2>
+  <div class="tablewrap"><table>
+    <tr><th>名词</th><th>定义</th></tr>
+    <tr><td><abbr class="term" title="kernel：opencode serve（共享核 4096）；透传能力层">核 / kernel</abbr></td><td>opencode 核，唯一执行体；单一共享实例。</td></tr>
+    <tr><td><abbr class="term" title="U0 桥：8770；cherry 主进程与核之间的 HTTP 中继">桥 / bridge</abbr></td><td>cherry 主进程 ↔ 核 的 HTTP 中继（8770）。</td></tr>
+    <tr><td><abbr class="term" title="POST /api/session/:id/interrupt；返回 affectedSessionIds">abort / interrupt</abbr></td><td>请求核取消会话；响应携带 <code>affectedSessionIds</code> = 核递归取消的会话集合。</td></tr>
+    <tr><td><abbr class="term" title="affectedSessionIds = cancelledSessionIds：核 cancelBackgroundJobs 递归取消的结果">K_target</abbr></td><td>核 abort 响应里的「被取消会话 id 集合」（递归）。</td></tr>
+    <tr><td><abbr class="term" title="SessionRunState.cancel 默认 recurse=true，沿会话父子树取消整棵子树的运行作业">核递归取消</abbr></td><td>内核 <code>cancel</code> 默认递归；一次 abort 打停整棵子树。</td></tr>
+    <tr><td><abbr class="term" title="processor.ts cleanup()：对残留 ctx.toolcalls 做 Deferred.await(done).timeout(250ms)">250ms settle</abbr></td><td>核中断后对在跑工具给的 250ms 优雅窗口（见 §七）。</td></tr>
+    <tr><td><abbr class="term" title="TerminalRecord.affected = unique(affectedRuns.sessionId) 投影；本轮 O2 后变 best-effort">affected</abbr></td><td>本次终止实际影响的后代 session 投影（f39 契约可见）。</td></tr>
+    <tr><td><abbr class="term" title="O3 严格口径：跳过重复 interrupt，但仍须 push-mirror 确证 idle 才发子终态帧">F6 / T-13</abbr></td><td>真实终态优先：不得从 abort 响应抢先发终态帧；unknown ≠ 已停。</td></tr>
+  </table></div>
+</section>
+
+<section id="stages">
+  <h2>四、固定结构③ 时间段（阶段定义，用来对齐「发生」）</h2>
+  <div class="tablewrap"><table>
+    <tr><th>阶段</th><th>区间</th><th>本轮变化</th></tr>
+    <tr><td>停止前</td><td><code>t_decide → t_c13</code>（A_pre + A_guard）</td><td>O1 后已 ~25ms；<b>O2 把枚举后置，仅留 registry/busy 廉价快照</b></td></tr>
+    <tr><td>核停</td><td><code>t_c13 → t_kernel</code>（A_stop）</td><td>未变（250ms settle，O5 未上 binary）</td></tr>
+    <tr><td>级联后处理</td><td>abort 返回 → 子终态帧</td><td><b>O3：命中核递归取消的后代跳 interrupt，仅确认 idle（F6）</b></td></tr>
+    <tr><td>记录/投影</td><td><code>t_record → t_ui</code>（D_proj）</td><td>因级联后处理变快而下降</td></tr>
+  </table></div>
+</section>
+
+<section id="what">
+  <h2>五、固定结构④ 本轮发生（O2 / O3 / O5）</h2>
+  <div class="tablewrap"><table>
+    <tr><th>项</th><th>裁决</th><th>实现</th><th>live</th></tr>
+    <tr><td><b>O2</b> 真正后置</td><td>F1：采取真正后置；授权契约变更</td>
+      <td><code>EurekaAgentService.terminateClusterNode</code>：<code>stopGovernanceChild</code>（abort）<b>先发</b>；<code>kernelTreeDescendants</code> 与 abort <b>并发</b>；activity/affected 在 abort 之后以 best-effort 计算。<code>preBusy</code>/<code>descendantPairs</code>/registry 状态仍取停止前快照。</td>
+      <td><span class="tag ok">代码</span> typecheck 0；live 计入下方收益</td></tr>
+    <tr><td><b>O3</b> B+C</td><td>F2：B+C 结合，极限优化</td>
+      <td><code>terminateClusterNode</code> 把 <code>abortK.affectedSessionIds</code> 作为 <code>kernelConfirmedCancelled</code> 传入 <code>stopSessionCascade</code>；级联命中者<b>跳过重复 interrupt</b>，但<b>仍用 push-mirror <code>pollKernelSessionIdle</code> 确证 idle</b> 才发子终态帧（严格守 F6），未确证则回退原 interrupt+poll。</td>
+      <td><span class="tag ok">代码</span> f27ClusterActions 43/43；live 命中 32 次 confirmed-idle</td></tr>
+    <tr><td><b>O5</b> 250ms settle</td><td>F3：往下探 + 优化可行部分</td>
+      <td><code>opencode/.../session/processor.ts</code> <code>cleanup()</code>：<code>settleDeadline = aborted ? "1 millis" : "250 millis"</code>（abort 路径上残留 done 永不 settle，死等直接去掉；已结算工具已被 delete）。</td>
+      <td><span class="tag no">live UNDECIDABLE</span> 核跑预编译 <code>opencode.exe</code>，未重建；源码 typecheck 0 + processor-effect 单测 16/16</td></tr>
+  </table></div>
+  <div class="bad"><b>F6 永不违反：</b>O3 的初版曾「命中 abortK 即发子帧」——本轮已自纠为「<b>跳过中断但仍确证 idle 才发帧</b>」；聚合/目标终态仍等真实确认，不存在「abort 响应抢先发终态帧」。</div>
+</section>
+
+<section id="matrix">
+  <h2>六、固定结构⑤ 分析矩阵</h2>
+  <h3>A. 场景前后对比（Round4 post-N 基线 → Round5 live；p50 ms）</h3>
+  <div class="tablewrap"><table>
+    <tr><th>场景</th><th>D_abort R4 → R5</th><th>Δ</th><th>D_total_click R4 → R5</th><th>Δ</th><th>D_proj R4 → R5</th><th>n</th></tr>
+    <tr><td>single</td><td>342 → <b>299</b></td><td class="up">−12.6%</td><td>636 → <b>475</b></td><td class="up">−25.3%</td><td>577 → <b>467</b></td><td>8</td></tr>
+    <tr><td>parent</td><td>726 → <b>593</b></td><td class="up">−18.3%</td><td>1120 → <b>892</b></td><td class="up">−20.4%</td><td>979 → <b>865</b></td><td>8</td></tr>
+    <tr><td>deep</td><td>404 → <b>326</b></td><td class="up">−19.3%</td><td>932 → <b>727</b></td><td class="up">−22.0%</td><td>802 → <b>716</b></td><td>8</td></tr>
+    <tr><td>chain</td><td>346 → <b>291</b></td><td class="up">−15.9%</td><td>674 → <b>556</b></td><td class="up">−17.5%</td><td>643 → <b>549</b></td><td>8</td></tr>
+    <tr><td>reload</td><td>326 → 311</td><td>—</td><td>9415 → 9154</td><td>—</td><td>9396 → 9151</td><td>1（<span class="tag wip">统计 UNDECIDABLE</span>）</td></tr>
+  </table></div>
+  <p class="note">归因（诚实）：D_total 下降主要由<b>级联后处理变快（O3）</b>与 <b>枚举不与 abort 串行（O2）</b>共同贡献；D_abort 仍受 A_stop（250ms settle）约束，本轮只去掉了其前段 A_pre 的串行。跨轮单跑 n=8 vs n=10，存在方差，结论为量级与方向。</p>
+
+  <h3>B. 优化项状态矩阵</h3>
+  <div class="tablewrap"><table>
+    <tr><th>项</th><th>位置</th><th>语义</th><th>风险</th><th>状态</th></tr>
+    <tr><td>O1</td><td>EAS children BFS</td><td>枚举 O(子树)</td><td>低</td><td><span class="tag ok">已上线（前轮）</span></td></tr>
+    <tr><td><b>O2</b></td><td>EAS terminateClusterNode</td><td>abort 先发 / affected best-effort</td><td>中（affected 精度）</td><td><span class="tag ok">本轮已上线 + live</span></td></tr>
+    <tr><td><b>O3</b></td><td>EAS runSessionCascade</td><td>核递归取消确证；跳冗余中断</td><td>中（N5 已降轮询）</td><td><span class="tag ok">本轮已上线 + live</span></td></tr>
+    <tr><td><b>O5</b></td><td>核 processor.ts cleanup</td><td>abort 路径去 250ms 死等</td><td>中（核侧）</td><td><span class="tag wip">源码已改；binary 未重建 ⇒ live UNDECIDABLE</span></td></tr>
+    <tr><td>O8 / O9</td><td>模块12 / Trigger</td><td>预终止体感 / 面板恢复</td><td>低</td><td><span class="tag info">保持前轮</span></td></tr>
+    <tr><td>抢先终态帧</td><td>—</td><td>abort 响应即发 cancelled</td><td>违反 T-13</td><td><span class="tag no">永久否决（F6）</span></td></tr>
+  </table></div>
+</section>
+
+<section id="o5">
+  <h2>七、O5 专项：250ms settle 到底怎么运作（逐代码路径）</h2>
+  <p><b>位置：</b><code>opencode/packages/opencode/src/session/processor.ts</code> 的 <code>cleanup()</code>（约 580–584 行）：</p>
+  <pre>yield* Effect.forEach(
+  Object.values(ctx.toolcalls),
+  (call) =&gt; Deferred.await(call.done).pipe(Effect.timeout("250 millis"), Effect.ignore),
+  { concurrency: "unbounded" },   // 同一会话内并行：一个 ≤250ms 窗口，不是每工具各 250ms
+)</pre>
+  <h3>1) 是「每个会话终止额外 +250ms 等工具返回」吗？</h3>
+  <p><b>是，但要精确：</b>它不是「每个工具」250ms，而是「每个被中止的会话在其 cleanup 时，对仍有在跑的工具，最多等一个 250ms 窗口」。命中条件 = <b>abort 那一刻该会话内仍有在跑的工具</b>。若 abort 恰好发生在两次工具之间（无 in-flight tool），则不等待（0ms）。</p>
+  <h3>2) 为什么「等 250ms 能保证工具正确」？——其实在 abort 路径上它保证不了</h3>
+  <p>内核的设计意图是<b>优雅排空</b>：给「马上就要返回」的工具一个宽限窗口，让它的真实结果被记下（<code>settleToolCall</code> 成功 <code>done</code>），从而不被误标为「Tool execution aborted」。但中止路径上：流 fiber 已被打断 ⇒ <b>不会再有 tool-result 事件</b> ⇒ 残留工具的 <code>done</code> deferred <b>永不 settle</b> ⇒ <code>timeout</code> 必然烧满整个 250ms。也就是说：<b>250ms 在 abort 路径上不是「保证正确」，而是「一个永远超时的等待」</b>。真正已完成的工具早已在 <code>settleToolCall</code> 里从 <code>ctx.toolcalls</code> 删除——它们根本不在这个循环里。</p>
+  <h3>3) 是不是核在终止上天然永远挂 250ms？</h3>
+  <p><b>凡「abort 时有在跑工具」的会话必然挂满 250ms</b>；无在跑工具则不挂。实测佐证：single 有时 ~23–37ms（无在跑工具瞬间）、多数 ~299ms（=250 + 桥 RTT + 尾）；<b>parent ≈ 593ms ≈ 2×250ms</b>——因为核递归取消时，先并行取消子树作业（各子 cleanup 各烧一个 250ms），再取消 target 自身（再一个 250ms）。</p>
+  <h3>4) 这个 250ms 为什么会进 abort HTTP 响应延迟？</h3>
+  <p><code>Runner.cancel</code>（<code>effect/runner.ts</code>）对 Running 态执行 <code>Fiber.interrupt(run.fiber)</code>，而 work fiber 是 <code>process(...).pipe(Effect.ensuring(cleanup()))</code> ⇒ <b>interrupt 会 await cleanup 完成（含 250ms settle）</b> ⇒ <code>promptSvc.cancel</code> ⇒ 核 <code>abort</code> 端点要等它 ⇒ 直接计入 <code>A_stop</code>/<code>D_abort</code>。</p>
+  <h3>5) 可行优化（已落源码，未上 binary）</h3>
+  <pre>const settleDeadline = aborted ? "1 millis" : "250 millis"</pre>
+  <p>仅 abort 路径缩短；非 abort（正常/错误）保持 250ms。安全性：残留项必未结算、已结算项已 delete；下面仍把它们标记 <code>Tool execution aborted</code> + <code>interrupted:true</code>。<b>预期收益：</b>parent 593→~340ms、single 299→~50ms、deep/chain 各去一个 250ms；即 D_abort 可再降约 250ms/层。<b>为何未 live：</b>核 guardian 运行 <code>dist/opencode-windows-x64/bin/opencode.exe</code>（预编译，2026-11-06），本轮未 <code>bun run build</code>、未替换共享二进制（共享面，需授权窗口/协调）。⇒ <span class="tag wip">O5 live = UNDECIDABLE</span>（源码 typecheck 0、processor-effect 单测 16/16）。</p>
+  <div class="metaphor">比喻：你以为在「等工具回话」，其实电话线早被拔了（流已断），所以每次都在等一个永远不回的 250ms 忙音。真正的修法是：确认线已断就别等——但换电话线（重编核二进制）要先报备。</div>
+</section>
+
+<section id="noopt">
+  <h2>八、仍无技术栈 / 信道 / 架构优化空间？逐项解释或证伪</h2>
+  <p>不能泛泛说「已最优」。逐条给证据：</p>
+  <div class="tablewrap"><table>
+    <tr><th>方向</th><th>是否还有空间</th><th>依据 / 证伪</th></tr>
+    <tr><td><b>技术栈下移</b>（Rust/C++ 重写枚举/投影）</td><td><b>否（当前不是瓶颈）</b></td><td>O1 后 A_pre ~25ms、A_stop/投影为跨进程/核侧；下移本地 JS 计算无收益（<code>performance-lowering-meta</code> 分叉2：成本>收益）。</td></tr>
+    <tr><td><b>信道加宽</b>（UDS/共享内存替代 loopback HTTP）</td><td><b>否（量级不足）</b></td><td>桥 RTT ~40ms，仅占 A_stop 的一小部分；主项是核 250ms settle 算法性死等。换传输 <b>证伪</b>不了 250ms。且触桥+核共享面，风险>收益。</td></tr>
+    <tr><td><b>架构调整</b>（异步 settle + 先回 abort）</td><td><b>否（被 F6 否决）</b></td><td>先回 abort 响应会在核未真停时让 UI 显示停止 ⇒ 违反 T-13「unknown≠已停」；人类 F6 永久否决抢先终态帧。</td></tr>
+    <tr><td><b>核 settle 分级</b>（按工具类型）</td><td><b>是，但等价于 O5</b></td><td>分级与「abort 路径直接去死等」同向；O5 源码已实现更彻底版本，等 binary 重建。</td></tr>
+    <tr><td><b>D_proj 投影下限</b></td><td><b>接近下限</b></td><td>N13 已压；非 reload 下界 ~577ms 量级。O3 进一步减少级联后处理是当前主要可动项。</td></tr>
+    <tr><td><b>reload 恢复 9.1s</b></td><td><b>是，但不在终止链</b></td><td>属应用 hydrate/重锚窗口；10/10 锚点即 terminal，非终止语义缺陷。</td></tr>
+  </table></div>
+  <div class="callout">结论：<b>本轮之后，唯一能再显著降「点击→真实终态」的仍是 O5（核二进制重建 + 共享面授权窗口）</b>；信道/技术栈下移经证伪无实质空间；架构层的「抢先帧」被 F6 永久否决。这不是「已最优」，而是「剩余杠杆已被明确指认并逐个证伪/待授权」。</div>
+</section>
+
+<section id="forks">
+  <h2>九、分叉与未决（相对第四轮）</h2>
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>分叉</th><th>第四轮</th><th>第五轮</th></tr>
+    <tr><td>F1</td><td>O2 真正后置</td><td>未决</td><td><span class="tag ok">已裁 + 已实现 + live</span></td></tr>
+    <tr><td>F2</td><td>O3 B+C</td><td>未决</td><td><span class="tag ok">已裁 + 已实现（F6 严格）+ live</span></td></tr>
+    <tr><td>F3</td><td>O5 250ms</td><td>未决（仅取证）</td><td><span class="tag wip">已深剖 + 源码改；binary 未重建 ⇒ live 未取</span></td></tr>
+    <tr><td>F4</td><td>跨进程 terminating</td><td>未决</td><td><span class="tag info">暂不考虑（人类）</span></td></tr>
+    <tr><td>F5</td><td>confirmedAt 语义</td><td>未决</td><td><span class="tag info">保持现状（人类）</span></td></tr>
+    <tr><td>F6</td><td>抢先终态帧</td><td>建议否决</td><td><span class="tag no">永久否决（人类）；代码严格守</span></td></tr>
+  </table></div>
+  <div class="note"><b>未决（下一轮）：</b>① O5 binary 重建的共享面授权窗口与重建/回滚 runbook；② reload 恢复（n=1 本轮，需补 ≥10）；③ provider/SSE/负载/deep>3（UNDECIDABLE，未扰动共享面）。</div>
+</section>
+
+<section id="evid">
+  <h2>十、证据、复算、交接</h2>
+  <p><b>唯一测试入口：</b><code>test_reports/_harness/test_entry_adapter.py</code>（F40）。本轮 5 场景全 PASS；<code>--approved-overrun --approval-ref F02-EXTREME-dev45</code>；dev-45 自管，共享核 4096 / 桥 8770 只读 attach，23333 未触。</p>
+  <div class="tablewrap"><table>
+    <tr><th>证据</th><th>路径</th></tr>
+    <tr><td>Round5 样本（F6-safe）</td><td><code>test_reports/f34/w3i/f02deep4/round5b_{parent,deep,chain}/timeline.json</code>；<code>round5_single</code>；<code>round5_reload</code></td></tr>
+    <tr><td>F40 适配器证据</td><td><code>test_reports/f34/w3i/f02deep5/{parentb,deepb,chainb,single,reload,preflight}_f40/**</code></td></tr>
+    <tr><td>O3 命中日志</td><td>dev45 stdout：<code>F20-E1/O3 cascade child confirmed idle (interrupt skipped…)</code> ×32；<code>kTargetCount: 3</code></td></tr>
+    <tr><td>O5 源码 + 单测</td><td><code>opencode/packages/opencode/src/session/processor.ts</code>；<code>bun test test/session/processor-effect.test.ts</code> 16/16；typecheck 0</td></tr>
+    <tr><td>技术附录 / 文本版</td><td><code>ledger/F02_DEEP_DIVE_5.md</code> / <code>ledger/F02_ROUND5_BRIEF.md</code></td></tr>
+  </table></div>
+  <p><b>交接三值：</b>O2 已闭合（代码+live）；O3 已闭合（代码+live，F6 严格）；O5 源码已改、live <b>UNDECIDABLE</b>（binary 未重建）；reload 统计 <b>UNDECIDABLE</b>（n=1）。<b>f34 完全闭合：未宣称。</b></p>
+  <p class="note"><b>诚实边界：</b>跨轮对比 n=8 vs n=10，单跑有方差；O5 未取得 live 收益，不得外推；未测 provider 黑洞/SSE 断连/机器负载/deep>3。</p>
+</section>
+
+</main>
+</body>
+</html>

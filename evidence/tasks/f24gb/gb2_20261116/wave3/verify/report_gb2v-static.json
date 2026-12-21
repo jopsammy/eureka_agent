@@ -1,0 +1,146 @@
+{
+  "case_id": "gb2v-static",
+  "verdict": "PASS",
+  "counts": {
+    "PASS": 15,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "UNDECIDABLE": 0
+  },
+  "checks": [
+    {
+      "id": "routes.count",
+      "verdict": "PASS",
+      "detail": "_ROUTES 条数 = 42（冻结断言要求 42：既有 17 + 新增 25）",
+      "evidence": {
+        "count": 42,
+        "expected": 42
+      }
+    },
+    {
+      "id": "routes.frozen_17_verbatim",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 前 17 条与既有冻结清单（变更前基线，test_u0_blackbox._FROZEN_ROUTES）逐条一致",
+      "evidence": null
+    },
+    {
+      "id": "routes.new_not_in_ROUTES",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 6 条新路由均**不在** `_ROUTES`（只在 _BP2_NATIVE_ROUTES，add-only 纪律）",
+      "evidence": null
+    },
+    {
+      "id": "routes.bp2_has_six",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; _BP2_NATIVE_ROUTES 含全部 6 条新路由（现有 8 条：['^/api/session/(?P<sid>[^/]+)/state$', '^/api/session/active$', '^/api/session/(?P<sid>[^/]+)/undo$', '^/api/session/(?P<sid>[^/]+)/recovery$', '^/api/idempotency$', '^/api/capability/ledger$', '^/api/session/(?P<sid>[^/]+)/children$', '^/api/hsg/anchor$']）",
+      "evidence": null
+    },
+    {
+      "id": "routes.dispatch_merges_both",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 分派点合并两张表（新路由真被派发，不是死表）",
+      "evidence": null
+    },
+    {
+      "id": "gb2.no_bridge_import",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; u0_gb2_endpoints 不 import 桥（防循环导入）",
+      "evidence": null
+    },
+    {
+      "id": "gb2.no_second_ledger_write",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; gb2 不写账本（无 record/invalidate），只读 active_rows/ledger_path → 无第二存储",
+      "evidence": null
+    },
+    {
+      "id": "gb2.no_file_store",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; gb2 不自建文件存储（源码内无 open()）",
+      "evidence": null
+    },
+    {
+      "id": "asset.hsg_signal_untouched",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; u0_hsg_signal.py mtime=2026-11-16 14:33:34 早于 wave3 实现窗口（sha256=25afff4db1ff803a）",
+      "evidence": null
+    },
+    {
+      "id": "asset.public_untouched",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; public/** 无 mtime 落于 wave3 窗口的文件（共 86 个文件受检）",
+      "evidence": null
+    },
+    {
+      "id": "asset.cherry_gb2_surface_untouched",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; cherry 本体中与 GB2 面（u0/bridge/idempotency/undo/children/hsg）相关的文件零改动",
+      "evidence": null
+    },
+    {
+      "id": "asset.cherry_other_branch_activity",
+      "verdict": "PASS",
+      "detail": "cherry 窗口内另有 19 处 mtime 命中，全部属**并行支线**（r15 terminalFacts / offset-65 构建产物），路径与 GB2 面无关；按 §4.15 记为降级观察项，不作为本变更红/绿。样本：['tsconfig.web.tsbuildinfo', 'icon.png', 'index.js', 'tray_icon.png', 'tray_icon_dark.png']",
+      "evidence": {
+        "count": 19,
+        "sample": [
+          "<repo>\\cherry-studio-v1.9\\.tsbuildinfo\\tsconfig.web.tsbuildinfo",
+          "<repo>\\cherry-studio-v1.9\\out-offset-65\\main\\icon.png",
+          "<repo>\\cherry-studio-v1.9\\out-offset-65\\main\\index.js",
+          "<repo>\\cherry-studio-v1.9\\out-offset-65\\main\\tray_icon.png",
+          "<repo>\\cherry-studio-v1.9\\out-offset-65\\main\\tray_icon_dark.png",
+          "<repo>\\cherry-studio-v1.9\\out-offset-65\\main\\tray_icon_light.png",
+          "<repo>\\cherry-studio-v1.9\\out-offset-65\\preload\\index.js",
+          "<repo>\\cherry-studio-v1.9\\out-offset-65\\preload\\index.js.map"
+        ]
+      }
+    },
+    {
+      "id": "asset.module0_write_scope",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 模块0 窗口内被写文件（排除 data/** 运行期产物）= 预期三件（['<repo>\\\\modules\\\\模块0_核适配层\\\\test_u0_gb2_endpoints.py', '<repo>\\\\modules\\\\模块0_核适配层\\\\u0_gb2_endpoints.py', '<repo>\\\\modules\\\\模块0_核适配层\\\\u0_http_bridge.py']）",
+      "evidence": null
+    },
+    {
+      "id": "apparatus.active_segment_no_semantic_change",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 共享 active.md 内容为空 == 常规档应有内容（本叶异常入口写入的副作用语义为空）",
+      "evidence": null
+    },
+    {
+      "id": "method.disclosure",
+      "verdict": "PASS",
+      "detail": "工作区无 git 提交基线（main 无 commit，全树 untracked）→ 采用「既有冻结测试清单 + mtime 窗口 + sha256 留痕」三口径；不声称等同 git diff。",
+      "evidence": {
+        "git": "no commits",
+        "cutoff": "2026-11-18 19:00:00"
+      }
+    }
+  ],
+  "avail_mb_at_end": 7322,
+  "routes_count": 42,
+  "bp2_count": 8,
+  "bp2_paths": [
+    "^/api/session/(?P<sid>[^/]+)/state$",
+    "^/api/session/active$",
+    "^/api/session/(?P<sid>[^/]+)/undo$",
+    "^/api/session/(?P<sid>[^/]+)/recovery$",
+    "^/api/idempotency$",
+    "^/api/capability/ledger$",
+    "^/api/session/(?P<sid>[^/]+)/children$",
+    "^/api/hsg/anchor$"
+  ],
+  "hashes": {
+    "u0_gb2_endpoints.py": "6ec670c069af2c083f97c7625bc0a0ea31309326622f02a48465d89fa9c82471",
+    "u0_http_bridge.py": "3f786e2cde4e828efcf86f36f95249dbf8fcc380d3cb841269f358451ef3ffb8",
+    "u0_hsg_signal.py": "25afff4db1ff803a82e8f43e7e2da351ad08cd50c3041b1b7e8069aeae6e2589",
+    "test_u0_blackbox.py": "0e737b4aa08798be0448089aa5f8726a6c4ea170d5dbad847d123bbd120d6db5"
+  },
+  "public_files_scanned": 86,
+  "cherry_recent_hits": 19,
+  "module0_recent_hits": [
+    "<repo>\\modules\\模块0_核适配层\\test_u0_gb2_endpoints.py",
+    "<repo>\\modules\\模块0_核适配层\\u0_gb2_endpoints.py",
+    "<repo>\\modules\\模块0_核适配层\\u0_http_bridge.py"
+  ]
+}

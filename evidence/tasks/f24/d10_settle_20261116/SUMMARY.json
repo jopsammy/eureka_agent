@@ -1,0 +1,131 @@
+{
+  "schema": "f24.d10.settle_fix_verify.v1",
+  "round": "2026-11-16 D10 settle-race fix verification (lead unit)",
+  "code_fix_state": "pre-existing in worktree (2026-11-08/09 F05-D10 combination fix): U0 sync publish + cherry settled-turn reconcile; this round re-verified on current code + repaired two stale instruments (D-T2 poll eval cap, D-T5 bridge-log path).",
+  "channelA_f40": {
+    "dir": "test_reports/f24/d10_settle_20261116/channelA_v2 (latest; channelA = pre-new-test 31 passed)",
+    "cases": {
+      "pytest_u0_governance_consumer": "PASS (32 passed incl. new sync exactly-once case, wall 2.479s)",
+      "vitest_d10_backfill_timing": "PASS (3 files / 49 tests passed, wall 14.244s)"
+    },
+    "counts": {"PASS": 2, "FAIL": 0, "BLOCKED": 0, "UNDECIDABLE": 0, "STALL": 0, "TIMEOUT": 0},
+    "total_wall_s": 17.317
+  },
+  "new_unit_test_redfirst": {
+    "case": "test_e28_backfill_sync_publish_exactly_once (modules/模块0_核适配层/test_u0_governance_consumer.py)",
+    "driver": "test_reports/f24/d10_settle_20261116/redfirst_sync_exactly_once.py",
+    "evidence": "test_reports/f24/d10_settle_20261116/adapter_redfirst_sync_once/**",
+    "red": "counterfactual cleared flag + pending ownership -> backfilled=2 -> AssertionError raised",
+    "green": "real guard -> backfilled=1",
+    "pair_ok": true
+  },
+  "redfirst_f40": {
+    "dir": "test_reports/f24/d10_settle_20261116/adapter_redfirst",
+    "json": "test_reports/f24/d10_settle_20261116/redfirst/d10_redfirst.json",
+    "oracle_block_sha16": "7c94417801e92dbf",
+    "pair_ok": true,
+    "wall_s": 1.1
+  },
+  "live_runs": {
+    "run1_stall_instrument": {
+      "dir": "test_reports/f24/d10_settle_20261116/adapter_run1",
+      "verdict": "STALL(instrument)",
+      "reason": "single CDP poll eval blocked >30s after heartbeat t=16.38 (dom=1/db_ok=true already), adapter stall-30s stopped the window",
+      "product_judgement": "invalid for product (instrument D-T2); fixed by capping per-poll eval at 8s",
+      "counted": false
+    },
+    "run1b_fail_stale_log": {
+      "dir": "test_reports/f24/d10_settle_20261116/adapter_run1b",
+      "result": "test_reports/f24/d10_settle_20261116/mdlt_run1/recheck_result.json",
+      "verdict": "FAIL(oracle) / product-green",
+      "detail": "LIVE1=true LIVE3=true (child governance row parented, DOM Homura), LIVE2=false because probe read stale modules/.../data/logs/bridge.log (frozen at 11:29). Active bridge log shows 'E28 归属补发' + 'subagent publish(sync)' at 21:26:46 for this run.",
+      "product_judgement": "invalid for product (instrument D-T5 stale log path); fixed by _resolve_bridge_log + --bridge-log",
+      "counted": false
+    },
+    "runA_pass_delivered": {
+      "dir": "test_reports/f24/d10_settle_20261116/adapter_runA",
+      "result": "test_reports/f24/d10_settle_20261116/mdlt_runA/recheck_result.json",
+      "verdict": "PASS",
+      "oracle": {"LIVE1": true, "LIVE2": true, "LIVE3": true, "GREEN": true},
+      "t_record_s": 14.66,
+      "t_ui_s": 14.66,
+      "backfill_lines": 1,
+      "owned_publish_lines": 2,
+      "children_rows": 1,
+      "child": {"source": "governance", "parent": "session_1794836219582_wz88ah684", "name": "Homura"},
+      "dom": {"delegatedN": 1, "delegated": ["Homura · Homura"]},
+      "path": "delivered (no DROPPED(settled) observed in window)",
+      "wall_s": 113.956,
+      "counted": true
+    },
+    "runB_pass_settled_drop": {
+      "dir": "test_reports/f24/d10_settle_20261116/adapter_runB",
+      "result": "test_reports/f24/d10_settle_20261116/mdlt_runB/recheck_result.json",
+      "verdict": "PASS",
+      "oracle": {"LIVE1": true, "LIVE2": true, "LIVE3": true, "GREEN": true},
+      "t_record_s": 9.38,
+      "t_ui_s": 13.17,
+      "backfill_lines": 1,
+      "owned_publish_lines": 2,
+      "children_rows": 1,
+      "child": {"source": "governance", "parent": "session_1794836498286_ql5p9rk8t", "name": "Homura"},
+      "dom": {"delegatedN": 1, "delegated": ["Homura · Homura"]},
+      "path": "settled-drop covered: DROPPED(settled) for subagent-start child ses_e1b6868c9ffet2EBrqhh3RWPIq -> 'Governance child mirror row healed (parent anchor + source)' + 'already registered, returning existing id (idempotent hit)'",
+      "settled_evidence": "test_reports/f24/d10_settle_20261116/runB_settled_path_excerpt.log",
+      "wall_s": 113.940,
+      "counted": true
+    }
+  },
+  "verdict": {
+    "d10": "PASS (2/2 valid live runs; one delivered + one settled-drop)",
+    "fail_to_pass": true,
+    "exactly_once": "1 E28 backfill line per run; 1 child row per run (idempotent hit logged)",
+    "bridge_new_code_live": true,
+    "bridge_new_code_evidence": "active shared bridge log lines include '[probe] subagent publish(sync)' (production sync republish active; bridge 8770 restarted by f701a ops at ~19:46, not by this unit)"
+  },
+  "walls_resources_orphans": {
+    "case_wall": "<=120s (max 114.522s)",
+    "whole_wall": "<=300s (per-run adapter whole 240s config; actual <=116s)",
+    "stall_s": 30,
+    "orphans": [],
+    "adapter_rss_mb_max": 27.6,
+    "child_rss_mb_max": 546.102,
+    "avail_mb_min": 6230.4,
+    "avail_floor_mb": 6144,
+    "p0": false
+  },
+  "shared_owners": {
+    "before": {"4096": 15880, "8770": 25864, "23333": null},
+    "after": {"4096": 15880, "8770": 25864, "23333": null},
+    "restarted_by_this_unit": false
+  },
+  "cleanup": {
+    "method": "taskkill /PID <launcher> /T /F (precise self-started tree; not by name)",
+    "launchers_killed": [29960, 32872, 28608, 33180],
+    "instance_ports_after": {"5220": null, "9380": null, "23380": null},
+    "verdict": "PASS"
+  },
+  "instrument_fixes": [
+    {
+      "defect": "D-T2",
+      "file": "test_reports/f24gb/channelB/live/d10_recheck_offset.py",
+      "change": "per-poll CDP eval timeout capped at 8s (was default 30s; outer wait 45s > 30s stall budget)",
+      "red_evidence": "adapter_run1 STALL(stall_no_heartbeat:30.0s) at wall 48.4s",
+      "oracle_touched": false
+    },
+    {
+      "defect": "D-T5",
+      "file": "test_reports/f24gb/channelB/live/d10_recheck_offset.py",
+      "change": "bridge log resolved by mtime across known candidates (+ E27: --bridge-log override); log_delta takes explicit path and resets offset on truncation",
+      "red_evidence": "adapter_run1b LIVE2=false while active log contained E28 line for the same child",
+      "oracle_touched": false
+    }
+  ],
+  "residuals": [
+    "CONCURRENCY: shared cherry file EurekaAgentService.ts was modified by another branch at 2026-11-16 21:49:39 (439081 -> 446473 bytes) AFTER the live runs (runB finished 21:43:31). This unit did not write it (no overwrite). Settle/reconcile regions re-checked intact (DROPPED(settled) branch line 1742-1756, reconcileSubagentStart line 3425, broadcast line 3435); vitest D10/backfill/timing suite re-ran PASS at 21:49:44 on the newer file. Live evidence was captured on the pre-change bytes; strict final-byte live re-proof is deferred until that branch settles.",
+    "t_decide stays null: after delegation appears the renderer message store can flip msgN to 0 (observed in runA/runB); PASS is decided by oracle GREEN, so verdict is unaffected, but completion-time instrumentation remains fragile (instrument observation).",
+    "UI delegation label renders 'Homura · Homura' (block + child row same name); delegatedN=1 and only one DB child row, so it is a display duplicate observation, not a DB duplicate.",
+    "Probe step timing: fresh dev instance mirrors the shared kernel's accumulated sessions; renderer can be busy for ~2-4 min after boot, which delayed preflight on first attempt (UNDECIDABLE cdp timeout). Mitigated by waiting for module-top + settle before preflight.",
+    "f24 semantic_map.delta.md row S5-GB-D10-02 still says '待实现'; status update belongs to its owner (GB-B2/f27). This run supplies the missing live acceptance evidence (bridge new code loaded + settled-drop covered)."
+  ]
+}

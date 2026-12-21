@@ -1,0 +1,205 @@
+# f42 TUI MDLT · W8 · governance question_card via the REAL product path
+#
+# WHY THIS REPLACES THE 8774 MOCK (W7 7E-2) — see WAVES/W7_at_question.md §一:
+#   the real bridge /api/u6/signal is an INJECTION endpoint whose whitelist only
+#   allows notification(root_pacing) (u0_http_bridge.py:8144-8186). We must NOT
+#   widen it. The real producer path is:
+#
+#     POST /api/governance/submit            (wait=false)
+#         -> u0_governance_consumer.submit_governance
+#              validate_submission (public/config_template/governance_submission.schema.json)
+#              is_human_review_required == True  (madoka_orchestrator.py:277-320)
+#         -> _publish_question_card_signal(source="governance_submission")
+#              publishes u6_signal.v2.published (payload.source=governance_submission,
+#              question.submission_id / context_summary / options)  (u0_governance_consumer.py:1457-1499)
+#         -> SSI _sse_bus_publish_sync  (u0_http_bridge.py:2836-2888)
+#         -> TUI 治理问询 card  (ui/layout.rs:573-616; event_adapter.rs:632-703)
+#         -> POST /api/governance/submission/{sid}/reply  {decision,question_id}
+#              (tui app.rs:1218-1249; bridge u0_http_bridge.py:7731-7760)
+#         -> GET  /api/governance/submission/{sid}/status -> terminal state
+#
+# FIELD PROVENANCE (submission envelope):
+#   required  = submission_type, submission_id, initiator, target, what, why,
+#               excluded_alternatives                       (schema required[])
+#   contract  = {semver, impact}  <-- NOT used here (would invoke Geass on allow)
+#   bridge    = top-level "session_id" is popped by the bridge BEFORE schema
+#               validation (u0_http_bridge.py:7658-7663); everything else must be
+#               schema-valid.
+#
+# SAFE TYPE CHOICE: submission_type=advisory with NO advisory.bind_agent
+#   ("dangling"). In non-madness modes it REQUIRES human review (=> a real card),
+#   and allow routes verdict=record -> store.finalize_record -> execution_succeeded
+#   with NO subagent and NO public/ write. deny -> rejected.
+#   (madoka_orchestrator.py:218-238, 277-320; u0_governance_consumer.py:2044-2055;
+#    submission_store.py:115-152)
+#
+# DRIVER CONTRACT (7F-3; this leaf writes recipes only, does NOT run live):
+#   seed.delivery = after_sse_client_detected:
+#     1. spawn TUI via harness/runner.py with --bridge http://127.0.0.1:8770
+#     2. poll GET http://127.0.0.1:8770/healthz until an SSE client is attached
+#        (bridgeCounters.sseClientBusy>=1 OR sseHandoffs>=1 OR
+#         terminalPumpSubscribers>=1), bounded <= 8s / 80 iters
+#     3. POST seed.body (placeholders substituted) ONCE; capture data.submission_id
+#     4. let runner observe; then GET /status and check receipt_expect.status_after
+#     5. if POST fails -> BLOCKED(needs_product|madoka_off); if status never leaves
+#        awaiting_human while the card never renders within wait_card_ms ->
+#        UNDECIDABLE(producer) (do NOT emit PASS)
+#     6. if POST auto-approves (status decision_approved/execution_succeeded with NO
+#        awaiting_human) -> BLOCKED(mode_madness): madness closes human review.
+#   session_id note: a synthetic id is safe. u6 is dispatched BEFORE session scoping
+#   (event_adapter.rs:220-226) and the bridge falls back to the global "" SSE sink
+#   (u0_http_bridge.py:2857-2865) that the TUI subscribes to (/api/event, no
+#   session_id — client.rs:350). A synthetic id also keeps the advisory
+#   allow-push out of any real user session.
+#
+# RED-FIRST (run by 7F-3): RED twin changes the asserted context/option/title text
+# to an absent "*__RED__" token and MUST FAIL; dismiss RED asserts the forbidden
+# "裁决已提交" and MUST FAIL. GREEN must PASS.
+cases:
+  - id: "w8.question_governance_allow"
+    domain: "dialog"
+    semantic_ids: ["DG-040", "DG-041", "DG-046", "DG-050", "SS-055"]
+    priority: "P0"
+    bridge: "real"                       # -> http://127.0.0.1:8770
+    cols: 120
+    rows: 34
+    startup_ms: 1500
+    seed:
+      kind: "governance_submit"
+      delivery: "after_sse_client_detected"
+      wait_card_ms: 12000
+      bridge_base: "http://127.0.0.1:8770"
+      session_id: "ses_f42w8_allow_probe"
+      body:
+        submission_type: "advisory"
+        submission_id: "$SUBMISSION_ID$"          # e.g. f42-w8-allow-<runid>
+        initiator: "f42-w8"
+        target: "W8 governance question allow (真链路)"
+        what: "MDLT 真链路：提交 advisory 上交触发 question_card（allow 分支）"
+        why: "验证 submit→U6→SSE→TUI→reply→status 全链，且不写 public/、不拉起治理族"
+        excluded_alternatives:
+          - "mock 8774 u6 注入：已弃用（真实桥 u6 白名单仅 notification(root_pacing)）"
+        wait: false
+    receipt_expect:
+      decision: "allow"
+      status_after: "execution_succeeded"
+      reply_path: "/api/governance/submission/$SUBMISSION_ID$/reply"
+    expected:
+      status: "PASS"
+      undecidable_fallback: "UNDECIDABLE(producer)"
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts contains_at '治理上交[advisory]__RED__' -> must FAIL"
+    steps:
+      - {type: wait, until: {contains: "治理问询"}, timeout_ms: 12000}
+      - {type: observe, label: card}
+      - {type: send_text, text: "a", settle_ms: 400}
+      - {type: wait, until: {contains: "裁决已提交"}, timeout_ms: 8000}
+      - {type: observe, label: done}
+    assertions:
+      - {type: contains_at, text: "治理问询", screen: card}
+      - {type: contains_at, text: "治理上交[advisory]", screen: card}
+      - {type: contains_at, text: "批准", screen: card}
+      - {type: contains_at, text: "拒绝并告知理由", screen: card}
+      - {type: contains_at, text: "[a/1] 通过", screen: card}
+      - {type: contains_at, text: "[d/2] 否决", screen: card}
+      - {type: contains_at, text: "[r] 稍后", screen: card}
+      - {type: not_contains, text: "裁决已提交", screen: card}
+      - {type: contains_at, text: "裁决已提交: 通过", screen: done}
+      - {type: not_contains, text: "裁决提交失败", screen: done}
+      - {type: not_contains, text: "治理问询", screen: done}
+
+  - id: "w8.question_governance_deny"
+    domain: "dialog"
+    semantic_ids: ["DG-041", "DG-050", "DG-059", "SS-055"]
+    priority: "P0"
+    bridge: "real"
+    cols: 120
+    rows: 34
+    startup_ms: 1500
+    seed:
+      kind: "governance_submit"
+      delivery: "after_sse_client_detected"
+      wait_card_ms: 12000
+      bridge_base: "http://127.0.0.1:8770"
+      session_id: "ses_f42w8_deny_probe"
+      body:
+        submission_type: "advisory"
+        submission_id: "$SUBMISSION_ID$"          # e.g. f42-w8-deny-<runid>
+        initiator: "f42-w8"
+        target: "W8 governance question deny (真链路)"
+        what: "MDLT 真链路：提交 advisory 上交触发 question_card（deny 分支）"
+        why: "验证数字别名 2 走 deny 回执，状态终态 rejected"
+        excluded_alternatives:
+          - "mock 8774 u6 注入：已弃用（真实桥 u6 白名单仅 notification(root_pacing)）"
+        wait: false
+    receipt_expect:
+      decision: "deny"
+      status_after: "rejected"
+      reply_path: "/api/governance/submission/$SUBMISSION_ID$/reply"
+    expected:
+      status: "PASS"
+      undecidable_fallback: "UNDECIDABLE(producer)"
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts contains_at '治理上交[advisory]__RED__' -> must FAIL"
+    steps:
+      - {type: wait, until: {contains: "治理问询"}, timeout_ms: 12000}
+      - {type: observe, label: card}
+      - {type: send_text, text: "2", settle_ms: 400}
+      - {type: wait, until: {contains: "裁决已提交"}, timeout_ms: 8000}
+      - {type: observe, label: done}
+    assertions:
+      - {type: contains_at, text: "治理问询", screen: card}
+      - {type: contains_at, text: "治理上交[advisory]", screen: card}
+      - {type: contains_at, text: "[a/1] 通过", screen: card}
+      - {type: contains_at, text: "[d/2] 否决", screen: card}
+      - {type: contains_at, text: "裁决已提交: 否决", screen: done}
+      - {type: not_contains, text: "裁决提交失败", screen: done}
+      - {type: not_contains, text: "治理问询", screen: done}
+
+  - id: "w8.question_governance_dismiss"
+    domain: "dialog"
+    semantic_ids: ["DG-050", "DG-059", "SS-055"]
+    priority: "P0"
+    bridge: "real"
+    cols: 120
+    rows: 34
+    startup_ms: 1500
+    seed:
+      kind: "governance_submit"
+      delivery: "after_sse_client_detected"
+      wait_card_ms: 12000
+      bridge_base: "http://127.0.0.1:8770"
+      session_id: "ses_f42w8_dismiss_probe"
+      body:
+        submission_type: "advisory"
+        submission_id: "$SUBMISSION_ID$"          # e.g. f42-w8-dismiss-<runid>
+        initiator: "f42-w8"
+        target: "W8 governance question dismiss (真链路)"
+        what: "MDLT 真链路：提交 advisory 上交触发 question_card（dismiss 分支）"
+        why: "验证 r 仅关闭卡片、不产生回执，事务停留 awaiting_human"
+        excluded_alternatives:
+          - "mock 8774 u6 注入：已弃用（真实桥 u6 白名单仅 notification(root_pacing)）"
+        wait: false
+    receipt_expect:
+      decision: null
+      status_after: "awaiting_human"
+      reply_path: null
+    expected:
+      status: "PASS"
+      undecidable_fallback: "UNDECIDABLE(producer)"
+    red_first:
+      kind: "counterfactual_text"
+      note: "RED twin asserts contains_at '裁决已提交' on gone screen -> must FAIL"
+    steps:
+      - {type: wait, until: {contains: "治理问询"}, timeout_ms: 12000}
+      - {type: observe, label: card}
+      - {type: send_text, text: "r", settle_ms: 500}
+      - {type: observe, label: gone}
+    assertions:
+      - {type: contains_at, text: "治理问询", screen: card}
+      - {type: not_contains, text: "裁决已提交", screen: card}
+      - {type: not_contains, text: "治理问询", screen: gone}
+      - {type: not_contains, text: "裁决已提交", screen: gone}
+      - {type: not_contains, text: "裁决提交失败", screen: gone}

@@ -1,0 +1,78 @@
+{
+  "schema": "f24.d10.final_bytes_verify.v1",
+  "round": "2026-11-16 22:16-22:42 final-bytes re-verification (D10 settle-race fix unit)",
+  "final_bytes": {
+    "file": "D:\\eureka_agent\\cherry-studio-v1.9\\src\\main\\services\\agents\\services\\EurekaAgentService.ts",
+    "sha256": "ce867b06a1b6a611c669a5b1e9a8de86a0992a4c511456f1c80ea4cc7529f8cc",
+    "bytes": 447518,
+    "mtime": "2026-11-16 22:05:09",
+    "stable_window": "hash identical at 22:16:57 (capture), 22:20 (pre-live), 22:40:26 (post-runE); mtime unchanged",
+    "settle_branch_present": true,
+    "reconcile_method_present": true,
+    "broadcast_present": true,
+    "child_registration_present": {"file": "SessionService.ts", "sha256": "5df6e481b6367e1c94ab12b203bdde581f3bcd38eb509f4af82c84529c333bcf", "mtime": "2026-11-16 18:32:07", "registerChildSession": true},
+    "snippets": [
+      "final_bytes/settle_branch_excerpt.txt",
+      "final_bytes/reconcileSubagentStart_excerpt.txt",
+      "final_bytes/registerChildSession_excerpt.txt"
+    ],
+    "full_manifest": "final_bytes/FINAL_BYTES.json"
+  },
+  "channelA_final_bytes": {
+    "dir": "final_bytes/adapter_channelA",
+    "pytest": "PASS 32 passed (final_bytes/channelA_pytest_final.log)",
+    "vitest": "PASS 3 files / 49 tests (d10SettledReconcile + delegationBackfill + timing; final_bytes/channelA_vitest_final.log)",
+    "counts": {"PASS": 2, "FAIL": 0, "BLOCKED": 0, "UNDECIDABLE": 0, "STALL": 0, "TIMEOUT": 0}
+  },
+  "redfirst_final_bytes": {
+    "dir": "final_bytes/adapter_redfirst",
+    "json": "final_bytes/redfirst/d10_redfirst.json",
+    "oracle_block_sha16": "7c94417801e92dbf",
+    "pair_ok": true
+  },
+  "live_final_bytes": {
+    "runA": {"dir": "final_bytes/adapter_runA", "result": "final_bytes/mdlt_runA/recheck_result.json", "verdict": "PASS", "oracle": {"LIVE1": true, "LIVE2": true, "LIVE3": true, "GREEN": true}, "path": "delivered", "t_record": 11.93, "t_ui": 11.93, "wall_s": 114.619, "counted": true},
+    "runB": {"dir": "final_bytes/adapter_runB", "result": "final_bytes/mdlt_runB/recheck_result.json", "verdict": "PASS", "oracle": {"LIVE1": true, "LIVE2": true, "LIVE3": true, "GREEN": true}, "path": "delivered", "t_record": 9.19, "t_ui": 12.8, "wall_s": 115.071, "counted": true},
+    "runC": {"dir": "final_bytes/adapter_runC", "verdict": "BLOCKED(resource_avail_low)", "avail_mb_min": 6140.3, "detail": "avail dipped below 6144 floor during boot+run; adapter resource gate fired (not product)", "counted": false},
+    "runD": {"dir": "final_bytes/adapter_runD", "result": "final_bytes/mdlt_runD/recheck_result.json", "verdict": "PASS", "oracle": {"LIVE1": true, "LIVE2": true, "LIVE3": true, "GREEN": true}, "path": "delivered", "t_record": 8.64, "t_ui": 12.15, "wall_s": 115.12, "counted": true},
+    "runE": {"dir": "final_bytes/adapter_runE", "result": "final_bytes/mdlt_runE/recheck_result.json", "verdict": "PASS", "oracle": {"LIVE1": true, "LIVE2": true, "LIVE3": true, "GREEN": true}, "path": "SETTLED-DROP covered", "t_record": 9.02, "t_ui": 12.36, "wall_s": 114.069, "counted": true, "settled_evidence": "final_bytes/runE_settled_path_excerpt.log", "settled_detail": "'[probe] DROPPED(settled)' for subagent-start child ses_e1b34523fffer7s6Duk3MJTTaT (owner ses_e1b3448f3ffeH0rlqYDxTmiIqX) -> 'Governance child mirror row healed (parent anchor + source)' child session_1794839916001 / parent session_1794839912330 -> 'already registered, returning existing id (idempotent hit)'"}
+  },
+  "verdict": {
+    "d10_live_final_bytes": "PASS 4/4 valid rounds (runA/runB/runD delivered + runE settled-drop); requirement 2/2 PASS with settled-drop round satisfied",
+    "fail_to_pass_on_final_bytes": true,
+    "exactly_once": "runE: 1 E28 backfill, 1 child row; mirror heal + idempotent hit in same second",
+    "bridge_new_code_live": true,
+    "oracle_unchanged": "sha16 7c94417801e92dbf"
+  },
+  "walls_resources_orphans": {
+    "case_wall": "<=120s (max 115.135s)",
+    "whole_wall": "<=300s (per-run 240s config)",
+    "stall_s": 30,
+    "orphans": [],
+    "adapter_rss_mb_max": 27.6,
+    "child_rss_mb_max": 541.98,
+    "avail_mb_min_valid_runs": 8032.1,
+    "blocked_run_avail_mb_min": 6140.3,
+    "avail_floor_mb": 6144,
+    "p0": false
+  },
+  "shared_owners": {
+    "before": {"4096": 15880, "8770": 25864, "23333": null},
+    "after": {"4096": 15880, "8770": 25864, "23333": null},
+    "restarted_by_this_unit": false
+  },
+  "cleanup": {
+    "method": "taskkill /PID <launcher> /T /F (precise self-started tree; not by name)",
+    "launchers_killed": [33212, 29136, 5972, 10740, 10872],
+    "instance_ports_after": {"5220": null, "9380": null, "23380": null},
+    "evidence": "final_bytes/ports_after.json",
+    "verdict": "PASS"
+  },
+  "residuals": [
+    "runC BLOCKED(resource_avail_low): system avail dipped to 6140.3MB (<6144 floor) during that attempt; adapter gate fired before scenario completion. Not product red; retried as runD/runE.",
+    "Live delivered/dropped ratio is timing-dependent: runA/runB/runD hit delivered, runE hit settled-drop. At least one settled-drop round on final bytes is now captured.",
+    "t_decide remains null due to renderer message store flipping msgN=0 after delegation appears; PASS is oracle GREEN based, unaffected.",
+    "UI label still renders 'Homura · Homura' (block + child row same name); DB has exactly one child row.",
+    "Concurrent branch activity on shared cherry source may continue; final-byte hash was stable ce867b06... across 22:16-22:41. If it changes again, re-run this batch's verification."
+  ]
+}

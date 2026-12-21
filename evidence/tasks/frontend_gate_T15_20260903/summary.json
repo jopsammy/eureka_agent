@@ -1,0 +1,54 @@
+{
+  "gate": "s0402-frontend-triple-gate (适用部分)",
+  "task": "S4.5 T15 治理渲染视觉区隔",
+  "gate_dir": "test_reports/frontend_gate_T15_20260903/",
+  "timestamp": "2026-09-03T23:10:00+08:00",
+  "scope_note": "本工程 UI 载体为 cherry renderer + 模块8 IDE面板（非 Streamlit）；s0402 按 GN-004 T1 修-3 统一口径执行适用部分：Test1=定向单测(模块8全链+cherry新测试定向), Test2=renderer全量回归, Test3=browser全量+dist消费Mock回归。顺序 Test1→Test2→Test3 未跳关（Test2/Test3 由实施 subagent 于中断前完成，Test1 由主线程恢复补跑）。",
+  "test1": {
+    "module8_full": {
+      "log": "test1_module8.log",
+      "test_files": "5 passed (5)",
+      "tests": "52 passed (52)",
+      "baseline_reconcile": "基线48 → +4（src/__tests__/govVisual.test.tsx 新增4测试），零损"
+    },
+    "cherry_jsdom_targeted": {
+      "log": "test1_cherry_targeted.log",
+      "command": "pnpm vitest run --project renderer <3个T15新测试文件>",
+      "tests": "5 passed | 8 skipped (13)",
+      "note": "GovernanceVisualLanguage 5 passed；GovernanceVisualSeparation/IdePanel 注册于 renderer-browser project，在 renderer(jsdom) 定向下按设计 skip（见 vitest.config.ts L101/L107），0 failed"
+    },
+    "cherry_browser_targeted": {
+      "log": "test1_cherry_browser_targeted.log",
+      "command": "pnpm vitest run --project renderer-browser GovernanceVisualSeparation IdePanel",
+      "test_files": "2 passed (2)",
+      "tests": "8 passed (8)"
+    }
+  },
+  "test2": {
+    "scope": "cherry renderer 全量回归 (vitest project=renderer, jsdom)",
+    "log": "test2_playwright.log (头注+原始输出；原始字节=test2_renderer_full.txt)",
+    "test_files": "180 passed | 4 skipped (184)",
+    "tests": "3131 passed | 23 skipped (3154)",
+    "failed": 0,
+    "baseline_reconcile": "基线3126 passed+21 skipped → +5 passed(GovernanceVisualLanguage jsdom分支) +2 skipped(browser专属分支在jsdom按设计跳过)，零损"
+  },
+  "test3": {
+    "scope": "renderer-browser 全量 (playwright chromium) + dist/alias 消费 Mock 回归",
+    "log": "test3_browser_full.txt",
+    "checklist": "test3_mock_checklist.md",
+    "test_files": "12 passed (12)",
+    "tests": "66 passed (66)",
+    "failed": 0,
+    "baseline_reconcile": "基线64 → +2（GovernanceVisualSeparation 注册入 renderer-browser + IdePanel 内 T15 describe），零损"
+  },
+  "screenshots": [
+    "governance_blocks_vs_workspace.png (103KB, 治理块vs工作区computed色域证据)",
+    "governance_vs_workspace_idepanel.png (20KB, IDE面板内状态条vs工作区zone证据)"
+  ],
+  "out_of_scope": {
+    "streamlit_mock": "本工程无 Streamlit UI；不适用",
+    "e2e_playwright独立套件": "T15 无独立 e2e 场景脚本；browser 真渲染即为本任务 E2E 层"
+  },
+  "regression_status": "全绿零失败；三基线(模块8/renderer/browser)对账零损",
+  "known_issues": "cherry main 1131+8skip+1error 为 T-13 既有挂账，与 T15 无关，未触碰"
+}

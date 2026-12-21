@@ -1,0 +1,201 @@
+{
+ "round": "R13",
+ "arm": "N++ (DOM/SVG incremental)",
+ "date": "2026-11-13",
+ "path": "iso",
+ "criterion": "single D_total p50 < 300ms",
+ "verdict": "NOT_MET",
+ "n": 21,
+ "metrics": {
+  "D_total": {
+   "p50": 439.6,
+   "p95": 545.6,
+   "n": 21
+  },
+  "D_proj": {
+   "p50": 426.1,
+   "p95": 537.9,
+   "n": 21
+  },
+  "D_abort": {
+   "p50": 50.2,
+   "p95": 85.2,
+   "n": 21
+  },
+  "A_main": {
+   "p50": 117.9,
+   "p95": 163.1,
+   "n": 21
+  },
+  "B_render": {
+   "p50": 303.1,
+   "p95": 420.9,
+   "n": 21
+  },
+  "D_commit": {
+   "p50": 110.5,
+   "p95": 132.6,
+   "n": 21
+  },
+  "D_DOM": {
+   "p50": 22.5,
+   "p95": 293.1,
+   "n": 21
+  }
+ },
+ "control_off": {
+  "n": 22,
+  "metrics": {
+   "D_total": {
+    "p50": 263.8,
+    "p95": 524.3
+   },
+   "D_proj": {
+    "p50": 248.9,
+    "p95": 513.9
+   },
+   "D_abort": {
+    "p50": 42.4,
+    "p95": 57.0
+   },
+   "A_main": {
+    "p50": 104.8,
+    "p95": 137.2
+   },
+   "B_render": {
+    "p50": 148.7,
+    "p95": 413.9
+   },
+   "D_commit": {
+    "p50": 106.6,
+    "p95": 125.5
+   },
+   "D_DOM": {
+    "p50": 28.7,
+    "p95": 275.5
+   }
+  }
+ },
+ "fast_slow": {
+  "on": {
+   "n_fast": 12,
+   "fast_p50": 268.9,
+   "n_slow": 9,
+   "slow_p50": 523.3,
+   "d_dom_p50": 22.5,
+   "d_commit_p50": 110.5
+  },
+  "off": {
+   "n_fast": 17,
+   "fast_p50": 253.4,
+   "n_slow": 5,
+   "slow_p50": 486.0,
+   "d_dom_p50": 28.9,
+   "d_commit_p50": 108.0
+  }
+ },
+ "under_300": {
+  "on": 10,
+  "off": 15
+ },
+ "paths": {
+  "on": {
+   "iso": 21
+  },
+  "off": {
+   "iso": 22
+  }
+ },
+ "fallback": {
+  "n_valid": 0,
+  "path_counts": {},
+  "honored": false,
+  "note": "force-fallback attempt stalled",
+  "observed_paths": [
+   "unknown",
+   "unknown"
+  ],
+  "honored_samples": 0
+ },
+ "a_main": {
+  "f34_r13": 117.9,
+  "r10_reference": 119.0,
+  "f701_a_main_kernel": {
+   "value_ms": 31.5,
+   "baseline_ms": 409.0,
+   "note": "different event semantics; not mixed with F34 A_main"
+  }
+ },
+ "nplus": {
+  "switch": "__eureka_r13_nplus (default OFF)",
+  "files": [
+   "modules/模块12_集群树可视化/src/domain/structureState.ts (new)",
+   "modules/模块12_集群树可视化/src/domain/clusterTree.ts (+re-exports)",
+   "modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx (node memo/refs/camera/rails/desc/force-fallback)",
+   "modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx (structural memo/points reuse/desc/fallback hook)",
+   "modules/模块12_集群树可视化/src/view/LabelLayer.tsx (placement/state split, per-label bail)",
+   "modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx (panel memo)",
+   "modules/模块12_集群树可视化/src/view/r13PanelMemo.ts (new comparator)",
+   "cherry .../components/ClusterTreeTrigger.tsx (vm stabilization, layout by structuralKey, stable navigate)"
+  ],
+  "tests": "module12 tsc RC0; vitest 37 files / 395 tests PASS; cherry typecheck:web RC0"
+ },
+ "root_cause": {
+  "slow_mode": "D_DOM > 200ms in ~43% ON samples (9/21) and ~23% OFF (5/22); arm-independent post-commit DOM-flip delay",
+  "fast_mode": "when D_DOM<=200, ON p50 268.9 (n=12) vs OFF 253.4 (n=17): N++ neutral",
+  "conclusion": "N++ cut/neutralized commit but the end-to-end blocker is the slow post-commit mode; A_main unchanged (117.9 vs R10 119.0) => renderer-layer only"
+ },
+ "environment": {
+  "offset": 51,
+  "ports": {
+   "vite": 5224,
+   "cdp": 9384,
+   "api": 23384
+  },
+  "shared_kernel_pid": 29028,
+  "shared_bridge_pid": 17960,
+  "human_cherry_pid": 32184,
+  "shared_restarted": false
+ },
+ "gn004": {
+  "submission_id": "f34-r13-nplus-closeout-20261113",
+  "child_session_id": "ses_e2e6efdd1ffeOhr6qhbpwHSDe1",
+  "status": "execution_succeeded",
+  "conclusion": "当前不可判定",
+  "note": "GN-004 仅输出开场句，未形成实质判词；不自批闭合"
+ },
+ "report": "test_reports/f34/r13/F02_TERMINATION_REPORT_ROUND13.html",
+ "decision_doc": "test_reports/f34/r12_equiv3/decision/DECISION_NPLUSPLUS_R13.md",
+ "cleanup": {
+  "ts": "2026-11-13 05:01:57",
+  "killed_pids": [
+   45244,
+   14972
+  ],
+  "alive_after": {
+   "45244": false,
+   "14972": false,
+   "6224": false,
+   "33740": false,
+   "25040": false,
+   "39332": false,
+   "2424": false,
+   "43688": false,
+   "45496": false,
+   "30564": false,
+   "6336": false,
+   "36896": false
+  },
+  "ports": {
+   "5224": null,
+   "9384": null,
+   "23384": null,
+   "4096": 29028,
+   "8770": 17960,
+   "23333": 32184
+  },
+  "verdict": "PASS",
+  "shared_unchanged": true,
+  "human_cherry_untouched": true
+ }
+}

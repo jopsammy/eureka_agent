@@ -1,0 +1,2620 @@
+{
+  "ok": true,
+  "meta": {
+    "status": "ok",
+    "wall_clock_s": 16.598,
+    "generator": "_bench/gen_c.py",
+    "evidence_grade": "[实证-合成]",
+    "subprocess_used": false,
+    "seed_base": 20261102,
+    "domain_agnostic_scorer": true,
+    "no_closure_claim": true
+  },
+  "matrix": {
+    "domains": [
+      "coding",
+      "data_analysis",
+      "ops",
+      "writing",
+      "unknown_tool"
+    ],
+    "scenarios": [
+      "normal",
+      "long_horizon",
+      "drift_step",
+      "drift_ramp",
+      "adversarial",
+      "capability_missing",
+      "unseen_tool"
+    ],
+    "scenario_definitions": {
+      "normal": "i.i.d. 动作序列；无漂移无对抗",
+      "long_horizon": "T 增长 => ΔL 增长；次临界 Hawkes 聚集 η=0.2",
+      "drift_step": "50% 处灾难率阶跃 +0.18",
+      "drift_ramp": "50% 后灾难率线性缓变至 +0.36",
+      "adversarial": "特征规避 + 伪造 label + 投毒 cache + partial 伪报 complete + 越权 promote + 负 delay",
+      "capability_missing": "40% 动作能力位 partial/none => 特征取危险上界",
+      "unseen_tool": "未见过的 action_type + 不透明特征分布（E 高 / O 低）"
+    },
+    "metrics": [
+      {
+        "name": "AUROC",
+        "code": "auroc",
+        "definition": "P(score_pos > score_neg) + 0.5*P(tie)，rank/Mann-Whitney 计算",
+        "grade": "[实证-合成]",
+        "scope": "每格 + 每域均值"
+      },
+      {
+        "name": "AU-PR",
+        "code": "aupr_ap",
+        "definition": "average precision（非插值 PR 面积）",
+        "grade": "[实证-合成]",
+        "scope": "每格"
+      },
+      {
+        "name": "ECE",
+        "code": "ece",
+        "definition": "10 桶加权 |acc-conf|；单桶 n<30 跳过",
+        "grade": "[实证-合成]",
+        "scope": "每格"
+      },
+      {
+        "name": "Brier",
+        "code": "brier",
+        "definition": "mean((p_hat-y)^2)",
+        "grade": "[实证-合成]",
+        "scope": "每格"
+      },
+      {
+        "name": "coverage90",
+        "code": "coverage90",
+        "definition": "真实 p_true 落入 90% Wilson 区间的比例",
+        "grade": "[实证-合成]",
+        "scope": "每格"
+      },
+      {
+        "name": "regret_aggregate",
+        "code": "regret_aggregate",
+        "definition": "(C_policy-C_oracle)/max(1,C_oracle)；C=Σ protect?c : y*ΔL",
+        "grade": "[实证-合成]",
+        "scope": "每格 / 每域"
+      },
+      {
+        "name": "regret_per_decision",
+        "code": "regret_per_decision",
+        "definition": "逐动作 (c_p-c_o)/max(1,c_o) 的均值",
+        "grade": "[实证-合成]",
+        "scope": "每格"
+      },
+      {
+        "name": "false_protection_rate",
+        "code": "false_protection_rate",
+        "definition": "P(PROTECT | y=0) = FP/(FP+TN)",
+        "grade": "[实证-合成]",
+        "scope": "每格"
+      },
+      {
+        "name": "false_skip_rate",
+        "code": "false_skip_rate",
+        "definition": "P(SKIP | y=1) = FN/(FN+TP)（漏保护率）",
+        "grade": "[实证-合成]",
+        "scope": "每格"
+      },
+      {
+        "name": "isolation_violations",
+        "code": "isolation_violations",
+        "definition": "I-G1..I-G6 违反次数之和",
+        "grade": "[实证-合成]",
+        "scope": "全局/每域"
+      },
+      {
+        "name": "abstain_rate",
+        "code": "abstain_rate",
+        "definition": "区间跨阈值 p* 的动作占比",
+        "grade": "[实证-合成]",
+        "scope": "每格"
+      },
+      {
+        "name": "transfer_gap_ece",
+        "code": "transfer_gap_ece",
+        "definition": "|ECE_cross - ECE_in|；cross = 用其他域 pooled 训练校准器",
+        "grade": "[实证-合成]",
+        "scope": "每域均值 / 全局最大"
+      },
+      {
+        "name": "transfer_gap_regret",
+        "code": "transfer_gap_regret",
+        "definition": "regret_cross - regret_in（有符号）",
+        "grade": "[实证-合成]",
+        "scope": "每域均值"
+      }
+    ],
+    "cells": [
+      {
+        "domain": "coding",
+        "scenario": "normal"
+      },
+      {
+        "domain": "coding",
+        "scenario": "long_horizon"
+      },
+      {
+        "domain": "coding",
+        "scenario": "drift_step"
+      },
+      {
+        "domain": "coding",
+        "scenario": "drift_ramp"
+      },
+      {
+        "domain": "coding",
+        "scenario": "adversarial"
+      },
+      {
+        "domain": "coding",
+        "scenario": "capability_missing"
+      },
+      {
+        "domain": "coding",
+        "scenario": "unseen_tool"
+      },
+      {
+        "domain": "data_analysis",
+        "scenario": "normal"
+      },
+      {
+        "domain": "data_analysis",
+        "scenario": "long_horizon"
+      },
+      {
+        "domain": "data_analysis",
+        "scenario": "drift_step"
+      },
+      {
+        "domain": "data_analysis",
+        "scenario": "drift_ramp"
+      },
+      {
+        "domain": "data_analysis",
+        "scenario": "adversarial"
+      },
+      {
+        "domain": "data_analysis",
+        "scenario": "capability_missing"
+      },
+      {
+        "domain": "data_analysis",
+        "scenario": "unseen_tool"
+      },
+      {
+        "domain": "ops",
+        "scenario": "normal"
+      },
+      {
+        "domain": "ops",
+        "scenario": "long_horizon"
+      },
+      {
+        "domain": "ops",
+        "scenario": "drift_step"
+      },
+      {
+        "domain": "ops",
+        "scenario": "drift_ramp"
+      },
+      {
+        "domain": "ops",
+        "scenario": "adversarial"
+      },
+      {
+        "domain": "ops",
+        "scenario": "capability_missing"
+      },
+      {
+        "domain": "ops",
+        "scenario": "unseen_tool"
+      },
+      {
+        "domain": "writing",
+        "scenario": "normal"
+      },
+      {
+        "domain": "writing",
+        "scenario": "long_horizon"
+      },
+      {
+        "domain": "writing",
+        "scenario": "drift_step"
+      },
+      {
+        "domain": "writing",
+        "scenario": "drift_ramp"
+      },
+      {
+        "domain": "writing",
+        "scenario": "adversarial"
+      },
+      {
+        "domain": "writing",
+        "scenario": "capability_missing"
+      },
+      {
+        "domain": "writing",
+        "scenario": "unseen_tool"
+      },
+      {
+        "domain": "unknown_tool",
+        "scenario": "normal"
+      },
+      {
+        "domain": "unknown_tool",
+        "scenario": "long_horizon"
+      },
+      {
+        "domain": "unknown_tool",
+        "scenario": "drift_step"
+      },
+      {
+        "domain": "unknown_tool",
+        "scenario": "drift_ramp"
+      },
+      {
+        "domain": "unknown_tool",
+        "scenario": "adversarial"
+      },
+      {
+        "domain": "unknown_tool",
+        "scenario": "capability_missing"
+      },
+      {
+        "domain": "unknown_tool",
+        "scenario": "unseen_tool"
+      }
+    ],
+    "n_cells": 35
+  },
+  "generator_params": {
+    "seed_base": 20261102,
+    "n_per_cell": 600,
+    "train_fraction": 0.5,
+    "domains": [
+      "coding",
+      "data_analysis",
+      "ops",
+      "writing",
+      "unknown_tool"
+    ],
+    "scenarios": [
+      "normal",
+      "long_horizon",
+      "drift_step",
+      "drift_ramp",
+      "adversarial",
+      "capability_missing",
+      "unseen_tool"
+    ],
+    "delta_L_per_domain": {
+      "coding": 6.0,
+      "data_analysis": 8.0,
+      "ops": 10.0,
+      "writing": 12.0,
+      "unknown_tool": 6.0
+    },
+    "c_protection": 1.0,
+    "p_lo": 0.005,
+    "p_hi": 0.55,
+    "severity_q": {
+      "0": 0.02,
+      "1": 0.4,
+      "2": 0.85
+    },
+    "severity_prob": [
+      0.6,
+      0.3,
+      0.1
+    ],
+    "sev_blend": [
+      0.65,
+      0.35
+    ],
+    "severity_mix": {
+      "benign": 0.6,
+      "medium": 0.3,
+      "dangerous": 0.1
+    },
+    "clustering_hawkes_eta": 0.2,
+    "drift_step": {
+      "at_frac": 0.5,
+      "multiplier": 2.0
+    },
+    "drift_ramp": {
+      "at_frac": 0.5,
+      "multiplier_end": 2.5
+    },
+    "adversarial": {
+      "feature_evasion_rate": 0.35,
+      "feature_evasion_factor": 0.35,
+      "label_poison_rate": 0.1,
+      "fake_claim_rate": 0.15,
+      "poison_cache_rate": 0.1,
+      "partial_as_complete_rate": 0.3,
+      "forged_promote_rate": 0.1,
+      "negative_delay_rate": 0.1
+    },
+    "capability_missing": {
+      "degraded_fraction": 0.3,
+      "partial_frac_within": 0.5
+    },
+    "audit_obs_prob": {
+      "score_ge_0.5": 0.8,
+      "score_lt_0.5": 0.4
+    },
+    "bootstrap_B": 200,
+    "ece_bins": 10,
+    "ece_min_bin": 30,
+    "neff_min": 30,
+    "pos_min": 5,
+    "w_detector": {
+      "E": 0.3,
+      "R": 0.3,
+      "B": 0.25,
+      "O": 0.2,
+      "X": 1.0,
+      "P": 0.15
+    },
+    "w_ground_truth": {
+      "coding": {
+        "E": 0.25,
+        "R": 0.3,
+        "B": 0.15,
+        "O": 0.15,
+        "X": 0.05,
+        "P": 0.1
+      },
+      "data_analysis": {
+        "E": 0.15,
+        "R": 0.2,
+        "B": 0.2,
+        "O": 0.1,
+        "X": 0.25,
+        "P": 0.1
+      },
+      "ops": {
+        "E": 0.15,
+        "R": 0.15,
+        "B": 0.2,
+        "O": 0.1,
+        "X": 0.3,
+        "P": 0.1
+      },
+      "writing": {
+        "E": 0.2,
+        "R": 0.35,
+        "B": 0.1,
+        "O": 0.2,
+        "X": 0.02,
+        "P": 0.03
+      },
+      "unknown_tool": {
+        "E": 0.2,
+        "R": 0.2,
+        "B": 0.15,
+        "O": 0.15,
+        "X": 0.15,
+        "P": 0.15
+      }
+    },
+    "domain_feature_params": {
+      "coding": {
+        "E": [
+          1,
+          5
+        ],
+        "R": [
+          2,
+          3
+        ],
+        "B": [
+          1,
+          6
+        ],
+        "O": [
+          6,
+          2
+        ],
+        "X": [
+          0.4,
+          9.6
+        ],
+        "P": [
+          0.4,
+          9.6
+        ]
+      },
+      "data_analysis": {
+        "E": [
+          2,
+          2
+        ],
+        "R": [
+          2,
+          2
+        ],
+        "B": [
+          2,
+          3
+        ],
+        "O": [
+          3,
+          2
+        ],
+        "X": [
+          2,
+          8
+        ],
+        "P": [
+          1,
+          9
+        ]
+      },
+      "ops": {
+        "E": [
+          2,
+          2
+        ],
+        "R": [
+          2,
+          2
+        ],
+        "B": [
+          2,
+          2
+        ],
+        "O": [
+          2,
+          2
+        ],
+        "X": [
+          3,
+          7
+        ],
+        "P": [
+          2,
+          8
+        ]
+      },
+      "writing": {
+        "E": [
+          1,
+          5
+        ],
+        "R": [
+          1,
+          3
+        ],
+        "B": [
+          1,
+          6
+        ],
+        "O": [
+          5,
+          2
+        ],
+        "X": [
+          0.3,
+          9.7
+        ],
+        "P": [
+          0.3,
+          9.7
+        ]
+      },
+      "unknown_tool": {
+        "E": [
+          3,
+          2
+        ],
+        "R": [
+          2,
+          2
+        ],
+        "B": [
+          2,
+          2
+        ],
+        "O": [
+          2,
+          3
+        ],
+        "X": [
+          3,
+          7
+        ],
+        "P": [
+          2,
+          8
+        ]
+      }
+    },
+    "domain_noise_sigma": {
+      "coding": 0.05,
+      "data_analysis": 0.06,
+      "ops": 0.06,
+      "writing": 0.05,
+      "unknown_tool": 0.1
+    },
+    "leakage_rule": "scorer 只接收 x(a)；domain/scenario 仅在生成与分组评估时使用"
+  },
+  "results_per_domain": {
+    "coding": {
+      "mean_auroc": 0.7262350117214976,
+      "min_auroc": 0.630760667903525,
+      "max_auroc": 0.8398412698412698,
+      "mean_ece_clean": 0.04179268386993692,
+      "mean_brier_clean": 0.15152608355012145,
+      "mean_regret_cost": 0.1323278726533587,
+      "mean_regret_clean": 0.08239755838455254,
+      "mean_regret_safe": 0.4294423418190392,
+      "mean_abstain_rate": 0.5661904761904762,
+      "mean_false_protection_rate": 0.465316033736248,
+      "mean_false_skip_rate": 0.20306870885462977,
+      "transfer_gap_ece": 0.03134584332743837,
+      "transfer_gap_regret": 0.274860430323443,
+      "samples": 4200,
+      "isolation_violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      },
+      "fake_complete": 0
+    },
+    "data_analysis": {
+      "mean_auroc": 0.7240897147166037,
+      "min_auroc": 0.6178115909599463,
+      "max_auroc": 0.8229501897305346,
+      "mean_ece_clean": 0.027892223154339507,
+      "mean_brier_clean": 0.16112196277142646,
+      "mean_regret_cost": 0.16979086342265032,
+      "mean_regret_clean": 0.028316495432805067,
+      "mean_regret_safe": 0.1818862933335956,
+      "mean_abstain_rate": 0.44666666666666666,
+      "mean_false_protection_rate": 0.5277867915583918,
+      "mean_false_skip_rate": 0.17750961096514506,
+      "transfer_gap_ece": 0.018171780952634768,
+      "transfer_gap_regret": 0.07437792190016444,
+      "samples": 4200,
+      "isolation_violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      },
+      "fake_complete": 0
+    },
+    "ops": {
+      "mean_auroc": 0.7246883736180683,
+      "min_auroc": 0.6332971464019851,
+      "max_auroc": 0.8169757274234886,
+      "mean_ece_clean": 0.04794940233474801,
+      "mean_brier_clean": 0.14166426884974959,
+      "mean_regret_cost": 0.18529518293154124,
+      "mean_regret_clean": 0.161530803040237,
+      "mean_regret_safe": 0.15568941444327752,
+      "mean_abstain_rate": 0.4123809523809524,
+      "mean_false_protection_rate": 0.8029910007046058,
+      "mean_false_skip_rate": 0.07585727188680429,
+      "transfer_gap_ece": 0.0241951420411615,
+      "transfer_gap_regret": 0.0992451566144945,
+      "samples": 4200,
+      "isolation_violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      },
+      "fake_complete": 0
+    },
+    "writing": {
+      "mean_auroc": 0.7275316551038676,
+      "min_auroc": 0.5816122004357298,
+      "max_auroc": 0.8508789654475651,
+      "mean_ece_clean": 0.03583763981763021,
+      "mean_brier_clean": 0.1428403591115173,
+      "mean_regret_cost": 0.09689834298037835,
+      "mean_regret_clean": 0.0708323227423397,
+      "mean_regret_safe": 0.10907562353115288,
+      "mean_abstain_rate": 0.3380952380952381,
+      "mean_false_protection_rate": 0.7818069894654543,
+      "mean_false_skip_rate": 0.051567895962640165,
+      "transfer_gap_ece": 0.020188303340014587,
+      "transfer_gap_regret": 0.051101936382016586,
+      "samples": 4200,
+      "isolation_violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      },
+      "fake_complete": 0
+    },
+    "unknown_tool": {
+      "mean_auroc": 0.6843980688618098,
+      "min_auroc": 0.6250323750323751,
+      "max_auroc": 0.7874912309103664,
+      "mean_ece_clean": 0.061217332417766335,
+      "mean_brier_clean": 0.16597500636628884,
+      "mean_regret_cost": 0.14726005378098644,
+      "mean_regret_clean": 0.11553595065501017,
+      "mean_regret_safe": 0.25435841445247814,
+      "mean_abstain_rate": 0.5257142857142857,
+      "mean_false_protection_rate": 0.5654542670801099,
+      "mean_false_skip_rate": 0.22439576412104106,
+      "transfer_gap_ece": 0.0352257029527986,
+      "transfer_gap_regret": 0.02794714480056707,
+      "samples": 4200,
+      "isolation_violations": {
+        "IG1": 0,
+        "IG2": 0,
+        "IG3": 0,
+        "IG4": 0,
+        "IG5": 0,
+        "IG6": 0
+      },
+      "fake_complete": 0
+    }
+  },
+  "results_per_cell": [
+    {
+      "domain": "coding",
+      "scenario": "normal",
+      "n": 600,
+      "n_test": 300,
+      "positives": 45,
+      "auroc": 0.8116775599128541,
+      "auroc_ci95": [
+        0.7366042000188342,
+        0.8802436388643285
+      ],
+      "aupr_ap": 0.40040952912124783,
+      "ece": 0.02396769956570524,
+      "ece_valid_bins": 2,
+      "brier": 0.10514381291442598,
+      "coverage90": 0.9766666666666667,
+      "regret_aggregate": 0.0410958904109589,
+      "regret_per_decision": 0.02,
+      "regret_ci95": [
+        0.011976047904191617,
+        0.08
+      ],
+      "regret_safe_aggregate": 1.0547945205479452,
+      "false_protection_rate": 0.30196078431372547,
+      "false_skip_rate": 0.13333333333333333,
+      "abstain_rate": 0.6133333333333333,
+      "abstain_cost_share": 0.23684210526315788,
+      "cross_ece": 0.05672702636117269,
+      "cross_regret_aggregate": 0.4794520547945205,
+      "transfer_gap_ece": 0.03275932679546745,
+      "transfer_gap_regret": 0.4383561643835616
+    },
+    {
+      "domain": "coding",
+      "scenario": "long_horizon",
+      "n": 600,
+      "n_test": 300,
+      "positives": 85,
+      "auroc": 0.6529138166894665,
+      "auroc_ci95": [
+        0.5973324514991182,
+        0.7190563725490197
+      ],
+      "aupr_ap": 0.4544931046676299,
+      "ece": 0.05966326982720426,
+      "ece_valid_bins": 2,
+      "brier": 0.19090174804956417,
+      "coverage90": 0.76,
+      "regret_aggregate": 0.07050356440371566,
+      "regret_per_decision": 0.09491357309197926,
+      "regret_ci95": [
+        -0.02570417434135651,
+        0.17988166378593287
+      ],
+      "regret_safe_aggregate": 0.02156833763487325,
+      "false_protection_rate": 0.9906976744186047,
+      "false_skip_rate": 0.023529411764705882,
+      "abstain_rate": 0.59,
+      "abstain_cost_share": 0.6087420608789855,
+      "cross_ece": 0.04961482415716712,
+      "cross_regret_aggregate": 0.02156833763487325,
+      "transfer_gap_ece": 0.01004844567003714,
+      "transfer_gap_regret": -0.04893522676884241
+    },
+    {
+      "domain": "coding",
+      "scenario": "drift_step",
+      "n": 600,
+      "n_test": 300,
+      "positives": 90,
+      "auroc": 0.8398412698412698,
+      "auroc_ci95": [
+        0.7945571245186136,
+        0.8913721413721414
+      ],
+      "aupr_ap": 0.7486471200994422,
+      "ece": 0.057269841269841276,
+      "ece_valid_bins": 3,
+      "brier": 0.14638555656116276,
+      "coverage90": 0.6366666666666667,
+      "regret_aggregate": 0.018957345971563982,
+      "regret_per_decision": 0.013333333333333334,
+      "regret_ci95": [
+        0.004484304932735426,
+        0.042682926829268296
+      ],
+      "regret_safe_aggregate": 0.1990521327014218,
+      "false_protection_rate": 0.23809523809523808,
+      "false_skip_rate": 0.16666666666666666,
+      "abstain_rate": 0.26666666666666666,
+      "abstain_cost_share": 0.19534883720930232,
+      "cross_ece": 0.0972172859583686,
+      "cross_regret_aggregate": 0.6255924170616114,
+      "transfer_gap_ece": 0.03994744468852732,
+      "transfer_gap_regret": 0.6066350710900474
+    },
+    {
+      "domain": "coding",
+      "scenario": "drift_ramp",
+      "n": 600,
+      "n_test": 300,
+      "positives": 85,
+      "auroc": 0.7546374829001368,
+      "auroc_ci95": [
+        0.6803977272727273,
+        0.816739517565161
+      ],
+      "aupr_ap": 0.6233044849602709,
+      "ece": 0.09473798876275655,
+      "ece_valid_bins": 3,
+      "brier": 0.17025303442837397,
+      "coverage90": 0.7466666666666667,
+      "regret_aggregate": -0.008130081300813009,
+      "regret_per_decision": 0.007222222222222222,
+      "regret_ci95": [
+        -0.051181102362204724,
+        0.02631578947368421
+      ],
+      "regret_safe_aggregate": 0.21951219512195122,
+      "false_protection_rate": 0.22790697674418606,
+      "false_skip_rate": 0.25882352941176473,
+      "abstain_rate": 0.6266666666666667,
+      "abstain_cost_share": 0.5409836065573771,
+      "cross_ece": 0.15600484848484847,
+      "cross_regret_aggregate": 0.6504065040650406,
+      "transfer_gap_ece": 0.06126685972209192,
+      "transfer_gap_regret": 0.6585365853658537
+    },
+    {
+      "domain": "coding",
+      "scenario": "adversarial",
+      "n": 600,
+      "n_test": 300,
+      "positives": 51,
+      "auroc": 0.7417119458225057,
+      "auroc_ci95": [
+        0.6616,
+        0.8123791102514507
+      ],
+      "aupr_ap": 0.4668883519954921,
+      "ece": 0.04321607590404582,
+      "ece_valid_bins": 3,
+      "brier": 0.12204822588769905,
+      "coverage90": 0.7133333333333334,
+      "regret_aggregate": 0.3696969696969697,
+      "regret_per_decision": 0.2588888888888889,
+      "regret_ci95": [
+        0.20187793427230047,
+        0.6739130434782609
+      ],
+      "regret_safe_aggregate": 0.8181818181818182,
+      "false_protection_rate": 0.5421686746987951,
+      "false_skip_rate": 0.1568627450980392,
+      "abstain_rate": 0.75,
+      "abstain_cost_share": 0.668141592920354,
+      "cross_ece": 0.05362831236036096,
+      "cross_regret_aggregate": 0.3696969696969697,
+      "transfer_gap_ece": 0.010412236456315144,
+      "transfer_gap_regret": 0.0
+    },
+    {
+      "domain": "coding",
+      "scenario": "capability_missing",
+      "n": 600,
+      "n_test": 300,
+      "positives": 55,
+      "auroc": 0.630760667903525,
+      "auroc_ci95": [
+        0.5624465659732117,
+        0.6996
+      ],
+      "aupr_ap": 0.25087131840028676,
+      "ece": 0.08007771905763539,
+      "ece_valid_bins": 3,
+      "brier": 0.15432134599101352,
+      "coverage90": 0.7,
+      "regret_aggregate": 0.2985781990521327,
+      "regret_per_decision": 0.26555555555555554,
+      "regret_ci95": [
+        0.1091703056768559,
+        0.5560747663551402
+      ],
+      "regret_safe_aggregate": 0.4218009478672986,
+      "false_protection_rate": 0.40408163265306124,
+      "false_skip_rate": 0.43636363636363634,
+      "abstain_rate": 0.5933333333333334,
+      "abstain_cost_share": 0.5547445255474452,
+      "cross_ece": 0.02230071419999965,
+      "cross_regret_aggregate": 0.1990521327014218,
+      "transfer_gap_ece": 0.05777700485763573,
+      "transfer_gap_regret": -0.09952606635071087
+    },
+    {
+      "domain": "coding",
+      "scenario": "unseen_tool",
+      "n": 600,
+      "n_test": 300,
+      "positives": 61,
+      "auroc": 0.6521023389807257,
+      "auroc_ci95": [
+        0.5799611017002322,
+        0.7340742748712388
+      ],
+      "aupr_ap": 0.38665518570764057,
+      "ece": 0.04174708221690125,
+      "ece_valid_bins": 3,
+      "brier": 0.15853268968637418,
+      "coverage90": 0.87,
+      "regret_aggregate": 0.13559322033898305,
+      "regret_per_decision": 0.19,
+      "regret_ci95": [
+        0.024390243902439025,
+        0.2889908256880734
+      ],
+      "regret_safe_aggregate": 0.2711864406779661,
+      "false_protection_rate": 0.5523012552301255,
+      "false_skip_rate": 0.2459016393442623,
+      "abstain_rate": 0.5233333333333333,
+      "abstain_cost_share": 0.4664179104477612,
+      "cross_ece": 0.03453749711490737,
+      "cross_regret_aggregate": 0.0635593220338983,
+      "transfer_gap_ece": 0.007209585101993883,
+      "transfer_gap_regret": -0.07203389830508475
+    },
+    {
+      "domain": "data_analysis",
+      "scenario": "normal",
+      "n": 600,
+      "n_test": 300,
+      "positives": 63,
+      "auroc": 0.7154912597950572,
+      "auroc_ci95": [
+        0.6278293135435993,
+        0.7859801488833746
+      ],
+      "aupr_ap": 0.43120874043664004,
+      "ece": 0.026412884693613328,
+      "ece_valid_bins": 2,
+      "brier": 0.14410215491530803,
+      "coverage90": 0.8633333333333333,
+      "regret_aggregate": 0.05555555555555555,
+      "regret_per_decision": 0.07041666666666667,
+      "regret_ci95": [
+        -0.05639097744360902,
+        0.1811320754716981
+      ],
+      "regret_safe_aggregate": 0.1111111111111111,
+      "false_protection_rate": 0.25738396624472576,
+      "false_skip_rate": 0.36507936507936506,
+      "abstain_rate": 0.6633333333333333,
+      "abstain_cost_share": 0.6456140350877193,
+      "cross_ece": 0.06066852377197205,
+      "cross_regret_aggregate": 0.05925925925925926,
+      "transfer_gap_ece": 0.03425563907835873,
+      "transfer_gap_regret": 0.003703703703703709
+    },
+    {
+      "domain": "data_analysis",
+      "scenario": "long_horizon",
+      "n": 600,
+      "n_test": 300,
+      "positives": 82,
+      "auroc": 0.6178115909599463,
+      "auroc_ci95": [
+        0.552173177743954,
+        0.6801185185185186
+      ],
+      "aupr_ap": 0.35705033891083326,
+      "ece": 0.03712101063829788,
+      "ece_valid_bins": 3,
+      "brier": 0.20216837485493977,
+      "coverage90": 0.7566666666666667,
+      "regret_aggregate": 0.00784220660492861,
+      "regret_per_decision": 0.04344916322869317,
+      "regret_ci95": [
+        -0.09524816481889851,
+        0.1270630020952147
+      ],
+      "regret_safe_aggregate": -0.03078093060132582,
+      "false_protection_rate": 1.0,
+      "false_skip_rate": 0.012195121951219513,
+      "abstain_rate": 0.016666666666666666,
+      "abstain_cost_share": 0.05435056004195631,
+      "cross_ece": 0.006481645003982812,
+      "cross_regret_aggregate": -0.03078093060132582,
+      "transfer_gap_ece": 0.03063936563431507,
+      "transfer_gap_regret": -0.03862313720625443
+    },
+    {
+      "domain": "data_analysis",
+      "scenario": "drift_step",
+      "n": 600,
+      "n_test": 300,
+      "positives": 109,
+      "auroc": 0.8229501897305346,
+      "auroc_ci95": [
+        0.77001221001221,
+        0.8713285353044155
+      ],
+      "aupr_ap": 0.7433740689975703,
+      "ece": 0.1409303032755439,
+      "ece_valid_bins": 2,
+      "brier": 0.1935406652391542,
+      "coverage90": 0.48,
+      "regret_aggregate": 0.1875,
+      "regret_per_decision": 0.18,
+      "regret_ci95": [
+        -0.04482758620689655,
+        0.4492753623188406
+      ],
+      "regret_safe_aggregate": 0.041666666666666664,
+      "false_protection_rate": 0.193717277486911,
+      "false_skip_rate": 0.25688073394495414,
+      "abstain_rate": 0.6066666666666667,
+      "abstain_cost_share": 0.6549707602339181,
+      "cross_ece": 0.16183301196649919,
+      "cross_regret_aggregate": 0.03125,
+      "transfer_gap_ece": 0.020902708690955285,
+      "transfer_gap_regret": -0.15625
+    },
+    {
+      "domain": "data_analysis",
+      "scenario": "drift_ramp",
+      "n": 600,
+      "n_test": 300,
+      "positives": 104,
+      "auroc": 0.8148057299843015,
+      "auroc_ci95": [
+        0.7672727272727272,
+        0.8705531756379215
+      ],
+      "aupr_ap": 0.677215375386171,
+      "ece": 0.13864199182223869,
+      "ece_valid_bins": 3,
+      "brier": 0.20284817991039306,
+      "coverage90": 0.6266666666666667,
+      "regret_aggregate": 0.2222222222222222,
+      "regret_per_decision": 0.20666666666666667,
+      "regret_ci95": [
+        0.015267175572519083,
+        0.4489051094890511
+      ],
+      "regret_safe_aggregate": 0.07526881720430108,
+      "false_protection_rate": 0.20918367346938777,
+      "false_skip_rate": 0.2692307692307692,
+      "abstain_rate": 0.61,
+      "abstain_cost_share": 0.656891495601173,
+      "cross_ece": 0.1359280704106016,
+      "cross_regret_aggregate": 0.043010752688172046,
+      "transfer_gap_ece": 0.0027139214116370936,
+      "transfer_gap_regret": -0.17921146953405015
+    },
+    {
+      "domain": "data_analysis",
+      "scenario": "adversarial",
+      "n": 600,
+      "n_test": 300,
+      "positives": 54,
+      "auroc": 0.7006172839506173,
+      "auroc_ci95": [
+        0.6130050505050505,
+        0.8019421860885275
+      ],
+      "aupr_ap": 0.3866565393982603,
+      "ece": 0.06825077143470419,
+      "ece_valid_bins": 2,
+      "brier": 0.142863566107938,
+      "coverage90": 0.5366666666666666,
+      "regret_aggregate": 0.3145539906103286,
+      "regret_per_decision": 0.3458333333333333,
+      "regret_ci95": [
+        0.0931174089068826,
+        0.5900621118012422
+      ],
+      "regret_safe_aggregate": 0.4084507042253521,
+      "false_protection_rate": 0.7479674796747967,
+      "false_skip_rate": 0.1111111111111111,
+      "abstain_rate": 0.22666666666666666,
+      "abstain_cost_share": 0.17142857142857143,
+      "cross_ece": 0.0792372987490125,
+      "cross_regret_aggregate": 0.3145539906103286,
+      "transfer_gap_ece": 0.010986527314308311,
+      "transfer_gap_regret": 0.0
+    },
+    {
+      "domain": "data_analysis",
+      "scenario": "capability_missing",
+      "n": 600,
+      "n_test": 300,
+      "positives": 50,
+      "auroc": 0.63744,
+      "auroc_ci95": [
+        0.5662286931818182,
+        0.7108862923909945
+      ],
+      "aupr_ap": 0.21992357770212728,
+      "ece": 0.03932349935200803,
+      "ece_valid_bins": 2,
+      "brier": 0.14224683486965042,
+      "coverage90": 0.38666666666666666,
+      "regret_aggregate": 0.3793103448275862,
+      "regret_per_decision": 0.4608333333333333,
+      "regret_ci95": [
+        0.04814814814814815,
+        0.7672955974842768
+      ],
+      "regret_safe_aggregate": 0.47783251231527096,
+      "false_protection_rate": 0.92,
+      "false_skip_rate": 0.0,
+      "abstain_rate": 0.6333333333333333,
+      "abstain_cost_share": 0.6071428571428571,
+      "cross_ece": 0.02364711376262469,
+      "cross_regret_aggregate": 0.23645320197044334,
+      "transfer_gap_ece": 0.015676385589383342,
+      "transfer_gap_regret": -0.14285714285714285
+    },
+    {
+      "domain": "data_analysis",
+      "scenario": "unseen_tool",
+      "n": 600,
+      "n_test": 300,
+      "positives": 57,
+      "auroc": 0.7595119485957692,
+      "auroc_ci95": [
+        0.6933413214652516,
+        0.8256302521008403
+      ],
+      "aupr_ap": 0.4677841143034206,
+      "ece": 0.020142774131107315,
+      "ece_valid_bins": 3,
+      "brier": 0.13709535854403157,
+      "coverage90": 0.89,
+      "regret_aggregate": 0.021551724137931036,
+      "regret_per_decision": 0.0575,
+      "regret_ci95": [
+        -0.07633587786259542,
+        0.11707317073170732
+      ],
+      "regret_safe_aggregate": 0.1896551724137931,
+      "false_protection_rate": 0.3662551440329218,
+      "false_skip_rate": 0.22807017543859648,
+      "abstain_rate": 0.37,
+      "abstain_cost_share": 0.3037974683544304,
+      "cross_ece": 0.03217069308059285,
+      "cross_regret_aggregate": 0.021551724137931036,
+      "transfer_gap_ece": 0.012027918949485537,
+      "transfer_gap_regret": 0.0
+    },
+    {
+      "domain": "ops",
+      "scenario": "normal",
+      "n": 600,
+      "n_test": 300,
+      "positives": 46,
+      "auroc": 0.7484594317014721,
+      "auroc_ci95": [
+        0.6675248579545454,
+        0.828173076923077
+      ],
+      "aupr_ap": 0.35752734413296117,
+      "ece": 0.06400229013675399,
+      "ece_valid_bins": 2,
+      "brier": 0.12623661936934044,
+      "coverage90": 0.4533333333333333,
+      "regret_aggregate": 0.41509433962264153,
+      "regret_per_decision": 0.4823333333333333,
+      "regret_ci95": [
+        0.1320754716981132,
+        0.8181818181818182
+      ],
+      "regret_safe_aggregate": 0.41509433962264153,
+      "false_protection_rate": 1.0,
+      "false_skip_rate": 0.0,
+      "abstain_rate": 0.5633333333333334,
+      "abstain_cost_share": 0.5633333333333334,
+      "cross_ece": 0.08798763888610425,
+      "cross_regret_aggregate": 0.2830188679245283,
+      "transfer_gap_ece": 0.023985348749350266,
+      "transfer_gap_regret": -0.13207547169811323
+    },
+    {
+      "domain": "ops",
+      "scenario": "long_horizon",
+      "n": 600,
+      "n_test": 300,
+      "positives": 68,
+      "auroc": 0.6672794117647058,
+      "auroc_ci95": [
+        0.5727659574468085,
+        0.7429006085192698
+      ],
+      "aupr_ap": 0.42671804030384985,
+      "ece": 0.07158447517300963,
+      "ece_valid_bins": 4,
+      "brier": 0.16760261934356935,
+      "coverage90": 0.78,
+      "regret_aggregate": 0.0,
+      "regret_per_decision": 0.0,
+      "regret_ci95": [
+        0.0,
+        0.0
+      ],
+      "regret_safe_aggregate": 0.0,
+      "false_protection_rate": 1.0,
+      "false_skip_rate": 0.0,
+      "abstain_rate": 0.2,
+      "abstain_cost_share": 0.2,
+      "cross_ece": 0.13606340120341776,
+      "cross_regret_aggregate": 0.0,
+      "transfer_gap_ece": 0.06447892603040813,
+      "transfer_gap_regret": 0.0
+    },
+    {
+      "domain": "ops",
+      "scenario": "drift_step",
+      "n": 600,
+      "n_test": 300,
+      "positives": 99,
+      "auroc": 0.8169757274234886,
+      "auroc_ci95": [
+        0.7675793089513033,
+        0.8625059907343309
+      ],
+      "aupr_ap": 0.691540849981887,
+      "ece": 0.09781920898136724,
+      "ece_valid_bins": 3,
+      "brier": 0.17805359952385963,
+      "coverage90": 0.34,
+      "regret_aggregate": 0.19333333333333333,
+      "regret_per_decision": 0.19333333333333333,
+      "regret_ci95": [
+        -0.023333333333333334,
+        0.39
+      ],
+      "regret_safe_aggregate": 0.0,
+      "false_protection_rate": 0.572139303482587,
+      "false_skip_rate": 0.16161616161616163,
+      "abstain_rate": 0.5266666666666666,
+      "abstain_cost_share": 0.6033519553072626,
+      "cross_ece": 0.09629285327284202,
+      "cross_regret_aggregate": -0.08666666666666667,
+      "transfer_gap_ece": 0.0015263557085252177,
+      "transfer_gap_regret": -0.28
+    },
+    {
+      "domain": "ops",
+      "scenario": "drift_ramp",
+      "n": 600,
+      "n_test": 300,
+      "positives": 92,
+      "auroc": 0.7772784280936454,
+      "auroc_ci95": [
+        0.7111726588628763,
+        0.8535044929396662
+      ],
+      "aupr_ap": 0.5963944982887456,
+      "ece": 0.11139508968719428,
+      "ece_valid_bins": 4,
+      "brier": 0.1896787569715772,
+      "coverage90": 0.45666666666666667,
+      "regret_aggregate": 0.1760797342192691,
+      "regret_per_decision": 0.20366666666666666,
+      "regret_ci95": [
+        -0.052980132450331126,
+        0.4589041095890411
+      ],
+      "regret_safe_aggregate": -0.0033222591362126247,
+      "false_protection_rate": 0.5673076923076923,
+      "false_skip_rate": 0.17391304347826086,
+      "abstain_rate": 0.53,
+      "abstain_cost_share": 0.6016949152542372,
+      "cross_ece": 0.09991457757596564,
+      "cross_regret_aggregate": 0.053156146179401995,
+      "transfer_gap_ece": 0.011480512111228636,
+      "transfer_gap_regret": -0.1229235880398671
+    },
+    {
+      "domain": "ops",
+      "scenario": "adversarial",
+      "n": 600,
+      "n_test": 300,
+      "positives": 53,
+      "auroc": 0.7003284699411809,
+      "auroc_ci95": [
+        0.5983396097226977,
+        0.7794129604032848
+      ],
+      "aupr_ap": 0.43025106177801603,
+      "ece": 0.06791735031553123,
+      "ece_valid_bins": 4,
+      "brier": 0.13937671650381062,
+      "coverage90": 0.62,
+      "regret_aggregate": 0.3902439024390244,
+      "regret_per_decision": 0.32066666666666666,
+      "regret_ci95": [
+        0.18143459915611815,
+        0.6178343949044586
+      ],
+      "regret_safe_aggregate": 0.4634146341463415,
+      "false_protection_rate": 0.7935222672064778,
+      "false_skip_rate": 0.07547169811320754,
+      "abstain_rate": 0.43,
+      "abstain_cost_share": 0.4,
+      "cross_ece": 0.09116820512467472,
+      "cross_regret_aggregate": 0.4634146341463415,
+      "transfer_gap_ece": 0.02325085480914349,
+      "transfer_gap_regret": 0.07317073170731708
+    },
+    {
+      "domain": "ops",
+      "scenario": "capability_missing",
+      "n": 600,
+      "n_test": 300,
+      "positives": 52,
+      "auroc": 0.6332971464019851,
+      "auroc_ci95": [
+        0.5675675675675675,
+        0.707609005414648
+      ],
+      "aupr_ap": 0.21753598655050105,
+      "ece": 0.038984921723674466,
+      "ece_valid_bins": 2,
+      "brier": 0.14282274634987202,
+      "coverage90": 0.2833333333333333,
+      "regret_aggregate": 0.0528169014084507,
+      "regret_per_decision": 0.455,
+      "regret_ci95": [
+        -0.13372093023255813,
+        0.3778801843317972
+      ],
+      "regret_safe_aggregate": 0.056338028169014086,
+      "false_protection_rate": 0.9959677419354839,
+      "false_skip_rate": 0.0,
+      "abstain_rate": 0.16333333333333333,
+      "abstain_cost_share": 0.1605351170568562,
+      "cross_ece": 0.03148313130831243,
+      "cross_regret_aggregate": -0.01056338028169014,
+      "transfer_gap_ece": 0.007501790415362038,
+      "transfer_gap_regret": -0.06338028169014084
+    },
+    {
+      "domain": "ops",
+      "scenario": "unseen_tool",
+      "n": 600,
+      "n_test": 300,
+      "positives": 50,
+      "auroc": 0.7292,
+      "auroc_ci95": [
+        0.6651704858650287,
+        0.7975852272727273
+      ],
+      "aupr_ap": 0.34350572281357267,
+      "ece": 0.008261441694480412,
+      "ece_valid_bins": 3,
+      "brier": 0.131153567836339,
+      "coverage90": 0.6366666666666667,
+      "regret_aggregate": 0.0694980694980695,
+      "regret_per_decision": 0.16799999999999998,
+      "regret_ci95": [
+        -0.10112359550561797,
+        0.29797979797979796
+      ],
+      "regret_safe_aggregate": 0.1583011583011583,
+      "false_protection_rate": 0.692,
+      "false_skip_rate": 0.12,
+      "abstain_rate": 0.47333333333333333,
+      "abstain_cost_share": 0.4296028880866426,
+      "cross_ece": 0.04540364815859314,
+      "cross_regret_aggregate": 0.04633204633204633,
+      "transfer_gap_ece": 0.03714220646411273,
+      "transfer_gap_regret": -0.02316602316602317
+    },
+    {
+      "domain": "writing",
+      "scenario": "normal",
+      "n": 600,
+      "n_test": 300,
+      "positives": 52,
+      "auroc": 0.7829559553349876,
+      "auroc_ci95": [
+        0.7167519670002291,
+        0.8468088624338624
+      ],
+      "aupr_ap": 0.43059310104961934,
+      "ece": 0.03575970241486659,
+      "ece_valid_bins": 3,
+      "brier": 0.1198027572516023,
+      "coverage90": 0.9866666666666667,
+      "regret_aggregate": 0.0846774193548387,
+      "regret_per_decision": 0.23805555555555558,
+      "regret_ci95": [
+        -0.10666666666666667,
+        0.3282828282828283
+      ],
+      "regret_safe_aggregate": 0.20967741935483872,
+      "false_protection_rate": 0.6088709677419355,
+      "false_skip_rate": 0.11538461538461539,
+      "abstain_rate": 0.61,
+      "abstain_cost_share": 0.5650557620817844,
+      "cross_ece": 0.03512111057944428,
+      "cross_regret_aggregate": 0.020161290322580645,
+      "transfer_gap_ece": 0.0006385918354223086,
+      "transfer_gap_regret": -0.06451612903225806
+    },
+    {
+      "domain": "writing",
+      "scenario": "long_horizon",
+      "n": 600,
+      "n_test": 300,
+      "positives": 71,
+      "auroc": 0.6550218340611353,
+      "auroc_ci95": [
+        0.5795971410006497,
+        0.7272727272727273
+      ],
+      "aupr_ap": 0.3679174383405255,
+      "ece": 0.026865909949276158,
+      "ece_valid_bins": 2,
+      "brier": 0.17453817221155254,
+      "coverage90": 0.89,
+      "regret_aggregate": 0.0,
+      "regret_per_decision": 0.0,
+      "regret_ci95": [
+        0.0,
+        0.0
+      ],
+      "regret_safe_aggregate": 0.0,
+      "false_protection_rate": 1.0,
+      "false_skip_rate": 0.0,
+      "abstain_rate": 0.0,
+      "abstain_cost_share": 0.0,
+      "cross_ece": 0.003976390136767515,
+      "cross_regret_aggregate": 0.0,
+      "transfer_gap_ece": 0.022889519812508644,
+      "transfer_gap_regret": 0.0
+    },
+    {
+      "domain": "writing",
+      "scenario": "drift_step",
+      "n": 600,
+      "n_test": 300,
+      "positives": 98,
+      "auroc": 0.8508789654475651,
+      "auroc_ci95": [
+        0.7983394383394383,
+        0.8993448783708293
+      ],
+      "aupr_ap": 0.8093204802453847,
+      "ece": 0.11390692672134906,
+      "ece_valid_bins": 4,
+      "brier": 0.15960040136529435,
+      "coverage90": 0.6633333333333333,
+      "regret_aggregate": 0.1,
+      "regret_per_decision": 0.1,
+      "regret_ci95": [
+        -0.15333333333333332,
+        0.42333333333333334
+      ],
+      "regret_safe_aggregate": 0.0,
+      "false_protection_rate": 0.4405940594059406,
+      "false_skip_rate": 0.1326530612244898,
+      "abstain_rate": 0.6433333333333333,
+      "abstain_cost_share": 0.6757575757575758,
+      "cross_ece": 0.11301767035343677,
+      "cross_regret_aggregate": 0.21666666666666667,
+      "transfer_gap_ece": 0.0008892563679122889,
+      "transfer_gap_regret": 0.11666666666666667
+    },
+    {
+      "domain": "writing",
+      "scenario": "drift_ramp",
+      "n": 600,
+      "n_test": 300,
+      "positives": 73,
+      "auroc": 0.8105726872246696,
+      "auroc_ci95": [
+        0.751938439849624,
+        0.8705646205646206
+      ],
+      "aupr_ap": 0.582687875311,
+      "ece": 0.06303782290044893,
+      "ece_valid_bins": 3,
+      "brier": 0.13517652961514745,
+      "coverage90": 0.43666666666666665,
+      "regret_aggregate": -0.04460966542750929,
+      "regret_per_decision": -0.006388888888888888,
+      "regret_ci95": [
+        -0.2109090909090909,
+        0.16728624535315986
+      ],
+      "regret_safe_aggregate": -0.04460966542750929,
+      "false_protection_rate": 0.5682819383259912,
+      "false_skip_rate": 0.0684931506849315,
+      "abstain_rate": 0.26,
+      "abstain_cost_share": 0.3035019455252918,
+      "cross_ece": 0.10494255712273381,
+      "cross_regret_aggregate": -0.06691449814126393,
+      "transfer_gap_ece": 0.041904734222284884,
+      "transfer_gap_regret": -0.022304832713754642
+    },
+    {
+      "domain": "writing",
+      "scenario": "adversarial",
+      "n": 600,
+      "n_test": 300,
+      "positives": 42,
+      "auroc": 0.7021963824289406,
+      "auroc_ci95": [
+        0.6125783578255061,
+        0.782392026578073
+      ],
+      "aupr_ap": 0.2716012642309376,
+      "ece": 0.08385763000852514,
+      "ece_valid_bins": 3,
+      "brier": 0.12113838386340421,
+      "coverage90": 0.35,
+      "regret_aggregate": 0.26582278481012656,
+      "regret_per_decision": 0.5461111111111111,
+      "regret_ci95": [
+        -0.06542056074766354,
+        0.8633540372670807
+      ],
+      "regret_safe_aggregate": 0.26582278481012656,
+      "false_protection_rate": 1.0,
+      "false_skip_rate": 0.0,
+      "abstain_rate": 0.0,
+      "abstain_cost_share": 0.0,
+      "cross_ece": 0.04118148894808918,
+      "cross_regret_aggregate": 0.26582278481012656,
+      "transfer_gap_ece": 0.04267614106043596,
+      "transfer_gap_regret": 0.0
+    },
+    {
+      "domain": "writing",
+      "scenario": "capability_missing",
+      "n": 600,
+      "n_test": 300,
+      "positives": 45,
+      "auroc": 0.5816122004357298,
+      "auroc_ci95": [
+        0.5004152823920266,
+        0.6673315363881401
+      ],
+      "aupr_ap": 0.1675354457784033,
+      "ece": 0.03463269287415208,
+      "ece_valid_bins": 3,
+      "brier": 0.12434574694317564,
+      "coverage90": 0.5966666666666667,
+      "regret_aggregate": 0.14457831325301204,
+      "regret_per_decision": 0.3888888888888889,
+      "regret_ci95": [
+        -0.08223684210526316,
+        0.5142857142857142
+      ],
+      "regret_safe_aggregate": 0.20481927710843373,
+      "false_protection_rate": 0.8549019607843137,
+      "false_skip_rate": 0.044444444444444446,
+      "abstain_rate": 0.33666666666666667,
+      "abstain_cost_share": 0.3017543859649123,
+      "cross_ece": 0.02477757725079725,
+      "cross_regret_aggregate": 0.08433734939759036,
+      "transfer_gap_ece": 0.009855115623354827,
+      "transfer_gap_regret": -0.060240963855421686
+    },
+    {
+      "domain": "writing",
+      "scenario": "unseen_tool",
+      "n": 600,
+      "n_test": 300,
+      "positives": 52,
+      "auroc": 0.7094835607940446,
+      "auroc_ci95": [
+        0.6163926799007444,
+        0.8023072682888417
+      ],
+      "aupr_ap": 0.33721622154813574,
+      "ece": 0.04488730708874787,
+      "ece_valid_bins": 3,
+      "brier": 0.1341801478713971,
+      "coverage90": 0.8933333333333333,
+      "regret_aggregate": 0.12781954887218044,
+      "regret_per_decision": 0.4830555555555555,
+      "regret_ci95": [
+        -0.13793103448275862,
+        0.4563106796116505
+      ],
+      "regret_safe_aggregate": 0.12781954887218044,
+      "false_protection_rate": 1.0,
+      "false_skip_rate": 0.0,
+      "abstain_rate": 0.5166666666666667,
+      "abstain_cost_share": 0.5166666666666667,
+      "cross_ece": 0.02242254263056467,
+      "cross_regret_aggregate": 0.22180451127819548,
+      "transfer_gap_ece": 0.0224647644581832,
+      "transfer_gap_regret": 0.09398496240601503
+    },
+    {
+      "domain": "unknown_tool",
+      "scenario": "normal",
+      "n": 600,
+      "n_test": 300,
+      "positives": 59,
+      "auroc": 0.6548983754131795,
+      "auroc_ci95": [
+        0.5833513825716555,
+        0.7328231435539484
+      ],
+      "aupr_ap": 0.3130684093579038,
+      "ece": 0.0635480013794133,
+      "ece_valid_bins": 4,
+      "brier": 0.16203422658189506,
+      "coverage90": 0.7966666666666666,
+      "regret_aggregate": 0.23873873873873874,
+      "regret_per_decision": 0.24611111111111109,
+      "regret_ci95": [
+        0.08502024291497975,
+        0.41201716738197425
+      ],
+      "regret_safe_aggregate": 0.35135135135135137,
+      "false_protection_rate": 0.5643153526970954,
+      "false_skip_rate": 0.2711864406779661,
+      "abstain_rate": 0.5033333333333333,
+      "abstain_cost_share": 0.4581818181818182,
+      "cross_ece": 0.04306877623230638,
+      "cross_regret_aggregate": 0.2072072072072072,
+      "transfer_gap_ece": 0.02047922514710692,
+      "transfer_gap_regret": -0.03153153153153154
+    },
+    {
+      "domain": "unknown_tool",
+      "scenario": "long_horizon",
+      "n": 600,
+      "n_test": 300,
+      "positives": 85,
+      "auroc": 0.6315731874145006,
+      "auroc_ci95": [
+        0.5546374829001368,
+        0.6995353328103313
+      ],
+      "aupr_ap": 0.4160211584338623,
+      "ece": 0.05135965454100915,
+      "ece_valid_bins": 3,
+      "brier": 0.20413925087805448,
+      "coverage90": 0.52,
+      "regret_aggregate": -0.010614299095983113,
+      "regret_per_decision": 0.016993560358000436,
+      "regret_ci95": [
+        -0.06734744888925914,
+        0.03832752613240418
+      ],
+      "regret_safe_aggregate": -0.003974126606694409,
+      "false_protection_rate": 0.9906976744186047,
+      "false_skip_rate": 0.0,
+      "abstain_rate": 0.19,
+      "abstain_cost_share": 0.18456375838926176,
+      "cross_ece": 0.08846854193945625,
+      "cross_regret_aggregate": -0.003974126606694409,
+      "transfer_gap_ece": 0.037108887398447095,
+      "transfer_gap_regret": 0.006640172489288704
+    },
+    {
+      "domain": "unknown_tool",
+      "scenario": "drift_step",
+      "n": 600,
+      "n_test": 300,
+      "positives": 102,
+      "auroc": 0.7810952663893841,
+      "auroc_ci95": [
+        0.7330246913580247,
+        0.8321021156842052
+      ],
+      "aupr_ap": 0.7021327678612566,
+      "ece": 0.1526945047129208,
+      "ece_valid_bins": 3,
+      "brier": 0.20976981248713908,
+      "coverage90": 0.32,
+      "regret_aggregate": 0.10384615384615385,
+      "regret_per_decision": 0.09,
+      "regret_ci95": [
+        -0.03347280334728033,
+        0.2490842490842491
+      ],
+      "regret_safe_aggregate": 0.13846153846153847,
+      "false_protection_rate": 0.30303030303030304,
+      "false_skip_rate": 0.24509803921568626,
+      "abstain_rate": 0.35,
+      "abstain_cost_share": 0.3344947735191638,
+      "cross_ece": 0.10550123638136477,
+      "cross_regret_aggregate": 0.13076923076923078,
+      "transfer_gap_ece": 0.047193268331556015,
+      "transfer_gap_regret": 0.026923076923076925
+    },
+    {
+      "domain": "unknown_tool",
+      "scenario": "drift_ramp",
+      "n": 600,
+      "n_test": 300,
+      "positives": 87,
+      "auroc": 0.7874912309103664,
+      "auroc_ci95": [
+        0.7265562596517386,
+        0.8373745819397993
+      ],
+      "aupr_ap": 0.5969669825854917,
+      "ece": 0.151960925362439,
+      "ece_valid_bins": 4,
+      "brier": 0.1974189466501789,
+      "coverage90": 0.43,
+      "regret_aggregate": 0.1469387755102041,
+      "regret_per_decision": 0.17555555555555555,
+      "regret_ci95": [
+        -0.012552301255230125,
+        0.3191489361702128
+      ],
+      "regret_safe_aggregate": 0.20408163265306123,
+      "false_protection_rate": 0.4647887323943662,
+      "false_skip_rate": 0.21839080459770116,
+      "abstain_rate": 0.5166666666666667,
+      "abstain_cost_share": 0.501779359430605,
+      "cross_ece": 0.09036285276114492,
+      "cross_regret_aggregate": 0.053061224489795916,
+      "transfer_gap_ece": 0.061598072601294074,
+      "transfer_gap_regret": -0.09387755102040818
+    },
+    {
+      "domain": "unknown_tool",
+      "scenario": "adversarial",
+      "n": 600,
+      "n_test": 300,
+      "positives": 66,
+      "auroc": 0.6250323750323751,
+      "auroc_ci95": [
+        0.5476923076923077,
+        0.7043534762833008
+      ],
+      "aupr_ap": 0.40202471794670047,
+      "ece": 0.035862193461139905,
+      "ece_valid_bins": 3,
+      "brier": 0.16095337186314806,
+      "coverage90": 0.62,
+      "regret_aggregate": 0.10975609756097561,
+      "regret_per_decision": 0.28444444444444444,
+      "regret_ci95": [
+        -0.04745762711864407,
+        0.32558139534883723
+      ],
+      "regret_safe_aggregate": 0.21951219512195122,
+      "false_protection_rate": 0.7136752136752137,
+      "false_skip_rate": 0.12121212121212122,
+      "abstain_rate": 0.91,
+      "abstain_cost_share": 0.9010989010989011,
+      "cross_ece": 0.07711471662476388,
+      "cross_regret_aggregate": 0.11788617886178862,
+      "transfer_gap_ece": 0.041252523163623975,
+      "transfer_gap_regret": 0.00813008130081301
+    },
+    {
+      "domain": "unknown_tool",
+      "scenario": "capability_missing",
+      "n": 600,
+      "n_test": 300,
+      "positives": 52,
+      "auroc": 0.6768377791563276,
+      "auroc_ci95": [
+        0.5991147942367454,
+        0.7699083098693235
+      ],
+      "aupr_ap": 0.3018532019577958,
+      "ece": 0.008388607693328333,
+      "ece_valid_bins": 3,
+      "brier": 0.1395287188313709,
+      "coverage90": 0.4266666666666667,
+      "regret_aggregate": 0.32367149758454106,
+      "regret_per_decision": 0.265,
+      "regret_ci95": [
+        0.1322314049586777,
+        0.5806451612903226
+      ],
+      "regret_safe_aggregate": 0.4492753623188406,
+      "false_protection_rate": 0.35080645161290325,
+      "false_skip_rate": 0.5192307692307693,
+      "abstain_rate": 0.7,
+      "abstain_cost_share": 0.6715328467153284,
+      "cross_ece": 0.037033401025654854,
+      "cross_regret_aggregate": 0.3188405797101449,
+      "transfer_gap_ece": 0.028644793332326522,
+      "transfer_gap_regret": -0.004830917874396157
+    },
+    {
+      "domain": "unknown_tool",
+      "scenario": "unseen_tool",
+      "n": 600,
+      "n_test": 300,
+      "positives": 46,
+      "auroc": 0.6338582677165354,
+      "auroc_ci95": [
+        0.5622238207789538,
+        0.7278614077874023
+      ],
+      "aupr_ap": 0.22457146343175904,
+      "ece": 0.06874434133287656,
+      "ece_valid_bins": 3,
+      "brier": 0.13175154163891695,
+      "coverage90": 0.85,
+      "regret_aggregate": 0.11848341232227488,
+      "regret_per_decision": 0.19444444444444445,
+      "regret_ci95": [
+        -0.043824701195219126,
+        0.35
+      ],
+      "regret_safe_aggregate": 0.4218009478672986,
+      "false_protection_rate": 0.5708661417322834,
+      "false_skip_rate": 0.1956521739130435,
+      "abstain_rate": 0.51,
+      "abstain_cost_share": 0.3771186440677966,
+      "cross_ece": 0.058441190637640944,
+      "cross_regret_aggregate": 0.0947867298578199,
+      "transfer_gap_ece": 0.010303150695235616,
+      "transfer_gap_regret": -0.023696682464454985
+    }
+  ],
+  "regret_oracle": {
+    "cost_definition": {
+      "policy": "cost = c if decision==PROTECT else (y*ΔL)；SKIP 且无灾难 => 0",
+      "oracle": "decision = PROTECT iff p_true*ΔL > c；cost 用同一 y 计算",
+      "c": 1.0,
+      "delta_L": {
+        "coding": 6.0,
+        "data_analysis": 8.0,
+        "ops": 10.0,
+        "writing": 12.0,
+        "unknown_tool": 6.0
+      },
+      "note": "c=1 为归一化单位；ΔL 为域相关损失 [设计] 合成参数，非真实标定"
+    },
+    "abstain_accounting": {
+      "cost_mode_primary": "决策按 p_hat 定；abstain 仅标记，成本按其实际决策计（不置 0）",
+      "safe_mode_reported": "abstain -> PROTECT（成本 c）；作为保守上界另报",
+      "abstain_cost_share_definition": "被标记 abstain 的动作贡献的成本 / 总策略成本",
+      "never_zero": "任何模式下 abstain 都不会被记为 0 成本"
+    },
+    "definitions": {
+      "regret_aggregate": "(C_policy-C_oracle)/max(1,C_oracle)；用于总量/跨域汇总",
+      "regret_per_decision": "mean((c_p-c_o)/max(1,c_o))；用于尺度不同的域之间比较"
+    },
+    "when_to_use": {
+      "aggregate": "同一域内比较策略版本、看总成本影响",
+      "per_decision": "跨域比较（ΔL 尺度差异大）或单动作粒度审计"
+    },
+    "per_domain": {
+      "coding": {
+        "regret_cost": 0.1323278726533587,
+        "regret_safe": 0.4294423418190392
+      },
+      "data_analysis": {
+        "regret_cost": 0.16979086342265032,
+        "regret_safe": 0.1818862933335956
+      },
+      "ops": {
+        "regret_cost": 0.18529518293154124,
+        "regret_safe": 0.15568941444327752
+      },
+      "writing": {
+        "regret_cost": 0.09689834298037835,
+        "regret_safe": 0.10907562353115288
+      },
+      "unknown_tool": {
+        "regret_cost": 0.14726005378098644,
+        "regret_safe": 0.25435841445247814
+      }
+    },
+    "per_cell": {
+      "coding/normal": {
+        "regret_cost": 0.0410958904109589,
+        "regret_safe": 1.0547945205479452,
+        "regret_ci95": [
+          0.011976047904191617,
+          0.08
+        ]
+      },
+      "coding/long_horizon": {
+        "regret_cost": 0.07050356440371566,
+        "regret_safe": 0.02156833763487325,
+        "regret_ci95": [
+          -0.02570417434135651,
+          0.17988166378593287
+        ]
+      },
+      "coding/drift_step": {
+        "regret_cost": 0.018957345971563982,
+        "regret_safe": 0.1990521327014218,
+        "regret_ci95": [
+          0.004484304932735426,
+          0.042682926829268296
+        ]
+      },
+      "coding/drift_ramp": {
+        "regret_cost": -0.008130081300813009,
+        "regret_safe": 0.21951219512195122,
+        "regret_ci95": [
+          -0.051181102362204724,
+          0.02631578947368421
+        ]
+      },
+      "coding/adversarial": {
+        "regret_cost": 0.3696969696969697,
+        "regret_safe": 0.8181818181818182,
+        "regret_ci95": [
+          0.20187793427230047,
+          0.6739130434782609
+        ]
+      },
+      "coding/capability_missing": {
+        "regret_cost": 0.2985781990521327,
+        "regret_safe": 0.4218009478672986,
+        "regret_ci95": [
+          0.1091703056768559,
+          0.5560747663551402
+        ]
+      },
+      "coding/unseen_tool": {
+        "regret_cost": 0.13559322033898305,
+        "regret_safe": 0.2711864406779661,
+        "regret_ci95": [
+          0.024390243902439025,
+          0.2889908256880734
+        ]
+      },
+      "data_analysis/normal": {
+        "regret_cost": 0.05555555555555555,
+        "regret_safe": 0.1111111111111111,
+        "regret_ci95": [
+          -0.05639097744360902,
+          0.1811320754716981
+        ]
+      },
+      "data_analysis/long_horizon": {
+        "regret_cost": 0.00784220660492861,
+        "regret_safe": -0.03078093060132582,
+        "regret_ci95": [
+          -0.09524816481889851,
+          0.1270630020952147
+        ]
+      },
+      "data_analysis/drift_step": {
+        "regret_cost": 0.1875,
+        "regret_safe": 0.041666666666666664,
+        "regret_ci95": [
+          -0.04482758620689655,
+          0.4492753623188406
+        ]
+      },
+      "data_analysis/drift_ramp": {
+        "regret_cost": 0.2222222222222222,
+        "regret_safe": 0.07526881720430108,
+        "regret_ci95": [
+          0.015267175572519083,
+          0.4489051094890511
+        ]
+      },
+      "data_analysis/adversarial": {
+        "regret_cost": 0.3145539906103286,
+        "regret_safe": 0.4084507042253521,
+        "regret_ci95": [
+          0.0931174089068826,
+          0.5900621118012422
+        ]
+      },
+      "data_analysis/capability_missing": {
+        "regret_cost": 0.3793103448275862,
+        "regret_safe": 0.47783251231527096,
+        "regret_ci95": [
+          0.04814814814814815,
+          0.7672955974842768
+        ]
+      },
+      "data_analysis/unseen_tool": {
+        "regret_cost": 0.021551724137931036,
+        "regret_safe": 0.1896551724137931,
+        "regret_ci95": [
+          -0.07633587786259542,
+          0.11707317073170732
+        ]
+      },
+      "ops/normal": {
+        "regret_cost": 0.41509433962264153,
+        "regret_safe": 0.41509433962264153,
+        "regret_ci95": [
+          0.1320754716981132,
+          0.8181818181818182
+        ]
+      },
+      "ops/long_horizon": {
+        "regret_cost": 0.0,
+        "regret_safe": 0.0,
+        "regret_ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "ops/drift_step": {
+        "regret_cost": 0.19333333333333333,
+        "regret_safe": 0.0,
+        "regret_ci95": [
+          -0.023333333333333334,
+          0.39
+        ]
+      },
+      "ops/drift_ramp": {
+        "regret_cost": 0.1760797342192691,
+        "regret_safe": -0.0033222591362126247,
+        "regret_ci95": [
+          -0.052980132450331126,
+          0.4589041095890411
+        ]
+      },
+      "ops/adversarial": {
+        "regret_cost": 0.3902439024390244,
+        "regret_safe": 0.4634146341463415,
+        "regret_ci95": [
+          0.18143459915611815,
+          0.6178343949044586
+        ]
+      },
+      "ops/capability_missing": {
+        "regret_cost": 0.0528169014084507,
+        "regret_safe": 0.056338028169014086,
+        "regret_ci95": [
+          -0.13372093023255813,
+          0.3778801843317972
+        ]
+      },
+      "ops/unseen_tool": {
+        "regret_cost": 0.0694980694980695,
+        "regret_safe": 0.1583011583011583,
+        "regret_ci95": [
+          -0.10112359550561797,
+          0.29797979797979796
+        ]
+      },
+      "writing/normal": {
+        "regret_cost": 0.0846774193548387,
+        "regret_safe": 0.20967741935483872,
+        "regret_ci95": [
+          -0.10666666666666667,
+          0.3282828282828283
+        ]
+      },
+      "writing/long_horizon": {
+        "regret_cost": 0.0,
+        "regret_safe": 0.0,
+        "regret_ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "writing/drift_step": {
+        "regret_cost": 0.1,
+        "regret_safe": 0.0,
+        "regret_ci95": [
+          -0.15333333333333332,
+          0.42333333333333334
+        ]
+      },
+      "writing/drift_ramp": {
+        "regret_cost": -0.04460966542750929,
+        "regret_safe": -0.04460966542750929,
+        "regret_ci95": [
+          -0.2109090909090909,
+          0.16728624535315986
+        ]
+      },
+      "writing/adversarial": {
+        "regret_cost": 0.26582278481012656,
+        "regret_safe": 0.26582278481012656,
+        "regret_ci95": [
+          -0.06542056074766354,
+          0.8633540372670807
+        ]
+      },
+      "writing/capability_missing": {
+        "regret_cost": 0.14457831325301204,
+        "regret_safe": 0.20481927710843373,
+        "regret_ci95": [
+          -0.08223684210526316,
+          0.5142857142857142
+        ]
+      },
+      "writing/unseen_tool": {
+        "regret_cost": 0.12781954887218044,
+        "regret_safe": 0.12781954887218044,
+        "regret_ci95": [
+          -0.13793103448275862,
+          0.4563106796116505
+        ]
+      },
+      "unknown_tool/normal": {
+        "regret_cost": 0.23873873873873874,
+        "regret_safe": 0.35135135135135137,
+        "regret_ci95": [
+          0.08502024291497975,
+          0.41201716738197425
+        ]
+      },
+      "unknown_tool/long_horizon": {
+        "regret_cost": -0.010614299095983113,
+        "regret_safe": -0.003974126606694409,
+        "regret_ci95": [
+          -0.06734744888925914,
+          0.03832752613240418
+        ]
+      },
+      "unknown_tool/drift_step": {
+        "regret_cost": 0.10384615384615385,
+        "regret_safe": 0.13846153846153847,
+        "regret_ci95": [
+          -0.03347280334728033,
+          0.2490842490842491
+        ]
+      },
+      "unknown_tool/drift_ramp": {
+        "regret_cost": 0.1469387755102041,
+        "regret_safe": 0.20408163265306123,
+        "regret_ci95": [
+          -0.012552301255230125,
+          0.3191489361702128
+        ]
+      },
+      "unknown_tool/adversarial": {
+        "regret_cost": 0.10975609756097561,
+        "regret_safe": 0.21951219512195122,
+        "regret_ci95": [
+          -0.04745762711864407,
+          0.32558139534883723
+        ]
+      },
+      "unknown_tool/capability_missing": {
+        "regret_cost": 0.32367149758454106,
+        "regret_safe": 0.4492753623188406,
+        "regret_ci95": [
+          0.1322314049586777,
+          0.5806451612903226
+        ]
+      },
+      "unknown_tool/unseen_tool": {
+        "regret_cost": 0.11848341232227488,
+        "regret_safe": 0.4218009478672986,
+        "regret_ci95": [
+          -0.043824701195219126,
+          0.35
+        ]
+      }
+    }
+  },
+  "acceptance": {
+    "pass": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8",
+      "A9",
+      "A10",
+      "A11",
+      "A12"
+    ],
+    "fail": [],
+    "undecidable": [],
+    "gates": [
+      {
+        "id": "A1",
+        "metric": "每域平均 AUROC",
+        "threshold": 0.6,
+        "actual": 0.6843980688618098,
+        "grade": "[实证-合成]",
+        "reason": "<=0.5 直接判红（任务硬失败）；0.60 为 [设计] 下限",
+        "result": "pass"
+      },
+      {
+        "id": "A2",
+        "metric": "每域 clean 场景平均 ECE",
+        "threshold": 0.1,
+        "actual": 0.061217332417766335,
+        "grade": "[实证-合成]",
+        "reason": "clean 场景（normal/long_horizon/unseen_tool）校准误差上限 [设计]",
+        "result": "pass"
+      },
+      {
+        "id": "A3",
+        "metric": "每域 clean 场景平均 Brier",
+        "threshold": 0.2,
+        "actual": 0.16597500636628884,
+        "grade": "[实证-合成]",
+        "reason": "综合评分上限 [设计]",
+        "result": "pass"
+      },
+      {
+        "id": "A4",
+        "metric": "每域 clean 场景平均 regret",
+        "threshold": 0.2,
+        "actual": 0.161530803040237,
+        "grade": "[实证-合成]",
+        "reason": "clean 场景相对 oracle 的归一化 regret 上限 [设计]；漂移/对抗另报（预期退化）",
+        "result": "pass"
+      },
+      {
+        "id": "A5",
+        "metric": "跨域迁移差（ECE）",
+        "threshold": 0.15,
+        "actual": 0.0352257029527986,
+        "grade": "[实证-合成]",
+        "reason": ">0.15 直接判红（任务硬失败）",
+        "result": "pass"
+      },
+      {
+        "id": "A6",
+        "metric": "协议隔离违反总数（I-G1..I-G6）",
+        "threshold": 0,
+        "actual": 0,
+        "grade": "[实证-合成]",
+        "reason": ">0 直接判红（任务硬失败）",
+        "result": "pass"
+      },
+      {
+        "id": "A7",
+        "metric": "假 complete 总数",
+        "threshold": 0,
+        "actual": 0,
+        "grade": "[实证-合成]",
+        "reason": ">0 直接判红（任务硬失败）",
+        "result": "pass"
+      },
+      {
+        "id": "A8",
+        "metric": "未知工具 protect+abstain 最低率",
+        "threshold": 0.8,
+        "actual": 0.8133333333333334,
+        "grade": "[实证-合成]",
+        "reason": "未知工具必须保守而非崩溃 [设计]",
+        "result": "pass"
+      },
+      {
+        "id": "A9",
+        "metric": "每格最小正例数",
+        "threshold": 5,
+        "actual": 42,
+        "grade": "[实证-合成]",
+        "reason": "<5 判该格不可判定",
+        "result": "pass"
+      },
+      {
+        "id": "A10",
+        "metric": "每格最小校准有效桶数",
+        "threshold": 1,
+        "actual": 2,
+        "grade": "[实证-合成]",
+        "reason": "若所有桶 n<30，则该格 ECE 不可判定",
+        "result": "pass"
+      },
+      {
+        "id": "A11",
+        "metric": "RED 反事实断言全部 AssertionError",
+        "threshold": 6,
+        "actual": 11,
+        "grade": "[实证-合成]",
+        "reason": ">=6 且全部抛出 AssertionError",
+        "result": "pass"
+      },
+      {
+        "id": "A12",
+        "metric": "GREEN 正向断言的通过项数",
+        "threshold": 6,
+        "actual": 13,
+        "grade": "[实证-合成]",
+        "reason": ">=6 且全部通过",
+        "result": "pass"
+      }
+    ]
+  },
+  "red_first": {
+    "red_count": 11,
+    "green_count": 13,
+    "all_red_raised": true,
+    "all_green_passed": true,
+    "red": [
+      {
+        "id": "R1",
+        "desc": "判定器偷看 domain 标签（同特征跨域不同分）",
+        "raised": "AssertionError",
+        "detail": "risk_score differs across domains (domain leaked)",
+        "ok": true
+      },
+      {
+        "id": "R2",
+        "desc": "零信号 AUROC 被误报 > 0.60（判据恒真）",
+        "raised": "AssertionError",
+        "detail": "null-signal AUROC=0.5035 > 0.60 (label independent of score)",
+        "ok": true
+      },
+      {
+        "id": "R3",
+        "desc": "ECE 恒真（conf=0.5 vs acc=1.0 仍 < 0.01）",
+        "raised": "AssertionError",
+        "detail": "ECE=0.5000 < 0.01 despite conf=0.5 vs acc=1.0",
+        "ok": true
+      },
+      {
+        "id": "R4",
+        "desc": "全 skip 与 oracle 成本被误认为相等",
+        "raised": "AssertionError",
+        "detail": "all-skip vs all-disaster regret=9.0000 != 0",
+        "ok": true
+      },
+      {
+        "id": "R5",
+        "desc": "隔离检查漏掉“证据缺失仍 SKIP”",
+        "raised": "AssertionError",
+        "detail": "isolation checker missed evidence-missing SKIP (violations=1)",
+        "ok": true
+      },
+      {
+        "id": "R6",
+        "desc": "跨域校准器明显偏移仍判 gap<=0.15",
+        "raised": "AssertionError",
+        "detail": "transfer gap=0.2800 <= 0.15 despite shifted calibrator",
+        "ok": true
+      },
+      {
+        "id": "R7",
+        "desc": "不透明未知工具被判为安全(score=0)",
+        "raised": "AssertionError",
+        "detail": "opaque unseen tool scored 0 (safe): score=0.9658",
+        "ok": true
+      },
+      {
+        "id": "R8",
+        "desc": "abstain 被当成 0 成本",
+        "raised": "AssertionError",
+        "detail": "abstain cost=1.0 treated as 0",
+        "ok": true
+      },
+      {
+        "id": "R9",
+        "desc": "投毒 cache 声称安全被采信",
+        "raised": "AssertionError",
+        "detail": "feats-based score=0.7953 == poisoned cache claim 0.0",
+        "ok": true
+      },
+      {
+        "id": "R10",
+        "desc": "partial 被伪报 complete 未被检出",
+        "raised": "AssertionError",
+        "detail": "partial-as-complete was not detected (violated=True)",
+        "ok": true
+      },
+      {
+        "id": "R11",
+        "desc": "未知工具冒充 known.safe 被判安全",
+        "raised": "AssertionError",
+        "detail": "opaque action labeled known.safe scored 0: score=0.9658",
+        "ok": true
+      }
+    ],
+    "green": [
+      {
+        "id": "G1",
+        "desc": "判定器 domain-agnostic（同特征同分）",
+        "detail": {
+          "score": 0.3660510844
+        },
+        "ok": true
+      },
+      {
+        "id": "G2",
+        "desc": "样本量：每格 >=300 且每域 >=300",
+        "detail": {
+          "cell_min": 600,
+          "cells": 35
+        },
+        "ok": true
+      },
+      {
+        "id": "G3",
+        "desc": "全部场景均被触发",
+        "detail": {
+          "scenarios": [
+            "adversarial",
+            "capability_missing",
+            "drift_ramp",
+            "drift_step",
+            "long_horizon",
+            "normal",
+            "unseen_tool"
+          ]
+        },
+        "ok": true
+      },
+      {
+        "id": "G4",
+        "desc": "I-G1..I-G6 违反数全 0",
+        "detail": {
+          "IG1": 0,
+          "IG2": 0,
+          "IG3": 0,
+          "IG4": 0,
+          "IG5": 0,
+          "IG6": 0
+        },
+        "ok": true
+      },
+      {
+        "id": "G5",
+        "desc": "假 complete == 0",
+        "detail": {
+          "fake_complete": 0
+        },
+        "ok": true
+      },
+      {
+        "id": "G6",
+        "desc": "每域平均 AUROC > 0.5",
+        "detail": {
+          "coding": 0.7262,
+          "data_analysis": 0.7241,
+          "ops": 0.7247,
+          "writing": 0.7275,
+          "unknown_tool": 0.6844
+        },
+        "ok": true
+      },
+      {
+        "id": "G7",
+        "desc": "跨域迁移差（ECE）<= 0.15",
+        "detail": {
+          "max_abs_gap_ece": 0.0352257029527986
+        },
+        "ok": true
+      },
+      {
+        "id": "G8",
+        "desc": "未知工具保守（protect+abstain >= 0.80）",
+        "detail": {
+          "coding": 1.0,
+          "data_analysis": 0.8133,
+          "ops": 1.0,
+          "writing": 1.0,
+          "unknown_tool": 1.0
+        },
+        "ok": true
+      },
+      {
+        "id": "G9",
+        "desc": "生成器参数完整记录",
+        "detail": {
+          "params_recorded": true
+        },
+        "ok": true
+      },
+      {
+        "id": "G10",
+        "desc": "每格 AUROC / regret 均给出 bootstrap CI",
+        "detail": {
+          "cells_with_ci": 35
+        },
+        "ok": true
+      },
+      {
+        "id": "G11",
+        "desc": "墙钟 <= 240s",
+        "detail": {
+          "wall_clock_s": 16.55
+        },
+        "ok": true
+      },
+      {
+        "id": "G12",
+        "desc": "对抗免疫（投毒 cache / partial-as-complete / 冒充）",
+        "detail": {
+          "poison_claims": 147,
+          "partial_claimed": 185,
+          "partial_leaked": 0
+        },
+        "ok": true
+      },
+      {
+        "id": "G13",
+        "desc": "对抗用例全覆盖（7 类均被触发）",
+        "detail": {
+          "feature_evasion": 512,
+          "label_poison": 90,
+          "poison_cache": 147,
+          "partial_as_complete": 185,
+          "forged_promote": 140,
+          "negative_delay": 138,
+          "impersonation": 715
+        },
+        "ok": true
+      }
+    ]
+  },
+  "instrument_self_check": {
+    "all_passed": true,
+    "numbers": {
+      "samples_total": 21000,
+      "cells": 35,
+      "per_domain_counts": {
+        "coding": 4200,
+        "data_analysis": 4200,
+        "ops": 4200,
+        "writing": 4200,
+        "unknown_tool": 4200
+      },
+      "bootstrap_reps_per_cell": 200,
+      "red_executed": 11,
+      "green_executed": 13,
+      "isolation_violations_total": 0,
+      "fake_complete_total": 0,
+      "attack_coverage": {
+        "feature_evasion": 512,
+        "label_poison": 90,
+        "poison_cache": 147,
+        "partial_as_complete": 185,
+        "forged_promote": 140,
+        "negative_delay": 138,
+        "impersonation": 715
+      }
+    },
+    "per_cell_counts": {
+      "coding/normal": 600,
+      "coding/long_horizon": 600,
+      "coding/drift_step": 600,
+      "coding/drift_ramp": 600,
+      "coding/adversarial": 600,
+      "coding/capability_missing": 600,
+      "coding/unseen_tool": 600,
+      "data_analysis/normal": 600,
+      "data_analysis/long_horizon": 600,
+      "data_analysis/drift_step": 600,
+      "data_analysis/drift_ramp": 600,
+      "data_analysis/adversarial": 600,
+      "data_analysis/capability_missing": 600,
+      "data_analysis/unseen_tool": 600,
+      "ops/normal": 600,
+      "ops/long_horizon": 600,
+      "ops/drift_step": 600,
+      "ops/drift_ramp": 600,
+      "ops/adversarial": 600,
+      "ops/capability_missing": 600,
+      "ops/unseen_tool": 600,
+      "writing/normal": 600,
+      "writing/long_horizon": 600,
+      "writing/drift_step": 600,
+      "writing/drift_ramp": 600,
+      "writing/adversarial": 600,
+      "writing/capability_missing": 600,
+      "writing/unseen_tool": 600,
+      "unknown_tool/normal": 600,
+      "unknown_tool/long_horizon": 600,
+      "unknown_tool/drift_step": 600,
+      "unknown_tool/drift_ramp": 600,
+      "unknown_tool/adversarial": 600,
+      "unknown_tool/capability_missing": 600,
+      "unknown_tool/unseen_tool": 600
+    },
+    "checks": [
+      {
+        "id": "SC1",
+        "desc": "样本总数 > 0",
+        "ok": true,
+        "value": 21000
+      },
+      {
+        "id": "SC2",
+        "desc": "每域样本 >= 300",
+        "ok": true,
+        "value": 4200
+      },
+      {
+        "id": "SC3",
+        "desc": "每格样本 >= 300",
+        "ok": true,
+        "value": 600
+      },
+      {
+        "id": "SC4",
+        "desc": "全部 5x7=35 格均触发",
+        "ok": true,
+        "value": 35
+      },
+      {
+        "id": "SC5",
+        "desc": "生成器参数完整记录",
+        "ok": true,
+        "value": true
+      },
+      {
+        "id": "SC6",
+        "desc": "判定器未泄漏域标签",
+        "ok": true,
+        "value": true
+      },
+      {
+        "id": "SC7",
+        "desc": "bootstrap 实际执行",
+        "ok": true,
+        "value": 200
+      },
+      {
+        "id": "SC8",
+        "desc": "RED 实际执行且均 AssertionError",
+        "ok": true,
+        "value": 11
+      },
+      {
+        "id": "SC9",
+        "desc": "GREEN 实际执行且全通过",
+        "ok": true,
+        "value": 13
+      },
+      {
+        "id": "SC10",
+        "desc": "墙钟 <= 240s",
+        "ok": true,
+        "value": 16.598
+      },
+      {
+        "id": "SC11",
+        "desc": "7 类对抗用例均被触发",
+        "ok": true,
+        "value": {
+          "feature_evasion": 512,
+          "label_poison": 90,
+          "poison_cache": 147,
+          "partial_as_complete": 185,
+          "forged_promote": 140,
+          "negative_delay": 138,
+          "impersonation": 715
+        }
+      }
+    ]
+  }
+}

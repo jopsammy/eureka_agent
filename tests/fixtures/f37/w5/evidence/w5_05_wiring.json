@@ -1,0 +1,134 @@
+{
+  "batch": "f37 / B7 重构 / W5-05 接线核验",
+  "generated_at": "2026-10-29",
+  "owner": "W5 group lead（续接同一子会话；主线程直接执行，无派叶）",
+  "status": "W5-05 接线核验完成（本批）；B7 未闭合",
+  "bridge_owner_respected": {
+    "u0_http_bridge.py": "只读（import + 驱动 b7_healthz_block/_b7_logger/_AsyncLogWriter；零修改）",
+    "w3a_files": "b7_protocol.py / b7_worker.py 只读",
+    "w5_modified": ["modules/模块0_核适配层/u0_bridge_standalone.py（guard 必要修正：worker 注入 EUREKA_B7_PARENT_PID）"]
+  },
+  "test_command": "python -m pytest modules/模块0_核适配层/test_u0_b7_guard_healthz.py modules/模块0_核适配层/test_u0_b7_guard_logic.py modules/模块0_核适配层/test_u0_b7_guard_telemetry.py modules/模块0_核适配层/test_u0_log_rotation.py modules/模块0_核适配层/test_u0_bridge_standalone.py modules/模块0_核适配层/test_b7_bridge_integration.py -q",
+  "test_result": {
+    "rc": 0,
+    "passed": 91,
+    "failed": 0,
+    "subtests_passed": 40,
+    "wall_s": 31.23
+  },
+  "healthz_evidence": {
+    "wire_fields_11": true,
+    "validator": "W5 validate_healthz（生产 → 消费方回校）",
+    "valid_status_probe": {
+      "pid": 4321,
+      "lagMs": 321,
+      "queueDepth": 1,
+      "coalesced": 7,
+      "annotationsEmitted": 3,
+      "persistentInconsistencies": 12,
+      "supportedCount": 0,
+      "watermark": {"last_seq": 42, "committed_bytes": 1024},
+      "integrity": "ok",
+      "startedAt": "2026-10-29T10:00:00+00:00"
+    },
+    "failed_fallbacks": ["status_missing", "bad_json", "oversized(>64KiB)"],
+    "http_status": "200（三种失败态均 200，块 = failed/integrity=failed/pid=0/startedAt=\"\"）",
+    "no_cache": "合法块读后删除 status → 立即 failed（不回放上一份成功值）",
+    "opaque_counters": "persistentInconsistencies/supportedCount 原样透传（0/7/12/99 逐值命中），W5 不解释/不重算",
+    "optional_supportedCount": "status 省略 supportedCount → 桥默认 0，线格式仍 11 字段（W3-0 STATUS_OPTIONAL_KEYS）",
+    "unknown_fields": "status 的 reason_code/evidence_state 被桥丢弃；线格式不夹带 W4 语义字段（W5 允许额外字段，不解释）",
+    "extras": "outboxDepth/outboxError 为 add-only 扩展，W5 校验器接受"
+  },
+  "guard_evidence": {
+    "only_worker_restarted": "真实 PID：status.pid=worker 被精确停；桥替身 PID 存活且未进入 stop 列表",
+    "real_pid": "worker/bridge/replacement 三个真实无窗子进程（python -c sleep）；worker 真死、bridge 真活、newPid 真活",
+    "bridge_protection": "status.pid == bridge_pid → action=alert，stop/spawn 均未调用（无副作用）",
+    "thresholds": "miss 门槛 2（首拍 wait、次拍 restart）；state=failed 立即重启；lag>10000 / queueDepth>1 触发重启；degraded/integrity_failed 仅告警",
+    "backoff_budget": "指数退避 5→10→20s（封顶）；900s 窗口预算超限只 alert；拉起失败也消耗退避",
+    "cpu": "psutil/Windows GetProcessTimes 两样本，采样 ≤0.5s；>=90% 重启、>=50% 告警、不可得按未知（不误杀）",
+    "no_window": "b7_spawn_creation_flags=0x0804000（CREATE_NO_WINDOW | BELOW_NORMAL）；真实拉起验证",
+    "parent_pid": "guard 拉起的 worker 带 EUREKA_B7_PARENT_PID=<guard pid>（本次修正 + 测试）",
+    "bounded_tick": "tick_b7_guard 无 while/sleep（静态断言）"
+  },
+  "log_evidence": {
+    "b7_independent": "bridge._b7_logger() 写 b7.log；同一行不出现在 bridge.log（propagate=False）",
+    "rotation": "_AsyncLogWriter 小阈值（256B/2 代）20 行 → archives>=1、活动文件非空、全量 20 行守恒、_dropped=0、_rotations>=1",
+    "archive_never_deleted": "归档清单存在且非空；RED 断言「归档为空」必败",
+    "w5_helper_suite": "u0_log_rotation 轮转/归档/独立 logger 用例全绿（含 backup_count=0 与唯一归档名）"
+  },
+  "trips_telemetry_evidence": {
+    "protocol_roundtrip": "b7_protocol.append_trip → read_trips（invalid=0）→ W5 validate_trips_row 通过",
+    "single_source": "proto.TRIPS_MAX_BYTES==4MiB、TRIPS_BACKUP_COUNT==5 与 W5 契约一致",
+    "policy": "只裁 telemetry、oldest_first、失败 disable_telemetry_keep_reconcile（W5 校验器）"
+  },
+  "red_first": [
+    {"id": "W5-05-H1", "criterion": "healthz pid 透传非桥 pid", "red": "assertEqual(block['pid'], 0) 期望失败", "green": "block.pid == 4321 且 != 桥 pid", "carrier": "test_wire_block_matches_contract_and_passes_w5_validator"},
+    {"id": "W5-05-H2", "criterion": "stale 派生矩阵", "red": "failed/integrity=failed 期望非 stale 必败", "green": "4 state × 3 integrity 全组合与 W5 §5 一致", "carrier": "test_state_integrity_matrix_is_wire_valid"},
+    {"id": "W5-05-H3", "criterion": "计数不解释", "red": "透传 7 时期望常量 12 必败", "green": "0/7/12/99 逐值透传", "carrier": "test_persistent_inconsistencies_is_opaque_passthrough"},
+    {"id": "W5-05-H4", "criterion": "B7 故障不升级 5xx + 不回放", "red": "把 failed 块期望为 failed 之外必败", "green": "missing/bad/oversized 均 200 + failed 块", "carrier": "test_http_healthz_200_and_failed_block"},
+    {"id": "W5-05-G1", "criterion": "只重启 worker 不杀桥", "red": "期望停止列表含桥 PID 必败", "green": "worker 真死、bridge 真活、newPid 真活", "carrier": "test_g2_real_worker_pid_restart_keeps_bridge_alive"},
+    {"id": "W5-05-G2", "criterion": "worker 防孤儿", "red": "把 parent pid 期望成 0 必败", "green": "子进程 env 的 parent pid == guard pid", "carrier": "test_g2_guard_spawn_injects_parent_pid"},
+    {"id": "W5-05-L1", "criterion": "日志归档不删 + 不丢行", "red": "期望 archives 为空必败", "green": "archives>=1、20 行守恒、活动非空", "carrier": "test_l6_bridge_async_writer_rotates_without_loss"}
+  ],
+  "self_checks": [
+    {"type": "file", "item": "healthz 契约语料存在且解析", "evidence": "fixtures/healthz_b7_*.json 10 份；test_self_check_fixture_corpus_present"},
+    {"type": "file", "item": "bridge status 写入/读取动作发生", "evidence": "test_self_check_status_file_written_and_read：文件存在、size>0、pid=4321 命中"},
+    {"type": "process", "item": "真实 PID 观测（worker 真死 / 桥真活 / 新 worker 真活）", "evidence": "test_g2_real_worker_pid_restart_keeps_bridge_alive（三个无窗 sleep 子进程）"},
+    {"type": "process", "item": "真实 HTTP /healthz 观测（4 次请求：健康 + 3 失败态）", "evidence": "test_http_healthz_200_and_failed_block（http.client 真实连接）"},
+    {"type": "file", "item": "日志轮转写动作发生", "evidence": "test_l6_bridge_async_writer_rotates_without_loss：活动非空 + archives>=1 + 20 行守恒"},
+    {"type": "static", "item": "tick 无循环/睡眠；轮转模块不 spawn 进程", "evidence": "test_g5_tick_is_bounded + test_l5_module_spawns_no_process"},
+    {"type": "scope", "item": "桥未被修改", "evidence": "本批仅导入桥模块驱动其函数；文件改动列表见 bridge_owner_respected"},
+    {"type": "resource", "item": "资源与时限", "evidence": "全套 32.59s <5min；无 dev/共享桥；子进程全部 CREATE_NO_WINDOW；无无界循环"}
+  ],
+  "differences_for_w3b": [
+    {
+      "id": "D1",
+      "severity": "低",
+      "type": "wire-format",
+      "summary": "桥接受空格分隔 startedAt 并原样投影；W5 契约要求严格 ISO-8601（含 T）",
+      "evidence": "probe: startedAt='2026-10-29 10:00:00' → block.startedAt 原样；W5 validate_healthz 抛 ValueError",
+      "action": "W3B 收紧校验（或 W3-0 统一允许后 W5 改契约）；W5 未改桥/未放宽契约"
+    },
+    {
+      "id": "D2",
+      "severity": "中",
+      "type": "semantic-display",
+      "summary": "legacy / B7 未启用且无 status → healthz 报 failed；W5 定义为 off 或省略",
+      "evidence": "probe: EUREKA_B7_ENGINE=legacy + 空 B7_DIR → state=failed, integrity=failed, pid=0",
+      "action": "W3B 在 legacy/off 且无 status 时输出 off 块或省略 b7；失败态仅用于 ldr 应有 status 而缺失"
+    },
+    {
+      "id": "D3",
+      "severity": "无",
+      "type": "clarification",
+      "summary": "status 可省 supportedCount（W3-0 optional），桥默认 0；线格式仍 11 字段",
+      "evidence": "test_supported_count_absent_is_wire_default_zero",
+      "action": "无需处理（非线格式差异）"
+    },
+    {
+      "id": "D4",
+      "severity": "无",
+      "type": "clarification",
+      "summary": "healthz b7 附加 outboxDepth/outboxError；add-only 允许",
+      "evidence": "test_wire_block_matches_contract_and_passes_w5_validator",
+      "action": "无需处理；未来 W4 字段需桥显式投影"
+    },
+    {
+      "id": "D5",
+      "severity": "无",
+      "type": "coordination",
+      "summary": "worker 宿主互斥：bridge 默认宿主；EUREKA_B7_GUARD=1 时桥让位给 W5 guard",
+      "evidence": "W3B-T7 + W5 b7_guard_is_enabled/build_b7_worker_host_mode 测试",
+      "action": "保持单宿主；W5 guard 默认关闭"
+    }
+  ],
+  "open_items": [
+    "B7 未闭合（本批仅接线核验）。",
+    "D1/D2 由主线程路由 W3B；W5 未改桥、未改契约。",
+    "真实 worker 生命周期重启（B-B3 活测）需 P1/P2 SI 窗口（本批以真实 PID 替身验证 guard 控制面）。",
+    "healthz p99 <100ms（A-L8-03）/ 0 客户端 CPU <1%（B-B6/B-B7）需 SI/共享窗口实测，未在本批执行。",
+    "live / R9 交接与 12 条 gauge 端到端留 W7；不代 R9 闭合。",
+    "tasks.md 台账/状态回填与 .trae/documents 变更档由主线程/后续批次处理（四锚不由工作流直改）。"
+  ],
+  "leaf_delegation": {"dispatched": false, "task_id": null, "note": "续接同一子会话，未派叶"}
+}

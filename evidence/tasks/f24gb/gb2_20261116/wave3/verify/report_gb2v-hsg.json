@@ -1,0 +1,117 @@
+{
+  "case_id": "gb2v-hsg",
+  "verdict": "PASS",
+  "counts": {
+    "PASS": 11,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "UNDECIDABLE": 0
+  },
+  "checks": [
+    {
+      "id": "selfcheck.no_anchor_snapshot",
+      "verdict": "PASS",
+      "detail": "u0_hsg_signal.anchor_snapshot 不存在=True（anchor* 属性=['_anchor_d2_module']）",
+      "evidence": {
+        "has_attr": false,
+        "anchor_names": [
+          "_anchor_d2_module"
+        ],
+        "module_file": "D:\\eureka_agent\\modules\\模块0_核适配层\\u0_hsg_signal.py"
+      }
+    },
+    {
+      "id": "bridge.start",
+      "verdict": "PASS",
+      "detail": "私有桥 @7329 pid=40568",
+      "evidence": {
+        "sidecar": {
+          "schemaVersion": "1.0.0",
+          "ready": true,
+          "instanceTag": "dev-default",
+          "pid": 40568,
+          "bridgeHost": "127.0.0.1",
+          "bridgePort": 7329,
+          "boundAtMs": 1795006456753,
+          "kernelBaseUrl": "http://127.0.0.1:23336",
+          "runtimePortsFile": "",
+          "modeControlTokenPath": "C:\\Users\\jopsa\\AppData\\Local\\Temp\\gb2v-hsg-3l6bwe1x\\tok.txt",
+          "spectrumOffset": "0",
+          "selfIteration": false,
+          "asOf": "2026-11-18T20:54:16.753504+08:00"
+        }
+      }
+    },
+    {
+      "id": "hsg.http_status",
+      "verdict": "PASS",
+      "detail": "GET /api/hsg/anchor -> 503（未接线时必须 503，不得 200/404）",
+      "evidence": {
+        "status": 503,
+        "body_head": "{\"error\": {\"code\": \"hsg_not_ready\", \"capability\": \"hsg.anchor\", \"status\": \"on_hold_hsg\", \"message\": \"HSG anchor 数据源未接线（HSG 专项支线补 anchor_snapshot(session_id=None) 即自动点亮）\"}}"
+      }
+    },
+    {
+      "id": "hsg.error_code",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; error.code=hsg_not_ready",
+      "evidence": null
+    },
+    {
+      "id": "hsg.error_status_on_hold",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; error.status=on_hold_hsg（on_hold_hsg：等 HSG 支线接线）",
+      "evidence": null
+    },
+    {
+      "id": "hsg.not_200_fake_payload",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 不得用 200 空对象冒充「已接线」",
+      "evidence": null
+    },
+    {
+      "id": "hsg.with_session_still_503",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; ?session_id 仍 503 hsg_not_ready（不因带参而伪装成功）",
+      "evidence": null
+    },
+    {
+      "id": "bridge.stop",
+      "verdict": "PASS",
+      "detail": "生产入口私有桥清理 port_closed=True bridge_alive=False",
+      "evidence": {
+        "port": 7329,
+        "stop_flow_rc": 0,
+        "stop_flow_out": "{\"stopped\": true, \"guardPath\": \"C:\\\\Users\\\\jopsa\\\\AppData\\\\Local\\\\Temp\\\\gb2v-hsg-3l6bwe1x\\\\guard.json\", \"guardPid\": 33400, \"guardKilled\": true, \"bridgePid\": 40568, \"bridgeKilled\": true, \"pidfileRemoved\": true, \"b7WorkerPid\": null, \"b7WorkerKilled\": false}\n",
+        "port_closed": true,
+        "bridge_pid_alive_after": false,
+        "guardian_pid_alive_after": false
+      }
+    },
+    {
+      "id": "lit.http_status",
+      "verdict": "PASS",
+      "detail": "注入 anchor_snapshot 后 GET /api/hsg/anchor -> 200 @12482",
+      "evidence": {
+        "status": 200,
+        "body_head": "{\"data\": {\"v\": \"eureka.hsg.anchor/1\", \"fixture\": \"gb2-verify-lit\", \"session_id\": \"ses_gb2v_probe\", \"fold\": {\"status\": \"ok\"}}}"
+      }
+    },
+    {
+      "id": "lit.payload_passthrough",
+      "verdict": "PASS",
+      "detail": "red=False,green=True; 200 载荷透传数据源快照（fixture=gb2-verify-lit, session_id=ses_gb2v_probe）",
+      "evidence": null
+    },
+    {
+      "id": "lit.server_closed",
+      "verdict": "PASS",
+      "detail": "进程内点亮变体 server 已关闭",
+      "evidence": null
+    }
+  ],
+  "avail_mb_at_end": 8008,
+  "anchor_names": [
+    "_anchor_d2_module"
+  ]
+}

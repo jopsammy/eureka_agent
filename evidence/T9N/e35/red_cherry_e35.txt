@@ -1,0 +1,105 @@
+$ pnpm.cmd vitest run src/main/services/blackbox/__tests__/executors.test.ts --project main
+cwd=d:\eureka_agent\cherry-studio-v1.9
+exit=1
+
+--- STDOUT ---
+
+[1m[46m RUN [49m[22m [36mv3.2.4 [39m[90mD:/eureka_agent/cherry-studio-v1.9[39m
+
+ [31m❯[39m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/executors.test.ts [2m([22m[2m20 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 20[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（N1–N4/KRL；观测严格落 verdictRuleSet 值域）[2m > [22mendpoint 形态非法（缺方法前缀 / 非 GET）→ probe_self_failure + bad_endpoint[32m 2[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（N1–N4/KRL；观测严格落 verdictRuleSet 值域）[2m > [22m2xx + object 载荷 → ok + data 透传 + latencyMs 非负；init.signal 为 AbortSignal[32m 1[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（N1–N4/KRL；观测严格落 verdictRuleSet 值域）[2m > [22mHTTP 5xx → http_5xx（确证 FAILED 方向）+ reason 携带状态码[32m 1[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（N1–N4/KRL；观测严格落 verdictRuleSet 值域）[2m > [22m非 2xx 非 5xx（如旧码 404）→ field_missing（应答到达但端点不符，不敢断言 FAILED）[32m 0[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（N1–N4/KRL；观测严格落 verdictRuleSet 值域）[2m > [22mjson 解析失败 / 载荷非 object（null / 标量）→ field_missing[32m 1[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（N1–N4/KRL；观测严格落 verdictRuleSet 值域）[2m > [22m超时（TimeoutError / AbortError）→ tcp_timeout + latencyMs null（不敢断言）[32m 0[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（N1–N4/KRL；观测严格落 verdictRuleSet 值域）[2m > [22mECONNREFUSED → tcp_refused（确证：端口明确拒连 = 进程不存在）[32m 0[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（N1–N4/KRL；观测严格落 verdictRuleSet 值域）[2m > [22m其余网络码（如 ECONNRESET）→ tcp_timeout + reason 携带原码（活着但断了，不敢断言）[32m 0[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（N1–N4/KRL；观测严格落 verdictRuleSet 值域）[2m > [22m非网络异常 → probe_self_failure[32m 0[2mms[22m[39m
+   [32m✓[39m createTcpExecutor（N7；dev-only）[2m > [22mendpoint 解析：host:port 拆分并传给 connectImpl；非法形态 → probe_self_failure[32m 0[2mms[22m[39m
+   [32m✓[39m createTcpExecutor（N7；dev-only）[2m > [22mECONNREFUSED → tcp_refused；TIMEOUT → tcp_timeout(null latency)；其余码 → tcp_timeout+reason[32m 0[2mms[22m[39m
+   [32m✓[39m createTcpExecutor（N7；dev-only）[2m > [22mconnectImpl 抛异常 → probe_self_failure（不抛穿编排层）[32m 0[2mms[22m[39m
+   [32m✓[39m createInternalExecutor（N5/N6/WCH-HEARTBEAT）[2m > [22m已知处理器：同步/异步结果直传[32m 0[2mms[22m[39m
+   [32m✓[39m createInternalExecutor（N5/N6/WCH-HEARTBEAT）[2m > [22m处理器抛异常 → probe_self_failure + latencyMs 数字（不抛穿）[32m 0[2mms[22m[39m
+   [32m✓[39m createInternalExecutor（N5/N6/WCH-HEARTBEAT）[2m > [22m未知 probeId → probe_self_failure + no_internal_handler（显式优于沉默）[32m 0[2mms[22m[39m
+[31m   [31m×[31m createHttpExecutor（E35：POST 方法 + status 回填）[2m > [22mPOST 端点合法：fetch 收到 method=POST；502 应答 → http_5xx + status=502（expectStatus 判读输入）[39m[32m 7[2mms[22m[39m
+[31m     → expected "spy" to be called at least once[39m
+[31m   [31m×[31m createHttpExecutor（E35：POST 方法 + status 回填）[2m > [22m2xx ok 路径回填 status（200 → ok + status=200——expectStatus 探针的 fail-open 判读输入）[39m[32m 4[2mms[22m[39m
+[31m     → expected { ok: true, latencyMs: 1, …(1) } to match object { ok: true, status: 200 }
+(3 matching properties omitted from actual)[39m
+[31m   [31m×[31m createHttpExecutor（E35：POST 方法 + status 回填）[2m > [22m4xx field_missing 路径回填 status（404 → field_missing + status=404）[39m[32m 1[2mms[22m[39m
+[31m     → expected { ok: false, …(3) } to match object { ok: false, …(3) }
+(1 matching property omitted from actual)[39m
+   [32m✓[39m createHttpExecutor（E35：POST 方法 + status 回填）[2m > [22m白名单仍收紧：GET/POST 之外（PUT/DELETE）→ probe_self_failure + bad_endpoint（不扩到任意方法）[32m 0[2mms[22m[39m
+   [32m✓[39m createHttpExecutor（E35：POST 方法 + status 回填）[2m > [22mGET 路径 init 不携带 method 键（GET 行为与 1.0.3 逐字一致——零回归）[32m 0[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m17 passed[39m[22m[90m (20)[39m
+[2m   Start at [22m 06:17:20
+[2m   Duration [22m 1.04s[2m (transform 61ms, setup 45ms, collect 36ms, tests 20ms, environment 0ms, prepare 190ms)[22m
+
+
+--- STDERR ---
+`optimizeDeps.rollupOptions` / `ssr.optimizeDeps.rollupOptions` is deprecated. Use `optimizeDeps.rolldownOptions` instead. Note that this option may be set by a plugin. Set VITE_DEPRECATION_TRACE=1 to see where it is called.
+`optimizeDeps.rollupOptions` / `ssr.optimizeDeps.rollupOptions` is deprecated. Use `optimizeDeps.rolldownOptions` instead. Note that this option may be set by a plugin. Set VITE_DEPRECATION_TRACE=1 to see where it is called.
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 3 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/executors.test.ts[2m > [22mcreateHttpExecutor（E35：POST 方法 + status 回填）[2m > [22mPOST 端点合法：fetch 收到 method=POST；502 应答 → http_5xx + status=502（expectStatus 判读输入）
+[31m[1mAssertionError[22m: expected "spy" to be called at least once[39m
+[36m [2m❯[22m src/main/services/blackbox/__tests__/executors.test.ts:[2m202:23[22m[39m
+    [90m200| [39m    }) [35mas[39m unknown [35mas[39m [33mFetchLike[39m
+    [90m201| [39m    [35mconst[39m r [33m=[39m [35mawait[39m [34mcreateHttpExecutor[39m(fetchImpl)([33mPOST_EP[39m[33m,[39m [34m300[39m)
+    [90m202| [39m    [34mexpect[39m(fetchImpl)[33m.[39m[34mtoHaveBeenCalled[39m()
+    [90m   | [39m                      [31m^[39m
+    [90m203| [39m    expect(seen[0].url).toBe('http://127.0.0.1:8770/api/session/e35-er…
+    [90m204| [39m    [34mexpect[39m(seen[[34m0[39m][33m.[39mmethod)[33m.[39m[34mtoBe[39m([32m'POST'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/executors.test.ts[2m > [22mcreateHttpExecutor（E35：POST 方法 + status 回填）[2m > [22m2xx ok 路径回填 status（200 → ok + status=200——expectStatus 探针的 fail-open 判读输入）
+[31m[1mAssertionError[22m: expected { ok: true, latencyMs: 1, …(1) } to match object { ok: true, status: 200 }
+(3 matching properties omitted from actual)[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[2m    "ok": true,[22m
+[32m-   "status": 200,[39m
+[2m  }[22m
+
+[36m [2m❯[22m src/main/services/blackbox/__tests__/executors.test.ts:[2m210:15[22m[39m
+    [90m208| [39m  it('2xx ok 路径回填 status（200 → ok + status=200——expectStatus 探针的 fail-…
+    [90m209| [39m    const r = await createHttpExecutor(async () => resOf(200, { data: …
+    [90m210| [39m    [34mexpect[39m(r)[33m.[39m[34mtoMatchObject[39m({ ok[33m:[39m [35mtrue[39m[33m,[39m status[33m:[39m [34m200[39m })
+    [90m   | [39m              [31m^[39m
+    [90m211| [39m  })
+    [90m212| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/executors.test.ts[2m > [22mcreateHttpExecutor（E35：POST 方法 + status 回填）[2m > [22m4xx field_missing 路径回填 status（404 → field_missing + status=404）
+[31m[1mAssertionError[22m: expected { ok: false, …(3) } to match object { ok: false, …(3) }
+(1 matching property omitted from actual)[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[2m    "observation": "field_missing",[22m
+[2m    "ok": false,[22m
+[2m    "reason": "http_404",[22m
+[32m-   "status": 404,[39m
+[2m  }[22m
+
+[36m [2m❯[22m src/main/services/blackbox/__tests__/executors.test.ts:[2m215:15[22m[39m
+    [90m213| [39m  it('4xx field_missing 路径回填 status（404 → field_missing + status=404）'…
+    [90m214| [39m    const r = await createHttpExecutor(async () => resOf(404, {}))(EP,…
+    [90m215| [39m    expect(r).toMatchObject({ ok: false, observation: 'field_missing',…
+    [90m   | [39m              [31m^[39m
+    [90m216| [39m  })
+    [90m217| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+

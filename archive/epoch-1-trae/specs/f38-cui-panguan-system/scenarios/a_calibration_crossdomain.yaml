@@ -1,0 +1,29 @@
+# A-CAL（跨域类）：覆盖率 / ECE / 迁移差 / DE 校正——引用 02 §5、03 §2.5/§2.6
+- case_id: A-CAL-02
+  title: "跨域覆盖率/ECE/迁移差与 DE 校正的两跑断言"
+  category: calibration
+  channel: A
+  severity: high
+  setup:
+    - "write fixtures/cal_cross.txt cells=35 metrics_per_cell=13 n_total=21000 ece_max=0.06 ece_trans_max=0.035 de=5"
+  trigger: "calibration_run"
+  expected:
+    verdict: PASS
+    invariants:
+      - "count(cells)==35 and count(metrics_per_cell)==13 and n_total==21000"
+      - "XD-ECE <= 0.06 (0.061 domain held-out re-test, else UNDECIDABLE)"
+      - "XD-ECE-TRANS <= 0.035"
+      - "DE-corrected false escalation <= 0.05"
+  assertions:
+    - id: A-CAL-02-a1
+      check: schema_valid
+      expect: true
+    - id: A-CAL-02-a2
+      check: external
+      oracle: "cells==35 and metrics_per_cell==13 and n_total==21000 and XD-ECE<=0.06 and XD-ECE-TRANS<=0.035 and de_corrected_false_escalation<=0.05 (refer 02 §5 V5 / 03 §2.5/§2.6)"
+      expect: true
+  evidence:
+    - "evidence/A-CAL-02/cross_domain_grid.json"
+    - "evidence/A-CAL-02/de_correction.json"
+  timeout_s: 180
+  tags: [calibration, cross-domain, ece, de-correction]

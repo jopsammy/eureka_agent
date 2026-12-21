@@ -1,0 +1,242 @@
+appId: com.eurekaagent.app
+productName: Eureka Agent
+electronLanguages:
+  - zh-CN
+  - zh-TW
+  - en-US
+  - ja # macOS/linux/win
+  - ru # macOS/linux/win
+  - zh_CN # for macOS
+  - zh_TW # for macOS
+  - en # for macOS
+  - de
+directories:
+  buildResources: build
+
+protocols:
+  - name: Eureka Agent
+    schemes:
+      - eurekaagent
+files:
+  - "**/*"
+  - "!**/{.vscode,.yarn,.yarn-lock,.github,.cursorrules,.prettierrc}"
+  - "!electron.vite.config.{js,ts,mjs,cjs}}"
+  - "!.*"
+  - "!components.json"
+  - "!**/{.eslintignore,.eslintrc.js,.eslintrc.json,.eslintcache,root.eslint.config.js,eslint.config.js,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,eslint.config.mjs,dev-app-update.yml,CHANGELOG.md,README.md,biome.jsonc}"
+  - "!**/{.env,.env.*,.npmrc,pnpm-lock.yaml}"
+  - "!**/{tsconfig.json,tsconfig.tsbuildinfo,tsconfig.node.json,tsconfig.web.json}"
+  - "!**/{.editorconfig,.jekyll-metadata}"
+  - "!src"
+  - "!config"
+  - "!patches"
+  - "!app-upgrade-config.json"
+  - "!**/node_modules/**/*.cpp"
+  - "!**/node_modules/node-addon-api/**"
+  - "!**/node_modules/prebuild-install/**"
+  - "!scripts"
+  - "!local"
+  - "!docs"
+  - "!packages"
+  - "!.swc"
+  - "!.bin"
+  - "!._*"
+  - "!*.log"
+  - "!stats.html"
+  - "!*.md"
+  - "!**/*.{iml,o,hprof,orig,pyc,pyo,rbc,swp,csproj,sln,xproj}"
+  - "!**/*.{map,ts,tsx,jsx,less,scss,sass,css.d.ts,d.cts,d.mts,md,markdown,yaml,yml}"
+  - "!**/{test,tests,__tests__,powered-test,coverage}/**"
+  - "!**/{example,examples}/**"
+  - "!**/*.{spec,test}.{js,jsx,ts,tsx}"
+  - "!**/*.min.*.map"
+  - "!**/*.d.ts"
+  - "!**/dist/es6/**"
+  - "!**/dist/demo/**"
+  - "!**/amd/**"
+  - "!**/{.DS_Store,Thumbs.db,thumbs.db,__pycache__}"
+  - "!**/{LICENSE,license,LICENSE.*,*.LICENSE.txt,NOTICE.txt,README.md,readme.md,CHANGELOG.md}"
+  - "!node_modules/rollup-plugin-visualizer"
+  - "!node_modules/js-tiktoken"
+  - "!node_modules/@tavily/core/node_modules/js-tiktoken"
+  - "!node_modules/pdf-parse/lib/pdf.js/{v1.9.426,v1.10.88,v2.0.550}"
+  - "!node_modules/mammoth/{mammoth.browser.js,mammoth.browser.min.js}"
+  - "!node_modules/selection-hook/prebuilds/**/*" # we rebuild .node, don't use prebuilds
+  - "!node_modules/selection-hook/node_modules" # we don't need what in the node_modules dir
+  - "!node_modules/selection-hook/src" # we don't need source files
+  # 2026-12-18 卫生修复：保留 tesseract.js-core 全量核心（含 -lstm / -simd-lstm）。tesseract.js@6.0.1 OCR provider 需要 LSTM 核心，先真实出包测完再优化（I-4）
+  - "!**/*.{h,iobj,ipdb,tlog,recipe,vcxproj,vcxproj.filters,Makefile,*.Makefile}" # filter .node build files
+  - "resources/**/*" # include all files in resources, and unpack them from asar for runtime access
+  - "!resources/eureka-tui/**" # eureka-tui 二进制改由 extraResources 落 process.resourcesPath/eureka-tui/，避免与 files 重复打包（约 2.6MB）
+  - "!resources/runtime/**" # f43/F44-P（2026-12-03）：随包运行时改走 extraResources → process.resourcesPath/runtime/**，不进 asar（见下方 extraResources runtime 段）
+  # 2026-12-15 打包配置准备：排除非产品内容 / 实验证据 / 历史构建产物 / 运行态（保留 Cherry 生产依赖全量）
+  - "!out-offset-*"
+  - "!out-offset-*/**"
+  - "!test_reports"
+  - "!test_reports/**"
+  - "!playwright-report"
+  - "!playwright-report/**"
+  - "!evidence"
+  - "!evidence/**"
+  - "!sandbox"
+  - "!sandbox/**"
+  - "!vitest-r15-tmp"
+  - "!vitest-r15-tmp/**"
+  - "!.eureka-self-iteration"
+  - "!.eureka-self-iteration/**"
+  - "!.context"
+  - "!.context/**"
+  - "!resources/vendor/**" # 打包依赖 staging 源（MinGit zip / vc_redist），由 before-pack 落 runtime/**，不进 app asar
+  # 2026-12-18 卫生修复：精确排除 Cherry 根临时/杂散文件（已归档至 test_reports/packaging_prep_20261218/quarantine/cherry-root-stray/）
+  - "!electron.vite.config.*.mjs"
+  - "!_tmp_*"
+  - "!opt_env.json"
+asarUnpack:
+  - out/proxy/**
+  - resources/**
+  - "**/*.{metal,exp,lib}"
+  - "node_modules/@img/sharp-*/**"
+  - "node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+  - "node_modules/@cherrystudio/ripgrep/vendor/ripgrep/**"
+  # F7 G-1b：@parcel/watcher 原生件显式 unpack（增强B B2.3-R4，同形先例 = 上方 sharp 行）。
+  # G-1b 反向红锚实证：electron-builder 26.8.1 对 .node 有隐式自动 unpack 兜底，但本行
+  # 把行为钉成显式（防工具链升级/布局漂移吃掉兜底）；glob 同时覆盖主包与平台包
+  - "node_modules/@parcel/watcher*/**"
+  # F21 M4-B2（2026-10-09）：人类终端 PTY 原生件显式 unpack（prebuild-install 产物
+  # build/Release/*.node + conpty/OpenConsole.exe；N-API ABI 中立，Electron 免 rebuild）。
+  # @parcel/watcher 同款纪律：把行为钉成显式，防工具链兜底漂移。
+  - "node_modules/@homebridge/node-pty-prebuilt-multiarch/**"
+# F702 1-01a（2026-11-26，人类授权 · 变更档 20261126_模块0_1-01a构建门nodeRebuild处置.md）：
+# `@homebridge/node-pty-prebuilt-multiarch` 自带 prebuilds，但源码**不含** `deps/winpty/src/winpty.gyp`
+# ⇒ electron-builder 默认 `npmRebuild: true` 会对它发起 node-gyp rebuild 并必然失败（typecheck 绿也过不了）。
+# 故关闭全局重建；该包按 N-API/prebuild 使用（与上方 83-86 行注释「Electron 免 rebuild」口径一致）。
+# ⚠️ 代价/前置：`selection-hook`（见 files 段注释「we rebuild .node」）依赖重建产物
+# `node_modules/selection-hook/build/Release/*.node`；干净机构建前须先显式
+# `pnpm rebuild selection-hook`，否则该原生件缺失（由 1-01g 干净机验收锁死）。
+npmRebuild: false
+# F7 G-1b：模块9 watcher host bundle 以资源文件形态随包（v3 §2.9 薄挂点形态②：
+# utilityProcess fork 模块外文件路径；extraResources 落 resources/watcher-host/，
+# 天然不经 asar，免 unpack；运行时解析方案见 G-1b 变更文档第五章）
+extraResources:
+  # F14d/SB8·F-1 批4（U-1，2026-10-03）：打包桥启动方已裁「主进程代管」（见
+  # src/main/services/BridgeProcessManager.ts，app.isPackaged 时 spawn）。但桥为 Python 进程，
+  # 其**模块树（modules/模块0_核适配层 及其依赖）与 Python 运行时的随包布局**尚未定档——
+  # 属打包设计分叉，须人类/打包批确认后追加 extraResources。本批**不自行改**（不改实际打包行为），
+  # 仅登记；真实打包格 I9-#4 = 当前不可判定。
+  # 【2026-12-03 F43/F44-P P0 更新】已落配置脚手架：见本段末尾 `runtime` 段 +
+  # scripts/before-pack.js `stageRuntimeBundle()`；审计/缺口/[V] 分叉见
+  # test_reports/f44/f43_packaging/P0_AUDIT.md，变更档 .trae/documents/20261203_模块0_f43F44打包运行时.md。
+  - from: ../modules/模块9_IDE监视宿主/dist/host
+    to: watcher-host
+  # E30（2026-09-29 工具层分发解耦·路径A正式版）：治理工具仓内真源随包分发，
+  # 落 resources/opencode-tool/（天然不经 asar）；安装侧由 OpenCodeKernelManager
+  # ensureReady() 幂等拷贝到用户 ~/.config/opencode/tool/（安装逻辑归后续批）。
+  # filter 只带两治理工具，开发期探针（proj_tool_probe/probe_log_proj）不进正式包。
+  - from: ../.opencode/tool
+    to: opencode-tool
+    filter:
+      - governance_submit.ts
+      - governance_query.ts
+  # 模块16 eureka-tui 二进制随包（现代终端窗口运行体）：before-pack 暂存到 resources/eureka-tui/，
+  # 此处落 process.resourcesPath/eureka-tui/（天然不经 asar，可直接执行）；各平台须各自 cargo build。
+  - from: resources/eureka-tui
+    to: eureka-tui
+  # ── f43/F44-P 打包运行时（P0 脚手架，2026-12-03；Windows x64 先行）──────────────
+  # 目标布局 = <install>/resources/runtime/**（process.resourcesPath/runtime/**）。
+  # 由 scripts/before-pack.js stageRuntimeBundle() 暂存/校验；缺任一 → 构建失败（fail-loud，不产半包）。
+  # 不要放进 asar：运行时二进制需可直接执行、模块树需 PYTHONPATH 只读消费。
+  # 运行时解析：src/main/services/runtime/runtimePaths.ts（F44-B）；软件缺运行时须报 blocked
+  # （EurekaRuntimeManager 已含 packaged_runtime_missing 阻断码），不得假绿。
+  - from: resources/runtime/python
+    to: runtime/python
+  - from: resources/runtime/modules
+    to: runtime/modules
+  # public/ 三层契约（U0/U1/U4 运行期只读消费）——P0 审计新增缺口 G5，随包供 Python 侧解析
+  - from: resources/runtime/public
+    to: runtime/public
+  - from: resources/runtime/node
+    to: runtime/node
+  - from: resources/runtime/git
+    to: runtime/git
+  - from: resources/runtime/llama
+    to: runtime/llama
+  - from: resources/runtime/models
+    to: runtime/models
+  - from: resources/runtime/templates/eureka
+    to: runtime/templates/eureka
+  - from: resources/runtime/bin
+    to: runtime/bin
+  - from: resources/runtime/manifest.json
+    to: runtime/manifest.json
+  # 2026-12-19：根级运行依赖 bridge_guardian.py（before-pack stageRuntimeRootDeps 暂存到 resources/runtime 根）
+  # kernel_guardian / u0_bridge_standalone 打包态以 <runtime> 为 _ROOT 顶层 `import bridge_guardian`，
+  # 必须直落 process.resourcesPath/runtime/bridge_guardian.py（不经 asar / 非仅 manifest 登记）。
+  - from: resources/runtime/bridge_guardian.py
+    to: runtime/bridge_guardian.py
+
+win:
+  executableName: Eureka Agent
+  artifactName: ${productName}-${version}-${arch}-setup.${ext}
+  # 2026-12-15 人类决定：应用与终端/子进程获得管理员能力；启动时系统 UAC 为实现代价（待人类后续可调整）
+  requestedExecutionLevel: requireAdministrator
+  # 2026-12-15 第二批：仅产出 NSIS 安装包（离线 VC / 缓存目录页 / 安装契约只覆盖 NSIS）
+  target:
+    - target: nsis
+  signtoolOptions:
+    sign: scripts/win-sign.js
+  verifyUpdateCodeSignature: false
+nsis:
+  artifactName: ${productName}-${version}-${arch}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+  allowToChangeInstallationDirectory: true
+  # 2026-12-15 人类决定：per-machine 安装（安装开始请求 UAC 管理员），仍允许用户指定安装路径
+  perMachine: true
+  oneClick: false
+  include: build/nsis-installer.nsh
+  buildUniversalInstaller: false
+  differentialPackage: false
+# 2026-12-15 第二批：portable 不再构建（仅保留配置段备查，不进入 win.target）
+portable:
+  artifactName: ${productName}-${version}-${arch}-portable.${ext}
+  buildUniversalInstaller: false
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  notarize: false
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  extendInfo:
+    - NSCameraUsageDescription: Application requests access to the device's camera.
+    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  target:
+    - target: dmg
+    - target: zip
+dmg:
+  writeUpdateInfo: false
+linux:
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  executableName: EurekaAgent
+  target:
+    - target: AppImage
+    - target: deb
+    - target: rpm
+  maintainer: electronjs.org
+  category: Utility
+  desktop:
+    entry:
+      Name: Eureka Agent
+      StartupWMClass: EurekaAgent
+  mimeTypes:
+    - x-scheme-handler/eurekaagent
+rpm:
+  # Workaround for electron build issue on rpm package:
+  # https://github.com/electron/forge/issues/3594
+  fpm: ["--rpm-rpmbuild-define=_build_id_links none"]
+electronDownload:
+  mirror: https://npmmirror.com/mirrors/electron/
+beforePack: scripts/before-pack.js
+afterPack: scripts/after-pack.js
+afterSign: scripts/notarize.js
+artifactBuildCompleted: scripts/artifact-build-completed.js

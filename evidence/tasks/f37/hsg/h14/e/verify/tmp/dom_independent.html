@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eureka 实践锚点 · 44 篇真实 task 快照 · H-14</title>
+<style>
+:root{
+  --bg:#F3ECDF; --chart:#F6F0E4; --paper:#F7F1E5;
+  --ink:#3B352B; --ink2:#5A4A34; --ink3:#6E6150; --ink4:#8C8272;
+  --amber:#B4762F; --amber-ink:#8A5518; --undet:#857C70;
+  --line:rgba(90,74,52,.16); --hair:rgba(90,74,52,.10); --frame:rgba(70,58,40,.24);
+  --focus:#8A5518; --danger:#A34A3A;
+  --serif:Georgia,"Songti SC","Times New Roman",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink)}
+body{font:12px/1.45 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+a{color:inherit}
+button,a{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible,.claim:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sronly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.app{height:100%;display:grid;grid-template-rows:44px 32px minmax(0,1fr);min-width:0;position:relative}
+.topbar{height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--hair);white-space:nowrap;min-width:0}
+.brand{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.02em;flex:none}
+.chip{font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.top-actions{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+.topbtn{min-height:28px;padding:2px 8px;border:1px solid transparent;border-radius:3px;font-size:11px;color:var(--ink2);white-space:nowrap}
+.topbtn:hover{border-color:var(--line);color:var(--ink)}
+.topbtn.icon{width:28px;padding:0;display:grid;place-items:center}
+.familybar{display:flex;align-items:center;gap:5px;padding:0 14px;border-bottom:1px solid var(--hair);min-width:0;overflow:hidden;background:rgba(246,240,228,.55)}
+.fam-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--ink4);flex:none;margin-right:2px}
+.fam-btn{display:flex;align-items:baseline;gap:4px;min-height:24px;padding:1px 8px;border:1px solid transparent;border-radius:999px;font-family:var(--mono);font-size:10px;color:var(--ink3);white-space:nowrap;flex:none}
+.fam-btn b{font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums}
+.fam-btn:hover{border-color:var(--line);color:var(--ink)}
+.fam-btn[aria-pressed="true"]{border-color:rgba(180,118,47,.55);background:rgba(180,118,47,.07);color:var(--amber-ink)}
+.fam-btn[aria-pressed="true"] b{color:var(--amber-ink)}
+.fam-spacer{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 0;min-height:0;min-width:0;position:relative;overflow:hidden}
+.app.detail-open .stage{grid-template-columns:minmax(0,1fr) 420px}
+.mapwrap{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--chart);border-top:1px solid var(--hair);user-select:none;cursor:grab;touch-action:none}
+.app[data-dragging="true"] .mapwrap{cursor:grabbing}
+#map{display:block;width:100%;height:100%}
+.map-frame{position:absolute;inset:14px;border:1px solid var(--frame);pointer-events:none}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.overlay button,.overlay a{pointer-events:auto}
+.cartouche{position:absolute;left:20px;top:20px;width:196px;padding:7px 9px 6px;background:rgba(247,241,229,.92);pointer-events:none;border-left:1px solid var(--frame);border-right:1px solid var(--frame);border-bottom:1px solid var(--frame)}
+.cartouche::before,.cartouche::after{content:"";position:absolute;top:0;height:0;border-top:1px solid var(--frame);width:calc(50% - 11px)}
+.cartouche::before{left:0}
+.cartouche::after{right:0}
+.cart-key{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cart-auth{display:block;font-family:var(--mono);font-size:9.5px;color:var(--ink3);letter-spacing:.02em;margin-top:2px}
+.cart-fam{display:block;font-family:var(--mono);font-size:9.5px;color:var(--ink4);margin-top:1px}
+.active-slot{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:96px;height:24px;border:1px dashed rgba(140,130,114,.55);border-radius:12px;display:grid;place-items:center;color:var(--ink4);font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;pointer-events:none;background:rgba(247,241,229,.35)}
+.count86{position:absolute;transform:translate(-50%,-100%);text-align:center;pointer-events:none;transition:opacity 320ms ease}
+.count86 b{display:block;font-family:var(--serif);font-size:28px;font-weight:600;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.count86 i{display:block;font-style:normal;font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--ink3);margin-top:2px}
+.status-caption{position:absolute;font-family:var(--mono);font-size:10.5px;color:var(--ink3);padding:2px 5px;border:1px solid transparent;border-radius:2px;white-space:nowrap;background:rgba(246,240,228,.62);transition:left 320ms ease,top 320ms ease,color 160ms ease,border-color 160ms ease,background 160ms ease}
+button.status-caption:hover{color:var(--ink);border-color:var(--line)}
+.status-caption[aria-pressed="true"]{color:var(--amber-ink);border-color:rgba(180,118,47,.55);background:rgba(180,118,47,.07)}
+.status-caption .n{font-variant-numeric:tabular-nums;color:var(--ink2);margin-right:3px}
+.cap-undet{transform:translate(-100%,-50%)}
+.cap-open{transform:translate(-50%,-100%)}
+.cap-closed{transform:translate(-50%,-50%)}
+.cap-core{transform:translate(-50%,-50%);color:var(--ink4);background:none;font-size:9.5px;letter-spacing:.03em;pointer-events:none}
+.evidence-cap{position:absolute;transform:translate(-50%,0);font-family:var(--mono);font-size:9.5px;color:var(--ink4);letter-spacing:.05em;pointer-events:none;transition:left 320ms ease,top 320ms ease}
+.filter-chip{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:2px 3px 2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-family:var(--mono);font-size:10px;color:var(--ink2);pointer-events:auto;z-index:20}
+.filter-chip[hidden]{display:none}
+.filter-chip button{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);font-size:12px;line-height:1}
+.filter-chip button:hover{background:var(--line)}
+.key-labels{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:230px;display:grid;gap:4px;pointer-events:none}
+.key-label{pointer-events:auto;display:flex;align-items:baseline;gap:6px;text-align:left;font-family:var(--mono);font-size:10.5px;line-height:1.28;color:var(--amber-ink);white-space:normal;overflow-wrap:anywhere;padding:2px 3px;border-radius:2px;border:1px solid transparent;min-height:24px}
+.key-label::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--amber);flex:none;transform:translateY(-1px)}
+.key-label:hover{background:rgba(247,241,229,.78);border-color:rgba(180,118,47,.22)}
+.key-label.is-selected{background:rgba(180,118,47,.10);border-color:rgba(180,118,47,.32)}
+.key-label.filtered-out,.key-label[data-budget-hidden="true"]{display:none}
+.leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.leaders line{stroke:rgba(138,85,24,.36);stroke-width:.8}
+.ring-evidence{fill:none;stroke:rgba(90,74,52,.36);stroke-width:1}
+.arc-status{fill:none;stroke-linecap:butt}
+.arc-undet{stroke:var(--undet);stroke-width:9;opacity:.42}
+.arc-open{stroke:var(--amber);stroke-width:12}
+.arc-closed{stroke:var(--ink);stroke-width:12}
+.tick-open{stroke:var(--amber);stroke-width:.9;opacity:.8}
+.seal-ring{fill:none;stroke:var(--ink);stroke-width:1;opacity:.72}
+.seal-dot{fill:var(--ink)}
+.core-hollow{fill:none;stroke:var(--ink4);stroke-width:.9;opacity:.8}
+.boundary{fill:none;stroke:var(--frame);stroke-width:1;stroke-dasharray:2 6;stroke-linecap:round;opacity:.85}
+.band-open{fill:none;stroke:rgba(180,118,47,.42);stroke-width:1.2;stroke-dasharray:1 6}
+.cluster-tap{cursor:pointer}
+.cluster-tap .tap{fill:none;stroke:transparent;stroke-width:34;pointer-events:stroke}
+.cluster-tap .tapcore{fill:transparent;pointer-events:all}
+.status-hit{fill:none;stroke:transparent;stroke-width:30;stroke-linecap:butt;pointer-events:stroke;cursor:pointer}
+.star{stroke:var(--chart);stroke-width:.6}
+.star-hit{fill:transparent;pointer-events:all}
+.claim{cursor:pointer;transition:opacity 160ms ease}
+.claim[data-status="当前不可判定"] .star{fill:var(--undet);opacity:.62}
+.claim[data-status="未闭合"] .star{fill:var(--amber);opacity:.96}
+.claim[data-status="已闭合"] .star{fill:var(--ink);opacity:.96}
+.claim .sel{fill:none;stroke:var(--amber-ink);stroke-width:1.3;opacity:0;transition:opacity 160ms ease}
+.claim .fr{fill:none;stroke:var(--focus);stroke-width:2;opacity:0}
+.claim.is-selected .sel,.claim:focus .sel,.claim:focus-visible .sel{opacity:1}
+.claim:focus .fr,.claim:focus-visible .fr{opacity:1}
+.claim:hover .star{opacity:1}
+.claim.filtered-out{display:none}
+#glyphLayer,#expandedLayer{transition:opacity 320ms ease,transform 320ms cubic-bezier(.2,.7,.2,1);transform-origin:500px 350px}
+#glyphLayer{opacity:1}
+#expandedLayer{opacity:0;transform:scale(.88);pointer-events:none}
+.app[data-fold-state="expanded"] #glyphLayer{opacity:0;transform:scale(1.06);pointer-events:none}
+.app[data-fold-state="expanded"] #glyphLayer,.app[data-fold-state="expanded"] #glyphLayer *{pointer-events:none!important}
+.app[data-fold-state="collapsed"] #expandedLayer,.app[data-fold-state="collapsed"] #expandedLayer *{pointer-events:none!important}
+.app[data-fold-state="expanded"] #expandedLayer{opacity:1;transform:none;pointer-events:auto}
+.app[data-fold-state="expanded"] .count86{opacity:0}
+.app[data-fold-state="expanded"] .arc-undet,.app[data-fold-state="expanded"] .arc-open,.app[data-fold-state="expanded"] .arc-closed{opacity:.14}
+.app[data-status-filter="当前不可判定"] .arc-open,.app[data-status-filter="当前不可判定"] .arc-closed{opacity:.10}
+.app[data-status-filter="未闭合"] .arc-undet,.app[data-status-filter="未闭合"] .arc-closed{opacity:.10}
+.app[data-status-filter="已闭合"] .arc-undet,.app[data-status-filter="已闭合"] .arc-open{opacity:.10}
+.rel-edge{fill:none;stroke:rgba(138,85,24,.62);stroke-width:1.1;stroke-dasharray:4 4}
+.rel-edge.evidence{stroke:rgba(90,74,52,.55);stroke-dasharray:2 5}
+.rel-edge.document{stroke:rgba(59,53,43,.55);stroke-dasharray:6 4}
+.rel-node{fill:var(--paper);stroke:var(--ink);stroke-width:.9}
+.rel-node.cluster{fill:var(--chart)}
+.rel-node.evidence{stroke:var(--ink3)}
+.rel-node.document{stroke:var(--amber-ink)}
+.rel-text{font:9.5px var(--mono);fill:var(--ink2);paint-order:stroke;stroke:var(--chart);stroke-width:2.5px;stroke-linejoin:round}
+.rel-text.strong{fill:var(--ink);font-weight:600}
+.rel-doc-link{cursor:pointer}
+.rel-doc-link:hover .rel-node.document{stroke-width:2}
+.supersedes-slot{display:none}
+.empty-family{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border:1px dashed var(--line);background:rgba(247,241,229,.94);text-align:center;pointer-events:none;z-index:18}
+.empty-family[hidden]{display:none}
+.empty-family b{display:block;font-family:var(--serif);font-size:16px;font-weight:600;color:var(--ink2)}
+.empty-family span{display:block;margin-top:3px;font-family:var(--mono);font-size:9.5px;color:var(--ink4)}
+.tip{position:fixed;z-index:95;max-width:260px;padding:6px 8px;border:1px solid var(--frame);background:var(--paper);color:var(--ink);font-size:11px;line-height:1.45;pointer-events:none;opacity:0;transition:opacity 160ms ease}
+.tip[data-visible="true"]{opacity:1}
+.tip b{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink);overflow-wrap:anywhere}
+.tip span{display:block;color:var(--ink3);margin-top:1px}
+.dossier{display:none;flex-direction:column;min-width:0;min-height:0;background:var(--bg);border-left:1px solid var(--line);overflow:hidden}
+.app.detail-open .dossier{display:flex}
+.dos-scroll{overflow:auto;min-height:0;padding:10px 14px 12px}
+.dos-head{display:flex;align-items:baseline;gap:6px;font-family:var(--mono);font-size:9.5px;color:var(--ink4);margin-bottom:5px}
+.dos-head .ro{margin-left:auto}
+.dos-name{margin:0 0 5px;font-family:var(--serif);font-size:16px;line-height:1.25;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dos-name:focus{outline:none}
+.dos-line{display:flex;gap:6px;align-items:baseline;font-size:11px;color:var(--ink2);padding:2px 0;min-width:0;white-space:nowrap;overflow:hidden}
+.dos-line .v{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dos-line .v.mono{font-family:var(--mono);font-size:9.5px;line-height:1.35}
+.g{flex:none;font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--ink4)}
+.pill{display:inline-block;padding:1px 6px;border-radius:999px;border:1px solid;font-size:10px;line-height:1.5}
+.pill.open{color:var(--amber-ink);border-color:rgba(180,118,47,.55);background:rgba(180,118,47,.07)}
+.pill.closed{color:var(--ink);border-color:rgba(59,53,43,.35)}
+.pill.undet{color:var(--undet);border-color:rgba(133,124,112,.4)}
+.dos-verdict{margin:4px 0 0;font-size:12.5px;line-height:1.4;color:var(--ink)}
+.dos-meaning{margin:1px 0 0;font-size:11.5px;line-height:1.4;color:var(--ink2)}
+.dos-trust{margin:2px 0 0;font-size:10.5px;line-height:1.35;color:var(--ink3)}
+.dos-link{display:inline-block;flex:none;text-decoration:none;border:1px solid var(--line);border-radius:3px;padding:2px 8px;min-height:26px;line-height:20px;font-size:10.5px;color:var(--ink2);white-space:nowrap}
+.dos-link:hover{border-color:var(--ink4);color:var(--ink)}
+.dos-link.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.dos-link.primary:hover{background:#2C271F}
+.dos-mini,.dos-back{flex:none;border:1px solid var(--line);border-radius:3px;padding:2px 7px;min-height:26px;font-size:10px;color:var(--ink2);white-space:nowrap}
+.dos-mini:hover,.dos-back:hover{border-color:var(--ink4);color:var(--ink)}
+.dos-actions{display:flex;gap:5px;align-items:center;padding:3px 0;min-width:0}
+.dos-prov{display:flex;gap:5px;align-items:baseline;margin:4px 0 0;font-family:var(--mono);font-size:9px;line-height:1.3;color:var(--ink4);white-space:nowrap;overflow:hidden}
+.dos-prov .bucket{color:var(--ink4);flex:none}
+.dos-prov .archive{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.prov-copy{flex:none;font-family:var(--mono);font-size:8.5px;border:1px solid var(--hair);border-radius:2px;padding:0 4px;min-height:18px;color:var(--ink4)}
+.prov-copy:hover{color:var(--ink2);border-color:var(--line)}
+.roster{display:none;flex-direction:column;min-height:0;background:var(--bg);border-top:1px solid var(--line)}
+.roster-head{display:flex;align-items:baseline;gap:8px;padding:7px 12px 4px;min-width:0;width:100%;text-align:left}
+.roster-head:hover{background:var(--paper)}
+.rh-key{font-family:var(--mono);font-size:11px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rh-meta{font-size:10px;color:var(--ink3);margin-left:auto;flex:none}
+.roster-filters{display:flex;gap:6px;padding:2px 12px 7px;border-bottom:1px solid var(--hair)}
+.roster-filters button{font-family:var(--mono);font-size:9.5px;color:var(--ink3);border:1px solid var(--line);border-radius:999px;padding:1px 8px;min-height:26px;white-space:nowrap}
+.roster-filters button[aria-pressed="true"]{color:var(--amber-ink);border-color:rgba(180,118,47,.55);background:rgba(180,118,47,.07)}
+.roster-list{flex:1;min-height:0;overflow:auto}
+.roster-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;width:100%;text-align:left;min-height:44px;padding:5px 12px;border-bottom:1px solid var(--hair);cursor:pointer}
+.roster-row:hover{background:var(--paper)}
+.roster-row .rid{font-family:var(--mono);font-size:11px;line-height:1.3;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roster-row .rst{font-size:10px;color:var(--ink3);flex:none}
+.row-doc{font-family:var(--mono);font-size:9.5px;color:var(--amber-ink);text-decoration:none;border:1px solid transparent;border-radius:2px;padding:2px 4px;min-height:24px;line-height:18px}
+.row-doc:hover{border-color:rgba(180,118,47,.35);background:rgba(180,118,47,.06)}
+.roster-row.empty{display:flex;color:var(--ink4);cursor:default}
+.roster-row.empty .rid{font-family:inherit;color:var(--ink4)}
+.roster-row.filtered-out{display:none}
+.help{position:fixed;inset:0;display:grid;place-items:center;background:rgba(59,53,43,.18);z-index:80}
+.help[hidden]{display:none}
+.help-card{width:min(480px,calc(100% - 32px));max-height:82vh;overflow:auto;background:var(--paper);border:1px solid var(--frame);padding:14px 16px 12px}
+.help-card h2{margin:0 0 8px;font-family:var(--serif);font-size:15px}
+.help-card p{margin:0 0 7px;font-size:11px;line-height:1.65;color:var(--ink2)}
+.help-card .mono{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.help-card button{margin-top:4px;border:1px solid var(--line);border-radius:3px;min-height:30px;padding:2px 12px;font-size:11px;color:var(--ink2)}
+.help-card button:hover{color:var(--ink);border-color:var(--ink4)}
+.datawarn{position:fixed;left:0;right:0;top:0;background:var(--danger);color:#F7F1E5;padding:4px 10px;font-size:12px;z-index:99}
+.datawarn[hidden]{display:none}
+@media (max-width:1280px){
+  .key-labels{width:208px;right:12px}
+  .key-label{font-size:10px}
+}
+@media (max-width:1150px){
+  .app.detail-open .stage{grid-template-columns:minmax(0,1fr) 380px}
+  .dos-line .v.mono{font-size:8.5px}
+  .key-labels{width:190px;right:10px}
+  .key-label{font-size:9.5px}
+  .cartouche{width:168px}
+  .status-caption{font-size:10px}
+}
+@media (max-width:900px){
+  .app.detail-open .stage{grid-template-columns:minmax(0,1fr)}
+  .dossier{position:fixed;inset:0;z-index:60;width:100%;height:100%;border-left:0}
+  .dos-scroll{padding:14px 16px}
+  .dos-link,.dos-mini,.dos-back{min-height:44px;line-height:34px}
+}
+@media (max-width:760px){
+  .app{grid-template-rows:44px 30px minmax(0,1fr)}
+  .brand{display:none}
+  .stage{display:flex;flex-direction:column}
+  .mapwrap{flex:0 0 210px}
+  .roster{display:flex;flex:1;border-top:1px solid var(--line)}
+  .topbar{padding:0 10px;gap:6px}
+  .chip{font-size:10px}
+  .map-frame{inset:10px}
+  .familybar{padding:0 8px;gap:3px}
+  .fam-label{display:none}
+  .fam-btn{flex:1;justify-content:center;padding:1px 3px;font-size:9px;min-width:0}
+  .fam-spacer{display:none}
+}
+@media (max-width:480px){
+  .key-labels{display:none}
+  .cartouche,.active-slot,.evidence-cap,.status-caption{display:none}
+  .count86 b{font-size:22px}
+  .count86 i{font-size:8px}
+  .topbtn{padding:0 6px}
+  .filter-chip{top:6px;font-size:9px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-fold-state="expanded" data-selected-claim="" data-family-filter="none" data-status-filter="none" data-dragging="false" data-visible-claims="44" aria-pressed="false" data-view="constellation">
+  <header class="topbar" data-chrome="">
+    <div class="brand">Atlas</div>
+    <div class="chip" id="chip">视图 星座 · 44 篇真实 task 锚点 · 13 未闭合 / 31 其余</div>
+    <div class="top-actions">
+      <button class="topbtn" id="foldBtn" type="button" data-fold-toggle="" aria-expanded="true" aria-controls="clusterScene">收起</button>
+      <button class="topbtn icon" id="helpBtn" type="button" aria-label="图例与说明">?</button>
+    </div>
+  </header>
+  <nav class="familybar" id="familyBar" aria-label="锚点族筛选">
+    <span class="fam-label">族</span>
+    <button class="fam-btn" type="button" data-family="none" data-family-count="44" aria-pressed="true">全部 <b>44</b></button>
+    <button class="fam-btn" type="button" data-family="state" data-family-count="36" aria-pressed="false">state <b>36</b></button>
+    <button class="fam-btn" type="button" data-family="craft" data-family-count="5" aria-pressed="false">craft <b>5</b></button>
+    <button class="fam-btn" type="button" data-family="structural" data-family-count="3" aria-pressed="false">structural <b>3</b></button>
+    <span class="fam-spacer" id="famSpacer">全部 44 / state 36 / craft 5 / structural 3</span>
+  </nav>
+  <main class="stage">
+    <section class="mapwrap" id="mapwrap" aria-label="星座图">
+      <svg id="map" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一个星座的全部成员、判定状态与锚点族">
+        <g id="clusterScene" data-cluster="f37/homura-s-gun" data-cluster-count="44" data-active-count="13" data-archived-count="31" data-supported-count="35" data-evidence="44/44" data-authority-none="1" data-family-count="36" data-visible-claims="44">
+          <g id="glyphLayer" aria-hidden="true"><g class="cluster-tap" data-fold-toggle="" data-hit-target="glyph" role="button" tabindex="-1" aria-expanded="true" aria-label="展开星座，44 个成员"><circle cx="500" cy="350" r="250" class="tapcore"></circle><circle cx="500" cy="350" r="248" class="tap"></circle><circle cx="500" cy="350" r="50" class="tapcore"></circle></g><circle cx="500" cy="350" r="246" class="ring-evidence"></circle><path d="M 459.14 123.66 A 230 230 0 0 1 491.17 120.17" class="arc-status arc-undet"></path><path d="M 294.79 453.86 A 230 230 0 0 1 450.49 125.39" class="arc-status arc-open"></path><path d="M 500.00 120.00 A 230 230 0 1 1 298.93 461.67" class="arc-status arc-closed"></path><line x1="295.39" y1="436.13" x2="278.80" y2="443.12" class="tick-open"></line><line x1="285.36" y1="406.70" x2="267.96" y2="411.30" class="tick-open"></line><line x1="279.55" y1="376.15" x2="261.67" y2="378.28" class="tick-open"></line><line x1="278.05" y1="345.10" x2="260.06" y2="344.70" class="tick-open"></line><line x1="280.92" y1="314.13" x2="263.15" y2="311.22" class="tick-open"></line><line x1="288.08" y1="283.87" x2="270.89" y2="278.51" class="tick-open"></line><line x1="299.40" y1="254.91" x2="283.13" y2="247.20" class="tick-open"></line><line x1="314.65" y1="227.82" x2="299.62" y2="217.91" class="tick-open"></line><line x1="333.54" y1="203.12" x2="320.04" y2="191.21" class="tick-open"></line><line x1="355.70" y1="181.30" x2="343.99" y2="167.62" class="tick-open"></line><line x1="380.68" y1="162.79" x2="371.01" y2="147.61" class="tick-open"></line><line x1="408.01" y1="147.96" x2="400.55" y2="131.57" class="tick-open"></line><line x1="437.14" y1="137.08" x2="432.05" y2="119.82" class="tick-open"></line><circle cx="500" cy="350" r="86" class="seal-ring"></circle><circle cx="560.81" cy="289.19" r="3.4" class="seal-dot"></circle><circle cx="572.13" cy="303.16" r="3.4" class="seal-dot"></circle><circle cx="580.29" cy="319.18" r="3.4" class="seal-dot"></circle><circle cx="584.94" cy="336.55" r="3.4" class="seal-dot"></circle><circle cx="585.88" cy="354.50" r="3.4" class="seal-dot"></circle><circle cx="583.07" cy="372.26" r="3.4" class="seal-dot"></circle><circle cx="576.63" cy="389.04" r="3.4" class="seal-dot"></circle><circle cx="566.83" cy="404.12" r="3.4" class="seal-dot"></circle><circle cx="554.12" cy="416.83" r="3.4" class="seal-dot"></circle><circle cx="539.04" cy="426.63" r="3.4" class="seal-dot"></circle><circle cx="522.26" cy="433.07" r="3.4" class="seal-dot"></circle><circle cx="504.50" cy="435.88" r="3.4" class="seal-dot"></circle><circle cx="486.55" cy="434.94" r="3.4" class="seal-dot"></circle><circle cx="469.18" cy="430.29" r="3.4" class="seal-dot"></circle><circle cx="453.16" cy="422.13" r="3.4" class="seal-dot"></circle><circle cx="439.19" cy="410.81" r="3.4" class="seal-dot"></circle><circle cx="427.87" cy="396.84" r="3.4" class="seal-dot"></circle><circle cx="419.71" cy="380.82" r="3.4" class="seal-dot"></circle><circle cx="415.06" cy="363.45" r="3.4" class="seal-dot"></circle><circle cx="414.12" cy="345.50" r="3.4" class="seal-dot"></circle><circle cx="416.93" cy="327.74" r="3.4" class="seal-dot"></circle><circle cx="423.37" cy="310.96" r="3.4" class="seal-dot"></circle><circle cx="433.17" cy="295.88" r="3.4" class="seal-dot"></circle><circle cx="445.88" cy="283.17" r="3.4" class="seal-dot"></circle><circle cx="460.96" cy="273.37" r="3.4" class="seal-dot"></circle><circle cx="477.74" cy="266.93" r="3.4" class="seal-dot"></circle><circle cx="495.50" cy="264.12" r="3.4" class="seal-dot"></circle><circle cx="513.45" cy="265.06" r="3.4" class="seal-dot"></circle><circle cx="530.82" cy="269.71" r="3.4" class="seal-dot"></circle><circle cx="546.84" cy="277.87" r="3.4" class="seal-dot"></circle><circle cx="500" cy="350" r="36" class="core-hollow"></circle><g data-status-filter="当前不可判定" data-hit-target="status" role="button" tabindex="-1" aria-pressed="false" aria-label="筛选 当前不可判定 1 个"><path d="M 459.14 123.66 A 230 230 0 0 1 491.17 120.17" class="status-hit"></path></g><g data-status-filter="未闭合" data-hit-target="status" role="button" tabindex="-1" aria-pressed="false" aria-label="筛选 未闭合 13 个"><path d="M 294.79 453.86 A 230 230 0 0 1 450.49 125.39" class="status-hit"></path></g><g data-status-filter="已闭合" data-hit-target="status" role="button" tabindex="-1" aria-pressed="false" aria-label="筛选 已闭合 30 个"><path d="M 500.00 120.00 A 230 230 0 1 1 298.93 461.67" class="status-hit"></path></g></g>
+          <g id="expandedLayer" aria-hidden="false"><g class="cluster-tap" data-fold-toggle="" data-hit-target="glyph" role="button" tabindex="0" aria-expanded="true" aria-label="收起星座"><circle cx="500" cy="350" r="296" class="tapcore"></circle><path d="M 764.88 209.16 A 300 300 0 1 1 552.09 54.56" class="boundary"></path><path d="M 764.88 209.16 A 300 300 0 1 1 552.09 54.56" class="tap"></path></g><circle cx="500" cy="350" r="268" class="ring-evidence"></circle><path d="M 532.06 185.09 A 168 168 0 0 1 654.64 284.36" class="band-open"></path><circle cx="500" cy="350" r="92" class="seal-ring"></circle><circle cx="500" cy="350" r="30" class="core-hollow"></circle><g data-status-filter="当前不可判定" data-hit-target="status" role="button" tabindex="0" aria-pressed="false" aria-label="筛选 当前不可判定 1 个"><circle cx="500" cy="350" r="232" class="status-hit"></circle></g><g data-status-filter="未闭合" data-hit-target="status" role="button" tabindex="0" aria-pressed="false" aria-label="筛选 未闭合 13 个"><path d="M 517.56 182.92 A 168 168 0 0 1 659.78 298.09" class="status-hit"></path></g><g data-status-filter="已闭合" data-hit-target="status" role="button" tabindex="0" aria-pressed="false" aria-label="筛选 已闭合 30 个"><circle cx="500" cy="350" r="92" class="status-hit"></circle></g><g class="stars"><g class="claim" data-claim="h14.task.f24-beta-final-freeze" data-claim-id="h14.task.f24-beta-final-freeze" data-status="当前不可判定" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f24-beta-final-freeze/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f24-beta-final-freeze.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f24-beta-final-freeze.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f24-beta-final-freeze，当前不可判定，state 族，点击看卷宗" transform="translate(500.00 129.00)"><circle r="31.82" class="star-hit"></circle><circle r="2.4" class="star"></circle><circle r="5.8" class="sel"></circle><circle r="8.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f25-eureka-planning-system" data-claim-id="h14.task.f25-eureka-planning-system" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="false" data-authority="gn004" data-evidence="true" data-evidence-ref=".trae/specs/f25-eureka-planning-system/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f25-eureka-planning-system.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f25-eureka-planning-system.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f25-eureka-planning-system，未闭合，state 族，点击看卷宗" transform="translate(534.51 187.63)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f26-mode-switch-system" data-claim-id="h14.task.f26-mode-switch-system" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="false" data-authority="gn004" data-evidence="true" data-evidence-ref=".trae/specs/f26-mode-switch-system/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f26-mode-switch-system.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f26-mode-switch-system.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f26-mode-switch-system，未闭合，state 族，点击看卷宗" transform="translate(549.90 183.31)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f27-agent-cluster-tree" data-claim-id="h14.task.f27-agent-cluster-tree" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="false" data-authority="gn004" data-evidence="true" data-evidence-ref=".trae/specs/f27-agent-cluster-tree/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f27-agent-cluster-tree.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f27-agent-cluster-tree.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f27-agent-cluster-tree，未闭合，state 族，点击看卷宗" transform="translate(560.39 195.37)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f28-capability-fusion" data-claim-id="h14.task.f28-capability-fusion" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="false" data-authority="gn004" data-evidence="true" data-evidence-ref=".trae/specs/f28-capability-fusion/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f28-capability-fusion.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f28-capability-fusion.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f28-capability-fusion，未闭合，state 族，点击看卷宗" transform="translate(576.28 193.61)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f29-runtime-config" data-claim-id="h14.task.f29-runtime-config" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="false" data-authority="gn004" data-evidence="true" data-evidence-ref=".trae/specs/f29-runtime-config/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f29-runtime-config.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f29-runtime-config.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f29-runtime-config，未闭合，state 族，点击看卷宗" transform="translate(584.67 207.22)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f34-subagent-hang-guard" data-claim-id="h14.task.f34-subagent-hang-guard" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f34-subagent-hang-guard/checklist.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f34-subagent-hang-guard.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f34-subagent-hang-guard.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f34-subagent-hang-guard，未闭合，state 族，点击看卷宗" transform="translate(600.63 208.05)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f35-ux-soundscape" data-claim-id="h14.task.f35-ux-soundscape" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="false" data-authority="none" data-evidence="true" data-evidence-ref=".trae/specs/f35-ux-soundscape/note.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f35-ux-soundscape.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f35-ux-soundscape.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f35-ux-soundscape，未闭合，state 族，点击看卷宗" transform="translate(606.70 222.84)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f36-kernel-independence" data-claim-id="h14.task.f36-kernel-independence" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f36-kernel-independence/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f36-kernel-independence.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f36-kernel-independence.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f36-kernel-independence，未闭合，state 族，点击看卷宗" transform="translate(622.32 226.25)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f37-b7-reconcile-overhaul" data-claim-id="h14.task.f37-b7-reconcile-overhaul" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f37-b7-reconcile-overhaul/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f37-b7-reconcile-overhaul.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f37-b7-reconcile-overhaul.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f37-b7-reconcile-overhaul，未闭合，state 族，点击看卷宗" transform="translate(625.91 241.82)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.f37-homura-s-gun" data-claim-id="h14.task.f37-homura-s-gun" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f37-homura-s-gun/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f37-homura-s-gun.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f37-homura-s-gun.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f37-homura-s-gun，未闭合，state 族，点击看卷宗" transform="translate(640.77 247.73)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.popper-sword" data-claim-id="h14.task.popper-sword" data-status="未闭合" data-family="craft" data-legacy-bucket="h14-practice" data-supported="false" data-authority="gn004" data-evidence="true" data-evidence-ref=".trae/specs/popper-sword/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/popper-sword.md" data-archive-ref="test_reports/f37/hsg/h14/documents/popper-sword.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="popper-sword，未闭合，craft 族，点击看卷宗" transform="translate(641.79 263.68)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.s5-finalization" data-claim-id="h14.task.s5-finalization" data-status="未闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/s5-finalization/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/s5-finalization.md" data-archive-ref="test_reports/f37/hsg/h14/documents/s5-finalization.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="s5-finalization，未闭合，state 族，点击看卷宗" transform="translate(655.49 271.91)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.unfreeze-tune-anchor-purification" data-claim-id="h14.task.unfreeze-tune-anchor-purification" data-status="未闭合" data-family="craft" data-legacy-bucket="h14-practice" data-supported="false" data-authority="gn004" data-evidence="true" data-evidence-ref=".trae/specs/unfreeze-tune-anchor-purification/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/unfreeze-tune-anchor-purification.md" data-archive-ref="test_reports/f37/hsg/h14/documents/unfreeze-tune-anchor-purification.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="unfreeze-tune-anchor-purification，未闭合，craft 族，点击看卷宗" transform="translate(653.91 287.82)"><circle r="31.82" class="star-hit"></circle><circle r="3.4" class="star"></circle><circle r="6.8" class="sel"></circle><circle r="9.6" class="fr"></circle></g><g class="claim" data-claim="h14.task.converge-s3a-runtime" data-claim-id="h14.task.converge-s3a-runtime" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/converge-s3a-runtime/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/converge-s3a-runtime.md" data-archive-ref="test_reports/f37/hsg/h14/documents/converge-s3a-runtime.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="converge-s3a-runtime，已闭合，state 族，点击看卷宗" transform="translate(573.54 276.46)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.converge-s45-render-alignment" data-claim-id="h14.task.converge-s45-render-alignment" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/converge-s45-render-alignment/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/converge-s45-render-alignment.md" data-archive-ref="test_reports/f37/hsg/h14/documents/converge-s45-render-alignment.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="converge-s45-render-alignment，已闭合，state 族，点击看卷宗" transform="translate(587.22 293.36)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.converge-s45-unified" data-claim-id="h14.task.converge-s45-unified" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/converge-s45-unified/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/converge-s45-unified.md" data-archive-ref="test_reports/f37/hsg/h14/documents/converge-s45-unified.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="converge-s45-unified，已闭合，state 族，点击看卷宗" transform="translate(597.09 312.73)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f10-website-progress-tree" data-claim-id="h14.task.f10-website-progress-tree" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f10-website-progress-tree/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f10-website-progress-tree.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f10-website-progress-tree.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f10-website-progress-tree，已闭合，state 族，点击看卷宗" transform="translate(602.72 333.73)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f12-anchor-system" data-claim-id="h14.task.f12-anchor-system" data-status="已闭合" data-family="structural" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f12-anchor-system/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f12-anchor-system.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f12-anchor-system.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f12-anchor-system，已闭合，structural 族，点击看卷宗" transform="translate(603.86 355.44)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f13-infra-sweep" data-claim-id="h14.task.f13-infra-sweep" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f13-infra-sweep/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f13-infra-sweep.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f13-infra-sweep.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f13-infra-sweep，已闭合，state 族，点击看卷宗" transform="translate(600.46 376.92)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f14-session-abstraction" data-claim-id="h14.task.f14-session-abstraction" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f14-session-abstraction/tasks.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f14-session-abstraction.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f14-session-abstraction.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f14-session-abstraction，已闭合，state 族，点击看卷宗" transform="translate(592.66 397.22)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f16-human-viewpoint-livetest" data-claim-id="h14.task.f16-human-viewpoint-livetest" data-status="已闭合" data-family="craft" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/documents/archive/anchors/branches/f16-human-viewpoint-livetest/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f16-human-viewpoint-livetest.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f16-human-viewpoint-livetest.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f16-human-viewpoint-livetest，已闭合，craft 族，点击看卷宗" transform="translate(580.82 415.45)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f17-core-render-consistency" data-claim-id="h14.task.f17-core-render-consistency" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/documents/archive/anchors/branches/f17-core-render-consistency/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f17-core-render-consistency.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f17-core-render-consistency.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f17-core-render-consistency，已闭合，state 族，点击看卷宗" transform="translate(565.45 430.82)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f18-delegation-area-presentation" data-claim-id="h14.task.f18-delegation-area-presentation" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/documents/archive/anchors/branches/f18-delegation-area-presentation/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f18-delegation-area-presentation.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f18-delegation-area-presentation.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f18-delegation-area-presentation，已闭合，state 族，点击看卷宗" transform="translate(547.22 442.66)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f19-delegation-state-lifecycle" data-claim-id="h14.task.f19-delegation-state-lifecycle" data-status="已闭合" data-family="craft" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/documents/archive/anchors/branches/f19-delegation-state-lifecycle/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f19-delegation-state-lifecycle.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f19-delegation-state-lifecycle.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f19-delegation-state-lifecycle，已闭合，craft 族，点击看卷宗" transform="translate(526.92 450.46)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f20-abort-and-subagent-tooling" data-claim-id="h14.task.f20-abort-and-subagent-tooling" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/documents/archive/anchors/branches/f20-abort-and-subagent-tooling/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f20-abort-and-subagent-tooling.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f20-abort-and-subagent-tooling.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f20-abort-and-subagent-tooling，已闭合，state 族，点击看卷宗" transform="translate(505.44 453.86)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f21-ide-workbench" data-claim-id="h14.task.f21-ide-workbench" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/documents/archive/anchors/branches/f21-ide-workbench/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f21-ide-workbench.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f21-ide-workbench.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f21-ide-workbench，已闭合，state 族，点击看卷宗" transform="translate(483.73 452.72)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f22-cross-branch-coordination" data-claim-id="h14.task.f22-cross-branch-coordination" data-status="已闭合" data-family="craft" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/documents/archive/anchors/branches/f22-cross-branch-coordination/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f22-cross-branch-coordination.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f22-cross-branch-coordination.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f22-cross-branch-coordination，已闭合，craft 族，点击看卷宗" transform="translate(462.73 447.09)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f23-ac-paradigm-migration" data-claim-id="h14.task.f23-ac-paradigm-migration" data-status="已闭合" data-family="structural" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f23-ac-paradigm-migration/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f23-ac-paradigm-migration.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f23-ac-paradigm-migration.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f23-ac-paradigm-migration，已闭合，structural 族，点击看卷宗" transform="translate(443.36 437.22)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f24-dual-channel-suite" data-claim-id="h14.task.f24-dual-channel-suite" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f24-dual-channel-suite/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f24-dual-channel-suite.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f24-dual-channel-suite.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f24-dual-channel-suite，已闭合，state 族，点击看卷宗" transform="translate(426.46 423.54)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f30-brand-presentation" data-claim-id="h14.task.f30-brand-presentation" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f30-brand-presentation/note.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f30-brand-presentation.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f30-brand-presentation.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f30-brand-presentation，已闭合，state 族，点击看卷宗" transform="translate(412.78 406.64)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f31-architecture-audit" data-claim-id="h14.task.f31-architecture-audit" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f31-architecture-audit/note.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f31-architecture-audit.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f31-architecture-audit.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f31-architecture-audit，已闭合，state 族，点击看卷宗" transform="translate(402.91 387.27)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f32-guidance-reconciliation" data-claim-id="h14.task.f32-guidance-reconciliation" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f32-guidance-reconciliation/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f32-guidance-reconciliation.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f32-guidance-reconciliation.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f32-guidance-reconciliation，已闭合，state 族，点击看卷宗" transform="translate(397.28 366.27)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f33-cherry-skill-harvest" data-claim-id="h14.task.f33-cherry-skill-harvest" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f33-cherry-skill-harvest/tasks.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f33-cherry-skill-harvest.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f33-cherry-skill-harvest.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f33-cherry-skill-harvest，已闭合，state 族，点击看卷宗" transform="translate(396.14 344.56)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f7-watcher-optimization" data-claim-id="h14.task.f7-watcher-optimization" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f7-watcher-optimization/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f7-watcher-optimization.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f7-watcher-optimization.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f7-watcher-optimization，已闭合，state 族，点击看卷宗" transform="translate(399.54 323.08)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f8-delegation-presentation" data-claim-id="h14.task.f8-delegation-presentation" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="false" data-authority="gn004" data-evidence="true" data-evidence-ref=".trae/specs/f8-delegation-presentation/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f8-delegation-presentation.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f8-delegation-presentation.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f8-delegation-presentation，已闭合，state 族，点击看卷宗" transform="translate(407.34 302.78)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.f9-blackbox" data-claim-id="h14.task.f9-blackbox" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/f9-blackbox/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/f9-blackbox.md" data-archive-ref="test_reports/f37/hsg/h14/documents/f9-blackbox.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="f9-blackbox，已闭合，state 族，点击看卷宗" transform="translate(419.18 284.55)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.s0-preparation" data-claim-id="h14.task.s0-preparation" data-status="已闭合" data-family="structural" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/s0-preparation/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/s0-preparation.md" data-archive-ref="test_reports/f37/hsg/h14/documents/s0-preparation.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="s0-preparation，已闭合，structural 族，点击看卷宗" transform="translate(434.55 269.18)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.s1-activation" data-claim-id="h14.task.s1-activation" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/s1-activation/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/s1-activation.md" data-archive-ref="test_reports/f37/hsg/h14/documents/s1-activation.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="s1-activation，已闭合，state 族，点击看卷宗" transform="translate(452.78 257.34)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.s2-b-delegation" data-claim-id="h14.task.s2-b-delegation" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/s2-b-delegation/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/s2-b-delegation.md" data-archive-ref="test_reports/f37/hsg/h14/documents/s2-b-delegation.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="s2-b-delegation，已闭合，state 族，点击看卷宗" transform="translate(473.08 249.54)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.s2-continuity" data-claim-id="h14.task.s2-continuity" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/s2-continuity/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/s2-continuity.md" data-archive-ref="test_reports/f37/hsg/h14/documents/s2-continuity.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="s2-continuity，已闭合，state 族，点击看卷宗" transform="translate(494.56 246.14)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.s3a-power-control" data-claim-id="h14.task.s3a-power-control" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/s3a-power-control/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/s3a-power-control.md" data-archive-ref="test_reports/f37/hsg/h14/documents/s3a-power-control.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="s3a-power-control，已闭合，state 族，点击看卷宗" transform="translate(516.27 247.28)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.s3b-idempotency-branch" data-claim-id="h14.task.s3b-idempotency-branch" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/s3b-idempotency-branch/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/s3b-idempotency-branch.md" data-archive-ref="test_reports/f37/hsg/h14/documents/s3b-idempotency-branch.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="s3b-idempotency-branch，已闭合，state 族，点击看卷宗" transform="translate(537.27 252.91)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g><g class="claim" data-claim="h14.task.s3b-independent-review" data-claim-id="h14.task.s3b-independent-review" data-status="已闭合" data-family="state" data-legacy-bucket="h14-practice" data-supported="true" data-authority="human" data-evidence="true" data-evidence-ref=".trae/specs/s3b-independent-review/spec.md" data-active="false" data-document-ref="test_reports/f37/hsg/h14/documents/s3b-independent-review.md" data-archive-ref="test_reports/f37/hsg/h14/documents/s3b-independent-review.md" data-filtered-out="false" data-hit-target="claim" role="button" tabindex="0" aria-pressed="false" aria-label="s3b-independent-review，已闭合，state 族，点击看卷宗" transform="translate(556.64 262.78)"><circle r="31.82" class="star-hit"></circle><circle r="3.2" class="star"></circle><circle r="6.6" class="sel"></circle><circle r="9.4" class="fr"></circle></g></g></g>
+          <g id="relationLayer" aria-hidden="true" data-relation-count="0"></g>
+          <g id="supersedesReserved" class="supersedes-slot" data-supersedes-slot="reserved" data-supersedes-count="0" hidden=""></g>
+        </g>
+      </svg>
+      <svg class="leaders" id="leaders" aria-hidden="true" viewBox="0 0 750 210"></svg>
+      <div class="map-frame" aria-hidden="true"></div>
+      <div class="overlay" id="overlay">
+        <div class="cartouche" id="cartouche">
+          <span class="cart-key" id="cartKey">f37/homura-s-gun</span>
+          <span class="cart-auth" id="cartAuth">authority human 35 / gn004 8 / none 1</span>
+          <span class="cart-fam" id="cartFam">族 state 36 / craft 5 / structural 3 · 35 supported</span>
+        </div>
+        <div class="active-slot" id="activeSlot" aria-label="活跃成员区为空"><span>active 0</span></div>
+        <div class="count86" id="count86" style="left: 375px; top: 13.5px;"><b>44</b><i>members</i></div>
+        <button class="status-caption cap-undet" type="button" data-status-filter="当前不可判定" aria-pressed="false" style="left: 300.4px; top: 183.1px;"><span class="n">1</span><span class="t">当前不可判定</span></button>
+        <button class="status-caption cap-open" type="button" data-status-filter="未闭合" aria-pressed="false" style="left: 375px; top: 19.5px;"><span class="n">13</span><span class="t">未闭合</span></button>
+        <button class="status-caption cap-closed" type="button" data-status-filter="已闭合" aria-pressed="false" style="left: 375px; top: 143.7px;"><span class="n">30</span><span class="t">已闭合</span></button>
+        <span class="status-caption cap-core" id="capCore" style="left: 375px; top: 105.5px;">35 supported · 8 asserted · 1 none</span>
+        <span class="evidence-cap" id="evidenceCap" style="left: 375px; top: 198.7px;">evidence 44/44</span>
+        <div class="filter-chip" id="filterChip" hidden=""><span id="filterText"></span><button id="clearFilter" type="button" aria-label="清除筛选">×</button></div>
+        <div class="key-labels" id="keyLabels"><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f25-eureka-planning-system" data-hit-target="label" title="f25-eureka-planning-system" aria-label="打开 f25-eureka-planning-system 卷宗" data-budget-hidden="true" hidden="">f25-eureka-planning-system</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f26-mode-switch-system" data-hit-target="label" title="f26-mode-switch-system" aria-label="打开 f26-mode-switch-system 卷宗" data-budget-hidden="true" hidden="">f26-mode-switch-system</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f27-agent-cluster-tree" data-hit-target="label" title="f27-agent-cluster-tree" aria-label="打开 f27-agent-cluster-tree 卷宗" data-budget-hidden="true" hidden="">f27-agent-cluster-tree</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f28-capability-fusion" data-hit-target="label" title="f28-capability-fusion" aria-label="打开 f28-capability-fusion 卷宗" data-budget-hidden="true" hidden="">f28-capability-fusion</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f29-runtime-config" data-hit-target="label" title="f29-runtime-config" aria-label="打开 f29-runtime-config 卷宗" data-budget-hidden="true" hidden="">f29-runtime-config</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f34-subagent-hang-guard" data-hit-target="label" title="f34-subagent-hang-guard" aria-label="打开 f34-subagent-hang-guard 卷宗" data-budget-hidden="true" hidden="">f34-subagent-hang-guard</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f35-ux-soundscape" data-hit-target="label" title="f35-ux-soundscape" aria-label="打开 f35-ux-soundscape 卷宗" data-budget-hidden="true" hidden="">f35-ux-soundscape</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f36-kernel-independence" data-hit-target="label" title="f36-kernel-independence" aria-label="打开 f36-kernel-independence 卷宗" data-budget-hidden="true" hidden="">f36-kernel-independence</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f37-b7-reconcile-overhaul" data-hit-target="label" title="f37-b7-reconcile-overhaul" aria-label="打开 f37-b7-reconcile-overhaul 卷宗" data-budget-hidden="true" hidden="">f37-b7-reconcile-overhaul</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.f37-homura-s-gun" data-hit-target="label" title="f37-homura-s-gun" aria-label="打开 f37-homura-s-gun 卷宗" data-budget-hidden="true" hidden="">f37-homura-s-gun</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.popper-sword" data-hit-target="label" title="popper-sword" aria-label="打开 popper-sword 卷宗" data-budget-hidden="true" hidden="">popper-sword</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.s5-finalization" data-hit-target="label" title="s5-finalization" aria-label="打开 s5-finalization 卷宗" data-budget-hidden="true" hidden="">s5-finalization</button><button type="button" class="key-label" data-key-label="" data-label-claim="h14.task.unfreeze-tune-anchor-purification" data-hit-target="label" title="unfreeze-tune-anchor-purification" aria-label="打开 unfreeze-tune-anchor-purification 卷宗" data-budget-hidden="true" hidden="">unfreeze-tune-anchor-purification</button></div>
+        <div class="empty-family" id="emptyFamily" data-family-empty="" hidden=""><b>该族暂无锚点</b><span id="emptyFamilySub">none · 0</span></div>
+      </div>
+      <div class="tip" id="tip" role="tooltip" hidden="" aria-hidden="true"></div>
+    </section>
+    <section class="roster" id="roster" aria-label="成员列表">
+      <button class="roster-head" id="rosterHead" type="button" data-roster-expand="" aria-label="展开星座成员">
+        <span class="rh-key" id="rosterKey">f37/homura-s-gun</span>
+        <span class="rh-meta" id="rosterMeta">44 篇 task 锚点</span>
+      </button>
+      <div class="roster-filters" id="rosterFilters">
+        <button type="button" data-status-filter="当前不可判定" aria-pressed="false"><span class="n">1</span> 当前不可判定</button>
+        <button type="button" data-status-filter="未闭合" aria-pressed="false"><span class="n">13</span> 未闭合</button>
+        <button type="button" data-status-filter="已闭合" aria-pressed="false"><span class="n">30</span> 已闭合</button>
+      </div>
+      <div class="roster-list" id="rosterList"><div class="roster-row" data-roster-claim="h14.task.converge-s3a-runtime" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/converge-s3a-runtime.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 converge-s3a-runtime 卷宗"><span class="rid">converge-s3a-runtime</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/converge-s3a-runtime.md" title="test_reports/f37/hsg/h14/documents/converge-s3a-runtime.md" data-document-ref="test_reports/f37/hsg/h14/documents/converge-s3a-runtime.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 converge-s3a-runtime 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.converge-s45-render-alignment" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/converge-s45-render-alignment.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 converge-s45-render-alignment 卷宗"><span class="rid">converge-s45-render-alignment</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/converge-s45-render-alignment.md" title="test_reports/f37/hsg/h14/documents/converge-s45-render-alignment.md" data-document-ref="test_reports/f37/hsg/h14/documents/converge-s45-render-alignment.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 converge-s45-render-alignment 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.converge-s45-unified" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/converge-s45-unified.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 converge-s45-unified 卷宗"><span class="rid">converge-s45-unified</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/converge-s45-unified.md" title="test_reports/f37/hsg/h14/documents/converge-s45-unified.md" data-document-ref="test_reports/f37/hsg/h14/documents/converge-s45-unified.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 converge-s45-unified 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f10-website-progress-tree" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f10-website-progress-tree.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f10-website-progress-tree 卷宗"><span class="rid">f10-website-progress-tree</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f10-website-progress-tree.md" title="test_reports/f37/hsg/h14/documents/f10-website-progress-tree.md" data-document-ref="test_reports/f37/hsg/h14/documents/f10-website-progress-tree.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f10-website-progress-tree 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f12-anchor-system" data-roster-status="已闭合" data-family="structural" data-document-ref="test_reports/f37/hsg/h14/documents/f12-anchor-system.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f12-anchor-system 卷宗"><span class="rid">f12-anchor-system</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f12-anchor-system.md" title="test_reports/f37/hsg/h14/documents/f12-anchor-system.md" data-document-ref="test_reports/f37/hsg/h14/documents/f12-anchor-system.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f12-anchor-system 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f13-infra-sweep" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f13-infra-sweep.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f13-infra-sweep 卷宗"><span class="rid">f13-infra-sweep</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f13-infra-sweep.md" title="test_reports/f37/hsg/h14/documents/f13-infra-sweep.md" data-document-ref="test_reports/f37/hsg/h14/documents/f13-infra-sweep.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f13-infra-sweep 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f14-session-abstraction" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f14-session-abstraction.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f14-session-abstraction 卷宗"><span class="rid">f14-session-abstraction</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f14-session-abstraction.md" title="test_reports/f37/hsg/h14/documents/f14-session-abstraction.md" data-document-ref="test_reports/f37/hsg/h14/documents/f14-session-abstraction.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f14-session-abstraction 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f16-human-viewpoint-livetest" data-roster-status="已闭合" data-family="craft" data-document-ref="test_reports/f37/hsg/h14/documents/f16-human-viewpoint-livetest.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f16-human-viewpoint-livetest 卷宗"><span class="rid">f16-human-viewpoint-livetest</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f16-human-viewpoint-livetest.md" title="test_reports/f37/hsg/h14/documents/f16-human-viewpoint-livetest.md" data-document-ref="test_reports/f37/hsg/h14/documents/f16-human-viewpoint-livetest.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f16-human-viewpoint-livetest 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f17-core-render-consistency" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f17-core-render-consistency.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f17-core-render-consistency 卷宗"><span class="rid">f17-core-render-consistency</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f17-core-render-consistency.md" title="test_reports/f37/hsg/h14/documents/f17-core-render-consistency.md" data-document-ref="test_reports/f37/hsg/h14/documents/f17-core-render-consistency.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f17-core-render-consistency 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f18-delegation-area-presentation" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f18-delegation-area-presentation.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f18-delegation-area-presentation 卷宗"><span class="rid">f18-delegation-area-presentation</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f18-delegation-area-presentation.md" title="test_reports/f37/hsg/h14/documents/f18-delegation-area-presentation.md" data-document-ref="test_reports/f37/hsg/h14/documents/f18-delegation-area-presentation.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f18-delegation-area-presentation 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f19-delegation-state-lifecycle" data-roster-status="已闭合" data-family="craft" data-document-ref="test_reports/f37/hsg/h14/documents/f19-delegation-state-lifecycle.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f19-delegation-state-lifecycle 卷宗"><span class="rid">f19-delegation-state-lifecycle</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f19-delegation-state-lifecycle.md" title="test_reports/f37/hsg/h14/documents/f19-delegation-state-lifecycle.md" data-document-ref="test_reports/f37/hsg/h14/documents/f19-delegation-state-lifecycle.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f19-delegation-state-lifecycle 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f20-abort-and-subagent-tooling" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f20-abort-and-subagent-tooling.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f20-abort-and-subagent-tooling 卷宗"><span class="rid">f20-abort-and-subagent-tooling</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f20-abort-and-subagent-tooling.md" title="test_reports/f37/hsg/h14/documents/f20-abort-and-subagent-tooling.md" data-document-ref="test_reports/f37/hsg/h14/documents/f20-abort-and-subagent-tooling.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f20-abort-and-subagent-tooling 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f21-ide-workbench" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f21-ide-workbench.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f21-ide-workbench 卷宗"><span class="rid">f21-ide-workbench</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f21-ide-workbench.md" title="test_reports/f37/hsg/h14/documents/f21-ide-workbench.md" data-document-ref="test_reports/f37/hsg/h14/documents/f21-ide-workbench.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f21-ide-workbench 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f22-cross-branch-coordination" data-roster-status="已闭合" data-family="craft" data-document-ref="test_reports/f37/hsg/h14/documents/f22-cross-branch-coordination.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f22-cross-branch-coordination 卷宗"><span class="rid">f22-cross-branch-coordination</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f22-cross-branch-coordination.md" title="test_reports/f37/hsg/h14/documents/f22-cross-branch-coordination.md" data-document-ref="test_reports/f37/hsg/h14/documents/f22-cross-branch-coordination.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f22-cross-branch-coordination 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f23-ac-paradigm-migration" data-roster-status="已闭合" data-family="structural" data-document-ref="test_reports/f37/hsg/h14/documents/f23-ac-paradigm-migration.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f23-ac-paradigm-migration 卷宗"><span class="rid">f23-ac-paradigm-migration</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f23-ac-paradigm-migration.md" title="test_reports/f37/hsg/h14/documents/f23-ac-paradigm-migration.md" data-document-ref="test_reports/f37/hsg/h14/documents/f23-ac-paradigm-migration.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f23-ac-paradigm-migration 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f24-beta-final-freeze" data-roster-status="当前不可判定" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f24-beta-final-freeze.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f24-beta-final-freeze 卷宗"><span class="rid">f24-beta-final-freeze</span><span class="rst">当前不可判定</span><a class="row-doc" href="../../documents/f24-beta-final-freeze.md" title="test_reports/f37/hsg/h14/documents/f24-beta-final-freeze.md" data-document-ref="test_reports/f37/hsg/h14/documents/f24-beta-final-freeze.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f24-beta-final-freeze 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f24-dual-channel-suite" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f24-dual-channel-suite.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f24-dual-channel-suite 卷宗"><span class="rid">f24-dual-channel-suite</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f24-dual-channel-suite.md" title="test_reports/f37/hsg/h14/documents/f24-dual-channel-suite.md" data-document-ref="test_reports/f37/hsg/h14/documents/f24-dual-channel-suite.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f24-dual-channel-suite 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f25-eureka-planning-system" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f25-eureka-planning-system.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f25-eureka-planning-system 卷宗"><span class="rid">f25-eureka-planning-system</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f25-eureka-planning-system.md" title="test_reports/f37/hsg/h14/documents/f25-eureka-planning-system.md" data-document-ref="test_reports/f37/hsg/h14/documents/f25-eureka-planning-system.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f25-eureka-planning-system 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f26-mode-switch-system" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f26-mode-switch-system.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f26-mode-switch-system 卷宗"><span class="rid">f26-mode-switch-system</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f26-mode-switch-system.md" title="test_reports/f37/hsg/h14/documents/f26-mode-switch-system.md" data-document-ref="test_reports/f37/hsg/h14/documents/f26-mode-switch-system.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f26-mode-switch-system 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f27-agent-cluster-tree" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f27-agent-cluster-tree.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f27-agent-cluster-tree 卷宗"><span class="rid">f27-agent-cluster-tree</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f27-agent-cluster-tree.md" title="test_reports/f37/hsg/h14/documents/f27-agent-cluster-tree.md" data-document-ref="test_reports/f37/hsg/h14/documents/f27-agent-cluster-tree.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f27-agent-cluster-tree 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f28-capability-fusion" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f28-capability-fusion.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f28-capability-fusion 卷宗"><span class="rid">f28-capability-fusion</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f28-capability-fusion.md" title="test_reports/f37/hsg/h14/documents/f28-capability-fusion.md" data-document-ref="test_reports/f37/hsg/h14/documents/f28-capability-fusion.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f28-capability-fusion 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f29-runtime-config" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f29-runtime-config.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f29-runtime-config 卷宗"><span class="rid">f29-runtime-config</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f29-runtime-config.md" title="test_reports/f37/hsg/h14/documents/f29-runtime-config.md" data-document-ref="test_reports/f37/hsg/h14/documents/f29-runtime-config.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f29-runtime-config 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f30-brand-presentation" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f30-brand-presentation.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f30-brand-presentation 卷宗"><span class="rid">f30-brand-presentation</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f30-brand-presentation.md" title="test_reports/f37/hsg/h14/documents/f30-brand-presentation.md" data-document-ref="test_reports/f37/hsg/h14/documents/f30-brand-presentation.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f30-brand-presentation 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f31-architecture-audit" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f31-architecture-audit.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f31-architecture-audit 卷宗"><span class="rid">f31-architecture-audit</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f31-architecture-audit.md" title="test_reports/f37/hsg/h14/documents/f31-architecture-audit.md" data-document-ref="test_reports/f37/hsg/h14/documents/f31-architecture-audit.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f31-architecture-audit 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f32-guidance-reconciliation" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f32-guidance-reconciliation.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f32-guidance-reconciliation 卷宗"><span class="rid">f32-guidance-reconciliation</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f32-guidance-reconciliation.md" title="test_reports/f37/hsg/h14/documents/f32-guidance-reconciliation.md" data-document-ref="test_reports/f37/hsg/h14/documents/f32-guidance-reconciliation.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f32-guidance-reconciliation 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f33-cherry-skill-harvest" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f33-cherry-skill-harvest.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f33-cherry-skill-harvest 卷宗"><span class="rid">f33-cherry-skill-harvest</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f33-cherry-skill-harvest.md" title="test_reports/f37/hsg/h14/documents/f33-cherry-skill-harvest.md" data-document-ref="test_reports/f37/hsg/h14/documents/f33-cherry-skill-harvest.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f33-cherry-skill-harvest 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f34-subagent-hang-guard" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f34-subagent-hang-guard.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f34-subagent-hang-guard 卷宗"><span class="rid">f34-subagent-hang-guard</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f34-subagent-hang-guard.md" title="test_reports/f37/hsg/h14/documents/f34-subagent-hang-guard.md" data-document-ref="test_reports/f37/hsg/h14/documents/f34-subagent-hang-guard.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f34-subagent-hang-guard 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f35-ux-soundscape" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f35-ux-soundscape.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f35-ux-soundscape 卷宗"><span class="rid">f35-ux-soundscape</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f35-ux-soundscape.md" title="test_reports/f37/hsg/h14/documents/f35-ux-soundscape.md" data-document-ref="test_reports/f37/hsg/h14/documents/f35-ux-soundscape.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f35-ux-soundscape 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f36-kernel-independence" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f36-kernel-independence.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f36-kernel-independence 卷宗"><span class="rid">f36-kernel-independence</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f36-kernel-independence.md" title="test_reports/f37/hsg/h14/documents/f36-kernel-independence.md" data-document-ref="test_reports/f37/hsg/h14/documents/f36-kernel-independence.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f36-kernel-independence 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f37-b7-reconcile-overhaul" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f37-b7-reconcile-overhaul.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f37-b7-reconcile-overhaul 卷宗"><span class="rid">f37-b7-reconcile-overhaul</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f37-b7-reconcile-overhaul.md" title="test_reports/f37/hsg/h14/documents/f37-b7-reconcile-overhaul.md" data-document-ref="test_reports/f37/hsg/h14/documents/f37-b7-reconcile-overhaul.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f37-b7-reconcile-overhaul 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f37-homura-s-gun" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f37-homura-s-gun.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f37-homura-s-gun 卷宗"><span class="rid">f37-homura-s-gun</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/f37-homura-s-gun.md" title="test_reports/f37/hsg/h14/documents/f37-homura-s-gun.md" data-document-ref="test_reports/f37/hsg/h14/documents/f37-homura-s-gun.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f37-homura-s-gun 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f7-watcher-optimization" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f7-watcher-optimization.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f7-watcher-optimization 卷宗"><span class="rid">f7-watcher-optimization</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f7-watcher-optimization.md" title="test_reports/f37/hsg/h14/documents/f7-watcher-optimization.md" data-document-ref="test_reports/f37/hsg/h14/documents/f7-watcher-optimization.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f7-watcher-optimization 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f8-delegation-presentation" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f8-delegation-presentation.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f8-delegation-presentation 卷宗"><span class="rid">f8-delegation-presentation</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f8-delegation-presentation.md" title="test_reports/f37/hsg/h14/documents/f8-delegation-presentation.md" data-document-ref="test_reports/f37/hsg/h14/documents/f8-delegation-presentation.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f8-delegation-presentation 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.f9-blackbox" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/f9-blackbox.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 f9-blackbox 卷宗"><span class="rid">f9-blackbox</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/f9-blackbox.md" title="test_reports/f37/hsg/h14/documents/f9-blackbox.md" data-document-ref="test_reports/f37/hsg/h14/documents/f9-blackbox.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 f9-blackbox 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.popper-sword" data-roster-status="未闭合" data-family="craft" data-document-ref="test_reports/f37/hsg/h14/documents/popper-sword.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 popper-sword 卷宗"><span class="rid">popper-sword</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/popper-sword.md" title="test_reports/f37/hsg/h14/documents/popper-sword.md" data-document-ref="test_reports/f37/hsg/h14/documents/popper-sword.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 popper-sword 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.s0-preparation" data-roster-status="已闭合" data-family="structural" data-document-ref="test_reports/f37/hsg/h14/documents/s0-preparation.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 s0-preparation 卷宗"><span class="rid">s0-preparation</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/s0-preparation.md" title="test_reports/f37/hsg/h14/documents/s0-preparation.md" data-document-ref="test_reports/f37/hsg/h14/documents/s0-preparation.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 s0-preparation 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.s1-activation" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/s1-activation.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 s1-activation 卷宗"><span class="rid">s1-activation</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/s1-activation.md" title="test_reports/f37/hsg/h14/documents/s1-activation.md" data-document-ref="test_reports/f37/hsg/h14/documents/s1-activation.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 s1-activation 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.s2-b-delegation" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/s2-b-delegation.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 s2-b-delegation 卷宗"><span class="rid">s2-b-delegation</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/s2-b-delegation.md" title="test_reports/f37/hsg/h14/documents/s2-b-delegation.md" data-document-ref="test_reports/f37/hsg/h14/documents/s2-b-delegation.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 s2-b-delegation 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.s2-continuity" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/s2-continuity.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 s2-continuity 卷宗"><span class="rid">s2-continuity</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/s2-continuity.md" title="test_reports/f37/hsg/h14/documents/s2-continuity.md" data-document-ref="test_reports/f37/hsg/h14/documents/s2-continuity.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 s2-continuity 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.s3a-power-control" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/s3a-power-control.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 s3a-power-control 卷宗"><span class="rid">s3a-power-control</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/s3a-power-control.md" title="test_reports/f37/hsg/h14/documents/s3a-power-control.md" data-document-ref="test_reports/f37/hsg/h14/documents/s3a-power-control.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 s3a-power-control 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.s3b-idempotency-branch" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/s3b-idempotency-branch.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 s3b-idempotency-branch 卷宗"><span class="rid">s3b-idempotency-branch</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/s3b-idempotency-branch.md" title="test_reports/f37/hsg/h14/documents/s3b-idempotency-branch.md" data-document-ref="test_reports/f37/hsg/h14/documents/s3b-idempotency-branch.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 s3b-idempotency-branch 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.s3b-independent-review" data-roster-status="已闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/s3b-independent-review.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 s3b-independent-review 卷宗"><span class="rid">s3b-independent-review</span><span class="rst">已闭合</span><a class="row-doc" href="../../documents/s3b-independent-review.md" title="test_reports/f37/hsg/h14/documents/s3b-independent-review.md" data-document-ref="test_reports/f37/hsg/h14/documents/s3b-independent-review.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 s3b-independent-review 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.s5-finalization" data-roster-status="未闭合" data-family="state" data-document-ref="test_reports/f37/hsg/h14/documents/s5-finalization.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 s5-finalization 卷宗"><span class="rid">s5-finalization</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/s5-finalization.md" title="test_reports/f37/hsg/h14/documents/s5-finalization.md" data-document-ref="test_reports/f37/hsg/h14/documents/s5-finalization.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 s5-finalization 锚点文档">文档</a></div><div class="roster-row" data-roster-claim="h14.task.unfreeze-tune-anchor-purification" data-roster-status="未闭合" data-family="craft" data-document-ref="test_reports/f37/hsg/h14/documents/unfreeze-tune-anchor-purification.md" data-hit-target="row" role="button" tabindex="0" aria-label="打开 unfreeze-tune-anchor-purification 卷宗"><span class="rid">unfreeze-tune-anchor-purification</span><span class="rst">未闭合</span><a class="row-doc" href="../../documents/unfreeze-tune-anchor-purification.md" title="test_reports/f37/hsg/h14/documents/unfreeze-tune-anchor-purification.md" data-document-ref="test_reports/f37/hsg/h14/documents/unfreeze-tune-anchor-purification.md" data-hit-target="document" target="_blank" rel="noopener" aria-label="打开 unfreeze-tune-anchor-purification 锚点文档">文档</a></div></div>
+    </section>
+    <aside class="dossier" id="dossier" hidden="" aria-label="成员卷宗">
+      <div class="dos-scroll">
+        <h2 class="dos-name" id="dosName" tabindex="-1"></h2>
+        <div data-group="judge">
+          <div class="dos-line"><span class="g">判断</span><span class="pill" id="dosPill"></span><span class="v" id="dosArchived">存档</span></div>
+          <p class="dos-verdict" id="dosVerdict"></p>
+          <p class="dos-meaning" id="dosMeaning"></p>
+          <p class="dos-trust" id="dosTrust"></p>
+        </div>
+        <div data-group="relation">
+          <div class="dos-line"><span class="g">关系</span><span class="v mono" id="dosRel"></span></div>
+          <div class="dos-line"><span class="g">因果</span><span class="v" id="dosCausal"></span></div>
+        </div>
+        <div data-group="document">
+          <div class="dos-line"><span class="g">文档</span><a class="dos-link primary" id="dosDocLink" data-dos-action="document">打开锚点文档</a><a class="dos-link" id="dosEvidenceLink" data-dos-action="evidence">查看证据（JSON）</a></div>
+          <div class="dos-actions"><button class="dos-mini" type="button" data-dos-action="copy">复制 id</button><button class="dos-mini" type="button" data-dos-action="copy-archive">复制归档路径</button><button class="dos-back" type="button" data-dos-action="close">返回</button></div>
+          <p class="dos-prov"><span class="g">provenance</span><span class="bucket" id="dosBucket"></span><span class="archive" id="dosArchive" title=""></span><button class="prov-copy" type="button" data-dos-action="copy-archive">复制</button></p>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <div class="help" id="help" hidden="">
+    <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <h2 id="helpTitle">图例与边界</h2>
+      <p>44 篇真实 task 锚点文档按判定状态分为三区：<b>30 已闭合</b>、<b>13 未闭合</b>、<b>1 当前不可判定</b>。弧线与位置表示状态，不是三个独立星座。</p>
+      <p>顶部族筛选条区分锚点族：<b>state 36</b>、<b>craft 5</b>、<b>structural 3</b>。默认「全部」显示 44 条。</p>
+      <p>点击成员：卷宗给出判断、关系与文档。主按钮打开对应 Markdown 锚点文档；证据按钮打开该 claim 的第一条证据文件。</p>
+      <p>选中成员时只画真实关系：scope 到 claim 的 part_of、claim 到 evidence 的 evidenced_by，以及 document 链接。当前 <span class="mono">causal_edges=[]</span>，无前驱/后继。</p>
+      <p>最外细环表示 evidence 44/44。中心显示 35 supported / 8 asserted / 1 none。左上断框表示 authority none。视图透镜：星座 / 任务 / 证据 / 时间 / 责任。</p>
+      <button type="button" id="helpClose">关闭</button>
+    </div>
+  </div>
+  <div class="datawarn" id="datawarn" hidden=""></div>
+  <div class="sronly" id="srStatus" aria-live="polite">已展开 44 个成员，按状态分为三区</div>
+</div>
+<script src="../hsg_snapshot.js"></script>
+<script>
+(function(){
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var app = document.getElementById("app");
+  var svg = document.getElementById("map");
+  var mapwrap = document.getElementById("mapwrap");
+  var glyphLayer = document.getElementById("glyphLayer");
+  var expandedLayer = document.getElementById("expandedLayer");
+  var relationLayer = document.getElementById("relationLayer");
+  var scene = document.getElementById("clusterScene");
+  var warn = document.getElementById("datawarn");
+  var tip = document.getElementById("tip");
+  var D = window.HSG_NEW_STANDARD_V2;
+
+  function fail(message){
+    warn.hidden = false;
+    warn.textContent = message;
+  }
+  if (!D || D.schema !== "hsg-new-standard-snapshot/v2" || !Array.isArray(D.clusters) || !Array.isArray(D.claims)) {
+    fail("数据未加载：hsg_snapshot.js（H-14 实践快照）");
+    return;
+  }
+  var cluster = D.clusters[0];
+  var claims = D.claims;
+  var members = Number(cluster.members);
+  if (D.clusters.length !== 1 || claims.length !== members) {
+    fail("数据不是唯一星座形态，未渲染");
+    return;
+  }
+
+  var OPEN = "未闭合";
+  var CLOSED = "已闭合";
+  var UNDET = "当前不可判定";
+  var FAMILIES = ["none", "state", "craft", "structural"];
+  var groups = { undet: [], open: [], closed: [] };
+  var claimById = {};
+  var familyCounts = { none: 0, state: 0, craft: 0, structural: 0 };
+  familyCounts.none = members;
+  claims.forEach(function(c){
+    claimById[c.id] = c;
+    var fam = c.family || "state";
+    if (!familyCounts.hasOwnProperty(fam)) fam = "state";
+    familyCounts[fam] += 1;
+    var k = c.asserted_status === OPEN ? "open" : (c.asserted_status === CLOSED ? "closed" : "undet");
+    groups[k].push(c);
+  });
+  var activeCount = Number(D.counts && D.counts.active || 0);
+  var archivedCount = Number(D.counts && D.counts.archived || members);
+  var openClaims = groups.open;
+  var supportedCount = Number(cluster.supported || 0);
+
+  scene.setAttribute("data-cluster", cluster.key);
+  scene.setAttribute("data-cluster-count", String(members));
+  scene.setAttribute("data-active-count", String(activeCount));
+  scene.setAttribute("data-archived-count", String(archivedCount));
+  scene.setAttribute("data-supported-count", String(supportedCount));
+  scene.setAttribute("data-evidence", cluster.evidence_present + "/" + cluster.members);
+  scene.setAttribute("data-authority-none", String(cluster.authority_none));
+  scene.setAttribute("data-family-count", String(familyCounts.state));
+  scene.setAttribute("data-visible-claims", String(members));
+
+  document.getElementById("chip").textContent = D.clusters.length + " cluster · " + activeCount + " active · " + archivedCount + " archived";
+  document.getElementById("cartKey").textContent = cluster.scope;
+  var authCounts = cluster.authority || {};
+  document.getElementById("cartAuth").textContent = "authority human " + (authCounts.human || 0) + " / gn004 " + (authCounts.gn004 || 0) + " / none " + (authCounts.none || 0);
+  document.getElementById("cartFam").textContent = "族 state " + familyCounts.state + " / craft " + familyCounts.craft + " / structural " + familyCounts.structural + " · " + supportedCount + " supported";
+  document.getElementById("count86").querySelector("b").textContent = String(members);
+  document.getElementById("rosterKey").textContent = cluster.key;
+  document.getElementById("rosterMeta").textContent = members + " 篇 task 锚点";
+  document.getElementById("capCore").textContent = supportedCount + " supported · " + Number(cluster.asserted || 0) + " asserted · " + Number(cluster.none || 0) + " none";
+  document.getElementById("evidenceCap").textContent = "evidence " + cluster.evidence_present + "/" + cluster.members;
+  document.querySelector(".cap-undet .n").textContent = String(groups.undet.length);
+  document.querySelector(".cap-open .n").textContent = String(groups.open.length);
+  document.querySelector(".cap-closed .n").textContent = String(groups.closed.length);
+  document.querySelectorAll("#rosterFilters [data-status-filter]").forEach(function(b){
+    var s = b.getAttribute("data-status-filter");
+    var n = s === UNDET ? groups.undet.length : (s === OPEN ? groups.open.length : groups.closed.length);
+    b.querySelector(".n").textContent = String(n);
+    b.setAttribute("aria-pressed", "false");
+  });
+  document.querySelectorAll(".fam-btn").forEach(function(b){
+    var fam = b.getAttribute("data-family");
+    b.setAttribute("data-family-count", String(familyCounts[fam] || 0));
+    b.querySelector("b").textContent = String(familyCounts[fam] || 0);
+    b.setAttribute("aria-pressed", String(app.dataset.familyFilter === fam));
+  });
+  document.getElementById("famSpacer").textContent = "全部 " + members + " / state " + familyCounts.state + " / craft " + familyCounts.craft + " / structural " + familyCounts.structural;
+  document.getElementById("emptyFamilySub").textContent = app.dataset.familyFilter + " · 0";
+
+  function el(name, attrs, parent){
+    var n = document.createElementNS(NS, name);
+    if (attrs) Object.keys(attrs).forEach(function(k){ n.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function polar(r, deg){
+    var a = deg * Math.PI / 180;
+    return { x: 500 + r * Math.cos(a), y: 350 + r * Math.sin(a) };
+  }
+  function arcPath(r, a0, a1){
+    var p0 = polar(r, a0), p1 = polar(r, a1);
+    var sweep = ((a1 - a0) % 360 + 360) % 360;
+    var large = sweep > 180 ? 1 : 0;
+    return "M " + p0.x.toFixed(2) + " " + p0.y.toFixed(2) + " A " + r + " " + r + " 0 " + large + " 1 " + p1.x.toFixed(2) + " " + p1.y.toFixed(2);
+  }
+  function baseName(p){ return String(p || "").split(/[\\/]/).pop(); }
+  function docHref(c){ return c.doc_href || ("../../documents/" + encodeURIComponent(baseName(c.document_ref))); }
+  function archiveHref(c){ return c.archive_document_ref || ""; }
+  function evidenceHref(c){
+    var ev = c.evidence && c.evidence[0];
+    return ev ? (c.evidence_href || ("../../../../../" + ev.ref)) : "";
+  }
+
+  var gap = 2.2;
+  var total = 360 - gap * 3;
+  var seq = [["closed", groups.closed.length], ["open", groups.open.length], ["undet", groups.undet.length]];
+  var seg = {};
+  var a0 = -90;
+  seq.forEach(function(pair){
+    var span = total * pair[1] / members;
+    seg[pair[0]] = { a0: a0, a1: a0 + span };
+    a0 += span + gap;
+  });
+
+  var glyphTap = el("g", { "class": "cluster-tap", "data-fold-toggle": "", "data-hit-target": "glyph", role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": "展开星座，" + members + " 个成员" }, glyphLayer);
+  el("circle", { cx: 500, cy: 350, r: 250, "class": "tapcore" }, glyphTap);
+  el("circle", { cx: 500, cy: 350, r: 248, "class": "tap" }, glyphTap);
+  el("circle", { cx: 500, cy: 350, r: 50, "class": "tapcore" }, glyphTap);
+
+  el("circle", { cx: 500, cy: 350, r: 246, "class": "ring-evidence" }, glyphLayer);
+  var arcUndet = el("path", { d: arcPath(230, seg.undet.a0, seg.undet.a1), "class": "arc-status arc-undet" }, glyphLayer);
+  var arcOpen = el("path", { d: arcPath(230, seg.open.a0, seg.open.a1), "class": "arc-status arc-open" }, glyphLayer);
+  var arcClosed = el("path", { d: arcPath(230, seg.closed.a0, seg.closed.a1), "class": "arc-status arc-closed" }, glyphLayer);
+
+  var tickXY = {};
+  var openSpan = seg.open.a1 - seg.open.a0;
+  openClaims.forEach(function(c, i){
+    var ang = seg.open.a0 + openSpan * (i + 0.5) / openClaims.length;
+    var p0 = polar(222, ang), p1 = polar(240, ang);
+    el("line", { x1: p0.x.toFixed(2), y1: p0.y.toFixed(2), x2: p1.x.toFixed(2), y2: p1.y.toFixed(2), "class": "tick-open" }, glyphLayer);
+    tickXY[c.id] = polar(233, ang);
+  });
+
+  el("circle", { cx: 500, cy: 350, r: 86, "class": "seal-ring" }, glyphLayer);
+  groups.closed.forEach(function(c, i){
+    var deg = -45 + i * 360 / Math.max(1, groups.closed.length);
+    var p = polar(86, deg);
+    el("circle", { cx: p.x.toFixed(2), cy: p.y.toFixed(2), r: 3.4, "class": "seal-dot" }, glyphLayer);
+  });
+  el("circle", { cx: 500, cy: 350, r: 36, "class": "core-hollow" }, glyphLayer);
+
+  [
+    ["当前不可判定", "undet", arcUndet],
+    ["未闭合", "open", arcOpen],
+    ["已闭合", "closed", arcClosed]
+  ].forEach(function(row){
+    var d = row[2].getAttribute("d");
+    var g = el("g", { "data-status-filter": row[0], "data-hit-target": "status", role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": "筛选 " + row[0] + " " + groups[row[1]].length + " 个" }, glyphLayer);
+    el("path", { d: d, "class": "status-hit" }, g);
+  });
+
+  var expTap = el("g", { "class": "cluster-tap", "data-fold-toggle": "", "data-hit-target": "glyph", role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": "收起星座" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 296, "class": "tapcore" }, expTap);
+  el("path", { d: arcPath(300, -28, 280), "class": "boundary" }, expTap);
+  el("path", { d: arcPath(300, -28, 280), "class": "tap" }, expTap);
+
+  el("circle", { cx: 500, cy: 350, r: 268, "class": "ring-evidence" }, expandedLayer);
+  el("path", { d: arcPath(168, -79, -23), "class": "band-open" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 92, "class": "seal-ring" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 30, "class": "core-hollow" }, expandedLayer);
+
+  var bandUndet = el("g", { "data-status-filter": "当前不可判定", "data-hit-target": "status", role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": "筛选 " + UNDET + " " + groups.undet.length + " 个" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 232, "class": "status-hit" }, bandUndet);
+  var bandOpen = el("g", { "data-status-filter": "未闭合", "data-hit-target": "status", role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": "筛选 " + OPEN + " " + groups.open.length + " 个" }, expandedLayer);
+  el("path", { d: arcPath(168, -84, -18), "class": "status-hit" }, bandOpen);
+  var bandClosed = el("g", { "data-status-filter": "已闭合", "data-hit-target": "status", role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": "筛选 " + CLOSED + " " + groups.closed.length + " 个" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 92, "class": "status-hit" }, bandClosed);
+
+  var claimEls = {};
+  var claimXY = {};
+  var starGroup = el("g", { "class": "stars" }, expandedLayer);
+  function addClaim(c, x, y, radius){
+    var g = el("g", {
+      "class": "claim",
+      "data-claim": c.id,
+      "data-claim-id": c.id,
+      "data-status": c.asserted_status,
+      "data-family": c.family || "other",
+      "data-legacy-bucket": c.legacy_bucket,
+      "data-supported": String(!!c.supported),
+      "data-authority": c.authority && c.authority.kind || "none",
+      "data-evidence": String(!!(c.evidence && c.evidence.length)),
+      "data-evidence-ref": (c.evidence && c.evidence[0] ? c.evidence[0].ref : ""),
+      "data-active": c.status === "active" ? "true" : "false",
+      "data-document-ref": c.document_ref,
+      "data-archive-ref": c.archive_document_ref,
+      "data-filtered-out": "false",
+      "data-hit-target": "claim",
+      role: "button",
+      tabindex: "-1",
+      "aria-pressed": "false",
+      "aria-label": c.subject.id + "，" + c.asserted_status + "，" + (c.family || "other") + " 族，点击看卷宗"
+    }, starGroup);
+    g.setAttribute("transform", "translate(" + x.toFixed(2) + " " + y.toFixed(2) + ")");
+    el("circle", { r: 10, "class": "star-hit" }, g);
+    el("circle", { r: radius, "class": "star" }, g);
+    el("circle", { r: radius + 3.4, "class": "sel" }, g);
+    el("circle", { r: radius + 6.2, "class": "fr" }, g);
+    claimEls[c.id] = g;
+    claimXY[c.id] = { x: x, y: y };
+  }
+  groups.undet.forEach(function(c, i){
+    var ang = -90 + i * (360 / Math.max(1, groups.undet.length)) + (i % 2) * 0.9;
+    var r = 232 + ((i % 3) - 1) * 11;
+    var p = polar(r, ang);
+    addClaim(c, p.x, p.y, 2.4);
+  });
+  groups.open.forEach(function(c, i){
+    var ang = -78 + i * (56 / Math.max(1, groups.open.length - 1));
+    var r = 166 + (i % 2) * 8;
+    var p = polar(r, ang);
+    addClaim(c, p.x, p.y, 3.4);
+  });
+  groups.closed.forEach(function(c, i){
+    var ang = -45 + i * 360 / Math.max(1, groups.closed.length);
+    var p = polar(104, ang);
+    addClaim(c, p.x, p.y, 3.2);
+  });
+
+  var labelsWrap = document.getElementById("keyLabels");
+  var labelByClaim = {};
+  openClaims.forEach(function(c){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "key-label";
+    b.setAttribute("data-key-label", "");
+    b.setAttribute("data-label-claim", c.id);
+    b.setAttribute("data-hit-target", "label");
+    b.title = c.subject.id;
+    b.setAttribute("aria-label", "打开 " + c.subject.id + " 卷宗");
+    b.textContent = c.subject.id;
+    labelsWrap.appendChild(b);
+    labelByClaim[c.id] = b;
+  });
+
+  var foldBtn = document.getElementById("foldBtn");
+  var dossier = document.getElementById("dossier");
+  var help = document.getElementById("help");
+  var srStatus = document.getElementById("srStatus");
+  var filterChip = document.getElementById("filterChip");
+  var filterText = document.getElementById("filterText");
+  var rosterList = document.getElementById("rosterList");
+  var emptyFamily = document.getElementById("emptyFamily");
+  var lastTrigger = null;
+
+  function announce(text){ srStatus.textContent = text; }
+  function shown(node){
+    if (!node) return false;
+    var n = node;
+    while (n && n.nodeType === 1) {
+      var cs = getComputedStyle(n);
+      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+      n = n.parentElement;
+    }
+    return true;
+  }
+  function focusables(layer, on){
+    layer.querySelectorAll("[tabindex]").forEach(function(n){
+      n.setAttribute("tabindex", on ? "0" : "-1");
+    });
+    layer.setAttribute("aria-hidden", on ? "false" : "true");
+  }
+  function toScreen(x, y){
+    var m = svg.getScreenCTM();
+    if (!m) return { x: 0, y: 0 };
+    var p = new DOMPoint(x, y).matrixTransform(m);
+    var r = mapwrap.getBoundingClientRect();
+    return { x: p.x - r.left, y: p.y - r.top };
+  }
+  function place(node, x, y){
+    if (!node) return;
+    var p = toScreen(x, y);
+    node.style.left = p.x.toFixed(1) + "px";
+    node.style.top = p.y.toFixed(1) + "px";
+  }
+  function drawLeaders(){
+    var ls = document.getElementById("leaders");
+    var mr = mapwrap.getBoundingClientRect();
+    ls.setAttribute("viewBox", "0 0 " + Math.max(1, mr.width) + " " + Math.max(1, mr.height));
+    ls.textContent = "";
+    if (mr.width === 0) return;
+    var state = app.dataset.foldState;
+    document.querySelectorAll("[data-key-label]").forEach(function(b){
+      if (!shown(b)) return;
+      var id = b.getAttribute("data-label-claim");
+      var pt = state === "expanded" ? claimXY[id] : tickXY[id];
+      if (!pt) return;
+      var p = toScreen(pt.x, pt.y);
+      var br = b.getBoundingClientRect();
+      var line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", p.x.toFixed(1));
+      line.setAttribute("y1", p.y.toFixed(1));
+      line.setAttribute("x2", (br.left - mr.left - 4).toFixed(1));
+      line.setAttribute("y2", (br.top + br.height / 2 - mr.top).toFixed(1));
+      ls.appendChild(line);
+    });
+  }
+  function updateHitRadii(){
+    var m = svg.getScreenCTM();
+    var scale = m ? Math.abs(m.a) : 1;
+    if (!scale) scale = 1;
+    var r = Math.max(10, 9.5 / scale);
+    document.querySelectorAll(".star-hit").forEach(function(n){ n.setAttribute("r", r.toFixed(2)); });
+  }
+  function layout(){
+    var expanded = app.dataset.foldState === "expanded";
+    var count = document.getElementById("count86");
+    if (expanded) {
+      place(count, 500, 42);
+      place(document.querySelector(".cap-undet"), 250, 610);
+      place(document.querySelector(".cap-open"), 500, 62);
+      place(document.querySelector(".cap-closed"), 500, 478);
+      place(document.getElementById("capCore"), 500, 350);
+      place(document.getElementById("evidenceCap"), 500, 662);
+    } else {
+      place(count, 500, 262);
+      place(document.querySelector(".cap-undet"), 300, 452);
+      place(document.querySelector(".cap-open"), 600, 80);
+      place(document.querySelector(".cap-closed"), 500, 452);
+      place(document.getElementById("capCore"), 500, 350);
+      place(document.getElementById("evidenceCap"), 500, 632);
+    }
+    updateHitRadii();
+    drawLeaders();
+  }
+
+  function applyLabelBudget(){
+    var w = window.innerWidth;
+    var budget = w >= 1280 ? 8 : (w >= 900 ? 6 : 0);
+    var sorted = openClaims.slice().sort(function(a, b){
+      var la = a.subject.id.length, lb = b.subject.id.length;
+      if (la !== lb) return la - lb;
+      return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+    });
+    sorted.forEach(function(c, i){
+      var b = labelByClaim[c.id];
+      if (!b) return;
+      var hidden = i >= budget;
+      b.setAttribute("data-budget-hidden", String(hidden));
+      b.hidden = hidden;
+    });
+  }
+
+  function matchClaim(c){
+    var fam = app.dataset.familyFilter;
+    var st = app.dataset.statusFilter;
+    if (fam !== "none" && (c.family || "state") !== fam) return false;
+    if (st !== "none" && c.asserted_status !== st) return false;
+    return true;
+  }
+
+  function visibleClaims(){
+    return claims.filter(matchClaim);
+  }
+
+  function applyFilters(){
+    var fam = app.dataset.familyFilter;
+    var st = app.dataset.statusFilter;
+    var visible = 0;
+    claims.forEach(function(c){
+      var ok = matchClaim(c);
+      if (ok) visible += 1;
+      var node = claimEls[c.id];
+      node.classList.toggle("filtered-out", !ok);
+      node.setAttribute("data-filtered-out", String(!ok));
+      var label = labelByClaim[c.id];
+      if (label) label.classList.toggle("filtered-out", !ok);
+    });
+    app.setAttribute("data-visible-claims", String(visible));
+    scene.setAttribute("data-visible-claims", String(visible));
+    emptyFamily.hidden = !(fam !== "none" && visible === 0);
+    if (fam !== "none") {
+      document.getElementById("emptyFamilySub").textContent = fam + " · " + visible;
+    }
+    document.querySelectorAll("[data-status-filter]").forEach(function(b){
+      b.setAttribute("aria-pressed", String(st !== "none" && b.getAttribute("data-status-filter") === st));
+    });
+    document.querySelectorAll(".fam-btn").forEach(function(b){
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-family") === fam));
+    });
+    if (st !== "none" || fam !== "none") {
+      var parts = [];
+      if (fam !== "state") parts.push(fam + " " + (familyCounts[fam] || 0));
+      if (st !== "none") parts.push(st + " " + claims.filter(function(c){ return c.asserted_status === st; }).length);
+      filterText.textContent = "筛选 " + parts.join(" · ");
+      filterChip.hidden = false;
+    } else {
+      filterChip.hidden = true;
+    }
+    applyLabelBudget();
+    renderRoster();
+    drawRelation();
+    drawLeadersSafe();
+  }
+
+  function drawRelation(){
+    relationLayer.textContent = "";
+    relationLayer.setAttribute("data-relation-count", "0");
+    relationLayer.setAttribute("aria-hidden", "true");
+    var id = app.dataset.selectedClaim;
+    if (!id) return;
+    var c = claimById[id];
+    if (!c) return;
+    var expanded = app.dataset.foldState === "expanded";
+    var p = expanded ? claimXY[id] : (tickXY[id] || claimXY[id] || { x: 500, y: 262 });
+    var cx = 500, cy = 350;
+    if (Math.abs(p.x - cx) < 1 && Math.abs(p.y - cy) < 1) p = { x: cx + 40, y: cy - 40 };
+    var evPt = { x: p.x + 64, y: p.y - 46 };
+    var docPt = { x: p.x + 64, y: p.y + 46 };
+    function edge(a, b, kind, cls){
+      var line = el("line", {
+        x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1),
+        "class": "rel-edge " + cls,
+        "data-relation-edge": kind,
+        "data-relation": kind
+      }, relationLayer);
+      return line;
+    }
+    edge({ x: cx, y: cy }, p, "part_of", "part");
+    edge(p, evPt, "evidenced_by", "evidence");
+    edge(p, docPt, "document", "document");
+    el("circle", { cx: cx, cy: cy, r: 7, "class": "rel-node cluster", "data-relation-node": "cluster" }, relationLayer);
+    el("text", { x: cx, y: cy + 42, "text-anchor": "middle", "class": "rel-text strong" }, relationLayer).textContent = "cluster " + cluster.key;
+    el("circle", { cx: p.x, cy: p.y, r: 8, "class": "rel-node claim", "data-relation-node": "claim" }, relationLayer);
+    el("text", { x: p.x, y: p.y - 12, "text-anchor": "middle", "class": "rel-text" }, relationLayer).textContent = "claim";
+    el("circle", { cx: evPt.x, cy: evPt.y, r: 8, "class": "rel-node evidence", "data-relation-node": "evidence", "data-evidence-ref": (c.evidence && c.evidence[0] ? c.evidence[0].ref : "") }, relationLayer);
+    el("text", { x: evPt.x + 12, y: evPt.y + 3, "class": "rel-text" }, relationLayer).textContent = "evidence JSON";
+    var doc = el("a", { "class": "rel-doc-link", href: docHref(c), "data-document-ref": c.document_ref, "data-relation-node": "document", "data-hit-target": "document", role: "link" }, relationLayer);
+    el("rect", { x: (docPt.x - 38).toFixed(1), y: (docPt.y - 11).toFixed(1), width: 76, height: 22, rx: 3, "class": "rel-node document" }, doc);
+    el("text", { x: docPt.x, y: docPt.y + 4, "text-anchor": "middle", "class": "rel-text" }, doc).textContent = "document";
+    el("title", {}, doc).textContent = c.document_ref;
+    relationLayer.setAttribute("data-relation-count", "3");
+    relationLayer.setAttribute("aria-hidden", "false");
+    app.setAttribute("data-relation-count", "3");
+  }
+
+  function renderRoster(){
+    rosterList.textContent = "";
+    var expanded = app.dataset.foldState === "expanded";
+    var narrow = window.innerWidth <= 760;
+    var visible = visibleClaims();
+    if (!expanded && !narrow) {
+      [["0 active", "empty"], ["0 supported", "hollow core"], ["全部 " + members + " 篇 task 锚点", "family"]].forEach(function(pair){
+        var row = document.createElement("div");
+        row.className = "roster-row empty";
+        row.innerHTML = '<span class="rid">' + pair[0] + '</span><span class="rst">' + pair[1] + '</span>';
+        rosterList.appendChild(row);
+      });
+      return;
+    }
+    var list = expanded ? visible : openClaims.filter(matchClaim);
+    if (!list.length) {
+      var empty = document.createElement("div");
+      empty.className = "roster-row empty";
+      empty.setAttribute("data-family-empty-row", "");
+      empty.innerHTML = '<span class="rid">该族暂无锚点</span><span class="rst"></span>';
+      rosterList.appendChild(empty);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    list.forEach(function(c){
+      var row = document.createElement("div");
+      row.className = "roster-row";
+      row.setAttribute("data-roster-claim", c.id);
+      row.setAttribute("data-roster-status", c.asserted_status);
+      row.setAttribute("data-family", c.family || "other");
+      row.setAttribute("data-document-ref", c.document_ref);
+      row.setAttribute("data-hit-target", "row");
+      row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0");
+      row.setAttribute("aria-label", "打开 " + c.subject.id + " 卷宗");
+      var id = document.createElement("span");
+      id.className = "rid";
+      id.textContent = c.subject.id;
+      var st = document.createElement("span");
+      st.className = "rst";
+      st.textContent = c.asserted_status;
+      var doc = document.createElement("a");
+      doc.className = "row-doc";
+      doc.href = docHref(c);
+      doc.title = c.document_ref;
+      doc.setAttribute("data-document-ref", c.document_ref);
+      doc.setAttribute("data-hit-target", "document");
+      doc.setAttribute("target", "_blank");
+      doc.setAttribute("rel", "noopener");
+      doc.setAttribute("aria-label", "打开 " + c.subject.id + " 锚点文档");
+      doc.textContent = "文档";
+      row.appendChild(id);
+      row.appendChild(st);
+      row.appendChild(doc);
+      frag.appendChild(row);
+    });
+    rosterList.appendChild(frag);
+    if (!expanded && narrow) {
+      var more = document.createElement("button");
+      more.type = "button";
+      more.className = "roster-row";
+      more.setAttribute("data-roster-expand", "");
+      more.innerHTML = '<span class="rid">展开全部 ' + members + ' 成员</span><span class="rst">expanded</span><span></span>';
+      rosterList.appendChild(more);
+    }
+  }
+
+  function setFold(next){
+    if (app.dataset.foldState === next) return;
+    app.dataset.foldState = next;
+    var expanded = next === "expanded";
+    foldBtn.textContent = expanded ? "收起" : "展开";
+    foldBtn.setAttribute("aria-expanded", String(expanded));
+    glyphLayer.querySelector(".cluster-tap").setAttribute("aria-expanded", String(expanded));
+    expandedLayer.querySelector(".cluster-tap").setAttribute("aria-expanded", String(expanded));
+    focusables(glyphLayer, !expanded);
+    focusables(expandedLayer, expanded);
+    if (!expanded) {
+      var ae = document.activeElement;
+      if (ae && ae.closest && ae.closest("#glyphLayer,#expandedLayer")) foldBtn.focus();
+    }
+    renderRoster();
+    applyLabelBudget();
+    layout();
+    drawRelation();
+    window.setTimeout(layout, 340);
+    announce(expanded ? "已展开 " + members + " 个成员，按状态分为三区" : "已折叠为一个存档群星");
+  }
+
+  function setStatusFilter(status){
+    var cur = app.dataset.statusFilter === "none" ? null : app.dataset.statusFilter;
+    var next = (!status || status === cur) ? null : status;
+    app.dataset.statusFilter = next || "none";
+    var sel = app.dataset.selectedClaim;
+    if (sel && next && claimById[sel] && claimById[sel].asserted_status !== next) closeDossier(false);
+    if (app.dataset.familyFilter === "none" && app.dataset.foldState === "collapsed" && next) setFold("expanded");
+    applyFilters();
+    if (next) announce("筛选 " + next + " " + claims.filter(function(c){ return c.asserted_status === next; }).length + " 个");
+    else announce("已清除状态筛选");
+  }
+
+  function setFamilyFilter(fam){
+    if (FAMILIES.indexOf(fam) < 0) return;
+    app.dataset.familyFilter = fam;
+    app.dataset.statusFilter = "none";
+    if (fam !== "none") {
+      closeDossier(false);
+      if (app.dataset.foldState === "collapsed") setFold("expanded");
+    } else if (app.dataset.foldState === "collapsed") {
+      setFold("expanded");
+    }
+    applyFilters();
+    announce(fam === "none" ? "全部 " + members + " 条" : "锚点族 " + fam + "，" + (familyCounts[fam] || 0) + " 条");
+  }
+
+  function verdictText(c){
+    if (c.asserted_status === CLOSED) return { v: "真实 task 锚点声明已闭合。", m: "这意味着：human/GN-004 与文档证据在案；支持等级 " + c.support_label + "。" };
+    if (c.asserted_status === OPEN) return { v: "真实 task 锚点声明未闭合。", m: "这意味着：仍处开放状态，下一断面见文档；支持等级 " + c.support_label + "。" };
+    return { v: "当前不可判定（deferred / unverified）。", m: "这意味着：预留或未核验，不能当作已闭合。" };
+  }
+
+  function paintDossier(c){
+    var name = String(c.subject.id || c.id);
+    document.getElementById("dosName").textContent = name;
+    document.getElementById("dosName").title = c.id;
+    var pill = document.getElementById("dosPill");
+    pill.textContent = c.asserted_status;
+    pill.className = "pill " + (c.asserted_status === OPEN ? "open" : (c.asserted_status === CLOSED ? "closed" : "undet"));
+    document.getElementById("dosArchived").textContent = "族 · " + (c.family || "state");
+    var vt = verdictText(c);
+    document.getElementById("dosVerdict").textContent = vt.v;
+    document.getElementById("dosMeaning").textContent = vt.m;
+    document.getElementById("dosTrust").textContent = "支持 " + c.support_label + " · authority " + ((c.authority && c.authority.kind) || "none") + " · 证据 " + ((c.evidence || []).length) + " 条 · " + c.doc_kind;
+    var batch = c.relations && c.relations.batch_id ? c.relations.batch_id : "";
+    var rel = document.getElementById("dosRel");
+    rel.textContent = "part_of " + (c.family || "state") + " · evidenced_by · supersedes=null · generation=" + c.generation + " · batch " + (batch || "h14-practice");
+    rel.title = batch;
+    document.getElementById("dosCausal").textContent = "causal_edges=[]；无前驱/后继，只有 part_of + evidenced_by。";
+    var docLink = document.getElementById("dosDocLink");
+    docLink.href = docHref(c);
+    docLink.textContent = "打开锚点文档";
+    docLink.title = c.document_ref;
+    docLink.target = "_blank";
+    docLink.rel = "noopener";
+    docLink.setAttribute("data-document-ref", c.document_ref);
+    var evLink = document.getElementById("dosEvidenceLink");
+    var ev = c.evidence && c.evidence[0];
+    evLink.href = evidenceHref(c);
+    evLink.textContent = "查看证据（文件）";
+    evLink.title = ev ? "证据文件（JSON）：" + ev.ref : "证据文件（JSON）";
+    evLink.target = "_blank";
+    evLink.rel = "noopener";
+    evLink.setAttribute("data-evidence-ref", ev ? ev.ref : "");
+    document.getElementById("dosBucket").textContent = c.provenance_label || "h14-practice";
+    var arch = document.getElementById("dosArchive");
+    arch.textContent = "doc/" + baseName(c.document_ref);
+    arch.title = c.document_ref;
+    arch.setAttribute("data-archive-ref", c.document_ref);
+    document.querySelector("[data-dos-action='copy']").setAttribute("data-copy-value", c.id);
+    document.querySelectorAll("[data-dos-action='copy-archive']").forEach(function(b){
+      b.setAttribute("data-copy-value", c.document_ref);
+    });
+    dossier.setAttribute("data-claim", c.id);
+  }
+
+  function drawLeadersSafe(){ try { drawLeaders(); } catch (e) { /* file:// layout can be transient */ } }
+
+  function openDossier(id, trigger){
+    var c = claimById[id];
+    if (!c) return;
+    lastTrigger = trigger || claimEls[id] || null;
+    app.setAttribute("data-selected-claim", id);
+    Object.keys(claimEls).forEach(function(k){
+      var on = k === id;
+      claimEls[k].classList.toggle("is-selected", on);
+      claimEls[k].setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll(".key-label").forEach(function(b){ b.classList.toggle("is-selected", b.getAttribute("data-label-claim") === id); });
+    paintDossier(c);
+    drawRelation();
+    dossier.hidden = false;
+    app.classList.add("detail-open");
+    layout();
+    window.setTimeout(function(){ layout(); drawLeadersSafe(); }, 60);
+    document.getElementById("dosName").focus();
+    announce("已打开卷宗 " + c.subject.id);
+  }
+  function closeDossier(keepSelection){
+    if (dossier.hidden) return;
+    dossier.hidden = true;
+    app.classList.remove("detail-open");
+    if (!keepSelection) {
+      app.setAttribute("data-selected-claim", "");
+      relationLayer.textContent = "";
+      relationLayer.setAttribute("data-relation-count", "0");
+      relationLayer.setAttribute("aria-hidden", "true");
+      app.setAttribute("data-relation-count", "0");
+      Object.keys(claimEls).forEach(function(k){ claimEls[k].classList.remove("is-selected"); claimEls[k].setAttribute("aria-pressed", "false"); });
+      document.querySelectorAll(".key-label").forEach(function(b){ b.classList.remove("is-selected"); });
+    }
+    var target = (lastTrigger && shown(lastTrigger)) ? lastTrigger : foldBtn;
+    layout();
+    window.setTimeout(function(){ layout(); if (target && target.focus) target.focus(); }, 60);
+    announce("已关闭卷宗");
+  }
+  function openHelp(){
+    help.hidden = false;
+    document.getElementById("helpClose").focus();
+  }
+  function closeHelp(){
+    help.hidden = true;
+    document.getElementById("helpBtn").focus();
+  }
+
+  function copyText(text, btn){
+    var done = function(){
+      var old = btn.textContent;
+      btn.textContent = "已复制";
+      window.setTimeout(function(){ btn.textContent = old; }, 1200);
+    };
+    var legacy = function(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ if (legacy()) done(); });
+    } else if (legacy()) { done(); }
+  }
+
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest(".row-doc") || (t.closest(".dos-link") && t.closest(".dos-link").href)) return;
+    if (t.closest(".rel-doc-link")) return;
+    if (t.closest("#helpClose")) { closeHelp(); return; }
+    if (t.closest("#helpBtn")) { openHelp(); return; }
+    if (t.closest("#clearFilter")) { app.dataset.statusFilter = "none"; app.dataset.familyFilter = "none"; applyFilters(); announce("已清除筛选"); return; }
+    var action = t.closest("[data-dos-action]");
+    if (action) {
+      var kind = action.getAttribute("data-dos-action");
+      var id = app.getAttribute("data-selected-claim");
+      var c = claimById[id];
+      if (kind === "close") { closeDossier(); return; }
+      if (kind === "copy" && c) { copyText(c.id, action); return; }
+      if (kind === "copy-archive" && c) { copyText(c.document_ref, action); return; }
+      return;
+    }
+    var fam = t.closest("[data-family]");
+    if (fam && fam.classList.contains("fam-btn")) { setFamilyFilter(fam.getAttribute("data-family")); return; }
+    var claim = t.closest("[data-claim]");
+    if (claim && claim.getAttribute("data-claim")) { openDossier(claim.getAttribute("data-claim"), claim); return; }
+    var label = t.closest("[data-key-label]");
+    if (label) { openDossier(label.getAttribute("data-label-claim"), label); return; }
+    var roster = t.closest("[data-roster-claim]");
+    if (roster) { openDossier(roster.getAttribute("data-roster-claim"), roster); return; }
+    var status = t.closest("[data-status-filter]");
+    if (status && status !== app && status.getAttribute("data-status-filter") !== "none") { setStatusFilter(status.getAttribute("data-status-filter")); return; }
+    var fold = t.closest("[data-fold-toggle]");
+    if (fold) { setFold(app.dataset.foldState === "expanded" ? "collapsed" : "expanded"); return; }
+    var expandRow = t.closest("[data-roster-expand]");
+    if (expandRow) { setFold("expanded"); return; }
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") {
+      if (!help.hidden) { closeHelp(); return; }
+      if (!dossier.hidden) { closeDossier(); return; }
+      if (app.dataset.statusFilter !== "none" || app.dataset.familyFilter !== "state") {
+        app.dataset.statusFilter = "none";
+        app.dataset.familyFilter = "none";
+        applyFilters();
+        return;
+      }
+      if (app.dataset.foldState === "expanded") { setFold("collapsed"); return; }
+      return;
+    }
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var claim = t.closest(".claim");
+    if (claim && (e.key === "Enter" || e.key === " " || e.key === "Spacebar")) {
+      e.preventDefault();
+      openDossier(claim.getAttribute("data-claim"), claim);
+      return;
+    }
+    if (claim && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].indexOf(e.key) >= 0) {
+      var id = claim.getAttribute("data-claim");
+      var cur = claimXY[id];
+      if (!cur) return;
+      var ids = Object.keys(claimXY).filter(function(k){ return !claimEls[k].classList.contains("filtered-out"); });
+      var best = null, bestD = Infinity;
+      if (e.key === "Home" || e.key === "End") {
+        var sort = ids.slice().sort(function(a, b){ return claimXY[a].x - claimXY[b].x || claimXY[a].y - claimXY[b].y; });
+        best = e.key === "Home" ? sort[0] : sort[sort.length - 1];
+      } else {
+        ids.forEach(function(k){
+          if (k === id) return;
+          var p = claimXY[k];
+          var dx = p.x - cur.x, dy = p.y - cur.y;
+          var valid = (e.key === "ArrowLeft" && dx < -2) || (e.key === "ArrowRight" && dx > 2) || (e.key === "ArrowUp" && dy < -2) || (e.key === "ArrowDown" && dy > 2);
+          if (!valid) return;
+          var d = dx * dx + dy * dy;
+          if (d < bestD) { bestD = d; best = k; }
+        });
+      }
+      if (best && claimEls[best]) { e.preventDefault(); claimEls[best].focus(); }
+      return;
+    }
+    var row = t.closest("[data-roster-claim]");
+    if (row && (e.key === "Enter" || e.key === " " || e.key === "Spacebar")) {
+      e.preventDefault();
+      openDossier(row.getAttribute("data-roster-claim"), row);
+      return;
+    }
+    if (t.closest("button,a")) return;
+    var node = t.closest("[data-status-filter],[data-fold-toggle],[data-roster-expand]");
+    if (!node) return;
+    if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+      e.preventDefault();
+      node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    }
+  });
+
+  var tipTimer = null;
+  var hideTimer = null;
+  var tipTarget = null;
+  var lastPointer = { x: 0, y: 0 };
+  function tipContent(node){
+    var claim = node.closest("[data-claim]");
+    if (claim) {
+      var c = claimById[claim.getAttribute("data-claim")];
+      if (!c) return null;
+      return { title: c.subject.id, meta: c.asserted_status + " · family " + (c.family || "other"), hint: "点击看卷宗" };
+    }
+    var label = node.closest("[data-key-label]");
+    if (label) {
+      var cl = claimById[label.getAttribute("data-label-claim")];
+      if (!cl) return null;
+      return { title: cl.subject.id, meta: cl.asserted_status + " · family " + (cl.family || "other"), hint: "点击看卷宗" };
+    }
+    if (node.closest("[data-status-filter]")) {
+      var s = node.closest("[data-status-filter]").getAttribute("data-status-filter");
+      return { title: s, meta: "状态筛选", hint: "点击筛选" };
+    }
+    if (node.closest("[data-fold-toggle]")) {
+      return { title: cluster.key, meta: members + " members · " + activeCount + " active", hint: app.dataset.foldState === "expanded" ? "点击收起" : "点击展开" };
+    }
+    if (node.closest(".rel-doc-link")) {
+      return { title: "document", meta: "锚点 Markdown", hint: "点击打开文档" };
+    }
+    return null;
+  }
+  function placeTip(x, y){
+    if (tip.hidden) return;
+    var r = tip.getBoundingClientRect();
+    var left = x + 16, top = y + 16;
+    if (left + r.width > window.innerWidth - 8) left = x - r.width - 16;
+    if (top + r.height > window.innerHeight - 8) top = y - r.height - 16;
+    tip.style.left = Math.max(6, left).toFixed(1) + "px";
+    tip.style.top = Math.max(6, top).toFixed(1) + "px";
+  }
+  function hideTipNow(){
+    window.clearTimeout(tipTimer);
+    window.clearTimeout(hideTimer);
+    tipTimer = hideTimer = null;
+    tipTarget = null;
+    tip.setAttribute("data-visible", "false");
+    tip.hidden = true;
+    tip.setAttribute("aria-hidden", "true");
+  }
+  function scheduleHide(){
+    window.clearTimeout(tipTimer);
+    tipTimer = null;
+    window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(hideTipNow, 150);
+  }
+  function scheduleShow(node){
+    var data = tipContent(node);
+    if (!data) return;
+    tipTarget = node;
+    window.clearTimeout(tipTimer);
+    window.clearTimeout(hideTimer);
+    tipTimer = window.setTimeout(function(){
+      tip.innerHTML = "";
+      var b = document.createElement("b");
+      b.textContent = data.title;
+      var s = document.createElement("span");
+      s.textContent = data.meta;
+      var h = document.createElement("span");
+      h.textContent = data.hint;
+      tip.appendChild(b); tip.appendChild(s); tip.appendChild(h);
+      tip.hidden = false;
+      tip.setAttribute("aria-hidden", "false");
+      placeTip(lastPointer.x, lastPointer.y);
+      tip.setAttribute("data-visible", "true");
+    }, 90);
+  }
+  mapwrap.addEventListener("pointerover", function(e){
+    var node = e.target.closest && e.target.closest("[data-hit-target]");
+    if (!node) return;
+    if (e.relatedTarget && node.contains(e.relatedTarget)) return;
+    scheduleShow(node);
+  });
+  mapwrap.addEventListener("pointerout", function(e){
+    var node = e.target.closest && e.target.closest("[data-hit-target]");
+    if (!node) return;
+    if (e.relatedTarget && node.contains(e.relatedTarget)) return;
+    scheduleHide();
+  });
+  mapwrap.addEventListener("pointermove", function(e){
+    lastPointer = { x: e.clientX, y: e.clientY };
+    if (!tip.hidden && tipTarget) placeTip(e.clientX, e.clientY);
+  });
+  mapwrap.addEventListener("pointerdown", function(){ hideTipNow(); });
+
+  var drag = { active: false, sx: 0, sy: 0, moved: false, pointerId: null };
+  var suppressClick = false;
+  mapwrap.addEventListener("pointerdown", function(e){
+    if (e.button !== 0) return;
+    drag.active = true;
+    drag.sx = e.clientX;
+    drag.sy = e.clientY;
+    drag.moved = false;
+    drag.pointerId = e.pointerId;
+    app.dataset.dragging = "false";
+  });
+  window.addEventListener("pointermove", function(e){
+    if (!drag.active) return;
+    var dx = e.clientX - drag.sx;
+    var dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.sqrt(dx * dx + dy * dy) > 5) {
+      drag.moved = true;
+      app.dataset.dragging = "true";
+      hideTipNow();
+    }
+  });
+  window.addEventListener("pointerup", function(){
+    if (!drag.active) return;
+    if (drag.moved) {
+      suppressClick = true;
+      window.setTimeout(function(){ suppressClick = false; }, 0);
+    }
+    drag.active = false;
+    app.dataset.dragging = "false";
+  });
+  window.addEventListener("pointercancel", function(){ drag.active = false; app.dataset.dragging = "false"; });
+  document.addEventListener("click", function(e){
+    if (!suppressClick) return;
+    if (mapwrap.contains(e.target)) {
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+
+  function h14Param(name){
+    var m = new RegExp("[?&]" + name + "=([^&]*)").exec(window.location.search);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  function h14Groups(view){
+    var out = {}, order = [];
+    function push(key, c){
+      if (!out[key]) { out[key] = []; order.push(key); }
+      out[key].push(c);
+    }
+    claims.forEach(function(c){
+      var key;
+      if (view === "task") key = c.family;
+      else if (view === "evidence") key = c.doc_kind;
+      else if (view === "time") key = String(c.asserted_at || "").slice(0, 7);
+      else key = c.authority_class;
+      push(key || "unknown", c);
+    });
+    if (view === "time") order.sort();
+    return { order: order, groups: out };
+  }
+  function layoutH14View(view){
+    var old = document.getElementById("h14ViewLayer");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var layer = document.createElementNS(NS, "g");
+    layer.setAttribute("id", "h14ViewLayer");
+    layer.setAttribute("data-h14-view", view);
+    expandedLayer.appendChild(layer);
+    var spec = h14Groups(view);
+    var n = spec.order.length;
+    var centers = [];
+    if (n === 1) centers = [{ x: 500, y: 350 }];
+    else if (n === 2) centers = [{ x: 330, y: 350 }, { x: 670, y: 350 }];
+    else if (n === 3) centers = [{ x: 500, y: 190 }, { x: 285, y: 470 }, { x: 715, y: 470 }];
+    else {
+      for (var k = 0; k < n; k++) centers.push(polar(210, -90 + k * 360 / n));
+    }
+    spec.order.forEach(function(key, gi){
+      var list = spec.groups[key];
+      var c0 = centers[gi] || polar(210, -90 + gi * 360 / Math.max(1, n));
+      var ring = Math.max(34, Math.min(96, 10 + list.length * 4.2));
+      el("circle", { cx: c0.x.toFixed(1), cy: c0.y.toFixed(1), r: (ring + 16).toFixed(1), "class": "boundary" }, layer);
+      el("text", { x: c0.x.toFixed(1), y: (c0.y - ring - 26).toFixed(1), "text-anchor": "middle", "class": "rel-text strong" }, layer)
+        .textContent = key + " · " + list.length;
+      list.forEach(function(c, i){
+        var ang = -90 + i * 360 / Math.max(1, list.length);
+        var rr = list.length === 1 ? 0 : ring;
+        var p = {
+          x: c0.x + rr * Math.cos(ang * Math.PI / 180),
+          y: c0.y + rr * Math.sin(ang * Math.PI / 180)
+        };
+        claimXY[c.id] = p;
+        if (claimEls[c.id]) claimEls[c.id].setAttribute("transform", "translate(" + p.x.toFixed(2) + " " + p.y.toFixed(2) + ")");
+      });
+    });
+    drawLeadersSafe();
+  }
+  function applyH14View(){
+    var raw = h14Param("view") || "constellation";
+    var view = ["constellation", "task", "evidence", "time", "responsibility"].indexOf(raw) >= 0 ? raw : "constellation";
+    var label = { constellation: "星座", task: "任务", evidence: "证据", time: "时间", responsibility: "责任" }[view];
+    app.setAttribute("data-view", view);
+    document.getElementById("chip").textContent = "视图 " + label + " · " + claims.length + " 篇真实 task 锚点 · " + activeCount + " 未闭合 / " + archivedCount + " 其余";
+    if (view !== "constellation") layoutH14View(view);
+    var want = h14Param("claim");
+    if (want && claimById[want]) openDossier(want, claimEls[want]);
+  }
+
+  focusables(glyphLayer, true);
+  focusables(expandedLayer, false);
+  setFold("expanded");
+  applyFilters();
+  applyH14View();
+  window.addEventListener("resize", function(){
+    applyLabelBudget();
+    renderRoster();
+    layout();
+    drawLeadersSafe();
+  });
+  window.addEventListener("load", function(){ applyLabelBudget(); layout(); drawLeadersSafe(); });
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // CSS already removes transitions; no timers are scheduled for idle state.
+  }
+})();
+</script>
+
+
+</body></html>

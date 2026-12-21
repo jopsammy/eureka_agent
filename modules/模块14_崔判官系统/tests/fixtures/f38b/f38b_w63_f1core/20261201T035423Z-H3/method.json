@@ -1,0 +1,32 @@
+{
+  "task": "W63 / F1 core",
+  "claim_ceiling": "model-conditional",
+  "unit": "kernel step-start part",
+  "window": "W_win_boundedH3 (OFFLINE-ONLY numeric horizon, not product K)",
+  "K_type": "W_win_boundedH3",
+  "signals": {
+    "tool_fail": "S2 (bash exit!=0) ∪ S3 (tool state.status==error)",
+    "abort": "S5 (MessageAbortedError), only if include_abort",
+    "excluded_not_step_alignable": [
+      "S1 rollback journal",
+      "S6 public-deny"
+    ]
+  },
+  "feature_keys": [
+    "hist_fail_rate",
+    "hist_len",
+    "n_prior_tool",
+    "prior_step_failed",
+    "recent_retry_count",
+    "time_since_last_fail_s",
+    "trailing_fail_run"
+  ],
+  "bucket_features": [
+    "hist_fail_rate",
+    "trailing_fail_run",
+    "recent_retry_count"
+  ],
+  "bucket_space": 48,
+  "forbidden_feature_rationale": "no truth/value/future keys (LeakageError)",
+  "honest_note": "W_win=rest-of-session makes y monotone non-increasing within a session; part of AUC is position-driven (see ablations.hist_len_position_auc). Dev run, not formal MDLT evidence."
+}

@@ -1,0 +1,46 @@
+# Eureka Scope Registry (scope/v1) —— 本地工程仓 scope 注册表
+version: scope/v1
+registry_id: eureka-scope-registry
+owner: Homura
+maintainer_leaf: Homura
+updated_at: "2026-12-15"
+authority_note: >-
+  L-02 的唯一真相源。anchor 声明块的 scope 必须能由本注册表解析为已注册 scope；
+  Homura 固定（anchor_freeze.py）在本地工程仓创建/追加任务 scope。
+scope_string_form:
+  grammar: "<project>/<line>[/<phase>][@<environment>]"
+  normalization:
+    trim: true
+    unify_slashes: true
+    case_insensitive_match: true
+    strip_repo_root: true
+  match_semantics:
+    path_derivation: segment_prefix
+scopes:
+  - scope: "anyaforger-full-wiring"
+    project: "anyaforger-full-wiring"
+    line: null
+    phase: null
+    environment: null
+    owner: Homura
+    status: active
+    parent: null
+    description: "锚点固定任务 scope（Homura anchor_freeze 本地注册）：任务 anyaforger-full-wiring；固定正式区与草稿归档区的唯一 L-02 解析入口。"
+    allowed_path_prefixes:
+      - ".eureka/.anchors/specs/anyaforger-full-wiring/"
+      - ".eureka/specs/_draft-archive/anyaforger-full-wiring/"
+    aliases: []
+    supersedes: []
+derivation:
+  order: "prefix_length_desc_then_rule_id_asc"
+  on_no_match: null
+  on_ambiguous: reject
+  rule_id_on_no_match: S-DERIVE-NOMATCH
+  rule_id_on_ambiguous: S-DERIVE-AMBIGUOUS
+derivation_rules: []
+unknown_scope_policy:
+  action: reject
+  active_set: false
+  quarantine_only: true
+  quarantine_bucket: "legacy/quarantine"
+  rule_id: S-UNKNOWN-SCOPE

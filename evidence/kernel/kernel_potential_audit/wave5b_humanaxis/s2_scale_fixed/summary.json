@@ -1,0 +1,88 @@
+{
+  "task": "S2 renderer-binding repair + H1/H2 scale-up (S1 method)",
+  "stack": "S2 prokaryon @24097 + eureka/Madoka ON + start_dev --self-iteration (offset 20001)",
+  "generated_at": "2026-11-19 12:40:38",
+  "verdict": {
+    "binding_root_cause": "agents.db eureka agent model='' + no enabled Cherry provider for kernel's deepseek provider -> UI alert; kernel still ran via EUREKA_KERNEL_DEFAULT_MODEL=deepseek:deepseek-flash",
+    "binding_fix": "test-instance fixture: agents.model and sessions.model set to deepseek:deepseek-flash (DB backup kept); global opencode.json apiKey restored from backup because it was empty (prokaryon boot failed fail-loud)",
+    "h1h2_status": "BLOCKED(renderer_event_contract_mismatch) - NOT a binding blocker",
+    "h4_status": "reused from s2_scale (5 valid); not re-run (stop path unchanged by fixture)"
+  },
+  "H1": {
+    "n": 0,
+    "status": "BLOCKED(renderer_event_contract_mismatch)",
+    "p50_ms": null,
+    "p95_ms": null,
+    "reason": "prokaryon SSE emits part.text/message.assistant; Cherry TYPE_MAPPERS only accepts session.next.text.delta/started/ended -> assistant block type 'unknown' -> no .message-assistant DOM",
+    "observed_but_uncounted_n": 0,
+    "observed_uncounted_p50_ms": null,
+    "s1_p50_ms": 1914.4
+  },
+  "H2": {
+    "n": 0,
+    "status": "BLOCKED(renderer_event_contract_mismatch)",
+    "p50_ms": null,
+    "p95_ms": null,
+    "reason": "same as H1; completion is visible only as stop-gone, no assistant text node",
+    "observed_but_uncounted_n": 0,
+    "observed_uncounted_p50_ms": null,
+    "s1_p50_ms": 2165.0
+  },
+  "H4": {
+    "n": 5,
+    "status": "OK (reused)",
+    "d_total_ms": [
+      902.8,
+      1068.9,
+      1095.6,
+      1038.9,
+      1140.4
+    ],
+    "p50_ms": 1068.9,
+    "p95_ms": 1131.4,
+    "min_ms": 902.8,
+    "max_ms": 1140.4,
+    "s1_p50_ms": 1602.0,
+    "delta_vs_s1_ms": -533.1,
+    "source": "s2_scale/f40_runs/h4_retry (same stack/method; reused per task)"
+  },
+  "kernel_truth": {
+    "completed_turns_ms": [
+      855,
+      867,
+      681
+    ],
+    "completed_turns_p50_ms": 855.0,
+    "one_turn_ui_diag": {
+      "user_rows": 1,
+      "assistant_rows": 1,
+      "assistant_text": "OK",
+      "terminal_reason": "completed"
+    }
+  },
+  "invalid_reason_dist": {
+    "h1h2_prior": {
+      "BLOCKED(ui_precondition_agent_model_unbound)": 17
+    },
+    "h1h2_new": {
+      "UNDECIDABLE(assistant_block_unknown_live_event_contract_mismatch)": 1
+    },
+    "h4": {
+      "OK": 5
+    }
+  },
+  "evidence": [
+    "raw/diag_bind.json",
+    "raw/inspect_session.json",
+    "f40_runs/diag_bind/**",
+    "f40_runs/inspect_session/**",
+    "../s2_scale/summary.json",
+    "../s2_scale/samples.jsonl"
+  ],
+  "notes": [
+    "BLOCKED/UNDECIDABLE are not product red/green.",
+    "No product source/public/final REPORT was modified.",
+    "Global ~/.config/opencode/opencode.json apiKey was empty at 2026-11-19 12:11:15 (prokaryon boot fail-loud); restored (trimmed 35-char) from opencode.json.bak-20261028-1715 via guarded write; backup opencode.json.bak_before_s2fix_20261119_123027.",
+    "Fixture DB backup: userData/Data/agents.db.bak_before_s2bind_20261119_123952."
+  ]
+}

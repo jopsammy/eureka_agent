@@ -1,0 +1,180 @@
+﻿git : warning: in the working copy of 'test_reports\longrun_soak\wave1\L-FixP\orig\store.py.orig', LF will be replaced 
+by CRLF the next time Git touches it
+所在位置 行:1 字符: 157
++ ... lyContinue; git --no-pager diff --no-index -- "$base\orig\store.py.or ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'modules\妯″潡i_EurekaProkaryon\event\store.py', LF will be replaced by CRLF the next tim
+e Git touches it
+diff --git "a/test_reports\\longrun_soak\\wave1\\L-FixP\\orig\\store.py.orig" "b/modules\\\346\250\241\345\235\227i_EurekaProkaryon\\event\\store.py"
+index c49b4ce..57cd111 100644
+--- "a/test_reports\\longrun_soak\\wave1\\L-FixP\\orig\\store.py.orig"
++++ "b/modules\\\346\250\241\345\235\227i_EurekaProkaryon\\event\\store.py"
+@@ -398,6 +398,16 @@ class EventStore:
+                 self._migrate_terminal_scope_locked()
+ 
+         self._assert_ready()
++        # D2锛圠-FixP锛夛細append-only 鍗曠偣璁℃暟缂撳瓨銆傚惎鍔ㄦ椂 seed 涓€娆＄湡瀹炶鏁帮紝涔嬪悗鐢?+        # ``append`` 鍦?*鏂拌鎴愬姛鎻愪氦鍚?*缁存姢锛沗`/healthz`` 涓嶅啀姣忔帰閽堝叏琛?COUNT锛圤(N)锛夈€?+        # append-only锛堢敓浜у event 浠?INSERT锛岃 H13锛変繚璇佸崟鍐欒€呬笅涓嶆紓绉汇€?+        with self._lock:
++            row = self._conn.execute("SELECT COUNT(*) AS n FROM event").fetchone()
++            self._event_count = int(row["n"])
++            row = self._conn.execute(
++                "SELECT COUNT(*) AS n FROM event WHERE type = ?", (TERMINAL_TYPE,)
++            ).fetchone()
++            self._terminal_count = int(row["n"])
+ 
+     # -- 鐢熷懡鍛ㄦ湡 ----------------------------------------------------------
+ 
+@@ -649,6 +659,11 @@ class EventStore:
+                     conn.rollback()
+                 raise
+ 
++            # D2锛圠-FixP锛夛細浠呭湪**鏂拌鎴愬姛鎻愪氦鍚?*缁存姢缂撳瓨锛坉edupe 鏃╅€€涓嶅锛夈€?+            self._event_count += 1
++            if env["type"] == TERMINAL_TYPE:
++                self._terminal_count += 1
++
+             return {
+                 "event_id": env["event_id"],
+                 "aggregate_id": env["aggregate_id"],
+@@ -867,6 +882,20 @@ class EventStore:
+         with self._lock:
+             return int(self._conn.execute(sql, params).fetchone()["n"])
+ 
++    def count_events_cached(self) -> int:
++        """O(1) 缂撳瓨璁℃暟锛圖2锛夛細涓?:meth:`count_events` 鏃犲弬鍙ｅ緞涓€鑷淬€?+
++        鍚姩 seed 涓€娆?+ ``append`` 鏂拌 +1锛沘ppend-only 鍗曞啓鑰呬笅涓庣湡瀹炶鏁颁竴鑷淬€?+        澶栭儴鐩村啓 event 琛紙姝ｅ父璺緞涓嶅瓨鍦級浼氫娇鍏舵粸鍚庯紝鏉冨▉鍊间粛鐢?:meth:`count_events`銆?+        """
++        with self._lock:
++            return int(self._event_count)
++
++    def count_terminals_cached(self) -> int:
++        """O(1) 缂撳瓨缁堟€佽鏁帮紙D2锛夛細绛変环 ``count_events(type=TERMINAL_TYPE)``銆?""
++        with self._lock:
++            return int(self._terminal_count)
++
+     # -- 浜嬪姟鎬?outbox 璇诲彇闈紙FULL-BUILD 缁?B锛涘彧璇伙紝涓嶆彁渚涘垹闄?鏀瑰啓鍏ュ彛锛?--
+     #
+     # 鍐欏叆鍙ｅ彧鏈?``append`` / ``terminal`` 鍐呴儴閭ｄ竴娆?INSERT锛堝悓浜嬪姟锛夛紱
+git : warning: in the working copy of 'test_reports\longrun_soak\wave1\L-FixP\orig\gateway.py.orig', LF will be replace
+d by CRLF the next time Git touches it
+所在位置 行:1 字符: 310
++ ... oding utf8; git --no-pager diff --no-index -- "$base\orig\gateway.py. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'modules\妯″潡i_EurekaProkaryon\event\gateway.py', LF will be replaced by CRLF the next t
+ime Git touches it
+diff --git "a/test_reports\\longrun_soak\\wave1\\L-FixP\\orig\\gateway.py.orig" "b/modules\\\346\250\241\345\235\227i_EurekaProkaryon\\event\\gateway.py"
+index fa1ba77..2edf02f 100644
+--- "a/test_reports\\longrun_soak\\wave1\\L-FixP\\orig\\gateway.py.orig"
++++ "b/modules\\\346\250\241\345\235\227i_EurekaProkaryon\\event\\gateway.py"
+@@ -48,7 +48,7 @@ from typing import Any, Optional
+ from urllib.parse import parse_qs, urlparse
+ 
+ from .lease import DEFAULT_LEASE_TTL_MS, LeaseStore
+-from .store import TERMINAL_TYPE, EventStore, EventStoreError, new_event_id
++from .store import EventStore, EventStoreError, new_event_id
+ 
+ __all__ = [
+     "WriteGateway",
+@@ -284,11 +284,12 @@ class WriteGateway:
+         last_append = self._counters.last_append_at_ms
+         lag_ms = None if last_append is None else max(0, now_ms - last_append)
+         return {
+-            "events_appended_total": int(self.store.count_events()),
++            # D2锛圠-FixP锛夛細O(1) 缂撳瓨璁℃暟锛岄伩鍏嶆瘡娆″仴搴锋帰閽堝叏琛?COUNT(*)銆?+            "events_appended_total": int(self.store.count_events_cached()),
+             "queue_depth": self._counters.depth,
+             "queue_depth_max": self._counters.depth_max,
+             "rejected_total": self._counters.rejected,
+-            "terminal_total": int(self.store.count_events(type=TERMINAL_TYPE)),
++            "terminal_total": int(self.store.count_terminals_cached()),
+             "events_appended_since_start": self._counters.appended_since_start,
+             "lease_acquired_total": self._counters.lease_acquired,
+             "lease_conflicts_total": self._counters.lease_conflicts,
+git : warning: in the working copy of 'test_reports\longrun_soak\wave1\L-FixP\orig\router.py.orig', LF will be replaced
+ by CRLF the next time Git touches it
+所在位置 行:1 字符: 475
++ ... f8 -Append; git --no-pager diff --no-index -- "$base\orig\router.py.o ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'modules\妯″潡i_EurekaProkaryon\session\router.py', LF will be replaced by CRLF the next 
+time Git touches it
+diff --git "a/test_reports\\longrun_soak\\wave1\\L-FixP\\orig\\router.py.orig" "b/modules\\\346\250\241\345\235\227i_EurekaProkaryon\\session\\router.py"
+index d0bab9a..df52a88 100644
+--- "a/test_reports\\longrun_soak\\wave1\\L-FixP\\orig\\router.py.orig"
++++ "b/modules\\\346\250\241\345\235\227i_EurekaProkaryon\\session\\router.py"
+@@ -355,6 +355,13 @@ class RouterService:
+         self._readmodel_skipped_total = 0
+         self._readmodel_last_ms = 0.0
+         self._readmodel_last_error: str | None = None
++        # D3锛圠-FixP锛夛細璐︽湰鍓嶈繘淇″彿闂紙MAX(rowid)锛夆€斺€旇处鏈棤鏂板鍒欒烦杩囧叏閲?catch_up銆?+        # 鐙珛鍙杩炴帴锛?*涓?*涓?status_snapshot 鐨?`_status_sig_conn` 鍏辩敤锛夛紝浠呭湪
++        # `_readmodel_lock` 鍐呬娇鐢紱db 璺緞鍙樺寲锛堣疆杞?鍒囧簱锛夊己鍒跺け鏁堛€?+        self._rm_last_sig: int | None = None
++        self._rm_last_sig_db: str | None = None
++        self._rm_sig_conn = None
++        self._rm_sig_db: str | None = None
+         # K1锛?101 浼氳瘽鍋囨锛夛細`/session/status` 蹇収 鈥斺€?鍗曢 + 璐︽湰鍓嶈繘淇″彿闂ㄦ帶锛?         # 閬垮厤姣忛〉閲嶅 `catch_up()`锛堝悗鑰呭**鍏ㄩ儴鍘嗗彶浜嬩欢**鍏ㄦ壂锛孫(event)锛夈€傚彧璇汇€?         self._status_snapshot_lock = threading.Lock()
+@@ -1328,6 +1335,27 @@ class RouterService:
+         except Exception:  # noqa: BLE001 - 淇″彿涓嶅彲鐢?鈫?姝ｅ父 catch_up
+             return None
+ 
++    def _readmodel_ledger_sig(self) -> int | None:
++        """璐︽湰鍓嶈繘淇″彿锛圡AX(rowid)锛孫(1) 閲忕骇锛夛紱渚?_readmodel_catch_up 闂ㄦ帶銆?+
++        璋冪敤鏂瑰繀椤绘寔鏈?``self._readmodel_lock``锛堣杩炴帴鍗曠嚎绋嬩娇鐢紝涓嶄笌
++        ``_status_sig_conn`` 鍏辩敤锛夈€傝鍙栧け璐?/ 璺緞涓嶅彲瑙ｆ瀽 鈫?None锛堥€€鍥炴甯?catch_up锛夈€?+        append-only锛堢敓浜у event 浠?INSERT锛変娇 MAX(rowid) 鍗曡皟锛沝b 璺緞鍙樺寲鐢辫皟鐢ㄦ柟
++        浠?``_rm_last_sig_db`` 寮哄埗澶辨晥銆?+        """
++        db_path = self._readmodel_db_path()
++        if not db_path:
++            return None
++        try:
++            if self._rm_sig_conn is None or self._rm_sig_db != db_path:
++                self._rm_sig_conn = self._open_readmodel_readonly(db_path)
++                self._rm_sig_db = db_path
++            row = self._rm_sig_conn.execute(
++                "SELECT COALESCE(MAX(rowid),0) FROM event").fetchone()
++            return int(row[0]) if row is not None else None
++        except Exception:  # noqa: BLE001 - 淇″彿涓嶅彲鐢?鈫?姝ｅ父 catch_up
++            return None
++
+     @staticmethod
+     def _open_readmodel_readonly(db_path: str):
+         """缁?readmodel 鐨勫彧璇绘墦寮€鍣紙mode=ro + query_only锛夊彇搴曞眰杩炴帴锛涗笁鍛藉悕绌洪棿瀵煎叆銆?""
+@@ -1465,6 +1493,15 @@ class RouterService:
+         projector, _query = rm
+         now = time.monotonic()
+         with self._readmodel_lock:
++            # D3锛圠-FixP锛夛細璐︽湰鍓嶈繘淇″彿闂ㄢ€斺€旇处鏈?MAX(rowid) 鏈彉涓?db 璺緞鏈彉鏃惰烦杩?+            # 鍏ㄩ噺 catch_up锛坙ist/state/message 涓嶅啀姣忔瓒婅繃鑺傛祦灏卞叏鎵級銆?+            # sig 鍙?catch_up **涔嬪墠**鐨勫€硷細catch_up 鏈熼棿鏂板埌鐨勪簨浠朵笉浼氳璇垽涓哄凡鎶曞奖
++            # 锛堜笅娆?MAX 鍓嶈繘浼氬啀 catch_up锛屾渶鍧忓鎵竴娆★紝璇箟瀹夊叏锛夈€?+            db_path = self._readmodel_db_path()
++            sig = self._readmodel_ledger_sig()
++            if (sig is not None and self._rm_last_sig is not None
++                    and self._rm_last_sig == sig and self._rm_last_sig_db == db_path):
++                return rm
+             if (now - self._readmodel_last_catchup) < self._readmodel_min_interval_s:
+                 return rm
+             self._readmodel_last_catchup = now
+@@ -1476,6 +1513,9 @@ class RouterService:
+                 self._readmodel_last_ms = (time.perf_counter() - started) * 1000.0
+                 return rm
+             self._readmodel_last_ms = (time.perf_counter() - started) * 1000.0
++            if sig is not None:
++                self._rm_last_sig = sig
++                self._rm_last_sig_db = db_path
+             self._readmodel_catchup_rounds += 1
+             self._readmodel_applied_total += int(result.get("applied", 0))
+             self._readmodel_skipped_total += int(result.get("skipped_out_of_order", 0))
+@@ -2642,6 +2682,14 @@ class RouterService:
+             except Exception:  # noqa: BLE001
+                 pass
+             self._status_sig_conn = None
++        # D3锛氬叧闂?readmodel catch_up 鐨勮处鏈鍚嶅彧璇昏繛鎺ャ€?+        _rm_sig_conn = self._rm_sig_conn
++        if _rm_sig_conn is not None:
++            try:
++                _rm_sig_conn.close()
++            except Exception:  # noqa: BLE001
++                pass
++            self._rm_sig_conn = None
+         try:
+             store = self._terminal_txn
+             if store is not None:

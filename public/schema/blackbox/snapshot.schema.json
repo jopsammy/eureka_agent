@@ -1,0 +1,535 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "snapshot.schema.json",
+  "title": "blackbox 真相快照契约（f9 黑盒真相感知系统）",
+  "description": "黑盒面板五区 + 生命链消费的全量真相快照：进程总线（6 项）+ 会话环 + 模块矩阵 + 治理口 + 链与链线状态 + 各自 state 与证据字段（融合稿 §3.2）。每个呈现值必须带 asOf 时刻自证——值 + 值的时刻才是完整真相（§6.4 数据保鲜度）。降级规则：探针不可达时缺失字段填 null + reason，不省略、不填默认值（§八）。",
+  "$comment": "@version 1.10.0（2026-12-04 MINOR，经 s0601，人类契约授权〔主线程裁决 A：版本 1.9.0 已被既有变更占用，本次按下一 MINOR 记为 1.10.0〕：moduleMatrix.cells.items.properties.unitId 枚举末尾新增 HSG（模块13 锚点星轨 serve.py 存活）/ CUI（模块0/14 崔判官 CUI producer 存活）——用于 madoka 子部分存活观测；add-only，既有 11 单元零变更。顺带修正陈旧 $comment 头（1.8.0→1.10.0，与既有 const 对齐）。此前：1.8.0（2026-10-01 MINOR，经 s0601，人类显式授权〔H3 裁决 2026-10-01：public/schema/blackbox/** MINOR add-only，note/00 §五.8 人类四项裁决①〕，批 E57「blackbox 语义化导出与诊断」（人类 2026-09-30 调优 #3 重点项 / plans-01 §7.5）：新增四个可选节——① tree（会话树重建：nodes[{id=cherry 行 id, kernelSessionId, parentId, depth, rootId, origin, agentName, status, updatedAtMs}]，边空间 = cherry 行 id（parent_session_id 真实载体）；孤儿/环节点 depth/rootId=null 显式不静默挂根；role/authority/batchId 为 F14a E53 四轴契约位——注册表落地前一律缺席不冒充；上界 64 + truncatedCount）；② stateTimeline（状态转移时间线：transitions[{sessionId, scope(kernel|coordinator|lifecycle), from, to, asOfMs, evidence}]，环形 256 / 快照投影 128 + droppedTransitions）；③ envelopeMetrics（信封度量：byteMetric.byType 按 python_json_dumps_utf8_bytes 口径（= SB0 M1 基线复算口径，同表可对比）+ spawnLatency（basis=task_tool_to_subagent_start——**窄于 M3 L-A 端到端口径，不含 LLM 决策耗时，对照只比相对漂移不冒充等价**）+ baselineRef 回链）；④ anomalies（异常检出：items.kind 枚举 unknown_form|orphan|cycle|depth_mismatch|unauthorized_parent_claim|swallowed_request；detectors 三值状态——数据源缺席 = absent 不当作无异常；swallowed_request 的 routeTrace 一致性（I6.2 全口径）依赖 E58 subagent_signal 契约 → 常注 route_trace_absent）。meta.schemaVersion const 同步 1.8.0。全部 add-only，既有字段/required 零变更。渲染帧剥离四节（帧预算口径：v2 节计入 getSnapshot/ring/导出面，渲染帧不计入）。留痕 = .trae/documents/20261001_模块10_blackbox语义化导出E57.md。@version 1.7.0（2026-10-01 MINOR，经 s0601，人类显式授权〔H3 裁决 2026-10-01：public/schema/blackbox/** MINOR add-only，note/00 §五.8 人类四项裁决①〕，批 E50 blackbox 导出增强四缺口 / OB-55）：① delegation 节新增可选字段 sampledFrom（active_turns | recent_main_fallback | null）——active 为空时回退最近活跃主会话采样的口径显式标注（SA0 实证 delegation.children 恒 no_active_parent 的根因 = 采样源〔listActiveKernelSessionIds=activeTurns 瞬时集〕与导出时机〔天然空闲窗〕时序错配，本批在 blackbox 服务内实现回退采样，不触碰 agents/**）；② 新增可选节 watcherAudit（desiredRoots / watchedRoots / rootsDiff / malformedRoots〔issue: missing_separator|not_absolute|empty，scope: desired|watched〕/ watchedCount / reason / asOfMs）——watcher 自激对照顶层化 + 畸形根机械标注（判定于脱敏前；不改 watcher 本体）。meta.schemaVersion const 同步 1.7.0。全部 add-only，既有字段/required 零变更。留痕 = .trae/documents/20261001_模块10_blackbox导出增强E50.md。@version 1.6.0（2026-09-30 MINOR，经 s0601，人类显式授权〔裁决③ public/schema/blackbox/* MINOR 全量授权 + 2026-09-30 批准 E31 立项，ledger/33 §十.10〕）：rendererProbe 新增可选节 promptSubmit——prompt 提交意图/结果三值观测面（intent/accepted/error/atMs/submitCount/failCount），区分「未提交（本节缺席或 null）/ 提交失败（accepted=false+error 类别词）/ 提交成功（accepted=true）」；accepted=null = 已发出在途（诚实中间态）。把 OB-30（prompt 提交后静默，E24 判「当前不可判定」）从「导出包无法回答 UI 是否提交」抬至可判。error 仅类别词（api_disabled|http_<status>|no_body|network|aborted|build_error|stream_error），无 prompt 内容（#9）。全部 add-only，既有字段/required 零变更；meta.schemaVersion const 同步 1.6.0。留痕 = .trae/documents/20260931_模块8_E31prompt提交观测面.md。@version 1.5.0（2026-09-30 MINOR，经 s0601，人类显式授权〔并入 T9-N，批 E29-β/T9-N6d「E29 回放矩阵可达项补面」〕）：rendererProbe 增可选两字段——①historyUnavailableBannerPresent（会话历史不可用提示条 DOM 在场真值：新会话=false 不误报 / 真丢失=true）；②u6Card（U6 裁决卡卡态：present/sessionId/level/hidden/pendingCount——把 OB-32「卡滞留·切会话仍显示·无法最小化」抬至可判）。全部 add-only，既有字段/required 零变更；meta.schemaVersion const 同步 1.5.0。变更原因 = OB-29/OB-32 补面（设计档 20260929 §四逐项目标 + 人类 2026-09-29 裁定 R2）。影响范围 = 通知级，旧消费者忽略即降级到现状。留痕 = .trae/documents/20260930_模块8_blackbox渲染层埋点二批.md。@version 1.4.0（2026-09-29 MINOR，经 s0601，人类显式授权〔并入 T9-N，批 E29-β「blackbox 导出补面 P1+P2」〕）：①新增可选节 turnTrace——回合作用域（环形最近 N=32 回合：promptAdmittedAtMs 内核收到 与 promptModelVisibleAtMs 送模型可见 二者可分，回答「内核收到但未送模型」）；②eventTail 增可选四字段 firstSeq/droppedCount/suppressedCount/aggregatedCount（事件环丢弃语义显式化，seq 洞可解释）；③rendererProbe 增可选五字段 revealRequests/treeNodesLoaded/editorOpenCount/lastRevealPathTail/lastRevealSource（P0-B M8 真相面埋点契约位；本批只写契约，实现在 T9-N6b）；④processBus 行 detail 键名显式声明（WCH 行 desiredRoots/rootsDiff——期望 vs 实际根对照；APP〔N5〕行 apiPort/apiHost——消解 OB-27「端口号不可见」；detail 本身 additionalProperties:true，键名经本 description 回链探针 id）；⑤delegation 节 description 补多 active 口径（并集，宁全不漏）。全部 add-only，既有字段/required 零变更。变更原因 = OB-35 补面 P1/P2（设计档 20260929 §2.3）。影响范围 = 通知级，旧消费者忽略新字段即降级到现状。留痕 = .trae/documents/20260929_模块10_blackbox补面P1P2.md。@version 1.3.0（2026-09-29 MINOR，经 s0601，人类显式授权，批 E29-α「blackbox 导出补面 P0」）：①新增可选节 rendererProbe——渲染层健康上报（页面可见性/事件循环阻塞采样/渲染层本地 PULSE AGE 真值；上报通道 = ipc.schema 1.2.0 blackbox:renderReport，1Hz 节流）。chainLine.pulseAgeMs 由渲染层上报值填充（消解恒 null）；null = 渲染层未上报，fail-closed 原语义不变。②新增可选节 delegation——active 主会话的委派子会话明细（双 id 空间显式暴露：核 ses_* 与 cherry session_*）。③governance 增可选字段 pendingList（待裁决明细，与 pendingCount 同源同新鲜窗；pendingCount 保留不删，required 零变更）。④sessionRing.sessions 行增可选字段 source。全部 add-only，既有字段零删改。变更原因 = OB-35 补面（设计档 20260929 §2.3 P0，模块10-20260929-01）。影响范围 = 通知级，消费方零破坏（旧消费者忽略新字段即降级到现状）。留痕 = .trae/documents/20260929_模块10_blackbox补面P0.md。@version 1.2.0（2026-09-21 MINOR，经 s0601，人类显式授权）：新增可选节 activityHistogram——TIMELINE 独立活动直方图（30 桶 × 10s，按底层发生数计数，与事件缓冲驱逐解耦；「恒一根柱」结构性根治）；meta.schemaVersion const 同步。bySource 键词表 = kernel/watcher/governance/gate/session。留痕 = .trae/documents/20260921_模块10_事件流与面板四区归因分析.md。@version 1.1.0（2026-09-20 MINOR，经 s0601，人类显式授权）：sessionRing 活跃分层有界化——sessions 由全量改有界视图，新增可选三计数 totalCount/activeCount/omittedCount；meta.schemaVersion const 同步。根因 = 会话环无界增长击穿单帧 8KB 预算（实测 176 条会话吃 23.2KB 占帧 90.5%），留痕 = .trae/documents/20260920_模块10_黑盒快照帧超预算归因.md。@version 1.0.0（2026-09-18 P0 冻结）：真相源 = 融合稿 §六（面板五区）/ §二（真相台账）。五态词表与三面映射的唯一权威 = probes.schema.json + 融合稿 §2.1。PATCH-1 注记（2026-09-29，经 s0601，批 E29-β/T9-N6b，人类裁决③授权 public/schema/blackbox/* 范围内）：turnTrace 的 promptAdmittedAtMs/promptModelVisibleAtMs 描述补注「值由核 V1 等价信号派生（近似），非内核 session.next.prompt.* 事件原义；缺失 = null 诚实」——纯描述修正，字段/required/const 零变更。留痕 = .trae/documents/20260929_模块8_blackbox渲染层埋点.md。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meta", "processBus", "chainLine", "sessionRing", "moduleMatrix", "governance", "eventTail", "selfState"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capturedAtMs", "uptimeMs", "schemaVersion", "distMd5"],
+      "properties": {
+        "capturedAtMs": { "type": "integer", "description": "快照采集时刻（epoch ms）。" },
+        "uptimeMs": { "type": "integer", "minimum": 0, "description": "主进程 uptime（顶栏 uptime 显示源）。" },
+        "schemaVersion": { "type": "string", "const": "1.10.0" },
+        "distMd5": { "type": "object", "additionalProperties": false, "required": ["blackbox", "idePanel"], "properties": { "blackbox": { "type": ["string", "null"], "description": "模块10 dist md5 指纹（真相锚点：当时跑的是哪份代码）。" }, "idePanel": { "type": ["string", "null"], "description": "模块8 dist md5 指纹。" } }, "description": "dist 指纹对（§八 内容清单）。缺失为 null + 由导出包 reason 承载。" }
+      }
+    },
+    "processBus": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": { "$ref": "#/definitions/ProcessBusRow" },
+      "description": "区 1 · PROCESS BUS：固定 6 行，空间序 = 链序 + DEV 第 6 位（前 5 行 ◆ 对应链成员，第 6 行 ◇ DEV——§4.2/§6.3）。"
+    },
+    "chainLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pulseAgeMs", "state", "T_path_ok_ms", "asOfMs"],
+      "properties": {
+        "pulseAgeMs": { "type": ["integer", "null"], "minimum": 0, "description": "PULSE AGE = t − lastPulseAt（渲染层本地计时，不依赖被观测者自报——I5）。渲染层自身卡死时该值显示一并冻结（§2.4 结构性盲区，诚实登记）。null = 尚未收到任何节拍。" },
+        "state": { "type": "string", "enum": ["continuous", "broken"], "description": "链线形态（两态穷尽）：pulseAgeMs ≤ T_path_ok → continuous；> T_path_ok → broken。" },
+        "T_path_ok_ms": { "type": "integer", "description": "判定阈值快照（= probes.schema.json thresholds.T_path_ok_ms），使链线形态在面板/导出内可回链判定依据。" },
+        "asOfMs": { "type": "integer", "description": "该判定时刻（epoch ms）。" }
+      },
+      "description": "链线判定依据显式携带（数值为里，形态为表——§7.1）。"
+    },
+    "sessionRing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessions", "asOfMs"],
+      "properties": {
+        "sessions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId", "kind", "status", "asOfMs"],
+            "properties": {
+              "sessionId": { "type": "string", "minLength": 1 },
+              "parentSessionId": { "type": ["string", "null"], "description": "子会话归属（cherry DB sessions 表 parent_session_id；主会话为 null）。" },
+              "kind": { "type": "string", "enum": ["main", "child"], "description": "主会话 / 子会话。" },
+              "status": { "type": "string", "enum": ["idle", "opening", "running", "stopping", "succeeded", "failed", "cancelled", "unknown"], "description": "ChildSessionCoordinator.getStatus 八态（§2.2 #5；1.9.0 增 cancelled = 人类/治理终止的非失败终态，H1=A）。" },
+              "source": { "type": ["string", "null"], "description": "会话来源（cherry sessions.source 列投影；1.3.0 新增可选——id 空间/发起方可判）。" },
+              "asOfMs": { "type": "integer", "description": "状态投影时刻。" }
+            }
+          },
+          "description": "区 2 · SESSION RING：主会话 + 子会话树（1.1.0 起 = 活跃分层有界视图，非全量：A 在跑全带、上界 64 + 溢出计数；B 余温 ≤16；C 沉睡按最近活动倒序补足总窗 30。被截断部分由 omittedCount 显式承载，不静默）。"
+        },
+        "totalCount": { "type": "integer", "minimum": 0, "description": "全量会话总数（含未入窗者）。计数是全量真相，sessions 行只是窗口视图——面向未来大规模多 agent 并行，帧体量与真实会话数解耦（1.1.0）。" },
+        "activeCount": { "type": "integer", "minimum": 0, "description": "A 层（在跑：主会话有活跃核映射 / 子会话 opening|running|stopping）全量计数。面板「N 运行」由本字段承载，与窗口截断无关（1.1.0）。" },
+        "omittedCount": { "type": "integer", "minimum": 0, "description": "被窗口截断未入帧的会话数（= totalCount − sessions.length，A 层上界溢出亦计入）。>0 时面板须显式呈现「显示 X/共 Y」（1.1.0，截断不静默）。" },
+        "asOfMs": { "type": "integer" }
+      }
+    },
+    "moduleMatrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cells", "asOfMs"],
+      "properties": {
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["unitId", "state", "lastActivityAtMs"],
+            "properties": {
+              "unitId": { "type": "string", "enum": ["U0", "U1", "U2", "U3", "U4", "U5", "U5p", "U6", "U7", "M8", "M9", "HSG", "CUI"], "description": "模块短码（区 4 图例）。HSG = 模块13 锚点星轨 serve.py 存活；CUI = 模块0/14 崔判官 CUI producer 存活（用于 madoka 子部分存活观测）。" },
+              "state": { "type": "string", "enum": ["ACTIVE", "IDLE", "ABSENT", "UNKNOWN", "FAILED"], "description": "五态。首轮落法（§2.3 N2 落法表）：U0/U1/U2/U3/U6/M8/M9 = ACTIVE|IDLE；U4/U5 = UNKNOWN（已实现在线但尚无真相面）；U7/U5p = ABSENT（无独立实现，须带 enabledWhen）。" },
+              "lastActivityAtMs": { "type": ["integer", "null"], "description": "真实末次活动时间戳（自报制：模块内部真实写入点调 touch_unit；禁止由外部痕迹反推——§2.3 N2 纪律 1）。null + reason 承载不可达。" },
+              "reason": { "type": ["string", "null"], "description": "lastActivityAtMs 为 null 时的原因（如 probe_unreachable）。" },
+              "enabledWhen": { "type": ["string", "null"], "description": "ABSENT 格的启用条件声明源（如 U7：\"S5 首次启用\"）。" }
+            }
+          },
+          "description": "区 4 · MODULE MATRIX。"
+        },
+        "asOfMs": { "type": "integer" }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pendingCount", "lockRoot", "lastEventSummary", "asOfMs"],
+      "properties": {
+        "pendingCount": { "type": ["integer", "null"], "minimum": 0, "description": "待人类裁决计数（真实计数，Madoka 账本投影；顶栏唯一「要求你行动」的数字）。null + reason 承载不可达。" },
+        "lockRoot": { "type": ["string", "null"], "description": "锁定根及其原因（无锁定为 null）。" },
+        "lastEventSummary": { "type": ["string", "null"], "description": "最近一条治理事件摘要。隐私口径（#9 裁决）：路径只保留末段文件名，提示词片段不得出现。" },
+        "reason": { "type": ["string", "null"], "description": "字段不可达时的原因。" },
+        "pendingList": {
+          "type": ["array", "null"],
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["submissionId"],
+            "properties": {
+              "submissionId": { "type": "string", "minLength": 1, "description": "待裁决条目 id（Madoka 账本投影）。" },
+              "submissionType": { "type": ["string", "null"], "description": "条目类型（可得则填，缺 = null 不伪造）。" },
+              "status": { "type": ["string", "null"], "description": "条目状态（如 awaiting_human）。" },
+              "targetTail": { "type": ["string", "null"], "description": "目标脱敏尾段（#9：路径只留末段文件名；缺 = null）。" },
+              "createdAtMs": { "type": ["integer", "null"], "description": "条目创建时刻（epoch ms；可得则填）。" },
+              "ageMs": { "type": ["integer", "null"], "minimum": 0, "description": "条目年龄（快照时刻 − createdAtMs）。" }
+            }
+          },
+          "description": "待人类裁决明细（1.3.0 新增可选）。与 pendingCount 同源（N4 探针 pending 清单）并施同一 48h 新鲜窗过滤；pendingCount 是计数真相、本字段是明细视图，二者并存不互替。null = 与 pendingCount 同因不可达。"
+        },
+        "asOfMs": { "type": "integer" }
+      },
+      "description": "区 5 · GATE / HUMAN。"
+    },
+    "eventTail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events", "seqCursor", "channelAlive", "asOfMs"],
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["seq", "atMs", "source", "type", "summary"],
+            "properties": {
+              "seq": { "type": "integer", "minimum": 0, "description": "事件序号（零丢帧对账游标——checklist M10）。" },
+              "atMs": { "type": "integer", "description": "真实事件时刻（排序键——三源合流按真实时间戳排序，§6.3 区 3）。" },
+              "source": { "type": "string", "minLength": 1, "description": "来源（U1 账本 / U0 归一核事件 / watcher 帧）。" },
+              "type": { "type": "string", "minLength": 1 },
+              "summary": { "type": "string", "description": "摘要（隐私口径 #9：路径只留末段、无提示词片段）。" }
+            }
+          },
+          "maxItems": 2000,
+          "description": "区 3 · EVENT FLOW：可见 200 行 / 内存 2000 行有界环形（§九预算）。无新事件时定格——不滚屏、不重复、不伪造。"
+        },
+        "seqCursor": { "type": ["integer", "null"], "description": "seq 游标（快照覆盖到哪一帧，可与导出包对账）。" },
+        "channelAlive": { "type": ["boolean", "null"], "description": "事件通道存活性（#16 三级判据落地后填充：SSE 断开事件 / 轮询连败 / 哨兵帧）。null = 通道形态未核实（T2 第一件事）。断通道但探活正常时事件溪显式断帧（checklist M16）。" },
+        "firstSeq": { "type": ["integer", "null"], "minimum": 0, "description": "本快照 events 窗内首行 seq（1.4.0 E29-β P1-B）。与 seqCursor 配对：firstSeq > 1 即窗被截断（可见 200 / 内存 2000 环）；null = 空窗。" },
+        "droppedCount": { "type": ["integer", "null"], "minimum": 0, "description": "内存环（2000 行）已驱逐的旧事件累计计数（1.4.0 E29-β P1-B）。null = 未统计（旧形态）。使 seq 洞可解释——不再静默。" },
+        "suppressedCount": { "type": ["integer", "null"], "minimum": 0, "description": "SUPPRESSED_TYPES 六类被抑制、未成行的核事件累计计数（1.4.0 E29-β P1-B；抑制组不再完全消失——至少留聚合计数）。null = 未统计。" },
+        "aggregatedCount": { "type": ["integer", "null"], "minimum": 0, "description": "被聚合入聚合行（流 ×N / watcher burst / status 同值）的事件累计计数（1.4.0 E29-β P1-B）。null = 未统计。" },
+        "asOfMs": { "type": "integer" }
+      }
+    },
+    "activityHistogram": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bucketMs", "buckets"],
+      "properties": {
+        "bucketMs": { "type": "integer", "minimum": 1000, "description": "桶宽（epoch ms；面板刻度 = 10s/桶——TIMELINE_BUCKETS×BUCKET_MS 同数）。" },
+        "buckets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["startMs", "total", "bySource"],
+            "properties": {
+              "startMs": { "type": "integer", "description": "桶起点（epoch ms，10s 网格对齐；末桶 = 含快照时刻的桶）。" },
+              "total": { "type": "integer", "minimum": 0, "description": "该桶底层发生总数（每 delta/每 watcher 帧/每行事件各 +1——强度真相）。" },
+              "bySource": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "分源计数（键词表：kernel/watcher/governance/gate/session；tooltip 分源呈现与未来着色扩展位）。" }
+            }
+          },
+          "description": "滚动窗（30 桶 × bucketMs = 5 分钟），与事件缓冲驱逐彻底解耦——快照内归一渲染。"
+        }
+      },
+      "description": "底横带 · TIMELINE 的独立强度真相源（1.2.0 新增，可选——旧帧缺失时渲染层如实空态/回落）。"
+    },
+    "rendererProbe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asOfMs"],
+      "properties": {
+        "asOfMs": { "type": "integer", "description": "渲染层上报组帧时刻（epoch ms）。" },
+        "visibility": { "type": ["string", "null"], "description": "页面可见性（document.visibilityState：visible/hidden/prerender/unloaded）。null = 未采样。" },
+        "pulseAgeMs": { "type": ["integer", "null"], "minimum": 0, "description": "渲染层本地 PULSE AGE 真值（ChainModel 同源读数，I5）。chainLine.pulseAgeMs（1.3.0 起）由本值填充；渲染层未上报 → chainLine.pulseAgeMs 保持 null（fail-closed 不伪造）。null = 渲染层尚未收到任何节拍。" },
+        "lineState": { "type": ["string", "null"], "enum": ["continuous", "broken", null], "description": "渲染层判定的链线形态（与 pulseAgeMs 同刻）；null = 未判定。" },
+        "longTaskCount": { "type": ["integer", "null"], "minimum": 0, "description": "渲染层事件循环长任务累计计数（PerformanceObserver longtask；上报器启动以来）。" },
+        "longTaskMaxMs": { "type": ["integer", "null"], "minimum": 0, "description": "观测窗内最长长任务时长（ms）。" },
+        "elDelayP50Ms": { "type": ["integer", "null"], "minimum": 0, "description": "事件循环阻塞采样 p50（长任务时长分位，渲染层 EL 阻塞代理指标——诚实口径，非帧间隔直测）。" },
+        "elDelayP99Ms": { "type": ["integer", "null"], "minimum": 0, "description": "事件循环阻塞采样 p99（同上口径）。" },
+        "hydratedAtMs": { "type": ["integer", "null"], "description": "渲染层黑盒挂点求值时刻（hydration 代理；null = 未知）。" },
+        "blankSuspected": { "type": ["boolean", "null"], "description": "白屏嫌疑（低频 DOM 存在性探测：链节点/导航容器缺席）。null = 未探测。" },
+        "activeSessionId": { "type": ["string", "null"], "description": "渲染层当前会话 id（脱敏规则同 #9——只留 id 形态本身；未接线 = null 诚实）。" },
+        "messageCount": { "type": ["integer", "null"], "minimum": 0, "description": "当前会话消息计数（渲染层 DOM//store 观测；未接线 = null）。" },
+        "monacoReady": { "type": ["boolean", "null"], "description": "IDE 面板编辑器就绪（未接线 = null）。" },
+        "revealRequests": { "type": ["integer", "null"], "minimum": 0, "description": "渲染层 IDE reveal 请求累计计数（1.4.0 E29-β P0-B 契约位；本批只写契约，埋点实现在 T9-N6b）。未接线 = null 诚实。" },
+        "treeNodesLoaded": { "type": ["integer", "null"], "minimum": 0, "description": "IDE 树已加载节点计数（1.4.0 P0-B 契约位）。未接线 = null。" },
+        "editorOpenCount": { "type": ["integer", "null"], "minimum": 0, "description": "编辑器打开累计次数（1.4.0 P0-B 契约位）。未接线 = null。" },
+        "lastRevealPathTail": { "type": ["string", "null"], "description": "末次 reveal 路径末段文件名（#9 脱敏：路径只留末段；1.4.0 P0-B 契约位）。未接线 = null。" },
+        "lastRevealSource": { "type": ["string", "null"], "description": "末次 reveal 来源入口（搜索/chat_ref/trace 等；1.4.0 P0-B 契约位——E25 入口×形态归因面）。未接线 = null。" },
+        "historyUnavailableBannerPresent": { "type": ["boolean", "null"], "description": "会话历史不可用提示条当前是否在场（1.5.0 E29-β T9-N6d 新增可选）。**渲染层 DOM 真值**（data-testid=history-unavailable-banner 存在性）：false = 新会话（确证无历史，不误报——OB-29）；true = 真丢失场景（映射缺失）。未接线/未探测 = null 诚实。" },
+        "u6Card": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["present", "hidden", "pendingCount"],
+          "properties": {
+            "present": { "type": "boolean", "description": "U6 裁决中心当前是否在场渲染（渲染层 DOM 真值：data-testid=u6-adjudication-center）。false = 当前会话无待裁决卡在场。" },
+            "sessionId": { "type": ["string", "null"], "description": "卡归属会话 id（渲染层当前 active session；#9 脱敏——只留 id 形态本身）。null = 无活动会话。" },
+            "level": { "type": ["string", "null"], "enum": ["dot", "bar", "panel", "hidden", null], "description": "E9/E26 收纳态（dot/bar/panel/hidden，渲染层 DOM 真值）；null = 卡不在场或未接线。" },
+            "hidden": { "type": "boolean", "description": "是否已最小化（E26 hidden 第四态——整体收起，仅恢复把手在场）。" },
+            "pendingCount": { "type": "integer", "minimum": 0, "description": "当前会话待裁决计数（与 U6AdjudicationCenter 同口径：按 channel_session_id 过滤，无戳条目兼容计入）。" }
+          },
+          "description": "U6 裁决卡卡态（1.5.0 E29-β T9-N6d 新增可选）：反映卡是否在场 / 归属哪个会话 / 收纳态 / 是否最小化 / 待裁决计数——把 OB-32（卡滞留·切会话仍显示·无法最小化）从不可观测抬至可判。未接线 = null（诚实降级）。"
+        },
+        "promptSubmit": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["intent", "accepted", "atMs", "submitCount", "failCount"],
+          "properties": {
+            "intent": { "type": "boolean", "description": "最近一次提交尝试是否经用户输入栏显式提交（false = 重发等非输入栏入口，同样计入 submitCount）。本节在场即发生过提交尝试。" },
+            "accepted": { "type": ["boolean", "null"], "description": "内核是否接受本次提交（agent API server POST /v1/agents/{id}/sessions/{sid}/messages 返回 2xx 且有 body = true；显式拒绝 = false + error；null = 已发出、结果未回（在途诚实中间态，I3）。" },
+            "error": { "type": ["string", "null"], "maxLength": 32, "description": "失败类别词（#9 隐私：仅类别词，禁止携带响应体/prompt 内容）：api_disabled | http_<status>（如 http_500，保留归因价值）| no_body | network | aborted | build_error | stream_error。null = 成功或在途。" },
+            "atMs": { "type": "integer", "description": "本次提交意图时刻（epoch ms）。" },
+            "submitCount": { "type": "integer", "minimum": 0, "description": "渲染层生命周期内提交意图累计数（含失败；0 且本节在场 = 埋点已接线、观测窗内无提交——与「未提交」判读互证）。" },
+            "failCount": { "type": "integer", "minimum": 0, "description": "提交失败终态累计数（accepted=false）。" }
+          },
+          "description": "prompt 提交意图/结果三值观测面（1.6.0 E31 新增可选，OB-30 残留① / E24 观测面补齐）：区分「未提交（本节缺席或 null）/ 提交失败（accepted=false + error）/ 提交成功（accepted=true, error=null）」。数据源 = 渲染层提交管线事件驱动（输入栏意图点 + agent API server 提交结果点），随 1Hz 上报帧携带最近一次终态 + 累计计数；accepted 之后的流错误不回写（提交成功与流静默可分）。无 prompt 内容/会话 id（#9；会话归属见 activeSessionId）。未接线 = null 诚实降级。"
+        },
+        "reportAgeMs": { "type": ["integer", "null"], "minimum": 0, "description": "快照时刻 − asOfMs（上报新鲜度；>2×上报周期 = 通道疑似断流，消费方可判）。" }
+      },
+      "description": "渲染层观测面（1.3.0 新增可选节，E29-α P0-A）。数据源 = 渲染层 1Hz 上报（ipc.schema 1.2.0 blackbox:renderReport）；渲染层崩死/通道断 → 本节缺席或 reportAgeMs 增大，主进程不代答（I5：通路不可伪造）。缺席 = 渲染层从未上报（旧消费方降级到无节现状）。"
+    },
+    "delegation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["children", "asOfMs"],
+      "properties": {
+        "children": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId", "kind"],
+            "properties": {
+              "sessionId": { "type": ["string", "null"], "description": "核空间会话 id（agent_session_id，ses_* 形态；空串/缺失 = null——历史遗留空 ID 行如实呈现）。" },
+              "rowSessionId": { "type": ["string", "null"], "description": "cherry 空间行 id（sessions.id，session_* 形态）——双 id 空间显式并排（OB-34 归因面：id 空间混用可机械判）。" },
+              "parentSessionId": { "type": ["string", "null"], "description": "父会话 id（sessions.parent_session_id 投影）。" },
+              "kind": { "type": "string", "enum": ["main", "child"], "description": "主会话 / 子会话。" },
+              "governanceType": { "type": ["string", "null"], "description": "治理形态（configuration.governanceType 投影；缺 = null）。" },
+              "source": { "type": ["string", "null"], "description": "发起来源（sessions.source 投影）。" },
+              "status": { "type": ["string", "null"], "description": "子会话七态（ChildSessionCoordinator.getStatus 投影；协调器视野外 = unknown）。" },
+              "registeredAtMs": { "type": ["integer", "null"], "description": "登记时刻（epoch ms；数据源未回传 = null 不伪造）。" }
+            }
+          },
+          "description": "委派子会话明细（有界上界 64，溢出由 asOfMs 旁 reason 承载）。"
+        },
+        "reason": { "type": ["string", "null"], "description": "数据源不可达/溢出截断原因（如 no_active_parent / data_source_error）。" },
+        "sampledFrom": { "type": ["string", "null"], "enum": ["active_turns", "recent_main_fallback", null], "description": "children 的采样口径（1.7.0 E50-a 新增可选）：active_turns = 来自当前活跃 turn 主会话（listActiveKernelSessionIds 非空并集，1.3.0 原口径）；recent_main_fallback = active 为空时回退「最近活跃（updated_at 倒序，最近 4 个）有子会话的主会话」采样（导出天然发生在空闲窗口——SA0 实证 delegation.children 恒空的根因即采样源与导出时机时序错配，本字段使回退口径显式可判、不冒充 active）；null/缺席 = 回退后仍无任何子会话（与 reason=no_active_parent 互证）或旧生产者。" },
+        "asOfMs": { "type": "integer" }
+      },
+      "description": "治理·委派明细（1.3.0 新增可选节，E29-α P0-C）。口径 = 当前 active 主会话（SessionRelay.listActiveKernelSessionIds 非空者）的直接子会话；**多 active 时取并集（宁全不漏——本批 E29-β 钉死此口径，不再收敛为单会话，与 E29-α 声明一致）**；1.7.0（E50-a）起 active 为空时回退最近活跃主会话采样（sampledFrom 标注口径）；回退后仍无子会话 → children 空数组 + reason=no_active_parent。"
+    },
+    "watcherAudit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asOfMs"],
+      "properties": {
+        "desiredRoots": { "type": ["array", "null"], "items": { "type": "string" }, "description": "期望监听根（宿主 watcher 健康快照 desiredRoots 投影）。null = 源不可达不伪造。" },
+        "watchedRoots": { "type": ["array", "null"], "items": { "type": "string" }, "description": "实际监听根（最近一次心跳 heartbeat.watchedRoots 投影）。null = 源不可达。与 desiredRoots 并排 = 监视漂移对照（watcher 自激 / 整仓被观测可判，OB-15/OB-35 G6）。" },
+        "rootsDiff": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["missing", "extra"],
+          "properties": {
+            "missing": { "type": "array", "items": { "type": "string" }, "description": "期望有但实际未监听的根（字面差集）。" },
+            "extra": { "type": "array", "items": { "type": "string" }, "description": "实际监听但不在期望集的根（整仓被观测信号）。" }
+          },
+          "description": "desired vs watched 字面差集（与 WCH 探针行 detail.rootsDiff 同源；任一缺席 = null 不编造）。"
+        },
+        "malformedRoots": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["root", "issue", "scope"],
+            "properties": {
+              "root": { "type": "string", "minLength": 1, "description": "畸形根原文（#9 脱敏由导出侧统一执行；畸形根如 d:sandbox 因无路径分隔符不被脱敏改形——原样保留即畸形自证）。" },
+              "issue": { "type": "string", "enum": ["missing_separator", "not_absolute", "empty"], "description": "畸形类别（Windows 参考系）：missing_separator = 盘符后无 \\ 或 /（如 d:sandbox）；not_absolute = 非绝对路径形态（无盘符/UNC/根前导）；empty = 空串。" },
+              "scope": { "type": "string", "enum": ["desired", "watched"], "description": "该畸形根出现在哪个集合（同根两处畸形各记一条）。" }
+            }
+          },
+          "description": "畸形根机械标注（1.7.0 E50-d 新增，判定于脱敏前执行）。空数组 = 无畸形根。"
+        },
+        "watchedCount": { "type": ["integer", "null"], "minimum": 0, "description": "实际监听根计数（watchedRoots.length 的显式投影；null = 源不可达）。" },
+        "reason": { "type": ["string", "null"], "description": "源不可达原因（如 m8_source_absent——宿主未注入 m8 真相面；watcher host 未构建时节可缺席，由消费方判降级）。" },
+        "asOfMs": { "type": "integer", "description": "本对照组装时刻（epoch ms）。" }
+      },
+      "description": "watcher 自激对照（1.7.0 E50-d 新增可选节，OB-55 缺口④ / OB-15/OB-35 G6）：期望根 vs 实际监听根顶层对照 + 畸形根机械标注。数据源 = 宿主 m8 真相面（原始未脱敏值，脱敏由导出侧统一执行）。自激风暴的强度信号见 eventTail.aggregatedCount（watcher 帧聚合计数），本节回答「监听范围是否漂移/畸形」。不改 watcher 本体（治理超 E50 写面）。"
+    },
+    "turnTrace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["turns", "asOfMs"],
+      "properties": {
+        "turns": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["turnId"],
+            "properties": {
+              "turnId": { "type": "string", "minLength": 1, "description": "回合标识（会话 id + 回合序的组合键；由核 session.next.* 事件分组得出）。" },
+              "sessionId": { "type": ["string", "null"], "description": "所属会话 id。null = 未能归属。" },
+              "promptAdmittedAtMs": { "type": ["integer", "null"], "description": "内核收到提示时刻。**注意：值由核 V1 等价信号派生（近似）**——本管道消费内核 legacy `GET /event`，该路径不发 `session.next.prompt.admitted`；改由 `message.updated(role=user)` 派生（同 messageId 去重）。**非内核 prompt 事件原义**；缺失 = null 诚实（不伪造）。与 promptModelVisibleAtMs 可分——二者皆空/仅前者有值 = 「内核收到但未送模型」可判（OB-30 候选 b）。" },
+              "promptModelVisibleAtMs": { "type": ["integer", "null"], "description": "提示送模型可见时刻。**注意：值由核 V1 等价信号派生（近似）**——同上，由 `session.status(busy)` 派生；**非内核 `session.next.prompted` 事件原义**；缺失 = null 诚实。" },
+              "firstToolAtMs": { "type": ["integer", "null"], "description": "本回合首个工具调用时刻（step 内首个 tool.called/shell.started）。null = 无工具或未观测。" },
+              "stepCount": { "type": ["integer", "null"], "minimum": 0, "description": "本回合 step 计数（step.started 次数）。null = 未观测。" },
+              "endedAtMs": { "type": ["integer", "null"], "description": "回合结束时刻；null = 进行中。" },
+              "endReason": { "type": ["string", "null"], "description": "结束原因（如 step.failed / aborted / 正常收尾）；null = 进行中或未知。" }
+            }
+          },
+          "description": "最近 N=32 回合（环形，超出淘汰最旧）。回合作用域使「第二轮静默」类问题可在回合内定位（静默落在 admit→model-visible 之间还是 model-visible→first-tool 之间）。"
+        },
+        "asOfMs": { "type": "integer" }
+      },
+      "description": "回合作用域（1.4.0 新增可选节，E29-β P1-A）。数据源 = 核事件流折叠为回合环；promptAdmittedAtMs 与 promptModelVisibleAtMs 必须可分（eventPolicy.milestoneSummary 原将二者折叠，本批拆分为两个可区分摘要）。**重要注记（PATCH-1，2026-09-29）**：本管道消费内核 legacy `GET /event`，该路径**不发** `session.next.prompt.admitted`/`session.next.prompted`；turn 边界改由 **V1 等价信号派生（近似）**——`message.updated(role=user)` → admitted、`session.status(busy)` → prompted。故这两个字段的**值非内核 prompt 事件原义**，为等价近似；无法观测时缺失 = null 诚实（不伪造）。旧消费者忽略即降级（可选节）。"
+    },
+    "tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodes", "totalCount", "truncatedCount", "asOfMs"],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "parentId", "status"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "description": "节点 id（cherry 行 id，session_* 形态）——边空间单一化（parent 链的真实载体；sessionRing 的 ses_*/session_* 混合空间是 OB-34 已知问题，本节不复用）。" },
+              "kernelSessionId": { "type": ["string", "null"], "description": "核空间会话 id（agent_session_id，ses_* 形态）——双 id 并排（V 判据对照键）。null = 行未回传。" },
+              "parentId": { "type": ["string", "null"], "description": "父节点 id（同 cherry 行 id 空间）；根节点 = null。" },
+              "depth": { "type": ["integer", "null"], "minimum": 0, "description": "树深（根 = 0）。null = 不可判（孤儿/环——显式不静默挂根，IV3 I3.1/I3.4）。" },
+              "rootId": { "type": ["string", "null"], "description": "所在树的根节点 id。null = 不可判（孤儿/环）。" },
+              "origin": { "type": ["string", "null"], "description": "会话来源（sessions.source 投影：user|delegation|governance|channel|test-bridge；词表外值原样呈现 → anomalies.unknown_form，I11 不冒充）。null = 行未回传。" },
+              "agentName": { "type": ["string", "null"], "description": "会话名投影（name；治理签名 (@Homura subagent) 等形态判读入口；#9 脱敏由导出侧统一执行）。" },
+              "status": { "type": "string", "description": "节点状态（主会话 = running|idle 按活跃核映射；子会话 = 协调器七态；协调器视野外 = unknown）。" },
+              "updatedAtMs": { "type": ["integer", "null"], "description": "行末次更新时刻（排序/截断键；解析失败 = null 不编造）。" },
+              "role": { "type": ["string", "null"], "description": "四轴 role（F14a E53 契约位——注册表落地前一律缺席/不写入，不冒充；落地后经本字段自然流入）。" },
+              "authority": { "type": ["string", "null"], "description": "四轴 authority（E53 契约位，语义同 role）。" },
+              "batchId": { "type": ["string", "null"], "description": "并行批次 id（E53/E56 契约位，语义同 role）。" }
+            }
+          },
+          "description": "会话树节点集（有界 64；超出的按 updatedAtMs 倒序保留最近活跃，truncatedCount 显式承载——totalCount 是全量真相，nodes 是窗口视图，1.1.0 先例同构）。"
+        },
+        "totalCount": { "type": "integer", "minimum": 0, "description": "全量会话行计数（含截断未入节者）。" },
+        "truncatedCount": { "type": "integer", "minimum": 0, "description": "被上界截断未入节的节点数（= totalCount − nodes.length）。" },
+        "reason": { "type": ["string", "null"], "description": "组装限制说明（如 rows_lack_row_ids——宿主数据面无行 id 时节点空、不伪造；数据面正常 = null）。" },
+        "asOfMs": { "type": "integer", "description": "树重建时刻（epoch ms）。" }
+      },
+      "description": "会话树重建（1.8.0 E57 新增可选节，人类 2026-09-30 调优 #3 / plans-01 §7.5）：从 kernel session 列表（cherry sessions 表全量行）的 parentID 链重建——节点 = 会话、边 = parent 关系。孤儿/环不静默挂根（depth/rootId = null）并由 anomalies 节检出。V 判据 = 导出包可重建会话树（与运行时树逐节点一致）。"
+    },
+    "stateTimeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transitions", "asOfMs"],
+      "properties": {
+        "transitions": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId", "scope", "to", "asOfMs", "evidence"],
+            "properties": {
+              "sessionId": { "type": "string", "minLength": 1, "description": "状态归属会话 id（kernel scope = 核会话 id；lifecycle scope = 子会话核 id；coordinator scope = 子会话核 id）。" },
+              "scope": { "type": "string", "enum": ["kernel", "coordinator", "lifecycle"], "description": "状态机域：kernel = 核 session.status（idle/busy/retry）；coordinator = cherry 协调器八态（opening/running/stopping/succeeded/failed/cancelled/unknown）；lifecycle = 子会话生命周期（spawned/finished）。同会话可同时有多个 scope 的状态线。" },
+              "from": { "type": ["string", "null"], "description": "迁移前态。null = 首见（起点未知，显式不伪造——I3）。" },
+              "to": { "type": "string", "description": "迁移后态（值域随 scope）。" },
+              "asOfMs": { "type": "integer", "description": "迁移时刻（epoch ms——事件驱动取事件时刻，非采样时刻）。" },
+              "evidence": { "type": "string", "minLength": 1, "description": "证据源（事件 type 如 session.status / subagent-start；或 coordinator.diff = 会话环差分）。" }
+            }
+          },
+          "description": "状态转移时间线（非文本 tail——结构化 {from,to,asOf,evidence}；环形 256 条、快照投影最近 128 条 + droppedTransitions 计数）。"
+        },
+        "droppedTransitions": { "type": ["integer", "null"], "minimum": 0, "description": "环形淘汰未入投影的迁移累计计数（使截断可解释）。null = 未统计（旧生产者）。" },
+        "asOfMs": { "type": "integer", "description": "投影组装时刻（epoch ms）。" }
+      },
+      "description": "状态转移时间线（1.8.0 E57 新增可选节，plans-01 §7.5「非文本 tail」）：每会话的状态变更序列——回答「哪个节点停在什么态、何时变的、凭什么」。三 scope 分域（核态/协调器态/生命周期），from=null 显式首见。"
+    },
+    "envelopeMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["byteMetric", "asOfMs"],
+      "properties": {
+        "byteMetric": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["measurement", "byType", "totalEvents"],
+          "properties": {
+            "measurement": { "type": "string", "const": "python_json_dumps_utf8_bytes", "description": "字节口径 = Python json.dumps(event, ensure_ascii=False) 默认分隔符（\", \"/\": \"）的 UTF-8 字节数——与 SB0 M1 基线复算口径（m1_envelope_bytes.md §一 / raw/m1_count.py）逐字一致，运行期采样与基线表同口径可对比（对照 M1 表 JSON B 列；帧 B = JSON B + 8B SSE 包装）。" },
+            "byType": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "count", "minBytes", "p50Bytes", "p99Bytes", "maxBytes"],
+                "properties": {
+                  "type": { "type": "string", "minLength": 1, "description": "事件 type（分组键；M1 基线按生产者×类型分组，本面按到达 type 分组——同 type 多生产者不可分，对照时按类型聚合值比对）。" },
+                  "count": { "type": "integer", "minimum": 0, "description": "观测样本数。" },
+                  "minBytes": { "type": "integer", "minimum": 0 },
+                  "p50Bytes": { "type": "integer", "minimum": 0, "description": "样本 p50（每 type 有界样本环 512，分位由样本计算）。" },
+                  "p99Bytes": { "type": "integer", "minimum": 0 },
+                  "maxBytes": { "type": "integer", "minimum": 0 }
+                }
+              },
+              "description": "逐事件类型信封字节分布（信封膨胀预警：M1 超阈值即告警，而非等到拉起变慢）。"
+            },
+            "totalEvents": { "type": "integer", "minimum": 0, "description": "计入观测的事件总数（含 otherTypesCount 部分）。" },
+            "otherTypesCount": { "type": ["integer", "null"], "minimum": 0, "description": "类型数超上界（32）后未单列的事件计数。null = 未溢出。" }
+          }
+        },
+        "spawnLatency": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["basis", "samples", "p50Ms", "p95Ms", "maxMs"],
+          "properties": {
+            "basis": { "type": "string", "const": "task_tool_to_subagent_start", "description": "测量口径：同父会话 task 工具调用时刻 → 首个 subagent-start 到达时刻之差。**窄于 SB0 M3 L-A 端到端口径**（L-A 含 LLM 决定调用 task 的耗时，实测 p50=7058.6ms/N=20）——本口径不含 LLM 决策段，对照 M3 基线只可比同侧相对漂移，不得冒充 L-A 等价。" },
+            "samples": { "type": "integer", "minimum": 0, "description": "样本数（样本环 64）。" },
+            "p50Ms": { "type": ["integer", "null"], "minimum": 0, "description": "样本 p50（0 样本 = null）。" },
+            "p95Ms": { "type": ["integer", "null"], "minimum": 0 },
+            "maxMs": { "type": ["integer", "null"], "minimum": 0 }
+          },
+          "description": "subagent 拉起间隔分布（窄口径代理；无样本 = null 诚实）。"
+        },
+        "baselineRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["m1", "m3"],
+          "properties": {
+            "m1": { "type": "string", "description": "M1 信封字节基线文档相对路径（evidence/SB0/baseline/m1_envelope_bytes.md）。" },
+            "m3": { "type": "string", "description": "M3 拉起延迟基线文档相对路径（evidence/SB0/baseline/m3_latency_baseline.md）。" }
+          },
+          "description": "SB0 基线回链（对照入口固定，不靠记忆）。"
+        },
+        "asOfMs": { "type": "integer", "description": "度量投影时刻（epoch ms）。" }
+      },
+      "description": "信封度量（1.8.0 E57 新增可选节，plans-01 §7.5「M1/M3 实测」）：单事件信封字节数分布（p50/p99/max，逐类型）+ 拉起间隔分布。字节口径与 SB0 M1 基线复算脚本逐字一致（同口径可对比，T③ 判据）。"
+    },
+    "anomalies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items", "detectors", "asOfMs"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "detail", "evidence", "detectedAtMs"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["unknown_form", "orphan", "cycle", "depth_mismatch", "unauthorized_parent_claim", "swallowed_request"], "description": "异常类别（封闭枚举——未知类别不得映射已知类，I11）。unknown_form=未知角色/形态（source/governanceType 词表外或 status=unknown）；orphan=parentId 指向不存在节点（IV3 I3.4）；cycle=parent 链成环（IV3 I3.1）；depth_mismatch=深度不一致（IV3 I3.2）；unauthorized_parent_claim=事件声称的父子关系与树结构不符（§5.5 越权在当前数据面的可得形态）；swallowed_request=请示被吞嫌疑（I6.1/I6.2 当前可得面：账本-卡面分叉 / 超龄即将被新鲜窗滤除）。" },
+              "sessionId": { "type": ["string", "null"], "description": "涉及会话核 id（可判则填）。" },
+              "rowSessionId": { "type": ["string", "null"], "description": "涉及会话 cherry 行 id（可判则填）。" },
+              "detail": { "type": "string", "minLength": 1, "description": "人读诊断（含触发值原文/环成员/差额——异常态一键定位的呈现面）。#9 脱敏由导出侧统一执行。" },
+              "evidence": { "type": "string", "minLength": 1, "description": "判定依据（如 source_vocabulary_miss / parent_not_in_nodes / cycle_members / claim_vs_structure / pending_divergence）。" },
+              "detectedAtMs": { "type": "integer", "description": "检出时刻（epoch ms）。" }
+            }
+          },
+          "description": "异常检出清单（上界 64；items 空 ≠ 无异常——须与 detectors 三值状态并读）。"
+        },
+        "truncated": { "type": ["integer", "null"], "minimum": 0, "description": "超出上界未列入的异常计数。null = 未截断。" },
+        "detectors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["structural", "unauthorized_claims", "swallowed_request"],
+          "properties": {
+            "structural": { "$ref": "#/definitions/AnomalyDetectorState", "description": "结构族检出器（unknown_form/orphan/cycle/depth_mismatch）——依赖 tree 节点集。" },
+            "unauthorized_claims": { "$ref": "#/definitions/AnomalyDetectorState", "description": "越权声称检出器——依赖 tree + subagent-start 声称对环。" },
+            "swallowed_request": { "$ref": "#/definitions/AnomalyDetectorState", "description": "请示被吞检出器——依赖 governance.pendingList（+ u6Card 分叉面）；routeTrace 一致性（I6.2 全口径）依赖 E58 subagent_signal 契约 → absentReasons 常含 route_trace_absent。" }
+          },
+          "description": "检出器三值状态（数据源缺席 = absent 不可判定，不得当作无异常——fail-closed 对偶）。"
+        },
+        "asOfMs": { "type": "integer", "description": "检出组装时刻（epoch ms）。" }
+      },
+      "description": "异常检出（1.8.0 E57 新增可选节，plans-01 §7.5）：unknown / 孤儿 / 环 / 越权尝试（§5.5）/ 请示被吞（I6.1/I6.2）五类。I11 安全容错边界：畸形数据注入 ⇒ 局部降级标注 + 检出报告，不得崩溃导出主流程、不得冒充已知语义。"
+    },
+    "selfState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blackboxOnline"],
+      "properties": {
+        "blackboxOnline": { "type": "boolean", "description": "blackbox 自身存活标志。false 时面板须出现显式 OFFLINE 徽记，不得静默消失（checklist M11）。黑盒不得进关键路径——它挂了不影响任何业务功能（§九 / R7）。" }
+      }
+    }
+  },
+  "definitions": {
+    "AnomalyDetectorState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "type": "string", "enum": ["evaluated", "absent"], "description": "evaluated = 数据面在场且已评估（items 为该域结论）；absent = 数据源缺席不可判定（不当作无异常——须消费方判降级）。" },
+        "absentReasons": { "type": "array", "items": { "type": "string" }, "description": "absent/部分缺席的原因词表（如 tree_absent / pending_list_unreachable / u6_card_absent / route_trace_absent——后者为 E58 subagent_signal 契约未落地的结构性缺席，常注）。" }
+      },
+      "description": "检出器三值状态（rules-5 三值纪律在检出面的落地）。"
+    },
+    "ProcessBusRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["member", "state", "latencyMs", "asOfMs"],
+      "properties": {
+        "member": { "type": "string", "enum": ["APP", "KRL", "BRG", "RND", "WCH", "DEV"], "description": "六项进程/服务代号（前 5 = 链成员，第 6 = DEV 非链成员）。" },
+        "state": { "type": "string", "enum": ["ACTIVE", "IDLE", "ABSENT", "UNKNOWN", "FAILED"], "description": "完整五态（面③ 词表）。判定规则 = probes.schema.json verdictRuleSet。" },
+        "latencyMs": { "type": ["integer", "null"], "description": "真实探测耗时（APP/RND 的就绪是瞬时事实，显示 — 不编造耗时——§5.3）。" },
+        "asOfMs": { "type": "integer", "description": "探活时刻（数据保鲜度：值 + 值的时刻）。" },
+        "enabledWhen": { "type": ["string", "null"], "description": "ABSENT 行的启用条件声明源（tooltip/导出可追溯，常驻面不显示——#4 裁决）。" },
+        "detail": {
+          "type": ["object", "null"],
+          "description": "行级增量读数（键名显式声明以回链探针 id；1.4.0 E29-β 补 P2-C/P1-C）：APP 行（探针 N5）= { elP50Ms, elP99Ms, apiListening, apiPort, apiHost }——apiPort/apiHost 消解 OB-27「端口号不可见」（内外视角分叉可判；不能取证时为 null 不伪造）；RND 行（N6）= { loading, memoryKB, rendererCount }；WCH 行（WCH-HEARTBEAT）= { lifecycleState, isHung, lastHeartbeatAtMs, heartbeat{seq,rssBytes,watchedRoots,lastFrameSeq}, desiredRoots, rootsDiff{missing[],extra[]} }——desiredRoots（期望监听根）与 heartbeat.watchedRoots（实际监听根）并排，rootsDiff = 二者字面差集（监视漂移可判；任一缺席 = null 不编造）；KRL/BRG = 探活延迟。结构由实现层按探针字段填充，键名须可回链探针 id。",
+          "additionalProperties": true
+        }
+      },
+      "description": "区 1 单行。"
+    }
+  }
+}

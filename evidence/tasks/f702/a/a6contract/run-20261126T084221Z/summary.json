@@ -1,0 +1,215 @@
+{
+  "task": "F702-A6 SSE transport error frame contract landing",
+  "batch": "F702-A6 / 人类 2026-11-26 裁决 B + 直接授权 Geass",
+  "submission_id": "f702-b-a6-sse-error-frame-contract-20261126-r2",
+  "run_id": "run-20261126T084221Z",
+  "contract_written": {
+    "added": {
+      "public/schema/prokaryon/sse_error_frame.schema.json": {
+        "sha256": "366c558f854e47c322a0b48a47238757b1df57bbf0e024fea1a11ed7451d5b1c",
+        "bytes": 5902
+      }
+    },
+    "modified": {
+      "public/schema/CHANGELOG.md": {
+        "pre_sha256": "854e85d19cf0a9cc9768f941a6ba48d7164ecf283c485b2c56bb2a8cf039587a",
+        "post_sha256": "0efc07ba3af221f7986ef6e750908dda0f35f73cfede4fc088f489090cee36ed",
+        "bytes": 94166
+      },
+      "public/schema/prokaryon/CHANGELOG.md": {
+        "pre_sha256": "a718d3f7670e465856da9910b363c435cc8f658405893b5644991e282b9c11b1",
+        "post_sha256": "c858bc725c14ca8cdf455525e047935aaeb9ca2a626a1b3acc0b6175260e0ae3",
+        "bytes": 9143
+      }
+    },
+    "removed": [],
+    "unchanged_count": 65
+  },
+  "validation": {
+    "overall": "PASS",
+    "checks": {
+      "json_parse": "PASS",
+      "draft07_meta": "PASS",
+      "$id": "urn:eureka:prokaryon:sse_error_frame:1.0.0",
+      "version": "1.0.0",
+      "id_version_consistent": true
+    },
+    "red": [
+      {
+        "label": "missing_code",
+        "payload": {
+          "type": "error",
+          "message": "x",
+          "session_id": null,
+          "details": null,
+          "retryable": true
+        },
+        "rejected": true,
+        "errors": [
+          "[]: 'code' is a required property"
+        ]
+      },
+      {
+        "label": "type_not_error",
+        "payload": {
+          "type": "warning",
+          "code": "EUREKA_NOT_READY",
+          "message": "x",
+          "session_id": null,
+          "details": null,
+          "retryable": true
+        },
+        "rejected": true,
+        "errors": [
+          "['type']: 'error' was expected"
+        ]
+      },
+      {
+        "label": "extra_unknown_field",
+        "payload": {
+          "type": "error",
+          "code": "EUREKA_NOT_READY",
+          "message": "x",
+          "session_id": null,
+          "details": null,
+          "retryable": true,
+          "seq": 7
+        },
+        "rejected": true,
+        "errors": [
+          "[]: Additional properties are not allowed ('seq' was unexpected)"
+        ]
+      },
+      {
+        "label": "retryable_not_bool",
+        "payload": {
+          "type": "error",
+          "code": "EUREKA_NOT_READY",
+          "message": "x",
+          "session_id": null,
+          "details": null,
+          "retryable": "yes"
+        },
+        "rejected": true,
+        "errors": [
+          "['retryable']: 'yes' is not of type 'boolean'"
+        ]
+      },
+      {
+        "label": "code_not_in_closed_set",
+        "payload": {
+          "type": "error",
+          "code": "EUREKA_NEW_UNLISTED_CODE",
+          "message": "x",
+          "session_id": null,
+          "details": null,
+          "retryable": true
+        },
+        "rejected": true,
+        "errors": [
+          "['code']: 'EUREKA_NEW_UNLISTED_CODE' is not one of ['EUREKA_BAD_REQUEST', 'EUREKA_BAD_CONFIG', 'EUREKA_SESSION_NOT_FOUND', 'EUREKA_SESSION_CONFLICT', 'EUREKA_SESSION_TERMINAL', 'EUREKA_PROMPT_CONFLICT', 'EUREKA_LEASE_HELD', 'EUREKA_FENCING_STALE', 'EUREKA_EVENT_ID_CONFLICT', 'EUREKA_SEQ_GAP', 'EUREKA_SHARD_DOWN', 'EUREKA_NOT_READY', 'EUREKA_POOL_NOT_READY']"
+        ]
+      }
+    ],
+    "green": [
+      {
+        "label": "retryable-EUREKA_NOT_READY",
+        "payload": {
+          "type": "error",
+          "code": "EUREKA_NOT_READY",
+          "message": "event plane unavailable",
+          "session_id": null,
+          "details": null,
+          "retryable": true
+        },
+        "valid": true,
+        "errors": []
+      },
+      {
+        "label": "non-retryable-EUREKA_SESSION_NOT_FOUND",
+        "payload": {
+          "type": "error",
+          "code": "EUREKA_SESSION_NOT_FOUND",
+          "message": "session 不存在",
+          "session_id": "ses_abcd",
+          "details": null,
+          "retryable": false
+        },
+        "valid": true,
+        "errors": []
+      },
+      {
+        "label": "with-details-EUREKA_BAD_REQUEST",
+        "payload": {
+          "type": "error",
+          "code": "EUREKA_BAD_REQUEST",
+          "message": "bad",
+          "session_id": null,
+          "details": {
+            "field": "model"
+          },
+          "retryable": false
+        },
+        "valid": true,
+        "errors": []
+      }
+    ],
+    "field_compare": {
+      "schema_properties": [
+        "code",
+        "details",
+        "message",
+        "retryable",
+        "session_id",
+        "type"
+      ],
+      "schema_required": [
+        "code",
+        "details",
+        "message",
+        "retryable",
+        "session_id",
+        "type"
+      ],
+      "impl_payload_keys": [
+        "code",
+        "details",
+        "message",
+        "retryable",
+        "session_id",
+        "type"
+      ],
+      "properties_eq_impl": true,
+      "required_eq_properties": true,
+      "additionalProperties": false,
+      "type_const": "error",
+      "code_enum_size": 13,
+      "errors_py_ERROR_CODES_size": 13,
+      "code_enum_equals_ERROR_CODES": true,
+      "type_matches_impl": true
+    }
+  },
+  "untouched_evidence": {
+    "modules/模块i_EurekaProkaryon/session/http_api.py": {
+      "last_write_local": "2026-11-26 12:42:22",
+      "bytes": 55029
+    },
+    "modules/模块i_EurekaProkaryon/session/errors.py": {
+      "last_write_local": "2026-11-12 05:42:08",
+      "bytes": 2502
+    },
+    "AGENTS.md": {
+      "last_write_local": "2026-11-26 12:09:24",
+      "bytes": 76253
+    },
+    "current-note.md": {
+      "last_write_local": "2026-11-26 14:02:51",
+      "bytes": 41294
+    },
+    "public/schema/prokaryon/event_envelope.schema.json": {
+      "last_write_local": "2026-11-25 23:34:33",
+      "bytes": 21673
+    }
+  },
+  "note": "public/schema/** pre/post sha256 快照证明仅动 3 文件（1 新增 + 2 CHANGELOG 修改），event_envelope 逐字节未变；实现/测试/AGENTS/current-note 的 LastWrite 均早于本 run（约 16:42 本地）——本 run 未写入。"
+}

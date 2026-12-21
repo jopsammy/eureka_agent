@@ -1,0 +1,448 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/subagent/subagent_cluster_actions.schema.json",
+  "title": "[W0 草案] subagent 集群动作 IPC 契约（f39 统一终止语义 2.0.0-draft）",
+  "description": "**本文件是 f39 W0 契约草案，未落 public/，未过 s0601/V1/Geass。** 以 public/schema/subagent/subagent_cluster_actions.schema.json@1.2.0 为基线，按 f39 spec §2.1/§5.3 扩展 run 级终止记录。体例沿用既有 IPC 契约；权威定义待 Geass 落位后生效。",
+  "$comment": "@version 2.0.0-draft（2026-11-06，f39 W0；未落位）。条件式版本：主推 2.0.0 MAJOR（root 旧 const + affected 语义变化 + human global stop）；仅当 V1 消费者审计认定同窗口可兼容时降 1.3.0 MINOR。基线 1.2.0（2026-11-04 f34 根会话语义 MINOR）。变更：TerminalRecord 增 targetRunId?/targetTurnId/targetTurnSource/affectedRuns[]/kernelOnlySessionIds[]/cascade[]；新增 RunAffectState/RunAffectCause/AffectedRun/CascadeEntry/TargetTurnSource/KernelAbortResponse；共享 TerminalCause 不增 cascade/hung；scope node 产品退役（兼容保留）。未写 public；未实现。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["namespace", "invokeHandlers", "errorCodes"],
+  "properties": {
+    "namespace": {
+      "type": "string",
+      "const": "agent-session-stream:",
+      "description": "IPC 命名空间前缀（本契约覆盖其 cluster-* 子通道 2 条；命名空间其余既有通道 [subscribe/abort/interrupt/lifecycle 等] 不在本契约范围）。"
+    },
+    "invokeHandlers": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/definitions/InvokeHandler" },
+      "description": "集群动作 invoke 清单（共 2）：agent-session-stream:cluster-terminate / agent-session-stream:cluster-send-parent-message。"
+    },
+    "errorCodes": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["MISSING_ACTOR", "FORBIDDEN", "NO_FOREST"] },
+      "minItems": 3,
+      "description": "越权闸门拒绝码（§5.5 停止链同款语义）：MISSING_ACTOR = actor 缺失；FORBIDDEN = actor 非严格祖先 / 越权；NO_FOREST = 森林未接线（fail-safe）。拒绝一律 fail-loud。"
+    }
+  },
+  "definitions": {
+    "InvokeHandler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "request", "response", "errors"],
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": ["agent-session-stream:cluster-terminate", "agent-session-stream:cluster-send-parent-message"],
+          "description": "invoke 通道名（双侧同字面）。"
+        },
+        "request": {
+          "oneOf": [
+            { "$ref": "#/definitions/ClusterTerminateRequest" },
+            { "$ref": "#/definitions/ClusterParentMessageRequest" }
+          ],
+          "description": "请求载荷（按 channel 分形）。"
+        },
+        "response": {
+          "oneOf": [
+            { "$ref": "#/definitions/ClusterTerminateResult" },
+            { "$ref": "#/definitions/ClusterParentMessageResult" }
+          ],
+          "description": "响应载荷（按 channel 分形）。"
+        },
+        "errors": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "该 channel 可能抛出的拒绝码。"
+        }
+      },
+      "description": "单条 invoke 通道契约。"
+    },
+    "ClusterTerminateScope": {
+      "type": "string",
+      "enum": ["node", "subtree"],
+      "description": "终止域。**f39 产品退役 node**：产品 UI/路径恒 subtree；node 仅为 legacy 请求兼容保留（迁移窗口 coerce→subtree + scope_coerced，稳定后 reject(FORBIDDEN)）。基线 1.2.0 原文（历史）：node = 单节点；subtree = 自身 + 后代级联。"
+    },
+    "TerminalActor": {
+      "type": "string",
+      "enum": ["human", "subagent", "system", "guard"],
+      "description": "终止发起者。人类路径恒 human；f34 guard 路径为 guard。"
+    },
+    "TerminalState": {
+      "type": "string",
+      "enum": ["cancelled", "failed"],
+      "$comment": "G-D4：failed 仅允许 guard/system；人类路径恒 cancelled；subagent 不得 failed。succeeded 不作 TerminalRecord.state。"
+    },
+    "TerminalCause": {
+      "type": "string",
+      "enum": ["human_terminated", "timeout", "arbitrated", "failed"],
+      "$comment": "**共享 TerminalCause，f39 不增 cascade、不增 hung**。cascade 只用于 cascade[] 条目（独立 const）与 RunAffectCause；hung 只用于 RootTerminalCause 与 RunAffectCause。"
+    },
+    "TargetTurnSource": {
+      "type": "string",
+      "enum": ["origin_input", "derived", "unassigned"],
+      "description": "targetTurnId 的来源标签：origin_input = originInputId 优先；derived = 现有 turn boundary 派生；unassigned = target 无运行 run / 无法归属（此时 targetTurnId=null）。禁止把当前回合冒充历史 turn。"
+    },
+    "RunAffectState": {
+      "type": "string",
+      "enum": ["cancelled", "failed"],
+      "description": "run 级受影响终态（run 投影值域，不是共享 TerminalState 的扩大）。"
+    },
+    "RunAffectCause": {
+      "type": "string",
+      "enum": ["human_terminated", "arbitrated", "hung", "timeout", "cascade"],
+      "description": "run 级受影响原因（run 投影值域，不是共享 TerminalCause 的扩大）。后代连带终止固定 cascade；target run 用其原始终态/cause。"
+    },
+    "AffectedRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "runId", "state", "cause"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "description": "cherry 会话 id（session_*）；kernel-only run 不进入本数组。" },
+        "runId": { "type": "string", "minLength": 1, "description": "run 标识（W0-K1 冻结：核 run id 优先；无则 run:<sessionId>:<startedAtMs>:<seq>）。" },
+        "turnId": { "type": ["string", "null"], "description": "该 run 的 turn（originInputId 优先；缺失按 boundary；再缺失 null）。" },
+        "state": { "$ref": "#/definitions/RunAffectState" },
+        "cause": { "$ref": "#/definitions/RunAffectCause" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "cause": { "const": "cascade" } }, "required": ["cause"] },
+          "then": { "properties": { "state": { "const": "cancelled" } } },
+          "description": "连带终止的后代 run 固定 cancelled/cascade。"
+        },
+        {
+          "if": { "properties": { "cause": { "const": "human_terminated" } }, "required": ["cause"] },
+          "then": { "properties": { "state": { "const": "cancelled" } } },
+          "description": "人类直接终止的 target run = cancelled/human_terminated。"
+        },
+        {
+          "if": {
+            "properties": { "cause": { "enum": ["arbitrated", "hung", "timeout"] } },
+            "required": ["cause"]
+          },
+          "then": { "properties": { "state": { "const": "failed" } } },
+          "description": "guard 归因的 target run = failed/arbitrated|hung|timeout。"
+        }
+      ],
+      "description": "run 级受影响条目。去重键 = (sessionId,runId)；顺序 = target run 首位（若有）+ 核返回顺序。"
+    },
+    "CascadeEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "runId", "state", "cause"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "description": "cherry 后代会话 id（不含 target）。" },
+        "runId": { "type": "string", "minLength": 1 },
+        "turnId": { "type": ["string", "null"] },
+        "kernelSessionId": { "type": "string", "minLength": 1, "description": "核 id（ses_*），供 K/M 对账；可选。" },
+        "state": { "const": "cancelled" },
+        "cause": { "const": "cascade" },
+        "confirmedAt": { "type": "string", "minLength": 1, "description": "确认窗口内确认时间；可选。" }
+      },
+      "description": "连带终止条目：只覆盖有 cherry id 的后代 run；kernel-only 后代无 cascade 条目，由 kernelOnlySessionIds[] 承载。按 (sessionId,runId) 去重。"
+    },
+    "KernelAbortResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "affectedSessionIds"],
+      "properties": {
+        "success": { "type": "boolean", "description": "核 abort 受理是否成功。" },
+        "accepted": { "type": "boolean", "description": "兼容字段；旧 boolean 调用点可用 accepted。" },
+        "affectedSessionIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "description": "K_target：目标 abort 实际取消的核 session id 集合（ses_*；过滤非 session job id）。含目标自身（仅当目标运行且被取消）+ 实际取消的运行中后代；目标空闲时目标不在集合内。不是 acceptance 回执的复述。"
+        },
+        "targetSessionId": { "type": "string", "minLength": 1, "description": "被 abort 的目标核会话 id；可选回显。" },
+        "confirmedAt": { "type": "string", "minLength": 1, "description": "核确认时间；可选。" }
+      },
+      "description": "W0-K1 冻结的核 abort 响应形状（V2-1 只裁承载方式，不裁字段语义）。terminate 仅可选探针，不纳入产品 PASS。"
+    },
+    "TerminalReasonCode": {
+      "type": ["string", "null"],
+      "enum": ["direction_drift", "insufficient_evidence", "human_withdrawal", "human_note", null],
+      "$comment": "G-D4：4 字面量 + null；null/缺省 = 无理由；自定义文本走 note。"
+    },
+    "TerminalEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "source", "at"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["action_receipt", "idle_confirm", "cancel_reason"]
+        },
+        "id": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "at": { "type": "string", "minLength": 1 }
+      },
+      "description": "独立证据。schema 只表达 minItems:2；『至少 2 个不同 source』是运行期/测试断言。"
+    },
+    "TerminalRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frameId",
+        "idempotencyKey",
+        "targetSessionId",
+        "parentSessionId",
+        "scope",
+        "affected",
+        "actor",
+        "state",
+        "cause",
+        "requestedAt",
+        "confirmedAt",
+        "evidence",
+        "targetTurnId",
+        "targetTurnSource",
+        "affectedRuns",
+        "kernelOnlySessionIds"
+      ],
+      "properties": {
+        "frameId": { "type": "string", "minLength": 1 },
+        "idempotencyKey": { "type": "string", "minLength": 1 },
+        "targetSessionId": { "type": "string", "minLength": 1 },
+        "parentSessionId": { "type": "string", "minLength": 1 },
+        "scope": { "$ref": "#/definitions/ClusterTerminateScope" },
+        "affected": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "description": "session 投影：unique(affectedRuns[].sessionId)，target 仅在自身有运行 run 时进入；全 kernel-only 时允许 []。"
+        },
+        "actor": { "$ref": "#/definitions/TerminalActor" },
+        "state": { "$ref": "#/definitions/TerminalState" },
+        "cause": { "$ref": "#/definitions/TerminalCause" },
+        "requestedAt": { "type": "string", "minLength": 1 },
+        "confirmedAt": { "type": "string", "minLength": 1 },
+        "evidence": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/definitions/TerminalEvidence" }
+        },
+        "note": { "type": ["string", "null"], "maxLength": 120 },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "reasonCode": { "$ref": "#/definitions/TerminalReasonCode" },
+        "targetRunId": {
+          "type": ["string", "null"],
+          "description": "可选：target 当前被终止的运行中 run。target 有运行 run 时必须存在且 ∈ affectedRuns[]；target 空闲时可缺省/null（activity-scoped）。"
+        },
+        "targetTurnId": {
+          "type": ["string", "null"],
+          "description": "required、可为 null：target run 的 turnId（origin_input/derived）或 null（unassigned）。"
+        },
+        "targetTurnSource": { "$ref": "#/definitions/TargetTurnSource" },
+        "affectedRuns": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/AffectedRun" },
+          "description": "run 级权威受影响集合 = runningRuns(subtree) 的实际取消集合；按 (sessionId,runId) 去重；kernel-only run 不进入（记 kernelOnlySessionIds[]）。"
+        },
+        "kernelOnlySessionIds": {
+          "type": "array",
+          "minItems": 0,
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "description": "核 id 面审计：K_target 中无 cherry 映射/不可解析 + tree-leg kernel-only；与 affected[] 不同 id 空间。"
+        },
+        "cascade": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/CascadeEntry" },
+          "description": "可选；当 affectedRuns[] 含后代 run（目标空闲时即全部；目标有 run 时除 targetRun）时必须存在，并按 (sessionId,runId) 覆盖这些后代 run。"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "actor": { "const": "human" } },
+            "required": ["actor"]
+          },
+          "then": {
+            "properties": {
+              "state": { "const": "cancelled" },
+              "cause": { "const": "human_terminated" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "cause": { "const": "human_terminated" } },
+            "required": ["cause"]
+          },
+          "then": {
+            "properties": { "actor": { "const": "human" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "state": { "const": "failed" } },
+            "required": ["state"]
+          },
+          "then": {
+            "properties": { "actor": { "enum": ["guard", "system"] } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "actor": { "const": "guard" } },
+            "required": ["actor"]
+          },
+          "then": {
+            "properties": {
+              "state": { "const": "failed" },
+              "cause": { "enum": ["timeout", "arbitrated"] }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "actor": { "const": "system" } },
+            "required": ["actor"]
+          },
+          "then": {
+            "properties": {
+              "state": { "const": "failed" },
+              "cause": { "enum": ["failed", "timeout", "arbitrated"] }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "actor": { "const": "subagent" } },
+            "required": ["actor"]
+          },
+          "then": {
+            "properties": {
+              "state": { "const": "cancelled" },
+              "cause": { "const": "arbitrated" }
+            }
+          }
+        },
+        {
+          "description": "非 root 记录必须至少影响一个运行 run；全 kernel-only 时允许 affectedRuns=[]，但 kernelOnlySessionIds 必须非空。",
+          "anyOf": [
+            { "properties": { "affectedRuns": { "minItems": 1 } } },
+            { "properties": { "kernelOnlySessionIds": { "minItems": 1 } } }
+          ]
+        },
+        {
+          "description": "存在受影响 run ⇒ affected（session 投影）不得为空。",
+          "if": {
+            "properties": { "affectedRuns": { "minItems": 1 } },
+            "required": ["affectedRuns"]
+          },
+          "then": { "properties": { "affected": { "minItems": 1 } } }
+        },
+        {
+          "description": "target 空闲/缺省（targetRunId 缺省或 null）且存在受影响 run ⇒ 全部是后代 run，必须提供 cascade。",
+          "if": {
+            "allOf": [
+              {
+                "anyOf": [
+                  { "not": { "required": ["targetRunId"] } },
+                  { "properties": { "targetRunId": { "type": "null" } } }
+                ]
+              },
+              { "properties": { "affectedRuns": { "minItems": 1 } } }
+            ]
+          },
+          "then": {
+            "required": ["cascade"],
+            "properties": { "cascade": { "minItems": 1 } }
+          }
+        },
+        {
+          "description": "target 有 run 且另有后代 run ⇒ 必须提供 cascade（覆盖 affectedRuns \\ {targetRun}）。",
+          "if": {
+            "allOf": [
+              { "required": ["targetRunId"] },
+              { "properties": { "targetRunId": { "type": "string" } } },
+              { "properties": { "affectedRuns": { "minItems": 2 } } }
+            ]
+          },
+          "then": {
+            "required": ["cascade"],
+            "properties": { "cascade": { "minItems": 1 } }
+          }
+        },
+        {
+          "description": "unassigned ⇒ targetTurnId=null。",
+          "if": {
+            "properties": { "targetTurnSource": { "const": "unassigned" } },
+            "required": ["targetTurnSource"]
+          },
+          "then": { "properties": { "targetTurnId": { "type": "null" } } }
+        }
+      ],
+      "$comment": "非 root 运行期断言（schema 不可表达）：targetRunId 若存在必 ∈ affectedRuns；affected = unique(affectedRuns.sessionId)（target 仅在自身有 run 时含）；cascade 按 (sessionId,runId) 恰好覆盖 affectedRuns 中有 cherry id 的后代；kernel-only 无 cascade。"
+    },
+    "ClusterTerminateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "scope"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "description": "被终止节点 id（cherry 会话 id）。" },
+        "scope": { "$ref": "#/definitions/ClusterTerminateScope", "description": "产品路径恒 subtree；node 仅为 legacy 兼容，迁移窗口 coerce→subtree + scope_coerced，稳定后 reject。" },
+        "actorSessionId": { "type": "string", "minLength": 1, "description": "发起者会话 id（授权动作语义必需）。" },
+        "idempotencyKey": { "type": "string", "minLength": 1 },
+        "note": { "type": ["string", "null"], "maxLength": 120 },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "reasonCode": { "$ref": "#/definitions/TerminalReasonCode" }
+      },
+      "description": "终止请求载荷。"
+    },
+    "ClusterTerminateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "state", "scope"],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "description": "主进程确证口径：true = 已确证达终态；非确证为 false。ok/state 仅确证对象节点自身；subtree 级联为 best-effort。"
+        },
+        "state": { "type": "string", "description": "终止后节点状态（子会话状态机口径）。" },
+        "reason": { "type": "string" },
+        "scope": { "$ref": "#/definitions/ClusterTerminateScope", "description": "回显终止域。" },
+        "record": {
+          "oneOf": [
+            { "$ref": "#/definitions/TerminalRecord" },
+            { "$ref": "root_terminal_record.draft.schema.json" }
+          ],
+          "description": "终止唯一真相记录（run 级）。人类/guard 确证路径必须携带；缺失 ⇒ UI unknown。2.0.0 起按记录身份分形：scope=node|subtree ⇒ TerminalRecord；scope=root ⇒ RootTerminalRecord。"
+        }
+      },
+      "description": "终止结果。"
+    },
+    "ClusterParentMessageRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parentSessionId", "text"],
+      "properties": {
+        "parentSessionId": { "type": "string", "minLength": 1 },
+        "text": { "type": "string" },
+        "actorSessionId": { "type": "string", "minLength": 1 }
+      },
+      "description": "向上级留言请求载荷（legacy：保留，计划 2.0.0 MAJOR 删除；f39 本轮不删除，避免与终止语义混轴）。"
+    },
+    "ClusterParentMessageResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["delivered"],
+      "properties": {
+        "delivered": { "type": "boolean" },
+        "reason": { "type": "string", "enum": ["empty", "unresolved", "bridge-error"] }
+      },
+      "description": "留言投递结果（legacy）。"
+    }
+  }
+}

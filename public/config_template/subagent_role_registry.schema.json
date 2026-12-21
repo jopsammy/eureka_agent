@@ -1,0 +1,153 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/config_template/subagent_role_registry.schema.json",
+  "title": "子会话角色注册表契约",
+  "description": "子会话角色注册表（subagent role registry）——f14 子会话基础设施奠基 SB0① 契约冻结的「元规则唯一落点」：以 role → {visualMark, defaultAuthority, allowedOrigins, description} 注册表 + 合法组合矩阵（legalCombinations）取代散落在判定代码中的 name 字面量集合判类，使四轴语义（origin/role/authority/depth）中的 role/authority 具备单一权威来源。@version 1.0.0。设计权威 = .trae/documents/f14-session-abstraction/plans/01_子会话基础设施奠基设计.md §2~§7；授权依据 = H2′ V3（人类 2026-09-30：public/** 写面扩展授权，含 public/config_template/subagent_*.json）。元规则（三步骤，必须逐条遵守；口径 = GN-004 O-2 人类裁决「硬清单为准」+ 追加要求「守护脚本性能」，2026-10-01）：新增一类子会话 = ①在本注册表注册 role（含 visualMark / defaultAuthority / allowedOrigins / description）②桥侧登记该 role 的 spawn 触发条件 ③把新 role 同步加入 subagent_spec.schema.json 的 role 硬清单——三者合一，构成一次 MINOR 契约变更（按 rules-3 §六 记 CHANGELOG）。新增 role 时判定代码 diff 必须为空（一切 role/authority 语义判定统一为查本注册表，禁止把新增 role/name 字面量加进判定集合，禁止「未定义 role → 默认成已知类别」的静默兜底/冒充）。两处清单（本注册表 keys ↔ 身份契约 role/authority 硬 enum）的一致性由**离线静态守护脚本**（evidence/SB0/raw/validate_contracts.py，section D）守护：**该守护仅在 build/CI 期或契约变更时执行，严禁进入运行期热路径（不得在 subagent 拉起路径或事件信封路径上调用）**——运行期只做 O(1) 注册表查表、零新增 I/O（对齐 spec §四 M1/M2/M3 复杂度预算）。封闭性：首轮 role 取值封闭为 worker | governor | reviewer | authorizer | recorder | explorer | unknown 七类；unknown 为语义真空——不享治理视觉与权限（defaultAuthority=unknown，visualMark 为中性/未知标记，allowedOrigins 覆盖全部来源）。合法组合矩阵：仅 legalCombinations 中登记的 (origin, role, authority) 三元组合法；凡未登记组合一律 fail-loud 阻断，禁止静默降级或默认冒充——反例 (user, reviewer, adjudicative)：用户会话不得充当治理审查节点（adjudicative 裁决权只能来自 governance origin）。错误码/异常契约：非法 role 值、非法 authority 值、非法 origin 值、越权组合、未登记组合 = 一律 fail-loud，禁止静默兜底。",
+  "type": "object",
+  "required": ["roles", "legalCombinations", "defaults"],
+  "additionalProperties": true,
+  "properties": {
+    "roles": {
+      "type": "object",
+      "description": "role 注册表：键为 role 名（首轮封闭为 worker/governor/reviewer/authorizer/recorder/explorer/unknown），值为该 role 的四元定义 {visualMark, defaultAuthority, allowedOrigins, description}。一切 role 语义判定必须查本表；禁止在判定代码中新增 role/name 字面量集合。",
+      "additionalProperties": { "$ref": "#/definitions/role_entry" }
+    },
+    "legalCombinations": {
+      "type": "array",
+      "description": "合法组合矩阵：唯一允许的 (origin, role, authority) 三元组集合。凡未在此登记的组合一律 fail-loud 阻断，禁止静默降级或默认冒充。反例 (user, reviewer, adjudicative)：用户会话不得充当治理审查节点——adjudicative 裁决权只能来自 governance origin。",
+      "items": { "$ref": "#/definitions/legal_combination" },
+      "minItems": 1
+    },
+    "defaults": {
+      "type": "object",
+      "description": "默认配置——内置七类 role 注册与五条合法组合作为默认值；初始化时若用户未提供 roles / legalCombinations 则回退到该默认值。缺失字段以 defaults 段同名值自动补齐；非法值/越权组合 fail-loud，禁止静默兜底。",
+      "required": ["roles", "legalCombinations", "fillRule"],
+      "additionalProperties": true,
+      "properties": {
+        "roles": {
+          "type": "object",
+          "description": "内置默认 role 注册表（首轮封闭七类）。worker 执行无裁决权；governor/reviewer 为治理族（advisory）；authorizer 为契约写入者（contract-writer）；recorder 只读；explorer 无裁决权；unknown 为语义真空（不享治理视觉/权限）。",
+          "additionalProperties": { "$ref": "#/definitions/role_entry" },
+          "default": {
+            "worker": {
+              "visualMark": "mark:worker",
+              "defaultAuthority": "none",
+              "allowedOrigins": ["subagent", "internal", "channel"],
+              "description": "worker：执行族子会话，仅执行派发任务，无任何裁决权（defaultAuthority=none）。允许的派发来源为 subagent / internal / channel；不得作为治理审查或契约写入节点。"
+            },
+            "governor": {
+              "visualMark": "mark:governor",
+              "defaultAuthority": "advisory",
+              "allowedOrigins": ["governance"],
+              "description": "governor：治理族子会话（如 Homura 写锚点），具备 advisory 建议权；仅允许 governance origin 派发。"
+            },
+            "reviewer": {
+              "visualMark": "mark:reviewer",
+              "defaultAuthority": "advisory",
+              "allowedOrigins": ["governance"],
+              "description": "reviewer：治理审查族子会话（如 GN-004），默认 advisory；经合法组合可升为 adjudicative 强审查。仅允许 governance origin 派发，禁止 user origin 充当治理审查节点。"
+            },
+            "authorizer": {
+              "visualMark": "mark:authorizer",
+              "defaultAuthority": "contract-writer",
+              "allowedOrigins": ["governance"],
+              "description": "authorizer：契约写入族子会话（如 Geass），具备 contract-writer 契约写入权；仅允许 governance origin 派发。"
+            },
+            "recorder": {
+              "visualMark": "mark:recorder",
+              "defaultAuthority": "read",
+              "allowedOrigins": ["governance", "subagent"],
+              "description": "recorder：记录族子会话，具备 read 读取权，用于锚点/日志落盘；允许 governance / subagent origin 派发。"
+            },
+            "explorer": {
+              "visualMark": "mark:explorer",
+              "defaultAuthority": "none",
+              "allowedOrigins": ["subagent", "internal"],
+              "description": "explorer：探索族子会话，无裁决权（defaultAuthority=none），用于侦察/信息收集；允许 subagent / internal origin 派发。"
+            },
+            "unknown": {
+              "visualMark": "mark:neutral",
+              "defaultAuthority": "unknown",
+              "allowedOrigins": ["user", "subagent", "governance", "channel", "internal", "unknown"],
+              "description": "unknown：语义真空——不享治理视觉与权限（visualMark 为中性/未知标记，defaultAuthority=unknown）；覆盖全部来源仅表示「可被接收登记」，不代表其获得任何角色权限；禁止将 unknown 默认冒充为已知类别。"
+            }
+          }
+        },
+        "legalCombinations": {
+          "type": "array",
+          "description": "内置默认合法组合矩阵（五条）。未登记组合一律 fail-loud。",
+          "items": { "$ref": "#/definitions/legal_combination" },
+          "default": [
+            { "origin": "governance", "role": "reviewer", "authority": "advisory", "description": "弱治理审查（advisory 建议权）。" },
+            { "origin": "governance", "role": "reviewer", "authority": "adjudicative", "description": "GN-004 式强治理审查（adjudicative 裁决权）。" },
+            { "origin": "governance", "role": "governor", "authority": "advisory", "description": "Homura 写锚点（advisory）。" },
+            { "origin": "governance", "role": "authorizer", "authority": "contract-writer", "description": "Geass 写契约（contract-writer）。" },
+            { "origin": "subagent", "role": "worker", "authority": "none", "description": "子会话派发执行 worker（无裁决权）。" }
+          ]
+        },
+        "fillRule": {
+          "type": "string",
+          "const": "缺失字段以 defaults 段同名值自动补齐；非法 role/authority/origin 值、越权组合、未在 legalCombinations 登记的组合一律 fail-loud，禁止静默兜底。",
+          "description": "配置缺失字段自动补齐规则（rules-3 §三配置契约强制项）：初始化时缺失字段回退 defaults；非法值 fail-loud。"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "authority": {
+      "type": "string",
+      "enum": ["none", "read", "advisory", "adjudicative", "contract-writer", "unknown"],
+      "description": "权限轴取值（封闭）：none 无权限 / read 只读 / advisory 建议权 / adjudicative 裁决权 / contract-writer 契约写入权 / unknown 语义真空（不得默认冒充为已知权限）。"
+    },
+    "origin": {
+      "type": "string",
+      "enum": ["user", "subagent", "governance", "channel", "internal", "unknown"],
+      "description": "来源轴取值（封闭）：user 用户会话 / subagent 子会话 / governance 治理族 / channel 通道 / internal 内部 / unknown 语义真空。"
+    },
+    "role_entry": {
+      "type": "object",
+      "description": "单条 role 注册定义：{visualMark, defaultAuthority, allowedOrigins, description}。",
+      "required": ["visualMark", "defaultAuthority", "allowedOrigins", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "visualMark": {
+          "type": "string",
+          "minLength": 1,
+          "description": "呈现标记：颜色 token 或图标 key（如 \"mark:worker\" / \"mark:neutral\"），供渲染层按注册表统一呈现，禁止渲染层就地硬编码 role 视觉。"
+        },
+        "defaultAuthority": { "$ref": "#/definitions/authority" },
+        "allowedOrigins": {
+          "type": "array",
+          "description": "该 role 允许的派发来源集合（origin 子集）。未列入的来源对该 role 非法，须 fail-loud。",
+          "items": { "$ref": "#/definitions/origin" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "该 role 的语义说明与权限边界。"
+        }
+      }
+    },
+    "legal_combination": {
+      "type": "object",
+      "description": "单条合法组合：(origin, role, authority) 三元组。仅登记者为合法；未登记组合（含反例 (user, reviewer, adjudicative)）须 fail-loud 阻断。",
+      "required": ["origin", "role", "authority"],
+      "additionalProperties": false,
+      "properties": {
+        "origin": { "$ref": "#/definitions/origin" },
+        "role": {
+          "type": "string",
+          "enum": ["worker", "governor", "reviewer", "authorizer", "recorder", "explorer", "unknown"],
+          "description": "组合中的 role 名（首轮封闭七类）。"
+        },
+        "authority": { "$ref": "#/definitions/authority" },
+        "description": {
+          "type": "string",
+          "description": "该组合的语义注记（可选）。"
+        }
+      }
+    }
+  }
+}

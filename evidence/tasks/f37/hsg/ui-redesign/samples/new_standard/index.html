@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · new standard</title>
+<style>
+:root{
+  --bg:#F3ECDF; --chart:#F6F0E4; --paper:#F7F1E5;
+  --ink:#3B352B; --ink2:#5A4A34; --ink3:#6E6150; --ink4:#8C8272;
+  --amber:#B4762F; --amber-ink:#8A5518; --undet:#857C70;
+  --line:rgba(90,74,52,.16); --hair:rgba(90,74,52,.10); --frame:rgba(70,58,40,.24);
+  --focus:#8A5518;
+  --serif:Georgia,"Songti SC","Times New Roman",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink)}
+body{font:12px/1.45 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sronly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.app{height:100%;display:grid;grid-template-rows:44px minmax(0,1fr);min-width:0;position:relative}
+.topbar{height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--hair);white-space:nowrap;min-width:0}
+.brand{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.02em;flex:none}
+.chip{font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.top-actions{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+.topbtn{min-height:26px;padding:2px 8px;border:1px solid transparent;border-radius:3px;font-size:11px;color:var(--ink2);white-space:nowrap}
+.topbtn:hover{border-color:var(--line);color:var(--ink)}
+.topbtn.icon{width:26px;padding:0;display:grid;place-items:center}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 0;min-height:0;min-width:0;position:relative;overflow:hidden}
+.app.detail-open .stage{grid-template-columns:minmax(0,1fr) 320px}
+.mapwrap{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--chart);border-top:1px solid var(--hair);user-select:none}
+#map{display:block;width:100%;height:100%}
+.map-frame{position:absolute;inset:14px;border:1px solid var(--frame);pointer-events:none}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.overlay button{pointer-events:auto}
+.cartouche{position:absolute;left:20px;top:20px;width:158px;padding:7px 9px 6px;background:rgba(247,241,229,.9);pointer-events:none;border-left:1px solid var(--frame);border-right:1px solid var(--frame);border-bottom:1px solid var(--frame)}
+.cartouche::before,.cartouche::after{content:"";position:absolute;top:0;height:0;border-top:1px solid var(--frame);width:calc(50% - 11px)}
+.cartouche::before{left:0}
+.cartouche::after{right:0}
+.cart-key{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cart-auth{display:block;font-family:var(--mono);font-size:9.5px;color:var(--ink3);letter-spacing:.02em;margin-top:1px}
+.active-slot{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:88px;height:24px;border:1px dashed rgba(140,130,114,.55);border-radius:12px;display:grid;place-items:center;color:var(--ink4);font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;pointer-events:none;background:rgba(247,241,229,.35)}
+.count86{position:absolute;transform:translate(-50%,-100%);text-align:center;pointer-events:none;transition:opacity 320ms ease}
+.count86 b{display:block;font-family:var(--serif);font-size:28px;font-weight:600;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.count86 i{display:block;font-style:normal;font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--ink3);margin-top:2px}
+.status-caption{position:absolute;font-family:var(--mono);font-size:10.5px;color:var(--ink3);padding:1px 4px;border:1px solid transparent;border-radius:2px;white-space:nowrap;background:rgba(246,240,228,.55);transition:left 320ms ease,top 320ms ease,color 160ms ease,border-color 160ms ease,background 160ms ease}
+button.status-caption:hover{color:var(--ink);border-color:var(--line)}
+.status-caption[aria-pressed="true"]{color:var(--amber-ink);border-color:rgba(180,118,47,.55);background:rgba(180,118,47,.07)}
+.status-caption .n{font-variant-numeric:tabular-nums;color:var(--ink2);margin-right:3px}
+.cap-undet{transform:translate(-100%,-50%)}
+.cap-open{transform:translate(-50%,-100%)}
+.cap-closed{transform:translate(-50%,-50%)}
+.cap-core{transform:translate(-50%,-50%);color:var(--ink4);background:none;font-size:9.5px;letter-spacing:.03em;pointer-events:none}
+.evidence-cap{position:absolute;transform:translate(-50%,0);font-family:var(--mono);font-size:9.5px;color:var(--ink4);letter-spacing:.05em;pointer-events:none;transition:left 320ms ease,top 320ms ease}
+.filter-chip{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:2px 3px 2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-family:var(--mono);font-size:10px;color:var(--ink2);pointer-events:auto;z-index:20}
+.filter-chip[hidden]{display:none}
+.filter-chip button{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);font-size:12px;line-height:1}
+.filter-chip button:hover{background:var(--line)}
+.app:not([data-filter-status="none"]) .active-slot{opacity:0}
+.key-labels{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:196px;display:grid;gap:3px;pointer-events:none}
+.key-label{pointer-events:auto;display:flex;align-items:baseline;gap:6px;text-align:left;font-family:var(--mono);font-size:10px;line-height:1.3;color:var(--amber-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 2px;border-radius:2px;border:1px solid transparent}
+.key-label::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--amber);flex:none;transform:translateY(-1px)}
+.key-label:hover{background:rgba(247,241,229,.72);border-color:rgba(180,118,47,.22)}
+.key-label.is-selected{background:rgba(180,118,47,.10);border-color:rgba(180,118,47,.32)}
+.key-label.filtered-out{display:none}
+.leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.leaders line{stroke:rgba(138,85,24,.36);stroke-width:.8}
+.ring-evidence{fill:none;stroke:rgba(90,74,52,.36);stroke-width:1}
+.arc-status{fill:none;stroke-linecap:butt}
+.arc-undet{stroke:var(--undet);stroke-width:9;opacity:.42}
+.arc-open{stroke:var(--amber);stroke-width:12}
+.arc-closed{stroke:var(--ink);stroke-width:12}
+.tick-open{stroke:var(--amber);stroke-width:.9;opacity:.8}
+.seal-ring{fill:none;stroke:var(--ink);stroke-width:1;opacity:.72}
+.seal-dot{fill:var(--ink)}
+.core-hollow{fill:none;stroke:var(--ink4);stroke-width:.9;opacity:.8}
+.boundary{fill:none;stroke:var(--frame);stroke-width:1;stroke-dasharray:2 6;stroke-linecap:round;opacity:.85}
+.band-open{fill:none;stroke:rgba(180,118,47,.42);stroke-width:1.2;stroke-dasharray:1 6}
+.cluster-tap{cursor:pointer}
+.cluster-tap .tap{fill:none;stroke:transparent;stroke-width:34;pointer-events:stroke}
+.cluster-tap .tapcore{fill:transparent;pointer-events:all}
+.status-hit{fill:none;stroke:transparent;stroke-width:28;stroke-linecap:butt;pointer-events:stroke;cursor:pointer}
+.star{stroke:var(--chart);stroke-width:.6}
+.star-hit{fill:transparent}
+.claim{cursor:pointer;transition:opacity 160ms ease}
+.claim[data-status="当前不可判定"] .star{fill:var(--undet);opacity:.62}
+.claim[data-status="未闭合"] .star{fill:var(--amber);opacity:.96}
+.claim[data-status="已闭合"] .star{fill:var(--ink);opacity:.96}
+.claim .sel{fill:none;stroke:var(--amber-ink);stroke-width:1.3;opacity:0;transition:opacity 160ms ease}
+.claim.is-selected .sel{opacity:1}
+.claim:hover .star{opacity:1}
+.claim.filtered-out{display:none}
+#glyphLayer,#expandedLayer{transition:opacity 320ms ease,transform 320ms cubic-bezier(.2,.7,.2,1);transform-origin:500px 350px}
+#glyphLayer{opacity:1}
+#expandedLayer{opacity:0;transform:scale(.88);pointer-events:none}
+.app[data-fold-state="expanded"] #glyphLayer{opacity:0;transform:scale(1.06);pointer-events:none}
+.app[data-fold-state="expanded"] #glyphLayer,.app[data-fold-state="expanded"] #glyphLayer *{pointer-events:none!important}
+.app[data-fold-state="collapsed"] #expandedLayer,.app[data-fold-state="collapsed"] #expandedLayer *{pointer-events:none!important}
+.app[data-fold-state="expanded"] #expandedLayer{opacity:1;transform:none;pointer-events:auto}
+.app[data-fold-state="expanded"] .count86{opacity:0}
+.app[data-fold-state="expanded"] .arc-undet,.app[data-fold-state="expanded"] .arc-open,.app[data-fold-state="expanded"] .arc-closed{opacity:.14}
+.app[data-filter-status="当前不可判定"] .arc-open,.app[data-filter-status="当前不可判定"] .arc-closed{opacity:.10}
+.app[data-filter-status="未闭合"] .arc-undet,.app[data-filter-status="未闭合"] .arc-closed{opacity:.10}
+.app[data-filter-status="已闭合"] .arc-undet,.app[data-filter-status="已闭合"] .arc-open{opacity:.10}
+.dossier{display:none;flex-direction:column;min-width:0;min-height:0;background:var(--bg);border-left:1px solid var(--line);overflow:hidden}
+.app.detail-open .dossier{display:flex}
+.dos-scroll{overflow:auto;min-height:0;padding:12px 12px 14px}
+.dos-id{margin:0 0 5px;font-family:var(--mono);font-size:12px;line-height:1.35;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dos-id:focus{outline:none}
+.dos-judge{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--ink3);padding-bottom:6px;border-bottom:1px solid var(--hair);white-space:nowrap;overflow:hidden}
+.sec-k{flex:none;color:var(--ink4);font-size:9.5px;letter-spacing:.08em}
+.pill{display:inline-block;padding:1px 6px;border-radius:999px;border:1px solid;font-size:10px;line-height:1.5}
+.pill.open{color:var(--amber-ink);border-color:rgba(180,118,47,.55);background:rgba(180,118,47,.07)}
+.pill.closed{color:var(--ink);border-color:rgba(59,53,43,.35)}
+.pill.undet{color:var(--undet);border-color:rgba(133,124,112,.4)}
+.dos-row{display:flex;gap:6px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--hair);font-size:11px;color:var(--ink2);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dos-row .v{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dos-prov{font-family:var(--mono);font-size:10px;color:var(--ink4);padding:3px 0 5px;border-bottom:1px solid var(--hair);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dos-hash{font-family:var(--mono);font-size:9.5px;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0;border-bottom:1px solid var(--hair)}
+details.dos-det{border-bottom:1px solid var(--hair)}
+details.dos-det summary{list-style:none;cursor:pointer;padding:6px 0;font-size:10.5px;color:var(--ink2)}
+details.dos-det summary::-webkit-details-marker{display:none}
+details.dos-det summary::before{content:"\25B8";display:inline-block;width:12px;color:var(--ink4)}
+details.dos-det[open] summary::before{content:"\25BE"}
+.det-body{font-size:10.5px;line-height:1.5;color:var(--ink2);padding:0 0 6px;overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:58px minmax(0,1fr);gap:4px}
+.kv span:first-child{color:var(--ink4)}
+.dos-actions{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)}
+.dos-actions button{border:1px solid var(--line);border-radius:3px;min-height:28px;padding:2px 8px;font-size:10.5px;color:var(--ink2);white-space:nowrap}
+.dos-actions button:hover{color:var(--ink);border-color:var(--ink4)}
+.dos-actions button[data-dos-action="locate"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.dos-actions button[data-dos-action="locate"]:hover{background:#2C271F}
+.dos-disabled{display:flex;gap:6px;align-items:center;margin-top:6px;white-space:nowrap;overflow:hidden}
+.dos-disabled button{border:1px dashed rgba(140,130,114,.5);border-radius:3px;padding:2px 7px;font-size:10.5px;color:var(--ink4);cursor:not-allowed;text-decoration:line-through;text-decoration-color:rgba(140,130,114,.5);flex:none}
+.why{font-family:var(--mono);font-size:9px;color:var(--ink4);overflow:hidden;text-overflow:ellipsis}
+.roster{display:none;flex-direction:column;min-height:0;background:var(--bg);border-top:1px solid var(--line)}
+.roster-head{display:flex;align-items:baseline;gap:8px;padding:7px 12px 4px;min-width:0;width:100%;text-align:left}
+.roster-head:hover{background:var(--paper)}
+.rh-key{font-family:var(--mono);font-size:11px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rh-meta{font-size:10px;color:var(--ink3);margin-left:auto;flex:none}
+.roster-filters{display:flex;gap:6px;padding:2px 12px 7px;border-bottom:1px solid var(--hair)}
+.roster-filters button{font-family:var(--mono);font-size:9.5px;color:var(--ink3);border:1px solid var(--line);border-radius:999px;padding:1px 8px;min-height:24px;white-space:nowrap}
+.roster-filters button[aria-pressed="true"]{color:var(--amber-ink);border-color:rgba(180,118,47,.55);background:rgba(180,118,47,.07)}
+.roster-list{flex:1;min-height:0;overflow:auto}
+.roster-row{display:flex;gap:8px;align-items:center;width:100%;text-align:left;min-height:44px;padding:5px 12px;border-bottom:1px solid var(--hair)}
+.roster-row:hover{background:var(--paper)}
+.roster-row .rid{font-family:var(--mono);font-size:11px;line-height:1.3;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roster-row .rst{font-size:10px;color:var(--ink3);margin-left:auto;flex:none}
+.roster-row.empty{color:var(--ink4);cursor:default}
+.roster-row.empty .rid{font-family:inherit;color:var(--ink4)}
+.roster-row.filtered-out{display:none}
+.help{position:fixed;inset:0;display:grid;place-items:center;background:rgba(59,53,43,.18);z-index:80}
+.help[hidden]{display:none}
+.help-card{width:min(440px,calc(100% - 32px));max-height:80vh;overflow:auto;background:var(--paper);border:1px solid var(--frame);padding:14px 16px 12px}
+.help-card h2{margin:0 0 8px;font-family:var(--serif);font-size:15px}
+.help-card p{margin:0 0 7px;font-size:11px;line-height:1.65;color:var(--ink2)}
+.help-card .mono{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.help-card button{margin-top:4px;border:1px solid var(--line);border-radius:3px;min-height:30px;padding:2px 12px;font-size:11px;color:var(--ink2)}
+.help-card button:hover{color:var(--ink);border-color:var(--ink4)}
+.datawarn{position:fixed;left:0;right:0;top:0;background:#A34A3A;color:#F7F1E5;padding:4px 10px;font-size:12px;z-index:99}
+.datawarn[hidden]{display:none}
+@media (max-width:1150px){
+  .key-labels{width:172px;right:12px}
+  .key-label{font-size:9.5px}
+  .key-label:nth-child(n+7){display:none}
+  .status-caption{font-size:10px}
+}
+@media (max-width:900px){
+  .app.detail-open .stage{grid-template-columns:minmax(0,1fr)}
+  .dossier{position:fixed;inset:0;z-index:60;width:100%;height:100%;border-left:0}
+  .dos-scroll{padding:14px 16px}
+  .dos-actions button{min-height:44px}
+  .dos-disabled button{min-height:32px}
+}
+@media (max-width:760px){
+  .brand{display:none}
+  .stage{display:flex;flex-direction:column}
+  .mapwrap{flex:0 0 240px}
+  .roster{display:flex;flex:1}
+  .topbar{padding:0 12px;gap:8px}
+  .chip{font-size:10.5px}
+  .map-frame{inset:10px}
+}
+@media (max-width:480px){
+  .key-labels{display:none}
+  .cartouche,.active-slot,.evidence-cap,.status-caption,.count86{display:none}
+  .topbtn{padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-fold-state="collapsed" data-filter-status="none" data-selected-claim="">
+  <header class="topbar">
+    <div class="brand">Atlas</div>
+    <div class="chip" id="chip"></div>
+    <div class="top-actions">
+      <button class="topbtn" id="foldBtn" type="button" data-fold-toggle aria-expanded="false" aria-controls="clusterScene">展开</button>
+      <button class="topbtn icon" id="helpBtn" type="button" aria-label="图例与说明">?</button>
+    </div>
+  </header>
+  <main class="stage">
+    <section class="mapwrap" id="mapwrap" aria-label="星座图">
+      <svg id="map" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一个星座的全部成员与判定状态">
+        <g id="clusterScene" data-cluster="" data-cluster-count="" data-active-count="" data-archived-count="" data-supported-count="" data-evidence="" data-authority-none="">
+          <g id="glyphLayer" aria-hidden="false"></g>
+          <g id="expandedLayer" aria-hidden="true"></g>
+        </g>
+      </svg>
+      <svg class="leaders" id="leaders" aria-hidden="true"></svg>
+      <div class="map-frame" aria-hidden="true"></div>
+      <div class="overlay" id="overlay">
+        <div class="cartouche" id="cartouche">
+          <span class="cart-key" id="cartKey"></span>
+          <span class="cart-auth" id="cartAuth"></span>
+        </div>
+        <div class="active-slot" id="activeSlot" aria-label="活跃成员区为空"><span>active</span></div>
+        <div class="count86" id="count86"><b></b><i>members</i></div>
+        <button class="status-caption cap-undet" type="button" data-status-filter="当前不可判定"><span class="n"></span><span class="t">当前不可判定</span></button>
+        <button class="status-caption cap-open" type="button" data-status-filter="未闭合"><span class="n"></span><span class="t">未闭合</span></button>
+        <button class="status-caption cap-closed" type="button" data-status-filter="已闭合"><span class="n"></span><span class="t">已闭合</span></button>
+        <span class="status-caption cap-core" id="capCore"></span>
+        <span class="evidence-cap" id="evidenceCap"></span>
+        <div class="filter-chip" id="filterChip" hidden><span id="filterText"></span><button id="clearFilter" type="button" aria-label="清除筛选">×</button></div>
+        <div class="key-labels" id="keyLabels"></div>
+      </div>
+    </section>
+    <section class="roster" id="roster" aria-label="成员列表">
+      <button class="roster-head" id="rosterHead" type="button" data-roster-expand aria-label="展开星座成员">
+        <span class="rh-key" id="rosterKey"></span>
+        <span class="rh-meta" id="rosterMeta"></span>
+      </button>
+      <div class="roster-filters" id="rosterFilters">
+        <button type="button" data-status-filter="当前不可判定"><span class="n"></span> 当前不可判定</button>
+        <button type="button" data-status-filter="未闭合"><span class="n"></span> 未闭合</button>
+        <button type="button" data-status-filter="已闭合"><span class="n"></span> 已闭合</button>
+      </div>
+      <div class="roster-list" id="rosterList"></div>
+    </section>
+    <aside class="dossier" id="dossier" hidden aria-label="成员卷宗">
+      <div class="dos-scroll">
+        <h2 class="dos-id" id="dosId" tabindex="-1"></h2>
+        <div class="dos-judge"><span class="sec-k">判断</span><span class="pill" id="dosPill"></span><span id="dosJudge"></span></div>
+        <div class="dos-row"><span class="sec-k">归属</span><span class="v" id="dosBelong"></span></div>
+        <div class="dos-prov" id="dosProv" data-prov></div>
+        <div class="dos-row"><span class="sec-k">证据</span><span class="v" id="dosEvidence"></span></div>
+        <div class="dos-hash" id="dosHash"></div>
+        <details class="dos-det"><summary>技术细节</summary><div class="det-body" id="dosTech"></div></details>
+        <details class="dos-det"><summary>来源与边界</summary><div class="det-body" id="dosProvBody"></div></details>
+        <div class="dos-actions">
+          <button type="button" data-dos-action="locate">定位</button>
+          <button type="button" data-dos-action="copy">复制引用</button>
+          <button type="button" data-dos-action="close">关闭</button>
+        </div>
+        <div class="dos-disabled">
+          <button type="button" aria-disabled="true" aria-describedby="whyAuth" data-dos-action="disabled">背书</button>
+          <button type="button" aria-disabled="true" aria-describedby="whySup" data-dos-action="disabled">提升支持</button>
+          <span class="why">authority=none · supported=0</span>
+        </div>
+        <span class="sronly" id="whyAuth">authority none，缺少背书主体</span>
+        <span class="sronly" id="whySup">supported false，缺少见证支持</span>
+      </div>
+    </aside>
+  </main>
+  <div class="help" id="help" hidden>
+    <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <h2 id="helpTitle">图例与边界</h2>
+      <p>一个星座边界内按判定状态分为三区：<b>74 当前不可判定</b>、<b>8 未闭合</b>、<b>4 已闭合</b>。弧线与位置表示状态，不是三个独立星座。</p>
+      <p>最外细环表示 evidence 86/86。中心空心核表示 0 supported。左上断框表示 authority none。顶部虚线空槽表示 0 active，槽内不画成员。</p>
+      <p>只有 8 个未闭合成员带名字，以 amber 断口标记。旧桶标签 <span class="mono">legacy_placeholder / legacy_open / legacy_unbacked</span> 仅作 provenance，在卷宗与帮助中出现，不构成星座，也不参与几何分区。</p>
+      <button type="button" id="helpClose">关闭</button>
+    </div>
+  </div>
+  <div class="datawarn" id="datawarn" hidden></div>
+  <div class="sronly" id="srStatus" aria-live="polite"></div>
+</div>
+<script src="../../new_standard/snapshot.js"></script>
+<script>
+(function(){
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var app = document.getElementById("app");
+  var svg = document.getElementById("map");
+  var mapwrap = document.getElementById("mapwrap");
+  var glyphLayer = document.getElementById("glyphLayer");
+  var expandedLayer = document.getElementById("expandedLayer");
+  var scene = document.getElementById("clusterScene");
+  var warn = document.getElementById("datawarn");
+  var D = window.HSG_NEW_STANDARD;
+
+  function fail(message){
+    warn.hidden = false;
+    warn.textContent = message;
+  }
+  if (!D || !Array.isArray(D.clusters) || !Array.isArray(D.claims)) {
+    fail("数据未加载：new_standard/snapshot.js");
+    return;
+  }
+  var cluster = D.clusters[0];
+  var claims = D.claims;
+  var members = Number(cluster.members);
+  if (D.clusters.length !== 1 || claims.length !== members) {
+    fail("数据不是唯一星座形态，未渲染");
+    return;
+  }
+
+  var OPEN = "未闭合";
+  var CLOSED = "已闭合";
+  var UNDET = "当前不可判定";
+  var groups = { undet: [], open: [], closed: [] };
+  var claimById = {};
+  claims.forEach(function(c){
+    claimById[c.id] = c;
+    var k = c.asserted_status === OPEN ? "open" : (c.asserted_status === CLOSED ? "closed" : "undet");
+    groups[k].push(c);
+  });
+  var activeCount = Number(D.counts && D.counts.active || 0);
+  var archivedCount = Number(D.counts && D.counts.archived || members);
+  var openClaims = groups.open;
+
+  scene.setAttribute("data-cluster", cluster.key);
+  scene.setAttribute("data-cluster-count", String(members));
+  scene.setAttribute("data-active-count", String(activeCount));
+  scene.setAttribute("data-archived-count", String(archivedCount));
+  scene.setAttribute("data-supported-count", String(cluster.supported));
+  scene.setAttribute("data-evidence", cluster.evidence_present + "/" + cluster.members);
+  scene.setAttribute("data-authority-none", String(cluster.authority_none));
+
+  document.getElementById("chip").textContent = D.clusters.length + " cluster · " + activeCount + " active · " + archivedCount + " archived";
+  document.getElementById("cartKey").textContent = cluster.scope;
+  document.getElementById("cartAuth").textContent = Number(cluster.authority_none) >= members ? "authority none" : "authority mixed";
+  document.getElementById("count86").querySelector("b").textContent = String(members);
+  document.getElementById("rosterKey").textContent = cluster.key;
+  document.getElementById("rosterMeta").textContent = members + " members";
+  var capCore = document.getElementById("capCore");
+  capCore.textContent = cluster.supported + " supported";
+  document.getElementById("evidenceCap").textContent = "evidence " + cluster.evidence_present + "/" + cluster.members;
+  document.querySelector(".cap-undet .n").textContent = String(groups.undet.length);
+  document.querySelector(".cap-open .n").textContent = String(groups.open.length);
+  document.querySelector(".cap-closed .n").textContent = String(groups.closed.length);
+  document.querySelectorAll("#rosterFilters [data-status-filter]").forEach(function(b){
+    var s = b.getAttribute("data-status-filter");
+    var n = s === UNDET ? groups.undet.length : (s === OPEN ? groups.open.length : groups.closed.length);
+    b.querySelector(".n").textContent = String(n);
+    b.setAttribute("aria-pressed", "false");
+  });
+
+  function el(name, attrs, parent){
+    var n = document.createElementNS(NS, name);
+    if (attrs) Object.keys(attrs).forEach(function(k){ n.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function polar(r, deg){
+    var a = deg * Math.PI / 180;
+    return { x: 500 + r * Math.cos(a), y: 350 + r * Math.sin(a) };
+  }
+  function arcPath(r, a0, a1){
+    var p0 = polar(r, a0), p1 = polar(r, a1);
+    var sweep = ((a1 - a0) % 360 + 360) % 360;
+    var large = sweep > 180 ? 1 : 0;
+    return "M " + p0.x.toFixed(2) + " " + p0.y.toFixed(2) + " A " + r + " " + r + " 0 " + large + " 1 " + p1.x.toFixed(2) + " " + p1.y.toFixed(2);
+  }
+
+  var gap = 2.2;
+  var total = 360 - gap * 3;
+  var seq = [["closed", groups.closed.length], ["open", groups.open.length], ["undet", groups.undet.length]];
+  var seg = {};
+  var a = -90;
+  seq.forEach(function(pair){
+    var span = total * pair[1] / members;
+    seg[pair[0]] = { a0: a, a1: a + span };
+    a += span + gap;
+  });
+
+  var glyphTap = el("g", { "class": "cluster-tap", "data-fold-toggle": "", role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": "展开星座，86 个成员" }, glyphLayer);
+  el("circle", { cx: 500, cy: 350, r: 250, "class": "tapcore" }, glyphTap);
+  el("circle", { cx: 500, cy: 350, r: 248, "class": "tap" }, glyphTap);
+  el("circle", { cx: 500, cy: 350, r: 50, "class": "tapcore" }, glyphTap);
+
+  el("circle", { cx: 500, cy: 350, r: 246, "class": "ring-evidence" }, glyphLayer);
+  var arcUndet = el("path", { d: arcPath(230, seg.undet.a0, seg.undet.a1), "class": "arc-status arc-undet" }, glyphLayer);
+  var arcOpen = el("path", { d: arcPath(230, seg.open.a0, seg.open.a1), "class": "arc-status arc-open" }, glyphLayer);
+  var arcClosed = el("path", { d: arcPath(230, seg.closed.a0, seg.closed.a1), "class": "arc-status arc-closed" }, glyphLayer);
+
+  var tickXY = {};
+  var openSpan = seg.open.a1 - seg.open.a0;
+  openClaims.forEach(function(c, i){
+    var ang = seg.open.a0 + openSpan * (i + 0.5) / openClaims.length;
+    var p0 = polar(222, ang), p1 = polar(240, ang);
+    el("line", { x1: p0.x.toFixed(2), y1: p0.y.toFixed(2), x2: p1.x.toFixed(2), y2: p1.y.toFixed(2), "class": "tick-open" }, glyphLayer);
+    var pc = polar(233, ang);
+    tickXY[c.id] = pc;
+  });
+
+  el("circle", { cx: 500, cy: 350, r: 86, "class": "seal-ring" }, glyphLayer);
+  groups.closed.forEach(function(c, i){
+    var deg = -45 + i * 360 / Math.max(1, groups.closed.length);
+    var p = polar(86, deg);
+    el("circle", { cx: p.x.toFixed(2), cy: p.y.toFixed(2), r: 3.4, "class": "seal-dot" }, glyphLayer);
+  });
+  el("circle", { cx: 500, cy: 350, r: 36, "class": "core-hollow" }, glyphLayer);
+
+  var statusHit = [
+    ["当前不可判定", "undet", arcUndet],
+    ["未闭合", "open", arcOpen],
+    ["已闭合", "closed", arcClosed]
+  ];
+  statusHit.forEach(function(row){
+    var d = row[2].getAttribute("d");
+    var g = el("g", { "data-status-filter": row[0], role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": "筛选 " + row[0] + " " + groups[row[1]].length + " 个" }, glyphLayer);
+    el("path", { d: d, "class": "status-hit" }, g);
+  });
+
+  var expTap = el("g", { "class": "cluster-tap", "data-fold-toggle": "", role: "button", tabindex: "0", "aria-expanded": "false", "aria-label": "收起星座" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 296, "class": "tapcore" }, expTap);
+  el("path", { d: arcPath(300, -28, 280), "class": "boundary" }, expTap);
+  el("path", { d: arcPath(300, -28, 280), "class": "tap" }, expTap);
+
+  el("circle", { cx: 500, cy: 350, r: 268, "class": "ring-evidence" }, expandedLayer);
+  el("path", { d: arcPath(168, -79, -23), "class": "band-open" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 92, "class": "seal-ring" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 30, "class": "core-hollow" }, expandedLayer);
+
+  var bandUndet = el("g", { "data-status-filter": "当前不可判定", role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": "筛选 " + UNDET + " " + groups.undet.length + " 个" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 232, "class": "status-hit" }, bandUndet);
+  var bandOpen = el("g", { "data-status-filter": "未闭合", role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": "筛选 " + OPEN + " " + groups.open.length + " 个" }, expandedLayer);
+  el("path", { d: arcPath(168, -84, -18), "class": "status-hit" }, bandOpen);
+  var bandClosed = el("g", { "data-status-filter": "已闭合", role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": "筛选 " + CLOSED + " " + groups.closed.length + " 个" }, expandedLayer);
+  el("circle", { cx: 500, cy: 350, r: 92, "class": "status-hit" }, bandClosed);
+
+  var claimEls = {};
+  var claimXY = {};
+  var starGroup = el("g", { "class": "stars" }, expandedLayer);
+  function addClaim(c, x, y, radius, hit){
+    var g = el("g", {
+      "class": "claim",
+      "data-claim": c.id,
+      "data-status": c.asserted_status,
+      "data-legacy-bucket": c.legacy_bucket,
+      "data-supported": String(!!c.supported),
+      "data-authority": c.authority && c.authority.kind || "none",
+      "data-evidence": String(!!(c.evidence && c.evidence.length)),
+      "data-active": c.status === "active" ? "true" : "false",
+      "data-filtered-out": "false",
+      role: "button",
+      tabindex: "-1",
+      "aria-label": c.subject.id + "，" + c.asserted_status
+    }, starGroup);
+    g.setAttribute("transform", "translate(" + x.toFixed(2) + " " + y.toFixed(2) + ")");
+    el("circle", { r: hit, "class": "star-hit" }, g);
+    el("circle", { r: radius, "class": "star" }, g);
+    el("circle", { r: radius + 3.4, "class": "sel" }, g);
+    claimEls[c.id] = g;
+    claimXY[c.id] = { x: x, y: y };
+  }
+  groups.undet.forEach(function(c, i){
+    var ang = -90 + i * (360 / Math.max(1, groups.undet.length)) + (i % 2) * 0.9;
+    var r = 232 + ((i % 3) - 1) * 11;
+    var p = polar(r, ang);
+    addClaim(c, p.x, p.y, 2.4, 8);
+  });
+  groups.open.forEach(function(c, i){
+    var ang = -78 + i * (56 / Math.max(1, groups.open.length - 1));
+    var r = 166 + (i % 2) * 8;
+    var p = polar(r, ang);
+    addClaim(c, p.x, p.y, 3.4, 11);
+  });
+  groups.closed.forEach(function(c, i){
+    var ang = -45 + i * 90;
+    var p = polar(92, ang);
+    addClaim(c, p.x, p.y, 3.8, 10);
+  });
+
+  var labelsWrap = document.getElementById("keyLabels");
+  function shortName(id){
+    if (id.length <= 22) return id;
+    return id.slice(0, 11) + "…" + id.slice(-8);
+  }
+  openClaims.forEach(function(c){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "key-label";
+    b.setAttribute("data-key-label", "");
+    b.setAttribute("data-label-claim", c.id);
+    b.title = c.subject.id;
+    b.setAttribute("aria-label", "打开 " + c.subject.id + " 卷宗");
+    b.textContent = shortName(c.subject.id);
+    labelsWrap.appendChild(b);
+  });
+
+  var foldBtn = document.getElementById("foldBtn");
+  var dossier = document.getElementById("dossier");
+  var help = document.getElementById("help");
+  var srStatus = document.getElementById("srStatus");
+  var filterChip = document.getElementById("filterChip");
+  var filterText = document.getElementById("filterText");
+  var rosterList = document.getElementById("rosterList");
+  var lastTrigger = null;
+
+  function announce(text){ srStatus.textContent = text; }
+  function shown(node){
+    if (!node) return false;
+    var n = node;
+    while (n && n.nodeType === 1) {
+      var cs = getComputedStyle(n);
+      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+      n = n.parentElement;
+    }
+    return true;
+  }
+  function focusables(layer, on){
+    layer.querySelectorAll("[tabindex]").forEach(function(n){
+      n.setAttribute("tabindex", on ? "0" : "-1");
+    });
+    layer.setAttribute("aria-hidden", on ? "false" : "true");
+  }
+
+  function toScreen(x, y){
+    var m = svg.getScreenCTM();
+    if (!m) return { x: 0, y: 0 };
+    var p = new DOMPoint(x, y).matrixTransform(m);
+    var r = mapwrap.getBoundingClientRect();
+    return { x: p.x - r.left, y: p.y - r.top };
+  }
+  function place(node, x, y){
+    var p = toScreen(x, y);
+    node.style.left = p.x.toFixed(1) + "px";
+    node.style.top = p.y.toFixed(1) + "px";
+  }
+  function drawLeaders(){
+    var ls = document.getElementById("leaders");
+    var mr = mapwrap.getBoundingClientRect();
+    ls.setAttribute("viewBox", "0 0 " + Math.max(1, mr.width) + " " + Math.max(1, mr.height));
+    ls.textContent = "";
+    if (mr.width === 0) return;
+    var state = app.dataset.foldState;
+    document.querySelectorAll("[data-key-label]").forEach(function(b){
+      if (!shown(b)) return;
+      var id = b.getAttribute("data-label-claim");
+      var pt = state === "expanded" ? claimXY[id] : tickXY[id];
+      if (!pt) return;
+      var p = toScreen(pt.x, pt.y);
+      var br = b.getBoundingClientRect();
+      var line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", p.x.toFixed(1));
+      line.setAttribute("y1", p.y.toFixed(1));
+      line.setAttribute("x2", (br.left - mr.left - 4).toFixed(1));
+      line.setAttribute("y2", (br.top + br.height / 2 - mr.top).toFixed(1));
+      ls.appendChild(line);
+    });
+  }
+  function layout(){
+    var expanded = app.dataset.foldState === "expanded";
+    var count = document.getElementById("count86");
+    if (expanded) {
+      place(count, 500, 42);
+      place(document.querySelector(".cap-undet"), 250, 610);
+      place(document.querySelector(".cap-open"), 500, 140);
+      place(document.querySelector(".cap-closed"), 500, 478);
+      place(document.getElementById("capCore"), 500, 350);
+      place(document.getElementById("evidenceCap"), 500, 662);
+    } else {
+      place(count, 500, 262);
+      place(document.querySelector(".cap-undet"), 300, 452);
+      place(document.querySelector(".cap-open"), 600, 80);
+      place(document.querySelector(".cap-closed"), 500, 452);
+      place(document.getElementById("capCore"), 500, 350);
+      place(document.getElementById("evidenceCap"), 500, 632);
+    }
+    drawLeaders();
+  }
+
+  function renderRoster(){
+    rosterList.textContent = "";
+    var expanded = app.dataset.foldState === "expanded";
+    var filter = app.dataset.filterStatus;
+    if (!expanded) {
+      var active = document.createElement("div");
+      active.className = "roster-row empty";
+      active.innerHTML = '<span class="rid">0 active</span><span class="rst">empty</span>';
+      rosterList.appendChild(active);
+      var sup = document.createElement("div");
+      sup.className = "roster-row empty";
+      sup.innerHTML = '<span class="rid">0 supported</span><span class="rst">hollow core</span>';
+      rosterList.appendChild(sup);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    claims.forEach(function(c){
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "roster-row";
+      row.setAttribute("data-roster-claim", c.id);
+      row.setAttribute("data-roster-status", c.asserted_status);
+      if (filter !== "none" && c.asserted_status !== filter) row.classList.add("filtered-out");
+      var id = document.createElement("span");
+      id.className = "rid";
+      id.textContent = c.subject.id;
+      var st = document.createElement("span");
+      st.className = "rst";
+      st.textContent = c.asserted_status;
+      row.appendChild(id);
+      row.appendChild(st);
+      frag.appendChild(row);
+    });
+    rosterList.appendChild(frag);
+  }
+
+  function setFold(next){
+    if (app.dataset.foldState === next) return;
+    app.dataset.foldState = next;
+    var expanded = next === "expanded";
+    foldBtn.textContent = expanded ? "收起" : "展开";
+    foldBtn.setAttribute("aria-expanded", String(expanded));
+    glyphLayer.querySelector(".cluster-tap").setAttribute("aria-expanded", String(expanded));
+    expandedLayer.querySelector(".cluster-tap").setAttribute("aria-expanded", String(expanded));
+    focusables(glyphLayer, !expanded);
+    focusables(expandedLayer, expanded);
+    if (!expanded) {
+      var ae = document.activeElement;
+      if (ae && ae.closest && ae.closest("#glyphLayer,#expandedLayer")) foldBtn.focus();
+    }
+    renderRoster();
+    layout();
+    window.setTimeout(layout, 340);
+    announce(expanded ? "已展开 " + members + " 个成员，按状态分为三区" : "已折叠为一个存档群星");
+  }
+
+  function setFilter(status){
+    var cur = app.dataset.filterStatus === "none" ? null : app.dataset.filterStatus;
+    var next = (!status || status === cur) ? null : status;
+    app.dataset.filterStatus = next || "none";
+    Object.keys(claimEls).forEach(function(id){
+      var node = claimEls[id];
+      var match = !next || node.getAttribute("data-status") === next;
+      node.classList.toggle("filtered-out", !match);
+      node.setAttribute("data-filtered-out", String(!match));
+    });
+    document.querySelectorAll(".key-label").forEach(function(b){
+      var c = claimById[b.getAttribute("data-label-claim")];
+      var match = !next || c.asserted_status === next;
+      b.classList.toggle("filtered-out", !match);
+      b.setAttribute("aria-pressed", String(!!next && match));
+    });
+    document.querySelectorAll("[data-status-filter]").forEach(function(b){
+      b.setAttribute("aria-pressed", String(!!next && b.getAttribute("data-status-filter") === next));
+    });
+    if (next) {
+      var n = claims.filter(function(c){ return c.asserted_status === next; }).length;
+      filterText.textContent = next + " " + n;
+      filterChip.hidden = false;
+      if (app.dataset.foldState === "collapsed") setFold("expanded");
+      announce("筛选 " + next + " " + n + " 个");
+    } else {
+      filterChip.hidden = true;
+      announce("已清除筛选");
+    }
+    renderRoster();
+  }
+
+  function paintDossier(c){
+    document.getElementById("dosId").textContent = c.subject.id;
+    document.getElementById("dosId").title = c.id;
+    var pill = document.getElementById("dosPill");
+    pill.textContent = c.asserted_status;
+    pill.className = "pill " + (c.asserted_status === OPEN ? "open" : (c.asserted_status === CLOSED ? "closed" : "undet"));
+    document.getElementById("dosJudge").textContent = "存档 · 无背书";
+    document.getElementById("dosBelong").textContent = cluster.key + " · 第 " + c.generation + " 代";
+    var prov = document.getElementById("dosProv");
+    prov.textContent = "provenance · " + c.legacy_bucket;
+    var ev = c.evidence && c.evidence[0];
+    var evNode = document.getElementById("dosEvidence");
+    evNode.textContent = ev ? ev.ref : "无证据";
+    evNode.title = ev ? ev.ref : "";
+    var h = ev && ev.hash ? ev.hash : "";
+    document.getElementById("dosHash").textContent = h ? h.slice(0, 19) + "…" : "hash 无";
+    document.getElementById("dosTech").innerHTML = "";
+    var tech = [
+      ["claim", c.id],
+      ["subject", c.subject.kind + " / " + c.subject.id],
+      ["generation", String(c.generation)],
+      ["supersedes", c.supersedes || "无"],
+      ["asserted_at", c.asserted_at],
+      ["body_hash", c.body_hash]
+    ];
+    tech.forEach(function(row){
+      var d = document.createElement("div");
+      d.className = "kv";
+      var a1 = document.createElement("span");
+      a1.textContent = row[0];
+      var a2 = document.createElement("span");
+      a2.textContent = row[1];
+      d.appendChild(a1);
+      d.appendChild(a2);
+      document.getElementById("dosTech").appendChild(d);
+    });
+    document.getElementById("dosProvBody").innerHTML = "";
+    var provRows = [
+      ["旧桶标签", c.legacy_bucket + "，仅 provenance，不构成星座"],
+      ["source", c.provenance],
+      ["authority", c.authority ? c.authority.kind : "none"],
+      ["supported", String(!!c.supported)],
+      ["basis", c.support_basis],
+      ["asserted_by", c.asserted_by.kind + " / " + c.asserted_by.actor]
+    ];
+    provRows.forEach(function(row){
+      var d = document.createElement("div");
+      d.className = "kv";
+      var a1 = document.createElement("span");
+      a1.textContent = row[0];
+      var a2 = document.createElement("span");
+      a2.textContent = row[1];
+      d.appendChild(a1);
+      d.appendChild(a2);
+      document.getElementById("dosProvBody").appendChild(d);
+    });
+  }
+
+  function openDossier(id, trigger){
+    var c = claimById[id];
+    if (!c) return;
+    lastTrigger = trigger || claimEls[id] || null;
+    app.setAttribute("data-selected-claim", id);
+    Object.keys(claimEls).forEach(function(k){ claimEls[k].classList.toggle("is-selected", k === id); });
+    document.querySelectorAll(".key-label").forEach(function(b){ b.classList.toggle("is-selected", b.getAttribute("data-label-claim") === id); });
+    paintDossier(c);
+    dossier.hidden = false;
+    app.classList.add("detail-open");
+    layout();
+    window.setTimeout(layout, 60);
+    document.getElementById("dosId").focus();
+    announce("已打开卷宗 " + c.subject.id);
+  }
+  function closeDossier(){
+    if (dossier.hidden) return;
+    dossier.hidden = true;
+    app.classList.remove("detail-open");
+    var target = (lastTrigger && shown(lastTrigger)) ? lastTrigger : foldBtn;
+    layout();
+    window.setTimeout(layout, 60);
+    target.focus();
+    announce("已关闭卷宗");
+  }
+  function openHelp(){
+    help.hidden = false;
+    document.getElementById("helpClose").focus();
+  }
+  function closeHelp(){
+    help.hidden = true;
+    document.getElementById("helpBtn").focus();
+  }
+
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest("#helpClose")) { closeHelp(); return; }
+    if (t.closest("#helpBtn")) { openHelp(); return; }
+    if (t.closest("#clearFilter")) { setFilter(null); return; }
+    var dis = t.closest("#dossier [aria-disabled='true']");
+    if (dis) { e.preventDefault(); return; }
+    var action = t.closest("[data-dos-action]");
+    if (action) {
+      var kind = action.getAttribute("data-dos-action");
+      var id = app.getAttribute("data-selected-claim");
+      var c = claimById[id];
+      if (!c) return;
+      if (kind === "close") closeDossier();
+      if (kind === "locate") {
+        if (app.dataset.foldState === "collapsed") setFold("expanded");
+        if (app.dataset.filterStatus !== "none" && app.dataset.filterStatus !== c.asserted_status) setFilter(null);
+        closeDossier();
+        window.setTimeout(function(){ if (claimEls[id] && shown(claimEls[id])) claimEls[id].focus(); }, 30);
+      }
+      if (kind === "copy") {
+        var text = c.id;
+        var done = function(){
+          action.textContent = "已复制";
+          window.setTimeout(function(){ action.textContent = "复制引用"; }, 1200);
+        };
+        var failed = function(){
+          action.textContent = "复制失败";
+          window.setTimeout(function(){ action.textContent = "复制引用"; }, 1200);
+        };
+        var legacyCopy = function(){
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+          document.body.removeChild(ta);
+          return ok;
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function(){ if (legacyCopy()) done(); else failed(); });
+        } else if (legacyCopy()) { done(); } else { failed(); }
+      }
+      return;
+    }
+    var claim = t.closest("[data-claim]");
+    if (claim) { openDossier(claim.getAttribute("data-claim"), claim); return; }
+    var label = t.closest("[data-key-label]");
+    if (label) { openDossier(label.getAttribute("data-label-claim"), label); return; }
+    var roster = t.closest("[data-roster-claim]");
+    if (roster) { openDossier(roster.getAttribute("data-roster-claim"), roster); return; }
+    var filter = t.closest("[data-status-filter]");
+    if (filter) { setFilter(filter.getAttribute("data-status-filter")); return; }
+    var fold = t.closest("[data-fold-toggle]");
+    if (fold) { setFold(app.dataset.foldState === "expanded" ? "collapsed" : "expanded"); return; }
+    var expandRow = t.closest("[data-roster-expand]");
+    if (expandRow) { setFold("expanded"); return; }
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") {
+      if (!help.hidden) { closeHelp(); return; }
+      if (!dossier.hidden) { closeDossier(); return; }
+      if (app.dataset.filterStatus !== "none") { setFilter(null); return; }
+      if (app.dataset.foldState === "expanded") { setFold("collapsed"); return; }
+      return;
+    }
+    if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("button")) return;
+      var node = t.closest("[data-claim],[data-status-filter],[data-fold-toggle]");
+      if (!node) return;
+      e.preventDefault();
+      node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    }
+  });
+
+  focusables(glyphLayer, true);
+  focusables(expandedLayer, false);
+  renderRoster();
+  layout();
+  window.addEventListener("resize", function(){ layout(); });
+  window.addEventListener("load", function(){ layout(); });
+})();
+</script>
+</body>
+</html>

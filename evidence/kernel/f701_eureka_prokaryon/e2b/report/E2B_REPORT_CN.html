@@ -1,0 +1,407 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E2b — Eureka Prokaryon 报告（AR1 后）</title>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--ink:#1f2430;--muted:#5b6472;--line:#dde2ea;
+        --base:#7f8c8d;--treat:#2c6fbb;--ok:#2e8b57;--warn:#d68910;--bad:#c0392b;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.65 -apple-system,Segoe UI,Microsoft YaHei,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 22px 80px}
+  h1{font-size:26px;margin:0 0 6px}
+  h2{font-size:20px;margin:38px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+  h3{font-size:16px;margin:24px 0 8px}
+  .sub{color:var(--muted);font-size:13px;margin:2px 0}
+  .banner{background:#fff4e5;border:1px solid #f0c27b;border-radius:8px;padding:12px 16px;margin:18px 0;color:#7a4b00}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#eef2f7;font-weight:600}
+  tr:nth-child(even) td{background:#fbfcfe}
+  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .ok{color:var(--ok);font-weight:700}
+  .warn{color:var(--warn);font-weight:700}
+  .bad{color:var(--bad);font-weight:700}
+  .big{font-size:18px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .lab{color:var(--muted);font-size:12.5px}
+  .kpi .val{font-size:22px;font-weight:700;margin-top:2px}
+  .kpi .note{color:var(--muted);font-size:12px;margin-top:4px}
+  figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+  figure img{width:100%;height:auto;display:block;border-radius:6px}
+  figcaption{color:var(--muted);font-size:12.5px;margin-top:8px}
+  ul,ol{margin:8px 0 8px 20px}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;background:#eef2f7;color:var(--muted);margin-left:6px}
+  .small{font-size:12.5px;color:var(--muted)}
+  .collapsed{background:#fdecea}
+</style>
+</head>
+<body>
+<p style='background:#fff8e6;border:1px solid #9a6700;padding:8px;border-radius:6px'><b>SOFT 更正（2026-11-11）</b>：
+<b>SOFT-1</b> superseded 正确集合 = <code>e2b/treatment/*</code>（pre-AR1，turns_failed 170/169/158）+ <code>e2/treatment/*</code>（E2 旧轮）+ <code>e2b/scale/**</code>（首轮 N 扫描，<b>SUPERSEDED_WINDOW_MISMATCH</b>）；判定只用 <code>e2b/treatment_v2/*</code> + <code>e2b/scale_lfl/**</code>（本轮 like-for-like 有效件）。
+<b>SOFT-2</b> <code>e2b/baseline/sem_r*</code> 为 post-manifest BLOCKED(resource) 臂（无数据）；SEM 基线复用 E2 <code>e2/baseline/sem_r1..3</code>。
+<b>SOFT-3</b> M4 selfcheck <code>instance_not_shared_kernel</code> 矛盾登记为 D-T2 候选（隔离由 <code>killed_pid_not_shared_kernel</code> + owner 校验支撑；<code>shared_pids</code> 仅供参考）。详见 <code>E2B_CORRECTIONS.md</code>。</p>
+
+<div class="wrap">
+
+<h1>E2b — Eureka Prokaryon 吞吐 / 延迟 / 恢复报告</h1>
+<p class="sub">E2b 轮 · treatment_v2（AR1 后）+ 第二轮 like-for-like N=50/100 规模（分片容量修复）· 基线为纯净 opencode 1.19.0 · 模型 <code>deepseek-flash</code> · owner E2B-REPORT</p>
+<p class="sub">sha256 基线 <code>bb731f311416df16691fa16763eb87657c4a5f5f3bcff5202718c416e8f7ab1a</code></p>
+
+<div class="banner">
+  <b>取代 E2 —— 但不覆盖它。</b> 本报告使用 <code>e2b/treatment_v2/*</code>（已应用 AR1 流式取消、M4 等种子、AEP <code>scale_events</code>）与第二轮 like-for-like 的 <code>e2b/scale_lfl/**</code>（自动分片容量修复）。首轮扫描 <code>e2b/scale/**</code> 为 <b>SUPERSEDED_WINDOW_MISMATCH</b>，仅为可追溯而保留。
+  <code>e2b/treatment/*</code> 为 <b>SUPERSEDED</b>（pre-AR1，real_loop turns_failed 170/169/158）；<code>e2/treatment/*</code> 为 <b>SUPERSEDED</b>（E2 时代）。两者均被排除在所有结论之外。
+  旧 <code>E2_REPORT.md/html</code>、<code>E2_REPORT_v1.html</code>、<code>E2_GATES.md</code>、E2 统计与旧图表均为 <b>SUPERSEDED</b>。
+</div>
+
+<h2>1. 核心结论 —— 按工作负载分列（W1 与 W2 永不合并）</h2>
+<div class="grid">
+  <div class="kpi"><div class="lab">W1 · M1 停止延迟 p50</div><div class="val">3.98× <span class="small">更快</span></div><div class="note">380.0 → 95.5 ms</div></div>
+  <div class="kpi"><div class="lab">W1 · M2 吞吐（cps 主指标）</div><div class="val">38.9×</div><div class="note">1.133 → 44.07 turns/s（N=20）</div></div>
+  <div class="kpi"><div class="lab">W1 · M2 有效吞吐（设计主指标）</div><div class="val">5.22×</div><div class="note">25.33 → 132.2 events/s（N=20）</div></div>
+  <div class="kpi"><div class="lab">W1 · M4 受影响比例</div><div class="val">0.5</div><div class="note">4/4 → 2/4，fail-closed</div></div>
+  <div class="kpi"><div class="lab">W2 · M1 停止延迟 p50</div><div class="val">1.75× <span class="small">更快</span></div><div class="note">390.5 → 223.0 ms（AR1：相对 E2 2032.5 为 9.11×）</div></div>
+  <div class="kpi"><div class="lab">W2 · M2 吞吐（cps 主指标）</div><div class="val">12.9×</div><div class="note">1.8 → 23.2 turns/s（N=20）</div></div>
+  <div class="kpi"><div class="lab">W2 · M2 有效吞吐（设计主指标）</div><div class="val">4.42×</div><div class="note">26.27 → 116.0 events/s（N=20）</div></div>
+  <div class="kpi"><div class="lab">W2 · SEM</div><div class="val">3/3 <span class="small">通过</span></div><div class="note">登记偏差，非失败 · 基线复用自 E2</div></div>
+</div>
+
+<h3>1.1 N 核心结论（容量点 —— 不是扩展性曲线）</h3>
+<div class="card"><p><b>SUPERSEDED_WINDOW_MISMATCH。</b> 下表为首轮 N 扫描（<code>e2b/scale/**</code>），各臂之间混用了不同的稳态窗口。仅为可追溯而保留。第二轮 like-for-like 结果（相同 45 s 参数、自动分片容量修复）见 <b>§3.4</b>；只有那张表参与判定。</p></div>
+<table>
+<tr><th>工作负载</th><th>N=20</th><th>N=50（已取代）</th><th>N=100（已取代）</th></tr>
+<tr><td><b>W1（fake）</b> cps</td><td class="ok">38.9×</td><td class="warn">63.1×（基线 0.533 cps；窗口 30 vs 60 s）</td><td class="bad">基线崩塌（0.0167 cps）—— 1892× 是分母假象</td></tr>
+<tr><td><b>W2（真实 flash）</b> cps</td><td class="ok">12.9×</td><td class="warn">9.5×（基线 0.80 cps）</td><td class="bad">78× —— 基线崩塌（0.133 cps）；fixed 臂受压（2224 turns_failed）</td></tr>
+</table>
+<div class="card">
+<p><b>分母崩塌时比值不作扩展性结论。</b> 旧 N=50/100 基线极低（W1 0.533 / 0.0167 cps；W2 0.80 / 0.133 cps）且窗口不同。第二轮 like-for-like 基线仍然崩塌（&lt; 1.0 cps），因此即便 §3.4 的比值（W1 67.4× / 157.8×；W2 56.6× / 408×）也带 <b>分母标记</b>。每个 N 只是<b>容量点</b>；跨 N 的 cps <b>不是</b>规模曲线。</p>
+</div>
+
+<div class="card">
+<p class="small"><b>口径警告（不得混用）。</b> M2 主指标使用 <code>completed_turns_per_s</code>（cps）。W1:M2 的<b>设计主指标</b>是 <code>effective_events_per_s</code>（<code>value.effective_per_s</code>），N=20 下为 <b>5.22×（W1）</b>与 <b>4.42×（W2）</b>。cps 在 treatment 中采用更严格的完成规则（<code>state == terminal</code>），基线则用（<code>state != busy AND message_count ≥ 2</code>）。两者都是对不同量的真实测量；两者都报告。</p>
+</div>
+
+<h2>2. 统计摘要</h2>
+<p class="small">Bootstrap 95% CI：百分位法，10,000 次重采样，种子 <code>20261111</code>，当存在 ≥2 次重复时按 rep-block 分组。Cliff's δ = P(基线 &gt; treatment) − P(基线 &lt; treatment)。<b>不报告 p 值 / Holm</b>：每个单元格 n &lt; 6。N=50/100 为单次重复 → 无 CI。</p>
+
+<h3>2.1 M1 —— A_main_kernel（ms；越低越好）</h3>
+<table>
+<tr><th>工作负载</th><th>臂</th><th>p50</th><th>p95</th><th>均值（已记录）</th><th>sd（已记录）</th><th>n 记录/总数</th><th>bootstrap 95% CI（中位数）</th></tr>
+<tr><td>W1</td><td>baseline</td><td>380.0</td><td>523.8</td><td>457.2</td><td>118.75</td><td>5/20</td><td>[330.0, 634.0]</td></tr>
+<tr><td>W1</td><td>fixed</td><td><b>95.5</b></td><td>170.9</td><td>105.8</td><td>49.65</td><td>5/20</td><td>[44.0, 167.0]</td></tr>
+<tr><td>W2</td><td>baseline</td><td>390.5</td><td>416.0</td><td>387.2</td><td>25.92</td><td>5/10</td><td>[360.0, 425.0]</td></tr>
+<tr><td>W2</td><td>fixed</td><td><b>223.0</b></td><td>279.9</td><td>248.8</td><td>31.25</td><td>5/10</td><td>[214.0, 292.0]</td></tr>
+</table>
+<p>比值（基线 p50 / treatment p50）：W1 <b>3.979×</b>，W2 <b>1.751×</b>。p95 比值：W1 3.065×，W2 1.487×。Cliff's δ：W1 <b>+1.000（large）</b>，W2 <b>+1.000（large）</b>（δ&gt;0 = 基线更慢）。CI 仅覆盖已记录样本（20 中 5 / 10 中 5）。</p>
+
+<h3>2.2 M2 —— 吞吐 / 队列（越高越好，N=20）</h3>
+<table>
+<tr><th>工作负载</th><th>量</th><th>臂</th><th>重复</th><th>均值</th><th>sd</th><th>比值 T/B</th><th>Cliff's δ</th></tr>
+<tr><td>W1</td><td>effective_events/s（主指标）</td><td>baseline</td><td>25.6,25.4,25.0</td><td>25.33</td><td>0.31</td><td>—</td><td>—</td></tr>
+<tr><td>W1</td><td>effective_events/s（主指标）</td><td>fixed</td><td>132.0,120.6,144.0</td><td><b>132.2</b></td><td>11.70</td><td><b>5.218×</b></td><td>−1.000（large）</td></tr>
+<tr><td>W1</td><td>completed_turns/s（cps）</td><td>baseline</td><td>1.2,1.2,1.0</td><td>1.133</td><td>0.115</td><td>—</td><td>—</td></tr>
+<tr><td>W1</td><td>completed_turns/s（cps）</td><td>fixed</td><td>44.0,40.2,48.0</td><td><b>44.07</b></td><td>3.90</td><td><b>38.88×</b></td><td>−1.000（large）</td></tr>
+<tr><td>W2</td><td>effective_events/s（主指标）</td><td>baseline</td><td>26.2,26.6,26.0</td><td>26.27</td><td>0.31</td><td>—</td><td>—</td></tr>
+<tr><td>W2</td><td>effective_events/s（主指标）</td><td>fixed</td><td>117,118,113</td><td><b>116.0</b></td><td>2.65</td><td><b>4.416×</b></td><td>−1.000（large）</td></tr>
+<tr><td>W2</td><td>completed_turns/s（cps）</td><td>baseline</td><td>1.8,2.0,1.6</td><td>1.80</td><td>0.20</td><td>—</td><td>—</td></tr>
+<tr><td>W2</td><td>completed_turns/s（cps）</td><td>fixed</td><td>23.4,23.6,22.6</td><td><b>23.20</b></td><td>0.53</td><td><b>12.889×</b></td><td>−1.000（large）</td></tr>
+</table>
+<p>Bootstrap 95% CI（rep-block，中位数）：W1 有效基线 [25.0,25.6]，fixed [120.6,144.0]；W2 有效基线 [26.0,26.6]，fixed [113.0,118.0]。队列深度最大值：W1 20.0 → <b>14.0</b>（15/14/13）；W2 20.0 → 20.0（N=20 下受真实 provider 约束）。n=3 → 统计功效极低；δ 仅表方向。</p>
+
+<h3>2.3 M3 —— 每会话内存（MB/会话，RSS 增量；越低越好）</h3>
+<table>
+<tr><th>N</th><th>baseline</th><th>treatment</th><th>阈值</th><th>判定</th></tr>
+<tr><td>20</td><td>0.208</td><td><b>0.286</b></td><td>1.208</td><td class="ok">PASS</td></tr>
+<tr><td>50</td><td>0.162</td><td><b>0.117</b></td><td>1.1618</td><td class="ok">PASS</td></tr>
+<tr><td>100</td><td>−0.706</td><td><b>0.060</b></td><td>1.0</td><td class="ok">PASS</td></tr>
+</table>
+<p class="small">samples_n=120，sessions_created_total=100（轻量 RSS 探针，与 M1/M2 负载扫描<b>相互独立</b>）。基线 N=100 为负值 = 测量噪声，不是内存下降。每个 N 单次测量 → 无 CI/δ。</p>
+
+<h3>2.4 M4 —— 崩溃恢复（受影响比例；越低越好）</h3>
+<table>
+<tr><th>臂</th><th>受影响</th><th>总数</th><th>fail_closed</th><th>recovery_bounded</th><th>恢复耗时</th></tr>
+<tr><td>baseline</td><td>4</td><td>4</td><td>true</td><td>true</td><td>10,240 ms（deadline 30,000）</td></tr>
+<tr><td>fixed（v2）</td><td><b>2</b></td><td><b>4</b></td><td>true</td><td>true</td><td><b>47 ms</b></td></tr>
+</table>
+<p>闸门：受影响 ≤ 基线 且 fail_closed 且 recovery_bounded 且 总会话数相等（4）→ <b class="ok">PASS</b>。确定性计数（4 个种子，每分片 2 个）。</p>
+<p class="small"><b>D-T2 候选（SOFT-3）。</b> selfcheck 的 <code>instance_not_shared_kernel</code> 明细显示 <code>shared_pids=[3084, 19804, 23248] owners=[35672]</code>，而 <code>ok=true</code> —— 该名称读起来像"我们的实例共享了这些内核 pid"，但该检查断言的是实例 pid <b>不在</b>共享内核 pid 集合中。隔离性由 <code>killed_pid_not_shared_kernel</code> 加端口 owner 校验（<code>pid_in_owner_tree=True</code>）承担。<code>shared_pids</code> 仅供信息参考，永不作为闸门输入；M4 判定只用 affected / fail_closed / recovery_bounded / total_sessions。已登记于 <code>e2b_stats.json → data_quality</code>。</p>
+
+<h3>2.5 AEP —— 9 条不变量</h3>
+<table>
+<tr><th>臂</th><th>AEP-1..5</th><th>scale_events</th><th>migration</th><th>oom</th><th>split_brain</th><th>合计</th></tr>
+<tr><td>fixed</td><td>5×PASS</td><td>PASS</td><td>PASS</td><td>PASS</td><td>PASS</td><td class="ok">9/9</td></tr>
+<tr><td>adaptive</td><td>5×PASS</td><td>PASS</td><td>PASS</td><td>PASS</td><td>PASS</td><td class="ok">9/9</td></tr>
+</table>
+
+<h3>2.6 SEM —— 语义对齐（W2，3 次重复 × 4 个提示词）</h3>
+<table>
+<tr><th>重复</th><th>owner 判定</th><th>seq_gapless</th><th>text / terminal / event / tool</th><th>诚实性</th></tr>
+<tr><td>r1</td><td class="ok">pass</td><td>equal</td><td>differ → 已登记偏差</td><td>all true</td></tr>
+<tr><td>r2</td><td class="ok">pass</td><td>equal</td><td>differ → 已登记偏差</td><td>all true</td></tr>
+<tr><td>r3</td><td class="ok">pass</td><td>equal</td><td>differ → 已登记偏差</td><td>all true</td></tr>
+</table>
+<p class="small">SEM 基线复用 E2 的纯净基线 <code>e2/baseline/sem_r1..3</code>（同一二进制、同样 4 个提示词）。E2b 自有的臂 <code>e2b/baseline/sem_r1..3</code> 为 <b>BLOCKED(resource)</b>，无数据（preflight avail 6133.0 / 6110.1 / 6114.0 MB &lt; 6144）。f701_echo 工具仅在 fixed 上触发（基线缺少该工具）—— 已登记偏差。</p>
+
+<h3>2.7 多重比较</h3>
+<p><code>holm.reported = false</code>：每个检验单元格 n &lt; 6（M1 记录 n=5；M2 n=3；M3/M4/AEP/SEM 为单次测量或不变量通过/失败；N=50/100 n=1）。p 值与 Holm 被刻意省略；方向由比值 + Cliff's δ + CI 承载，而非显著性主张。</p>
+
+<h2>3. N 规模证据（N=20/50/100）—— 容量点，不是曲线</h2>
+<div class="card">
+<p><b>状态：§3.1–§3.3 = <code>SUPERSEDED_WINDOW_MISMATCH</code></b>（首轮扫描 <code>e2b/scale/**</code>；各臂/各案使用了不同的稳态窗口）。仅为可追溯而保留。<b>§3.4 是当前 like-for-like 判定输入</b>（<code>e2b/scale_lfl/**</code>，相同 45 s 参数，自动分片容量修复），<b>§3.5 汇总容量修复 + Tier A/B 证据</b>（Tier B = A0 稳态；4 个 UNDECIDABLE 单元如实保留）。任何表中都无阈值闸门、无超越主张、无外推。</p>
+</div>
+
+<h3>3.1 按臂容量表（原始，按案）</h3>
+<table>
+<tr><th>W</th><th>N</th><th>臂</th><th>重复</th><th>cps（turns/s）</th><th>完成回合</th><th>稳态窗口</th><th>events/s（窗口）</th><th>q_max</th><th>turns_failed</th></tr>
+<tr><td>W1</td><td>20</td><td>baseline</td><td>3（均值）</td><td>1.133</td><td>5.67</td><td>5 s</td><td>23.67</td><td>20</td><td>0</td></tr>
+<tr><td>W1</td><td>20</td><td>fixed</td><td>3（均值）</td><td><b>44.07</b></td><td>220.33</td><td>5 s</td><td>225.80</td><td>14</td><td>0</td></tr>
+<tr><td>W1</td><td>50</td><td>baseline</td><td>1</td><td>0.533</td><td>16</td><td>30 s</td><td>26.23</td><td>50</td><td>0</td></tr>
+<tr><td>W1</td><td>50</td><td>fixed</td><td>1</td><td><b>33.67</b></td><td>2020</td><td>60 s</td><td>195.85</td><td>25</td><td>0</td></tr>
+<tr class="collapsed"><td>W1</td><td>100</td><td>baseline</td><td>1</td><td>0.0167</td><td>1</td><td>60 s</td><td>30.43</td><td>100</td><td>0（23 次 harness 错误）</td></tr>
+<tr><td>W1</td><td>100</td><td>fixed</td><td>1</td><td><b>31.53</b></td><td>946</td><td>30 s</td><td>176.57</td><td>50</td><td>0</td></tr>
+<tr><td>W2</td><td>20</td><td>baseline</td><td>3（均值）</td><td>1.80</td><td>9.00</td><td>5 s</td><td>16.67</td><td>20</td><td>0</td></tr>
+<tr><td>W2</td><td>20</td><td>fixed</td><td>3（均值）</td><td><b>23.20</b></td><td>116.00</td><td>5 s</td><td>98.00</td><td>20</td><td>0</td></tr>
+<tr><td>W2</td><td>50</td><td>baseline</td><td>1</td><td>0.80</td><td>24</td><td>30 s</td><td>24.93</td><td>50</td><td>0</td></tr>
+<tr><td>W2</td><td>50</td><td>fixed</td><td>1</td><td><b>7.63</b></td><td>229</td><td>30 s</td><td>37.60</td><td>50</td><td>312</td></tr>
+<tr class="collapsed"><td>W2</td><td>100</td><td>baseline</td><td>1</td><td>0.133</td><td>4</td><td>30 s</td><td>29.23</td><td>100</td><td>0（100 次错误）</td></tr>
+<tr><td>W2</td><td>100</td><td>fixed</td><td>1</td><td><b>10.40</b></td><td>208</td><td>20 s</td><td>54.65</td><td>48</td><td>2224</td></tr>
+</table>
+<p class="small">N=20 行为 3 次冻结重复的均值（<code>e2b/baseline|treatment_v2/{fake,real}_loop_r1..3</code>）；N=50/100 行为 <code>e2b/scale/*</code> 的单次重复。每个 N=50/100 单元格均 <code>warmup_ready_all=false</code> → 每个容量点都是热系统上的下界。</p>
+
+<h3>3.2 同 N 比值（带崩塌与窗口标记）</h3>
+<table>
+<tr><th>W</th><th>N</th><th>cps 比值</th><th>有效比值</th><th>同稳态窗口</th><th>baseline_collapsed</th><th>解读</th></tr>
+<tr><td>W1</td><td>20</td><td class="ok">38.9×</td><td>5.22×</td><td>是（5/5 s）</td><td>否（1.133 cps）</td><td>正常的闭环对比</td></tr>
+<tr><td>W1</td><td>50</td><td class="warn">63.1×</td><td>6.69×</td><td><b>否</b>（30 vs 60 s）</td><td><b>是</b>（0.533 cps）</td><td>基线极低；比值不是扩展性结果</td></tr>
+<tr><td>W1</td><td>100</td><td class="bad">1892×</td><td>5.29×</td><td><b>否</b>（60 vs 30 s）</td><td><b>是</b>（0.0167 cps）</td><td>分母崩塌（60 s 内仅 1 回合）</td></tr>
+<tr><td>W2</td><td>20</td><td class="ok">12.9×</td><td>4.42×</td><td>是（5/5 s）</td><td>否（1.80 cps）</td><td>正常的闭环对比</td></tr>
+<tr><td>W2</td><td>50</td><td class="warn">9.5×</td><td>2.71×</td><td>是（30/30 s）</td><td><b>是</b>（0.80 cps）</td><td>基线可测但极低</td></tr>
+<tr><td>W2</td><td>100</td><td class="bad">78×</td><td>3.18×</td><td><b>否</b>（30 vs 20 s）</td><td><b>是</b>（0.133 cps）</td><td>崩塌 + fixed 臂受压（2224 turns_failed）</td></tr>
+</table>
+
+<h3>3.3 披露（引用任何 N&gt;20 数字前必读）</h3>
+<ol>
+  <li><b>稳态窗口跨 N 不同。</b> N=20 使用 <code>steady_ms=5000</code>；N=50/100 依案使用 20/30/60 s（逐单元格 <code>evidence.detail.window_s</code>）。cps 是速率，但窗口选择不同 → <b>跨 N 的 cps 不得读作规模曲线</b>。只有同 N、同窗口的配对才是 like-for-like；不匹配者已标记（<code>same_window=no</code>）。</li>
+  <li><b>基线崩塌规则。</b> <code>baseline_collapsed = baseline cps &lt; 1.0 turn/s</code>。N=50/100 的四行全部符合（W1 0.533 / 0.0167；W2 0.80 / 0.133）。崩塌之下，比值只是近零分母的算术假象 —— 为完整性而报告，<b>永不</b>作为吞吐扩展或"无界加速"主张。</li>
+  <li><b>W2 N=100 还叠加了 harness 压制。</b> Fixed 臂：2224 次 <code>turns_failed</code> 与 200 次 HTTP 层失败，主因为 **`EUREKA_SHARD_DOWN`（探针日志 166/200；175/200）**，即 100 并发会话下的 fixed 池分片/租约放置问题（n_shards=2 → 约 32 个租约槽），并非主要是本地 socket 耗尽（WinError 10048 仅次要出现）；基线臂的 `outcomes.aborted` = 64/192/51 同样已披露；基线：100 次错误。其 10.4 cps 是<b>降级 harness 下的下界</b>，不是容量上限。</li>
+  <li><b>W1 N=100 基线记录了 23 次连接被拒错误</b>，因此崩塌有一部分来自器械/provider 侧 —— 这正是该比值不可用为结果的原因。</li>
+  <li><b>N=50/100 为 n=1</b> → 无离散度，<b>无 CI</b>。N=20 是 3 次重复均值，其 rep-block CI 保留在 §2.2。</li>
+  <li><b>无闸门。</b> G9 是容量证据，不是对超越主张的 PASS/FAIL。冻结的独立判定（<code>e2b/verdict.json</code>）早于这些运行，且<b>不</b>被本报告修改。</li>
+</ol>
+<div class="card"><p><b>⚠ SUPERSEDED_WINDOW_MISMATCH（2026-11-11，第二轮）。</b> §3.1–§3.3 的每个单元格都属于首轮扫描 <code>e2b/scale/**</code>；配对使用了不同稳态窗口（30 s vs 60 s 等），<b>不是 like-for-like</b>。被判定的是 §3.4。</p></div>
+
+<h3>3.4 Like-for-like N 规模（第二轮，容量修复）—— 参数相同，仍无超越主张</h3>
+<div class="card">
+<p><b>状态：<code>LIKE_FOR_LIKE_MEASURED</code>。</b> 自动分片容量修复（<code>n_shards = max(2, ceil(N/16)+1)</code>，上限 16；<code>target_sessions_per_shard=16</code>）消除了 <code>n_shards=2</code> / <code>EUREKA_SHARD_DOWN</code> 瓶颈。八个单元格全部使用<b>相同参数</b>：<code>--steady-ms 45000 --warmup-ms 1000 --drain-ms 8000 --poll-ms 200 --max-api-calls 3000</code>，完成口径 = 闭环回合。每个单元写出 <code>shard_capacity.json</code> 与 <code>case_meta.shard_capacity</code>。</p>
+</div>
+<table>
+<tr><th>单元</th><th>分片</th><th>容量</th><th>covers_n</th><th>回合</th><th>cps</th><th>turns_failed</th></tr>
+<tr><td><code>lfl_w1_n50_base</code></td><td>5</td><td>80</td><td>true</td><td>12</td><td>0.2667</td><td>0</td></tr>
+<tr><td><code>lfl_w1_n50_fixed</code></td><td>5</td><td>80</td><td>true</td><td><b>809</b></td><td><b>17.978</b></td><td>78</td></tr>
+<tr><td><code>lfl_w1_n100_base</code></td><td>8</td><td>128</td><td>true</td><td>5</td><td>0.1111</td><td>0</td></tr>
+<tr><td><code>lfl_w1_n100_fixed</code></td><td>8</td><td>128</td><td>true</td><td><b>789</b></td><td><b>17.533</b></td><td>209</td></tr>
+<tr><td><code>lfl_w2_n50_base</code></td><td>5</td><td>80</td><td>true</td><td>7</td><td>0.1556</td><td>0</td></tr>
+<tr><td><code>lfl_w2_n50_fixed</code></td><td>5</td><td>80</td><td>true</td><td><b>396</b></td><td><b>8.800</b></td><td>73</td></tr>
+<tr><td><code>lfl_w2_n100_base</code></td><td>8</td><td>128</td><td>true</td><td>1</td><td>0.0222</td><td>0</td></tr>
+<tr><td><code>lfl_w2_n100_fixed</code></td><td>8</td><td>128</td><td>true</td><td><b>408</b></td><td><b>9.067</b></td><td>260</td></tr>
+</table>
+<p class="small"><b>turns_failed 回源更正</b>：任务简报写 8 格全 0；回源 <code>evidence.detail.turns_failed</code> 显示 baseline 均为 0、fixed 为 <b>78 / 209 / 73 / 260</b>。所有 8 案 <code>status=PASS</code>、<code>in_flight_at_end=0</code>；该字段不影响 <code>completed_turns</code> / <code>cps</code>，本报告按实测值列出。</p>
+<p><b>标记。</b> 所有单元格 <code>same_params=true</code>（均为 45 s 窗口）。<code>baseline_collapsed</code>（cps &lt; 1.0）= <b>四个基线全部为 true</b>；<code>baseline_floor</code>（回合 ≤ 5）= N=100 为 true（5 / 1 回合）。每个比值都带 <b><code>denominator_floor_or_collapsed=true</code></b>。</p>
+<table>
+<tr><th>工作负载</th><th>N</th><th>比值（fixed / baseline cps）</th><th>denominator_floor_or_collapsed</th><th>解读</th></tr>
+<tr><td>W1（fake）</td><td>50</td><td class="warn"><b>67.4×</b>（0.2667 → 17.978）</td><td><b>true</b>（崩塌）</td><td>分母假象；仅为下界</td></tr>
+<tr><td>W1（fake）</td><td>100</td><td class="warn"><b>157.8×</b>（0.1111 → 17.533）</td><td><b>true</b>（崩塌 + 地板）</td><td>分母假象；仅为下界</td></tr>
+<tr><td>W2（真实 deepseek-flash）</td><td>50</td><td class="warn"><b>56.6×</b>（0.1556 → 8.800）</td><td><b>true</b>（崩塌）</td><td>分母假象；仅为下界</td></tr>
+<tr><td>W2（真实 deepseek-flash）</td><td>100</td><td class="bad"><b>408×</b>（0.0222 → 9.067）</td><td><b>true</b>（崩塌 + 地板）</td><td>分母假象；仅为下界</td></tr>
+</table>
+<div class="card">
+<p><b>分片修复台账。</b> <code>auto_shards=true</code>；N=50 → <b>5 分片 / 容量 80</b>，N=100 → <b>8 分片 / 容量 128</b>；<code>covers_n=true</code>。<b>阻塞性 shard-down 案例 = 0</b>（上一轮：<code>n_shards=2</code>，每个降级 W2 案例 200 次 HTTP 错误，<code>EUREKA_SHARD_DOWN</code> N=50 时 166/200、N=100 时 175/200）。fixed 臂错误日志中仍有瞬时 409 <code>EUREKA_SHARD_DOWN</code>（<b>38</b> 次，见 <code>evidence.detail.errors</code>；无案例中止）—— 已披露。</p>
+<p><b>容量平台期。</b> Fixed 45 s 窗口，N=50 → N=100：<b>W1 17.978 → 17.533 cps</b>（−2.5 %），<b>W2 8.800 → 9.067 cps</b>（+3.0 %），而分片从 5 增至 8、容量从 80 增至 128。观测到的 <b>8.8–18 cps</b> 区间是一个<b>由共享写路径 / 负载决定的平台期，而非由分片数决定</b>。</p>
+<p><b>规模化后的稳定性。</b> <code>aep_fixed_n50</code> 在 <b>5 分片</b>下运行并保持 <b>9/9 PASS</b>（AEP-1..5、migration、oom、scale_events、split_brain）。<code>aep_base_n50</code> 按设计为 <b>BLOCKED</b>（纯净基线没有 AEP 控制项）—— 属预期，不是回归。</p>
+<p><b>解读规则。</b> 相同参数使这些配对可比，但每个基线都崩塌（&lt; 1.0 cps），因此 67.4× / 157.8× / 56.6× / 408× <b>不是</b>扩展性、吞吐扩展或"无界加速"主张。图：<code>fig8_scale_capacity.png</code>（cps + 真实 n_shards，标注 covers_n）与 <code>fig9_lfl_n_scale.png</code>（仅 like-for-like）。</p>
+</div>
+
+<h3>3.5 分片容量修复 + like-for-like（Tier A 偏冷 vs Tier B A0 稳态）</h3>
+<div class="card">
+<p><b>状态：<code>CAPACITY_FIXED</code></b>（指标 <code>metrics.CAPACITY_FIX_LFL</code>）。<b>被修复的是阻塞性的 <code>EUREKA_SHARD_DOWN</code> 路径，不是吞吐。</b> <code>run_case.py</code> 现在默认 <code>--n-shards auto</code> → <code>n_shards = max(2, min(16, ceil(N/16)+1))</code>、<code>target_sessions_per_shard=16</code>，并写出 <code>shard_capacity.json</code> + <code>case_meta.shard_capacity</code>。实测：<b>N=50 → 5 分片 / 容量 80</b>，<b>N=100 → 8 分片 / 容量 128</b>，<code>covers_n=true</code>，<b>阻塞性 shard-down = 0</b>（上一轮：<code>n_shards=2</code>，<b>每个降级 W2 案例 200 次 HTTP 错误</b>；<code>EUREKA_SHARD_DOWN</code> N=50 时 <b>166/200</b>、N=100 时 <b>175/200</b>）。</p>
+<p>两个层级，永不合并：<b>Tier A</b> = warmup 1000 ms（八个被判定为 like-for-like 的单元格）；<b>Tier B</b> = A0 稳态，warmup 15000 ms。两者都是容量证据；都不是扩展性主张。</p>
+</div>
+
+<p><b>Tier A —— 相同参数</b>（<code>warmup 1000 / steady 45000 / drain 8000 / poll 200 / max-api 3000</code>）</p>
+<table>
+<tr><th>单元</th><th>分片</th><th>容量</th><th>covers_n</th><th>回合</th><th>cps</th><th>turns_failed</th></tr>
+<tr><td><code>lfl_w1_n50_base</code></td><td>5</td><td>80</td><td>true</td><td>12</td><td>0.2667</td><td>0</td></tr>
+<tr><td><code>lfl_w1_n50_fixed</code></td><td>5</td><td>80</td><td>true</td><td><b>809</b></td><td><b>17.978</b></td><td>78</td></tr>
+<tr><td><code>lfl_w1_n100_base</code></td><td>8</td><td>128</td><td>true</td><td>5</td><td>0.1111</td><td>0</td></tr>
+<tr><td><code>lfl_w1_n100_fixed</code></td><td>8</td><td>128</td><td>true</td><td><b>789</b></td><td><b>17.533</b></td><td>209</td></tr>
+<tr><td><code>lfl_w2_n50_base</code></td><td>5</td><td>80</td><td>true</td><td>7</td><td>0.1556</td><td>0</td></tr>
+<tr><td><code>lfl_w2_n50_fixed</code></td><td>5</td><td>80</td><td>true</td><td><b>396</b></td><td><b>8.800</b></td><td>73</td></tr>
+<tr><td><code>lfl_w2_n100_base</code></td><td>8</td><td>128</td><td>true</td><td>1</td><td>0.0222</td><td>0</td></tr>
+<tr><td><code>lfl_w2_n100_fixed</code></td><td>8</td><td>128</td><td>true</td><td><b>408</b></td><td><b>9.067</b></td><td>260</td></tr>
+</table>
+<table>
+<tr><th>工作负载</th><th>N</th><th>比值（fixed/base cps）</th><th>denominator_floor_or_collapsed</th></tr>
+<tr><td>W1</td><td>50</td><td class="warn">67.4×</td><td><b>true</b>（崩塌）</td></tr>
+<tr><td>W1</td><td>100</td><td class="warn">157.8×</td><td><b>true</b>（崩塌 + 地板）</td></tr>
+<tr><td>W2</td><td>50</td><td class="warn">56.6×</td><td><b>true</b>（崩塌）</td></tr>
+<tr><td>W2</td><td>100</td><td class="bad">408×</td><td><b>true</b>（崩塌 + 地板）</td></tr>
+</table>
+<p class="small">八个 Tier A 单元共享相同参数（<code>same_params=true</code>，由 <code>cmd.json</code> argv 验证）。每个比值都是<b>下界 / 分母假象</b>，不是超越结论。</p>
+
+<p><b>Tier B —— A0 稳态</b>（<code>warmup 15000 ms</code>，其余相同）</p>
+<table>
+<tr><th>单元</th><th>分片</th><th>容量</th><th>回合</th><th>cps</th><th>turns_failed</th><th>warmup_ready_all</th><th>wait</th><th>状态</th></tr>
+<tr><td><code>w1_n50_fixed</code></td><td>5</td><td>80</td><td>1671</td><td><b>37.133</b></td><td>96</td><td>true</td><td>3.07 s</td><td class="ok">PASS</td></tr>
+<tr><td><code>w1_n100_fixed</code></td><td>8</td><td>128</td><td>1603</td><td><b>35.622</b></td><td>155</td><td>true</td><td>7.34 s</td><td class="ok">PASS</td></tr>
+<tr><td><code>w2_n100_fixed</code></td><td>8</td><td>128</td><td>696</td><td><b>15.467</b></td><td>133</td><td>true</td><td>8.11 s</td><td class="ok">PASS</td></tr>
+<tr><td><code>w2_n50_fixed</code></td><td>5</td><td>80</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="warn"><b>STALL → UNDECIDABLE</b></td></tr>
+<tr><td><code>w2_n50_fixed_b</code></td><td>5</td><td>80</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="warn"><b>STALL → UNDECIDABLE</b></td></tr>
+<tr><td><code>w1_n50_base</code></td><td>5</td><td>80</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="warn"><b>baseline STALL → UNDECIDABLE</b></td></tr>
+<tr><td><code>w1_n100_base</code></td><td>8</td><td>128</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="warn"><b>baseline STALL → UNDECIDABLE</b></td></tr>
+</table>
+<p class="small"><b>4 个单元为 UNDECIDABLE</b>（<code>wall_stall:no-progress limit_s=30</code>）：W2 N=50 的两次 A0 重复，以及 W1 的两个基线。它们<b>不是</b>产品红或绿；不推算任何 cps。因此 Tier B <b>没有 A0-vs-基线比值</b> —— 这是明示的限制，不是隐藏的。</p>
+
+<p><b>失败构成</b>（原始 <code>evidence.detail.errors</code>，逐行分类）</p>
+<table>
+<tr><th>类别</th><th>Tier A</th><th>Tier B</th><th>合计</th></tr>
+<tr><td><code>blocking_shard_down</code></td><td class="ok"><b>0</b></td><td class="ok"><b>0</b></td><td class="ok"><b>0</b></td></tr>
+<tr><td><code>transient_409</code>（非阻塞）</td><td>38</td><td>29</td><td>67</td></tr>
+<tr><td><code>not_ready_503</code>（启动窗口）</td><td>354</td><td>270</td><td>624</td></tr>
+<tr><td><code>client_10048</code>（探针 urllib 端口耗尽 —— D-T2 器械）</td><td>322</td><td>224</td><td>546</td></tr>
+<tr><td><code>other</code></td><td>5</td><td>12</td><td>17</td></tr>
+</table>
+<p><b>残余失败是器械 / 启动窗口，不是容量</b>：客户端 <code>WinError 10048</code> 位于探针的 urllib 池，<code>EUREKA_NOT_READY</code> 属启动窗口；没有任何一项中止案例。</p>
+
+<div class="card">
+<p><b>平台期。</b> Tier B W1：从 N=50 到 N=100 为 <b>37.133 → 35.622 cps</b>（<b>−4.1 %</b>），而分片从 <b>5 增至 8</b> → <b>容量平台期，而非扩展</b>。Tier B W2：N=100 = <b>15.467 cps</b>；N=50 = UNDECIDABLE。跨层级观测到的 A0 区间为 <b>8.8–37 cps</b>，取决于 <b>warmup 与工作负载</b>（Tier A warmup 1 s vs Tier B 15 s）。本报告<b>不主张扩展性</b>。</p>
+<p><b>规模化后的稳定性。</b> <code>aep_fixed_n50</code> 在 <b>5 分片</b>下运行并保持 <b>9/9 PASS</b>；<code>aep_base_n50</code> = <b>BLOCKED</b>（纯净基线没有 AEP 控制项，属预期）。</p>
+<p><b>图。</b> <code>fig8_scale_capacity.png</code>（双轴 cps + <code>n_shards</code>；Tier A/B 配色；标注 <code>covers_n</code>；STALL 记为 UNDECIDABLE，不是 0）与 <code>fig10_shard_fix.png</code>（阻塞性 SHARD_DOWN 200→0 + 按层级分解的残余构成）。</p>
+</div>
+
+<h2>4. 消融 —— A0 <code>fixed</code> vs <code>adaptive</code>（AEP 贡献，同 N=20 / 同负载）</h2>
+<table>
+<tr><th>项</th><th>fixed</th><th>adaptive</th><th>说明</th></tr>
+<tr><td>AEP 不变量</td><td class="ok">9/9 PASS</td><td class="ok">9/9 PASS</td><td>在不变量上等价</td></tr>
+<tr><td>bundle 耗时</td><td>8.99 s</td><td>9.734 s</td><td>Δ +0.744 s，n=1 —— 不作性能主张</td></tr>
+<tr><td>AEP-5 drain 延迟</td><td>72.4 / 44.3 ms</td><td>33.4 / 30.1 ms</td><td>更低，n=1 —— 不构成主张</td></tr>
+<tr><td>AEP-4 分片边界</td><td>min 2 / max 2</td><td>min 1 / max 2</td><td>adaptive 放宽下限，仍在界内</td></tr>
+<tr><td>readmodel / cold</td><td colspan="2" class="warn">UNMEASURED</td><td>无任何方向证据</td></tr>
+</table>
+<p><b>结果：EQUIVALENT_ON_INVARIANTS。</b> Adaptive AEP 未带来新的不变量结果，本次运行也未显示性能收益。完整数据：<code>e2b/stats/e2b_ablation.json</code>。</p>
+
+<h2>5. 图表（重绘；已修复 v1 仅 cps 轴的问题）</h2>
+
+<figure>
+  <img src="charts/fig1_four_metrics_two_workloads.png" alt="four metrics two workloads">
+  <figcaption><b>图 1.</b> 四项指标 × 两个工作负载。<b>W1:M2 双轴</b>：effective_events/s（左，主指标）+ completed_turns/s（右，次指标，已标注）。<b>W2:M2 仅 cps 轴</b>（W2 有效比值以文字注明并保留在表格中）。M3/M4 仅 W1；W2 单元格标为 N/A。</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig2_n_sweep.png" alt="N sweep">
+  <figcaption><b>图 2.</b> <b>SUPERSEDED_WINDOW_MISMATCH</b>（带水印）。首轮 N 点（20/50/100）× W1/W2 × 两臂，为可追溯而保留；不参与判定。like-for-like 轮请用图 9。</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig3_latency_distributions.png" alt="latency distributions">
+  <figcaption><b>图 3.</b> 按工作负载的 M1 延迟：已记录样本 + p50/p95 标记；图注标明"20 中 5 / 10 中 5"。</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig4_forest_ci.png" alt="forest CI">
+  <figcaption><b>图 4.</b> treatment/baseline 比值的 Bootstrap 95% CI 森林图（对数刻度）。延迟 &lt;1 更快，吞吐 &gt;1 更好。含 W1 有效 + W1/W2 cps；W2 有效以表格呈现，不作森林图。N=50/100 省略（n=1 → 无 CI）。</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig5_equivalence_matrix.png" alt="equivalence matrix">
+  <figcaption><b>图 5.</b> 等价 / 不变量矩阵：SEM 字段（绿色 = 相等 / 琥珀 = 已登记偏差）、AEP 9 条不变量、M4 检查项。</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig6_queue_resources.png" alt="queue resources">
+  <figcaption><b>图 6.</b> 队列深度最大值、harness 子进程 RSS 峰值（不同进程架构 —— 不是 M3）、M4 恢复时间。</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig7_ablation_aep.png" alt="ablation AEP">
+  <figcaption><b>图 7.</b> A0 消融：fixed vs adaptive 的 AEP 不变量 + bundle 耗时。</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig8_scale_capacity.png" alt="scale capacity">
+  <figcaption><b>图 8（重绘）。</b> 双轴 —— A0 cps（左，对数）+ 真实 <code>n_shards</code>（右）；<b>Tier A vs Tier B 配色</b>；每个 Tier A 点标注 <code>covers_n</code>、分片与容量；Tier B 的 STALL 显示为 UNDECIDABLE（永不为 0）。基线崩塌；比值带分母标记。</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig9_lfl_n_scale.png" alt="like-for-like N scale">
+  <figcaption><b>图 9.</b> 仅 like-for-like N 规模（<code>e2b/scale_lfl/**</code>）。W1/W2 fixed vs baseline cps 于对数轴，带 <code>baseline_collapsed</code> / <code>baseline_floor</code> 标记与同 N 比值标签。旧 <code>e2b/scale/**</code> 已排除。</figcaption>
+</figure>
+<figure>
+  <img src="charts/fig10_shard_fix.png" alt="shard fix and failure composition">
+  <figcaption><b>图 10（新增）。</b> 阻塞性 <code>EUREKA_SHARD_DOWN</code> 200 → 0（上一轮每降级案例的 HTTP 错误 vs 当前阻塞案例数）+ 按层级堆叠的残余失败构成（瞬时 409 / 503 / 客户端 10048 / 其他；<code>blocking=0</code>）。</figcaption>
+</figure>
+
+<h2>6. 方法</h2>
+<ul>
+  <li><b>基线隔离</b>：纯净 opencode 1.19.0，经 npm 全局安装；二进制硬链接在 dev 树之外验证（<code>dev_tree_used=false</code>）；sha256 固定。</li>
+  <li><b>统一完成口径（v2）</b>：回合仅在 assistant 消息存在且到达终态时算完成（treatment 用 <code>state == terminal</code>；基线沿用旧口径 <code>state != busy AND message_count ≥ 2</code>）。<code>effective_events_per_s</code> 是 W1:M2 的设计主指标。</li>
+  <li><b>阻塞式顺序</b>：prereg → baseline → manifest 冻结 → treatment；mtime 闸门 G0 已验证。</li>
+  <li><b>AR1 流式取消修复</b>：E2 的 W2:M1 为 2032.5 ms（取消/停止在流路径上未传播）。AR1 之后，W2:M1 = <b>223.0 ms</b>（相对 E2 为 9.11×，相对纯净基线为 1.75×）。这就是 treatment 重跑为 <code>treatment_v2</code> 的原因。</li>
+  <li><b>N 规模，第二轮（like-for-like）</b>：自动分片容量修复（<code>n_shards = max(2, min(16, ceil(N/16)+1))</code>；<code>target_sessions_per_shard=16</code>）消除了 <code>n_shards=2</code> / <code>EUREKA_SHARD_DOWN</code> 瓶颈。<code>e2b/scale_lfl/lfl_{w1,w2}_n{50,100}_{base,fixed}</code> 以完全相同的 <code>--steady-ms 45000 --warmup-ms 1000 --drain-ms 8000 --poll-ms 200 --max-api-calls 3000</code> 重跑同一 <code>M2LOOP</code> 指标，每格一次重复，每次运行写出 <code>shard_capacity.json</code>。<b>Tier B</b>（<code>e2b/scale_lfl2/**</code>）以 <code>--warmup-ms 15000</code> 重复 A0 臂以获得稳态点；其 STALL 单元与 <code>scale_lfl/_probe_warm15</code> 属器械/warmup 试验，<b>不参与判定</b>。首轮扫描 <code>e2b/scale/**</code> 为 <b>SUPERSEDED_WINDOW_MISMATCH</b>，不参与判定。</li>
+  <li><b>证据卫生</b>：判定输入严格等于 <code>e2b_stats.json → judged_inputs</code> 中的白名单。pre-AR1 的 <code>e2b/treatment/*</code> 与 E2 时代的 <code>e2/treatment/*</code> 被排除。可由 <code>e2b/stats/e2b_stats.py</code> 复现（种子 20261111）。</li>
+  <li><b>模型政策</b>：仅 <code>deepseek-flash</code>；<code>v4pro_hits_allowed = 0</code>；本报告中不出现其他模型 id。</li>
+</ul>
+
+<h2>7. 边界与反例</h2>
+<div class="card">
+<ol>
+  <li><b>N=50/100 是容量点，不是规模曲线。</b> 第二轮 like-for-like 单元格共享相同的 45 s 参数；基线仍然崩塌（&lt; 1.0 cps），因此比值带分母标记。首轮扫描 <code>e2b/scale/**</code> 为 <b>SUPERSEDED_WINDOW_MISMATCH</b>。无外推、无"无限加速"、无超越主张。G9 = <code>CAPACITY_FIXED</code>（<code>blocking_shard_down=0</code>、<code>covers_n</code>、AEP 9/9、Tier A 同参数）；G9a/G9b = NO EXCEED CONCLUSION。</li>
+  <li><b>n = 3（M2）/ n = 5 记录（M1）/ n = 1（N=50/100）。</b> 统计功效极低。无 p 值 / Holm；N=50/100 无 CI。n=3 时的 Cliff's δ 仅表方向。</li>
+  <li><b>Fake provider 不是语义代理。</b> W1 只检验内核架构；语义正确性仅由 W2 + SEM 说话。</li>
+  <li><b>M3 基线含负向噪声。</b> 基线 N=100 = −0.706 MB/会话 是测量噪声，不是节省。不要把 N=100 的差值当作改进引用。</li>
+  <li><b>AEP 余量有限。</b> N=20 下 fixed 与 adaptive 均 9/9；adaptive 未显示不变量或性能收益（n=1）。readmodel/cold 为 UNMEASURED。</li>
+  <li><b>W2:M1 存在 p95 长尾。</b> p50 223.0 ms，但 p95 <b>279.9 ms</b>（p95/p50 ≈ 1.26）；样本跨 214–292 ms。引用核心结论时须一并引用长尾。</li>
+  <li><b>M2 承载两个不同的量。</b> cps 与 effective_events/s 不可互换。manifest 以 cps 为闸门；设计主指标是 effective_events/s。</li>
+  <li><b>Harness RSS ≠ 每会话内存。</b> 图 6 的子进程 RSS 峰值反映的是不同进程架构，不是受控的 M3 指标。</li>
+  <li><b>SEM 是"带登记偏差的等价"</b>，不是逐字节相同的输出；工具提示词不等价，因为基线缺少 f701_echo。基线 SEM 为 E2 的纯净运行。</li>
+  <li><b>Fixed 臂的回合失败并非为零。</b> 简报的 <code>turns_failed=0</code> 只对基线成立；第二轮 fixed 单元格为 78 / 209（W1）与 73 / 260（W2）。所有案例 PASS 且 <code>in_flight_at_end=0</code>；计数已披露，不用作分母。首轮 W2 运行还叠加了 harness 降级（312 / 2224）。</li>
+  <li><b>Tier B 部分为 UNDECIDABLE。</b> 在真实 15 s warmup 下，<code>w2_n50_fixed</code>（两次重复）与两个 Tier B 基线均命中 <code>wall_stall:no-progress</code> → 4 个 UNDECIDABLE 单元。Tier B <b>没有</b> A0-vs-基线比值，其 W2 N=50 容量未知。属器械/warmup 限制，不是产品红/绿。</li>
+  <li><b>容量修复针对的是阻塞性 shard-down，不是速度。</b> 残余行是客户端 <code>WinError 10048</code>（探针 urllib 端口耗尽，D-T2 器械）、<code>EUREKA_NOT_READY</code> 503（启动）、瞬时 409 <code>EUREKA_SHARD_DOWN</code>；<code>blocking_shard_down = 0</code>。不要把它读成吞吐改进。</li>
+</ol>
+</div>
+
+<h2>8. 未主张</h2>
+<div class="card">
+<p>本报告<b>不</b>主张：世界级 / SOTA；新内核可替代旧核；FULL-spec 通过；跨工作负载复合（W1 与 W2 永不合并）；N=50/100 的比值是扩展性收益、或基线崩塌意味着"无界加速"；adaptive AEP 改善性能或内存；W1（fake provider）的语义正确性。</p>
+</div>
+
+<h2>9. 闸门汇总</h2>
+<table>
+<tr><th>闸门</th><th>状态</th><th>决定性取值</th></tr>
+<tr><td>G0 流程 / mtime 顺序</td><td class="ok">PASS</td><td>prereg &lt; baseline.start；baseline.end &lt; manifest &lt; fixed.start</td></tr>
+<tr><td>G1 A_main_kernel W1</td><td class="ok">PASS</td><td>95.5 ms ≤ 291.72（3.98×）</td></tr>
+<tr><td>G2 A_main_kernel W2</td><td class="ok">PASS</td><td>223.0 ms ≤ 367.12（1.75×；相对 E2 为 AR1 9.11×）</td></tr>
+<tr><td>G3 throughput_queue W1</td><td class="ok">PASS</td><td>cps 44.07 ≥ 1.247（有效 132.2/s）</td></tr>
+<tr><td>G4 throughput_queue W2</td><td class="ok">PASS</td><td>cps 23.20 ≥ 1.98（有效 116.0/s）</td></tr>
+<tr><td>G5 memory_per_session W1</td><td class="ok">PASS</td><td>0.286/0.117/0.060 ≤ 1.208/1.1618/1.0</td></tr>
+<tr><td>G6 crash_recovery W1</td><td class="ok">PASS</td><td>受影响 0.50 ≤ 1.0；fail_closed；bounded；总数 4==4</td></tr>
+<tr><td>G7 AEP fixed+adaptive</td><td class="ok">PASS</td><td>两者均 9/9（含 aep_scale_events）</td></tr>
+<tr><td>G8 SEM W2</td><td class="ok">PASS</td><td>3/3 重复通过</td></tr>
+<tr><td>G9 N=50/100 like-for-like 容量证据</td><td class="ok">CAPACITY_FIXED</td><td>自动分片：N=50 5 分片/容量 80；N=100 8 分片/容量 128；covers_n=true；<b>阻塞性 shard-down = 0</b>（上一轮每案 200 次 HTTP 错误；SHARD_DOWN 166/200 + 175/200）；5 分片下 AEP 9/9；Tier A 八格参数相同；Tier B（warmup 15 s）W1 37.13→35.62 cps（−4%），W2 N=100 15.47 cps，4 个 UNDECIDABLE。</td></tr>
+<tr><td>G9a N=50（like-for-like）</td><td class="bad">NO EXCEED CONCLUSION</td><td>W1 0.2667→17.978 cps（67.4×），W2 0.1556→8.800（56.6×）；两者均 baseline_collapsed → 带分母标记。</td></tr>
+<tr><td>G9b N=100（like-for-like）</td><td class="bad">NO EXCEED CONCLUSION</td><td>W1 0.1111→17.533 cps（157.8×），W2 0.0222→9.067（408×）；baseline_collapsed + baseline_floor → 仅为下界。</td></tr>
+</table>
+<p class="small">逐闸门完整明细：<code>e2b/report/E2B_GATES.md</code>。</p>
+
+<h2>10. 复现与溯源</h2>
+<div class="card">
+<p><code>python e2b\stats\e2b_stats.py</code> → <code>e2b/stats/e2b_stats.json</code> + <code>e2b_ablation.json</code>（exit 0）<br>
+<code>python e2b\report\make_e2b_charts.py</code> → <code>e2b/report/charts/*.png</code>，含 <code>fig8_scale_capacity.png</code>、<code>fig9_lfl_n_scale.png</code> + <code>fig10_shard_fix.png</code>（exit 0）<br>
+<code>python e2b\report\e2b_selfcheck.py</code> → 数字 / 图表 / superseded 自检（exit 0；含 <code>metrics.CAPACITY_FIX_LFL</code>）<br>
+<code>python e2b\report\e2b_lfl_redproof.py</code> → 4/4 RED 证明 + 恢复 GREEN（exit 0）</p>
+<p class="small">所有数值均从冻结的 E2b JSON 读取。来源：<code>e2b/prereg/E2b_prereg.json</code>、<code>e2b/threshold_manifest.json</code>、<code>e2b/baseline_reference.json</code>、<code>e2b/baseline/{fake_loop_r1..3,real_loop_r1..3,M1_w1,M1_w2,M3,M4}</code>、<code>e2b/treatment_v2/*</code>、<code>e2b/scale_lfl/**</code>（Tier A like-for-like 判定输入）+ <code>e2b/scale_lfl2/**</code>（Tier B A0 稳态；STALL 单元为 UNDECIDABLE）、<code>e2b/sem_compare_r{1,2,3}.json</code>。旧 <code>e2b/scale/**</code> 为 SUPERSEDED_WINDOW_MISMATCH。源指纹记录于 <code>e2b_stats.json</code>。</p>
+</div>
+
+<p class="small" style="margin-top:40px">E2B-REPORT · 统计与报告 owner · 阈值/判定/证据不变 · 由 E2b 证据生成。</p>
+
+</div>
+</body>
+</html>
+
+
+**基线中止披露（SOFT-R4-2）**：纯净基线的 `outcomes.aborted` 为 **88 / 192 / 94 / 97**（W1 N=50 / W1 N=100 / W2 N=50 / W2 N=100）—— 即基线同样中止了大多数尝试；基线 `turns_failed=0` 反映的是计数规则（aborted != failed），而非基线健康。因此基线崩塌既是吞吐驱动，也是中止驱动。

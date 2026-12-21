@@ -1,0 +1,335 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:eureka:prokaryon:config_keys:1.0.0",
+  "title": "Eureka Prokaryon execution-plane configuration keys",
+  "description": "PROPOSAL ONLY（未获 V2 批准前不得作为下游编码依据）。权威依据 = session/config.py ExecConfig.from_env + aep/pool.py PoolConfig.from_env + session/model_runner.py + event/gateway.py。根对象 = 运行配置的 JSON（prokaryon.json）；env 前缀 EUREKA_*（AEP_* 为历史别名，双读）。所有默认值以实现为准；文件键与 env 键并列登记，读取优先级：env > JSON > 默认。",
+  "version": "1.0.0",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "config_file": {
+      "type": "string",
+      "default": "prokaryon.json",
+      "description": "配置文件（提案名）。契约兼容：优先 prokaryon.json / prokaryon.jsonc，回退 opencode.json / opencode.jsonc（双读；写新不删旧）。本 schema 不实现读取逻辑，仅供配置契约登记。"
+    },
+    "legacy_config_file": {
+      "type": "string",
+      "default": "opencode.json"
+    },
+    "env_prefix": {
+      "const": "EUREKA_",
+      "description": "执行面 env 前缀（实现：session/config.py:64-93、aep/pool.py:114-142）。model provider 使用 F701_MODEL_* + DEEPSEEK_API_KEY（见 properties.model）。"
+    },
+    "mode": {
+      "enum": ["adaptive", "manual", "fixed"],
+      "default": "adaptive",
+      "description": "AEP 池模式（PoolConfig.mode，aep/pool.py:98, 114-115）。env: AEP_MODE | EUREKA_AEP_MODE。fixed 时 min=max=target 被钉死（normalize(), pool.py:155-159）。"
+    },
+    "min_shards": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "AEP 最小分片数（pool.py:99）。env: AEP_MIN | EUREKA_AEP_MIN_SHARDS。"
+    },
+    "max_shards": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 8,
+      "description": "AEP 最大分片数（pool.py:100）。env: AEP_MAX | EUREKA_AEP_MAX_SHARDS。不变量 max_shards >= min_shards。"
+    },
+    "target_shards": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "AEP 目标分片数（pool.py:107, 140-142）。env: AEP_TARGET | EUREKA_AEP_TARGET_SHARDS。"
+    },
+    "target_sessions_per_shard": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 16,
+      "description": "每分片目标会话数（pool.py:101）。env: AEP_TARGET_SESSIONS_PER_SHARD | EUREKA_AEP_TARGET_SESSIONS_PER_SHARD。"
+    },
+    "mem_watermark_mb": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 8192,
+      "description": "内存水位（MB，pool.py:102）。env: AEP_WATERMARK | EUREKA_AEP_MEM_WATERMARK_MB。"
+    },
+    "avail_floor_mb": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 6144,
+      "description": "系统可用内存下限（MB，pool.py:103）。env: EUREKA_AEP_AVAIL_FLOOR_MB。"
+    },
+    "scale_cooldown_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 5000,
+      "description": "扩缩冷却窗（ms，pool.py:104）。env: AEP_COOLDOWN_MS | EUREKA_AEP_SCALE_COOLDOWN_MS。"
+    },
+    "scale_deadband_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.2,
+      "description": "扩缩死区（比例，pool.py:105）。env: EUREKA_AEP_SCALE_DEADBAND_PCT。"
+    },
+    "watermark_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.75,
+      "description": "水位触发比例（pool.py:106）。env: EUREKA_AEP_WATERMARK_PCT。"
+    },
+    "exec": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "执行面 HTTP 配置（session/config.py:39-53 ExecConfig）。env 见各字段 description。",
+      "properties": {
+        "host": {
+          "type": "string",
+          "default": "127.0.0.1",
+          "description": "env: EUREKA_EXEC_HOST | AEP_HOST"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "default": 0,
+          "description": "0 = 临时端口。env: EUREKA_EXEC_PORT | AEP_PORT"
+        },
+        "instance_id": {
+          "type": "string",
+          "default": "inst-<pid>",
+          "description": "env: EUREKA_INSTANCE_ID；缺省由进程 pid 派生（config.py:94-95）。"
+        },
+        "instance_offset": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "多开 offset。env: EUREKA_SPECTRUM_OFFSET | EUREKA_INSTANCE_OFFSET"
+        },
+        "cdp_port": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "env: EUREKA_CDP_PORT"
+        },
+        "kernel_port": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "env: EUREKA_KERNEL_PORT"
+        },
+        "turn_steps": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 3,
+          "description": "合成生命周期路径步数（runner=None）。env: EUREKA_TURN_STEPS"
+        },
+        "turn_step_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 20,
+          "description": "合成路径步间隔。env: EUREKA_TURN_STEP_MS"
+        },
+        "sse_heartbeat_ms": {
+          "type": "integer",
+          "minimum": 10,
+          "default": 15000,
+          "description": "SSE 心跳间隔。env: EUREKA_SSE_HEARTBEAT_MS"
+        },
+        "sse_max_backlog": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1024,
+          "description": "SSE 单次回放批量上限。env: EUREKA_SSE_MAX_BACKLOG"
+        },
+        "aep_control": {
+          "type": "boolean",
+          "default": true,
+          "description": "AEP 管理面开关（/aep/*）。env: EUREKA_AEP_CONTROL"
+        },
+        "lease_ttl_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "default": 30000,
+          "description": "租约 TTL。env: EUREKA_LEASE_TTL_MS"
+        },
+        "drain_deadline_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "default": 30000,
+          "description": "drain 截止（过期按 interrupt 终止）。env: EUREKA_DRAIN_DEADLINE_MS"
+        },
+        "executor_prefix": {
+          "type": "string",
+          "default": "exec-",
+          "description": "executor_id 前缀（executor_id_for）。env: EUREKA_EXECUTOR_PREFIX"
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "模型执行面（session/model_runner.py:25-32）。凭据只从 env DEEPSEEK_API_KEY 读取；禁止落盘/写入事件/日志/healthz。",
+      "properties": {
+        "base_url": {
+          "type": "string",
+          "default": "https://api.deepseek.com",
+          "description": "env: F701_MODEL_BASE"
+        },
+        "model": {
+          "type": "string",
+          "default": "deepseek-flash",
+          "description": "env: F701_MODEL。实现默认 deepseek-flash（AGENTS v47 模型 ID 纪律）；architecture_contract@1 文本写 deepseek-v4-pro，差异见 V2_PREP.md §三。"
+        },
+        "timeout_s": {
+          "type": "number",
+          "minimum": 0,
+          "default": 60,
+          "description": "env: F701_MODEL_TIMEOUT_S"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "env: F701_MODEL_ENABLED"
+        },
+        "runner_mode_env": {
+          "const": "EUREKA_MODEL_RUNNER",
+          "description": "active（生产，默认）| legacy（仅生命周期测试）。aep/shard_worker.py:40-44。"
+        },
+        "api_key_env": {
+          "const": "DEEPSEEK_API_KEY",
+          "description": "唯一凭据来源；不复制、不落盘。"
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "持久化布局（truth_hot_contract@0 §storage；event/store.py:97-99）。",
+      "properties": {
+        "db_file": {
+          "type": "string",
+          "default": "data/prokaryon.db",
+          "description": "SQLite 数据库文件（契约 db_file_default）。"
+        },
+        "journal_mode": {
+          "const": "WAL"
+        },
+        "busy_timeout_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 5000
+        },
+        "foreign_keys": {
+          "type": "boolean",
+          "default": true
+        },
+        "data_dir": {
+          "type": "string",
+          "default": "~/.local/share/eureka-prokaryon",
+          "description": "数据目录（提案名）。兼容窗口内复制而非移动；旧目录只读保留。"
+        },
+        "legacy_data_dir": {
+          "type": "string",
+          "default": "~/.local/share/opencode"
+        }
+      }
+    },
+    "gateway": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "内部写通道（非产品面）。event/gateway.py:79-80。",
+      "properties": {
+        "write_url_env": {
+          "const": "EUREKA_GATEWAY_WRITE_URL"
+        },
+        "write_token_env": {
+          "const": "EUREKA_PROKARYON_WRITE_TOKEN"
+        }
+      }
+    }
+  },
+  "x-invariants": [
+    "min_shards <= max_shards",
+    "min_shards <= n_target <= max_shards",
+    "mode=fixed ⇒ min_shards = max_shards = target_shards（normalize 后）",
+    "0 <= scale_deadband_pct <= 1",
+    "0 <= watermark_pct <= 1",
+    "avail_floor_mb < mem_watermark_mb（推荐；实现未强制断言）"
+  ],
+  "x-env-mapping": {
+    "AEP_MODE": "mode",
+    "EUREKA_AEP_MODE": "mode (alias)",
+    "AEP_MIN": "min_shards",
+    "EUREKA_AEP_MIN_SHARDS": "min_shards (alias)",
+    "AEP_MAX": "max_shards",
+    "EUREKA_AEP_MAX_SHARDS": "max_shards (alias)",
+    "AEP_TARGET": "target_shards",
+    "EUREKA_AEP_TARGET_SHARDS": "target_shards (alias)",
+    "AEP_TARGET_SESSIONS_PER_SHARD": "target_sessions_per_shard",
+    "EUREKA_AEP_TARGET_SESSIONS_PER_SHARD": "target_sessions_per_shard (alias)",
+    "AEP_WATERMARK": "mem_watermark_mb",
+    "EUREKA_AEP_MEM_WATERMARK_MB": "mem_watermark_mb (alias)",
+    "EUREKA_AEP_AVAIL_FLOOR_MB": "avail_floor_mb",
+    "AEP_COOLDOWN_MS": "scale_cooldown_ms",
+    "EUREKA_AEP_SCALE_COOLDOWN_MS": "scale_cooldown_ms (alias)",
+    "EUREKA_AEP_SCALE_DEADBAND_PCT": "scale_deadband_pct",
+    "EUREKA_AEP_WATERMARK_PCT": "watermark_pct",
+    "EUREKA_EXEC_HOST": "exec.host",
+    "AEP_HOST": "exec.host (alias)",
+    "EUREKA_EXEC_PORT": "exec.port",
+    "AEP_PORT": "exec.port (alias)",
+    "EUREKA_INSTANCE_ID": "exec.instance_id",
+    "EUREKA_SPECTRUM_OFFSET": "exec.instance_offset",
+    "EUREKA_INSTANCE_OFFSET": "exec.instance_offset (alias)",
+    "EUREKA_CDP_PORT": "exec.cdp_port",
+    "EUREKA_KERNEL_PORT": "exec.kernel_port",
+    "EUREKA_TURN_STEPS": "exec.turn_steps",
+    "EUREKA_TURN_STEP_MS": "exec.turn_step_ms",
+    "EUREKA_SSE_HEARTBEAT_MS": "exec.sse_heartbeat_ms",
+    "EUREKA_SSE_MAX_BACKLOG": "exec.sse_max_backlog",
+    "EUREKA_AEP_CONTROL": "exec.aep_control",
+    "EUREKA_LEASE_TTL_MS": "exec.lease_ttl_ms",
+    "EUREKA_DRAIN_DEADLINE_MS": "exec.drain_deadline_ms",
+    "EUREKA_EXECUTOR_PREFIX": "exec.executor_prefix",
+    "EUREKA_MODEL_RUNNER": "model.runner_mode_env",
+    "F701_MODEL_BASE": "model.base_url",
+    "F701_MODEL": "model.model",
+    "F701_MODEL_TIMEOUT_S": "model.timeout_s",
+    "F701_MODEL_ENABLED": "model.enabled",
+    "DEEPSEEK_API_KEY": "model.credential (只读注入)",
+    "EUREKA_GATEWAY_WRITE_URL": "gateway.write_url_env",
+    "EUREKA_PROKARYON_WRITE_TOKEN": "gateway.write_token_env"
+  }
+}

@@ -1,0 +1,90 @@
+# 锚点文档：S2:probe
+
+> **状态锚点 / 闭合声明（family=state）** · 归档档案（status=archived） · scope=`f37/b7`
+>
+> 本文件是**单一锚点**的独立声明文档。机器可读声明只存在于下方唯一的 `anchor` 块中，系统从该块抽取声明；本正文仅供人类阅读，不参与声明语义。
+
+## 元信息
+
+| 项 | 值 |
+|---|---|
+| claim id | `legacy.S2:probe` |
+| subject | `artifact:S2:probe` |
+| 声明类型 claim_type | `closure` |
+| 断言状态 asserted_status | `已闭合` |
+| 生命周期 status | `archived` |
+| 锚点族 family | `state`（状态锚点 / 闭合声明） |
+| 权威 authority | `none`（actor=`none`，decided_at=`2026-10-30T09:40:27+08:00`） |
+| 证据 evidence | `.anchors/S2_probe.json`（`sha256:1abb08ed92fbe1083620979a0556b385bc7b8d32647beb32edaf9d1f0c60138c`） |
+| 来源 source_file | `.anchors/S2_probe.json` |
+| legacy bucket | `legacy_open` |
+| 批次 batch_id | `legacy-import-20261030T094027+0800` |
+| generation / supersedes | `1` / `null` |
+| provenance | `structured` |
+| 文档路径 document_ref | `test_reports/f37/hsg/new_standard/documents/S2_probe.md` |
+| 归档文档 archive_document_ref | `.trae/documents/archive/anchors/legacy/S2_probe.md`（待主线程验收后复制） |
+
+```anchor
+{
+  "schema": "anchor/v1",
+  "scope": "f37/b7",
+  "claims": [
+    {
+      "id": "legacy.S2:probe",
+      "subject": {
+        "kind": "artifact",
+        "id": "S2:probe"
+      },
+      "claim_type": "closure",
+      "asserted_status": "已闭合",
+      "asserted_by": {
+        "kind": "agent",
+        "actor": "legacy-import"
+      },
+      "asserted_at": "2026-10-30T09:40:27+08:00",
+      "generation": 1,
+      "supersedes": null,
+      "status": "archived",
+      "body_hash": "sha256:5ce56ed08e12c949bf5ef1250742941a15f470944c08d77593dc6b32ef8a403f",
+      "evidence": [
+        {
+          "kind": "file",
+          "ref": ".anchors/S2_probe.json",
+          "hash": "sha256:1abb08ed92fbe1083620979a0556b385bc7b8d32647beb32edaf9d1f0c60138c"
+        }
+      ],
+      "authority": {
+        "kind": "none",
+        "actor": "none",
+        "decided_at": "2026-10-30T09:40:27+08:00"
+      },
+      "valid_until": {
+        "dependency": "sha256:1abb08ed92fbe1083620979a0556b385bc7b8d32647beb32edaf9d1f0c60138c"
+      },
+      "provenance": "structured"
+    }
+  ]
+}
+```
+
+## 声明说明
+
+该声明的主体是 `artifact:S2:probe`，声明类型为 `closure`（闭合声明）。历史断言给出 `已闭合`。
+
+这是一条**归档**声明（`status=archived`），不是活跃闭合结论：`authority.kind=none` 表示从未获得人类或 GN-004 的权威认证，`provenance=structured` 表示声明由结构化迁移产生而非人工签收。本条永不产生 `SUPPORTED`。
+
+`asserted_by` 为 `agent:legacy-import`，断言时间 `2026-10-30T09:40:27+08:00`；`generation=1`，`supersedes=null`，即本代声明不取代任何先前声明。
+
+## 证据与出处
+
+证据来源文件：`.anchors/S2_probe.json`（kind=`file`），其真实字节 sha256 为 `sha256:1abb08ed92fbe1083620979a0556b385bc7b8d32647beb32edaf9d1f0c60138c`。`source_file` 即 `.anchors/S2_probe.json`，与证据引用一致。
+
+`valid_until.dependency` 复用该证据哈希：`sha256:1abb08ed92fbe1083620979a0556b385bc7b8d32647beb32edaf9d1f0c60138c`。证据文件位于只读归档面 `.anchors/`，本次迁移未改动其字节。
+
+## 迁移注记
+
+本文件由 legacy 86 条归档声明逐条拆分而来（批次 `legacy-import-20261030T094027+0800`，断言时间 `2026-10-30T09:40:27+08:00`）。旧分类桶 `legacy_open` 只作 provenance：开放型历史锚点（历史断言仍未闭合）。
+
+关系：`part_of=f37/b7::closure`；`evidenced_by=.anchors/S2_probe.json`；`document_ref=test_reports/f37/hsg/new_standard/documents/S2_probe.md`；`generation=1`；`supersedes=null`；`causal_edges=[]`（no supersedes; one batch; no causal evidence in current data）。不编造因果边。
+
+本文件写入 test_reports/f37/hsg/new_standard/documents/S2_probe.md；其归档副本应位于 `.trae/documents/archive/anchors/legacy/S2_probe.md`，由主线程验收后复制，本次未直接写入归档目录。

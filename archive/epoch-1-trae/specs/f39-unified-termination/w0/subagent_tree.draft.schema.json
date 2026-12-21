@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/subagent/subagent_tree.schema.json",
+  "title": "[W0 草案] 子会话森林契约（SubagentTree / Forest，保持 1.0.0）",
+  "description": "**本文件是 f39 W0 草案，未落 public/。结构相对 1.0.0 零改动。** 子会话派生森林的唯一真相源：以 {id, parentId, depth, rootId, ancestors, children, batchId} 描述树节点，并承载森林不变量 I3.1~I3.4 与可见性/控制力规则。@version 1.0.0（2026-10-01 SB0① 首轮冻结）。**f39 结论：不升版；仅补文档/投影口径。节点身份 = sessionId（id 全局唯一）；跨回合存在性复用 usageInstances reuse 实例（reuse:<origin>:<child>），不引入 occurrence 节点；turnArchive 跨原点业务节点 id 交集 = 0 的不变量保留。** 森林不变量：I3.1 无环；I3.2 深度一致；I3.3 可枚举；I3.4 无孤儿。可见性/控制力（下向·单向·限子树）。非法值/违反不变量 = fail-loud。",
+  "$comment": "@version 1.0.0（2026-10-01 SB0① f14 子会话契约首冻）| f39 W0 草案（2026-11-06，未落位）：结构零改动；节点 id 仍=sessionId（全局唯一）；跨回合存在性复用 usageInstances reuse 实例（reuse:<origin>:<child>），不引入 occurrence 节点；subagent_tree.id / ClusterTreeVM.nodes 键唯一；turnArchive 0 交集不变量保留。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["nodes", "visibility"],
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/TreeNode" },
+      "description": "森林全部节点（开放长度；空数组 = 空森林）。任一节点必满足 I3.1~I3.4。"
+    },
+    "rootIds": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "根节点 id 列表（每个根的 parentId = null）。"
+    },
+    "visibility": { "$ref": "#/definitions/Visibility" }
+  },
+  "definitions": {
+    "TreeNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "parentId", "depth", "rootId", "ancestors", "children"],
+      "description": "森林节点。depth/ancestors/children 均为派生字段（非独立真相源）。id = sessionId（不按 (session,turn) 做节点 key）。",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "节点 id（sessionId，全局唯一，与 subagent_spec.id 同源）。跨回合不重复此 id。"
+        },
+        "parentId": {
+          "type": ["string", "null"],
+          "description": "父节点 id；null = 根。I3.4：非空 ⇒ 父必须存在于 nodes，否则 fail-loud 并标记 orphan。"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "深度（派生）：根 = 0，子 = parent.depth + 1（I3.2）。"
+        },
+        "rootId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "所属树根 id；根本身 rootId == id。"
+        },
+        "ancestors": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "有序祖先 id 列表（自根起、至直接父止，不含自身）；根的 ancestors = []。"
+        },
+        "children": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "直接子节点 id 列表。"
+        },
+        "batchId": {
+          "type": ["string", "null"],
+          "description": "并行批次标识（可选）。"
+        }
+      }
+    },
+    "Visibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["downward", "upward", "sibling"],
+      "description": "可见性/控制力规则（下向·单向·限子树）：canControl(actor,target) := canObserve(actor,target) := isAncestorOf(actor,target)（严格祖先，不含自身）。",
+      "properties": {
+        "downward": { "type": "boolean", "const": true, "description": "向下可见/可控。恒 true。" },
+        "upward": { "type": "boolean", "const": false, "description": "向上不可见/不可控。恒 false。" },
+        "sibling": { "type": "boolean", "const": false, "description": "同级不可见/不可控。恒 false。" }
+      }
+    }
+  }
+}

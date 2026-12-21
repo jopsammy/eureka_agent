@@ -1,0 +1,86 @@
+{
+  "run_dir": "D:\\eureka_agent\\test_reports\\f42-tui-terminal-window\\live_pty_probe\\run-20261201-160219",
+  "ts": "2026-12-01",
+  "verifier": "independent-verification-leaf (G0 recalled)",
+  "binary": "D:\\eureka_agent\\modules\\模块16_TUI终端面\\target\\release\\eureka-tui.exe",
+  "binary_exists": true,
+  "binary_size": 2638336,
+  "binary_mtime": "2026-12-01 12:30:54",
+  "args": ["--surface-origin", "human:gui", "--bridge", "http://127.0.0.1:8770"],
+  "bridge_url": "http://127.0.0.1:8770",
+  "bridge_alive": true,
+  "bridge_kernel_channel": "up",
+
+  "runs": {
+    "RED_faithful_no_console": {
+      "instrument": "python subprocess.Popen(eureka-tui, stdio=PIPE, creationflags=DETACHED_PROCESS) — mirrors Electron-GUI parent (no console)",
+      "exitCode": 1,
+      "timedOut": false,
+      "aliveMs": 29,
+      "stdoutBytes": 0,
+      "stderrBytes": 64,
+      "stderrText": "eureka-tui error: enable_raw_mode: 句柄无效。 (os error 6)",
+      "rawModeErrorMentioned": true,
+      "hasESC": false,
+      "verdict": "reproduces historical failure"
+    },
+    "RED_node_pipe_hiddenconsole": {
+      "instrument": "node child_process.spawn(stdio:'pipe', windowsHide:true) from a console-less (DETACHED) node parent",
+      "exitCode": null,
+      "timedOut": true,
+      "aliveMs": 2037,
+      "stdoutBytes": 11761,
+      "stderrBytes": 0,
+      "rawModeErrorMentioned": false,
+      "hasESC": true,
+      "note": "windowsHide=>CREATE_NO_WINDOW yields a hidden console, so crossterm raw-mode still succeeds and TUI renders. i.e. failure is specifically 'no console', not 'pipe per se'."
+    },
+    "GREEN_cherry_as_installed": {
+      "instrument": "node-pty require from cherry-studio-v1.9 node_modules",
+      "loaded": true,
+      "spawned": false,
+      "spawnError": "Error: Cannot find module '../build/Release/conpty.node'",
+      "root_cause": "as-installed node_modules has only linux prebuilds; win32 native absent; install-time prebuild-install did not run offline",
+      "verdict": "BLOCKED (as-installed)"
+    },
+    "GREEN_temp_official_prebuild": {
+      "instrument": "node-pty v0.14.1, official win32-x64 prebuild for node ABI137 (fetched from GitHub releases) extracted into a TEMP copy; cherry node_modules untouched",
+      "loaded": true,
+      "spawned": true,
+      "firstDataMs": 102,
+      "aliveMs": 3186,
+      "timedOut": true,
+      "exitCode": -1073741510,
+      "exitCodeMeaning": "0xC000013A STATUS_CONTROL_C_EXIT (process killed at deadline by pty.kill())",
+      "bytes": 7328,
+      "hasESC": true,
+      "hasAltScreen": true,
+      "hasCSI": true,
+      "hasBracketPaste": true,
+      "rawModeErrorMentioned": false,
+      "exitBefore800ms": false,
+      "nonfatal_noise": "conpty_console_list_agent.js: 'AttachConsole failed' (background helper, non-fatal; TUI rendered fine)",
+      "ansi_sample_head": "\\x1b[?9001h\\x1b[?1004h\\x1b[?25l\\x1b[2J\\x1b[m\\x1b[H\\x1b]0;<title>\\x07\\x1b[?1049h ... \\x1b[38;2;88;110;117m\\x1b[48;2;253;246;227m\\xe2\\x94\\x8c eureka-tui \\xe2\\x94\\x80...",
+      "contains_real_tui": {"title_eureka_tui": true, "box_drawing": true, "truecolor_sgr": true, "cjk_hui_hua": true},
+      "verdict": "PASS (mechanism)"
+    }
+  },
+
+  "resource": {
+    "avail_before_MB": 8598,
+    "avail_after_MB": 9008,
+    "avail_gate_6144_ok": true,
+    "note": "node probe process RSS not separately instrumented; single short-lived node process, system avail stayed well above 6144MB; no Electron spawned, no visible windows (all child spawns windowsHide / DETACHED no-console)."
+  },
+
+  "verdict": "PASS",
+  "verdict_basis": "RED (no-console pipe) reproduces the exact historical failure (enable_raw_mode os error 6, exit 1, 29ms, no ANSI); GREEN (node-pty ConPTY) enters raw-mode and emits real ANSI rendering (alt screen 1049h + CSI + truecolor SGR + box-drawing + title), no raw-mode error, alive until 3s kill.",
+  "caveats": [
+    "The provided cherry-studio-v1.9 node_modules lacks the win32 node-pty native (only linux prebuilds are bundled in the npm tarball; install-time prebuild-install did not run offline). As-installed, node-pty cannot load on this Windows host -> would be BLOCKED until prebuild-install runs.",
+    "GREEN used the OFFICIAL same-version (0.14.1) win32-x64 prebuild for NODE ABI137 fetched from GitHub releases, extracted into a TEMP copy (C:\\Users\\jopsa\\AppData\\Local\\Temp\\opencode\\npty-build\\pkg). The cherry node_modules was NOT modified.",
+    "The real f42 launcher (EurekaTuiLauncher.ts) runs node-pty inside Electron (different ABI); this probe used plain node v24.18.0 (ABI137). The node-pty ConPTY mechanism is identical, but the exact Electron-ABI prebuild was not separately fetched/tested.",
+    "Source build was attempted and is impossible from the npm tarball: it ships no C++ src/ (only binding.gyp + lib/ + linux prebuilds + third_party conpty DLLs); node-gyp configure fails (missing node-addon-api + missing sources).",
+    "RED under node child_process with windowsHide (CREATE_NO_WINDOW -> hidden console) does NOT fail; the failure appears only with truly no console (DETACHED), which is the Electron-GUI-parent condition.",
+    "Direct probe (not via test_reports/_harness/test_entry_adapter.py) — as-installed node-pty is blocked, so the MDLT adapter path was not used; this is direct-probe evidence, not adapter evidence."
+  ]
+}

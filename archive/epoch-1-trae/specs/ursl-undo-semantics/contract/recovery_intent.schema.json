@@ -1,0 +1,107 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/.trae/specs/ursl-undo-semantics/contract/recovery_intent.schema.json",
+  "title": "URSL RecoveryIntent（灾难恢复意图）契约模板",
+  "description": "URSL 语义契约的 RecoveryIntent 结构模板（P4.1 扩展；不是 public 契约）。Recovery 与 Undo 是同一底座上的两种策略剖面：target=last_safe（沿 DAG 回溯最近安全点）或显式 checkpoint_ref={seq,root}；reason ∈ {health,invariant,incident,operator}；authority ∈ {guard,operator,agent,human}（不内置风险分级）；quarantine 标记坏分支保留而不是删除。RecoveryIntent 不是 UndoIntent：不得复用其 kind/scope；restore 仍是独立 RestoreIntent 类型。",
+  "$comment": "@version 1.0.0（2026-11-05 URSL P4.1 契约扩展；结构真相源 = modules/模块3_控制面闸门/undo_semantics/dto.py RecoveryIntent + compiler.compile_recovery + .trae/documents/20261104_模块0_URSL撤销与灾难恢复双语义路线.md §九/§9.1）。版本常量 v=eureka.recovery.intent/1。additionalProperties:false：未知字段即非法载荷（特别地 mode/kind 会被拒绝）。policy 为开放映射的结构投影：仅钉编译器实际读取的 version / allow_partial / rto_target_ms。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "request_id",
+    "actor",
+    "session_id",
+    "reason",
+    "authority",
+    "target",
+    "quarantine",
+    "policy"
+  ],
+  "properties": {
+    "v": {
+      "const": "eureka.recovery.intent/1",
+      "description": "DTO 版本常量；不接受其他版本。"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "请求信封 ID；不参与 recovery_intent_key。"
+    },
+    "actor": {
+      "type": "string",
+      "enum": ["human", "agent", "system"],
+      "description": "发起者；与 UndoIntent 同一 Actor 枚举。"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "目标会话 id（RecoveryIntent 恒需；系统级无会话恢复走 RestoreIntent）。"
+    },
+    "reason": {
+      "type": "string",
+      "enum": ["health", "invariant", "incident", "operator"],
+      "description": "恢复原因；对齐 dto.RECOVERY_REASONS。"
+    },
+    "authority": {
+      "type": "string",
+      "enum": ["guard", "operator", "agent", "human"],
+      "description": "恢复权威；对齐 dto.RECOVERY_AUTHORITIES。不内置风险分级（人类 2026-11-04 裁决）。"
+    },
+    "target": {
+      "oneOf": [
+        { "const": "last_safe" },
+        { "$ref": "#/definitions/CheckpointRef" }
+      ],
+      "description": "目标选择器：last_safe（系统回溯最近 safe(τ)）或显式 {seq,root}。"
+    },
+    "quarantine": {
+      "type": "boolean",
+      "description": "是否保留坏分支（git 式 quarantine）；false 且目标跨分支 → 编译器返回 BlockedOutcome(cross_branch_requires_branch)。"
+    },
+    "policy": {
+      "$ref": "#/definitions/RecoveryPolicy"
+    }
+  },
+  "definitions": {
+    "CheckpointRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "root"],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "checkpoint 序号。"
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "description": "checkpoint root（OID / CAS 根标识）。"
+        }
+      },
+      "description": "显式恢复目标检查点。"
+    },
+    "RecoveryPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "策略模板版本；recovery_intent_key 的 policy_version 来源。"
+        },
+        "allow_partial": {
+          "type": "boolean",
+          "default": false,
+          "description": "人类显式接受 partial 安全点；要求 actor=human。"
+        },
+        "rto_target_ms": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "RTO 目标（毫秒）；按 F38 FC27 承诺，不另立第二套；null = 不设目标。"
+        }
+      },
+      "description": "恢复策略投影（对齐编译器实际读取键）。"
+    }
+  }
+}

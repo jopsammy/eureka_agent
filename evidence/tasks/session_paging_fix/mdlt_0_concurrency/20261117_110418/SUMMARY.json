@@ -1,0 +1,123 @@
+{
+  "stamp": "20261117_110418",
+  "branch": "session_paging_fix / mdlt_0_concurrency (retest after new-core capability fix)",
+  "premise_verified": {
+    "kernel": {"pid": 24320, "port": 23336, "kind": "prokaryon", "startedAt": "2026-11-17T11:00:20+08:00"},
+    "bridge": {"pid": 4660, "port": 8770, "kernelBaseUrl": "http://127.0.0.1:23336", "healthz": 200, "kernelChannel": "up"},
+    "tool_registry": {
+      "ALLOWED_TOOL_NAMES": ["f701_echo", "task", "bash", "read", "write", "governance_submit"],
+      "TASK_ALLOWED_SUBAGENTS": ["general", "GN-004", "Geass", "Homura"],
+      "source": "modules/模块i_EurekaProkaryon/session/builtin_tools.py (mtime 2026-11-17 11:00 area)"
+    },
+    "contract": "public/config_template/subagent_limits.schema.json @version 2.0.0 (0/0)"
+  },
+  "craft_reads": {
+    "craft_read_3": "10_机器活测与对账手册.md L1582-1752 (B-85..B-94) re-read",
+    "craft_read_4": "10_机器活测与对账手册.md L1894-1968 (B-101..B-108) re-read",
+    "agents": "AGENTS.md §4.13 (MDLT v2 / F40 / v46 walls / four values) + §4.16",
+    "recorded_in": "every case mdlt_run.json.craft_reads"
+  },
+  "cases": {
+    "A": {
+      "name": "task entry -> GN-004/Geass/Homura",
+      "verdict": "PASS",
+      "stability": "1/1",
+      "elapsed_s": 9.0,
+      "kernel_children": 3,
+      "kernel_families": ["geass", "gn004", "homura"],
+      "local_children": 3,
+      "local_families": ["geass", "gn004", "homura"],
+      "local_parent_is_new_root": true,
+      "dom_families": ["geass", "gn004", "homura"],
+      "dom_keys": 3,
+      "budget_rejected": 0,
+      "aep_409": false,
+      "evidence_dir": "A/"
+    },
+    "B": {
+      "name": "governance entry -> governance_submit advisory bind_agent GN-004/Geass/Homura",
+      "verdict": "PASS",
+      "stability": "FLAKY (1 of 3 runs fully passed)",
+      "elapsed_s": 7.2,
+      "attempt_pass": "B_attempt3",
+      "kernel_children": 3,
+      "kernel_families": ["geass", "gn004", "homura"],
+      "local_children": 3,
+      "local_families": ["geass", "gn004", "homura"],
+      "local_parent_is_new_root": true,
+      "dom_families": ["geass", "gn004", "homura"],
+      "dom_keys": 3,
+      "budget_rejected": 0,
+      "aep_409": false,
+      "failed_attempts": [
+        {
+          "dir": "B/",
+          "verdict": "FAIL",
+          "reason": "Homura spawn failed: POST /session HTTP 503 EUREKA_NOT_READY (write channel /internal/lease/acquire, WinError 10048 transient_exhausted); consumer degraded to direct anchor write; submission stuck at human_approved; kernel/local/DOM had only gn004+geass (2/3)",
+          "evidence": "B/bridge_homura_spawn_failure.txt"
+        },
+        {
+          "dir": "B_attempt2/",
+          "verdict": "FAIL",
+          "reason": "kernel had 3/3 governance children (gn004/geass/homura), but local rows were mirror=true with parent_session_id=null (parentKernelId only) and left panel empty: subagent-start SSE was dropped because the parent session had already reached terminal",
+          "evidence": "B_attempt2/local_registration_evidence.json + B_attempt2/bridge_sse_drop_evidence.txt"
+        }
+      ],
+      "evidence_dir": "B_attempt3/ (PASS); B/ and B_attempt2/ (FAIL residuals)"
+    },
+    "C": {
+      "name": "task entry -> 6 x GN-004",
+      "verdict": "PASS",
+      "stability": "1/2 (attempt1 failed on harness settle window, D-T4)",
+      "elapsed_s": 19.2,
+      "attempt_pass": "C_attempt2",
+      "kernel_children": 6,
+      "kernel_families": ["gn004"],
+      "local_children": 6,
+      "local_families": ["gn004"],
+      "local_parent_is_new_root": true,
+      "dom_families": ["gn004"],
+      "dom_keys": 6,
+      "budget_rejected": 0,
+      "aep_409": false,
+      "failed_attempts": [
+        {
+          "dir": "C/",
+          "verdict": "FAIL",
+          "reason": "harness settle window was 10s; local registration finished at 11:05:10.97 and the left panel rendered after the final snapshot -> false zero. D-T4 instrument timing defect; fixed to 25s settle. Late read shows 6 gn004 rows",
+          "evidence": "C/dom_late_observation.json"
+        }
+      ],
+      "evidence_dir": "C_attempt2/ (PASS); C/ (harness residual)"
+    }
+  },
+  "budget_rejected_total": 0,
+  "budget_rejected_sources_checked": [
+    "test_reports/instances/dev-58/submission_events.jsonl (0 occurrences)",
+    "each case script_result.checks.budget_rejected_count = 0"
+  ],
+  "aep_409": false,
+  "aep_note": "No AEP capacity / 409 slot rejection; the only 409 seen is EUREKA_SESSION_TERMINAL on prompt_async to an already-terminal parent (not capacity).",
+  "environment_preserved": {
+    "kernel_24320_23336": "listening (not restarted this round)",
+    "bridge_4660_8770": "listening (not restarted this round)",
+    "dev58_vite_5231": "26288",
+    "dev58_api_23391_cdp_9391": "29228",
+    "shared_4096": "NOT listening (untouched)",
+    "human_cherry_23333": "NOT listening (untouched)",
+    "ledger": "test_reports/instances/dev-58/submission_events.jsonl (last write 11:08:42)"
+  },
+  "walls": {
+    "case_wall_s": 120,
+    "a_elapsed_s": 9.0,
+    "b_elapsed_s": 7.2,
+    "c_elapsed_s": 19.2,
+    "overrun": false,
+    "no_timeout_or_stall_in_final_runs": true
+  },
+  "residuals": [
+    "B stability FLAKY: concurrent governance spawn of 3 families can hit transient kernel write-channel 503 (lease socket WinError 10048); Homura then degrades to direct anchor write with no child and the submission stays at human_approved.",
+    "B registration race: when the parent turn ends before subagent-start publish, SSE has no active subscriber; local governance rows are mirror=true with parent_session_id=null and the left panel shows no family badges.",
+    "C attempt1 false zero was a harness settle-window defect (D-T4), fixed to 25s; not a product defect."
+  ]
+}

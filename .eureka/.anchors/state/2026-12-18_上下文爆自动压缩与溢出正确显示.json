@@ -1,0 +1,136 @@
+{
+  "id": "2026-12-18:上下文爆自动压缩与溢出正确显示",
+  "status": "未闭合",
+  "evidence_ref": "Homura 只读复核（2026-12-18 21:44–21:51；逻辑 checkpoint_ref=context-overflow-fix-20261218）：current-note.md（650,040B / mtime 2026-12-18 21:43:34 / MD5 9ff5d80f0dc9826ca11c148ce7f75aa0 / SHA256 6d29566d978a27ed93ce354e8fbc89194a63a3709e99f24b68982b6087b9a7bb；实读「## 2026-12-18 21:15」节与 21:40 节 + status_now） + 三份变更档实算/实读（.trae/documents/20261218_模块i_自动压缩与上下文溢出信号.md 18,120B / 21:08:48 / SHA256 8b109f13b40ca8123692640ccd82c4ca620bd03c4bac15be49989e13fd02c2c6 / MD5 d76679d3ecc90ec33917711b01431ecc；.trae/documents/20261218_模块0_上下文溢出GUI提示.md 14,966B / 21:03:23 / SHA256 155e17b719e76fedb474965cd4d2c5fb84b4ef480c5c6eccdaddb9437a5094d7 / MD5 48bd2593ea4e73a16f5ba6c442bdba50；.trae/documents/20261218_模块16_TUI终止原因显示.md 9,504B / 21:01:43 / SHA256 92c7fecf5da2f87738c8908dc24d6c505e4b7cc7be0d1fe670f178b09d6b4c86 / MD5 df2df63eb5e59d1b848ede1e9ffa9045） + test_reports/context_overflow_fix_20261218/{CONTRACT.md 22,761B / 21:07:06 / SHA256 31e673a0f1a650048f8596fd6e1bb42e20dd565ac9f102c57ba41edaf58ce8d3, GROUP_REPORT.md 16,891B / 21:12:23 / SHA256 1c5aaecfb1c05ca84b4fe33f907701fb9414c815024fa9343dd90eceb7b43513, k_red_run.txt, t_red_run.txt, g_green_run.txt, g_recheck_run.txt, g_regression_run.txt, group_gui_regression_run.txt, build/cherry_build.log, build/tui_build.log, build/out_backup_pre_ctxfix/}（目录实列） + 源码实读/实算（modules/模块i_EurekaProkaryon/session/execution.py 477,280B / 21:08:16 / SHA256 c89d1ed929ff39be186321db7f8b7863c214cee22ef5bc79a090223faaaedb37（last_prompt_tokens×11 / MAX_AUTO_COMPACTION_PER_TURN×2 / model_context_overflow×4）；model_runner.py 82,789B / 20:37:01 / SHA256 1c96d50813419a068f813729e515babbf86dd5ccb879a3bfdb9dfe0f3cb23bbf；provider_runner_pool.py 35,143B / 20:36:53 / SHA256 5f0a5331e1dc66359ae5a4c2da6ccee38feb46fa946cb19f2b9dec111894b6a1；cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts 677,511B / 21:34:48（describeKernelContextOverflowFailure×5 / model_context_overflow×4 / lookupKernelTerminalFailure×2）；modules/模块16_TUI终端面/src/bridge/event_adapter.rs 184,035B / 21:00:10 / SHA256 38d064736663ab2e37f7d758a1ceee707e61c044fe55919c857487bc3b7eda64（error_banner×12 / model_context_overflow×8）） + 构建物实算（modules/模块16_TUI终端面/target/release/eureka-tui.exe 2,949,632B / 21:11:44 / SHA256 571b21009d5caea838468bd2d31bccc1562a48eb8a315ee5cd1e82dffe3f83bb；cherry-studio-v1.9/out/main/index.js 当前 27,258,618B / 21:35:33 / SHA256 f021840166622483707019d8326bd93688f87e5c89890b6f74480a46ee6943ac，21:11:08 初建 d4a9c1df… 已被 21:40 刷新覆盖；改前备份 test_reports/context_overflow_fix_20261218/build/out_backup_pre_ctxfix/） + 前序状态锚点检索（.eureka/.anchors/state/*.json 全部检索「自动压缩 / 溢出 / context_overflow / model_context_overflow」0 命中；本锚点为新增，不改写前锚） + .eureka/specs 与 .eureka/.anchors/specs 目录清单（无本轮四锚任务）",
+  "handover_sections": {
+    "process": "主线程关键进展通告（2026-12-18 21:15；本节点显式召回 G0-zero-mask-meta-discipline-ritual〔Zero/lelouch 别名〕，未向下委派子节点）。人类指令：「立刻修复。90%的limit的时候强制压缩。如果在设置页里context没有填，则无压缩，不生效」+ 隐意图「在由于上下文爆带来的中断时，gui 和 tui 都应该有正确的显示，而不是简单的显示一个『回合中断』」。事实链（current-note 21:15 节）：根因现场（会话 ses_i4qyhuocmgg4dx46hlbmfsuu total_tokens=1,048,576、session.compaction* 事件=0、3 次 model_http_400、20:13:59 reasoning-only → interrupted）→ group lead ses_d76e11d95ffeaOg7ecGbOKjEdQ 组织三叶 K（内核 ses_d76dd284cffe9tI9GgjtcXrC38）/G（GUI ses_d76dd0c59ffeYt16z724SYZMYW）/T（TUI ses_d76dcf853ffeGbMdPoblyI4q4l）并行实现 + 红先证 → 独立复核叶 ses_d76cc2bacfferGhig75XOBgElv 两轮最终 PASS / 可合流（含复核项修复批：K reasoning-only total>=limit、陈旧 last_prompt_tokens 跨回合清零、手动 compaction 清零、adopt/重建不复活旧 usage、G+桥 /state 兜底裁决不改桥、T interrupted 不误标旧 assistant）→ 构建物就位（Cherry out 21:11:08 d4a9c1df…；TUI exe 21:11:44 571b2100…）→ 主线程 G2 同步 current-note.md 21:15 节 + status_now。Homura 动作（只读复核 + 新增状态锚点）：① 实读 current-note.md 21:15 / 21:40 节与 status_now；② 实算三份变更档 + CONTRACT/GROUP_REPORT + 内核三文件 + EurekaAgentService.ts + event_adapter.rs + TUI exe + out 的字节/mtime/SHA256；③ 实读 GROUP_REPORT 与 k_red_run/t_red_run 等日志汇总（未重跑测试/构建）；④ 检索 .eureka/.anchors/state 无前序上下文溢出锚点 → 新增本锚点（逻辑 checkpoint_ref=context-overflow-fix-20261218）；⑤ 检索 .eureka/specs 与 .eureka/.anchors/specs 无对应四锚任务 → 不做 freeze/renew；⑥ 只读 socket 探活 23333/23336/8770 均 OPEN（dev 未停）。未改 current-note.md、代码、构建物、staging、public/**、.eureka/rules/**、根 AGENTS.md；未运行测试/构建/打包；未重启/停止任何进程。",
+    "handover_status": "未闭合",
+    "final_result": {
+      "verification_conclusion": "机器侧事实经 Homura 只读复核成立：① K 内核（execution.py 477,280B / 21:08:16 / c89d1ed9…）：limit.context 合法正整数时每次模型调用前 last_prompt_tokens*10 >= limit*9（90%）自动强制压缩（复用既有 compaction 摘要/事件/截断；auto:true；同 turn 上限 2；失败/超时不挂死；边界=当前 user seq-1）；缺失/null/非法 → 不压缩不生效；压缩成功（自动/手动）清零 last_prompt_tokens；_latest_prompt_tokens_from_events 仅采信最新 committed compaction upto_seq 之后的 usage（adopt/重建不复活旧值）；HTTP 400/413 上游正文落盘 error_details.message（≤1000）；识别上下文超限 → error_code=model_context_overflow + error_details.category=context_overflow（+http_status/prompt_tokens/limit_context）；非超限 400 仍 model_http_400 带 message；reasoning-only 守卫在 prompt≥90% 或 total≥limit → failed model_context_overflow（不 enqueue_resume），否则保持原 interrupted。② G GUI（EurekaAgentService.ts 677,511B / 21:34:48；含 21:40 后续超时兜底修复）：映射上下文溢出 → 可行动中文文案+原码（事件路径带 details 摘要；/state 兜底只靠 error_code 固定文案——public schema additionalProperties:false 不改桥）；普通 failed/interrupted 不回归；kernelCredentialErrors.ts 未列名 cherry-write-surface，未改。③ T TUI（event_adapter.rs 184,035B / 21:00:10 / 38d06473…，error_banner×12 / model_context_overflow×8）：terminal 终态不再静默——context overflow → push_error 中文可行动文案+原码+error_banner；普通 failed 一行；interrupted 仅标当前 turn assistant（无则 fallback 行）；completed 不增噪声。④ 测试（既有日志实读 / GROUP_REPORT 记录，Homura 未重跑）：K 102 passed（k_red_run.txt 尾部原始行）；T cargo test --offline 676 passed / 0 failed / 1 ignored（t_red_run.txt 尾部原始行）；G wp4TerminalReconcile 21 passed（GROUP_REPORT 记录；21:40 后续新增 strict 超时用例后 test_reports/packaging_prep_20261218/final_prepack_verify/gui_wp4_vitest.txt 实读 1 file / 22 passed (22) / 3.68s）。⑤ 独立复核两轮最终 PASS / 可合流（current-note 21:15 节 + GROUP_REPORT §六/§七复核项修复记录）。⑥ 构建物：TUI exe 2,949,632B / 21:11:44 / SHA256 571B2100…F83BB（实算，三处同 hash：release 源、resources/eureka-tui、resources/runtime mirror）；Cherry out 当前 27,258,618B / 21:35:33 / SHA256 F0218401…943AC（21:40 刷新，实算；含 model_context_overflow×2 / terminalErrorCodeOfState×3 / terminalReasonOfState×4；21:11 初建 d4a9c1df… 已覆盖；改前备份 build/out_backup_pre_ctxfix/）。⑦ 三值纪律：本锚点记「未闭合」——未重启共享核 23336 / Cherry 23333 / TUI（端口 23333/23336/8770 只读探活仍 OPEN），运行中 dev 核启动于 19:56 早于 20:36–21:08 内核改动与 21:35 out / 21:11 TUI 构建，新行为未运行期激活；真实 provider 端到端活测未做。⑧ 前序残余「上下文种子 deepseek-flash.limit.context=1380000 偏高」已由 21:40 人类裁决 1000000 落账（源+staged 同 SHA256 DEE9A630…40155；见 21:40 锚点），但运行态激活仍待重启。",
+      "artifact_list": [
+        ".eureka/.anchors/state/2026-12-18_上下文爆自动压缩与溢出正确显示.json（本状态锚点，新增）",
+        ".eureka/.anchors/state/2026-12-18_正式打包前再次检查与就绪待命.json（后续 21:40 状态锚点，新增；见独立文件）",
+        ".trae/documents/20261218_模块i_自动压缩与上下文溢出信号.md（18,120B；status 已完成）",
+        ".trae/documents/20261218_模块0_上下文溢出GUI提示.md（14,966B；status 已完成）",
+        ".trae/documents/20261218_模块16_TUI终止原因显示.md（9,504B；status 已完成）",
+        "test_reports/context_overflow_fix_20261218/CONTRACT.md（22,761B）",
+        "test_reports/context_overflow_fix_20261218/GROUP_REPORT.md（16,891B）",
+        "test_reports/context_overflow_fix_20261218/{k_red_run.txt,t_red_run.txt,g_green_run.txt,g_recheck_run.txt,g_regression_run.txt,group_gui_regression_run.txt}",
+        "test_reports/context_overflow_fix_20261218/build/{cherry_build.log,tui_build.log,out_backup_pre_ctxfix/}",
+        "modules/模块i_EurekaProkaryon/session/execution.py（477,280B / 21:08:16 / c89d1ed9…）",
+        "modules/模块i_EurekaProkaryon/session/model_runner.py（82,789B / 20:37:01 / 1c96d508…）",
+        "modules/模块i_EurekaProkaryon/session/provider_runner_pool.py（35,143B / 20:36:53 / 5f0a5331…）",
+        "cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts（677,511B / 21:34:48）",
+        "modules/模块16_TUI终端面/src/bridge/event_adapter.rs（184,035B / 21:00:10 / 38d06473…）",
+        "modules/模块16_TUI终端面/target/release/eureka-tui.exe（2,949,632B / 21:11:44 / 571b2100…f83bb）",
+        "cherry-studio-v1.9/out/main/index.js（27,258,618B / 21:35:33 / f0218401…943ac；21:40 刷新后当前态）",
+        "current-note.md（650,040B / 21:43:34 / MD5 9ff5d80f…；主线程 G2，只读）"
+      ],
+      "content_fingerprint": "Homura 2026-12-18 21:44–21:51 实算/实读：current-note.md 650,040B / 21:43:34 / MD5 9ff5d80f0dc9826ca11c148ce7f75aa0 / SHA256 6d29566d978a27ed93ce354e8fbc89194a63a3709e99f24b68982b6087b9a7bb；三份变更档 18,120B / 21:08:48 / 8b109f13…、14,966B / 21:03:23 / 155e17b7…、9,504B / 21:01:43 / 92c7fecf…；CONTRACT 22,761B / 21:07:06 / 31e673a0…；GROUP_REPORT 16,891B / 21:12:23 / 1c5aaecf…；execution.py 477,280B / 21:08:16 / c89d1ed9…；model_runner.py 82,789B / 20:37:01 / 1c96d508…；provider_runner_pool.py 35,143B / 20:36:53 / 5f0a5331…；EurekaAgentService.ts 677,511B / 21:34:48；event_adapter.rs 184,035B / 21:00:10 / 38d06473…；eureka-tui.exe 2,949,632B / 21:11:44 / 571b2100…f83bb；out/main/index.js 27,258,618B / 21:35:33 / f0218401…943ac；端口 23333/23336/8770 均 OPEN（只读 socket 探活）。",
+      "note": "本锚点不宣称全局闭合；三值纪律下为「未闭合」（代码+测试+独立复核+构建物就位，但未重启激活、未做真实模型端到端活测）。21:40 后续人工裁决 context=1000000 与打包前再检查落在独立锚点 2026-12-18_正式打包前再次检查与就绪待命.json。"
+    },
+    "progress": "人类指令 → 现场定位（1M total_tokens / compaction 0 / model_http_400×3 / reasoning-only interrupted）→ group lead + 三叶 K/G/T 并行实现 + 红先证 → 独立复核第一轮 → 续接修复（复核项 1–6）→ 独立复核第二轮 → 构建物就位（out 21:11:08 / TUI exe 21:11:44）→ 主线程 G2 同步 current-note（21:15）→ 21:40 后续：人类裁决 context=1000000 + GUI 陈旧超时兜底修复 + out/TUI/staging 刷新 + 独立复核无阻断（另见 21:40 锚点）→ Homura 21:44–21:51 只读复核并新增本状态锚点。",
+    "rationale": "本轮为关键进展（自动压缩防线 + 上下文溢出正确显示：内核/GUI/TUI 三侧行为改变 + 独立复核 + 构建物就位），会改变锚点状态、未闭合项与人类全局感知；按 rules-5 / rules-7-a §八附「关键进展必须调度 Homura 对齐现状 / 维护锚点」的规范纪律，须对齐现状并落状态锚点。此前 .eureka/.anchors/state 无对应锚点（检索 0 命中），故新增而不覆盖前锚。",
+    "closed_items": [
+      "K 内核：90% 自动强制压缩（limit.context 合法正整数、last_prompt_tokens*10>=limit*9；缺失/null/非法不压缩；同 turn 上限 2；失败/超时不挂死）；压缩成功（自动/手动）清零 last_prompt_tokens；adopt/重建不复活旧 usage；HTTP 400/413 上游正文落盘 error_details.message（≤1000）；上下文超限识别 → model_context_overflow + category=context_overflow；非超限 400 仍 model_http_400；reasoning-only 守卫 prompt≥90% 或 total≥limit → failed model_context_overflow；execution.py 实算 477,280B / 21:08:16 / c89d1ed9…",
+      "G GUI：上下文溢出映射为可行动中文文案+原码（事件路径带 details 摘要；/state 兜底只靠 error_code 固定文案——public schema additionalProperties:false 不改桥）；普通 failed/interrupted 不回归；EurekaAgentService.ts 实算 677,511B / 21:34:48（含 21:40 后续超时兜底修复）",
+      "T TUI：terminal 终态不再静默——context overflow → push_error 中文可行动文案+原码+error_banner；普通 failed 一行；interrupted 仅标当前 turn assistant（无则 fallback 行）；completed 不增噪声；event_adapter.rs 实算 184,035B / 21:00:10 / 38d06473…",
+      "三侧测试证据（既有日志实读 / GROUP_REPORT 记录，Homura 未重跑）：K 102 passed（k_red_run.txt 尾部）；T 676 passed / 0 failed / 1 ignored（t_red_run.txt 尾部）；G wp4 21 passed（GROUP_REPORT；21:40 后 final_prepack_verify/gui_wp4_vitest.txt 实读 22 passed/22）",
+      "独立复核两轮最终 PASS / 可合流（current-note 21:15 节 + GROUP_REPORT §六/§七 复核项修复：K reasoning-only total>=limit、陈旧 usage 清零、手动 compaction 清零、adopt/重建不复活、G /state 裁决不改桥、T interrupted 不误标旧 assistant 等）",
+      "变更档三份（status 已完成）+ CONTRACT.md / GROUP_REPORT.md / 证据目录 test_reports/context_overflow_fix_20261218/ 已落盘（实算/实读）",
+      "构建物就位：TUI exe 2,949,632B / 21:11:44 / 571b2100…f83bb（实算）；Cherry out 21:11:08 d4a9c1df…（后被 21:40 刷新为 21:35:33 / 27,258,618B / f0218401…943AC，实算）；改前备份 build/out_backup_pre_ctxfix/",
+      "主线程 G2 同步 current-note.md 21:15 节 + status_now（只读复核 MD5 9ff5d80f…）",
+      "Homura 只读复核 + 本状态锚点新增（不改写前锚、不做 freeze/renew）"
+    ],
+    "open_items": [
+      "① 未重启激活：运行中 dev 核启动于 19:56（早于 20:36–21:08 内核改动）、Cherry out 21:35 与新 TUI exe 21:11 尚未由活进程加载；当前端口 23333/23336/8770 只读探活均 OPEN（dev 未停）；需人类/主线程择窗重启共享核 23336 / Cherry 23333 / 新拉起 TUI（守 §4.15 协同通告；共享核/桥影响全部支线）",
+      "② 真实 provider 端到端活测未做：1000000 种子下 90% 阈值（900,000）自动压缩、HTTP 400/413 超限文案、reasoning-only 溢出守卫在 GUI/TUI 的实际显示均未实测",
+      "③ kernelCredentialErrors.ts 未列名 cherry-write-surface（未改），写面闸门包待人类裁决",
+      "④ 上下文种子 1380000 偏差已由 21:40 人类裁决 1000000 修复（源+staged 同 SHA256 DEE9A630…40155；见 21:40 锚点），但运行中 dev 早于改动，运行态激活/设置页生效未验证",
+      "⑤ /state 兜底路径受 public schema additionalProperties:false 约束无法带 details（裁决不改桥）→ 该路径只靠 error_code 固定文案",
+      "⑥ 既有非阻断注记：自动 session.compaction.failed 事件实际只有 auto:true 无 initiator（文档表述轻微漂移，无功能影响）"
+    ],
+    "undecided_items": [
+      "重启共享核/Cherry/TUI 后真实运行期行为（90% 强制压缩、GUI/TUI 溢出显示、超时兜底文案）：当前不可判定（未重启、未真实模型活测）",
+      "人类屏幕/使用级活测与签收：当前不可判定（尚未发生）",
+      "kernelCredentialErrors.ts 写面闸门包是否获人类批准：当前不可判定（待人类裁决）",
+      "前序遗留 undecided（教学短片剪辑/收合、打包待命等）：沿用各自锚点口径，本锚点不改判"
+    ],
+    "next_steps": "① 按人类指示择窗：停/协调 dev 实例 → 重启共享核 23336 / Cherry / 拉起新 TUI（守 §4.15 协同通告与 §4.16 资源门，仅按自身 PID 树/端口 owner）；② 在 1,000,000 种子下活测 90% 自动压缩（阈值 900,000）与上下文溢出显示（GUI 文案含原码 + TUI error_banner）；③ 真实打包前流程见 21:40 锚点（停 dev → pnpm rebuild selection-hook → preflight 311/0/0 → pnpm pack:win:x64）；④ kernelCredentialErrors.ts 写面闸门包待人类裁决；⑤ 回看入口：current-note.md 21:15 / 21:40 节、三份变更档、test_reports/context_overflow_fix_20261218/{CONTRACT.md,GROUP_REPORT.md}、21:40 状态锚点。",
+    "fallback_points": [
+      "状态锚点回退：本次仅新增 .eureka/.anchors/state/2026-12-18_上下文爆自动压缩与溢出正确显示.json；移除该文件即回退本次落账，不影响 current-note.md、前序状态锚点、变更档、源码与构建产物",
+      "代码回退（若需，非 Homura 执行）：按三份变更档 related_files 逐文件回退（模块i session 三文件 / EurekaAgentService.ts / 模块16 event_adapter.rs 等）；Cherry out 改前备份 = test_reports/context_overflow_fix_20261218/build/out_backup_pre_ctxfix/；TUI release 可重编译回退",
+      "待命/打包回退说明：未运行打包，无安装包产物；构建缓存/证据位于 test_reports/context_overflow_fix_20261218/ 与 test_reports/packaging_prep_20261218/（未触碰）",
+      "未触碰面：Homura 未改 public/**、modules/**（仅只读）、cherry-studio-v1.9/**（仅只读）、.trae/documents/**（仅只读）、.trae/specs/**、current-note.md（只读）、既往状态锚点、冻结支线锚点；未启停/终止任何进程（端口只读探活）"
+    ],
+    "decision_basis": "Homura 只读复核（不采信口头自述，实读 + 独立实算）：① 实读 current-note.md 21:15 节与 status_now（650,040B / 21:43:34 / MD5 9ff5d80f… / SHA256 6d29566d…），确认进展与承接；② 实算三份变更档、CONTRACT/GROUP_REPORT、内核三文件、EurekaAgentService.ts、event_adapter.rs、TUI exe、out/main/index.js 的字节/mtime/SHA256；③ 实读 GROUP_REPORT §六/§七 与 k_red_run.txt / t_red_run.txt 日志汇总行（K 102 passed、T 676 passed / 0 failed / 1 ignored、G 21 passed 记录）；④ 检索 .eureka/.anchors/state/*.json 无前序上下文溢出/自动压缩锚点（0 命中）→ 新增本锚点；⑤ 检索 .eureka/specs 与 .eureka/.anchors/specs 无对应四锚任务 → 不做 freeze/renew；⑥ 只读 socket 探活 23333/23336/8770 均 OPEN，确认未停 dev；⑦ 三值纪律：未重启激活、未做真实模型活测 → 整锚点只能「未闭合」，不写「已闭合/已生效」。",
+    "excluded_alternatives": [
+      "写「已闭合」/「修复已生效」：否决——未重启共享核/Cherry/TUI（端口 OPEN）、运行中 dev 早于改动与构建、未做真实 provider 端到端活测；按三值纪律只能「未闭合」",
+      "覆盖或改写 current-note.md / 既往状态锚点：否决——历史快照保留、新锚点新增回指承接；current-note 写权归主线程（已 G2），Homura 只读",
+      "代主线程重启共享核/桥/Cherry 或拉起/终止 TUI：否决——不在 Homura 职责与写面，live 会话在存，重启共享面需协同通告与人类择窗",
+      "做 freeze/renew：否决——.eureka/specs 与 .eureka/.anchors/specs 无对应四锚任务目录（检索/列目录 0 命中）",
+      "声称 Homura 已重跑 pytest/cargo/vitest 或已做真实模型活测：否决——Homura 仅只读核对既有日志/报告/产物/源码指纹；测试数字来自叶日志与独立复核记录",
+      "隐去独立复核中间轮次或复核项修复：否决——如实记录两轮复核最终 PASS 与复核项修复批，保持可追溯",
+      "把前序残余（context 种子 1380000）写成仍存在或已生效：否决——该偏差已由 21:40 人类裁决 1000000 落账（源+staged 同 hash），但运行态激活仍待重启，分别如实记于本锚点与 21:40 锚点"
+    ],
+    "contract_version": "2.0.0",
+    "closure_criteria": {
+      "file_exists": [
+        ".trae/documents/20261218_模块i_自动压缩与上下文溢出信号.md",
+        ".trae/documents/20261218_模块0_上下文溢出GUI提示.md",
+        ".trae/documents/20261218_模块16_TUI终止原因显示.md",
+        "test_reports/context_overflow_fix_20261218/CONTRACT.md",
+        "test_reports/context_overflow_fix_20261218/GROUP_REPORT.md",
+        "test_reports/context_overflow_fix_20261218/k_red_run.txt",
+        "test_reports/context_overflow_fix_20261218/t_red_run.txt",
+        "test_reports/context_overflow_fix_20261218/build/out_backup_pre_ctxfix/",
+        "modules/模块i_EurekaProkaryon/session/execution.py",
+        "modules/模块i_EurekaProkaryon/session/model_runner.py",
+        "modules/模块i_EurekaProkaryon/session/provider_runner_pool.py",
+        "cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts",
+        "modules/模块16_TUI终端面/src/bridge/event_adapter.rs",
+        "modules/模块16_TUI终端面/target/release/eureka-tui.exe",
+        "cherry-studio-v1.9/out/main/index.js"
+      ],
+      "tests_passed": [
+        "证据日志实读（Homura 未重跑）：k_red_run.txt 尾部 102 passed（K 内核）",
+        "证据日志实读：t_red_run.txt 尾部 676 passed / 0 failed / 1 ignored（T TUI）",
+        "GROUP_REPORT 记录：G wp4TerminalReconcile 21 passed（RED 4 failed/17 passed → GREEN 21/21）；21:40 后续 final_prepack_verify/gui_wp4_vitest.txt 实读 22 passed (22) / 3.68s"
+      ],
+      "review_records": [
+        "current-note.md 2026-12-18 21:15 节：独立复核叶 ses_d76cc2bacfferGhig75XOBgElv 两轮最终 PASS / 可合流",
+        "test_reports/context_overflow_fix_20261218/GROUP_REPORT.md §六 独立复核问题修复（6 项 PASS）与 §七 复核第二轮残留修复",
+        "test_reports/packaging_prep_20261218/final_prepack_verify/REPORT.md：GUI 22 passed / 内核 76 passed / preflight 311-0-0 / openapi:check passed（无阻断）"
+      ]
+    },
+    "evidence_refs": [
+      "current-note.md（2026-12-18 21:15 节 + 21:40 节 + status_now，只读）",
+      ".trae/documents/20261218_模块i_自动压缩与上下文溢出信号.md",
+      ".trae/documents/20261218_模块0_上下文溢出GUI提示.md",
+      ".trae/documents/20261218_模块16_TUI终止原因显示.md",
+      "test_reports/context_overflow_fix_20261218/CONTRACT.md",
+      "test_reports/context_overflow_fix_20261218/GROUP_REPORT.md",
+      "test_reports/context_overflow_fix_20261218/k_red_run.txt",
+      "test_reports/context_overflow_fix_20261218/t_red_run.txt",
+      "test_reports/context_overflow_fix_20261218/g_green_run.txt",
+      "test_reports/context_overflow_fix_20261218/g_recheck_run.txt",
+      "test_reports/context_overflow_fix_20261218/g_regression_run.txt",
+      "test_reports/context_overflow_fix_20261218/group_gui_regression_run.txt",
+      "test_reports/context_overflow_fix_20261218/build/cherry_build.log",
+      "test_reports/context_overflow_fix_20261218/build/tui_build.log",
+      "test_reports/context_overflow_fix_20261218/build/out_backup_pre_ctxfix/",
+      "modules/模块i_EurekaProkaryon/session/execution.py",
+      "modules/模块i_EurekaProkaryon/session/model_runner.py",
+      "modules/模块i_EurekaProkaryon/session/provider_runner_pool.py",
+      "cherry-studio-v1.9/src/main/services/agents/services/EurekaAgentService.ts",
+      "modules/模块16_TUI终端面/src/bridge/event_adapter.rs",
+      "modules/模块16_TUI终端面/target/release/eureka-tui.exe",
+      "cherry-studio-v1.9/out/main/index.js",
+      "test_reports/packaging_prep_20261218/final_prepack_verify/gui_wp4_vitest.txt",
+      "test_reports/packaging_prep_20261218/final_prepack_verify/kernel_pytest.txt",
+      ".eureka/.anchors/state/2026-12-18_正式打包前再次检查与就绪待命.json"
+    ],
+    "dependency_notes": "逻辑 checkpoint_ref=context-overflow-fix-20261218；无 .eureka/specs 四锚任务（.eureka/specs 与 .eureka/.anchors/specs 无对应目录）→ 无 freeze/renew。写面边界：Homura 仅新增 .eureka/.anchors/state/ 下本文件（及 21:40 对应状态锚点）；未改代码/current-note/构建物/staging/public/.eureka/rules/根 AGENTS。承接关系：本锚点记录 21:15 进展；其残余「context 种子 1380000 偏高」由 21:40 人类裁决 1000000 落账、out 由 21:40 刷新为 f0218401…943AC，后续打包待命见 .eureka/.anchors/state/2026-12-18_正式打包前再次检查与就绪待命.json（新增）；不改写任何既往状态锚点与冻结支线锚点。失败/超时回退：状态锚点可独立移除，不静默覆盖历史。"
+  },
+  "updated_at": "2026-12-18T21:51:00+08:00"
+}

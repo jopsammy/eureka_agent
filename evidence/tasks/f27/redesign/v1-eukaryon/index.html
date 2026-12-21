@@ -1,0 +1,2102 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eukaryon 集群树 · V1 等轴测生长 · 样张</title>
+<style>
+:root{
+  --bg:#09090a;
+  --bg-2:#0d0d0e;
+  --panel:rgba(18,18,19,.84);
+  --ink:#ece7dc;
+  --ink-2:#bbb4a7;
+  --ink-3:#7f7a70;
+  --line:rgba(236,231,220,.08);
+  --line-2:rgba(236,231,220,.15);
+  --sand:#d8c2a1;
+  --amber:#e2ae74;
+  --sage:#a7b79c;
+  --clay:#bd8778;
+  --mauve:#968c8f;
+  --slate:#8ea3b7;
+  --gold:#c9b88f;
+  --r:10px;
+  --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  font-size:13px;line-height:1.5;overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;color:inherit}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:1px solid rgba(216,194,161,.6);outline-offset:2px}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative;background:
+  radial-gradient(120% 90% at 50% 8%,rgba(216,194,161,.045),transparent 54%),
+  radial-gradient(70% 60% at 78% 92%,rgba(120,143,163,.05),transparent 64%),
+  #09090a;
+}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E")}
+
+.topbar{position:relative;z-index:15;display:flex;align-items:center;gap:16px;padding:13px 22px 11px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(9,9,10,.92),rgba(9,9,10,.52))}
+.brand{display:flex;align-items:center;gap:11px;min-width:212px}
+.mark{width:30px;height:30px;flex:0 0 auto;opacity:.9}
+.brand-title{font-size:14.5px;font-weight:650;letter-spacing:.015em;white-space:nowrap}
+.brand-title span{color:var(--ink-2);font-weight:450}
+.brand-sub{font-size:9.5px;color:var(--ink-3);letter-spacing:.13em;margin-top:1px;white-space:nowrap}
+.roundchip{display:flex;align-items:center;gap:9px;padding:6px 11px 6px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(236,231,220,.025);min-width:0;max-width:400px}
+.rcdot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px rgba(226,174,116,.10);flex:0 0 auto}
+.roundchip.archived .rcdot{background:var(--mauve);box-shadow:none}
+.roundchip.idle .rcdot{background:var(--ink-3);box-shadow:none}
+.rc-main{display:flex;align-items:baseline;gap:7px;min-width:0}
+.rc-index{font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc-title{font-size:12px;font-weight:560;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-meta{font-size:9px;color:var(--ink-3);letter-spacing:.08em;white-space:nowrap;padding-left:2px;border-left:1px solid var(--line);margin-left:2px}
+.topspacer{flex:1}
+.scenes{display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(236,231,220,.032);border:1px solid rgba(236,231,220,.055)}
+.scenes button{border:0;background:transparent;color:var(--ink-3);font-size:11px;letter-spacing:.02em;padding:6px 11px;border-radius:7px;cursor:pointer;white-space:nowrap;transition:color .16s,background .16s}
+.scenes button:hover{color:var(--ink-2);background:rgba(236,231,220,.035)}
+.scenes button.active{background:rgba(236,231,220,.1);color:var(--ink)}
+.fs-btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:rgba(236,231,220,.035);color:var(--ink-2);border-radius:8px;padding:7px 11px;font-size:11px;cursor:pointer;white-space:nowrap;transition:border-color .16s,color .16s,background .16s}
+.fs-btn:hover{border-color:rgba(216,194,161,.42);color:var(--ink);background:rgba(216,194,161,.06)}
+.fs-btn svg{width:13px;height:13px}
+.fs-btn.active{border-color:rgba(226,174,116,.5);color:var(--sand);background:rgba(226,174,116,.08)}
+
+.infostrip{position:relative;z-index:14;display:flex;align-items:stretch;gap:0;padding:0 22px;min-height:48px;border-bottom:1px solid var(--line);background:rgba(9,9,10,.4);overflow-x:auto;scrollbar-width:none}
+.infostrip::-webkit-scrollbar{display:none}
+.stat{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 18px;border-right:1px solid var(--line);min-width:0;flex:0 0 auto}
+.stat:first-child{padding-left:0}
+.stat:last-child{border-right:0;flex:1;min-width:150px}
+.stat .k{font-size:8.5px;letter-spacing:.18em;color:var(--ink-3);text-transform:uppercase;white-space:nowrap}
+.stat .v{font-size:11.5px;color:var(--ink-2);white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:17px;font-variant-numeric:tabular-nums}
+.stat .v strong{color:var(--ink);font-weight:600}
+.stat .v .sep{color:rgba(236,231,220,.18);margin:0 1px}
+.focusline{overflow:hidden;text-overflow:ellipsis;display:block;max-width:520px}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.dot.running{background:var(--amber);box-shadow:0 0 0 3px rgba(226,174,116,.09)}
+.dot.completed{background:var(--sage)}
+.dot.blocked{background:var(--clay)}
+.dot.terminated{background:var(--mauve)}
+.dot.partial{background:var(--gold)}
+.dot.idle{background:var(--ink-3)}
+.dot.governance{background:var(--slate)}
+.status-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;font-size:10px;line-height:1.5;background:rgba(236,231,220,.05);color:var(--ink-2);white-space:nowrap}
+.status-chip.running{color:#efc18a;background:rgba(226,174,116,.1)}
+.status-chip.completed{color:#b8c8ad;background:rgba(167,183,156,.09)}
+.status-chip.blocked{color:#d79b89;background:rgba(189,135,120,.1)}
+.status-chip.terminated{color:#b5a9ac;background:rgba(150,140,143,.1)}
+.status-chip.partial{color:#d8c89e;background:rgba(201,184,143,.1)}
+.status-chip.idle{color:var(--ink-3);background:rgba(236,231,220,.04)}
+.status-chip.archived{color:var(--ink-3);background:rgba(236,231,220,.04)}
+
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab;touch-action:none;background:
+  radial-gradient(115% 82% at 50% 24%,rgba(216,194,161,.028),transparent 58%),
+  radial-gradient(80% 80% at 50% 100%,rgba(120,143,163,.035),transparent 65%)}
+.stage.dragging{cursor:grabbing}
+#svg{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2}
+.stage-wash{position:absolute;inset:0;pointer-events:none;z-index:3;background:
+  radial-gradient(58% 52% at 50% 46%,transparent 30%,rgba(9,9,10,.28) 76%,rgba(9,9,10,.7) 100%),
+  linear-gradient(180deg,rgba(9,9,10,.22),transparent 20%,transparent 78%,rgba(9,9,10,.4))}
+.ambient{position:absolute;border-radius:50%;pointer-events:none;filter:blur(70px);z-index:1;opacity:.36}
+.ambient.a{width:420px;height:240px;left:48%;top:27%;background:rgba(226,174,116,.10)}
+.ambient.b{width:360px;height:230px;right:18%;bottom:16%;background:rgba(142,163,183,.075)}
+
+.labels{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.nlabel{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;padding:3px 7px;border-radius:6px;background:rgba(13,13,14,.78);border:1px solid rgba(236,231,220,.08);box-shadow:0 8px 24px rgba(0,0,0,.34);font-size:10px;color:var(--ink-2);white-space:nowrap;visibility:hidden;backdrop-filter:blur(6px);will-change:transform}
+.nlabel.show{visibility:visible;transition:opacity .18s}.nlabel.dimmed{opacity:.32}
+.nlabel .nl-name{color:var(--ink);font-weight:540;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.nlabel .nl-status{color:var(--ink-3);font-size:9px;letter-spacing:.06em}
+.nlabel.governance{border-color:rgba(142,163,183,.22);background:rgba(15,18,21,.82)}
+.nlabel.root{border-color:rgba(216,194,161,.18)}
+.nlabel .dot{width:5px;height:5px}
+
+.podlabel{position:absolute;left:0;top:0;width:206px;padding:8px 10px 9px;border-radius:9px;background:rgba(12,12,13,.72);border:1px solid rgba(236,231,220,.07);color:var(--ink-2);text-align:left;cursor:pointer;pointer-events:auto;transform:translate(-50%,-100%);backdrop-filter:blur(8px);transition:border-color .16s,background .16s,transform .16s;z-index:2}
+.podlabel:hover{border-color:rgba(216,194,161,.3);background:rgba(17,17,18,.9)}
+.podlabel.current{border-color:rgba(226,174,116,.28);background:rgba(25,21,16,.82)}
+.podlabel .pl-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pl-num{white-space:nowrap;font-size:9px;letter-spacing:.15em;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.pl-tag{white-space:nowrap;flex:0 0 auto;font-size:8.5px;letter-spacing:.08em;color:var(--ink-3);padding:1px 5px;border-radius:999px;background:rgba(236,231,220,.05)}
+.podlabel.current .pl-tag{color:#e7bb88;background:rgba(226,174,116,.1)}
+.pl-name{font-size:11.5px;color:var(--ink);font-weight:560;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-meta{font-size:9px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.podlabel.current .pl-name{color:var(--sand)}
+
+.node{animation:nodeIn .55s cubic-bezier(.2,.8,.2,1) backwards;transition:opacity .18s}
+.node.dimmed{opacity:.48}
+.node .ninner{transition:filter .18s,transform .18s;transform-box:fill-box;transform-origin:center}
+.node:hover .ninner{filter:brightness(1.1)}
+.node .focusring,.node .selring{opacity:0;transition:opacity .2s}
+.node.is-focus .focusring{opacity:1}
+.node.selected .selring{opacity:1}
+.node.selected .focusring{opacity:0}
+.node:hover .selring{opacity:.4}
+.halo{transform-box:fill-box;transform-origin:center;animation:breathe 4.6s ease-in-out infinite}
+.ripple{transform-box:fill-box;transform-origin:center;animation:rip 1s cubic-bezier(.15,.7,.2,1) forwards;pointer-events:none}
+@keyframes nodeIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes breathe{0%,100%{opacity:.48;transform:scale(.95)}50%{opacity:1;transform:scale(1.07)}}
+@keyframes rip{0%{opacity:.75;transform:scale(1)}100%{opacity:0;transform:scale(3.6)}}
+.hovercard{position:absolute;left:0;top:0;width:252px;padding:10px 12px 11px;border-radius:10px;background:rgba(14,14,15,.93);border:1px solid rgba(236,231,220,.1);box-shadow:0 22px 64px rgba(0,0,0,.58);backdrop-filter:blur(10px);z-index:9;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .14s,transform .14s;will-change:transform}
+.hovercard.show{opacity:1;visibility:visible;transform:translateY(0)}
+.hc-top{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.hc-name{font-size:12px;color:var(--ink);font-weight:580;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-sub{font-size:9.5px;color:var(--ink-3);margin-top:3px;display:flex;gap:7px;white-space:nowrap}
+.hc-rows{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:10px;color:var(--ink-3)}
+.hc-rows b{color:var(--ink-2);font-weight:500;font-variant-numeric:tabular-nums}
+.hc-cmd{margin-top:7px;padding:5px 7px;border-radius:5px;background:rgba(236,231,220,.035);font-family:var(--mono);font-size:9px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-hint{margin-top:7px;font-size:9px;color:rgba(216,194,161,.72);letter-spacing:.04em}
+
+.canvas-notes{position:absolute;inset:0;z-index:6;pointer-events:none}
+.note-card{position:absolute;left:20px;top:18px;width:312px;padding:13px 14px 12px;border-radius:10px;background:rgba(14,14,15,.66);border:1px solid rgba(236,231,220,.075);backdrop-filter:blur(9px);pointer-events:auto;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+.note-card .eyebrow{font-size:8.5px;letter-spacing:.17em;color:var(--ink-3);text-transform:uppercase}
+.note-card h3{margin:5px 0 4px;font-size:14px;font-weight:600;letter-spacing:.01em}
+.note-card p{margin:0;font-size:10.5px;color:var(--ink-3);line-height:1.65}
+.note-rows{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:9.5px;color:var(--ink-3)}
+.note-rows b{color:var(--ink-2);font-weight:500;font-variant-numeric:tabular-nums}
+.note-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.btn-ghost,.btn-soft{border:1px solid var(--line-2);background:rgba(236,231,220,.035);color:var(--ink-2);border-radius:6px;padding:5px 9px;font-size:10px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.btn-ghost:hover,.btn-soft:hover{border-color:rgba(216,194,161,.36);color:var(--ink);background:rgba(216,194,161,.06)}
+.btn-ghost.active{border-color:rgba(216,194,161,.34);background:rgba(216,194,161,.07);color:var(--ink)}
+.pod,.gpad{cursor:pointer}
+.btn-ghost.danger{border-color:rgba(189,135,120,.32);color:#d9a292}
+.btn-ghost.danger:hover{border-color:rgba(189,135,120,.6);background:rgba(189,135,120,.09);color:#e7b5a6}
+.btn-soft{background:rgba(216,194,161,.1);color:var(--sand);border-color:rgba(216,194,161,.22)}
+.archive-banner{position:absolute;left:20px;top:18px;width:min(560px,calc(100% - 40px));padding:14px 16px 13px;border-radius:11px;background:linear-gradient(180deg,rgba(16,16,17,.86),rgba(12,12,13,.7));border:1px solid rgba(236,231,220,.09);backdrop-filter:blur(10px);pointer-events:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.ab-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ab-index{font-size:10px;letter-spacing:.13em;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ab-title{font-size:15px;font-weight:600;margin:5px 0 2px}
+.ab-prompt{font-size:10.5px;color:var(--ink-3);line-height:1.6;margin:4px 0 0;max-width:100%}
+.ab-meta{display:flex;gap:12px;flex-wrap:wrap;font-size:9.5px;color:var(--ink-3);margin-top:8px;font-variant-numeric:tabular-nums}
+.ab-meta b{color:var(--ink-2);font-weight:500}
+.ab-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.idle-card{position:absolute;right:7%;top:50%;transform:translateY(-50%);width:min(350px,calc(100% - 40px));padding:18px 18px 16px;border-radius:12px;background:linear-gradient(180deg,rgba(17,17,18,.82),rgba(12,12,13,.72));border:1px solid rgba(236,231,220,.08);backdrop-filter:blur(12px);pointer-events:auto;box-shadow:0 26px 80px rgba(0,0,0,.32)}
+.idle-card .eyebrow{font-size:8.5px;letter-spacing:.17em;color:var(--ink-3)}
+.idle-card h3{margin:7px 0 6px;font-size:19px;font-weight:600;letter-spacing:.01em}
+.idle-card p{margin:0;font-size:11px;color:var(--ink-3);line-height:1.75}
+.idle-rule{height:1px;background:var(--line);margin:13px 0 11px}
+.idle-rows{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:10px;color:var(--ink-3)}
+.idle-rows b{color:var(--ink-2);font-weight:500;font-variant-numeric:tabular-nums}
+.idle-foot{margin-top:13px;display:flex;gap:6px;flex-wrap:wrap}
+.scale-note{position:absolute;left:20px;bottom:18px;padding:8px 11px;border-radius:8px;background:rgba(13,13,14,.6);border:1px solid rgba(236,231,220,.065);backdrop-filter:blur(8px);font-size:9.5px;color:var(--ink-3);pointer-events:none;line-height:1.7;max-width:430px}
+.scale-note b{color:var(--ink-2);font-weight:550}
+.scale-note .lb{color:rgba(216,194,161,.72);font-variant-numeric:tabular-nums}
+.canvas-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:9px;color:rgba(127,122,112,.78);letter-spacing:.05em;pointer-events:none;white-space:nowrap;z-index:6}
+.toast{position:fixed;top:118px;left:50%;transform:translate(-50%,-8px);z-index:70;padding:8px 13px;border-radius:8px;background:rgba(22,20,17,.94);border:1px solid rgba(216,194,161,.22);color:var(--sand);font-size:10.5px;box-shadow:0 16px 44px rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+.footer{position:relative;z-index:15;display:flex;align-items:center;gap:16px;padding:10px 20px;border-top:1px solid var(--line);background:linear-gradient(0deg,rgba(9,9,10,.94),rgba(9,9,10,.55));min-height:58px}
+.timeline{display:flex;align-items:center;gap:7px;min-width:0;flex:0 1 auto}
+.foot-label{font-size:8.5px;letter-spacing:.16em;color:var(--ink-3);white-space:nowrap}
+.pills{display:flex;gap:3px;align-items:center;min-width:0;overflow-x:auto;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{border:1px solid transparent;background:transparent;color:var(--ink-3);border-radius:6px;padding:4px 7px;font-size:9.5px;font-variant-numeric:tabular-nums;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;transition:color .15s,background .15s,border-color .15s}
+.pill:hover{color:var(--ink-2);background:rgba(236,231,220,.04)}
+.pill.active{color:var(--ink);background:rgba(236,231,220,.075);border-color:rgba(236,231,220,.1)}
+.pill .dot{width:4px;height:4px}
+.pill .mini{font-size:8px;color:var(--ink-3);letter-spacing:.04em}
+.pill.active .mini{color:var(--ink-2)}
+.more-rounds{font-size:8.5px;color:var(--ink-3);white-space:nowrap}
+.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;justify-content:center;min-width:0}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:9px;color:var(--ink-3);white-space:nowrap}
+.lg .mk{width:7px;height:7px;border-radius:1.5px;transform:rotate(45deg);display:inline-block;background:var(--ink-3)}
+.lg .mk.running{background:var(--amber)}
+.lg .mk.completed{background:var(--sage)}
+.lg .mk.blocked{background:var(--clay)}
+.lg .mk.terminated{background:var(--mauve)}
+.lg .mk.partial{background:var(--gold)}
+.lg .mk.governance{background:var(--slate);border-radius:50%;transform:none}
+.camera-ctrl{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.cbtn{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:rgba(236,231,220,.025);border-radius:6px;color:var(--ink-2);cursor:pointer;font-size:13px;line-height:1;transition:border-color .15s,color .15s,background .15s}
+.cbtn:hover{border-color:rgba(216,194,161,.36);color:var(--ink);background:rgba(216,194,161,.05)}
+.zoomval{min-width:44px;text-align:center;font-size:9px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.labelpolicy{font-size:8.5px;color:var(--ink-3);margin-left:5px;white-space:nowrap}
+.receipt-pill{position:absolute;left:20px;bottom:18px;z-index:12;display:none;align-items:center;gap:7px;padding:7px 11px;border-radius:8px;border:1px solid rgba(216,194,161,.3);background:rgba(24,21,17,.9);color:var(--sand);font-size:10px;cursor:pointer;box-shadow:0 14px 40px rgba(0,0,0,.4);backdrop-filter:blur(8px)}
+.receipt-pill.show{display:inline-flex}
+.receipt-pill .rp-dot{width:6px;height:6px;border-radius:50%;background:var(--sand)}
+.receipt-pill .rp-meta{color:var(--ink-3);font-size:9px}
+
+.drawer{position:fixed;top:60px;right:0;bottom:0;width:398px;max-width:94vw;z-index:50;display:flex;flex-direction:column;background:linear-gradient(180deg,#131314 0%,#0e0e0f 50%,#0b0b0c 100%);border-left:1px solid rgba(236,231,220,.1);box-shadow:-32px 0 80px rgba(0,0,0,.5);transform:translateX(calc(100% + 22px));transition:transform .3s cubic-bezier(.22,.8,.24,1);visibility:hidden}
+.drawer.open{transform:none;visibility:visible}
+.drawer-head{position:relative;padding:22px 22px 16px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.drawer-close{position:absolute;top:14px;right:15px;width:28px;height:28px;border:1px solid var(--line);background:transparent;border-radius:6px;color:var(--ink-3);cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+.drawer-close:hover{color:var(--ink);border-color:var(--line-2)}
+.eyebrow{font-size:8.5px;letter-spacing:.17em;color:var(--ink-3);text-transform:uppercase}
+.drawer-head h2{margin:7px 24px 5px 0;font-size:18px;font-weight:600;letter-spacing:.01em;line-height:1.3}
+.drawer-lede{margin:7px 0 0;font-size:11px;line-height:1.7;color:var(--ink-3)}
+.drawer-body{padding:15px 22px 20px;overflow-y:auto;flex:1}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.metric{padding:8px 9px;border-radius:7px;background:rgba(236,231,220,.028);border:1px solid rgba(236,231,220,.045)}
+.metric .k{font-size:8px;letter-spacing:.13em;color:var(--ink-3)}
+.metric .v{font-size:12px;color:var(--ink-2);margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .v strong{color:var(--ink);font-weight:580}
+.block{margin-top:16px}
+.block-title{font-size:8.5px;letter-spacing:.15em;color:var(--ink-3);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cmd{margin:0;padding:8px 9px;border-radius:6px;background:rgba(236,231,220,.032);border:1px solid rgba(236,231,220,.045);font-family:var(--mono);font-size:9.5px;line-height:1.7;color:var(--ink-2);white-space:pre-wrap;word-break:break-all}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.chain button{border:1px solid rgba(236,231,220,.08);background:rgba(236,231,220,.03);border-radius:5px;padding:3px 6px;font-size:9.5px;color:var(--ink-3);cursor:pointer}
+.chain button:hover{color:var(--ink);border-color:rgba(216,194,161,.3)}
+.chain .arr{color:rgba(236,231,220,.2);font-size:9px}
+.kids{display:flex;flex-direction:column;gap:3px}
+.kid{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:5px;border:1px solid transparent;background:transparent;color:var(--ink-2);font-size:10px;cursor:pointer;text-align:left}
+.kid:hover{background:rgba(236,231,220,.035);border-color:rgba(236,231,220,.06)}
+.kid .kid-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kid .kid-st{font-size:8.5px;color:var(--ink-3)}
+.eventrow{display:grid;grid-template-columns:48px 44px 1fr;gap:7px;align-items:start;padding:6px 0;border-bottom:1px solid rgba(236,231,220,.045);font-size:9.5px}
+.eventrow:last-child{border-bottom:0}
+.eventrow .t{font-family:var(--mono);color:var(--ink-3);font-size:8.5px;padding-top:1px}
+.eventrow .ty{font-size:8px;letter-spacing:.05em;color:var(--ink-3);padding:2px 4px;border-radius:3px;background:rgba(236,231,220,.04);text-align:center}
+.eventrow .ev{color:var(--ink-2);line-height:1.55}
+.drawer-actions{position:sticky;bottom:0;padding-top:16px;margin-top:18px;background:linear-gradient(180deg,transparent,#0d0d0e 28%);display:flex;gap:6px;flex-wrap:wrap}
+.term-reason{margin-top:7px;padding:8px 9px;border-radius:6px;background:rgba(189,135,120,.055);border:1px solid rgba(189,135,120,.16);font-size:10px;color:#c9a196;line-height:1.65}
+.term-reason b{color:#e0b0a1;font-weight:560}
+.gov-note{margin-top:14px;padding:9px 10px;border-radius:7px;background:rgba(142,163,183,.045);border:1px solid rgba(142,163,183,.12);font-size:9.5px;line-height:1.7;color:rgba(184,202,217,.72)}
+.family{margin-top:14px}
+.family-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.family-name{font-size:10.5px;color:var(--ink);font-weight:560}
+.family-count{font-size:9px;color:var(--ink-3)}
+.govrow{display:grid;grid-template-columns:1fr 36px 38px;gap:7px;align-items:center;padding:6px 7px;border-radius:5px;background:rgba(236,231,220,.02);margin-bottom:3px;font-size:9.5px}
+.govrow .gn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}
+.govrow .gd{font-size:8.5px;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+.govrow .gs{font-size:8.5px;text-align:right;color:var(--ink-3)}
+.depthbars{display:flex;gap:3px;align-items:flex-end;height:26px;margin-top:5px}
+.depthbars .db{flex:1;background:rgba(142,163,183,.18);border-radius:2px 2px 0 0;min-height:2px;position:relative}
+.depthbars .db span{position:absolute;top:-13px;left:0;right:0;text-align:center;font-size:7.5px;color:var(--ink-3)}
+
+.modal-backdrop{position:fixed;inset:0;z-index:80;background:rgba(4,4,5,.62);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+.modal-backdrop.show{opacity:1;visibility:visible}
+.modal{width:min(520px,100%);max-height:88vh;overflow-y:auto;border-radius:12px;background:linear-gradient(180deg,#161617,#101011);border:1px solid rgba(236,231,220,.12);box-shadow:0 40px 110px rgba(0,0,0,.7);transform:translateY(10px) scale(.985);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.modal-backdrop.show .modal{transform:none}
+.modal-head{padding:20px 22px 13px;border-bottom:1px solid var(--line)}
+.modal-head h3{margin:6px 0 4px;font-size:17px;font-weight:600}
+.modal-head p{margin:0;font-size:10.5px;color:var(--ink-3);line-height:1.65}
+.modal-body{padding:15px 22px 18px}
+.reasons{display:flex;flex-direction:column;gap:6px}
+.reason{display:grid;grid-template-columns:16px 1fr;gap:10px;align-items:start;padding:9px 10px;border-radius:8px;border:1px solid rgba(236,231,220,.075);background:rgba(236,231,220,.02);cursor:pointer;transition:border-color .16s,background .16s}
+.reason:hover{border-color:rgba(236,231,220,.14)}
+.reason.sel{border-color:rgba(216,194,161,.34);background:rgba(216,194,161,.055)}
+.radio{width:13px;height:13px;border-radius:50%;border:1px solid rgba(236,231,220,.25);margin-top:1px;position:relative}
+.reason.sel .radio{border-color:var(--sand)}
+.reason.sel .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--sand)}
+.reason-t{font-size:11px;color:var(--ink);font-weight:550}
+.reason-d{font-size:9.5px;color:var(--ink-3);line-height:1.6;margin-top:2px}
+.note-input{width:100%;margin-top:12px;padding:8px 9px;border-radius:7px;border:1px solid rgba(236,231,220,.1);background:rgba(236,231,220,.025);color:var(--ink-2);font-family:inherit;font-size:10.5px;resize:vertical;min-height:56px;line-height:1.6}
+.note-input::placeholder{color:rgba(127,122,112,.7)}
+.modal-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 22px 17px;border-top:1px solid var(--line);flex-wrap:wrap}
+.modal-foot .hint{font-size:8.5px;color:var(--ink-3);line-height:1.6;max-width:260px}
+.modal-actions{display:flex;gap:7px;margin-left:auto}
+.btn-primary{border:1px solid rgba(216,194,161,.4);background:rgba(216,194,161,.16);color:#f2e2c8;border-radius:7px;padding:7px 13px;font-size:10.5px;cursor:pointer}
+.btn-primary:hover{background:rgba(216,194,161,.24)}
+.btn-danger{border:1px solid rgba(189,135,120,.46);background:rgba(189,135,120,.16);color:#f0c2b3;border-radius:7px;padding:7px 13px;font-size:10.5px;cursor:pointer}
+.btn-danger:hover{background:rgba(189,135,120,.25)}
+
+.receipt{position:fixed;left:50%;bottom:18px;transform:translate(-50%,16px);z-index:60;width:min(790px,calc(100vw - 36px));max-height:66vh;display:flex;flex-direction:column;border-radius:12px;background:linear-gradient(180deg,rgba(20,20,21,.98),rgba(12,12,13,.98));border:1px solid rgba(236,231,220,.12);box-shadow:0 32px 100px rgba(0,0,0,.66);opacity:0;visibility:hidden;transition:opacity .26s,transform .26s,visibility .26s}
+.receipt.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.receipt-head{display:flex;align-items:flex-start;gap:11px;padding:15px 18px 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.receipt-mark{width:26px;height:26px;border-radius:7px;border:1px solid rgba(216,194,161,.24);background:rgba(216,194,161,.07);display:flex;align-items:center;justify-content:center;color:var(--sand);flex:0 0 auto;font-size:10px;font-family:var(--mono)}
+.receipt-title{font-size:12.5px;color:var(--ink);font-weight:600}
+.receipt-sub{font-size:9.5px;color:var(--ink-3);margin-top:2px;line-height:1.6}
+.receipt-head .close{margin-left:auto}
+.receipt-body{padding:8px 18px 12px;overflow-y:auto;flex:1}
+.ev{display:grid;grid-template-columns:58px 104px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid rgba(236,231,220,.05)}
+.ev:last-child{border-bottom:0}
+.ev-time{font-family:var(--mono);font-size:8.5px;color:var(--ink-3);padding-top:2px}
+.ev-type{display:inline-flex;align-items:center;justify-content:center;height:17px;border-radius:4px;font-size:8px;letter-spacing:.05em;padding:0 6px;border:1px solid transparent;white-space:nowrap;widows:auto}
+.ev-type.tool{border-color:rgba(167,183,156,.22);background:rgba(167,183,156,.07);color:#b2c4a7}
+.ev-type.term{border-color:rgba(189,135,120,.26);background:rgba(189,135,120,.08);color:#d9a292}
+.ev-type.branch{border-color:rgba(142,163,183,.22);background:rgba(142,163,183,.07);color:#a9bdcf}
+.ev-title{font-size:10.5px;color:var(--ink);font-weight:550}
+.ev-title .state{font-weight:400;color:var(--ink-3);margin-left:6px;font-size:9px}
+.ev-fields{margin-top:5px;font-family:var(--mono);font-size:8.8px;color:var(--ink-3);line-height:1.65;word-break:break-all}
+.ev-fields b{color:var(--ink-2);font-weight:500}
+.receipt-foot{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--line);flex-wrap:wrap;flex:0 0 auto}
+.shield{display:inline-flex;align-items:center;gap:6px;font-size:9px;color:rgba(167,183,156,.75)}
+.shield .sh{width:5px;height:5px;border-radius:50%;background:var(--sage)}
+.receipt-actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.rawjson{display:none;margin:0 18px 14px;padding:10px;border-radius:7px;background:rgba(0,0,0,.35);border:1px solid rgba(236,231,220,.06);font-family:var(--mono);font-size:8.5px;line-height:1.65;color:var(--ink-3);max-height:190px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.rawjson.show{display:block}
+
+#app.is-fs .topbar{position:absolute;top:0;left:0;right:0;border-bottom-color:transparent;background:linear-gradient(180deg,rgba(9,9,10,.94),rgba(9,9,10,.5) 62%,transparent);z-index:30}
+#app.is-fs .infostrip{position:absolute;top:67px;left:0;right:0;border-bottom-color:transparent;background:linear-gradient(180deg,rgba(9,9,10,.42),transparent);z-index:29}
+#app.is-fs .stage{position:absolute;inset:0}
+#app.is-fs .footer{position:absolute;left:0;right:0;bottom:0;border-top-color:transparent;background:linear-gradient(0deg,rgba(9,9,10,.96),rgba(9,9,10,.6) 58%,transparent);z-index:30}
+#app.is-fs .canvas-hint{bottom:72px}
+#app.is-fs .scale-note{bottom:70px}
+#app.is-fs .receipt-pill{bottom:70px}
+#app.is-fs .note-card{top:124px}
+#app.is-fs .archive-banner{top:124px}
+#app.is-fs .topbar .brand-sub{opacity:.7}
+
+@media (max-width:1280px){
+  .brand{min-width:190px}
+  .roundchip .rc-meta{display:none}
+  .stat{padding-left:14px;padding-right:14px}
+  .legend{gap:8px}
+}
+@media (max-width:1100px){
+  .note-card{width:240px;padding:11px 12px}
+  .note-card p{display:none}
+  .note-card h3{font-size:12.5px;margin-top:4px}
+  .note-card .note-rows{margin-top:7px;padding-top:6px}
+  .podlabel{width:128px;padding:6px 8px 7px}
+  .hide-sm{display:none}
+  .podlabel .pl-meta{display:none}
+  .podlabel .pl-name{font-size:10.5px}
+  .podlabel .pl-tag{font-size:8px}
+  .archive-banner{width:min(520px,calc(100% - 40px))}
+}
+@media (max-width:760px){
+  .podlabel{display:none}
+  .note-card{width:calc(100% - 28px);left:14px;top:12px}
+  .archive-banner{width:calc(100% - 28px);left:14px;top:12px}
+  .archive-banner .ab-prompt{display:none}
+  .legend{display:none}
+  .stat:nth-child(4),.stat:last-child{display:none}
+}
+@media (max-width:1080px){
+  .brand-sub{display:none}
+  .brand-title{font-size:13.5px}
+  .topbar{gap:10px;padding:11px 16px}
+  .infostrip{padding:0 16px}
+  .stat .v{font-size:11px}
+  .stat .focusline{max-width:260px}
+  .legend .lg:nth-child(n+5){display:none}
+}
+@media (max-width:860px){
+  .drawer{top:0}
+  .roundchip{max-width:240px}
+  .scenes button{padding:6px 8px}
+  .scenes button .long{display:none}
+  .footer{gap:9px;padding:9px 12px;flex-wrap:wrap}
+  .legend{order:3;width:100%;justify-content:flex-start}
+  .legend .lg:nth-child(n+5){display:none}
+  .camera-ctrl{margin-left:auto}
+  .canvas-hint{display:none}
+  .idle-card{right:4%;width:min(320px,calc(100% - 28px))}
+  .note-card{width:min(300px,calc(100% - 28px))}
+  .drawer{width:100%}
+}
+@media (max-width:620px){
+  .brand{min-width:0}
+  .brand-title span{display:none}
+  .roundchip{display:none}
+  .scenes button{font-size:10px;padding:5px 7px}
+  .fs-btn span{display:none}
+  .stat:nth-child(3),.stat:nth-child(4){display:none}
+  .stat:last-child{display:none}
+  .legend{display:none}
+  .receipt{width:calc(100vw - 18px);max-height:72vh}
+  .ev{grid-template-columns:46px 86px 1fr;gap:6px}
+  .idle-card{position:absolute;right:14px;left:14px;top:auto;bottom:16px;transform:none;width:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="grain"></div>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <ellipse cx="16" cy="16" rx="13" ry="7.4" stroke="rgba(216,194,161,.46)" stroke-width="1"/>
+        <ellipse cx="16" cy="16" rx="8.6" ry="4.8" stroke="rgba(216,194,161,.34)" stroke-width="1" transform="rotate(-24 16 16)"/>
+        <circle cx="16" cy="16" r="2.2" fill="#d8c2a1" opacity=".9"/>
+        <circle cx="25" cy="11.4" r="1.15" fill="#e2ae74"/>
+      </svg>
+      <div>
+        <div class="brand-title">Eukaryon <span>集群树</span></div>
+        <div class="brand-sub">V1 · 等轴测生长 / 可试玩样张</div>
+      </div>
+    </div>
+    <div class="roundchip" id="roundChip">
+      <span class="rcdot"></span>
+      <div class="rc-main"><span class="rc-index" id="roundIndex">回合 #24</span><span class="rc-title" id="roundTitle">f27 集群树重构</span></div>
+      <span class="rc-meta" id="roundMeta">1 次发送 · 当前</span>
+    </div>
+    <div class="topspacer"></div>
+    <nav class="scenes" aria-label="场景切换">
+      <button data-scene="live" class="active">当前回合</button>
+      <button data-scene="archived"><span class="long">回合</span>归档</button>
+      <button data-scene="idle">非集群</button>
+      <button data-scene="large">大宽度</button>
+    </nav>
+    <button class="fs-btn" id="fsBtn" aria-label="切换全屏沉浸">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <span id="fsLabel">全屏沉浸</span>
+    </button>
+  </header>
+
+  <section class="infostrip" aria-label="本轮关键信息">
+    <div class="stat"><span class="k">回合</span><span class="v" id="stState"><span class="dot running"></span>运行中</span></div>
+    <div class="stat"><span class="k">代理</span><span class="v" id="stAgents">完成 10 · 运行 3 · 阻塞 1 · 终止 1</span></div>
+    <div class="stat"><span class="k">规模</span><span class="v" id="stScale">深度 3 · 宽度 9</span></div>
+    <div class="stat"><span class="k">耗时</span><span class="v" id="stElapsed">06:12</span></div>
+    <div class="stat"><span class="k">治理</span><span class="v" id="stGov">7 · 深度 4 · 2 运行</span></div>
+    <div class="stat"><span class="k">当前焦点</span><span class="v"><span class="focusline" id="stFocus">C2 · 长尾故障注入</span></span></div>
+  </section>
+
+  <main class="stage" id="stage" aria-label="集群树画布">
+    <div class="ambient a"></div>
+    <div class="ambient b"></div>
+    <svg id="svg" role="img" aria-label="等轴测集群树">
+      <g id="camera"></g>
+    </svg>
+    <div class="stage-wash"></div>
+    <div class="labels" id="labels"></div>
+    <div class="canvas-notes" id="canvasNotes"></div>
+    <button class="receipt-pill" id="receiptPill"><span class="rp-dot"></span>父线程回执<span class="rp-meta">4 事件</span></button>
+    <div class="hovercard" id="hovercard"></div>
+    <div class="canvas-hint" id="canvasHint">拖拽平移 · 滚轮缩放 · 双击适配 · 点击节点查看详情</div>
+  </main>
+
+  <footer class="footer">
+    <div class="timeline">
+      <span class="foot-label">回合</span>
+      <div class="pills" id="roundPills"></div>
+      <button class="btn-ghost" id="shelfBtn" style="padding:4px 8px;font-size:9px">回合架</button>
+      <span class="more-rounds" id="moreRounds">更早 19</span>
+    </div>
+    <div class="legend" aria-label="状态图例">
+      <span class="lg"><i class="mk running"></i>运行</span>
+      <span class="lg"><i class="mk completed"></i>完成</span>
+      <span class="lg"><i class="mk blocked"></i>阻塞</span>
+      <span class="lg"><i class="mk terminated"></i>终止</span>
+      <span class="lg"><i class="mk partial"></i>部分</span>
+      <span class="lg"><i class="mk governance"></i>治理聚合</span>
+    </div>
+    <div class="camera-ctrl">
+      <button class="cbtn" id="zoomOut" aria-label="缩小">−</button>
+      <span class="zoomval" id="zoomVal">100%</span>
+      <button class="cbtn" id="zoomIn" aria-label="放大">+</button>
+      <button class="btn-ghost" id="fitBtn" style="padding:5px 8px;font-size:9px">适配</button>
+      <span class="labelpolicy" id="labelPolicy">标签 · 悬浮显示</span>
+    </div>
+  </footer>
+</div>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div id="drawerContent"></div>
+</aside>
+
+<div class="modal-backdrop" id="modal" aria-hidden="true">
+  <div class="modal" id="modalPanel"></div>
+</div>
+
+<section class="receipt" id="receipt" aria-hidden="true"></section>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+const ISO_X = Math.cos(30 * Math.PI / 180);
+const ISO_Y = 0.5;
+const SVGNS = "http://www.w3.org/2000/svg";
+const STATUS = {
+  running:{label:"运行", color:"#e2ae74", top:"#f0d3ac", low:"#c99e6d", side1:"#8a6b4c", side2:"#71573e", ring:"rgba(226,174,116,.36)"},
+  completed:{label:"完成", color:"#a7b79c", top:"#ded9c9", low:"#b9b4a4", side1:"#817d70", side2:"#6d6a5f", ring:"rgba(167,183,156,.22)"},
+  blocked:{label:"阻塞", color:"#bd8778", top:"#c9a99a", low:"#a07f72", side1:"#6e544a", side2:"#5b453d", ring:"rgba(189,135,120,.3)"},
+  terminated:{label:"终止", color:"#968c8f", top:"#9b9194", low:"#7c7477", side1:"#514b4e", side2:"#403c3e", ring:"rgba(150,140,143,.2)"},
+  partial:{label:"部分", color:"#c9b88f", top:"#c9c3aa", low:"#a5a08a", side1:"#706c5c", side2:"#5b584b", ring:"rgba(201,184,143,.24)"},
+  idle:{label:"空闲", color:"#7f7a70", top:"#d7d1c1", low:"#b0aa9a", side1:"#817d70", side2:"#6d6a5f", ring:"rgba(236,231,220,.16)"},
+  governance:{label:"治理", color:"#8ea3b7", top:"#b7c6d4", low:"#8a9daf", side1:"#596a79", side2:"#47555f", ring:"rgba(142,163,183,.24)"}
+};
+const FAMS = ["Geass","Homura","GN-004"];
+
+const LIVE_START = Date.now() - 372000;
+const LIVE_NODES = [
+  {id:"main",name:"主会话 · 编排",short:"主会话",role:"orchestrator",parent:null,status:"running",depth:0,r:0,a:0,runtime:372,tools:26,tokens:"18.4k",model:"eureka · deepseek-flash",last:"governance_submit anchor S5:f27:round-24",summary:"编排三条并行支线；等待 C 的结构化回执，不向会话注入用户消息。",events:[["14:21:04","spawn","回合 #24 开始 · 1 次用户发送"],["14:26:40","delegate","并行拉起 A / B / C"],["14:31:52","wait","等待 C2 长尾注入结果"]]},
+  {id:"A",name:"A · 探索",short:"A 探索",role:"branch",parent:"main",status:"completed",depth:1,r:205,a:188,runtime:96,tools:9,tokens:"7.1k",model:"general",last:"rg folder .trae/specs/f27",summary:"参考图与镜头语言拆解完成，产出 4 条视觉约束。",events:[["14:23:02","spawn","A 支线启动"],["14:25:10","tool","拆解参考图 2 张"],["14:26:38","complete","4 条视觉约束归档"]]},
+  {id:"A1",name:"参考图结构拆解",short:"参考图拆解",role:"leaf",parent:"A",status:"completed",depth:2,r:328,a:174,runtime:52,tools:4,tokens:"2.6k",model:"general",last:"read d1-isometric/index.html",summary:"识别薄片、地面网格、标签引线与镜头层。",events:[["14:23:08","spawn","继承 A 的视觉拆解"],["14:24:01","tool","read 参考 HTML"],["14:24:56","complete","产出结构对照"]]},
+  {id:"A2",name:"视觉基线取样",short:"基线取样",role:"leaf",parent:"A",status:"completed",depth:2,r:334,a:188,runtime:61,tools:3,tokens:"2.2k",model:"general",last:"read live_tree_panel.png",summary:"提取现版白框、竖排与截断问题。",events:[["14:23:10","spawn","读取现版截图"],["14:24:11","tool","比对 3 处差异"],["14:25:03","complete","基线注记"]]},
+  {id:"A3",name:"镜头语言笔记",short:"镜头笔记",role:"leaf",parent:"A",status:"completed",depth:2,r:342,a:201,runtime:74,tools:5,tokens:"2.9k",model:"general",last:"write notes/camera.md",summary:"缓动、景深与低压迫构图约束。",events:[["14:23:12","spawn","镜头语言"],["14:24:20","tool","记录缓动曲线"],["14:25:30","complete","镜头约束 6 条"]]},
+  {id:"A3a",name:"景深与呼吸曲线",short:"呼吸曲线",role:"leaf",parent:"A3",status:"completed",depth:3,r:458,a:205,runtime:38,tools:3,tokens:"1.4k",model:"general",last:"calc easing 4.2s",summary:"呼吸周期 4.2s，透明度 0.35→0.8，幅度克制。",events:[["14:24:36","spawn","细分呼吸参数"],["14:24:58","tool","比对 3 组周期"],["14:25:16","complete","曲线定稿"]]},
+  {id:"B",name:"B · 实现",short:"B 实现",role:"branch",parent:"main",status:"completed",depth:1,r:205,a:225,runtime:108,tools:12,tokens:"8.6k",model:"general",last:"node --check redesign/v1/index.html",summary:"等轴测场景、材质与镜头交互完成，达可试玩骨架。",events:[["14:23:00","spawn","B 支线启动"],["14:27:42","tool","节点材质与光影"],["14:28:48","complete","交互与适配收口"]]},
+  {id:"B1",name:"等轴测场景骨架",short:"场景骨架",role:"leaf",parent:"B",status:"completed",depth:2,r:334,a:217,runtime:64,tools:5,tokens:"3.3k",model:"general",last:"write stage/camera",summary:"扇形树冠布局与地面轨道。",events:[["14:23:12","spawn","场景骨架"],["14:25:02","tool","投影与相机"],["14:26:16","complete","骨架可运行"]]},
+  {id:"B2",name:"节点材质与光影",short:"材质光影",role:"leaf",parent:"B",status:"completed",depth:2,r:340,a:227,runtime:71,tools:4,tokens:"2.8k",model:"general",last:"tune soft shadow 0.38",summary:"圆角薄片、暖砂材质与柔和落影。",events:[["14:23:16","spawn","材质实验"],["14:25:20","tool","调整 6 组渐变"],["14:26:31","complete","低压迫材质定稿"]]},
+  {id:"B3",name:"交互与镜头",short:"交互镜头",role:"leaf",parent:"B",status:"completed",depth:2,r:346,a:237,runtime:58,tools:5,tokens:"2.5k",model:"general",last:"bind pan zoom fit",summary:"拖拽、滚轮、适配与聚焦缓动。",events:[["14:23:20","spawn","交互绑定"],["14:26:02","tool","镜头缓动 720ms"],["14:27:00","complete","交互通过自检"]]},
+  {id:"C",name:"C · 验证",short:"C 验证",role:"branch",parent:"main",status:"running",depth:1,r:205,a:261,runtime:142,tools:16,tokens:"11.2k",model:"general",last:"python test_reports/f27/run_probe.py",summary:"机械活测推进中；C2 正在注入第 7 类长尾中断。",events:[["14:23:04","spawn","C 支线启动"],["14:28:20","tool","剧本 6/8 通过"],["14:30:41","wait","C2 注入中"]]},
+  {id:"C1",name:"机械活测剧本",short:"活测剧本",role:"leaf",parent:"C",status:"completed",depth:2,r:326,a:249,runtime:83,tools:7,tokens:"4.1k",model:"general",last:"python probe_stage.py --all",summary:"六类基础中断全部可复现。",events:[["14:23:18","spawn","剧本执行"],["14:27:04","tool","6/8 用例通过"],["14:27:26","complete","剧本收口"]]},
+  {id:"C2",name:"长尾故障注入",short:"长尾注入",role:"leaf",parent:"C",status:"running",depth:2,r:338,a:262,runtime:168,tools:14,tokens:"9.2k",model:"general",last:"python test_reports/f27/probe_longtail.py --inject 7",summary:"正在注入第 7 类中断，等待父线程裁决。",events:[["14:23:22","spawn","长尾注入启动"],["14:29:40","tool","第 6 类通过"],["14:30:42","wait","第 7 类运行中 · 可终止演示"]],target:true},
+  {id:"C3",name:"对比度走查",short:"对比度",role:"leaf",parent:"C",status:"terminated",depth:2,r:348,a:275,runtime:96,tools:4,tokens:"2.1k",model:"general",last:"—",summary:"上一轮由人类终止（无理由）；父线程只收到结构化回执。",termReason:"人类终止（无理由）",events:[["14:23:26","spawn","对比度走查"],["14:25:02","tool","对比度样本 4 组"],["14:25:10","terminate","人类终止 · no_reason"]]},
+  {id:"C4",name:"无障碍复核",short:"无障碍",role:"leaf",parent:"C2",status:"blocked",depth:3,r:438,a:256,runtime:0,tools:0,tokens:"0",model:"general",last:"—",summary:"等待 C2 注入结果；上游终止则保持阻塞。",blockReason:"等待 C2 的注入结果（上游未产出）",events:[["14:23:30","spawn","复核排队"],["14:23:30","block","依赖 C2 未满足"]]}
+];
+const GOV_LIVE = [
+  {id:"gv-geass-1",family:"Geass",name:"契约核对",depth:1,status:"completed",last:"ide_panel 投影 0 漂移",summary:"public/schema 与运行时投影一致。"},
+  {id:"gv-homura-1",family:"Homura",name:"锚点写入",depth:2,status:"running",last:"write anchor S5:f27:round-24",summary:"回合锚点写入中，不改变执行顺序。"},
+  {id:"gv-gn-1",family:"GN-004",name:"交付前审查",depth:2,status:"completed",last:"review cluster-tree-v1",summary:"独立读取三件套与变更档。"},
+  {id:"gv-homura-2",family:"Homura",name:"回合归档",depth:4,status:"blocked",last:"wait round close",summary:"等待本回合收口后归档。"},
+  {id:"gv-gn-2",family:"GN-004",name:"测试覆盖审查",depth:4,status:"completed",last:"audit live-test longtail",summary:"覆盖审计已完成。"},
+  {id:"gv-geass-2",family:"Geass",name:"契约回归",depth:3,status:"completed",last:"run contract suite 49/49",summary:"49/49 通过。"},
+  {id:"gv-gn-3",family:"GN-004",name:"终止回执复核",depth:3,status:"running",last:"observe termination channel",summary:"观察终止是否以 tool-result 上递。"}
+];
+
+const ARCHIVE_ROUNDS = [
+  {id:"R23",index:23,title:"镜像面板校准",when:"10-21 22:14",duration:"06:40",status:"archived",prompt:"校准 320px 面板下的标签与密度，确认无横向溢出。",nodes:[
+    {id:"main",name:"主会话 · 编排",role:"orchestrator",parent:null,status:"completed",runtime:400,tools:21,tokens:"14.1k",last:"round close",summary:"回合收口，3 条支线全部完成。"},
+    {id:"A",name:"A · 面板测量",role:"branch",parent:"main",status:"completed",runtime:120,tools:6,tokens:"5.2k",last:"measure panel 320px",summary:"320px 下可读性基线。"},
+    {id:"A1",name:"最小宽度取样",role:"leaf",parent:"A",status:"completed",runtime:62,tools:3,tokens:"2.1k",last:"screenshot 320",summary:"确定 304px 下标签必须折叠。"},
+    {id:"A2",name:"标签折叠策略",role:"leaf",parent:"A",status:"completed",runtime:58,tools:3,tokens:"1.9k",last:"write label policy",summary:"非全屏隐藏、全屏抽稀。"},
+    {id:"B",name:"B · 密度校准",role:"branch",parent:"main",status:"completed",runtime:150,tools:7,tokens:"4.6k",last:"tune density 0.9",summary:"密度与镜头联动。"},
+    {id:"B1",name:"缩放阈值",role:"leaf",parent:"B",status:"completed",runtime:70,tools:3,tokens:"1.7k",last:"calibrate zoom 0.55",summary:"低缩放时隐藏次级标签。"},
+    {id:"B2",name:"全屏信息增量",role:"leaf",parent:"B",status:"completed",runtime:66,tools:4,tokens:"2.2k",last:"add hover runtime",summary:"全屏 hover 增加运行时长。"},
+    {id:"C",name:"C · 回归",role:"branch",parent:"main",status:"completed",runtime:130,tools:8,tokens:"3.8k",last:"run renderer suite",summary:"渲染回归通过。"},
+    {id:"C1",name:"320px 回归",role:"leaf",parent:"C",status:"completed",runtime:55,tools:4,tokens:"1.5k",last:"playwright 320",summary:"无横向溢出。"},
+    {id:"C2",name:"截图对照",role:"leaf",parent:"C",status:"completed",runtime:42,tools:2,tokens:"0.9k",last:"diff 2 shots",summary:"视觉差异可解释。"}
+  ],gov:govMock(5,23,4,"archived")},
+  {id:"R22",index:22,title:"f24 视觉回归",when:"10-21 18:02",duration:"12:10",status:"archived",prompt:"验证 f24 标签与治理聚合在真实会话中的呈现。",nodes:[
+    {id:"main",name:"主会话 · 编排",role:"orchestrator",parent:null,status:"completed",runtime:730,tools:38,tokens:"26.2k",last:"round close",summary:"回归完成，保留 1 个终止样本。"},
+    {id:"A",name:"A · 会话层",role:"branch",parent:"main",status:"completed",runtime:260,tools:12,tokens:"9.4k",last:"probe session ring",summary:"会话环对账一致。"},
+    {id:"A1",name:"登记簿对账",role:"leaf",parent:"A",status:"completed",runtime:96,tools:5,tokens:"3.1k",last:"sqlite sessions count",summary:"无 K2C 残留。"},
+    {id:"A2",name:"空会话过滤",role:"leaf",parent:"A",status:"completed",runtime:82,tools:3,tokens:"2.2k",last:"filter empty ids",summary:"空 id 已过滤。"},
+    {id:"A3",name:"历史回合折叠",role:"leaf",parent:"A",status:"completed",runtime:78,tools:4,tokens:"2.8k",last:"fold rounds",summary:"折叠后只留回合架。"},
+    {id:"B",name:"B · 渲染层",role:"branch",parent:"main",status:"completed",runtime:280,tools:14,tokens:"10.1k",last:"run renderer",summary:"标签与镜头回归通过。"},
+    {id:"B1",name:"白框清除",role:"leaf",parent:"B",status:"completed",runtime:90,tools:4,tokens:"2.4k",last:"remove white outlines",summary:"无依据白框清零。"},
+    {id:"B2",name:"治理聚合",role:"leaf",parent:"B",status:"completed",runtime:88,tools:5,tokens:"3.0k",last:"aggregate gov depth",summary:"深度 4 的治理节点全部收纳。"},
+    {id:"C",name:"C · 故障注入",role:"branch",parent:"main",status:"partial",runtime:190,tools:9,tokens:"6.7k",last:"inject 4 cases",summary:"3 通过，1 由人类终止。"},
+    {id:"C1",name:"事件流断点",role:"leaf",parent:"C",status:"completed",runtime:70,tools:4,tokens:"2.6k",last:"inject sse drop",summary:"重连恢复。"},
+    {id:"C2",name:"长任务中断",role:"leaf",parent:"C",status:"completed",runtime:66,tools:3,tokens:"2.1k",last:"inject sleep 120",summary:"可恢复。"},
+    {id:"C3",name:"冗余轮询",role:"leaf",parent:"C",status:"terminated",runtime:54,tools:2,tokens:"1.2k",last:"—",termReason:"人类终止（无理由）",summary:"人类终止，父线程未被打断。"}
+  ],gov:govMock(6,22,4,"archived")},
+  {id:"R21",index:21,title:"初版样张对照",when:"10-21 15:37",duration:"04:55",status:"archived",prompt:"对照 D1 / D4 参考，确定暗色等轴测方向。",nodes:[
+    {id:"main",name:"主会话 · 编排",role:"orchestrator",parent:null,status:"completed",runtime:295,tools:16,tokens:"10.8k",last:"round close",summary:"方向确认为暖墨等轴测。"},
+    {id:"A",name:"A · 参考分析",role:"branch",parent:"main",status:"completed",runtime:110,tools:5,tokens:"4.4k",last:"compare d1 d4",summary:"取 D1 空间、去其右对齐。"},
+    {id:"A1",name:"空间气质",role:"leaf",parent:"A",status:"completed",runtime:58,tools:3,tokens:"1.8k",last:"note warm ink",summary:"暖墨底与低对比网格。"},
+    {id:"B",name:"B · 草案",role:"branch",parent:"main",status:"completed",runtime:120,tools:6,tokens:"4.9k",last:"build fan layout",summary:"扇形树冠草案。"},
+    {id:"B1",name:"扇形布局",role:"leaf",parent:"B",status:"completed",runtime:64,tools:4,tokens:"2.3k",last:"build polar tree",summary:"原创布局成立。"},
+    {id:"C",name:"C · 评审",role:"branch",parent:"main",status:"completed",runtime:80,tools:4,tokens:"2.7k",last:"review readability",summary:"低压迫与可读性通过。"},
+    {id:"C1",name:"可读性走查",role:"leaf",parent:"C",status:"completed",runtime:46,tools:2,tokens:"1.1k",last:"review labels",summary:"标签策略确定。"},
+    {id:"C2",name:"视觉取舍",role:"leaf",parent:"C",status:"completed",runtime:34,tools:2,tokens:"0.9k",last:"write notes",summary:"保留薄片与轨道。"}
+  ],gov:govMock(4,21,3,"archived")},
+  {id:"R20",index:20,title:"f23 锚点核对",when:"10-20 20:09",duration:"08:20",status:"archived",prompt:"核对 S5 锚点，确认集群树重构的现状基线。",nodes:[
+    {id:"main",name:"主会话 · 编排",role:"orchestrator",parent:null,status:"completed",runtime:500,tools:24,tokens:"16.3k",last:"round close",summary:"现状基线确认。"},
+    {id:"A",name:"A · 锚点",role:"branch",parent:"main",status:"completed",runtime:180,tools:8,tokens:"6.1k",last:"read current-note",summary:"现状源核对。"},
+    {id:"A1",name:"现状读取",role:"leaf",parent:"A",status:"completed",runtime:72,tools:4,tokens:"2.6k",last:"read seven fields",summary:"七字段一致。"},
+    {id:"B",name:"B · 规则",role:"branch",parent:"main",status:"completed",runtime:160,tools:7,tokens:"5.1k",last:"read AGENTS §4.17",summary:"拓扑纪律确认。"},
+    {id:"B1",name:"委派语义",role:"leaf",parent:"B",status:"completed",runtime:66,tools:3,tokens:"2.0k",last:"review rules-7",summary:"组级语义层要求确认。"},
+    {id:"C",name:"C · 收口",role:"branch",parent:"main",status:"completed",runtime:120,tools:5,tokens:"3.7k",last:"write note",summary:"基线写回。"},
+    {id:"C1",name:"交接状态",role:"leaf",parent:"C",status:"completed",runtime:48,tools:2,tokens:"1.3k",last:"write handover",summary:"三值状态已标。"}
+  ],gov:govMock(3,20,3,"archived")}
+];
+
+const state = {
+  scene:"live",
+  archiveMode:"shelf",
+  selectedRound:"R23",
+  fullscreen:false,
+  immersive:false,
+  govExpanded:false,
+  govFilter:null,
+  hoverId:null,
+  hoverKind:null,
+  selectedId:null,
+  focusId:null,
+  focusDefault:null,
+  term:null,
+  S:null,
+  cam:{x:0,y:0,k:1},
+  camRaf:0,
+  autoFit:true,
+  labelsOn:false,
+  elapsed:372,
+  drag:null,
+  dragDist:0,
+  labelStat:0,
+  receiptOpen:false,
+  reasonCode:"human_no_reason",
+  toastTimer:0
+};
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const stage = $("#stage");
+const svg = $("#svg");
+const camera = $("#camera");
+const labelsEl = $("#labels");
+const notesEl = $("#canvasNotes");
+const hovercard = $("#hovercard");
+const drawer = $("#drawer");
+const drawerContent = $("#drawerContent");
+const modal = $("#modal");
+const modalPanel = $("#modalPanel");
+const receipt = $("#receipt");
+const toastEl = $("#toast");
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function lerp(a,b,t){return a+(b-a)*t}
+function esc(s){return String(s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+function fmt(sec){const s=Math.max(0,Math.round(sec));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function nowTime(){const d=new Date();return [d.getHours(),d.getMinutes(),d.getSeconds()].map(v=>String(v).padStart(2,"0")).join(":")}
+function rnd(seed){let a=seed>>>0;return function(){a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296}}
+function polar(r,a){const t=a*Math.PI/180;return {x:Math.cos(t)*r,z:Math.sin(t)*r}}
+function P(x,z,y=0){return {x:(x-z)*ISO_X,y:(x+z)*ISO_Y-y}}
+
+function govMock(count,seed,maxDepth,kind){
+  const r=rnd(seed);
+  const names={
+    Geass:["契约核对","边界回归","投影一致性","契约冻结复核","变更影响面"],
+    Homura:["锚点写入","回合归档","状态对账","三值闭合检查","交接字段补齐"],
+    "GN-004":["交付前审查","覆盖审计","终止回执复核","剧本长尾审查","独立读取锚点"]
+  };
+  const out=[];
+  for(let i=0;i<count;i++){
+    const family=FAMS[i%3];
+    const status=kind==="archived"?(r()<.88?"completed":(r()<.5?"terminated":"blocked")):(r()<.55?"completed":r()<.78?"running":r()<.9?"blocked":"terminated");
+    out.push({
+      id:"gvm-"+seed+"-"+i,
+      family,
+      name:names[family][(i+seed)%names[family].length],
+      depth:1+((i*2+seed)%maxDepth),
+      status,
+      last:family==="Geass"?"check contract projection":family==="Homura"?"write anchor round state":"review delegated output",
+      summary:"治理子代理 · 所有嵌套深度默认收纳在聚合中。"
+    });
+  }
+  return out;
+}
+
+function priority(n){
+  const s={running:0,blocked:1,terminated:2,partial:3,completed:4}[n.status]||5;
+  return s*10+(n.depth||0);
+}
+
+function tilePath(cx,cy,w,h,r){
+  const pts=[[cx,cy-h],[cx+w,cy],[cx,cy+h],[cx-w,cy]];
+  return roundedPoly(pts,r);
+}
+function roundedPoly(pts,r){
+  const n=pts.length;
+  let d="";
+  for(let i=0;i<n;i++){
+    const p=pts[i],prev=pts[(i-1+n)%n],next=pts[(i+1)%n];
+    const v1={x:prev[0]-p[0],y:prev[1]-p[1]};
+    const v2={x:next[0]-p[0],y:next[1]-p[1]};
+    const l1=Math.hypot(v1.x,v1.y)||1,l2=Math.hypot(v2.x,v2.y)||1;
+    const rr=Math.min(r,l1*.42,l2*.42);
+    const a=[p[0]+v1.x/l1*rr,p[1]+v1.y/l1*rr];
+    const b=[p[0]+v2.x/l2*rr,p[1]+v2.y/l2*rr];
+    d+=(i===0?"M ":"L ")+a[0].toFixed(2)+" "+a[1].toFixed(2)+" ";
+    d+="Q "+p[0].toFixed(2)+" "+p[1].toFixed(2)+" "+b[0].toFixed(2)+" "+b[1].toFixed(2)+" ";
+  }
+  return d+"Z";
+}
+function xy(x,z){const p=P(x,z,0);return p.x.toFixed(1)+" "+p.y.toFixed(1)}
+
+function defs(){
+  let g="";
+  Object.keys(STATUS).forEach(k=>{
+    const s=STATUS[k];
+    g+=`<linearGradient id="tg-${k}" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="${s.top}"/><stop offset="1" stop-color="${s.low}"/></linearGradient>`;
+  });
+  return `<defs>
+    <radialGradient id="shadowGrad"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset=".55" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <radialGradient id="amberGlow"><stop offset="0" stop-color="#e2ae74" stop-opacity=".42"/><stop offset=".45" stop-color="#e2ae74" stop-opacity=".12"/><stop offset="1" stop-color="#e2ae74" stop-opacity="0"/></radialGradient>
+    <radialGradient id="slateGlow"><stop offset="0" stop-color="#8ea3b7" stop-opacity=".32"/><stop offset=".5" stop-color="#8ea3b7" stop-opacity=".09"/><stop offset="1" stop-color="#8ea3b7" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pod-archived" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#b8b4a6"/><stop offset="1" stop-color="#8f8b7e"/></linearGradient><radialGradient id="floorGrad"><stop offset="0" stop-color="#17171a" stop-opacity=".72"/><stop offset=".55" stop-color="#101012" stop-opacity=".35"/><stop offset="1" stop-color="#0a0a0b" stop-opacity="0"/></radialGradient>
+    ${g}
+  </defs>`;
+}
+
+function groundSvg(S){
+  let out=`<ellipse cx="0" cy="60" rx="1420" ry="760" fill="url(#floorGrad)" opacity=".7"/>`;
+  let lines="";
+  for(let g=-1260;g<=1260;g+=90){
+    const major=(g%360===0);
+    lines+=`<line x1="${xy(g,-1260).split(" ")[0]}" y1="${xy(g,-1260).split(" ")[1]}" x2="${xy(g,1260).split(" ")[0]}" y2="${xy(g,1260).split(" ")[1]}" stroke="${major?"rgba(126,148,170,.2)":"rgba(126,148,170,.105)"}" stroke-width="${major?.8:.55}"/>`;
+    lines+=`<line x1="${xy(-1260,g).split(" ")[0]}" y1="${xy(-1260,g).split(" ")[1]}" x2="${xy(1260,g).split(" ")[0]}" y2="${xy(1260,g).split(" ")[1]}" stroke="${major?"rgba(126,148,170,.2)":"rgba(126,148,170,.105)"}" stroke-width="${major?.8:.55}"/>`;
+  }
+  out+=`<g opacity=".62">${lines}</g>`;
+  if(S.kind==="shelf"){
+    const y=118;
+    out+=`<path d="M ${P(-560,0,0).x} ${P(-560,0,0).y+y} L ${P(0,0,0).x} ${P(0,0,0).y+y-22} L ${P(560,0,0).x} ${P(560,0,0).y+y-44}" fill="none" stroke="rgba(216,194,161,.13)" stroke-width="1"/>`;
+    for(let i=-5;i<=5;i++){
+      const p=P(i*100,0,0);
+      out+=`<line x1="${p.x}" y1="${p.y+y-16}" x2="${p.x}" y2="${p.y+y+6}" stroke="rgba(216,194,161,.09)" stroke-width=".7"/>`;
+    }
+    return out;
+  }
+  const rings=S.kind==="large"?[300,480,660]:[220,360,500];
+  rings.forEach((r,idx)=>{
+    let d="";
+    for(let deg=0;deg<=360;deg+=4){
+      const p=P(Math.cos(deg*Math.PI/180)*r,Math.sin(deg*Math.PI/180)*r,0);
+      d+=(deg===0?"M ":"L ")+p.x.toFixed(1)+" "+p.y.toFixed(1)+" ";
+    }
+    out+=`<path d="${d}Z" fill="none" stroke="rgba(126,148,170,${idx===0?".14":".085"})" stroke-width=".7" stroke-dasharray="${idx===0?"2 9":"1 12"}"/>`;
+  });
+  if(S.kind==="live"){
+    const heads=S.nodes.filter(n=>n.depth===1&&n.kind!=="governance");
+    heads.forEach((n,i)=>{
+      const a=P(0,0,0),b=P(n.x,n.z,0);
+      const mx=(a.x+b.x)/2+(b.y-a.y)*(i===1?-.06:.06),my=(a.y+b.y)/2-(b.x-a.x)*.03;
+      out+=`<path d="M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="rgba(216,194,161,.085)" stroke-width="1" stroke-dasharray="1 7"/>`;
+    });
+  }
+  if(S.kind==="idle"){
+    [120,190,260].forEach((r,i)=>{
+      let d="";
+      for(let deg=0;deg<=360;deg+=4){
+        const p=P(Math.cos(deg*Math.PI/180)*r,Math.sin(deg*Math.PI/180)*r,0);
+        d+=(deg===0?"M ":"L ")+p.x.toFixed(1)+" "+p.y.toFixed(1)+" ";
+      }
+      out+=`<path d="${d}Z" fill="none" stroke="rgba(216,194,161,${.12-i*.025})" stroke-width=".65" stroke-dasharray="2 10"/>`;
+    });
+  }
+  return out;
+}
+
+function shadowSvg(nodes){
+  let out="";
+  nodes.forEach(n=>{
+    const g=P(n.x,n.z,0);
+    const s=n.size;
+    const rx=s*1.55,ry=s*.72;
+    out+=`<ellipse cx="${g.x.toFixed(1)}" cy="${(g.y+3).toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="url(#shadowGrad)" opacity="${n.kind==="governance"?".7":".62"}"/>`;
+  });
+  return out;
+}
+
+function stemSvg(S){
+  let out="";
+  S.nodes.forEach(n=>{
+    if(!n.parent)return;
+    const p=S.byId[n.parent];
+    if(!p)return;
+    const a=P(p.x,p.z,p.y),b=P(n.x,n.z,n.y);
+    const st=STATUS[n.status]||STATUS.completed;
+    const dy=b.y-a.y,dx=b.x-a.x;
+    const mx=(a.x+b.x)/2+dy*.07,my=(a.y+b.y)/2-dx*.07;
+    const dash=n.status==="terminated"?"3 5":n.status==="blocked"?"4 4":"none";
+    const isGov=n.kind==="governance"||p.kind==="governance";
+    out+=`<path d="M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}" fill="none" stroke="${isGov?"rgba(142,163,183,.18)":st.ring}" stroke-width="${isGov?.8:1.1}" stroke-dasharray="${isGov?"2 5":dash}" opacity="${n.depth>2?.62:.85}"/>`;
+    out+=`<circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="1.35" fill="${isGov?"#8ea3b7":st.color}" opacity=".55"/>`;
+  });
+  return out;
+}
+
+function nodeGlyph(n){
+  const s=STATUS[n.status]||STATUS.completed;
+  const sz=n.size;
+  if(n.kind==="governance"){
+    return `<circle r="${sz*.54}" fill="none" stroke="rgba(19,25,30,.32)" stroke-width=".8"/>
+      <circle r="${sz*.35}" fill="none" stroke="rgba(19,25,30,.22)" stroke-width=".7"/>
+      <text x="0" y="${-sz*.05}" text-anchor="middle" font-size="${Math.max(7,sz*.2)}" fill="#2a333b" opacity=".7" letter-spacing="1">治理</text>
+      <text x="0" y="${sz*.28}" text-anchor="middle" font-size="${Math.max(9,sz*.32)}" fill="#232d35" font-weight="600">${n.govCount}</text>`;
+  }
+  if(n.kind==="root"){
+    return `<circle r="${sz*.3}" fill="none" stroke="rgba(66,54,40,.42)" stroke-width=".8"/>
+      <circle r="${sz*.13}" fill="#6f5a41" opacity=".8"/>
+      <circle r="2.2" cx="${sz*.42}" cy="${-sz*.2}" fill="#8a704f" opacity=".75"/>
+      <circle r="1.6" cx="${-sz*.38}" cy="${sz*.18}" fill="#8a704f" opacity=".55"/>`;
+  }
+  if(n.depth===1&&n.letter){
+    return `<circle r="2.9" cx="${-sz*.1}" fill="#5a4a37" opacity=".82"/>
+      <text x="${sz*.17}" y="${sz*.11}" text-anchor="middle" font-size="${Math.max(9,sz*.3)}" fill="#55432e" font-weight="600" opacity=".72">${n.letter}</text>`;
+  }
+  if(n.status==="blocked"){
+    return `<rect x="-3.2" y="-5.2" width="2.4" height="10.4" rx="1.1" fill="#4e3932" opacity=".72"/><rect x="1" y="-5.2" width="2.4" height="10.4" rx="1.1" fill="#4e3932" opacity=".72"/>`;
+  }
+  if(n.status==="terminated"){
+    return `<path d="M -4.5 4.2 L 4.5 -4.2" stroke="#3f393c" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><circle r="1.3" fill="#5b5357" opacity=".9"/>`;
+  }
+  if(n.status==="partial"){
+    return `<path d="M 0 -5 A 5 5 0 0 1 0 5 Z" fill="#5d5849" opacity=".7"/><circle r="1.2" fill="#6c6654"/>`;
+  }
+  return `<circle r="${n.status==="running"?3.4:2.9}" fill="${n.status==="running"?"#6e5235":"#59604f"}" opacity=".86"/>
+    <circle r="${n.status==="running"?10:7}" fill="${n.status==="running"?"url(#amberGlow)":"transparent"}" class="${n.status==="running"?"halo":""}"/>`;
+}
+
+function nodeSvg(n,idx){
+  const {x:cx,y:cy}=P(n.x,n.z,n.y);
+  const sz=n.size,th=Math.max(4,sz*.24);
+  const w=sz,h=sz*.52,r=sz*.34;
+  const top=tilePath(cx,cy,w,h,r);
+  const left=`M ${cx-w} ${cy} L ${cx} ${cy+h} L ${cx} ${cy+h+th} L ${cx-w} ${cy+th} Z`;
+  const right=`M ${cx} ${cy+h} L ${cx+w} ${cy} L ${cx+w} ${cy+th} L ${cx} ${cy+h+th} Z`;
+  const s=STATUS[n.status]||STATUS.completed;
+  const gov=n.kind==="governance";
+  const cls=["node"];
+  if(n.kind==="root")cls.push("rootnode");
+  if(gov)cls.push("govnode");
+  if(n.id===state.focusId)cls.push("is-focus");
+  if(n.id===state.selectedId)cls.push("selected");
+  if(state.hoverId&&state.hoverId===n.id)cls.push("hv");
+  const delay=Math.min(idx*16,320);
+  let halo="";
+  if(n.status==="running"&&!gov){
+    halo=`<ellipse cx="${cx}" cy="${cy}" rx="${w*1.8}" ry="${h*1.8}" fill="url(#amberGlow)" class="halo"/>`;
+  }
+  if(gov){
+    halo=`<ellipse cx="${cx}" cy="${cy}" rx="${w*2.1}" ry="${h*2.1}" fill="url(#slateGlow)" opacity=".8"/>`;
+  }
+  const focusRing=`<ellipse cx="${cx}" cy="${cy}" rx="${w+7}" ry="${h+7}" fill="none" stroke="rgba(226,174,116,.34)" stroke-width=".8" stroke-dasharray="2 5" class="focusring"/>`;
+  const selRing=`<ellipse cx="${cx}" cy="${cy}" rx="${w+4}" ry="${h+4}" fill="none" stroke="rgba(216,194,161,.38)" stroke-width=".8" stroke-dasharray="2 3" class="selring"/>`;
+  return `<g class="${cls.join(" ")}" data-id="${n.id}" data-kind="${n.kind||"agent"}" role="button" aria-label="${esc(n.name)} · ${s.label}" style="animation-delay:${delay}ms">
+    ${halo}
+    <path d="${left}" fill="${gov?"#4c5c68":s.side2}" opacity=".95"/>
+    <path d="${right}" fill="${gov?"#5c6f7d":s.side1}" opacity=".95"/>
+    <path d="${top}" fill="url(#tg-${n.kind==="governance"?"governance":n.status})" stroke="rgba(12,11,10,.34)" stroke-width=".7"/>
+    <g class="ninner" transform="translate(${cx} ${cy})">${nodeGlyph(n)}</g>
+    ${focusRing}
+    ${selRing}
+  </g>`;
+}
+
+function podSvg(pods){
+  let out="";
+  pods.forEach(p=>{
+    const cur=p.current;
+    const w=cur?150:136,h=cur?74:66,th=cur?15:12;
+    const cx=p.px,cy=p.py;
+    const top=tilePath(cx,cy,w,h,w*.3);
+    const left=`M ${cx-w} ${cy} L ${cx} ${cy+h} L ${cx} ${cy+h+th} L ${cx-w} ${cy+th} Z`;
+    const right=`M ${cx} ${cy+h} L ${cx+w} ${cy} L ${cx+w} ${cy+th} L ${cx} ${cy+h+th} Z`;
+    const topFill=cur?"url(#tg-running)":"url(#pod-archived)";
+    const dots=[];
+    const rr=rnd(p.index*97+13);
+    for(let i=0;i<3;i++){
+      const st=cur?(i===0?"completed":i===1?"running":"partial"):"completed";
+      const y0=cy-h*.26+i*h*.2;
+      const x0=cx-w*.42,x1=cx+w*.34;
+      dots.push(`<path d="M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${cx} ${(y0+4).toFixed(1)} ${x1.toFixed(1)} ${(y0-h*.1).toFixed(1)}" fill="none" stroke="${cur?STATUS[st].color:"#8a857a"}" stroke-width=".75" opacity="${cur?.5:.3}"/>`);
+      for(let j=0;j<4;j++){
+        const t=j/3, dx=x0+(x1-x0)*t, dy=y0-h*.1*t+2.5;
+        dots.push(`<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${cur?2.3:1.8}" fill="${STATUS[st].color}" opacity="${cur?.9:.52}"/>`);
+      }
+    }
+    if(cur){
+      dots.push(`<circle cx="${cx}" cy="${cy}" r="${w*.62}" fill="url(#amberGlow)" opacity=".55"/>`);
+    }
+    let deck="";
+    for(let k=3;k>=1;k--){
+      const oy=-k*7, sw=w*(1-k*.025);
+      deck+=`<path d="${tilePath(cx,cy+oy,sw,h*.9,w*.28)}" fill="${cur?"rgba(226,174,116,.055)":"rgba(16,15,14,.14)"}" stroke="${cur?"rgba(226,174,116,.16)":"rgba(236,231,220,.055)"}" stroke-width=".55"/>`;
+    }
+    out+=`<g class="pod ${cur?"current":""}" data-round="${p.id}">
+      <ellipse cx="${cx}" cy="${cy+th+8}" rx="${w*1.38}" ry="${h*.55}" fill="url(#shadowGrad)" opacity="${cur?".8":".55"}"/>
+      ${cur?`<ellipse cx="${cx}" cy="${cy-18}" rx="${w*1.15}" ry="${h*.85}" fill="url(#amberGlow)" opacity=".5"/>`:""}
+      ${deck}
+      <path d="${left}" fill="${cur?"#7a5e40":"#4c4942"}"/>
+      <path d="${right}" fill="${cur?"#8c6d4b":"#5a564d"}"/>
+      <path d="${top}" fill="${topFill}" stroke="rgba(12,11,10,.34)" stroke-width=".7"/>
+      ${dots.join("")}
+      <text x="${cx}" y="${cy+h*.04}" text-anchor="middle" font-size="${cur?22:18}" font-weight="600" fill="${cur?"#32281c":"#33302a"}" opacity=".7">#${p.index}</text>
+    </g>`;
+  });
+  return out;
+}
+
+function govSatellites(S){
+  if(!state.govExpanded||!S.govNode)return "";
+  const g=S.govNode;
+  const base=P(g.x,g.z,g.y);
+  const count={};
+  S.gov.forEach(a=>count[a.family]=(count[a.family]||0)+1);
+  const offs=[[-104,-34],[0,-72],[104,-34]];
+  let out="";
+  FAMS.forEach((fam,i)=>{
+    const cx=base.x+offs[i][0],cy=base.y+offs[i][1];
+    const w=25,h=13,th=5;
+    out+=`<g class="gpad" data-family="${fam}" style="cursor:pointer">
+      <ellipse cx="${cx}" cy="${cy+8}" rx="30" ry="10" fill="url(#shadowGrad)" opacity=".5"/>
+      <path d="M ${cx-w} ${cy} L ${cx} ${cy+h} L ${cx} ${cy+h+th} L ${cx-w} ${cy+th} Z" fill="#47555f"/>
+      <path d="M ${cx} ${cy+h} L ${cx+w} ${cy} L ${cx+w} ${cy+th} L ${cx} ${cy+h+th} Z" fill="#596a79"/>
+      <path d="${tilePath(cx,cy,w,h,w*.3)}" fill="url(#tg-governance)" stroke="rgba(12,11,10,.3)" stroke-width=".6"/>
+      <text x="${cx}" y="${cy+h*.42}" text-anchor="middle" font-size="8.5" fill="#253039" font-weight="600">${fam} ${count[fam]||0}</text>
+    </g>`;
+  });
+  return out;
+}
+
+function buildLive(){
+  const nodes=LIVE_NODES.map(n=>({...n,events:(n.events||[]).map(e=>e.slice())}));
+  let gov=GOV_LIVE.map(a=>({...a}));
+  if(state.term&&state.term.id==="C2"){
+    const c2=nodes.find(n=>n.id==="C2");
+    c2.status="terminated";
+    c2.summary="已由人类终止；父线程只收到结构化回执，没有注入用户消息。";
+    c2.termReason=state.term.code==="human_no_reason"?"人类终止（无理由）":reasonLabel(state.term.code);
+    c2.last="—";
+    const c=nodes.find(n=>n.id==="C");
+    c.status="partial";
+    c.summary="验证支线部分完成：C1 完成，C2 人工终止，C4 保持阻塞。";
+    const c4=nodes.find(n=>n.id==="C4");
+    c4.blockReason="上游 C2 已终止 · 未启动";
+    c4.summary="上游已终止，本节点保持阻塞；未向父线程发送用户消息。";
+    gov.push({id:"gv-gn-term",family:"GN-004",name:"父线程回执核验",depth:3,status:"running",last:"observe agent_terminated receipt",summary:"核对终止以结构化 tool-result 上递，父线程未被打断。"});
+  }
+  nodes.forEach(n=>{
+    n.y=n.depth===0?16:18+n.depth*25;
+    n.size=n.kind==="root"?50:(n.depth===0?44:n.depth===1?36:n.depth===2?30:26);
+    if(n.id==="main"){n.kind="root";n.size=50;n.letter="R";}
+    if(n.depth===1&&["A","B","C"].includes(n.id))n.letter=n.id;
+    const pp=polar(n.r,n.a);n.x=pp.x;n.z=pp.z;
+    n.px=P(n.x,n.z,n.y).x;n.py=P(n.x,n.z,n.y).y;
+  });
+  const gp=polar(292,322);
+  const govNode={id:"gov",kind:"governance",name:"治理聚合",short:"治理",parent:"main",status:"completed",depth:0,x:gp.x,z:gp.z,y:34,size:44,px:P(gp.x,gp.z,34).x,py:P(gp.x,gp.z,34).y,govCount:gov.length};
+  const all=nodes.concat([govNode]);
+  all.forEach(n=>{n.px=P(n.x,n.z,n.y).x;n.py=P(n.x,n.z,n.y).y});
+  const byId=Object.fromEntries(all.map(n=>[n.id,n]));
+  const agentNodes=nodes.filter(n=>n.id!=="main");
+  const meta=makeMeta(nodes,{elapsed:state.elapsed,governance:gov,status:state.term?"running":"running"});
+  return {kind:"live",nodes:all,agents:nodes,byId,gov,govNode,meta,pods:[],focusId:state.term?"main":"C2",focusDefault:state.term?"main":"C2",readOnly:false,currentRound:true};
+}
+
+function buildIdle(){
+  const node={id:"main",kind:"root",name:"主会话 · 编排",short:"主会话",role:"orchestrator",parent:null,status:"idle",depth:0,r:0,a:0,x:0,z:0,y:16,size:54,runtime:42,tools:0,tokens:"0",model:"eureka · deepseek-flash",last:"—",summary:"本回合没有产生委派。集群树不绘制空枝，只保留根与回合说明。",events:[]};
+  node.px=P(0,0,16).x;node.py=P(0,0,16).y;
+  return {kind:"idle",nodes:[node],agents:[],byId:{main:node},gov:[],govNode:null,pods:[],meta:{state:"idle",counts:{completed:0,running:0,blocked:0,terminated:0,partial:0},depth:0,width:0,elapsed:"00:42",govCount:0,govMaxDepth:0,govRunning:0},focusId:"main",focusDefault:"main",readOnly:false,currentRound:false};
+}
+
+function buildShelf(){
+  const pods=[
+    {id:"R22",index:22,px:-422,py:48,current:false},
+    {id:"R23",index:23,px:-218,py:2,current:false},
+    {id:"R24",index:24,px:0,py:-46,current:true},
+    {id:"R21",index:21,px:218,py:2,current:false},
+    {id:"R20",index:20,px:422,py:48,current:false}
+  ];
+  const rounds=ARCHIVE_ROUNDS;
+  const totalAgents=rounds.reduce((a,r)=>a+r.nodes.length-1,0)+LIVE_NODES.length-1;
+  const totalGov=rounds.reduce((a,r)=>a+r.gov.length,0)+GOV_LIVE.length;
+  return {kind:"shelf",nodes:[],agents:[],byId:{},gov:[],govNode:null,pods,meta:{state:"archived",counts:{completed:0,running:0,blocked:0,terminated:0,partial:0},depth:3,width:9,elapsed:"38:17",govCount:totalGov,govMaxDepth:4,govRunning:0,totalAgents,rounds:rounds.length+1},focusId:null,focusDefault:null,readOnly:true,currentRound:false};
+}
+
+function buildArchiveDetail(){
+  const r=ARCHIVE_ROUNDS.find(x=>x.id===state.selectedRound)||ARCHIVE_ROUNDS[0];
+  const nodes=r.nodes.map(n=>({...n,events:n.events||[]}));
+  autoLayout(nodes,{r1:210,rStep:118,a0:186,a1:270,spread:15});
+  const gp=polar(310,322);
+  const g={id:"gov",kind:"governance",name:"治理聚合",short:"治理",parent:"main",status:"completed",depth:0,x:gp.x,z:gp.z,y:34,size:40,govCount:r.gov.length};
+  nodes.push(g);
+  nodes.forEach(n=>{
+    n.y=n.depth===0?16:18+n.depth*25;
+    if(n.kind!=="governance")n.size=n.depth===0?46:n.depth===1?34:n.depth===2?29:25;
+    n.px=P(n.x,n.z,n.y).x;n.py=P(n.x,n.z,n.y).y;
+  });
+  const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  const agents=nodes.filter(n=>n.kind!=="governance");
+  const meta=makeMeta(agents,{elapsed:r.duration,governance:r.gov,archived:true,duration:r.duration});
+  return {kind:"archived",nodes,agents,byId,gov:r.gov,govNode:g,meta,pods:[],focusId:null,focusDefault:null,readOnly:true,currentRound:false,round:r};
+}
+
+function autoLayout(nodes,opt){
+  const o=Object.assign({r1:205,rStep:118,a0:188,a1:268,spread:14},opt||{});
+  const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  nodes.forEach(n=>{n.r=0;n.a=225});
+  const root=nodes.find(n=>!n.parent);
+  if(!root)return;
+  root.depth=0;root.x=0;root.z=0;
+  const d1=nodes.filter(n=>n.parent===root.id);
+  d1.forEach((n,i)=>{
+    n.depth=1;
+    n.a=d1.length===1?225:o.a0+(i*(o.a1-o.a0))/(d1.length-1);
+    n.r=o.r1;
+    if(["A","B","C"].includes(n.id))n.letter=n.id;
+  });
+  let guard=0;
+  while(guard++<20){
+    let changed=false;
+    nodes.forEach(n=>{
+      if(!n.parent)return;
+      const p=byId[n.parent];
+      if(!p||p.depth===undefined)return;
+      if(n.depth===undefined||n.depth<1){
+        n.depth=p.depth+1;
+        n.r=(p.r||0)+o.rStep;
+        const kids=nodes.filter(c=>c.parent===p.id);
+        const k=kids.indexOf(n);
+        n.a=p.a+(k-(kids.length-1)/2)*o.spread;
+        changed=true;
+      }
+    });
+    if(!changed)break;
+  }
+  if(nodes.every(n=>!n.x&&!n.z)){
+    nodes.forEach(n=>{const pp=polar(n.r||0,n.a||0);n.x=pp.x;n.z=pp.z});
+  }
+}
+
+function buildLarge(){
+  const r=rnd(20261022);
+  const branchNames=["探索","实现","验证","观测","迁移","清理","契约","文档","构建","回归","对齐","压测"];
+  const verbs=["校准","核对","扫描","拆解","重建","采样","收口","对照","注入","索引","巡览","固化"];
+  const nouns=["视口","回执","锚点","死码","轨道","材质","镜头","事件","标签","会话","治理","预算"];
+  const letters="ABCDEFGHIJKL";
+  const nodes=[];
+  const root={id:"main",kind:"root",name:"主会话 · 编排",role:"orchestrator",parent:null,status:"running",depth:0,r:0,a:0,runtime:1122,tools:64,tokens:"88.4k",last:"schedule 12 partitions",summary:"十二条并行分区；仅展示聚合状态，细节按需下钻。",events:[]};
+  nodes.push(root);
+  const heads=[];
+  const leaves=[];
+  const d2s=[];const d3s=[];const d4s=[];const d5s=[];
+  const lastCmds=["python test_reports/f27/probe_longtail.py","rg camera renderer/src","node --check stage.js","write anchor round-24","read public/schema/ide_panel","python probe_tree.py --inject","playwright screenshot large","sqlite3 agents.db count"];
+  function leafStatus(){
+    const v=r();
+    return v<.55?"completed":v<.74?"running":v<.88?"blocked":"terminated";
+  }
+  for(let i=0;i<12;i++){
+    const a=160+(130/11)*i+(r()-.5)*1.1;
+    const head={id:"L"+i,kind:"branch",letter:letters[i],name:letters[i]+" · "+branchNames[i],role:"branch",parent:"main",status:"completed",depth:1,r:210+(r()-.5)*8,a,runtime:40+Math.floor(r()*500),tools:2+Math.floor(r()*16),tokens:(0.8+r()*6).toFixed(1)+"k",last:lastCmds[Math.floor(r()*lastCmds.length)],summary:"并行分区 "+letters[i]+" · 通过扇出承载 "+branchNames[i]+" 工作。",events:[]};
+    nodes.push(head);heads.push(head);
+    for(let k=0;k<2;k++){
+      const ca=a+(k===0?-3.15:3.15)+(r()-.5)*1.1;
+      const c={id:"L"+i+"-"+(k+1),kind:"leaf",name:verbs[(i*2+k)%verbs.length]+" · "+nouns[(i*3+k)%nouns.length],role:"leaf",parent:head.id,status:leafStatus(),depth:2,r:302+(r()-.5)*10,a:ca,runtime:8+Math.floor(r()*260),tools:1+Math.floor(r()*9),tokens:(0.3+r()*3.2).toFixed(1)+"k",last:lastCmds[Math.floor(r()*lastCmds.length)],summary:"分区内叶子任务；状态由固定 mock 驱动。",events:[]};
+      nodes.push(c);d2s.push(c);
+      const g={id:c.id+"-1",kind:"leaf",name:verbs[(i+k+3)%verbs.length]+" · "+nouns[(i*2+k+5)%nouns.length],role:"leaf",parent:c.id,status:leafStatus(),depth:3,r:394+(r()-.5)*12,a:ca+(r()-.5)*2.3,runtime:6+Math.floor(r()*200),tools:1+Math.floor(r()*7),tokens:(0.2+r()*2.4).toFixed(1)+"k",last:lastCmds[Math.floor(r()*lastCmds.length)],summary:"第三层叶子；大场景中按密度抽稀标签。",events:[]};
+      nodes.push(g);d3s.push(g);
+      if((i*2+k)%2===0){
+        const h={id:g.id+"-1",kind:"leaf",name:verbs[(i*2+k)%verbs.length]+" · "+nouns[(i+k)%nouns.length],role:"leaf",parent:g.id,status:leafStatus(),depth:4,r:486+(r()-.5)*12,a:ca+(r()-.5)*3.1,runtime:4+Math.floor(r()*160),tools:1+Math.floor(r()*5),tokens:(0.1+r()*1.6).toFixed(1)+"k",last:lastCmds[Math.floor(r()*lastCmds.length)],summary:"第四层叶子；用于验证深度与标签避让。",events:[]};
+        nodes.push(h);d4s.push(h);
+        if((i+k)%2===0&&d5s.length<6){
+          const j={id:h.id+"-1",kind:"leaf",name:verbs[(i+k)%verbs.length]+" · "+nouns[(i+2*k)%nouns.length],role:"leaf",parent:h.id,status:leafStatus(),depth:5,r:568+(r()-.5)*10,a:ca+(r()-.5)*2.2,runtime:3+Math.floor(r()*120),tools:1+Math.floor(r()*4),tokens:(0.1+r()*1.1).toFixed(1)+"k",last:lastCmds[Math.floor(r()*lastCmds.length)],summary:"第五层叶子；只在放大后读取。",events:[]};
+          nodes.push(j);d5s.push(j);
+          if(d5s.length<=2){
+            const z={id:j.id+"-1",kind:"leaf",name:verbs[(i+k+1)%verbs.length]+" · "+nouns[(i+k+1)%nouns.length],role:"leaf",parent:j.id,status:leafStatus(),depth:6,r:648+(r()-.5)*8,a:ca+(r()-.5)*1.4,runtime:2+Math.floor(r()*90),tools:1+Math.floor(r()*3),tokens:(0.1+r()*.8).toFixed(1)+"k",last:lastCmds[Math.floor(r()*lastCmds.length)],summary:"最深层叶子；深度 6 的可见性样本。",events:[]};
+            nodes.push(z);
+          }
+        }
+      }
+    }
+  }
+  const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  function derive(n){
+    const kids=nodes.filter(c=>c.parent===n.id);
+    if(!kids.length)return n.status;
+    const st=kids.map(derive);
+    if(st.includes("running"))return "running";
+    if(st.includes("blocked"))return "blocked";
+    if(st.includes("terminated"))return "partial";
+    return "completed";
+  }
+  nodes.forEach(n=>{if(n.id!=="main")n.status=derive(n)});
+  const gov=govMock(12,4242,5,"mixed");
+  const gp=polar(300,322);
+  const g={id:"gov",kind:"governance",name:"治理聚合",short:"治理",parent:"main",status:"completed",depth:0,x:gp.x,z:gp.z,y:38,size:48,govCount:gov.length};
+  nodes.push(g);
+  nodes.forEach(n=>{
+    n.y=n.depth===0?16:18+n.depth*25;
+    if(n.kind!=="governance")n.size=n.depth===0?50:n.depth===1?30:n.depth===2?26:n.depth===3?24:n.depth===4?23:n.depth===5?22:21;
+    if(typeof n.x!=="number"||typeof n.z!=="number"){const pp=polar(n.r||0,n.a||0);n.x=pp.x;n.z=pp.z}
+    n.px=P(n.x,n.z,n.y).x;n.py=P(n.x,n.z,n.y).y;
+  });
+  const agents=nodes.filter(n=>n.kind!=="governance");
+  const meta=makeMeta(agents,{elapsed:1122,governance:gov,large:true});
+  const focus=agents.find(n=>n.status==="running"&&n.depth===2)||agents.find(n=>n.status==="running")||agents[1];
+  return {kind:"large",nodes,agents,byId,gov,govNode:g,meta,pods:[],focusId:focus?focus.id:null,focusDefault:focus?focus.id:null,readOnly:false,currentRound:false};
+}
+
+function makeMeta(agents,opt){
+  const counts={completed:0,running:0,blocked:0,terminated:0,partial:0};
+  agents.forEach(n=>{
+    if(n.kind==="governance")return;
+    if(counts[n.status]!==undefined)counts[n.status]++;
+  });
+  let depth=0,width=0;
+  const per={};
+  agents.forEach(n=>{
+    if(n.kind==="governance")return;
+    depth=Math.max(depth,n.depth||0);
+    if(n.id==="main")return;
+    per[n.depth]=(per[n.depth]||0)+1;
+    width=Math.max(width,per[n.depth]);
+  });
+  const gov=opt.governance||[];
+  const govMaxDepth=gov.reduce((a,g)=>Math.max(a,g.depth||0),0);
+  const govRunning=gov.filter(g=>g.status==="running").length;
+  return {state:opt.archived?"archived":"running",counts,depth,width,elapsed:typeof opt.elapsed==="number"?fmt(opt.elapsed):(opt.elapsed||"00:00"),duration:opt.duration||null,govCount:gov.length,govMaxDepth,govRunning,large:!!opt.large,archived:!!opt.archived};
+}
+
+function buildScene(){
+  if(state.scene==="idle")return buildIdle();
+  if(state.scene==="large")return buildLarge();
+  if(state.scene==="archived")return state.archiveMode==="detail"?buildArchiveDetail():buildShelf();
+  return buildLive();
+}
+
+function sceneTransform(S){
+  state.focusId=S.focusId;
+  state.focusDefault=S.focusDefault;
+  const html=[defs(),groundSvg(S)];
+  if(S.kind==="shelf"){
+    html.push(podSvg(S.pods));
+  }else{
+    html.push(shadowSvg(S.nodes));
+    html.push(stemSvg(S));
+    const sorted=S.nodes.slice().sort((a,b)=>(a.x+a.z)-(b.x+b.z));
+    sorted.forEach((n,i)=>html.push(nodeSvg(n,i)));
+    html.push(govSatellites(S));
+  }
+  camera.innerHTML=html.join("");
+  buildLabelDom(S);
+  updateNotes(S);
+  updateChrome(S);
+  applyCamera();
+}
+
+function buildLabelDom(S){
+  let html="";
+  if(S.kind==="shelf"){
+    S.pods.forEach(p=>{
+      if(p.current){
+        const live=buildLive();
+        const c=live.meta.counts;
+        html+=`<button class="podlabel current" data-pod="${p.id}"><div class="pl-top"><span class="pl-num">回合 #24</span><span class="pl-tag">当前</span></div><div class="pl-name">f27 集群树重构</div><div class="pl-meta">${live.agents.length-1} 子代理 · ${live.meta.elapsed} · 深度 ${live.meta.depth}</div></button>`;
+      }else{
+        const rr=ARCHIVE_ROUNDS.find(x=>x.id===p.id);
+        html+=`<button class="podlabel" data-pod="${p.id}"><div class="pl-top"><span class="pl-num">回合 #${rr.index}</span><span class="pl-tag">已归档</span></div><div class="pl-name">${esc(rr.title)}</div><div class="pl-meta">${rr.nodes.length-1} 子代理 · ${rr.duration} · ${rr.when}</div></button>`;
+      }
+    });
+  }else{
+    S.nodes.forEach(n=>{
+      const st=STATUS[n.status]||STATUS.completed;
+      const label=n.kind==="governance"?"治理聚合":n.kind==="root"?"主会话 · 编排":n.name;
+      const status=n.kind==="governance"?(n.govCount+" · 深度 "+S.meta.govMaxDepth):st.label;
+      html+=`<div class="nlabel ${n.kind==="governance"?"governance":""} ${n.kind==="root"?"root":""}" data-label="${n.id}"><span class="dot ${n.kind==="governance"?"governance":n.status}"></span><span class="nl-name">${esc(label)}</span><span class="nl-status">${esc(status)}</span></div>`;
+    });
+  }
+  labelsEl.innerHTML=html;
+  S.pods.forEach(p=>{
+    const el=labelsEl.querySelector(`[data-pod="${p.id}"]`);
+    if(!el)return;
+    el.addEventListener("pointerenter",()=>{});
+    el.addEventListener("click",(e)=>{e.stopPropagation();openPod(p.id)});
+  });
+}
+
+function updateNotes(S){
+  let html="";
+  if(S.kind==="shelf"){
+    html+=`<div class="note-card">
+      <div class="eyebrow">Round archive</div>
+      <h3>回合归档 · 一次发送 = 一回合</h3>
+      <p>只陈列 5 个回合，当前回合与历史回合分开。点选任一圆盘展开单回合树；更早回合折叠进索引，不横向堆叠。</p>
+      <div class="note-rows"><span>可见</span><b>5 / 24 回合</b><span>更早</span><b>19 回合 · 已折叠索引</b><span class="hide-sm">归档子代理</span><b class="hide-sm">${S.meta.totalAgents} · 治理 ${S.meta.govCount}</b></div>
+      <div class="note-actions"><button class="btn-soft" data-act="live">回到当前回合</button><button class="btn-ghost" data-act="detail" data-round="R23">展开最近归档</button></div>
+    </div>`;
+  }
+  if(S.kind==="archived"&&S.round){
+    const r=S.round;
+    html+=`<div class="archive-banner">
+      <div class="ab-top"><span class="ab-index">历史回合 #${r.index}</span><span class="status-chip archived">已归档 · 只读</span><span class="ab-index">${r.when} · ${r.duration}</span></div>
+      <div class="ab-title">${esc(r.title)}</div>
+      <p class="ab-prompt">${esc(r.prompt)}</p>
+      <div class="ab-meta"><span>子代理 <b>${r.nodes.length-1}</b></span><span>深度 <b>${S.meta.depth}</b></span><span>宽度 <b>${S.meta.width}</b></span><span>治理 <b>${r.gov.length}</b></span><span>终态 <b>${S.meta.counts.completed} 完成 / ${S.meta.counts.terminated} 终止</b></span></div>
+      <div class="ab-actions"><button class="btn-soft" data-act="shelf">返回回合架</button><button class="btn-ghost" data-act="live">回到当前回合</button></div>
+    </div>`;
+  }
+  if(S.kind==="idle"){
+    html+=`<div class="idle-card">
+      <div class="eyebrow">Non-cluster state</div>
+      <h3>主会话独立运行</h3>
+      <p>本回合没有产生委派。这里不画空树，也不伪造分支——只保留根与回合说明。</p>
+      <div class="idle-rule"></div>
+      <div class="idle-rows"><span>回合</span><b>#25 · 待发送</b><span>会话</span><b>eureka · deepseek-flash</b><span>已运行</span><b>00:42</b><span>消息</span><b>3</b><span>委派</span><b>0</b></div>
+      <div class="idle-foot"><button class="btn-soft" data-act="last">查看上一回合</button><button class="btn-ghost" data-act="live">回到当前回合</button></div>
+    </div>`;
+  }
+  if(S.kind==="large"){
+    html+=`<div class="scale-note"><b>大规模样本</b> · 81 节点 · 深度 6 · 宽度 24<br>密度自适应 · <span class="lb" id="labelStat">标签待计算</span><br>滚轮放大后不会改变布局，只改变阅读颗粒度。</div>`;
+  }
+  notesEl.innerHTML=html;
+  notesEl.querySelectorAll("[data-act]").forEach(b=>{
+    b.addEventListener("click",(e)=>{
+      e.stopPropagation();
+      const act=b.dataset.act;
+      if(act==="live")setScene("live");
+      if(act==="shelf"){state.scene="archived";state.archiveMode="shelf";state.selectedId=null;closeDrawer();render();fit(true)}
+      if(act==="detail"){state.scene="archived";state.archiveMode="detail";state.selectedRound=b.dataset.round||"R23";closeDrawer();render();fit(true)}
+      if(act==="last"){state.scene="archived";state.archiveMode="detail";state.selectedRound="R23";closeDrawer();render();fit(true)}
+    });
+  });
+}
+
+function updateChrome(S){
+  const isShelf=S.kind==="shelf", isArch=S.kind==="archived"||isShelf, isIdle=S.kind==="idle";
+  $("#roundChip").className="roundchip "+(isShelf?"archived":isArch?"archived":isIdle?"idle":"");
+  if(isIdle){
+    $("#roundIndex").textContent="回合 #25";
+    $("#roundTitle").textContent="待发送 · 非集群";
+    $("#roundMeta").textContent="0 次委派 · 待开启";
+  }else if(isShelf){
+    $("#roundIndex").textContent="回合归档";
+    $("#roundTitle").textContent="5 回合可见 · 19 已索引";
+    $("#roundMeta").textContent="1 次发送 = 1 回合";
+  }else if(isArch&&S.round){
+    $("#roundIndex").textContent="历史 #"+S.round.index;
+    $("#roundTitle").textContent=S.round.title;
+    $("#roundMeta").textContent=S.round.when+" · 只读";
+  }else if(S.kind==="large"){
+    $("#roundIndex").textContent="回合 #24";
+    $("#roundTitle").textContent="大规模压测样本";
+    $("#roundMeta").textContent="81 节点 · 深度 6";
+  }else{
+    $("#roundIndex").textContent="回合 #24";
+    $("#roundTitle").textContent="f27 集群树重构";
+    $("#roundMeta").textContent="1 次发送 · "+(state.term?"父线程继续":"当前");
+  }
+  const st=isArch?"archived":isIdle?"idle":S.kind==="large"?"running":"running";
+  const stLabel=isShelf?"归档视图":isArch?"已归档":isIdle?"非集群":S.kind==="large"?"运行中 · 大样本":"运行中";
+  $("#stState").innerHTML=`<span class="dot ${st}"></span>${stLabel}`;
+  if(isShelf){
+    $("#stAgents").textContent=`${S.meta.totalAgents} 子代理 · ${S.meta.rounds} 回合`;
+    $("#stScale").textContent="深度 3 · 宽度 9";
+    $("#stElapsed").textContent=S.meta.elapsed;
+    $("#stGov").textContent=`${S.meta.govCount} · 深度 ${S.meta.govMaxDepth}`;
+    $("#stFocus").textContent="选择回合以展开";
+  }else if(isIdle){
+    $("#stAgents").textContent="0 委派";
+    $("#stScale").textContent="1 根节点";
+    $("#stElapsed").textContent=S.meta.elapsed;
+    $("#stGov").textContent="待命 · 0";
+    $("#stFocus").textContent="主会话 · 编排";
+  }else{
+    const c=S.meta.counts;
+    $("#stAgents").innerHTML=`完成 ${c.completed} <span class="sep">·</span> 运行 ${c.running} <span class="sep">·</span> 阻塞 ${c.blocked} <span class="sep">·</span> 终止 ${c.terminated}${c.partial?` <span class="sep">·</span> 部分 ${c.partial}`:""}`;
+    $("#stScale").textContent=`深度 ${S.meta.depth} · 宽度 ${S.meta.width}`;
+    $("#stElapsed").textContent=S.meta.elapsed;
+    $("#stGov").textContent=`${S.meta.govCount} · 深度 ${S.meta.govMaxDepth} · ${S.meta.govRunning} 运行`;
+    $("#stFocus").textContent=(S.kind==="archived"&&S.round)?"历史回合 · 无活动焦点":focusText(S);
+  }
+  $("#stFocus").title=$("#stFocus").textContent;
+  $$(".scenes button").forEach(b=>b.classList.toggle("active",b.dataset.scene===state.scene||(b.dataset.scene==="archived"&&state.scene==="archived")));
+  renderPills();
+  $("#receiptPill").classList.toggle("show",!!state.term&&(state.scene==="live"));
+  $("#receiptPill").querySelector(".rp-meta").textContent=state.term?(state.term.code==="human_no_reason"?"人类终止 · 无理由":"人类终止"):"";
+  $("#labelPolicy").textContent=state.fullscreen?"标签 · 常显 + 悬浮增量":"标签 · 悬浮显示";
+  $("#canvasHint").textContent=state.fullscreen?"拖拽平移 · 滚轮缩放 · 双击适配 · 悬停读取运行增量":"拖拽平移 · 滚轮缩放 · 双击适配 · 点击节点查看详情";
+  if(state.scene==="live"&&!isArch&&!isIdle){
+    $("#stElapsed").textContent=fmt(state.elapsed);
+  }
+  updateZoom();
+}
+
+function focusText(S){
+  if(!S)return "—";
+  const id=state.hoverId&&S.byId[state.hoverId]?state.hoverId:state.focusId;
+  const n=id&&S.byId[id];
+
+  if(!n)return "—";
+  if(n.kind==="governance")return `治理聚合 · ${S.meta.govCount} 子代理 · 深度 ${S.meta.govMaxDepth}`;
+  return `${n.name} · ${(STATUS[n.status]||{}).label||""}`;
+}
+
+function renderPills(){
+  const ids=[24,23,22,21,20];
+  const active=state.scene==="live"?24:state.scene==="archived"&&state.archiveMode==="detail"?parseInt(state.selectedRound.replace("R",""),10):null;
+  $("#roundPills").innerHTML=ids.map(id=>{
+    const arch=ARCHIVE_ROUNDS.find(r=>r.index===id);
+    return `<button class="pill ${active===id?"active":""}" data-round="${id}"><span class="dot ${id===24?"running":"terminated"}"></span>#${id}${id===24?'<span class="mini">当前</span>':""}</button>`;
+  }).join("");
+  $$("#roundPills .pill").forEach(b=>{
+    b.addEventListener("click",(e)=>{
+      e.stopPropagation();
+      const id=parseInt(b.dataset.round,10);
+      if(id===24){setScene("live");return}
+      state.scene="archived";state.archiveMode="detail";state.selectedRound="R"+id;closeDrawer();render();fit(true);
+    });
+  });
+  $("#shelfBtn").classList.toggle("active",state.scene==="archived"&&state.archiveMode==="shelf");
+  $("#moreRounds").textContent="更早 19";
+}
+
+function setScene(scene){
+  if(scene===state.scene&&scene!=="archived")return;
+  state.scene=scene;
+  if(scene==="archived"){
+    state.archiveMode="shelf";
+    state.selectedId=null;
+  }
+  closeDrawer();
+  closeReceipt();
+  state.hoverId=null;state.hoverKind=null;
+  hideHover();
+  render();
+  state.autoFit=true;
+  fit(true);
+}
+
+function render(){
+  const S=buildScene();
+  state.S=S;
+  state.autoFit=true;
+  sceneTransform(S);
+  if(state.selectedId&&!S.byId[state.selectedId]){state.selectedId=null;closeDrawer()}
+  if(state.selectedId)markSelected();
+  if(drawer.classList.contains("open"))renderDrawer();
+}
+
+function openPod(id){
+  if(id==="R24"){setScene("live");return}
+  state.scene="archived";
+  state.archiveMode="detail";
+  state.selectedRound=id;
+  state.selectedId=null;
+  closeDrawer();
+  render();
+  fit(true);
+}
+
+function nodeById(id){return state.S?state.S.byId[id]:null}
+
+function markSelected(){
+  camera.querySelectorAll(".node").forEach(el=>{
+    el.classList.toggle("selected",el.dataset.id===state.selectedId);
+  });
+}
+
+function markFocus(){
+  camera.querySelectorAll(".node").forEach(el=>{
+    el.classList.toggle("is-focus",el.dataset.id===state.focusId);
+  });
+}
+
+function chainOf(n){
+  const out=[];
+  let cur=n;
+  let guard=0;
+  while(cur&&guard++<12){
+    out.unshift(cur);
+    cur=cur.parent&&state.S.byId[cur.parent];
+  }
+  return out;
+}
+
+function openNode(id){
+  const n=nodeById(id);
+  if(!n)return;
+  if(n.kind==="governance"){
+    state.selectedId=null;
+    openGov(null);
+    return;
+  }
+  clearHover();
+  state.selectedId=id;
+  state.focusId=id;
+  state.focusDefault=id;
+  markSelected();
+  markFocus();
+  updateFocusLine();
+  renderDrawer();
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden","false");
+  peekForDrawer(n,92);
+}
+
+function peekForDrawer(n,extra){
+  if(!n||window.innerWidth<=860)return;
+  const rect=stage.getBoundingClientRect();
+  const drawerW=398;
+  const limit=rect.width-drawerW-(extra||92);
+  const sx=state.cam.x+state.cam.k*n.px;
+  if(sx>limit){
+    state.autoFit=false;
+    animateCamera({x:state.cam.x-(sx-limit),y:state.cam.y,k:state.cam.k},480);
+  }
+}
+
+function closeDrawer(){
+  drawer.classList.remove("open");
+  drawer.setAttribute("aria-hidden","true");
+  if(state.selectedId!==null){state.selectedId=null;markSelected()}
+}
+function closeReceipt(){
+  receipt.classList.remove("show");
+  receipt.setAttribute("aria-hidden","true");
+  state.receiptOpen=false;
+}
+
+function statusChip(s){
+  const l=(STATUS[s]||{label:s}).label;
+  return `<span class="status-chip ${s}"><span class="dot ${s}"></span>${l}</span>`;
+}
+
+function renderDrawer(){
+  const n=nodeById(state.selectedId);
+  if(!n){closeDrawer();return}
+  const S=state.S;
+  const st=STATUS[n.status]||STATUS.completed;
+  const readOnly=S.readOnly;
+  const kids=S.nodes.filter(x=>x.parent===n.id);
+  const chain=chainOf(n);
+  const canTerminate=!readOnly&&state.scene==="live"&&n.id==="C2"&&n.status==="running";
+  let termBlock="";
+  if(n.status==="terminated"){
+    termBlock=`<div class="term-reason"><b>终止原因</b> · ${esc(n.termReason||"人类终止")}<br>回执路径：tool_result / agent_terminated · 父会话未收到 user 消息。${state.term&&n.id==="C2"?`<br><button class="btn-ghost" data-act="receipt" style="margin-top:6px;padding:4px 8px;font-size:9px">查看父线程回执</button>`:""}</div>`;
+  }
+  if(n.status==="blocked"){
+    termBlock=`<div class="term-reason" style="background:rgba(189,135,120,.04)"><b>阻塞原因</b> · ${esc(n.blockReason||"等待上游产出")}<br>阻塞不会向父会话写入消息；父线程继续其余分支。</div>`;
+  }
+  const evRows=(n.events||[]).map(e=>`<div class="eventrow"><span class="t">${esc(e[0])}</span><span class="ty">${esc(e[1])}</span><span class="ev">${esc(e[2])}</span></div>`).join("");
+  const kidRows=kids.map(k=>`<button class="kid" data-kid="${k.id}"><span class="dot ${k.status}"></span><span class="kid-name">${esc(k.name)}</span><span class="kid-st">${(STATUS[k.status]||{}).label||""} · d${k.depth}</span></button>`).join("");
+  const chainHtml=chain.map((c,i)=>`<button data-chain="${c.id}">${esc(c.short||c.name)}</button>${i<chain.length-1?'<span class="arr">›</span>':""}`).join("");
+  const commands=n.last&&n.last!=="—"?esc(n.last):"—";
+  drawerContent.innerHTML=`
+    <div class="drawer-head">
+      <div class="eyebrow">${readOnly?"历史回合 · 只读":n.kind==="root"?"主会话":"子代理 · "+(n.role||"leaf").toUpperCase()}</div>
+      <h2>${esc(n.name)}</h2>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${statusChip(n.status)}<span class="status-chip">深度 ${n.depth}</span>${n.id==="C2"&&!state.term?'<span class="status-chip running">可终止演示</span>':""}</div>
+      <p class="drawer-lede">${esc(n.summary||"")}</p>
+      <button class="drawer-close" data-act="close" aria-label="关闭">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="metric-grid">
+        <div class="metric"><div class="k">${n.status==="running"?"已运行":"累计运行"}</div><div class="v"><strong>${n.status==="running"?fmt(n.runtime+(state.scene==="live"?Math.max(0,Math.floor((Date.now()-LIVE_START)/1000)-372):0)):fmt(n.runtime||0)}</strong></div></div>
+        <div class="metric"><div class="k">工具调用</div><div class="v"><strong>${n.tools||0}</strong> 次</div></div>
+        <div class="metric"><div class="k">令牌</div><div class="v">${esc(n.tokens||"—")}</div></div>
+        <div class="metric"><div class="k">下游</div><div class="v">${kids.length} 个</div></div>
+        <div class="metric"><div class="k">模型</div><div class="v">${esc(n.model||"general")}</div></div>
+        <div class="metric"><div class="k">分支</div><div class="v">${esc(n.parent?state.S.byId[n.parent]?.short||n.parent:"根")}</div></div>
+      </div>
+      ${termBlock}
+      <div class="block"><div class="block-title"><span>最近命令</span><span>${n.status==="running"?"running":""}</span></div><pre class="cmd">${commands}</pre></div>
+      <div class="block"><div class="block-title">委派链</div><div class="chain">${chainHtml}</div></div>
+      ${kidRows?`<div class="block"><div class="block-title">下游节点</div><div class="kids">${kidRows}</div></div>`:""}
+      ${evRows?`<div class="block"><div class="block-title">近期事件</div>${evRows}</div>`:""}
+      <div class="drawer-actions">
+        <button class="btn-ghost" data-act="focus">居中聚焦</button>
+        ${canTerminate?'<button class="btn-ghost danger" data-act="terminate">终止此代理</button>':""}
+        ${readOnly?'<span class="status-chip archived">只读</span>':""}
+      </div>
+    </div>`;
+  drawerContent.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",(e)=>{
+    e.stopPropagation();
+    const act=b.dataset.act;
+    if(act==="close")closeDrawer();
+    if(act==="focus")focusNode(n.id);
+    if(act==="terminate")openTerminate();
+    if(act==="receipt")openReceipt();
+  }));
+  drawerContent.querySelectorAll("[data-kid]").forEach(b=>b.addEventListener("click",(e)=>{e.stopPropagation();openNode(b.dataset.kid)}));
+  drawerContent.querySelectorAll("[data-chain]").forEach(b=>b.addEventListener("click",(e)=>{e.stopPropagation();openNode(b.dataset.chain)}));
+}
+
+function openGov(family){
+  const S=state.S;
+  const all=S.gov;
+  const scoped=family?all.filter(g=>g.family===family):all;
+  const counts={completed:0,running:0,blocked:0,terminated:0,partial:0};
+  all.forEach(g=>{if(counts[g.status]!==undefined)counts[g.status]++});
+  const maxD=all.reduce((a,g)=>Math.max(a,g.depth||0),0);
+  const perDepth={};
+  all.forEach(g=>perDepth[g.depth]=(perDepth[g.depth]||0)+1);
+  let bars="";
+  for(let d=1;d<=maxD;d++){
+    const h=Math.max(2,Math.round((perDepth[d]||0)/Math.max(1,all.length)*26));
+    bars+=`<div class="db" style="height:${h}px"><span>${d}</span></div>`;
+  }
+  let famHtml="";
+  FAMS.forEach(f=>{
+    if(family&&f!==family)return;
+    const rows=scoped.filter(g=>g.family===f);
+    if(!rows.length)return;
+    famHtml+=`<div class="family"><div class="family-head"><span class="family-name">${f}</span><span class="family-count">${rows.length} · 最大深度 ${rows.reduce((a,g)=>Math.max(a,g.depth),0)}</span></div>`;
+    rows.forEach(g=>{
+      famHtml+=`<div class="govrow"><span class="gn">${esc(g.name)}</span><span class="gd">d${g.depth}</span><span class="gs"><span class="dot ${g.status}"></span></span></div>`;
+    });
+    famHtml+="</div>";
+  });
+  state.selectedId=null;
+  markSelected();
+  if(S.govNode){state.focusId=S.govNode.id;state.focusDefault=S.govNode.id;markFocus();updateFocusLine()}
+  drawerContent.innerHTML=`
+    <div class="drawer-head">
+      <div class="eyebrow">Governance aggregate</div>
+      <h2>治理聚合${family?" · "+family:""}</h2>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="status-chip">${all.length} 个子代理</span><span class="status-chip">最大深度 ${maxD}</span><span class="status-chip running">${counts.running} 运行</span><span class="status-chip blocked">${counts.blocked} 阻塞</span>${family?`<span class="status-chip archived">筛选 ${family} · ${scoped.length}</span>`:""}</div>
+      <p class="drawer-lede">Geass / Homura / GN-004 不论嵌套深度，默认收纳于同一治理聚合；展开只改变呈现，不改变权限与执行顺序。</p>
+      <button class="drawer-close" data-act="close" aria-label="关闭">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="metric-grid">
+        <div class="metric"><div class="k">治理代理</div><div class="v"><strong>${all.length}</strong> 个</div></div>
+        <div class="metric"><div class="k">最大深度</div><div class="v">d${maxD}</div></div>
+        <div class="metric"><div class="k">完成 / 运行</div><div class="v">${counts.completed} / ${counts.running}</div></div>
+        <div class="metric"><div class="k">阻塞 / 终止</div><div class="v">${counts.blocked} / ${counts.terminated}</div></div>
+      </div>
+      <div class="block"><div class="block-title"><span>深度分布</span><span>数量</span></div><div class="depthbars">${bars}</div></div>
+      ${famHtml}
+      <div class="gov-note">折叠摘要 = 数量 ${all.length} · 最大嵌套深度 ${maxD} · ${counts.running} 运行 / ${counts.blocked} 阻塞。点击画布上的“治理聚合”可随时展开或收起家族。</div>
+      <div class="drawer-actions">
+        ${family?'<button class="btn-ghost" data-act="showAll">显示全部家族</button>':""}
+        <button class="btn-ghost" data-act="toggleGov">${state.govExpanded?"收起家族展开":"在画布上展开家族"}</button>
+        <button class="btn-ghost" data-act="close">关闭</button>
+      </div>
+    </div>`;
+  drawerContent.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",(e)=>{
+    e.stopPropagation();
+    if(b.dataset.act==="close")closeDrawer();
+    if(b.dataset.act==="showAll")openGov(null);
+    if(b.dataset.act==="toggleGov"){state.govExpanded=!state.govExpanded;render();openGov(family)}
+  }));
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden","false");
+  if(S.govNode)peekForDrawer(S.govNode,230);
+}
+
+function focusNode(id){
+  const n=nodeById(id);
+  if(!n)return;
+  const rect=stage.getBoundingClientRect();
+  const k=clamp(Math.max(state.cam.k,1.15),.18,2.4);
+  const tx=rect.width/2-k*n.px;
+  const ty=rect.height*.52-k*n.py;
+  state.autoFit=false;
+  animateCamera({x:tx,y:ty,k},620);
+}
+
+function openTerminate(){
+  const n=nodeById("C2");
+  if(!n||n.status!=="running")return;
+  state.reasonCode="human_no_reason";
+  const reasons=[
+    ["human_no_reason","人类终止（无理由）","记录 human / no_reason；父线程只收到结构化回执。"],
+    ["scope_drift","方向偏离","输出已偏离本回合目标，继续只会放大返工。"],
+    ["cost_budget","成本超限","工具调用与令牌超出本回合预算。"],
+    ["repetition","重复无效尝试","连续多轮未产生可验证进展。"]
+  ];
+  modalPanel.innerHTML=`
+    <div class="modal-head">
+      <div class="eyebrow">Terminate subagent</div>
+      <h3>终止 C2 · 长尾故障注入</h3>
+      <p>终止只影响该子代理。父线程不会收到用户消息，只会收到一条结构化 tool-result 回执；A / B 的正常完成结果保持原样。</p>
+    </div>
+    <div class="modal-body">
+      <div class="reasons" id="reasons">
+        ${reasons.map((r,i)=>`<div class="reason ${i===0?"sel":""}" data-code="${r[0]}"><span class="radio"></span><div><div class="reason-t">${r[1]}</div><div class="reason-d">${r[2]}</div></div></div>`).join("")}
+      </div>
+      <textarea class="note-input" id="termNote" placeholder="可选：补充一句人类备注（不会注入父会话）"></textarea>
+    </div>
+    <div class="modal-foot">
+      <div class="hint">人类终止会明确记录来源；无理由也有 reason_code=no_reason，不会被误判为系统中断。</div>
+      <div class="modal-actions"><button class="btn-ghost" data-act="cancel">取消</button><button class="btn-danger" data-act="confirm">确认终止 C2</button></div>
+    </div>`;
+  modal.classList.add("show");
+  modal.setAttribute("aria-hidden","false");
+  modalPanel.querySelectorAll(".reason").forEach(el=>el.addEventListener("click",()=>{
+    modalPanel.querySelectorAll(".reason").forEach(x=>x.classList.remove("sel"));
+    el.classList.add("sel");
+    state.reasonCode=el.dataset.code;
+  }));
+  modalPanel.querySelector('[data-act="cancel"]').addEventListener("click",closeModal);
+  modalPanel.querySelector('[data-act="confirm"]').addEventListener("click",()=>{
+    const note=modalPanel.querySelector("#termNote").value.trim();
+    confirmTerminate(state.reasonCode,note);
+  });
+}
+
+function closeModal(){modal.classList.remove("show");modal.setAttribute("aria-hidden","true")}
+
+function reasonLabel(code){
+  return {human_no_reason:"人类终止（无理由）",scope_drift:"人类终止 · 方向偏离",cost_budget:"人类终止 · 成本超限",repetition:"人类终止 · 重复无效"}[code]||"人类终止";
+}
+
+function confirmTerminate(code,note){
+  state.term={id:"C2",code,note:note||"",at:Date.now()};
+  closeModal();
+  state.selectedId="C2";
+  render();
+  markSelected();
+  renderDrawer();
+  state.focusId="main";
+  const n=nodeById("C2");
+  if(n)ripple(n);
+  showToast(code==="human_no_reason"?"C2 已终止 · 父线程收到结构化回执（无理由）":"C2 已终止 · 父线程收到结构化回执");
+  setTimeout(()=>{openReceipt()},520);
+}
+
+function ripple(n){
+  const p=P(n.x,n.z,n.y);
+  const c=document.createElementNS(SVGNS,"circle");
+  c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);c.setAttribute("r",n.size*.75);
+  c.setAttribute("fill","none");c.setAttribute("stroke","rgba(226,174,116,.64)");c.setAttribute("stroke-width","1.2");c.setAttribute("class","ripple");
+  c.style.transformBox="fill-box";c.style.transformOrigin="center";
+  camera.appendChild(c);
+  setTimeout(()=>c.remove(),1100);
+}
+
+function receiptEvents(){
+  const t0=new Date();
+  const at=(offset)=>{const d=new Date(t0.getTime()+offset*1000);return [d.getHours(),d.getMinutes(),d.getSeconds()].map(v=>String(v).padStart(2,"0")).join(":")};
+  const reason=state.term?state.term.code:"human_no_reason";
+  const reasonTxt=state.term&&state.term.code==="human_no_reason"?"人类终止（无理由）":reasonLabel(reason);
+  return [
+    {time:at(-6),type:"tool",cls:"tool",title:"A · 探索",state:"completed",fields:[["branch","A"],["agents","5"],["completed","5"],["duration","01:36"],["summary","参考拆解与镜头语言已归档"]]},
+    {time:at(-5),type:"tool",cls:"tool",title:"B · 实现",state:"completed",fields:[["branch","B"],["agents","4"],["completed","4"],["duration","01:48"],["summary","等轴测场景与材质实现完毕"]]},
+    {time:at(-1),type:"term",cls:"term",title:"C2 · 长尾故障注入",state:"terminated",fields:[["agent_id","C2"],["terminated_by","human"],["reason_code",reason],["reason_label",reasonTxt],["human_note",state.term&&state.term.note?state.term.note:"null"],["injected_as","tool_result"],["parent_user_message","false"]]},
+    {time:at(0),type:"branch",cls:"branch",title:"C · 验证",state:"partial",fields:[["completed","C1"],["terminated","C2, C3"],["blocked","C4"],["parent_thread","continues"],["note","结构化上递；未以 user 消息打断父会话"]]}
+  ];
+}
+
+function openReceipt(){
+  if(!state.term)return;
+  const evs=receiptEvents();
+  const raw={
+    schema:"eureka.parent_receipt.v1",
+    round:"R-24",
+    events:evs.map(e=>({ts:e.time,type:e.type==="term"?"agent_terminated":e.type==="branch"?"branch_result":"tool_result",title:e.title,state:e.state,fields:Object.fromEntries(e.fields)})),
+    parent:{thread:"continues",user_message_injected:false,receipt_channel:"tool_result"},
+    governance:{aggregate:"visible",post_termination_review:"GN-004"}
+  };
+  receipt.innerHTML=`
+    <div class="receipt-head">
+      <div class="receipt-mark">{ }</div>
+      <div><div class="receipt-title">父线程回执 · 结构化事件（非用户消息）</div><div class="receipt-sub">A / B 正常完成 + C 终止上递 · 父会话继续运行。此处不是聊天气泡，渲染层以事件回执折叠。</div></div>
+      <button class="drawer-close close" data-act="close" aria-label="关闭">×</button>
+    </div>
+    <div class="receipt-body">
+      ${evs.map(e=>`<div class="ev"><div class="ev-time">${e.time}</div><div><span class="ev-type ${e.cls}">${e.type==="term"?"agent_terminated":e.type==="branch"?"branch_result":"tool_result"}</span></div><div><div class="ev-title">${esc(e.title)}<span class="state">${e.state}</span></div><div class="ev-fields">${e.fields.map(f=>`<b>${esc(f[0])}</b>: ${esc(f[1])}`).join(" · ")}</div></div></div>`).join("")}
+    </div>
+    <div class="rawjson" id="rawjson">${esc(JSON.stringify(raw,null,2))}</div>
+    <div class="receipt-foot">
+      <span class="shield"><span class="sh"></span>未注入 user 消息 · 父线程上下文未被打断</span>
+      <div class="receipt-actions">
+        <button class="btn-ghost" data-act="json">原始 JSON</button>
+        <button class="btn-ghost" data-act="reset">重置演示</button>
+        <button class="btn-ghost" data-act="close">关闭</button>
+      </div>
+    </div>`;
+  receipt.classList.add("show");
+  receipt.setAttribute("aria-hidden","false");
+  state.receiptOpen=true;
+  receipt.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",(e)=>{
+    e.stopPropagation();
+    if(b.dataset.act==="close")closeReceipt();
+    if(b.dataset.act==="json")receipt.querySelector("#rawjson").classList.toggle("show");
+    if(b.dataset.act==="reset")resetDemo();
+  }));
+}
+
+function resetDemo(){
+  state.term=null;
+  state.selectedId=null;
+  state.govExpanded=false;
+  state.governanceFilter=null;
+  state.elapsed=372;
+  closeReceipt();
+  closeDrawer();
+  state.scene="live";
+  state.archiveMode="shelf";
+  state.hoverId=null;
+  render();
+  state.autoFit=true;
+  fit(true);
+  showToast("演示已重置 · 回到回合 #24");
+}
+
+function showToast(txt){
+  toastEl.textContent=txt;
+  toastEl.classList.add("show");
+  clearTimeout(state.toastTimer);
+  state.toastTimer=setTimeout(()=>toastEl.classList.remove("show"),2600);
+}
+
+function animateCamera(to,dur){
+  cancelAnimationFrame(state.camRaf);
+  if(!dur){state.cam={...to};applyCamera();return}
+  const from={...state.cam};
+  const t0=performance.now();
+  function step(t){
+    const p=clamp((t-t0)/dur,0,1);
+    const e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+    state.cam.x=lerp(from.x,to.x,e);
+    state.cam.y=lerp(from.y,to.y,e);
+    state.cam.k=lerp(from.k,to.k,e);
+    applyCamera();
+    if(p<1)state.camRaf=requestAnimationFrame(step);
+  }
+  state.camRaf=requestAnimationFrame(step);
+}
+
+function fit(animate){
+  const S=state.S;
+  if(!S)return;
+  const rect=stage.getBoundingClientRect();
+  const W=rect.width,H=rect.height;
+  if(!W||!H)return;
+  if(S.kind==="idle"){
+    const n=S.nodes[0];
+    const k=1.08;
+    const tx=W*.36-k*n.px;
+    const ty=H*.54-k*n.py;
+    state.autoFit=true;
+    animateCamera({x:tx,y:ty,k},animate?680:0);
+    return;
+  }
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  S.nodes.forEach(n=>{
+    minX=Math.min(minX,n.px-n.size*1.4);maxX=Math.max(maxX,n.px+n.size*1.4);
+    minY=Math.min(minY,n.py-n.size*1.5);maxY=Math.max(maxY,n.py+n.size*1.5);
+  });
+  S.pods.forEach(p=>{
+    minX=Math.min(minX,p.px-170);maxX=Math.max(maxX,p.px+170);
+    minY=Math.min(minY,p.py-190);maxY=Math.max(maxY,p.py+120);
+  });
+  if(!isFinite(minX)){minX=-100;maxX=100;minY=-100;maxY=100}
+  const pad={l:76,r:76,t:state.fullscreen?150:74,b:state.fullscreen?96:70};
+  const bw=Math.max(1,maxX-minX),bh=Math.max(1,maxY-minY);
+  const k=clamp(Math.min((W-pad.l-pad.r)/bw,(H-pad.t-pad.b)/bh),.16,2.5);
+  const tx=W/2-k*(minX+maxX)/2;
+  const ty=H/2-k*(minY+maxY)/2;
+  state.autoFit=true;
+  animateCamera({x:tx,y:ty,k},animate?720:0);
+}
+
+function applyCamera(){
+  camera.setAttribute("transform",`translate(${state.cam.x.toFixed(2)} ${state.cam.y.toFixed(2)}) scale(${state.cam.k.toFixed(4)})`);
+  updateZoom();
+  scheduleLabels();
+}
+
+let labelRaf=0;
+function scheduleLabels(){
+  if(labelRaf)return;
+  labelRaf=requestAnimationFrame(()=>{labelRaf=0;updateLabels()});
+}
+
+function estimateW(text,fs){let w=0;for(const ch of text){w+=ch.codePointAt(0)>0x2e7f?fs:fs*.55}return w}
+
+function updateLabels(){
+  const S=state.S;
+  if(!S)return;
+  const rect=stage.getBoundingClientRect();
+  const W=rect.width,H=rect.height;
+  const cam=state.cam;
+  if(S.kind==="shelf"){
+    S.pods.forEach(p=>{
+      const el=labelsEl.querySelector(`[data-pod="${p.id}"]`);
+      if(!el)return;
+      const x=cam.x+cam.k*p.px;
+      const y=cam.y+cam.k*p.py-(p.current?104:92)+(W<=1100?22:0);
+      el.style.left=clamp(x,110,W-110)+"px";
+      el.style.top=clamp(y,90,H-40)+"px";
+    });
+    return;
+  }
+  const nodes=S.nodes.slice().sort((a,b)=>priority(a)-priority(b));
+  const boxes=[];
+  let shown=0;
+  nodes.forEach(n=>{
+    const el=labelsEl.querySelector(`[data-label="${n.id}"]`);
+    if(!el)return;
+    const isHover=state.hoverId===n.id;
+    const persistent=state.fullscreen||(S.kind==="idle"&&n.kind==="root");
+    if(!persistent){el.classList.remove("show");return}
+    let x=cam.x+cam.k*n.px+cam.k*n.size*.72+5;
+    if(S.kind==="idle"&&n.kind==="root")x=cam.x+cam.k*n.px-170;
+    const y=cam.y+cam.k*n.py-cam.k*n.size*.72-11;
+    const label=n.kind==="governance"?"治理聚合 · "+n.govCount:n.kind==="root"?"主会话 · 编排":n.name;
+    const status=n.kind==="governance"?"d"+S.meta.govMaxDepth:(STATUS[n.status]||{}).label||"";
+    const w=estimateW(label,10)+estimateW(status,9)+38;
+    const h=20;
+    const box={x:clamp(x,4,W-w-6),y:clamp(y,4,H-h-4),w,h};
+    if(!isHover){
+      const hit=boxes.some(b=>!(box.x+box.w<b.x||box.x>b.x+b.w||box.y+box.h<b.y||box.y>b.y+b.h));
+      if(hit&&!(n.status==="running"||n.status==="blocked")){el.classList.remove("show");return}
+      if(hit&&boxes.length>Math.max(8,S.nodes.length*.55)){el.classList.remove("show");return}
+    }
+    boxes.push(box);
+    el.style.transform=`translate3d(${box.x}px,${box.y}px,0)`;
+    el.classList.add("show");
+    shown++;
+  });
+  state.labelStat=shown;
+  const stat=document.getElementById("labelStat");
+  if(stat)stat.textContent=state.fullscreen?("标签避让 "+shown+" / "+S.nodes.length):"标签悬浮显示";
+}
+
+function updateZoom(){
+  const z=Math.round(state.cam.k*100);
+  const el=document.getElementById("zoomVal");
+  if(el)el.textContent=z+"%";
+}
+
+function zoomAt(mx,my,factor){
+  const k0=state.cam.k;
+  const k1=clamp(k0*factor,.16,3.2);
+  if(k1===k0)return;
+  state.cam.x=mx-(mx-state.cam.x)*(k1/k0);
+  state.cam.y=my-(my-state.cam.y)*(k1/k0);
+  state.cam.k=k1;
+  state.autoFit=false;
+  applyCamera();
+}
+
+function screenOf(n){
+  return {x:state.cam.x+state.cam.k*n.px,y:state.cam.y+state.cam.k*n.py};
+}
+
+function showHover(id){
+  const n=nodeById(id);
+  if(!n)return;
+  state.hoverId=id;
+  const S=state.S;
+  const st=STATUS[n.status]||STATUS.completed;
+  const isGov=n.kind==="governance";
+  const name=isGov?"治理聚合":n.kind==="root"?"主会话 · 编排":n.name;
+  const status=isGov?`${S.meta.govCount} 个子代理 · 最大深度 ${S.meta.govMaxDepth}`:st.label;
+  const children=S.nodes.filter(x=>x.parent===n.id).length;
+  let rows="";
+  if(state.fullscreen){
+    rows=`<div class="hc-rows">
+      <span>运行时长</span><b>${n.status==="running"?fmt((n.runtime||0)+Math.max(0,Math.floor((Date.now()-LIVE_START)/1000)-372)):fmt(n.runtime||0)}</b>
+      <span>工具调用</span><b>${n.tools||0} 次</b>
+      <span>下游节点</span><b>${children}</b>
+    </div>
+    <div class="hc-cmd">${esc(n.last||"—")}</div>
+    <div class="hc-hint">点击读取完整详情</div>`;
+  }else{
+    rows=`<div class="hc-rows"><span>委派链</span><b>${esc(chainOf(n).map(c=>c.short||c.name).join(" › "))}</b></div><div class="hc-hint">点击查看详情 · 全屏显示常驻标签</div>`;
+  }
+  hovercard.innerHTML=`<div class="hc-top"><span class="hc-name">${esc(name)}</span><span class="status-chip ${isGov?"governance":n.status}">${esc(status)}</span></div>
+    <div class="hc-sub"><span>${n.kind==="root"?"主会话":isGov?"治理层":"d"+n.depth+" · 子代理"}</span><span>${n.status==="running"?"进行中":"已收束"}</span></div>${rows}`;
+  let {x,y}=screenOf(n);
+  const rect=stage.getBoundingClientRect();
+  const off=state.cam.k*n.size*1.1+22;
+  let left=x+off;
+  let top=y-state.cam.k*n.size*.85-12;
+  if(left+262>rect.width-8)left=x-off-262;
+  if(top+158>rect.height-8)top=rect.height-166;
+  if(top<8)top=8;
+  if(left<8)left=8;
+  hovercard.style.transform=`translate3d(${left}px,${top}px,0)`;
+  hovercard.classList.add("show");
+  applyHoverDim(n);
+}
+
+function hideHover(){
+  hovercard.classList.remove("show");
+  camera.classList.remove("hovering");
+  camera.querySelectorAll(".node").forEach(el=>el.classList.remove("dimmed","hot"));
+  labelsEl.querySelectorAll(".nlabel").forEach(el=>el.classList.remove("dimmed"));
+  if(state.S){state.focusId=state.focusDefault||state.focusId;markFocus()}
+}
+function applyHoverDim(n){
+  camera.classList.add("hovering");
+  const path=new Set();
+  let cur=n;
+  let guard=0;
+  while(cur&&guard++<12){path.add(cur.id);cur=cur.parent&&state.S.byId[cur.parent]}
+  camera.querySelectorAll(".node").forEach(el=>{
+    const on=path.has(el.dataset.id);
+    el.classList.toggle("dimmed",!on);
+    el.classList.toggle("hot",on);
+  });
+  labelsEl.querySelectorAll(".nlabel").forEach(el=>{
+    el.classList.toggle("dimmed",!path.has(el.dataset.label));
+  });
+}
+
+function bindWorld(){
+  camera.addEventListener("pointerover",(e)=>{
+    const g=e.target.closest?e.target.closest(".node"):null;
+    if(!g)return;
+    const id=g.dataset.id;
+    if(state.hoverId!==id){state.hoverId=id;showHover(id);updateFocusLine()}
+  });
+  camera.addEventListener("pointerout",(e)=>{
+    const g=e.target.closest?e.target.closest(".node"):null;
+    if(!g)return;
+    if(e.relatedTarget&&g.contains(e.relatedTarget))return;
+    clearHover();
+  });
+  camera.addEventListener("click",(e)=>{
+    if(state.dragDist>5)return;
+    const n=e.target.closest?e.target.closest(".node"):null;
+    if(n){openNode(n.dataset.id);return}
+    const gp=e.target.closest?e.target.closest(".gpad"):null;
+    if(gp){openGov(gp.dataset.family);return}
+    const pod=e.target.closest?e.target.closest(".pod"):null;
+    if(pod){openPod(pod.dataset.round)}
+  });
+  camera.addEventListener("dblclick",(e)=>{
+    const n=e.target.closest?e.target.closest(".node"):null;
+    if(n){e.preventDefault();focusNode(n.dataset.id)}
+  });
+}
+
+function clearHover(){
+  if(!state.hoverId){hideHover();return}
+  state.hoverId=null;state.hoverKind=null;
+  hideHover();
+  updateFocusLine();
+}
+function updateFocusLine(){
+  const S=state.S;
+  if(!S)return;
+  $("#stFocus").textContent=(S.kind==="archived"&&S.round)?"历史回合 · 无活动焦点":focusText(S);
+  $("#stFocus").title=$("#stFocus").textContent;
+
+}
+
+function bindUI(){
+  $$(".scenes button").forEach(b=>b.addEventListener("click",()=>{
+    const s=b.dataset.scene;
+    if(s==="archived"){
+      state.scene="archived";state.archiveMode="shelf";state.selectedId=null;closeDrawer();closeReceipt();render();fit(true);return;
+    }
+    setScene(s);
+  }));
+  $("#fsBtn").addEventListener("click",toggleFs);
+  $("#shelfBtn").addEventListener("click",()=>{
+    state.scene="archived";state.archiveMode="shelf";state.selectedId=null;closeDrawer();closeReceipt();render();fit(true);
+  });
+  $("#fitBtn").addEventListener("click",()=>fit(true));
+  $("#zoomIn").addEventListener("click",()=>{
+    const r=stage.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1.22);
+  });
+  $("#zoomOut").addEventListener("click",()=>{
+    const r=stage.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1/1.22);
+  });
+  $("#receiptPill").addEventListener("click",openReceipt);
+  $("#stage").addEventListener("wheel",(e)=>{
+    e.preventDefault();
+    const rect=stage.getBoundingClientRect();
+    const factor=Math.exp(-e.deltaY*.0016);
+    zoomAt(e.clientX-rect.left,e.clientY-rect.top,factor);
+  },{passive:false});
+  stage.addEventListener("pointerdown",(e)=>{
+    if(e.button!==0)return;
+    if(e.target.closest(".node,.gpad,.pod,.podlabel,.note-card,.archive-banner,.idle-card,.scale-note,.hovercard,.receipt-pill"))return;
+    state.drag={x:e.clientX,y:e.clientY,cx:state.cam.x,cy:state.cam.y};
+    state.dragDist=0;
+    stage.classList.add("dragging");
+    try{stage.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  stage.addEventListener("pointermove",(e)=>{
+    if(!state.drag)return;
+    const dx=e.clientX-state.drag.x,dy=e.clientY-state.drag.y;
+    state.dragDist=Math.max(state.dragDist,Math.hypot(dx,dy));
+    state.cam.x=state.drag.cx+dx;
+    state.cam.y=state.drag.cy+dy;
+    state.autoFit=false;
+    cancelAnimationFrame(state.camRaf);
+    applyCamera();
+  });
+  const endDrag=(e)=>{
+    if(!state.drag)return;
+    stage.classList.remove("dragging");
+    try{stage.releasePointerCapture(e.pointerId)}catch(err){}
+    state.drag=null;
+    setTimeout(()=>{state.dragDist=0},40);
+  };
+  stage.addEventListener("pointerup",endDrag);
+  stage.addEventListener("pointercancel",endDrag);
+  stage.addEventListener("dblclick",(e)=>{
+    if(e.target.closest(".node,.gpad,.pod,.podlabel,.note-card,.archive-banner,.idle-card"))return;
+    fit(true);
+  });
+  drawer.addEventListener("click",(e)=>{
+    if(e.target===drawer)closeDrawer();
+  });
+  modal.addEventListener("click",(e)=>{
+    if(e.target===modal)closeModal();
+  });
+  document.addEventListener("keydown",(e)=>{
+    if(e.key==="Escape"){
+      if(modal.classList.contains("show")){closeModal();return}
+      if(receipt.classList.contains("show")){closeReceipt();return}
+      if(drawer.classList.contains("open")){closeDrawer();return}
+      const n=hovercard.classList.contains("show");
+      if(state.fullscreen&&!document.fullscreenElement){exitImmersive()}
+      if(n&&!state.fullscreen)hideHover();
+    }
+    if(e.key==="f"||e.key==="F"){if(!e.ctrlKey&&!e.metaKey){toggleFs()}}
+    if(e.key==="r"||e.key==="R"){fit(true)}
+    if(e.key==="1")setScene("live");
+    if(e.key==="2"){state.scene="archived";state.archiveMode="shelf";state.selectedId=null;closeDrawer();render();fit(true)}
+    if(e.key==="3")setScene("idle");
+    if(e.key==="4")setScene("large");
+  });
+  window.addEventListener("resize",()=>{
+    const rect=stage.getBoundingClientRect();
+    svg.setAttribute("viewBox",`0 0 ${rect.width} ${rect.height}`);
+    if(state.autoFit)fit(false);else applyCamera();
+  });
+  if(window.ResizeObserver){
+    new ResizeObserver(()=>{
+      const rect=stage.getBoundingClientRect();
+      svg.setAttribute("viewBox",`0 0 ${rect.width} ${rect.height}`);
+      if(state.autoFit)fit(false);else applyCamera();
+    }).observe(stage);
+  }
+  document.addEventListener("fullscreenchange",()=>{
+    if(document.fullscreenElement){
+      state.fullscreen=true;setFsClass(true);
+    }else if(!state.immersive){
+      state.fullscreen=false;setFsClass(false);
+    }
+  });
+}
+
+async function toggleFs(){
+  if(state.fullscreen){
+    if(document.fullscreenElement){try{await document.exitFullscreen()}catch(err){}}
+    if(state.immersive)exitImmersive();
+    state.fullscreen=false;setFsClass(false);
+    return;
+  }
+  try{
+    await document.documentElement.requestFullscreen();
+    state.fullscreen=true;setFsClass(true);
+  }catch(err){
+    state.immersive=true;state.fullscreen=true;setFsClass(true);
+    showToast("已进入沉浸布局（浏览器全屏不可用）");
+  }
+}
+function setFsClass(on){
+  const app=document.getElementById("app");
+  app.classList.toggle("is-fs",on);
+  $("#fsLabel").textContent=on?"退出全屏":"全屏沉浸";
+  $("#fsBtn").classList.toggle("active",on);
+  setTimeout(()=>{fit(false)},60);
+  scheduleLabels();
+}
+function exitImmersive(){
+  state.immersive=false;state.fullscreen=false;
+  document.getElementById("app").classList.remove("is-fs");
+  $("#fsLabel").textContent="全屏沉浸";
+  $("#fsBtn").classList.remove("active");
+  setTimeout(()=>fit(true),60);
+}
+
+function readHash(){
+  if(!location.hash)return;
+  const h=new URLSearchParams(location.hash.slice(1));
+  const s=h.get("scene");
+  if(["live","archived","idle","large"].includes(s))state.scene=s;
+  if(s==="archived"){
+    state.archiveMode=h.get("mode")==="detail"?"detail":"shelf";
+    if(h.get("round"))state.selectedRound=h.get("round");
+  }
+  if(h.get("term")==="1"){
+    state.term={id:"C2",code:h.get("reason")||"human_no_reason",note:"",at:Date.now()};
+  }
+}
+
+function boot(){
+  readHash();
+  bindUI();
+  bindWorld();
+  const rect=stage.getBoundingClientRect();
+  svg.setAttribute("viewBox",`0 0 ${rect.width} ${rect.height}`);
+  render();
+  requestAnimationFrame(()=>{fit(false)});
+  setInterval(()=>{
+    if(state.scene==="live"){
+      state.elapsed++;
+      const el=document.getElementById("stElapsed");
+      if(el)el.textContent=fmt(state.elapsed);
+    }
+  },1000);
+  if(state.term){
+    setTimeout(()=>{openReceipt()},700);
+  }
+}
+boot();
+})();
+</script>
+</body>
+</html>

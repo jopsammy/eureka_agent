@@ -1,0 +1,20 @@
+== W72-E THREAD ARCH (mock replay; real stack NOT verified) ==
+status=PASS  python=3.13.5  cpu=16
+-- native F1Policy anchor (why busy loop halves) --
+B0-native thr=99363.8/s p50=7.90 p99=17.60 us
+B1-native thr=43168.5/s p50=9.40 p99=22.20 us  halving_ratio=0.4344
+-- architectures (bucketized int model) --
+B0 thr=3589959.6/s p50=0.10 p99=0.20 p999=0.40 us | learn_upd=0 cover=0.0 drop=0 cpu%=0.0
+B1 thr=784326.6/s p50=0.40 p99=0.90 p999=1.40 us | learn_upd=106496 cover=0.355 drop=193504 cpu%=50.9
+B2 thr=253133.7/s p50=1.70 p99=3.30 p999=14.60 us | learn_upd=231573 cover=0.7719 drop=68428 cpu%=42.1
+B3 thr=994185.7/s p50=0.40 p99=1.00 p999=1.50 us | learn_upd=163840 cover=0.5461 drop=136160 cpu%=22.8
+B4 thr=1227836.0/s p50=0.50 p99=1.10 p999=6.90 us | learn_upd=300000 cover=1.0 drop=0 cpu%=None
+-- alloc/step (bytes) --
+native p=850.6 | int decide=0.0 | B3 handoff=1.0 | B2 queueput=159.1 | native observe=849.5
+-- verdict ranking_all: ['B0', 'B4', 'B1', 'B2', 'B3'] | recommended=B4 --
+  B0 composite=1.0 eff_thr=3589959.6 cov=1.0 (eff=1.0 p99=1.0 cplx=5 maint=5)
+  B4 composite=0.3552 eff_thr=1227836.0 cov=1.0 (eff=0.342 p99=0.1818 cplx=1 maint=2)
+  B1 composite=0.2982 eff_thr=784326.6 cov=0.355 (eff=0.0776 p99=0.2222 cplx=3 maint=3)
+  B2 composite=0.2914 eff_thr=253133.7 cov=0.7719 (eff=0.0544 p99=0.0606 cplx=3 maint=3)
+  B3 composite=0.2775 eff_thr=994185.7 cov=0.5461 (eff=0.1512 p99=0.2 cplx=2 maint=2)
+selfcheck.passed=True redfirst_ok=True

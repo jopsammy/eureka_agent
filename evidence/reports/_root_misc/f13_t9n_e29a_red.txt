@@ -1,0 +1,228 @@
+===== RED ch1 module10 e29alpha =====
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90md:/eureka_agent/modules/模块10_黑盒真相感知[39m
+
+ [31m❯[39m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e29alpha.test.ts [2m([22m[2m9 tests[22m[2m | [22m[31m7 failed[39m[2m)[22m[32m 21[2mms[22m[39m
+[31m   [31m×[31m E29-α P0-A：渲染层观测面（rendererProbe + chainLine.pulseAgeMs 真值）[2m > [22m红①：渲染层上报后快照含 rendererProbe 节且 chainLine.pulseAgeMs 填真实值（旧实现恒 null → 红）[39m[32m 10[2mms[22m[39m
+[31m     → expected 'undefined' to be 'function' // Object.is equality[39m
+   [32m✓[39m E29-α P0-A：渲染层观测面（rendererProbe + chainLine.pulseAgeMs 真值）[2m > [22m降级容忍：无上报 → rendererProbe 缺席 + chainLine 保持 null/broken fail-closed（既有语义不变）[32m 2[2mms[22m[39m
+[31m   [31m×[31m E29-α P0-A：渲染层观测面（rendererProbe + chainLine.pulseAgeMs 真值）[2m > [22mreportAgeMs 新鲜度可判（快照时刻 − 上报时刻）[39m[32m 0[2mms[22m[39m
+[31m     → o.ingestRendererReport is not a function[39m
+[31m   [31m×[31m E29-α P0-B：M8 真相面（moduleMatrix.M8 消除恒 UNKNOWN）[2m > [22m红②：宿主 m8 源在场 → M8 真实态（ACTIVE/IDLE），不再是 UNKNOWN/no_activity_truth_surface_yet[39m[32m 1[2mms[22m[39m
+[31m     → expected 'UNKNOWN' not to be 'UNKNOWN' // Object.is equality[39m
+   [32m✓[39m E29-α P0-B：M8 真相面（moduleMatrix.M8 消除恒 UNKNOWN）[2m > [22m降级容忍：宿主无 m8 源 → M8 保持 UNKNOWN + reason（诚实语义不变）[32m 1[2mms[22m[39m
+[31m   [31m×[31m E29-α P0-C：治理·委派明细（pendingList + delegation 节）[2m > [22m红③：N4 pending 明细 → governance.pendingList（submissionId 可判、target 脱敏留尾段、ageMs 如实）[39m[32m 2[2mms[22m[39m
+[31m     → expected undefined to be defined[39m
+[31m   [31m×[31m E29-α P0-C：治理·委派明细（pendingList + delegation 节）[2m > [22m降级容忍：pending 探针未跑 → pendingList null + pendingCount null（同因不可达，不省略）[39m[32m 1[2mms[22m[39m
+[31m     → expected undefined to be null[39m
+[31m   [31m×[31m E29-α P0-C：治理·委派明细（pendingList + delegation 节）[2m > [22m红④：delegation 节 = active 主会话的委派子会话明细（双 id 空间显式并排）[39m[32m 1[2mms[22m[39m
+[31m     → expected undefined to be defined[39m
+[31m   [31m×[31m E29-α P0-C：治理·委派明细（pendingList + delegation 节）[2m > [22m降级容忍：无 active 主会话 → delegation.children 空数组 + reason=no_active_parent（不缺席不伪造）[39m[32m 1[2mms[22m[39m
+[31m     → expected undefined to be defined[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m7 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 18:15:25
+[2m   Duration [22m 1.75s[2m (transform 172ms, setup 0ms, collect 288ms, tests 21ms, environment 0ms, prepare 313ms)[22m
+
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 7 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e29alpha.test.ts[2m > [22mE29-α P0-A：渲染层观测面（rendererProbe + chainLine.pulseAgeMs 真值）[2m > [22m红①：渲染层上报后快照含 rendererProbe 节且 chainLine.pulseAgeMs 填真实值（旧实现恒 null → 红）
+[31m[1mAssertionError[22m: expected 'undefined' to be 'function' // Object.is equality[39m
+
+Expected: [32m"[7mf[27mun[7mction[27m"[39m
+Received: [31m"un[7mdefined[27m"[39m
+
+[36m [2m❯[22m src/collector/__tests__/e29alpha.test.ts:[2m68:44[22m[39m
+    [90m 66| [39m    // 模拟渲染层 1Hz 上报（ipc blackbox:renderReport → orchestrator.ingestRen…
+    [90m 67| [39m    const o2 = o as unknown as { ingestRendererReport?: (r: unknown) =…
+    [90m 68| [39m    expect(typeof o2.ingestRendererReport).toBe('function') // 旧实现：und…
+    [90m   | [39m                                           [31m^[39m
+    [90m 69| [39m    o2[33m.[39m[34mingestRendererReport[39m[33m?.[39m({
+    [90m 70| [39m      asOfMs[33m:[39m [33mT0[39m [33m-[39m [34m500[39m[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e29alpha.test.ts[2m > [22mE29-α P0-A：渲染层观测面（rendererProbe + chainLine.pulseAgeMs 真值）[2m > [22mreportAgeMs 新鲜度可判（快照时刻 − 上报时刻）
+[31m[1mTypeError[22m: o.ingestRendererReport is not a function[39m
+[36m [2m❯[22m src/collector/__tests__/e29alpha.test.ts:[2m98:71[22m[39m
+    [90m 96| [39m  [34mit[39m([32m'reportAgeMs 新鲜度可判（快照时刻 − 上报时刻）'[39m[33m,[39m [35masync[39m () [33m=>[39m {
+    [90m 97| [39m    [35mconst[39m o [33m=[39m [35mnew[39m [33mBlackboxOrchestrator[39m([34mmakeE29Host[39m({}))
+    [90m 98| [39m    ;(o as unknown as { ingestRendererReport: (r: unknown) => void }).…
+    [90m   | [39m                                                                      [31m^[39m
+    [90m 99| [39m    [35mconst[39m s [33m=[39m [35mawait[39m o[33m.[39m[34mgetSnapshot[39m()
+    [90m100| [39m    expect(s.rendererProbe!.reportAgeMs).toBe(3_500) // > 2×1Hz 周期 = 通…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e29alpha.test.ts[2m > [22mE29-α P0-B：M8 真相面（moduleMatrix.M8 消除恒 UNKNOWN）[2m > [22m红②：宿主 m8 源在场 → M8 真实态（ACTIVE/IDLE），不再是 UNKNOWN/no_activity_truth_surface_yet
+[31m[1mAssertionError[22m: expected 'UNKNOWN' not to be 'UNKNOWN' // Object.is equality[39m
+[36m [2m❯[22m src/collector/__tests__/e29alpha.test.ts:[2m115:26[22m[39m
+    [90m113| [39m    [35mconst[39m s [33m=[39m [35mawait[39m o[33m.[39m[34mgetSnapshot[39m()
+    [90m114| [39m    [35mconst[39m m8 [33m=[39m s[33m.[39mmoduleMatrix[33m.[39mcells[33m.[39m[34mfind[39m((c) [33m=>[39m c[33m.[39munitId [33m===[39m [32m'M8'[39m)[33m![39m
+    [90m115| [39m    [34mexpect[39m(m8[33m.[39mstate)[33m.[39mnot[33m.[39m[34mtoBe[39m([32m'UNKNOWN'[39m) [90m// 旧实现：恒 UNKNOWN → 红[39m
+    [90m   | [39m                         [31m^[39m
+    [90m116| [39m    [34mexpect[39m([[32m'ACTIVE'[39m[33m,[39m [32m'IDLE'[39m])[33m.[39m[34mtoContain[39m(m8[33m.[39mstate)
+    [90m117| [39m    [34mexpect[39m(m8[33m.[39mlastActivityAtMs)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e29alpha.test.ts[2m > [22mE29-α P0-C：治理·委派明细（pendingList + delegation 节）[2m > [22m红③：N4 pending 明细 → governance.pendingList（submissionId 可判、target 脱敏留尾段、ageMs 如实）
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m src/collector/__tests__/e29alpha.test.ts:[2m152:38[22m[39m
+    [90m150| [39m    [35mawait[39m o[33m.[39m[34mrunPanelTier[39m()
+    [90m151| [39m    [35mconst[39m s [33m=[39m [35mawait[39m o[33m.[39m[34mgetSnapshot[39m()
+    [90m152| [39m    [34mexpect[39m(s[33m.[39mgovernance[33m.[39mpendingList)[33m.[39m[34mtoBeDefined[39m() [90m// 旧实现：undefined → 红[39m
+    [90m   | [39m                                     [31m^[39m
+    [90m153| [39m    [34mexpect[39m(s[33m.[39mgovernance[33m.[39mpendingList[33m![39m[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m2[39m)
+    [90m154| [39m    [34mexpect[39m(s[33m.[39mgovernance[33m.[39mpendingList[33m![39m[[34m0[39m][33m.[39msubmissionId)[33m.[39m[34mtoBe[39m([32m'sub-1'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e29alpha.test.ts[2m > [22mE29-α P0-C：治理·委派明细（pendingList + delegation 节）[2m > [22m降级容忍：pending 探针未跑 → pendingList null + pendingCount null（同因不可达，不省略）
+[31m[1mAssertionError[22m: expected undefined to be null[39m
+
+[32m- Expected:[39m 
+null
+
+[31m+ Received:[39m 
+undefined
+
+[36m [2m❯[22m src/collector/__tests__/e29alpha.test.ts:[2m164:38[22m[39m
+    [90m162| [39m    [35mconst[39m s [33m=[39m [35mawait[39m o[33m.[39m[34mgetSnapshot[39m()
+    [90m163| [39m    [34mexpect[39m(s[33m.[39mgovernance[33m.[39mpendingCount)[33m.[39m[34mtoBeNull[39m()
+    [90m164| [39m    expect(s.governance.pendingList).toBeNull() // 缺席可判，与 pendingCount…
+    [90m   | [39m                                     [31m^[39m
+    [90m165| [39m  })
+    [90m166| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e29alpha.test.ts[2m > [22mE29-α P0-C：治理·委派明细（pendingList + delegation 节）[2m > [22m红④：delegation 节 = active 主会话的委派子会话明细（双 id 空间显式并排）
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m src/collector/__tests__/e29alpha.test.ts:[2m184:26[22m[39m
+    [90m182| [39m    )
+    [90m183| [39m    [35mconst[39m s [33m=[39m [35mawait[39m o[33m.[39m[34mgetSnapshot[39m()
+    [90m184| [39m    [34mexpect[39m(s[33m.[39mdelegation)[33m.[39m[34mtoBeDefined[39m() [90m// 旧实现：undefined → 红[39m
+    [90m   | [39m                         [31m^[39m
+    [90m185| [39m    [34mexpect[39m(s[33m.[39mdelegation[33m![39m[33m.[39mchildren)[33m.[39m[34mtoHaveLength[39m([34m1[39m)
+    [90m186| [39m    [35mconst[39m c [33m=[39m s[33m.[39mdelegation[33m![39m[33m.[39mchildren[[34m0[39m]
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[42m module10-blackbox [49m[39m src/collector/__tests__/e29alpha.test.ts[2m > [22mE29-α P0-C：治理·委派明细（pendingList + delegation 节）[2m > [22m降级容忍：无 active 主会话 → delegation.children 空数组 + reason=no_active_parent（不缺席不伪造）
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m src/collector/__tests__/e29alpha.test.ts:[2m199:26[22m[39m
+    [90m197| [39m    )
+    [90m198| [39m    [35mconst[39m s [33m=[39m [35mawait[39m o[33m.[39m[34mgetSnapshot[39m()
+    [90m199| [39m    [34mexpect[39m(s[33m.[39mdelegation)[33m.[39m[34mtoBeDefined[39m()
+    [90m   | [39m                         [31m^[39m
+    [90m200| [39m    [34mexpect[39m(s[33m.[39mdelegation[33m![39m[33m.[39mchildren)[33m.[39m[34mtoEqual[39m([])
+    [90m201| [39m    [34mexpect[39m(s[33m.[39mdelegation[33m![39m[33m.[39mreason)[33m.[39m[34mtoBe[39m([32m'no_active_parent'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯[22m[39m
+
+
+
+===== RED ch2 cherry export.e29a =====
+
+[1m[46m RUN [49m[22m [36mv3.2.4 [39m[90md:/eureka_agent/cherry-studio-v1.9[39m
+
+ [31m❯[39m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/export.e29a.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 23[2mms[22m[39m
+   [32m✓[39m E29-α 消费侧：降级容忍（旧消费者零破坏）[2m > [22m1.2.0 旧形态快照经导出全链不炸（sanitize/JSON/README），无新字段可判[32m 8[2mms[22m[39m
+   [32m✓[39m E29-α 消费侧：降级容忍（旧消费者零破坏）[2m > [22m1.3.0 新形态经 deepSanitizeExport：pendingList.targetTail 已是尾段、全路径不入包[32m 1[2mms[22m[39m
+[31m   [31m×[31m E29-α 消费侧：README 三面呈现（红——旧实现无）[2m > [22m红⑤：新形态快照 → README 含渲染层观测面 / 待裁决明细 / 委派子会话三节[39m[32m 13[2mms[22m[39m
+[31m     → expected 'eureka 黑盒诊断导出包\n====================\…' to contain '渲染层观测'[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (3)[39m
+[2m   Start at [22m 18:15:30
+[2m   Duration [22m 2.16s[2m (transform 265ms, setup 90ms, collect 299ms, tests 23ms, environment 0ms, prepare 278ms)[22m
+
+`optimizeDeps.rollupOptions` / `ssr.optimizeDeps.rollupOptions` is deprecated. Use `optimizeDeps.rolldownOptions` instead. Note that this option may be set by a plugin. Set VITE_DEPRECATION_TRACE=1 to see where it is called.
+[vite:react-swc] We recommend switching to `@vitejs/plugin-react-oxc` for improved performance as no swc plugins are used. More information at https://vite.dev/rolldown
+`optimizeDeps.rollupOptions` / `ssr.optimizeDeps.rollupOptions` is deprecated. Use `optimizeDeps.rolldownOptions` instead. Note that this option may be set by a plugin. Set VITE_DEPRECATION_TRACE=1 to see where it is called.
+[vite:react-swc] We recommend switching to `@vitejs/plugin-react-oxc` for improved performance as no swc plugins are used. More information at https://vite.dev/rolldown
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m main [49m[39m src/main/services/blackbox/__tests__/export.e29a.test.ts[2m > [22mE29-α 消费侧：README 三面呈现（红——旧实现无）[2m > [22m红⑤：新形态快照 → README 含渲染层观测面 / 待裁决明细 / 委派子会话三节
+[31m[1mAssertionError[22m: expected 'eureka 黑盒诊断导出包\n====================\…' to contain '渲染层观测'[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 渲染层观测[39m
+[31m+ eureka 黑盒诊断导出包[39m
+[31m+ ====================[39m
+[31m+ 导出时刻: 2026-09-18T08:26:40.000Z[39m
+[31m+ 主进程 uptime: 00:42:11[39m
+[31m+ schema 版本: snapshot 1.3.0 / ipc 1.1.0[39m
+[31m+ dist md5: blackbox=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb idePanel=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa[39m
+[31m+[39m
+[31m+ 链与链线[39m
+[31m+ --------[39m
+[31m+ 链线形态: continuous（PULSE AGE=420ms，T_path_ok=2500ms，判定时刻 2026-09-18T08:26:40.000Z）[39m
+[31m+ 链位 1 主 APP: ACTIVE，末次应答 —，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+ 链位 2 核 KRL: ACTIVE，末次应答 12ms，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+ 链位 3 桥 BRG: ACTIVE，末次应答 8ms，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+ 链位 4 渲 RND: ACTIVE，末次应答 —，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+ 链位 5 监 WCH: IDLE，末次应答 5ms，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+[39m
+[31m+ 进程总线（6 行，空间序 = 链序 + DEV 第 6 位）[39m
+[31m+ ----------------------------------------[39m
+[31m+ 主 APP: ACTIVE，末次应答 —，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+ 核 KRL: ACTIVE，末次应答 12ms，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+ 桥 BRG: ACTIVE，末次应答 8ms，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+ 渲 RND: ACTIVE，末次应答 —，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+ 监 WCH: IDLE，末次应答 5ms，asOf 2026-09-18T08:26:40.000Z[39m
+[31m+ 启 DEV: ABSENT，末次应答 —，asOf 2026-09-18T08:26:40.000Z，启用条件: mode==='dev'[39m
+[31m+[39m
+[31m+ 模块活跃矩阵[39m
+[31m+ ------------[39m
+[31m+ U0: ACTIVE，末次活动 2026-09-18T08:26:39.000Z[39m
+[31m+ U1: IDLE，末次活动 2026-09-18T08:25:40.000Z[39m
+[31m+ U2: IDLE，末次活动 2026-09-18T08:25:40.000Z[39m
+[31m+ U3: IDLE，末次活动 2026-09-18T08:25:40.000Z[39m
+[31m+ U4: UNKNOWN，末次活动 null，原因: no_truth_surface_yet（无真相面）[39m
+[31m+ U5: UNKNOWN，末次活动 null，原因: no_truth_surface_yet（无真相面）[39m
+[31m+ U5p: ABSENT，末次活动 null，启用条件: S5 首次启用[39m
+[31m+ U6: IDLE，末次活动 2026-09-18T08:25:40.000Z[39m
+[31m+ U7: ABSENT，末次活动 null，启用条件: S5 首次启用[39m
+[31m+ M8: UNKNOWN，末次活动 null，原因: no_activity_truth_surface_yet（无活动面）[39m
+[31m+ M9: IDLE，末次活动 2026-09-18T08:25:40.000Z[39m
+[31m+[39m
+[31m+ 治理口（GATE / HUMAN）[39m
+[31m+ --------------------[39m
+[31m+ 待人类裁决: 0 项[39m
+[31m+ 锁定根: 无[39m
+[31m+ 最近治理事件摘要: null[39m
+[31m+[39m
+[31m+ 事件尾（EVENT FLOW）[39m
+[31m+ ------------------[39m
+[31m+ 本包事件 0 条，seq 游标 null，通道存活 true[39m
+[31m+[39m
+[31m+ 启动演出（bringup）[39m
+[31m+ ----------------[39m
+[31m+ 主 APP: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+ 核 KRL: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+ 桥 BRG: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+ 渲 RND: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+ 监 WCH: UNKNOWN，就绪耗时 —（全程未获就绪判定）[39m
+[31m+[39m
+[31m+ 阈值配置快照（probes.schema.json @1.0.1）[39m
+[31m+ ------------------------------------[39m
+[31m+ T_min=1200ms T_idle=10000ms T_path_ok=1500ms pulse=500ms chain=500ms panel=500ms[39m
+[31m+[39m
+[31m+ 隐私口径（#9 裁决）[39m
+[31m+ ----------------[39m
+[31m+ 路径只保留末段文件名: 是[39m
+[31m+ 提示词片段进入导出包: 否[39m
+[31m+[39m
+
+[90m [2m❯[22m src/main/services/blackbox/__tests__/export.e29a.test.ts:[2m119:20[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+

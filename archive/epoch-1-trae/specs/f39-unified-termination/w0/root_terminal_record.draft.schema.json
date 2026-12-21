@@ -1,0 +1,190 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eureka.agent/public/schema/subagent/root_terminal_record.schema.json",
+  "title": "[W0 草案] RootTerminalRecord（统一根终止记录，scope=root，2.0.0-draft）",
+  "description": "**本文件是 f39 W0 契约草案，未落 public/，未过 s0601/V1/Geass。** 以 root_terminal_record.schema.json@1.0.0 为基线，按 f39 spec §2.1 root 例外 / §5.3 扩展为统一根记录：actor=guard|human、state=cancelled|failed、cause 含 human_terminated；新增 targetRunId?/targetTurnId/targetTurnSource/affectedRuns[]/cascade[]/kernelOnlySessionIds[]。根记录仍只表达根层终止事务；targetSessionId = 根会话；parentSessionId 恒 null。",
+  "$comment": "@version 2.0.0-draft（2026-11-06，f39 W0；未落位）。条件式版本：主推 2.0.0 MAJOR（actor 旧 const=guard、state 旧 const=failed、human FORBIDDEN 被推翻）；仅当 V1 明确认定同窗口兼容时降 1.1.0 MINOR。基线 1.0.0（2026-11-04 f34 C-f34-3 guard 根语义）。root run 级例外：affectedRuns 只收根后代 run（不含根 run）；根 run 由顶层 targetRunId 承载。affected = unique(affectedRuns.sessionId) \\ {targetSessionId}（运行期断言）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "frameId",
+    "idempotencyKey",
+    "targetSessionId",
+    "parentSessionId",
+    "scope",
+    "affected",
+    "actor",
+    "state",
+    "cause",
+    "requestedAt",
+    "confirmedAt",
+    "evidence",
+    "targetTurnId",
+    "targetTurnSource",
+    "affectedRuns",
+    "kernelOnlySessionIds"
+  ],
+  "properties": {
+    "frameId": { "type": "string", "minLength": 1 },
+    "idempotencyKey": { "type": "string", "minLength": 1 },
+    "targetSessionId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "根会话 id（= treeRootId；根没有祖先，target 即树根）。"
+    },
+    "parentSessionId": {
+      "type": "null",
+      "description": "根会话 parentSessionId 恒为 null——一等根语义，不是缺失；不得填自身或空串。"
+    },
+    "scope": {
+      "const": "root",
+      "description": "根记录专用终止域，与 node/subtree 区分。"
+    },
+    "affected": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "description": "本次终止实际影响的后代 session 投影（不含根自身）；根无运行中后代时可为 []。运行期断言 affected = unique(affectedRuns.sessionId) \\ {targetSessionId}。"
+    },
+    "actor": {
+      "type": "string",
+      "enum": ["guard", "human"],
+      "description": "根终止事务发起者：guard = 根仲裁；human = 人类根/全局停止。"
+    },
+    "state": {
+      "type": "string",
+      "enum": ["cancelled", "failed"],
+      "description": "guard ⇒ failed；human ⇒ cancelled（allOf 钉死）。"
+    },
+    "cause": { "$ref": "#/definitions/RootTerminalCause" },
+    "requestedAt": { "type": "string", "minLength": 1 },
+    "confirmedAt": { "type": "string", "minLength": 1 },
+    "evidence": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "subagent_cluster_actions.draft.schema.json#/definitions/TerminalEvidence" },
+      "description": "至少 2 条且不同 source 的运行期不变量同 M13；root human 变体不得降低证据门。"
+    },
+    "note": { "type": ["string", "null"], "maxLength": 120 },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "reasonCode": { "$ref": "subagent_cluster_actions.draft.schema.json#/definitions/TerminalReasonCode" },
+    "targetRunId": {
+      "type": ["string", "null"],
+      "description": "可选：根会话当前被终止的运行中 run。root run 级例外：只由本字段承载，不进入 affectedRuns[]；根 run 空闲时可缺省/null。"
+    },
+    "targetTurnId": {
+      "type": ["string", "null"],
+      "description": "required、可为 null：根 run 的 turnId（origin_input/derived）或 null（unassigned）。"
+    },
+    "targetTurnSource": { "$ref": "subagent_cluster_actions.draft.schema.json#/definitions/TargetTurnSource" },
+    "affectedRuns": {
+      "type": "array",
+      "minItems": 0,
+      "items": { "$ref": "subagent_cluster_actions.draft.schema.json#/definitions/AffectedRun" },
+      "description": "root 例外：只收根后代的 run，不含根 run；minItems 0（根无运行中后代时为空）。按 (sessionId,runId) 去重。"
+    },
+    "kernelOnlySessionIds": {
+      "type": "array",
+      "minItems": 0,
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "description": "只放根后代中核返回但无 cherry 映射的核 id；根自身核 id 不得进入（root-self 例外）。"
+    },
+    "cascade": {
+      "type": "array",
+      "items": { "$ref": "subagent_cluster_actions.draft.schema.json#/definitions/CascadeEntry" },
+      "description": "只覆盖根后代中有 cherry id 的连带终止；根自身无 cascade 条目。affectedRuns 非空时必须存在并按 (sessionId,runId) 覆盖。"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "actor": { "const": "guard" } },
+        "required": ["actor"]
+      },
+      "then": {
+        "properties": {
+          "state": { "const": "failed" },
+          "cause": { "enum": ["arbitrated", "hung", "timeout"] }
+        }
+      },
+      "description": "guard 根仲裁 = failed/arbitrated|hung|timeout。"
+    },
+    {
+      "if": {
+        "properties": { "actor": { "const": "human" } },
+        "required": ["actor"]
+      },
+      "then": {
+        "properties": {
+          "state": { "const": "cancelled" },
+          "cause": { "const": "human_terminated" }
+        }
+      },
+      "description": "human 根/全局停止 = cancelled/human_terminated。"
+    },
+    {
+      "if": {
+        "properties": { "cause": { "const": "human_terminated" } },
+        "required": ["cause"]
+      },
+      "then": { "properties": { "actor": { "const": "human" } } },
+      "description": "human_terminated 只允许 actor=human。"
+    },
+    {
+      "if": {
+        "properties": { "state": { "const": "failed" } },
+        "required": ["state"]
+      },
+      "then": { "properties": { "actor": { "const": "guard" } } },
+      "description": "根 failed 只允许 actor=guard。"
+    },
+    {
+      "if": {
+        "properties": { "affectedRuns": { "minItems": 1 } },
+        "required": ["affectedRuns"]
+      },
+      "then": {
+        "properties": { "affected": { "minItems": 1 } }
+      },
+      "description": "根有受影响后代 run ⇒ affected（session 投影）不得为空。"
+    },
+    {
+      "if": {
+        "properties": { "affectedRuns": { "minItems": 1 } },
+        "required": ["affectedRuns"]
+      },
+      "then": {
+        "required": ["cascade"],
+        "properties": { "cascade": { "minItems": 1 } }
+      },
+      "description": "根有受影响后代 run ⇒ 必须有 cascade（且有 cherry id 的后代全覆盖；kernel-only 只进 kernelOnlySessionIds）。"
+    },
+    {
+      "if": {
+        "properties": { "targetTurnSource": { "const": "unassigned" } },
+        "required": ["targetTurnSource"]
+      },
+      "then": { "properties": { "targetTurnId": { "type": "null" } } },
+      "description": "unassigned ⇒ targetTurnId=null。"
+    }
+  ],
+  "definitions": {
+    "RootTerminalCause": {
+      "type": "string",
+      "enum": ["arbitrated", "hung", "timeout", "human_terminated"],
+      "description": "根记录独立 cause 闭集；**不含 cascade**（连带终止只进 cascade[]）。guard 闭集 = arbitrated|hung|timeout；human = human_terminated。"
+    }
+  },
+  "x-runtime-invariants": [
+    "targetRunId 若存在则代表根 run，不要求在 affectedRuns[] 内",
+    "affected 不含根自身；affected = unique(affectedRuns.sessionId) \\ {targetSessionId}",
+    "kernelOnlySessionIds 不含根自身核 id（root-self 例外）",
+    "cascade 不含根；只覆盖有 cherry id 的根后代 run",
+    "evidence 至少 2 条且 source 至少 2 个不同"
+  ]
+}

@@ -1,0 +1,179 @@
+{
+ "n_total": 21,
+ "a1_all_pass": true,
+ "a2_all_pass": true,
+ "m1_rate": 0.0,
+ "m2_unhandled": 0,
+ "delivered": 21,
+ "db_terminal_sessions": 21,
+ "m4": 0,
+ "state_200": 21,
+ "tx4_full": 21,
+ "exactly_once": 21,
+ "projection_p95_ms": 2.0062,
+ "state_e2e_p95_ms_disclosed": 2007.952,
+ "projection_samples_ms": [
+  0.958,
+  1.01,
+  1.021,
+  1.036,
+  1.047,
+  1.054,
+  1.083,
+  1.089,
+  1.099,
+  1.171,
+  1.175,
+  1.27,
+  1.28,
+  1.28,
+  1.283,
+  1.298,
+  1.319,
+  1.418,
+  1.561,
+  2.006,
+  4.629
+ ],
+ "state_e2e_samples_ms": [
+  509.8,
+  510.1,
+  511.7,
+  511.7,
+  513.8,
+  514.0,
+  514.2,
+  514.5,
+  514.9,
+  516.5,
+  523.3,
+  525.1,
+  525.7,
+  526.1,
+  527.0,
+  527.2,
+  528.3,
+  528.8,
+  529.8,
+  2008.0,
+  2353.9
+ ],
+ "rounds": [
+  {
+   "name": "round-r1",
+   "verdict": "COMPLETE",
+   "n": 11,
+   "db_reasons": {
+    "terminal_reasons": {
+     "completed": 11
+    },
+    "assistant": 11,
+    "sessions": 11
+   },
+   "cleanup": {
+    "kernel_pid": 26200,
+    "bridge_launcher_pid": 20764,
+    "bridge_stop": {
+     "rc": 0,
+     "head": "{\"stopped\": true, \"guardPath\": \"D:\\\\eureka_agent\\\\test_reports\\\\f702\\\\livebackfill\\\\l1\\\\run-20261126T054659Z\\\\round-r1\\\\bridge_guard.json\", \"guardPid\": 20764, \"guardKilled\": true, \"bridgePid\": 21508, \"bridgeKilled\": true, \"pidfileRemoved\": true, \"b7WorkerPid\": null, \"b7WorkerKilled\": false}\n"
+    },
+    "kernel_kill": "taskkill:/PID:/T:/F:26200",
+    "ports_free": {
+     "kernel": true,
+     "bridge": true,
+     "gateway": true
+    },
+    "avail_after_mb": 12342
+   },
+   "kernel_pid": 23471
+  },
+  {
+   "name": "round-r2",
+   "verdict": "COMPLETE",
+   "n": 10,
+   "db_reasons": {
+    "terminal_reasons": {
+     "completed": 10
+    },
+    "assistant": 10,
+    "sessions": 10
+   },
+   "cleanup": {
+    "kernel_pid": 3532,
+    "bridge_launcher_pid": 13792,
+    "bridge_stop": {
+     "rc": 0,
+     "head": "{\"stopped\": true, \"guardPath\": \"D:\\\\eureka_agent\\\\test_reports\\\\f702\\\\livebackfill\\\\l1\\\\run-20261126T054659Z\\\\round-r2\\\\bridge_guard.json\", \"guardPid\": 13792, \"guardKilled\": true, \"bridgePid\": 22460, \"bridgeKilled\": true, \"pidfileRemoved\": true, \"b7WorkerPid\": null, \"b7WorkerKilled\": false}\n"
+    },
+    "kernel_kill": "taskkill:/PID:/T:/F:3532",
+    "ports_free": {
+     "kernel": true,
+     "bridge": true,
+     "gateway": true
+    },
+    "avail_after_mb": 12305
+   },
+   "kernel_pid": 23471
+  }
+ ],
+ "criteria": {
+  "A1": {
+   "A1-m1_new_conn_per_s": {
+    "value": 0.0,
+    "threshold": "<=0.1",
+    "pass": true,
+    "evidence": "round-r1/summary.json m1 (window_s=30.114)",
+    "secondary_r2_rate": 0.0
+   },
+   "A1-m2_winerror_10048_unhandled": {
+    "value": 0,
+    "threshold": "==0",
+    "pass": true,
+    "note": "live passive（无注入；注入吸收为机制级已 PASS）"
+   },
+   "A1-m3_terminal_delivered": {
+    "value": 21,
+    "target": 21,
+    "threshold": "==21",
+    "pass": true
+   },
+   "A1-m4_ledger_but_not_live": {
+    "value": 0,
+    "threshold": "==0",
+    "pass": true,
+    "note": "DB terminal sessions=21; delivered=21"
+   }
+  },
+  "A2": {
+   "A2-c1_state_200": {
+    "value": 21,
+    "target": 21,
+    "pass": true,
+    "non200": []
+   },
+   "A2-c2_state_p95_ms": {
+    "projection_p95_ms": 2.0062,
+    "threshold": "<=5 (投影计算, prereg m2 口径)",
+    "pass": true,
+    "e2e_http_p95_ms_disclosed": 2007.952,
+    "note": "e2e HTTP 含适配层每次 /state 的 SSE 回放（_TERMINAL_REPLAY_IDLE_S=0.5），冷起 ~2.0-2.4s、稳态 ~0.51s；此非 prereg m2 口径，单列披露。"
+   },
+   "A2-c3_tx4_14_fields": {
+    "value": 21,
+    "target": 21,
+    "pass": true
+   },
+   "A2-c4_503_zero": {
+    "value": 0,
+    "threshold": "==0",
+    "pass": true
+   },
+   "A2-c5_exactly_once": {
+    "value": 21,
+    "target": 21,
+    "pass": true,
+    "note": "per-session session.terminal 落账 count==1"
+   }
+  }
+ }
+}

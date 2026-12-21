@@ -1,0 +1,28 @@
+# f42 TUI MDLT · W7 7E-2 · chrome "no permission face" (human ruling 2026-11-27).
+#
+# Permission semantics do not exist in the product, so the status bar must NOT show
+# a pending-permission count / permission face at all. This replaces the old CH-018
+# BLOCKED(Phase2) case ("permission count not rendered because producer 501") with a
+# positive assertion of the real product reality: the footer face exists, and there
+# is no permission surface on it.
+cases:
+  - id: "w7.chrome_no_permission_face"
+    domain: "chrome"
+    semantic_ids: ["CH-018", "CH-017", "CH-025"]
+    priority: "P0"
+    exe: "D:/eureka_agent/modules/模块16_TUI终端面/target/debug/eureka-tui.exe"
+    bridge: "dead"
+    cols: 140
+    rows: 40
+    startup_ms: 2200
+    steps:
+      - {type: wait, ms: 4000}
+      - {type: observe, label: s}
+    assertions:
+      - {type: contains_at, text: "eureka_agent·main", screen: s}
+      - {type: line_regex, regex: "idle.*dark.*eureka_agent·main", screen: s}
+      - {type: contains_at, text: "Enter 发送", screen: s}
+      - {type: not_contains, text: "权限", screen: s}
+      - {type: not_contains, text: "permission", screen: s}
+      - {type: not_contains, text: "Permission required", screen: s}
+      - {type: not_contains, text: "待处理", screen: s}

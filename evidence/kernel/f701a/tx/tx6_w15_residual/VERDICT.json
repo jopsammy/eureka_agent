@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "leaf": "TX6-RESIDUAL",
+  "date": "2026-11-16",
+  "mode": "read_only_static_evaluation",
+  "overall_verdict": "PARTIAL_UNDECIDABLE",
+  "items": [
+    {
+      "id": "A_old_token_failed_state",
+      "verdict": "PASS_STATIC",
+      "reason": "旧 token commit 显式 TX_FENCED；控制记录 state=failed / cause=lease_lost / last_error={TX_FENCED,retryable=false} / finished_at 可观测；未写 terminal；failed 无出边；recover 跳过 failed；同 key 回放为 TX_IDEMPOTENT_REPLAY 且 state 保持 failed；新 idempotency key 可接管并确认一次。",
+      "evidence": "f40/TX6-RESIDUAL-W15/residual_facts.json#old_token_failed_state",
+      "file_lines": [
+        "event/terminal_txn.py:430",
+        "event/terminal_txn.py:553-561",
+        "event/terminal_txn.py:646-677",
+        "event/terminal_txn.py:249-263",
+        "event/terminal_txn.py:35-43",
+        "event/terminal_txn.py:680-723",
+        "event/terminal_txn.py:314-332",
+        "event/store.py:788-808"
+      ]
+    },
+    {
+      "id": "B_concurrent_commit_out_of_contract",
+      "verdict": "PARTIAL_UNDECIDABLE",
+      "reason": "越界（单写者实例 8 线程并发 commit）偶发显式 typed error（本跑 parallel 1/16 bad，TX_INVALID_TRANSITION；W14 诊断 5/60，TX_NOT_FOUND / unknown state None）。失败显式、非静默；split-brain 不变量全轮成立（terminal 恰 1 / token 唯一）。但「并发安全」不能在不改产品码的前提下静态闭合；只在 fixed 单写者契约内闭合为不得依赖并发 commit。",
+      "evidence": [
+        "f40/TX6-RESIDUAL-W15/residual_facts.json#concurrency_parallel_out_of_contract",
+        "f40/TX6-RESIDUAL-W15/residual_facts.json#concurrency_serial",
+        "../tx_static_w14_20261116/diagnostics/CONCURRENT_COMMIT_RACE.json"
+      ],
+      "file_lines": [
+        "event/terminal_txn.py:430-612",
+        "session/test_tx6_fencing.py:236-257",
+        "session/test_tx6_fencing.py:272-289"
+      ]
+    }
+  ],
+  "silent_split_brain": false,
+  "fail_open": false,
+  "risks_not_product_red": [
+    "router.py:612-628 replay 硬编码 state=accepted；当前 TerminalTxnControlStore 仅 request/get/list（无 failed 转移），不可达；若未来控制面出现 failed 行，回放会误标 accepted。",
+    "terminal_txn.py:680-723 recover 只扫 accepted/terminal_pending；failed 控制记录不会被自动接管，需新 idempotency key 重新受理（显式、非 fail-open）。"
+  ],
+  "minimal_patch_suggestions": [
+    "测试（module i，未落盘）：_commit_old_token_facts 追加 cause/last_error/finished_at/recover_scanned/new_key_* 事实字段；_green_commit_old_token_fenced 增加对应断言。",
+    "产品（仅当并发 commit 成为需求）：为 TerminalTxnStore.commit 增加实例级提交互斥（覆盖整个 commit 临界区），或明确 single-writer 强制并在并发调用时返回语义化 BUSY；当前契约不要求。"
+  ],
+  "not_self_closed": true,
+  "not_self_closed_statement": "本叶只读评估，未改 module i 测试或产品码；B 的并发安全能力需产品变更，故不得宣称闭合；不将残余写成产品红/绿。"
+}

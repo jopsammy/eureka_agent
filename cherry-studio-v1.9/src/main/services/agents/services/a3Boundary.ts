@@ -18,38 +18,51 @@ export interface BoundaryDeclaration {
   effect: BoundaryEffect
 }
 
-/** 内置默认声明（与 Python a3_declaration.DEFAULT_DECLARATIONS 同构，补内核 edit action）。 */
+/** 内置默认声明（与 Python a3_declaration.DEFAULT_DECLARATIONS 27 条逐条同序同构）。 */
 export const DEFAULT_DECLARATIONS: BoundaryDeclaration[] = [
+  // ---- 写权独占：public 契约归 Geass（其余 deny）----
   { agent: 'Geass', action: 'write', resource: 'public/**', effect: 'allow' },
   { agent: '*', action: 'write', resource: 'public/**', effect: 'deny' },
-  // 内核 Write 工具对已有文件使用 action="edit"（实测 permission.v2.asked），
-  // 与新建文件 "write" 并列保护——声明层扩展，不改匹配代码。
-  { agent: 'Geass', action: 'edit', resource: 'public/**', effect: 'allow' },
-  { agent: '*', action: 'edit', resource: 'public/**', effect: 'deny' },
+  // ---- 写权独占：.anchors 状态归 Homura（其余 deny）----
   { agent: 'Homura', action: 'write', resource: '.anchors/**', effect: 'allow' },
-  { agent: 'GN-004', action: 'write', resource: '*', effect: 'deny' },
+  { agent: '*', action: 'write', resource: '.anchors/**', effect: 'deny' },
+  // ---- GN-004 能力面：读 / run 全域 allow ----
   { agent: 'GN-004', action: 'read', resource: '*', effect: 'allow' },
-  // S3a Task 2.4：bash run 词法级拦截——命令文本含受保护路径 token（public/、
-  // .anchors/）即 deny（spec §五-6 / Case 4；与 Python a3_declaration 同构）。
+  { agent: 'GN-004', action: 'run', resource: '*', effect: 'allow' },
+  // ---- GN-004 写面平齐：sandbox allow，sandbox/public 与 public 同构受治 deny ----
+  { agent: 'GN-004', action: 'write', resource: 'sandbox/**', effect: 'allow' },
+  { agent: 'GN-004', action: 'write', resource: 'sandbox/public/**', effect: 'deny' },
+  // ---- run 词法级拦截：受保护路径 token 命中即 deny ----
   { agent: '*', action: 'run', resource: 'public/**', effect: 'deny' },
   { agent: '*', action: 'run', resource: '.anchors/**', effect: 'deny' },
-  // S3a 沙箱治理（2026-08-14 缺口修复，与 Python DEFAULT_DECLARATIONS 十一条对齐）：
-  // sandbox（契约草稿工作区）与 public 同构受治理——run 词法拦截 + 写权独占 Geass，
-  // 否则沙箱成为绕过 EC-7/Geass 的自由写入点（实测透传 allow + bash 直写）。
-  { agent: '*', action: 'run', resource: 'sandbox/**', effect: 'deny' },
+  { agent: '*', action: 'run', resource: 'sandbox/public/**', effect: 'deny' },
+  // ---- run 属主例外（组内 deny 优先：属主越域红线仍被拦）----
+  { agent: 'Geass', action: 'run', resource: '*', effect: 'allow' },
+  { agent: 'Geass', action: 'run', resource: '.anchors/**', effect: 'deny' },
+  { agent: 'Homura', action: 'run', resource: '*', effect: 'allow' },
+  { agent: 'Homura', action: 'run', resource: 'public/**', effect: 'deny' },
+  { agent: 'Homura', action: 'run', resource: 'sandbox/public/**', effect: 'deny' },
+  // ---- GN-004 run 红线（压过同组 run * allow）----
+  { agent: 'GN-004', action: 'run', resource: 'public/**', effect: 'deny' },
+  { agent: 'GN-004', action: 'run', resource: '.anchors/**', effect: 'deny' },
+  { agent: 'GN-004', action: 'run', resource: 'sandbox/public/**', effect: 'deny' },
+  // ---- sandbox/public 写权独占 Geass（与 public 同构受治）----
   { agent: 'Geass', action: 'write', resource: 'sandbox/public/**', effect: 'allow' },
   { agent: '*', action: 'write', resource: 'sandbox/public/**', effect: 'deny' },
-  // sandbox 写权双保险（与 public L27-28 同构）：edit 归一化为 write 后命中上两条，
-  // 此二条为显式 edit 兜底——防 ACTION_ALIASES 缺失/未来改动导致 edit 绕过 sandbox 治理。
-  { agent: 'Geass', action: 'edit', resource: 'sandbox/public/**', effect: 'allow' },
-  { agent: '*', action: 'edit', resource: 'sandbox/public/**', effect: 'deny' }
+  // ---- delete 红线（属主例外与写权独占同构）----
+  { agent: '*', action: 'delete', resource: 'public/**', effect: 'deny' },
+  { agent: '*', action: 'delete', resource: '.anchors/**', effect: 'deny' },
+  { agent: '*', action: 'delete', resource: 'sandbox/public/**', effect: 'deny' },
+  { agent: 'Geass', action: 'delete', resource: 'public/**', effect: 'allow' },
+  { agent: 'Geass', action: 'delete', resource: 'sandbox/public/**', effect: 'allow' },
+  { agent: 'Homura', action: 'delete', resource: '.anchors/**', effect: 'allow' }
 ]
 
 // 核工具动作名 → 声明层动作词表（read/write/delete/run）的别名映射（2026-08-14
 // 缺口修复）：opencode 核 permission 的 action 是工具名（bash/edit），声明层用
 // 语义动作（run/write）——不归一化则 bash 绕过 write/edit 拦截（Case 4 红线）。
-// 与 Python u3_control_plane_gate._ACTION_ALIASES 同构。edit 由声明层显式补条
-// （见上）双保险，bash→run 必须归一化（核无 run action）。
+// 与 Python u3_control_plane_gate._ACTION_ALIASES 同构。edit→write、bash→run
+// 由归一化覆盖 legacy 核工具名，canonical 27 条无需额外 edit 条目。
 const ACTION_ALIASES: Record<string, string> = {
   bash: 'run',
   edit: 'write', // 对齐 Python _ACTION_ALIASES：Write 新建=write / 已有文件=edit（S1 实测）→ 统一 write

@@ -16,6 +16,7 @@ import { ipcMain } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PORT_SPECTRUM } from '../../apiServer/portSpectrum'
+import { applyTierThroughBridge } from '../EurekaModeControlService'
 import {
   buildPackagedRegularSpawnEnv,
   buildPackagedSelfIterationSpawnEnv,
@@ -182,6 +183,9 @@ const PARENT_PACKAGED_ENV: Record<string, string> = {
   EUREKA_ANCHORS_STATE_DIR: 'D:/proj/.eureka/.anchors/state',
   EUREKA_ANCHOR_INDEX_DIR: 'C:/EurekaCache/eureka/anchor-index',
   EUREKA_B7_ANCHORS: 'D:/proj/.eureka/.anchors/state',
+  EUREKA_MODE_TOKEN_PATH: 'C:/EurekaCache/eureka/mode/bridge_mode_token',
+  EUREKA_MODE_STATE_PATH: 'C:/EurekaCache/eureka/mode/bridge_mode.json',
+  EUREKA_MODE_AUDIT_PATH: 'C:/EurekaCache/eureka/mode/mode_switch.jsonl',
   EUREKA_USER_DATA_DIR: 'C:/EurekaCache',
   EUREKA_CACHE_DIR: 'C:/EurekaCache',
   EUREKA_RUNTIME_PORTS_FILE: 'C:/EurekaCache/eureka/runtime_ports.json',
@@ -309,7 +313,10 @@ describe('打包态纯函数：路径 / tag / env', () => {
       'EUREKA_PROVIDER_KEYS_PATH',
       'EUREKA_ANCHORS_STATE_DIR',
       'EUREKA_ANCHOR_INDEX_DIR',
-      'EUREKA_B7_ANCHORS'
+      'EUREKA_B7_ANCHORS',
+      'EUREKA_MODE_TOKEN_PATH',
+      'EUREKA_MODE_STATE_PATH',
+      'EUREKA_MODE_AUDIT_PATH'
     ] as const) {
       expect(env[key], `${key} 应恢复父共享面`).toBe(PARENT_PACKAGED_ENV[key])
     }
@@ -339,6 +346,64 @@ describe('打包态纯函数：路径 / tag / env', () => {
     ] as const) {
       expect(env[key], `${key} 属父实例/隔离面，不得泄漏`).toBeUndefined()
     }
+  })
+
+  it('buildPackagedRegularSpawnEnv：父缺 mode 路径 env 时 fallback 仍指向父共享数据面（不落 child userData）', () => {
+    const parentEnv = { ...PARENT_PACKAGED_ENV }
+    delete (parentEnv as Record<string, string | undefined>).EUREKA_MODE_TOKEN_PATH
+    delete (parentEnv as Record<string, string | undefined>).EUREKA_MODE_STATE_PATH
+    delete (parentEnv as Record<string, string | undefined>).EUREKA_MODE_AUDIT_PATH
+    const env = buildPackagedRegularSpawnEnv({
+      offset: 100,
+      tag: 'dev-100',
+      projectRoot: TEST_ROOT,
+      parentUserData: PARENT_UD,
+      parentEnv,
+      sharedKernelPort: SHARED_KERNEL,
+      bridgePort: BRIDGE_BASE
+    })
+    const parentDataBase = path.join(PARENT_UD, 'eureka')
+    expect(env.EUREKA_MODE_TOKEN_PATH).toBe(path.join(parentDataBase, 'mode', 'bridge_mode_token'))
+    expect(env.EUREKA_MODE_STATE_PATH).toBe(path.join(parentDataBase, 'mode', 'bridge_mode.json'))
+    expect(env.EUREKA_MODE_AUDIT_PATH).toBe(path.join(parentDataBase, 'mode', 'mode_switch.jsonl'))
+    for (const key of ['EUREKA_MODE_TOKEN_PATH', 'EUREKA_MODE_STATE_PATH', 'EUREKA_MODE_AUDIT_PATH'] as const) {
+      expect(env[key], `${key} 不得落到 child userData`).not.toContain('/instances/')
+    }
+  })
+
+  it('打包 regular 子实例用父共享令牌 applyTierThroughBridge 成功（mock fetch，不真启应用）', async () => {
+    const env = buildPackagedRegularSpawnEnv({
+      offset: 100,
+      tag: 'dev-100',
+      projectRoot: TEST_ROOT,
+      parentUserData: PARENT_UD,
+      parentEnv: { ...PARENT_PACKAGED_ENV },
+      sharedKernelPort: SHARED_KERNEL,
+      bridgePort: BRIDGE_BASE
+    })
+    const sharedTokenPath = env.EUREKA_MODE_TOKEN_PATH ?? ''
+    expect(sharedTokenPath).toBe(PARENT_PACKAGED_ENV.EUREKA_MODE_TOKEN_PATH)
+    expect(sharedTokenPath).not.toBe('')
+    setEnv('EUREKA_MODE_TOKEN_PATH', sharedTokenPath)
+
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { mode: '指挥档', default_reply: 'allow' } })
+    })) as unknown as typeof fetch
+    const data = await applyTierThroughBridge('command', {
+      baseUrl: 'http://127.0.0.1:8770',
+      fetchImpl,
+      readFile: (file: string) => (file === sharedTokenPath ? 'shared-bridge-token' : '')
+    })
+    expect(data.default_reply).toBe('allow')
+    const calls = (fetchImpl as unknown as { mock: { calls: unknown[][] } }).mock.calls
+    expect(calls).toHaveLength(1)
+    const [url, init] = calls[0] as [string, { method: string; headers: Record<string, string>; body: string }]
+    expect(url).toBe('http://127.0.0.1:8770/api/governance/mode')
+    expect(init.method).toBe('POST')
+    expect(init.headers['X-Eureka-Mode-Token']).toBe('shared-bridge-token')
+    expect(JSON.parse(init.body)).toEqual({ mode: 'command' })
   })
 
   it('buildPackagedRegularSpawnEnv：父缺 kernel/bridge 口时用 sharedKernelPort/bridge fallback 兜底', () => {
@@ -425,6 +490,14 @@ describe('打包态纯函数：路径 / tag / env', () => {
 
     expect(env.EUREKA_PROVIDER_CONTRACT).toBeUndefined()
     expect(env.EUREKA_PROVIDER_KEYS_PATH).toBeUndefined()
+
+    // 深隔离 self-iteration 保持 child 自有 mode 路径（不被 regular 共享修复污染）。
+    expect(env.EUREKA_MODE_TOKEN_PATH).toBe(path.join(SI_CHILD_DATA, 'mode', 'bridge_mode_token'))
+    expect(env.EUREKA_MODE_STATE_PATH).toBe(path.join(SI_CHILD_DATA, 'mode', 'bridge_mode.json'))
+    expect(env.EUREKA_MODE_AUDIT_PATH).toBe(path.join(SI_CHILD_DATA, 'mode', 'mode_switch.jsonl'))
+    expect(env.EUREKA_MODE_TOKEN_PATH).not.toBe(PARENT_PACKAGED_ENV.EUREKA_MODE_TOKEN_PATH)
+    expect(env.EUREKA_MODE_STATE_PATH).not.toBe(PARENT_PACKAGED_ENV.EUREKA_MODE_STATE_PATH)
+    expect(env.EUREKA_MODE_AUDIT_PATH).not.toBe(PARENT_PACKAGED_ENV.EUREKA_MODE_AUDIT_PATH)
 
     for (const [key, parentValue] of Object.entries(PARENT_PACKAGED_ENV)) {
       if (!key.startsWith('EUREKA_') && !key.startsWith('XDG_')) continue

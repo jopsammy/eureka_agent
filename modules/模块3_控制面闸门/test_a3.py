@@ -104,6 +104,19 @@ class TestDefaultDeclarations(unittest.TestCase):
         gate._LEDGER = None
         self.installed = a3.install_default_declarations()
 
+    def test_default_declarations_match_schema_defaults(self) -> None:
+        # 声明层唯一真相源（Python DEFAULT_DECLARATIONS）与公共契约 schema
+        # defaults.declarations 的 default 数组逐条完全相等（顺序/字段值均一致）。
+        schema_path = os.path.abspath(
+            os.path.join(_MODULE_ROOT, "..", "..", "public", "config_template", "resource_boundary_declaration.schema.json")
+        )
+        with open(schema_path, encoding="utf-8") as fh:
+            schema = json.load(fh)
+        schema_defaults = schema["properties"]["defaults"]["properties"]["declarations"]["default"]
+        self.assertIsInstance(schema_defaults, list)
+        self.assertEqual(len(a3.DEFAULT_DECLARATIONS), 27)
+        self.assertEqual(schema_defaults, a3.DEFAULT_DECLARATIONS)
+
     def test_installed_rule_count(self) -> None:
         # 27 条内置声明（F20 E3 全平齐 26 + 2026-10-19 P4 补 1）-> 编译为单条 A3 复合规则
         # （Geass / Homura / GN-004 具体组 + * 兜底组）

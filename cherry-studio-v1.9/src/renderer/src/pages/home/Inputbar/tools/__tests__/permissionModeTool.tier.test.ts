@@ -85,6 +85,36 @@ describe('f26 WP5 · permissionModeTool 三档置换（静态）', () => {
   })
 })
 
+describe('1.0.0-k · 跨窗口档位同步接线（静态）', () => {
+  it('档位工具订阅跨窗口事件：远端变更仅 sync + 轻提示，本窗口发起跳过；不重复 request', () => {
+    const src = read(TOOL)
+    expect(src).toContain('subscribeEurekaTierChanged')
+    expect(src).toContain('interpretEurekaTierChangedEvent')
+    expect(src).toContain("t('eureka.modeSync.changed'")
+    expect(src).toContain('if (!change || !change.remote) return')
+    expect(src).toContain('saveEurekaTier(change.tier)')
+    expect(src).toContain('sync(change.tier)')
+    expect(src).toContain('window.toast?.info?.(message)')
+    // 远端事件不得重新触发 applyTierViaBridge/requestApplyTier（防回环）
+    const remoteBlock = src.slice(
+      src.indexOf('const unsubscribe = subscribeEurekaTierChanged'),
+      src.indexOf('const tier = (typeof value')
+    )
+    expect(remoteBlock).not.toContain('applyTierViaBridge')
+    expect(remoteBlock).not.toContain('requestApplyTier')
+  })
+
+  it('三语 eureka.modeSync.changed key 齐备', () => {
+    for (const loc of LOCALES) {
+      const json = JSON.parse(read(localePath(loc))) as Record<string, unknown>
+      const eureka = (json.eureka ?? {}) as Record<string, unknown>
+      const modeSync = (eureka.modeSync ?? {}) as Record<string, unknown>
+      expect(typeof modeSync.changed, `${loc} eureka.modeSync.changed`).toBe('string')
+      expect(String(modeSync.changed)).toContain('{{tier}}')
+    }
+  })
+})
+
 describe('f26 WP5 · 三语 i18n key 集一致', () => {
   it('每语各追加 6 个 eureka.mode.* key（无缺无多）', () => {
     for (const loc of LOCALES) {

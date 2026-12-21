@@ -701,7 +701,12 @@ const PACKAGED_SHARED_ENV_KEYS = [
   'EUREKA_PROVIDER_KEYS_PATH',
   'EUREKA_ANCHORS_STATE_DIR',
   'EUREKA_ANCHOR_INDEX_DIR',
-  'EUREKA_B7_ANCHORS'
+  'EUREKA_B7_ANCHORS',
+  // 1.0.0-k：regular 浅隔离子实例 attach 父共享桥，档位令牌/状态/审计实际落在父实例共享数据面；
+  // 子实例 bootstrap 不得用 child userData 路径覆盖（否则切档读不到令牌失败关闭 → 前端回滚）。
+  'EUREKA_MODE_TOKEN_PATH',
+  'EUREKA_MODE_STATE_PATH',
+  'EUREKA_MODE_AUDIT_PATH'
 ] as const
 
 export interface BuildPackagedRegularSpawnEnvInput {

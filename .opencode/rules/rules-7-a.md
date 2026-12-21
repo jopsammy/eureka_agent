@@ -279,7 +279,7 @@ FORBIDDEN_BEFORE_POST_TASK_SCAN:
 ## 七、嵌套委派与续接语义（动作）
 
 - **K1 动作**：嵌套与横向并行是常规形态；**深度自定、不设上限**；同一子代理的延续用 `task_id` 续接。抽象原则见 `rules-7-b` K1。
-- **K2 general 能力**：`general` 可并行、可嵌套；可写**非保护路径**（`public/**`、`.anchors/**` 仍 deny，以运行期配置为准）；`subagent_depth` 已启用；`task` 权限为 allow。
+- **K2 general 能力**：`general` 可并行、可嵌套；可写**非保护路径**（`public/**` 默认 Prokaryon 由工具层拒绝非 Geass 写入；`.anchors/**`、rules 文件、根 `AGENTS.md` 属 EC-7 行为请示面；legacy / 运行期配置可另 deny，以实际权限为准）；`subagent_depth` 已启用；`task` 权限为 allow。
 - **K3 GN-004**：子代理**可在自身委派范围内自行发起 GN-004 审查并获取反馈**；**不得越级自行宣称闭合**（越级闭合 / 人类裁决点 = 返回闸门包 → 上级裁决 → 同一 `task_id` 续接）。
 - **K4 人类信号**：主线程是 `question` / 人类裁决的唯一出口；子代理**不得直接调用 `question`**；升级请示 = 返回闸门包（**逐级向上**，超权继续上传，直至根出口）；主线程调用 `question` 后按同一 `task_id` 续接。
 - **K5 嵌套台账**：每级 `task_id` 由**其拉起方**从 `task` 工具结果捕获并逐字上交；**链式登记**沿**拉起链**逐级进行（**任意深度**）；续接任一节点用该节点 `task_id`。

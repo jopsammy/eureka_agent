@@ -206,6 +206,70 @@ export async function loadEurekaTierFromBridge(): Promise<EurekaTier | null> {
   return null
 }
 
+/** 跨窗口档位变更事件载荷（主进程 `eureka:tier-changed` 的渲染层投影；不含令牌）。 */
+export interface EurekaTierChangedEvent {
+  tier?: unknown
+  mode?: unknown
+  display?: unknown
+  shared?: unknown
+  sourceWebContentsId?: number | null
+  sourceWindowId?: number | null
+  isSource?: boolean
+  at?: number
+}
+
+export interface EurekaTierChangedInterpretation {
+  tier: EurekaTier
+  /** false = 本窗口发起（发起窗口不重复提示/不重复 request）。 */
+  remote: boolean
+}
+
+/** 校验/解释跨窗口档位事件：非法载荷或非法 tier → null（静默忽略，不污染本地显示态）。 */
+export function interpretEurekaTierChangedEvent(payload: unknown): EurekaTierChangedInterpretation | null {
+  if (payload === null || typeof payload !== 'object') return null
+  const event = payload as EurekaTierChangedEvent
+  const tier = event.tier
+  if (!isEurekaTier(tier)) return null
+  return { tier, remote: event.isSource !== true }
+}
+
+type TierChangedSubscribeIpcFn = (callback: (payload: EurekaTierChangedEvent) => void) => (() => void) | void
+
+/**
+ * 订阅跨窗口档位变更（preload `window.api.eurekaOnTierChanged`）；返回幂等退订函数。
+ * window/api 缺失或订阅抛错 → 退化为空订阅（不抛，单实例/旧 preload 不受影响）。
+ */
+export function subscribeEurekaTierChanged(listener: (payload: EurekaTierChangedEvent) => void): () => void {
+  if (typeof window === 'undefined') return () => {}
+  const api = (window as unknown as { api?: { eurekaOnTierChanged?: TierChangedSubscribeIpcFn } }).api
+  const subscribe =
+    api && typeof api.eurekaOnTierChanged === 'function' ? api.eurekaOnTierChanged.bind(api) : undefined
+  if (!subscribe) return () => {}
+  let active = true
+  let unsubscribe: (() => void) | void = undefined
+  try {
+    unsubscribe = subscribe((payload) => {
+      if (!active) return
+      try {
+        listener(payload)
+      } catch {
+        // 渲染层回调异常不得影响后续档位同步/其它监听
+      }
+    })
+  } catch {
+    return () => {}
+  }
+  return () => {
+    if (!active) return
+    active = false
+    try {
+      if (typeof unsubscribe === 'function') unsubscribe()
+    } catch {
+      /* 退订失败不抛 */
+    }
+  }
+}
+
 /**
  * 应用档位（f26 WP5 收口 · F3-A UI 唯一通道）：**只经主进程 IPC**。
  *

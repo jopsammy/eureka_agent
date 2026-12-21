@@ -2,6 +2,16 @@
 
 > 契约版本化规则见 rules-3 §六：语义版本号（MAJOR.MINOR.PATCH），变更须在 `public/schema/CHANGELOG.md` 或各契约文件头部 `@version` 标注。冻结后的契约变更必须走 s0601 正式流程（经 GN-004 审查与人类批准）。
 
+## 2026-12-22 —— 资源边界声明 defaults 与 Python 实现 27 条对齐（`config_template/resource_boundary_declaration.schema` 1.1.0 → **1.2.0（MINOR）**；s0601/Geass）
+
+> **状态：LANDED**。授权链：人类 2026-12-22 本会话显式授权（对齐选择题选定「声明层 A：同源+legacy 限定」，明确含 public schema 走 Geass/s0601 契约流程；绑定本次单次使用，不泛化）；依据 = `modules/模块3_控制面闸门/a3_declaration.py` `DEFAULT_DECLARATIONS`。执行 = **Geass** 单写 `public/**`。**拉起路径（如实登记）**：本批经人类本会话显式授权直拉 Geass（非 `governance_submit` contract 型通道），仅本批、不泛化。
+
+| 文件 | 版本 | 变更内容 | 变更原因 | 影响范围 |
+|---|---|---|---|---|
+| `config_template/resource_boundary_declaration.schema.json` | 1.1.0 → **1.2.0（MINOR）** | `@version` 1.2.0；顶层 `description`、`defaults.description`、`defaults.declarations.description` 改为 27 条准确描述（移除「14 条一致」与已删旧条目）；`defaults.declarations.default` 由 14 条替换为与 `a3_declaration.py` `DEFAULT_DECLARATIONS` 逐条、逐字段、按顺序一致的 27 条（补 run 属主例外/红线与 delete 红线/属主例外、GN-004 `write sandbox/public/**` deny；移除已删的 GN-004 `write *` deny 与 `* run sandbox/**` deny）；`$id`/definitions/required/枚举零改动 | 契约文档性 defaults（14 条）与实现（27 条）长期漂移，恢复同源 | **MINOR（仅 defaults 值与描述变更，schema 校验结构不变）**：默认 Prokaryon 运行行为不变（实现本就用 `DEFAULT_DECLARATIONS`）；legacy/声明调用方以新 defaults 为准（新增 run 属主例外/delete 红线/GN-004 sandbox/public 写红线；移除两条宽 deny 使非红线路径不再默认 deny）。改前 sha256 `00de3f42…39cdbd` → 改后 `63f60f5b…cb4f0f` |
+
+**决策依据与排除的替代方案**：① 版本取 MINOR 1.2.0 而非 MAJOR——结构/字段/必填性/枚举零变更，延续 1.1.0「defaults 与实现对齐记 MINOR」先例；② 不改 `$id`/definitions/required——避免无谓引用破坏；③ defaults 仍内联于单文件不改为 `$ref`/外置文件——最小改动、保持自包含。**影响面登记**：必须立即阻断 = 无；必须同步更新 = 依赖 schema defaults 的 legacy/声明加载调用方（如 `load_declarations`）按新 27 条语义判定；可延后复核 = 文档/注释。**契约校验**：JSON 可解析 + Draft-07 meta PASS；Python 只读解析比对 `defaults.declarations` 与 `a3_declaration.py` `DEFAULT_DECLARATIONS` 逐条相等（27==27，`equal=True`），27 条逐项 schema 校验 0 错误。**回滚**：按改前 sha256 恢复 schema 1.1.0 + 撤销本条；不删历史条目。
+
 ## 2026-12-15（续 3）—— 事件信封补齐 `session.status` + `session_terminal_data.resumable`/`run_opener_seq`（`schema/prokaryon/event_envelope` 1.3.0 → **1.4.0（MINOR）**；s0601/Geass）
 
 > **状态：LANDED**。授权链：人类 2026-12-15 本会话直接授权（原话「直接批准，直接授权拉起Geass执行」；绑定本次单次使用，不泛化）；依据 = `test_reports/anyaforger_full_wiring/P0/contract_proposal.md` + `P0/drafts/event_envelope.1.4.0.delta.json`。执行 = **Geass** 单写 `public/**`。**拉起路径（如实登记）**：本批经人类显式授权直拉 Geass（非 `governance_submit` contract 型通道），仅本批、不泛化。逐文件内容/测试/回滚详见 [`schema/prokaryon/CHANGELOG.md`](prokaryon/CHANGELOG.md)。

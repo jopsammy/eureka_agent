@@ -105,6 +105,30 @@ describe('preload window.eureka 暴露面', () => {
   })
 })
 
+describe('1.0.0-k · preload eurekaOnTierChanged 订阅读面', () => {
+  it('订阅 eureka:tier-changed 并返回幂等安全退订函数', async () => {
+    const exposed = await loadPreload(false)
+    const callback = vi.fn()
+    const unsubscribe = exposed.api.eurekaOnTierChanged(callback)
+    expect(typeof unsubscribe).toBe('function')
+
+    expect(h.on).toHaveBeenCalledWith('eureka:tier-changed', expect.any(Function))
+    const listener = h.on.mock.calls[h.on.mock.calls.length - 1][1]
+    listener({}, { tier: 'command', isSource: false })
+    expect(callback).toHaveBeenCalledWith({ tier: 'command', isSource: false })
+
+    unsubscribe()
+    expect(h.removeListener).toHaveBeenCalledTimes(1)
+    expect(h.removeListener).toHaveBeenCalledWith('eureka:tier-changed', listener)
+    // 退订后迟到事件不再回调
+    listener({}, { tier: 'madness', isSource: false })
+    expect(callback).toHaveBeenCalledTimes(1)
+    // 重复退订幂等（不再次 removeListener）
+    unsubscribe()
+    expect(h.removeListener).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe.skipIf(!RED)('RED 反事实（必须失败）', () => {
   it('RED：非 test env 仍暴露 window.eureka.test（反事实）', async () => {
     const exposed = await loadPreload(false)

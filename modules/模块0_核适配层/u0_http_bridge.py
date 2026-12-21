@@ -88,6 +88,7 @@ import select
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -8390,8 +8391,8 @@ def _is_fresh_flag(value: Any) -> bool:
 # 纪律：
 # 1. **只透传**——桥不解析 multipart、不重排字段、不改上游响应体；字段顺序
 #    （`purpose` 在 `file` 之前）由客户端保证，桥原样转发原始 body 与 Content-Type。
-# 2. **密钥只在 env 读、只进上游 Authorization 头**：绝不写日志、绝不出现在响应体/
-#    响应头回传的敏感项里（客户端只收到上游 status + body + Content-Type）。
+# 2. **密钥只从 env / 只读 key overlay 文件读取、只进上游 Authorization 头**：绝不写日志、
+#    绝不出现在响应体/响应头回传的敏感项里（客户端只收到上游 status + body + Content-Type）。
 # 3. 上传/解析型请求超时 180s（`EUREKA_FILES_UPLOAD_TIMEOUT_S` 可覆写），其余 30s。
 _FILES_UPLOAD_MAX_BYTES = 100 * 1024 * 1024
 _FILES_UPLOAD_TIMEOUT_DEFAULT_S = 180.0
@@ -8407,12 +8408,52 @@ class _FilesTimeout(Exception):
     """上游 Files API 超时（映射 504 files_timeout）。"""
 
 
+def _files_provider_keys_path_candidates() -> list:
+    """key overlay 候选路径：显式 env → userData → 临时目录默认（与核侧同口径）。"""
+    candidates = []
+    explicit = (os.environ.get("EUREKA_PROVIDER_KEYS_PATH") or "").strip()
+    if explicit:
+        candidates.append(explicit)
+    user_data = (os.environ.get("EUREKA_USER_DATA_DIR") or "").strip()
+    if user_data:
+        candidates.append(os.path.join(
+            user_data, "eureka", "provider", "provider_keys.json"))
+    tag = (os.environ.get("EUREKA_INSTANCE_TAG") or "").strip() or "default"
+    candidates.append(os.path.join(
+        tempfile.gettempdir(), f"eureka-provider-keys-{tag}.json"))
+    return candidates
+
+
+def _files_provider_keys_overlay() -> dict:
+    """只读 key overlay JSON（每次重读；缺失 / 坏 JSON / 非对象 fail-safe → `{}`）。
+
+    取首个实际存在且可读的 JSON object；不打印、不落盘、不向客户端回显 key。
+    """
+    for path in _files_provider_keys_path_candidates():
+        if not path or not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except Exception:  # noqa: BLE001 - 缺失 / 坏 JSON / IO 异常继续下一候选
+            continue
+        if isinstance(data, dict):
+            return data
+    return {}
+
+
 def _files_api_key() -> str:
-    """Files API 密钥：`EUREKA_DEEPSEEK_API_KEY` 优先，回退 `DEEPSEEK_API_KEY`。"""
-    primary = (os.environ.get("EUREKA_DEEPSEEK_API_KEY") or "").strip()
-    if primary:
-        return primary
-    return (os.environ.get("DEEPSEEK_API_KEY") or "").strip()
+    """Files API 密钥：env 优先，其次 key overlay 的 DeepSeek 项（每调用重读）。"""
+    for name in ("EUREKA_DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY"):
+        value = (os.environ.get(name) or "").strip()
+        if value:
+            return value
+    overlay = _files_provider_keys_overlay()
+    for name in ("DEEPSEEK_API_KEY", "EUREKA_DEEPSEEK_API_KEY"):
+        value = overlay.get(name)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
 
 
 def _files_base_url() -> str:
@@ -11035,7 +11076,8 @@ class _BridgeHandler(BaseHTTPRequestHandler):
             return True
         self._send_json(503, self._files_error(
             "files_provider_unavailable",
-            "缺少 EUREKA_DEEPSEEK_API_KEY / DEEPSEEK_API_KEY，文件服务不可用",
+            "未配置 DeepSeek 文件服务密钥；请在设置页配置 DeepSeek API Key"
+            "（或设置 DEEPSEEK_API_KEY），也可改用 read 读取文本",
         ))
         return False
 

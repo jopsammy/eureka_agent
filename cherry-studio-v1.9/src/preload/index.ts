@@ -89,6 +89,8 @@ import type {
 } from '../main/services/EurekaFilesService'
 // 2026-12-08 模块7：议会提示词快照类型（type-only = 编译期擦除、运行时零引用）
 import type { EurekaCouncilPromptSnapshot } from '../main/services/EurekaCouncilPromptService'
+// 1.0.0-k：跨窗口档位变更事件载荷类型（type-only = 编译期擦除、运行时零引用）
+import type { EurekaTierChangedPayload } from '../main/services/EurekaModeControlService'
 // 1.0.0-c（2026-12-19）：诊断导出结果类型（type-only = 编译期擦除、运行时零引用）
 import type { EurekaDiagnosticsResult } from '../main/services/EurekaDiagnostics'
 // 2026-12-10 模块0：MCP 服务器管理快照/配置类型（type-only = 编译期擦除、运行时零引用）
@@ -385,6 +387,24 @@ export const api = {
    */
   eurekaSetMadokaEnabled: (enabled: boolean): Promise<{ enabled?: boolean; mode?: string }> =>
     ipcRenderer.invoke(IpcChannel.EurekaSetMadokaEnabled, enabled),
+  /**
+   * 1.0.0-k：跨窗口档位同步订阅（main → renderer `eureka:tier-changed`，载荷不含令牌）。
+   * 返回安全退订函数（幂等；退订后迟到事件不再回调）。
+   */
+  eurekaOnTierChanged: (callback: (payload: EurekaTierChangedPayload) => void): (() => void) => {
+    const channel = 'eureka:tier-changed'
+    let active = true
+    const listener = (_event: Electron.IpcRendererEvent, payload: EurekaTierChangedPayload) => {
+      if (!active) return
+      callback(payload)
+    }
+    ipcRenderer.on(channel, listener)
+    return () => {
+      if (!active) return
+      active = false
+      ipcRenderer.removeListener(channel, listener)
+    }
+  },
   /**
    * 2026-12-08 模块7：「指挥·议会」档议会提示词（内部 IPC，非 public 契约）。
    * 通道与 main 侧 `EurekaCouncilPromptService.EUREKA_COUNCIL_PROMPT_CHANNELS` 同值（字面量，不改 IpcChannel）；

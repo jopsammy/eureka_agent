@@ -351,4 +351,18 @@ describe('BridgeProcessManager · packaged runtime 接线（runtimePaths）', ()
     expect(env.PATH).toBe('C:\\Windows')
     expect(env.PYTHONNOUSERSITE).toBeUndefined()
   })
+
+  it('spawn env 透传 EUREKA_PROVIDER_KEYS_PATH / EUREKA_USER_DATA_DIR（桥侧读 overlay 用）', () => {
+    const keysPath = 'C:\\UD\\eureka\\provider\\provider_keys.json'
+    const h = harness({
+      env: {
+        EUREKA_PROVIDER_KEYS_PATH: keysPath,
+        EUREKA_USER_DATA_DIR: 'C:\\UD'
+      }
+    })
+    h.manager.spawn()
+    const env = h.spawns[0].options.env as Record<string, string>
+    expect(env.EUREKA_PROVIDER_KEYS_PATH).toBe(keysPath)
+    expect(env.EUREKA_USER_DATA_DIR).toBe('C:\\UD')
+  })
 })

@@ -19,7 +19,10 @@ import {
   loadEurekaTier,
   loadEurekaTierFromBridge,
   applyTierViaBridge,
+  interpretEurekaTierChangedEvent,
   requestApplyTier,
+  saveEurekaTier,
+  subscribeEurekaTierChanged,
   TIER_LABEL_KEY
 } from '@renderer/config/agent'
 import type { TierValue } from '@renderer/hooks/useToggleTransition'
@@ -87,6 +90,28 @@ const permissionModeTool = defineTool({
         cancelled = true
       }
     }, [sync])
+
+    // 1.0.0-k：跨窗口档位同步——其它窗口切档后更新本窗口显示并轻提示（共享桥档位）；
+    // 本窗口自己发起的变更由 isSource 标注跳过（不重复闪烁/不重复 request）。
+    useEffect(() => {
+      const unsubscribe = subscribeEurekaTierChanged((payload) => {
+        const change = interpretEurekaTierChangedEvent(payload)
+        if (!change || !change.remote) return
+        saveEurekaTier(change.tier)
+        sync(change.tier)
+        const label = t(TIER_LABEL_KEY[change.tier], TIER_FALLBACK[change.tier])
+        const message = t('eureka.modeSync.changed', {
+          tier: label,
+          defaultValue: `Tier changed to ${label} in another window (windows share one tier)`
+        })
+        try {
+          window.toast?.info?.(message)
+        } catch {
+          /* 提示失败不影响档位同步 */
+        }
+      })
+      return unsubscribe
+    }, [sync, t])
 
     const tier = (typeof value === 'string' ? value : initialTier) as EurekaTier
     const tierLabel = t(TIER_LABEL_KEY[tier], TIER_FALLBACK[tier])

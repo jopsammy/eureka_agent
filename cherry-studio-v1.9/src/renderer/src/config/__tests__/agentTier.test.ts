@@ -16,6 +16,7 @@ import {
   EUREKA_TIER_ORDER,
   EUREKA_TIER_STORAGE_KEY,
   EUREKA_TIERS,
+  interpretEurekaTierChangedEvent,
   isCompactionMenuVisible,
   isEurekaTier,
   loadEurekaTier,
@@ -23,6 +24,7 @@ import {
   requestApplyTier,
   saveEurekaTier,
   setTierApplier,
+  subscribeEurekaTierChanged,
   TIER_LABEL_KEY
 } from '@renderer/config/agent'
 import type { EurekaTier } from '@renderer/config/agent'
@@ -247,6 +249,94 @@ describe('F3-A · loadEurekaTierFromBridge（F 启动回读行为）', () => {
     })
     ;(window as unknown as SnapshotApiWindow).api = { eurekaGetTier: getTier }
     await expect(loadEurekaTierFromBridge()).resolves.toBeNull()
+  })
+})
+
+describe('1.0.0-k · 跨窗口档位事件解释与订阅', () => {
+  type ChangedApiWindow = {
+    api?: {
+      eurekaOnTierChanged?: (cb: (payload: unknown) => void) => (() => void) | void
+    }
+  }
+
+  afterEach(() => {
+    delete (window as unknown as ChangedApiWindow).api
+    vi.restoreAllMocks()
+  })
+
+  it('interpretEurekaTierChangedEvent：合法 remote 事件 → tier + remote=true；本窗口发起 → remote=false；非法载荷 → null', () => {
+    expect(interpretEurekaTierChangedEvent({ tier: 'command', isSource: false })).toEqual({
+      tier: 'command',
+      remote: true
+    })
+    expect(interpretEurekaTierChangedEvent({ tier: 'council', isSource: true })).toEqual({
+      tier: 'council',
+      remote: false
+    })
+    // 缺 isSource（旧主进程/未知形态）按非本窗口处理
+    expect(interpretEurekaTierChangedEvent({ tier: 'madness' })).toEqual({ tier: 'madness', remote: true })
+    for (const bad of [null, undefined, 'sage', 0, [], {}, { tier: 'bogus' }, { tier: 123 }]) {
+      expect(interpretEurekaTierChangedEvent(bad)).toBeNull()
+    }
+  })
+
+  it('subscribeEurekaTierChanged：订阅转发、退订幂等、退订后迟到事件不回调', () => {
+    let captured: ((payload: unknown) => void) | null = null
+    const unsubscribeSpy = vi.fn()
+    ;(window as unknown as ChangedApiWindow).api = {
+      eurekaOnTierChanged: vi.fn((cb: (payload: unknown) => void) => {
+        captured = cb
+        return unsubscribeSpy
+      })
+    }
+    const listener = vi.fn()
+    const off = subscribeEurekaTierChanged(listener)
+    expect(captured).not.toBeNull()
+    captured!({ tier: 'command' })
+    expect(listener).toHaveBeenCalledWith({ tier: 'command' })
+
+    off()
+    expect(unsubscribeSpy).toHaveBeenCalledTimes(1)
+    captured!({ tier: 'madness' })
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    // 幂等退订：不重复调用底层退订
+    off()
+    expect(unsubscribeSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('subscribeEurekaTierChanged：api 缺失 / 订阅抛错 / 回调抛错均不抛且不影响后续事件', () => {
+    delete (window as unknown as ChangedApiWindow).api
+    expect(() => subscribeEurekaTierChanged(vi.fn())()).not.toThrow()
+
+    const unsubscribeSpy = vi.fn()
+    let captured: ((payload: unknown) => void) | null = null
+    ;(window as unknown as ChangedApiWindow).api = {
+      eurekaOnTierChanged: () => {
+        throw new Error('ipc broken')
+      }
+    }
+    const off = subscribeEurekaTierChanged(vi.fn())
+    expect(() => off()).not.toThrow()
+
+    ;(window as unknown as ChangedApiWindow).api = {
+      eurekaOnTierChanged: (cb) => {
+        captured = cb
+        return unsubscribeSpy
+      }
+    }
+    let first = true
+    const listener = vi.fn(() => {
+      if (first) {
+        first = false
+        throw new Error('render error')
+      }
+    })
+    const off2 = subscribeEurekaTierChanged(listener)
+    expect(() => captured!({ tier: 'sage' })).not.toThrow()
+    expect(() => captured!({ tier: 'command' })).not.toThrow()
+    expect(listener).toHaveBeenCalledTimes(2)
+    off2()
   })
 })
 

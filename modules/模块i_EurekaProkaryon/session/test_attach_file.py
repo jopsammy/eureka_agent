@@ -223,12 +223,33 @@ def test_pdf_with_user_data_purpose_mismatch(bridge, repo_files):
 # ----------------------------------------------------------- 5. 桥 503 / 超时
 def test_bridge_503_maps_unavailable(bridge, repo_files):
     bridge.status = 503
+    bridge.response = {"error": {
+        "code": "files_provider_unavailable",
+        "message": "未配置 DeepSeek 文件服务密钥；也可改用 read 读取文本",
+    }}
     path = _make_file(repo_files, "note.txt", b"x")
     session = _fake_session("eureka")
     result = dispatch_tool("attach_file", {"path": _rel(path), "purpose": "user_data"},
                            context={"session": session})
     assert result["ok"] is False
     assert result["error_code"] == "attach_file_bridge_unavailable"
+    detail = result["content"]["detail"]
+    assert "503" in detail
+    assert "files_provider_unavailable" in detail
+    assert "未配置 DeepSeek 文件服务密钥" in detail
+    assert "read" in detail
+
+
+def test_bridge_503_without_detail_keeps_fallback(bridge, repo_files):
+    bridge.status = 503
+    bridge.response = {"detail": "no error envelope"}
+    path = _make_file(repo_files, "note.txt", b"x")
+    session = _fake_session("eureka")
+    result = dispatch_tool("attach_file", {"path": _rel(path), "purpose": "user_data"},
+                           context={"session": session})
+    assert result["ok"] is False
+    assert result["error_code"] == "attach_file_bridge_unavailable"
+    assert result["content"]["detail"] == "桥返回 503（files_provider_unavailable）"
 
 
 def test_bridge_timeout_maps_timeout(bridge, repo_files, monkeypatch):

@@ -264,6 +264,8 @@ EC-7 在工具调用路径上的检查是**行为约束**，**不是** Prokaryon
 1. **工具层硬约束（唯一）**：非 Geass 对 `public/**` 的 `write` / `edit` / `patch` 一律被拒（`path_not_allowed`），并引导 `Geass(s0601 ≡ G1-geass-contract-forge)`。`bash` 是完整开放 shell，**无工具级闸门**。除此之外**不设**任何工具级路径限制——`.anchors/**`、`.eureka/**`、根 `AGENTS.md`、`current-note.md` 等工具层**均可写**。
 2. **执行层行为约束（EC-7）**：对受保护面（`.anchors/**` 正式区、`.eureka/rules/**`、根 `AGENTS.md`）及一切不可逆 / 高危写动作，执行者在动手前须按 EC-7 以 `question` 请示人类（或走既定治理通道），**不得以 `bash` 直改绕过**。这是**行为禁令 + 审查共同承担**，工具层不保证。
 
+**legacy 核限定**：上述口径以默认 Prokaryon 为准（`bash` 开放，唯一工具层硬拒 = 非 Geass 写 `public/**`）；**legacy `--kernel-backend opencode`** 下由 Madoka 将 `a3_declaration.DEFAULT_DECLARATIONS`（27 条）编译为核 permission，额外执行 `run` / `delete` 等受保护路径词法拦截，legacy 实际拦截面以编译后的核 permission 为准。
+
 ```text
 # 行为协议（非核内实现，非可调用函数）
 对受保护面（.anchors/** 正式区 / .eureka/rules/** / 根 AGENTS.md）写前：

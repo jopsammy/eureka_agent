@@ -4,7 +4,8 @@
  * 职责（委派契约 §2/§3）：
  * - 渲染层（`config/agent.ts` 的 `applyTierViaBridge`）经 IPC `eureka:apply-tier` 调用；
  * - 主进程**每次调用重读**机器令牌（桥重启换令牌可拾取），令牌**不落日志、不回传渲染层**；
- * - 令牌优先取 sidecar 的 `modeControlTokenPath`（`readBridgeSidecar`），否则按工程根推导
+ * - 令牌路径优先级：显式 deps.tokenPath > env `EUREKA_MODE_TOKEN_PATH` > sidecar
+ *   `modeControlTokenPath`（`readBridgeSidecar`）> 工程根推导
  *   `<root>/modules/模块0_核适配层/data/logs/bridge_mode_token`；
  * - `resolveBridgeBaseUrl()` 解析桥地址 → `POST ${base}/api/governance/mode`，body `{mode: tier}`，
  *   header `X-Eureka-Mode-Token`；非 2xx / 网络错向上抛，由渲染层 `onCommit` 回滚前档。
@@ -16,11 +17,28 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { IpcChannel } from '@shared/IpcChannel'
-import { ipcMain } from 'electron'
+import { BrowserWindow, ipcMain } from 'electron'
 
 import { getProjectRoot, readBridgeSidecar, resolveBridgeBaseUrl } from '../apiServer/portSpectrum'
 import { eurekaLocalFetch } from './eurekaLocalFetch'
 import { setMadokaEnabledOverride } from './madokaActivity'
+
+/** 跨窗口档位同步通道（main → renderer；内部 IPC，preload 侧同字面量，不改 IpcChannel）。 */
+export const EUREKA_TIER_CHANGED_CHANNEL = 'eureka:tier-changed'
+
+/** 跨窗口档位变更事件载荷（不含任何令牌/密钥；isSource 由主进程按目标窗口逐个标注）。 */
+export interface EurekaTierChangedPayload {
+  tier: EurekaTierId
+  mode?: string
+  display?: string
+  /** 档位挂在共享桥进程级（普通多开共享同一档位）。 */
+  shared: true
+  sourceWebContentsId: number | null
+  sourceWindowId: number | null
+  /** 接收窗口是否即发起窗口（发起窗口不重复提示/不重复同步）。 */
+  isSource: boolean
+  at: number
+}
 
 /** 四档 id（与渲染层 `EUREKA_TIERS` 同值；主进程侧独立校验，跨模块不 import 渲染层实现）。 */
 const EUREKA_TIER_IDS = ['sage', 'command', 'council', 'madness'] as const
@@ -122,8 +140,10 @@ export function isEurekaTierId(value: unknown): value is EurekaTierId {
 }
 
 /**
- * 解析令牌文件路径：显式依赖 > sidecar `modeControlTokenPath` > 工程根推导。
+ * 解析令牌文件路径：显式依赖 > env `EUREKA_MODE_TOKEN_PATH` > sidecar `modeControlTokenPath` > 工程根推导。
  * `readBridgeSidecar()` 每次调用重读 sidecar（桥重启后路径可拾取）。
+ * 打包态 regular 子实例由 spawn env 恢复父共享 `EUREKA_MODE_TOKEN_PATH`（与共享桥实际令牌同路径）；
+ * 即使 env 缺失，共享 sidecar 的 `modeControlTokenPath` 仍指向共享桥实际令牌。
  */
 export function resolveModeTokenPath(deps: EurekaModeControlDeps = {}): string {
   if (deps.tokenPath && deps.tokenPath.trim() !== '') return deps.tokenPath
@@ -273,18 +293,106 @@ export async function applyMadokaEnabledThroughBridge(
   return payload?.data ?? {}
 }
 
+/**
+ * 将成功的档位变更广播到所有 BrowserWindow（含发起窗口；发起窗口以 isSource=true 标注）。
+ * 载荷仅含档位元信息，**绝不携带令牌/密钥**；单个窗口发送失败不影响其它窗口，也不回滚已生效档位。
+ * 返回实际发出的载荷列表（便于单测/诊断）。
+ */
+export function broadcastEurekaTierChanged(
+  update: { tier: EurekaTierId; mode?: string; display?: string },
+  source: { sourceWebContentsId?: number | null; sourceWindowId?: number | null } = {}
+): EurekaTierChangedPayload[] {
+  const sent: EurekaTierChangedPayload[] = []
+  const sourceWebContentsId =
+    typeof source.sourceWebContentsId === 'number' ? source.sourceWebContentsId : null
+  const sourceWindowId = typeof source.sourceWindowId === 'number' ? source.sourceWindowId : null
+  try {
+    const getAllWindows = (BrowserWindow as unknown as { getAllWindows?: () => unknown[] }).getAllWindows
+    if (typeof getAllWindows !== 'function') return sent
+    const windows = getAllWindows.call(BrowserWindow)
+    for (const candidate of Array.isArray(windows) ? windows : []) {
+      try {
+        const win = candidate as {
+          id?: unknown
+          isDestroyed?: () => boolean
+          webContents?: {
+            id?: unknown
+            isDestroyed?: () => boolean
+            send?: (channel: string, payload: unknown) => void
+          }
+        } | null
+        if (!win) continue
+        if (typeof win.isDestroyed === 'function' && win.isDestroyed()) continue
+        const wc = win.webContents
+        if (!wc || typeof wc.send !== 'function') continue
+        if (typeof wc.isDestroyed === 'function' && wc.isDestroyed()) continue
+        const wcId = typeof wc.id === 'number' ? wc.id : null
+        const winId = typeof win.id === 'number' ? win.id : null
+        const isSource =
+          sourceWebContentsId !== null
+            ? wcId === sourceWebContentsId
+            : sourceWindowId !== null
+              ? winId === sourceWindowId
+              : false
+        const payload: EurekaTierChangedPayload = {
+          tier: update.tier,
+          ...(update.mode !== undefined ? { mode: update.mode } : {}),
+          ...(update.display !== undefined ? { display: update.display } : {}),
+          shared: true,
+          sourceWebContentsId,
+          sourceWindowId,
+          isSource,
+          at: Date.now()
+        }
+        wc.send(EUREKA_TIER_CHANGED_CHANNEL, payload)
+        sent.push(payload)
+      } catch {
+        /* 单个窗口已销毁/发送失败：不影响其它窗口 */
+      }
+    }
+  } catch {
+    /* 窗口遍历失败：广播是旁路，不得影响档位应用结果 */
+  }
+  return sent
+}
+
 /** 注册 IPC handler（在 `ApiServerService.registerIpcHandlers()` 内一次性调用）。 */
-export function registerEurekaModeControlHandler(): void {
-  ipcMain.handle(IpcChannel.EurekaApplyTier, async (_event, tier: unknown): Promise<EurekaTierApplyResult> => {
-    return applyTierThroughBridge(tier)
+export function registerEurekaModeControlHandler(deps: EurekaModeControlDeps = {}): void {
+  ipcMain.handle(IpcChannel.EurekaApplyTier, async (event, tier: unknown): Promise<EurekaTierApplyResult> => {
+    const result = await applyTierThroughBridge(tier, deps)
+    if (isEurekaTierId(tier)) {
+      const sender = (event as unknown as { sender?: { id?: unknown } } | undefined)?.sender
+      const sourceWebContentsId = sender && typeof sender.id === 'number' ? sender.id : null
+      let sourceWindowId: number | null = null
+      try {
+        const fromWebContents = (
+          BrowserWindow as unknown as { fromWebContents?: (wc: unknown) => { id?: unknown } | null }
+        ).fromWebContents
+        if (typeof fromWebContents === 'function') {
+          const win = fromWebContents.call(BrowserWindow, sender)
+          sourceWindowId = win && typeof win.id === 'number' ? win.id : null
+        }
+      } catch {
+        /* 来源窗口仅作提示元数据，解析失败不阻断 */
+      }
+      broadcastEurekaTierChanged(
+        {
+          tier,
+          ...(result.mode !== undefined ? { mode: result.mode } : {}),
+          ...(result.display !== undefined ? { display: result.display } : {})
+        },
+        { sourceWebContentsId, sourceWindowId }
+      )
+    }
+    return result
   })
   ipcMain.handle(IpcChannel.EurekaGetTier, async (): Promise<EurekaTierSnapshot> => {
-    return getTierThroughBridge()
+    return getTierThroughBridge(deps)
   })
   ipcMain.handle(
     IpcChannel.EurekaSetMadokaEnabled,
     async (_event, enabled: unknown): Promise<{ enabled?: boolean; mode?: string; pending?: boolean }> => {
-      return applyMadokaEnabledThroughBridge(enabled)
+      return applyMadokaEnabledThroughBridge(enabled, deps)
     }
   )
 }

@@ -21,11 +21,14 @@
 """
 
 import json
+import logging
 import os
 import socket
 import sys
+import tempfile
 import threading
 import unittest
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Optional
 from unittest import mock
@@ -196,18 +199,131 @@ class _FilesBridgeTestCase(unittest.TestCase):
 
     # ---- 2. 缺 key -> 503 files_provider_unavailable ---------------------------
 
+    def _isolated_key_env(self, **extra: str):
+        """隔离掉主机上可能存在的 key overlay / 环境 key（只留测试显式给定的）。"""
+        return mock.patch.dict(
+            os.environ,
+            {
+                "EUREKA_DEEPSEEK_API_KEY": "",
+                "DEEPSEEK_API_KEY": "",
+                "EUREKA_PROVIDER_KEYS_PATH": os.path.join(
+                    tempfile.gettempdir(),
+                    f"eureka-missing-{uuid.uuid4().hex}.json",
+                ),
+                "EUREKA_USER_DATA_DIR": os.path.join(
+                    tempfile.gettempdir(), f"eureka-missing-ud-{uuid.uuid4().hex}"
+                ),
+                "EUREKA_INSTANCE_TAG": f"test-w2b-{uuid.uuid4().hex}",
+                **extra,
+            },
+        )
+
+    def test_files_api_key_env_priority_and_overlay_reread(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            keys_path = os.path.join(tmp, "provider_keys.json")
+            with open(keys_path, "w", encoding="utf-8") as handle:
+                json.dump({"DEEPSEEK_API_KEY": "overlay-secret-1"}, handle)
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "EUREKA_PROVIDER_KEYS_PATH": keys_path,
+                    "EUREKA_DEEPSEEK_API_KEY": "eureka-env-secret",
+                    "DEEPSEEK_API_KEY": "deepseek-env-secret",
+                },
+            ):
+                self.assertEqual(bridge._files_api_key(), "eureka-env-secret")
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "EUREKA_PROVIDER_KEYS_PATH": keys_path,
+                    "EUREKA_DEEPSEEK_API_KEY": "",
+                    "DEEPSEEK_API_KEY": "deepseek-env-secret",
+                },
+            ):
+                self.assertEqual(bridge._files_api_key(), "deepseek-env-secret")
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "EUREKA_PROVIDER_KEYS_PATH": keys_path,
+                    "EUREKA_DEEPSEEK_API_KEY": "",
+                    "DEEPSEEK_API_KEY": "",
+                },
+            ):
+                self.assertEqual(bridge._files_api_key(), "overlay-secret-1")
+                with open(keys_path, "w", encoding="utf-8") as handle:
+                    json.dump({"DEEPSEEK_API_KEY": "overlay-secret-2"}, handle)
+                self.assertEqual(bridge._files_api_key(), "overlay-secret-2")
+
+    def test_files_api_key_overlay_bad_json_missing_and_user_data_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = os.path.join(tmp, "bad.json")
+            with open(bad, "w", encoding="utf-8") as handle:
+                handle.write("{bad json")
+            missing = os.path.join(tmp, "missing.json")
+            with self._isolated_key_env(EUREKA_PROVIDER_KEYS_PATH=bad):
+                self.assertEqual(bridge._files_api_key(), "")
+            with self._isolated_key_env(EUREKA_PROVIDER_KEYS_PATH=missing):
+                self.assertEqual(bridge._files_api_key(), "")
+            provider_dir = os.path.join(tmp, "eureka", "provider")
+            os.makedirs(provider_dir)
+            with open(os.path.join(provider_dir, "provider_keys.json"), "w", encoding="utf-8") as handle:
+                json.dump({"DEEPSEEK_API_KEY": "userdata-overlay-key"}, handle)
+            with self._isolated_key_env(
+                EUREKA_PROVIDER_KEYS_PATH=missing,
+                EUREKA_USER_DATA_DIR=tmp,
+            ):
+                self.assertEqual(bridge._files_api_key(), "userdata-overlay-key")
+
     def test_upload_without_key_returns_503(self) -> None:
-        with mock.patch.dict(
-            os.environ, {"EUREKA_DEEPSEEK_API_KEY": "", "DEEPSEEK_API_KEY": ""}
-        ):
+        with self._isolated_key_env():
             resp = self.client.post(
                 f"{self.bridge_url}/api/files",
                 content=_multipart_body(),
                 headers={"Content-Type": f"multipart/form-data; boundary={_BOUNDARY}"},
             )
         self.assertEqual(resp.status_code, 503, resp.text)
-        self.assertEqual(resp.json()["error"]["code"], "files_provider_unavailable")
+        error = resp.json()["error"]
+        self.assertEqual(error["code"], "files_provider_unavailable")
+        detail = error["message"]
+        self.assertIn("DeepSeek", detail)
+        self.assertIn("设置页", detail)
+        self.assertIn("read", detail)
         self.assertEqual(_FakeFilesUpstream.calls, [], "缺 key 不得触达上游")
+
+    def test_upload_uses_overlay_key_and_does_not_leak(self) -> None:
+        secret = "sk-overlay-secret-w2b-do-not-leak"
+        records: list = []
+
+        class _Capture(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                records.append(self.format(record))
+
+        handler = _Capture()
+        root = logging.getLogger()
+        root.addHandler(handler)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                keys_path = os.path.join(tmp, "provider_keys.json")
+                with open(keys_path, "w", encoding="utf-8") as handle:
+                    json.dump({"DEEPSEEK_API_KEY": secret}, handle)
+                with self._isolated_key_env(EUREKA_PROVIDER_KEYS_PATH=keys_path):
+                    resp = self.client.post(
+                        f"{self.bridge_url}/api/files",
+                        content=_multipart_body(),
+                        headers={
+                            "Content-Type": f"multipart/form-data; boundary={_BOUNDARY}"
+                        },
+                    )
+        finally:
+            root.removeHandler(handler)
+        self.assertEqual(resp.status_code, 200, resp.text)
+        self.assertEqual(len(_FakeFilesUpstream.calls), 1)
+        self.assertEqual(
+            _FakeFilesUpstream.calls[0]["authorization"], "Bearer " + secret
+        )
+        self.assertNotIn(secret, resp.text)
+        self.assertNotIn(secret, resp.headers.get("Authorization", ""))
+        self.assertNotIn(secret, "".join(records))
 
     # ---- 3. 上游 413 / 429 / 504 透传 ----------------------------------------
 

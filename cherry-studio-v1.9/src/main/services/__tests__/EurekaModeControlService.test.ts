@@ -12,16 +12,21 @@
  * 说明：`tests/main.setup.ts` 全局 mock 了 `node:fs`（readFileSync = vi.fn()），
  * 故本测试用 `vi.importActual` 取真实 fs/os/path 造临时文件，并通过依赖注入传入 readFile。
  */
+import { BrowserWindow, ipcMain } from 'electron'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   applyMadokaEnabledThroughBridge,
   applyTierThroughBridge,
+  broadcastEurekaTierChanged,
+  EUREKA_TIER_CHANGED_CHANNEL,
   EurekaModeControlError,
   getTierThroughBridge,
   isEurekaTierId,
   readModeToken,
-  resolveModeTokenPath
+  registerEurekaModeControlHandler,
+  resolveModeTokenPath,
+  type EurekaTierChangedPayload
 } from '../EurekaModeControlService'
 
 interface TempTokenFile {
@@ -63,10 +68,31 @@ function makeFetch(init: { ok: boolean; status: number; data?: unknown }) {
 const BASE = 'http://127.0.0.1:8770/'
 
 const tempFiles: TempTokenFile[] = []
+const BROWSER_WINDOW_PATCH_KEYS = ['getAllWindows', 'fromWebContents'] as const
+
 afterEach(() => {
   while (tempFiles.length > 0) tempFiles.pop()?.cleanup()
+  for (const key of BROWSER_WINDOW_PATCH_KEYS) {
+    delete (BrowserWindow as unknown as Record<string, unknown>)[key]
+  }
   vi.restoreAllMocks()
 })
+
+const makeWindow = (id: number, webContentsId: number, destroyed = false) => {
+  const send = vi.fn()
+  return {
+    win: {
+      id,
+      isDestroyed: () => destroyed,
+      webContents: {
+        id: webContentsId,
+        isDestroyed: () => destroyed,
+        send
+      }
+    },
+    send
+  }
+}
 
 describe('F3-A · applyTierThroughBridge（主进程读令牌 + 带 header POST 桥）', () => {
   it('读临时令牌文件并携带 X-Eureka-Mode-Token POST，body 只带 tier id', async () => {
@@ -213,6 +239,37 @@ describe('F3-A · 令牌路径解析', () => {
     expect(resolved).toBe('D:/sidecar/token')
   })
 
+  it('显式 env EUREKA_MODE_TOKEN_PATH 覆盖 sidecar（测试/显式覆盖优先）', () => {
+    const previous = process.env.EUREKA_MODE_TOKEN_PATH
+    process.env.EUREKA_MODE_TOKEN_PATH = 'C:/cache/eureka/mode/bridge_mode_token'
+    try {
+      expect(
+        resolveModeTokenPath({
+          readSidecar: () => ({ modeControlTokenPath: 'D:/sidecar/token' }),
+          projectRoot: 'D:/proj'
+        })
+      ).toBe('C:/cache/eureka/mode/bridge_mode_token')
+    } finally {
+      if (previous === undefined) delete process.env.EUREKA_MODE_TOKEN_PATH
+      else process.env.EUREKA_MODE_TOKEN_PATH = previous
+    }
+  })
+
+  it('env 缺省时 sidecar 共享路径有效（不落到工程根推导）', () => {
+    const previous = process.env.EUREKA_MODE_TOKEN_PATH
+    delete process.env.EUREKA_MODE_TOKEN_PATH
+    try {
+      expect(
+        resolveModeTokenPath({
+          readSidecar: () => ({ modeControlTokenPath: 'D:/shared/mode/bridge_mode_token' }),
+          projectRoot: 'D:/proj'
+        })
+      ).toBe('D:/shared/mode/bridge_mode_token')
+    } finally {
+      if (previous !== undefined) process.env.EUREKA_MODE_TOKEN_PATH = previous
+    }
+  })
+
   it('sidecar 缺失 → 按工程根推导 <root>/modules/模块0_核适配层/data/logs/bridge_mode_token', () => {
     const resolved = resolveModeTokenPath({
       readSidecar: () => null,
@@ -303,6 +360,127 @@ describe.skipIf(!F3_UI_RED)('F3-A · 红先证（反事实断言，期望 Assert
     }
     // 反事实期望：无令牌仍成功（200）；当前实现失败关闭 → 此处必红（AssertionError）。
     expect(outcome).toBe('ok')
+  })
+})
+
+describe('1.0.0-k · 跨窗口档位变更广播', () => {
+  it('broadcastEurekaTierChanged：向所有窗口广播 tier/mode/display，逐窗标注 isSource，载荷不含令牌', () => {
+    const w1 = makeWindow(1, 11)
+    const w2 = makeWindow(2, 22)
+    ;(BrowserWindow as unknown as { getAllWindows: () => unknown[] }).getAllWindows = () => [w1.win, w2.win]
+
+    const sent = broadcastEurekaTierChanged(
+      { tier: 'command', mode: '指挥档', display: '指挥' },
+      { sourceWebContentsId: 11, sourceWindowId: 1 }
+    )
+
+    expect(sent).toHaveLength(2)
+    expect(w1.send).toHaveBeenCalledTimes(1)
+    expect(w2.send).toHaveBeenCalledTimes(1)
+    expect(w1.send.mock.calls[0][0]).toBe(EUREKA_TIER_CHANGED_CHANNEL)
+    expect(EUREKA_TIER_CHANGED_CHANNEL).toBe('eureka:tier-changed')
+    const p1 = w1.send.mock.calls[0][1] as EurekaTierChangedPayload
+    const p2 = w2.send.mock.calls[0][1] as EurekaTierChangedPayload
+    expect(p1).toMatchObject({
+      tier: 'command',
+      mode: '指挥档',
+      display: '指挥',
+      shared: true,
+      sourceWebContentsId: 11,
+      sourceWindowId: 1,
+      isSource: true
+    })
+    expect(p2).toMatchObject({
+      tier: 'command',
+      mode: '指挥档',
+      display: '指挥',
+      shared: true,
+      sourceWebContentsId: 11,
+      sourceWindowId: 1,
+      isSource: false
+    })
+    expect(typeof p1.at).toBe('number')
+    for (const payload of [p1, p2]) {
+      expect(JSON.stringify(payload)).not.toContain('token')
+      expect(JSON.stringify(payload)).not.toContain('secret')
+    }
+  })
+
+  it('broadcastEurekaTierChanged：销毁窗口跳过 + 单窗口 send 抛错不影响其余窗口', () => {
+    const w1 = makeWindow(1, 11)
+    const w2 = makeWindow(2, 22, true)
+    const w3 = makeWindow(3, 33)
+    w1.send.mockImplementation(() => {
+      throw new Error('destroyed')
+    })
+    ;(BrowserWindow as unknown as { getAllWindows: () => unknown[] }).getAllWindows = () => [w1.win, w2.win, w3.win]
+
+    const sent = broadcastEurekaTierChanged(
+      { tier: 'sage' },
+      { sourceWebContentsId: 11, sourceWindowId: 1 }
+    )
+    expect(sent).toHaveLength(1)
+    expect(w2.send).not.toHaveBeenCalled()
+    expect(w3.send).toHaveBeenCalledTimes(1)
+    expect((w3.send.mock.calls[0][1] as EurekaTierChangedPayload).isSource).toBe(false)
+  })
+
+  it('IPC handler 切档成功 → 广播（payload 无令牌）；失败 → 不广播', async () => {
+    const tf = await makeTokenFile('secret-token-xyz')
+    tempFiles.push(tf)
+    const w1 = makeWindow(1, 11)
+    const w2 = makeWindow(2, 22)
+    ;(BrowserWindow as unknown as { getAllWindows: () => unknown[] }).getAllWindows = () => [w1.win, w2.win]
+    ;(BrowserWindow as unknown as { fromWebContents: (wc: unknown) => unknown }).fromWebContents = () => w1.win
+
+    const handlers = new Map<string, (...args: unknown[]) => unknown>()
+    vi.mocked(ipcMain.handle).mockClear()
+    const fetchOk = makeFetch({ ok: true, status: 200, data: { mode: '指挥档', display: '指挥' } })
+    registerEurekaModeControlHandler({
+      tokenPath: tf.tokenPath,
+      baseUrl: BASE,
+      readFile: tf.readFile,
+      fetchImpl: fetchOk
+    })
+    for (const [ch, handler] of vi.mocked(ipcMain.handle).mock.calls as unknown as [
+      string,
+      (...args: unknown[]) => unknown
+    ][]) {
+      handlers.set(ch, handler)
+    }
+
+    await handlers.get('eureka:apply-tier')!({ sender: { id: 11 } }, 'command')
+    expect(w1.send).toHaveBeenCalledTimes(1)
+    expect(w2.send).toHaveBeenCalledTimes(1)
+    const p1 = w1.send.mock.calls[0][1] as EurekaTierChangedPayload
+    const p2 = w2.send.mock.calls[0][1] as EurekaTierChangedPayload
+    expect(p1.tier).toBe('command')
+    expect(p1.mode).toBe('指挥档')
+    expect(p1.isSource).toBe(true)
+    expect(p2.isSource).toBe(false)
+    expect(JSON.stringify(p1)).not.toContain('secret-token-xyz')
+    expect(JSON.stringify(p1)).not.toContain('token')
+
+    // 失败路径：403 → handler reject 且不广播
+    w1.send.mockClear()
+    w2.send.mockClear()
+    const handlers2 = new Map<string, (...args: unknown[]) => unknown>()
+    vi.mocked(ipcMain.handle).mockClear()
+    registerEurekaModeControlHandler({
+      tokenPath: tf.tokenPath,
+      baseUrl: BASE,
+      readFile: tf.readFile,
+      fetchImpl: makeFetch({ ok: false, status: 403 })
+    })
+    for (const [ch, handler] of vi.mocked(ipcMain.handle).mock.calls as unknown as [
+      string,
+      (...args: unknown[]) => unknown
+    ][]) {
+      handlers2.set(ch, handler)
+    }
+    await expect(handlers2.get('eureka:apply-tier')!({ sender: { id: 11 } }, 'command')).rejects.toThrow('HTTP 403')
+    expect(w1.send).not.toHaveBeenCalled()
+    expect(w2.send).not.toHaveBeenCalled()
   })
 })
 

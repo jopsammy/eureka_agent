@@ -8081,8 +8081,18 @@ def _run_attach_file(parsed: dict, context: Any, name: str) -> dict:
         return _error(name, "attach_file_bridge_unavailable",
                       f"{type(exc).__name__}: {exc}")
     if status == 503:
+        detail = ""
+        try:
+            err_payload = json.loads(raw.decode("utf-8"))
+            err_obj = err_payload.get("error") if isinstance(err_payload, dict) else None
+            msg = err_obj.get("message") if isinstance(err_obj, dict) else None
+            if isinstance(msg, str) and msg.strip():
+                detail = msg.strip()[:400]
+        except Exception:  # noqa: BLE001 - 非 JSON / 缺字段 → 保留原兜底文案
+            detail = ""
+        suffix = f"：{detail}" if detail else ""
         return _error(name, "attach_file_bridge_unavailable",
-                      "桥返回 503（files_provider_unavailable）")
+                      f"桥返回 503（files_provider_unavailable）{suffix}")
     if status == 404:
         # 上游桥无 /api/files（多为回落到共享旧构桥）：给出可诊断的 base 与 status。
         return _error(name, "attach_file_bridge_unavailable",

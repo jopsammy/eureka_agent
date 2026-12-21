@@ -2,7 +2,7 @@
 
 Eureka Agent 是一个带独立治理层（Eukaryon）的长程实践 Agent 运行时：能力层（Prokaryon）为默认自建核（OpenCode 仅在 legacy 路径保留），治理层以可插拔中间层形态接入，表现层基于 Cherry 1.9.13 定向改造。项目架构与决策依据见「最小可行形态计划（六稿）」。
 
-> **当前状态（2026-12-22 对齐）**：**1.0.0-i 定稿已出包**（2026-12-21 15:15；`dist/Eureka-Agent-1.0.0-i-x64-setup.exe`，About 页文案定稿 + 内测小字提醒，搜索默认免费对齐锁定）；完整发布未闭合（目标机安装 / 真机首启 / 实机 UI / 干净机 / 签名信任链未验）。**开放支线仅两项**：① 打包编译；② 黄金基线 `f24-golden-baseline`（+ `f24-beta-final-freeze` 子线）。其余支线已全部闭合（S0–S4.5 全闭合 / MVP-1 达成 2026-10-13；2026-12-10 全支线闭合批 `.trae/specs` 47 族 program-level 折叠；2026-12-19 宣发 + 产品侧任务锚点刷新为已闭合；锚点净化激进档完成）。
+> **当前状态（2026-12-22 对齐）**：**1.0.0-j 验证包已出包**（基于 1.0.0-i 定稿仅升版本号 `1.0.0-i → 1.0.0-j`；`cherry-studio-v1.9/dist/Eureka-Agent-1.0.0-j-x64-setup.exe` 806,596,976 B / sha256 `5fb9f91b…f397`；preflight 329 PASS/3 WARN/0 FAIL）；**目标机实装/首启/满血 eureka 验证待人类执行**。前序 **1.0.0-i 定稿已出包**（2026-12-21 15:15；`dist/Eureka-Agent-1.0.0-i-x64-setup.exe`，About 页文案定稿 + 内测小字提醒，搜索默认免费对齐锁定）；完整发布未闭合（目标机安装 / 真机首启 / 实机 UI / 干净机 / 签名信任链未验）。**开放支线仅两项**：① 打包编译；② 黄金基线 `f24-golden-baseline`（+ `f24-beta-final-freeze` 子线）。其余支线已全部闭合（S0–S4.5 全闭合 / MVP-1 达成 2026-10-13；2026-12-10 全支线闭合批 `.trae/specs` 47 族 program-level 折叠；2026-12-19 宣发 + 产品侧任务锚点刷新为已闭合；锚点净化激进档完成）。
 > **支线状态台账** → [ANCHORSHISTORY.md](./ANCHORSHISTORY.md) §七-10 / §七-11；明细 → [current-note.md](./current-note.md) 首屏三字段。
 > **唯一权威现状源 = [current-note.md](./current-note.md) 七字段。**
 > **历史口径更正与留痕** → [ANCHORSHISTORY.md](./ANCHORSHISTORY.md) §二/§三/§四；更早状态段与过程档案已迁入 `archive/`（见 [archive/README.md](./archive/README.md)）。
@@ -60,7 +60,7 @@ Eureka Agent 是一个带独立治理层（Eukaryon）的长程实践 Agent 运�
 | 过程档案总入口 | [archive/README.md](./archive/README.md) | 三时代过程档案（`epoch-1-trae` / `epoch-2-opencode-transition` / `epoch-3-eureka`）、阅读路径、迁移对照与索引 |
 | 开仓卫生记录 | [archive/HYGIENE_20261222.md](./archive/HYGIENE_20261222.md) | 2026-12-22 波次 W0–W6c 卫生记录（密钥脱敏 / 路径迁移 / W6b 回归验证结果 / W6c 长路径治理） |
 | 最小证据 | [evidence/README.md](./evidence/README.md) | 仓库内保留的最小证据集（raw 大证据在外部归档） |
-| 发布 / 打包记录 | `release/` | 各版本发布与打包验证记录（1.0.0-b ~ 1.0.0-i、packaging、verification） |
+| 发布 / 打包记录 | `release/` | 各版本发布与打包验证记录（1.0.0-b ~ 1.0.0-j、packaging、verification） |
 | 宣发工作区（不随仓） | `promo/` | 宣发视频 / 模块 / ref，统一归位；主仓 `.gitignore` 排除；见 [promo/README.md](./promo/README.md) |
 | 测试报告目录（留空） | `test_reports/` | 已腾空，仅 `.gitkeep`；运行态迁至 `runtime/`，证据在 `evidence/` |
 | 运行态端口解析 | [lib/runtime_ports.py](./lib/runtime_ports.py) | 运行态端口谱解析公共库 |

@@ -271,6 +271,7 @@ python start_dev.py
 ├── 📂 tests/                   # 测试与活测资产
 ├── 📂 assets/readme/           # 本 README 引用的图片资产
 ├── 📂 工程预思考/              # 架构纲领（最小可行形态计划·六稿，MITNC-1.0）
+├── 📂 eureka规划前置思考与资料/ # 规划前置思考与方法论研究（MITNC-1.0）
 ├── 📄 AGENTS.md                # 工程协作规则入口
 ├── 📄 current-note.md          # 当前状态唯一权威源
 ├── 📄 ANCHORSHISTORY.md        # 锚点历史与留痕路由中枢
@@ -307,7 +308,7 @@ python start_dev.py
 | 代码层（默认） | `modules/**`、`cherry-studio-v1.9/**`、`tools/**`、`tests/**`、`release/**`、`evidence/**`、`assets/**`、`promo_plan/**` 等 | **AGPL-3.0**（[`LICENSE`](./LICENSE)） |
 | 方法论层 | `.eureka/rules/**`、`.eureka/skills/**`、`.eureka/agents/**`、`AGENTS.md` | **AGPL-3.0** |
 | 契约层 | `public/**` | **MIT**（[`public/LICENSE`](./public/LICENSE)） |
-| 论文 / 文本层 | `理论基础/**`、`工程预思考/**`、`archive/**` | **MITNC-1.0**（[`理论基础/LICENSE`](./理论基础/LICENSE) / [`工程预思考/LICENSE`](./工程预思考/LICENSE) / [`archive/LICENSE`](./archive/LICENSE)） |
+| 论文 / 文本层 | `理论基础/**`、`工程预思考/**`、`eureka规划前置思考与资料/**`、`archive/**` | **MITNC-1.0**（[`理论基础/LICENSE`](./理论基础/LICENSE) / [`工程预思考/LICENSE`](./工程预思考/LICENSE) / [`eureka规划前置思考与资料/LICENSE`](./eureka规划前置思考与资料/LICENSE) / [`archive/LICENSE`](./archive/LICENSE)） |
 | 第三方 | 内嵌 / 依赖 / 复用资产 | 各自原许可（[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)） |
 
 *Licensing is layered — see [`LICENSES.md`](./LICENSES.md). Code and methodology: AGPL-3.0; contracts: MIT; papers: MITNC-1.0; third-party assets retain their own licenses.*

@@ -430,6 +430,8 @@ eplay_persisted_mode + GET 	ier + 渲染层启动回读）；D 令牌 ACL (R,W,D
 - **2026-11-24（Wave3 批2a · 自足 4 族）**：converge-s3a-runtime / s3b-independent-review / unfreeze-tune-anchor-purification / f14-session-abstraction 折叠入账——12 件全文冻结至 `archive/anchors/branches/<family>/`（manifest 逐件 sha256+bytes **12/12 命中**，Homura 独立复算同值）、原件 12 条改**指针桩**；4 行台账 + 12 条残余（+3 说明）+ 12 项待处置 + 批2b/批3 执行卡入本文件 **§七-8**；**`unfreeze-tune-anchor-purification` 的 `[V]` = 当前不可判定（折叠 ≠ 宣称闭合）**；**写面偏差 B**：λ1–λ3 注记落在 `.trae/skills/**`（§4.1 白名单外）→ 已登记，三镜像未同步（残余）；来源 `W3_ledger_fragment_batch2a.md`；改前快照 = `archive/anchors/purification_20261124/ANCHORSHISTORY_pre_wave3batch2a.md`（sha256 `4435991863…EA03489`）。
 - **2026-11-24（Wave3 批3 · 自足 2 族 + 终局）**：f24-dual-channel-suite（15 件，**14 桩 + `ledger/semantic_map.md` 原位保留 `stubbed:false`、sha `5D26E63D…4B0A` 折叠前后一致**）与 f13-infra-sweep（3 件全桩；**证据树 `documents/f13-infra-sweep/**` 1,538 文件 / 112,488,334 B 原位不动**）折叠入账；2 行台账 + 17 条残余 + 9 行 owner 待处置 + f23 / s3a 执行卡入 **§七-9**；manifest 逐件 sha256+bytes **18/18 命中**（Homura 独立复算同值）；来源 `W3_ledger_fragment_batch3.md`；改前快照 = `archive/anchors/purification_20261124/ANCHORSHISTORY_pre_wave3batch3.md`（sha256 `96029AE57A…CA4C6`）。
 
+- **2026-12-23**：公开仓清理与 1.0.0-o GitHub 发布（main `7573db42`、tag `v1.0.0-o`、资产 806,609,840B sha256 `6054a430…4de0`）；锚点净化激进档（current-note 98,263B→4,327B；历史 → note/36；快照 purification_20261223；AGENTS §4.3/§六 对齐）；登记 §七-12。
+
 ---
 
 > **2026-11-24 current-note 历史断面归档批（§四-11 ~ §四-20）**：由锚点净化 Wave1（激进档，人类 2026-11-24 授权）迁入。**来源** = `current-note.md` 净化前快照（sha256 `c21e423b51be45e0e512fa831a357486033d18a6a6b9213285b903fb20034a17`，143,228 B / 312 行）。**保真** = 原文逐字搬运，未改写。**现行源** = `current-note.md` 首屏七字段（本分区为回溯 / 审计用，**不得据以接续**）。物理归档 = `.trae/documents/archive/anchors/purification_20261124/`（01 键 / 02 块 / 03 被压缩现状原文 + 整份快照）。
@@ -944,3 +946,11 @@ eplay_persisted_mode + GET 	ier + 渲染层启动回读）；D 令牌 ACL (R,W,D
 > **产品侧草案（general 叶 `ses_d724bc266ffeQVK0tbSZJu6PsP`，写面 `.eureka/specs/**`）**：13 任务 spec 状态行 + note 追加 2026-12-19 闭合节（append-only，旧表述留引文）；f46 已闭合核对未改；F701-a/subs 与 F702 子面级锚点保守未改（列为未改项）。
 > **锚点净化（激进档）**：`current-note.md` 690,712B → 25,186B（历史断面 636,553B 原文迁入 `.trae/documents/archive/anchors/note/34_current-note_history_20261219.md`；现状层留 frontmatter 三字段 + 2026-12-19 G2 节 + 1.0.0-a/b/c 三节）；`ANCHORSHISTORY.md` §四-11~§四-20 迁入 `.trae/documents/archive/anchors/note/35_ANCHORSHISTORY_四11至四20_20261219.md`；改前快照 `.trae/documents/archive/anchors/purification_20261219/`；变更档 `.trae/documents/20261219_模块0_全支线闭合补齐与锚点净化.md`。
 > **受保护面刷新（批准）**：`AGENTS.md` §4.3 当前基线 / §六 当前阶段指引；`README.md` 现状段。
+
+### 七-12 公开仓清理 + 1.0.0-o GitHub 发布 + 锚点净化（2026-12-23）
+
+> **人类指令（2026-12-23）**：`promo_plan` 仅保留 `00_宣发基线.md`；锚点净化（主要 current-note.md 与 AGENTS.md，ANCHORSHISTORY 视情况），不额外写变更文档；对齐现状后更新 GitHub。
+> **公开仓（main `7573db42`）**：`lib/runtime_ports.py` → `tools/runtime_ports.py`（`start_dev.py` / 测试导入同步；`lib/__init__.py` 删除）；`.vscode/` 移出并忽略；`promo_plan/` 仅保留 `00_宣发基线.md`（其余 15 个内部文件删除）。
+> **GitHub Release**：tag `v1.0.0-o`；Release `Eureka Agent 1.0.0-o`（prerelease）；资产 `Eureka-Agent-1.0.0-o-x64-setup.exe` 806,609,840B / sha256 `6054a43061a15b5169402fa3d6b9367c338c06596c16053ce350f031a6314de0`（API digest 一致）；https://github.com/jopsammy/eureka_agent/releases/tag/v1.0.0-o 。
+> **锚点净化（激进档）**：current-note 98,263B → 4,327B；历史断面逐字节归档 `archive/epoch-1-trae/documents/archive/anchors/note/36_current-note_history_20261223.md`；改前快照 `archive/epoch-1-trae/documents/archive/anchors/purification_20261223/{current-note_pre,AGENTS_pre,ANCHORSHISTORY_pre}.md`；AGENTS §4.3 当前基线 / §六 现状段对齐 2026-12-23；ANCHORSHISTORY 增补本条（§六 变更史同步）。
+> **开放项**：1.0.0-o 目标机实装复验待人类；黄金基线 `f24-golden-baseline`（+`f24-beta-final-freeze`）活动。

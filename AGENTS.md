@@ -21,7 +21,7 @@
 
 核心范式：**治理是环境约束，不是过滤器。** agent 不"调用"治理层，也不"穿越"治理层。agent 只是在其环境约束中运行——它调用工具、产出事件、声明完成；治理层异步观测事件流、检测 checkpoint 边界、独立审查、更新状态。agent 感知不到 Madoka 的存在，正如你感知不到重力——你只在它的约束下行动。这一原则确保了治理不会成为"又一个要绕过的中间件"。
 
-> **拒绝必须带理由**："感知不到 Madoka"仅指 agent 感知不到治理层**机制存在**；拒绝须经内核 `CorrectedError.feedback`（`tool.failed`）返回理由（受保护资源 / 无权限 / 治理裁决等），agent 据此继续判断或换策略。旧语境全文 / 反馈路由细节 → note/33 + [20260808_Cherry_A3桥接接入.md](file:///d:/eureka_agent/.trae/documents/20260808_Cherry_A3桥接接入.md)。
+> **拒绝必须带理由**："感知不到 Madoka"仅指 agent 感知不到治理层**机制存在**；拒绝须经内核 `CorrectedError.feedback`（`tool.failed`）返回理由（受保护资源 / 无权限 / 治理裁决等），agent 据此继续判断或换策略。旧语境全文 / 反馈路由细节 → note/33 + [20260808_Cherry_A3桥接接入.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/20260808_Cherry_A3桥接接入.md)。
 
 ### 理论锚链
 
@@ -51,7 +51,7 @@ Eureka 的每一个架构决策都锚定在三篇论文的可验证论据上，�
 
 ### 3.1 规则权威来源（引用，不复制全文）
 
-本工程遵守 **`.opencode/rules/`（开发侧实际加载面）+ `.eureka/rules/`（产品侧）** 的 AC 范式规则体系；**`.trae/rules/` 为原始 Trae 时代副本（历史对照，不再作为活性加载面）**。下列 `rules-0`~`rules-8` 为规则域索引，**活性条文以 `.opencode/rules/` 与 `.eureka/rules/` 为准**，**不复制已有规则全文，以引用为准**：
+本工程遵守 **`.opencode/rules/`（开发侧实际加载面）+ `.eureka/rules/`（产品侧）** 的 AC 范式规则体系；**`archive/epoch-1-trae/rules/` 为原始 Trae 时代副本（历史对照，不再作为活性加载面）**。下列 `rules-0`~`rules-8` 为规则域索引，**活性条文以 `.opencode/rules/` 与 `.eureka/rules/` 为准**，**不复制已有规则全文，以引用为准**：
 
 | 规则文件 | 管辖域 |
 |---------|-------|
@@ -61,7 +61,7 @@ Eureka 的每一个架构决策都锚定在三篇论文的可验证论据上，�
 | `rules-3` | 三层契约定义（数据/接口/配置契约、Mock 机制、契约可验证性、契约版本化） |
 | `rules-4` | AGENTS.md 模板与上下文保留规则（本文件的模板依据） |
 | `rules-5` | 锚点与双文档体系（锚点清单、三段交接结构、note 写作元原则、文档联动） |
-| `rules-6` | 变更追踪闸门（先写文档再改代码、`.trae/documents/` 命名规范、合流文档强制校验） |
+| `rules-6` | 变更追踪闸门（先写文档再改代码、`archive/epoch-1-trae/documents/` 命名规范、合流文档强制校验） |
 | `rules-7` | 委派规则（`rules-7-a` 动作 / `rules-7-b` 抽象；无索引，两份直接活性） |
 | `rules-8` | 实现工艺锚点（第四类锚点）的收纳 / 写入 / 路由纪律（AC 范式下一代规则能力初版，本项目启用） |
 
@@ -96,7 +96,7 @@ binding_rules:
 ### 4.1 工程根与自建资产边界
 
 - 工程根：`d:\eureka_agent`。
-- **S0-S5 自建资产只允许写入以下路径**：根级 `public/`、`.trae/specs/`、`modules/`、`.trae/documents/`、根级 `AGENTS.md`、根级 `README.md`、根级 `current-note.md`、根级 `ANCHORSHISTORY.md`（**2026-10-13 人类授权新建——锚点历史与留痕路由中枢，见 §4.3**）、**`.eureka/`（2026-11-01 人类授权；仅限 §4.1.1 的受控子路径白名单，禁止整树泛化）**。
+- **S0-S5 自建资产只允许写入以下路径**：根级 `public/`、`archive/epoch-1-trae/specs/`、`modules/`、`archive/epoch-1-trae/documents/`、根级 `AGENTS.md`、根级 `README.md`、根级 `current-note.md`、根级 `ANCHORSHISTORY.md`（**2026-10-13 人类授权新建——锚点历史与留痕路由中枢，见 §4.3**）、**`.eureka/`（2026-11-01 人类授权；仅限 §4.1.1 的受控子路径白名单，禁止整树泛化）**。
 - 根级 `current-note.md` 为跨断面状态传递锚点（按 rules-5 七字段维护），Task 闭合 / GN-004 审查 / 并行分支回退后立即更新。
 - 自建目录（`modules/`、`public/`）与参考仓（`opencode/`、`cherry-studio-v1.9/`、`vscode/`）是工程根下的**平级目录**；自建代码不嵌入任何参考仓。
 
@@ -106,8 +106,8 @@ binding_rules:
 
 | 允许写入的子路径 | 允许写者 | 用途 | 边界 |
 |---|---|---|---|
-| `.eureka/specs/**` | f25（规划体系） | 产品侧任务四锚（四件套：spec.md / topology.md / tasks.md / checklist.md）+ `_template/` | f25 骨架冻结后 f29 只读；**不得写 `.trae/specs/**`** |
-| `.eureka/documents/**` | f25 | 产品侧变更留痕 | 只追加；不得写 `.trae/documents/**` |
+| `.eureka/specs/**` | f25（规划体系） | 产品侧任务四锚（四件套：spec.md / topology.md / tasks.md / checklist.md）+ `_template/` | f25 骨架冻结后 f29 只读；**不得写 `archive/epoch-1-trae/specs/**`** |
+| `.eureka/documents/**` | f25 | 产品侧变更留痕 | 只追加；不得写 `archive/epoch-1-trae/documents/**` |
 | `.eureka/skills/X4-kongming-spec-forge/**`、`.eureka/skills/G3-gn004-eurekaspec-review/**` | f25 | 规划 skill K1 / T1 复核 skill K5 | 仅这两个 skill 目录；其余 `.eureka/skills/**` 只读 |
 | `.eureka/skills/eureka-migration/**` | f29 | 迁移 skill（由 `trae-to-opencode-migration` 改造） | 仅该目录；迁移源不得回写 `.eureka/skills/**` 他处 |
 | `.eureka/skills/G0-zero-mask-meta-discipline-ritual/**` | 元纪律/仪式 owner（S5 W1） | 元纪律仪式 skill（`G0-zero-mask-meta-discipline-ritual`；拓扑前提/信息集 + 契约/净收益门槛） | 仅该目录；双侧同文（与 `.opencode/skills/G0-zero-mask-meta-discipline-ritual/**`），正文变更须留痕 |
@@ -133,8 +133,8 @@ binding_rules:
 **与 `.opencode/` / `.trae/` 的边界**：
 
 - `.opencode/**` = 开发侧**实际加载面**；`.eureka/**` = 产品侧**形态与运行时资产**。两者**不得双写同一语义文件**，也不得互相镜像回写。
-- `.trae/specs/**`、`.trae/documents/**` = 开发侧四锚/变更档，只承载**开发侧**过程；f25/f29 的**产品侧**四锚与留痕只落 `.eureka/**`。
-- `.trae/rules/**` 与 `.eureka/rules/**` 是两份形态；本授权**不改任何一份 rule 正本**。
+- `archive/epoch-1-trae/specs/**`、`archive/epoch-1-trae/documents/**` = 开发侧四锚/变更档，只承载**开发侧**过程；f25/f29 的**产品侧**四锚与留痕只落 `.eureka/**`。
+- `archive/epoch-1-trae/rules/**` 与 `.eureka/rules/**` 是两份形态；本授权**不改任何一份 rule 正本**。
 
 **subagent 直写**：允许，但须同时满足：① 在 f25/f29 支线闭包范围内；② 写入路径命中 §4.1.1 白名单；③ 由其拉起方捕获 `task_id` 并沿拉起链登记；④ 每次写入在支线 note 记录 `path + 写者 + task_id`。
 
@@ -144,14 +144,14 @@ binding_rules:
 
 | 参考资产 | 定位 | 边界约束 |
 |---------|------|---------|
-| `opencode/` | 旧核参考源码（legacy；默认核已切 Eureka Prokaryon） | **基线零改动**；默认运行路径不再使用，仅 `--kernel-backend opencode` / `--legacy-kernel` 时由 U0 经 `opencode serve` HTTP API 引用；源码锚点 `opencode/packages/protocol/src/groups/`。**S1 定向修复（2026-08-08 人类裁决，详见 [20260808_Cherry_A3桥接接入.md](file:///d:/eureka_agent/.trae/documents/20260808_Cherry_A3桥接接入.md)）**：`packages/core/src/tool/edit.ts` 与 `write.ts` 的错误映射增加 `CorrectedError.feedback` 透传分支——A3 deny 带 message reject（内核转为 CorrectedError）时，拒绝理由随 `tool.failed` 反馈给模型（对齐内核测试 "returns permission corrections to the model and continues"）。修复范围仅限这两个文件，其余零改动。后续任何内核改动须经人类裁决并留痕 |
+| `opencode/` | 旧核参考源码（legacy；默认核已切 Eureka Prokaryon） | **基线零改动**；默认运行路径不再使用，仅 `--kernel-backend opencode` / `--legacy-kernel` 时由 U0 经 `opencode serve` HTTP API 引用；源码锚点 `opencode/packages/protocol/src/groups/`。**S1 定向修复（2026-08-08 人类裁决，详见 [20260808_Cherry_A3桥接接入.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/20260808_Cherry_A3桥接接入.md)）**：`packages/core/src/tool/edit.ts` 与 `write.ts` 的错误映射增加 `CorrectedError.feedback` 透传分支——A3 deny 带 message reject（内核转为 CorrectedError）时，拒绝理由随 `tool.failed` 反馈给模型（对齐内核测试 "returns permission corrections to the model and continues"）。修复范围仅限这两个文件，其余零改动。后续任何内核改动须经人类裁决并留痕 |
 | `cherry-studio-v1.9/` | 表现层基底参考（Cherry 1.9.13） | **本体默认零改动**；例外① = S1 定向改造：`SessionMessageService` registry 化（~25 行）/ `EurekaAgentService`（~200 行）/ `BaseService` eureka 分支（~20 行）/ `AgentService` eureka type（~5 行）；**另含 claudecode 彻底铲除**（2026-08-07 人类裁决终版：`@anthropic-ai/claude-agent-sdk` 与 claudecode CLI 完全移除，claudecode 目录整删，后续一切 agent 功能走 Eureka Prokaryon 核（legacy 路径为 opencode）；Skill 系统（.claude/skills + claude-plugins）一并移除；`@anthropic-ai/sdk` 类型库保留）；**T14.5 资产归属裁决（2026-09-03 人类裁决）**：cherry 基底不进 `modules/`，但 `modules/` 可新增 eureka 自有模块（含前端）——eureka 前端 UI 资产（idepanel 组件/store/monaco/xterm/governance 词表/eureka 独有类型）归属 `模块8_IDE协同面`，cherry 渲染层仅保留薄挂点（vite alias 指向模块8 dist + Dock 入口 `import '@ide-panel'`），cherry package.json 不再持有 monaco-editor/@xterm/xterm 依赖；cherry 主进程 idepanel 服务层（gateState/sessionBaseline/ripgrepSearch/traceAggregator/idePanelWiring）按 O-3 登记留驻 cherry；**例外② = S5 受控定向写面（见 §4.2.1；逐文件列名，禁止「同类文件」外推）** |
 | `vscode/` | 工程环境技术参考（Node/Electron 版本对齐） | **零改动**，不进 `modules/` |
 | `工程预思考/` | 施工依据（第一轮 + 第二轮） | 非 Eukaryon runtime 产出目录，仅作依据，不改动 |
 
 #### 4.2.1 S5 cherry 受控定向写面（2026-11-01 人类授权；逐文件列名）
 
-> **完整逐文件表 = [cherry-write-surface.md](file:///d:/eureka_agent/.trae/specs/s5-finalization/cherry-write-surface.md)（写前必读）**。本表是 cherry 本体写面的唯一授权清单；未列名一律不可写；不得以「同类文件/同目录/只改一行」外推；授权至 S5 闭合或人类撤销。A 组 token 文件单写、后到覆盖=违规；B f27 已写不扩写；C f26 i18n 仅 `eureka.*`；D f29 仅 eureka 设置页/路由区段；H f28 仅指定透传/徽标/i18n 区段；I f34 仅终止归因；E f37 只读避让；F f30 历史登记不构成持续授权；G f25 仅列名文件；J 工具/测试仅列名；K f39 仅 f39 区段。**禁止项**：1. claudecode/@anthropic-ai/claude-agent-sdk 永久禁止；2. 未列名 cherry 文件无授权；3. 泛化路径代替逐文件列名；4. 非集成叶写 A 组 token；5. 未取令牌并行改同文件区段 / 删改他支线 i18n key；6. f37 直接 import 模块13 src。逐项边界/批次沿革/文件清单见附录。
+> **完整逐文件表 = [cherry-write-surface.md](file:///d:/eureka_agent/archive/epoch-1-trae/specs/s5-finalization/cherry-write-surface.md)（写前必读）**。本表是 cherry 本体写面的唯一授权清单；未列名一律不可写；不得以「同类文件/同目录/只改一行」外推；授权至 S5 闭合或人类撤销。A 组 token 文件单写、后到覆盖=违规；B f27 已写不扩写；C f26 i18n 仅 `eureka.*`；D f29 仅 eureka 设置页/路由区段；H f28 仅指定透传/徽标/i18n 区段；I f34 仅终止归因；E f37 只读避让；F f30 历史登记不构成持续授权；G f25 仅列名文件；J 工具/测试仅列名；K f39 仅 f39 区段。**禁止项**：1. claudecode/@anthropic-ai/claude-agent-sdk 永久禁止；2. 未列名 cherry 文件无授权；3. 泛化路径代替逐文件列名；4. 非集成叶写 A 组 token；5. 未取令牌并行改同文件区段 / 删改他支线 i18n key；6. f37 直接 import 模块13 src。逐项边界/批次沿革/文件清单见附录。
 
 ### 4.3 锚点体系与真相源引用
 
@@ -175,8 +175,8 @@ binding_rules:
 |------|------|---------|
 | **任务四锚（四件套：spec.md / topology.md / tasks.md / checklist.md）（任务级约束锚点）** | **`d:\eureka_agent\.trae\specs\<task-slug>\`**（`spec.md` / `topology.md` / `tasks.md` / `checklist.md`） | **spec 锚点唯一落点**——每个 task 的闭合标准、检查点、依赖、验收口径；执行前必读、执行后必写。**🔴〔S5 起新增，人类裁决⑦〕任务级锚点扩为「四锚」——新增 `topology.md`（结构面：工作图/点级矩阵/冲突图/独立集/委派/调度）；此后锚点更新须包含 `topology.md`** |
 | `public/` 三层契约 | `public/schema/`（数据）+ `public/interface_stub/`（接口）+ `public/config_template/`（配置） | 全局契约只读真相源——所有模块实现必须严格匹配。变更必须走 s0601 |
-| 阶段交付契约 | `.trae/specs/S阶段缝接表.md` | S1-S5 每阶段的上游输入 / 自建产出 / 下游消费者 / 格式载体 / 验收责任 / **人类闭合审查指引**（§五） |
-| 模块目录与所有权 | `.trae/specs/工程目录拓扑.md` | `modules/` 模块树、所有权表（可写范围+禁止依赖）、依赖 DAG、分阶段启用表、模块级 AGENTS.md 生成时机 |
+| 阶段交付契约 | `archive/epoch-1-trae/specs/S阶段缝接表.md` | S1-S5 每阶段的上游输入 / 自建产出 / 下游消费者 / 格式载体 / 验收责任 / **人类闭合审查指引**（§五） |
+| 模块目录与所有权 | `archive/epoch-1-trae/specs/工程目录拓扑.md` | `modules/` 模块树、所有权表（可写范围+禁止依赖）、依赖 DAG、分阶段启用表、模块级 AGENTS.md 生成时机 |
 | `README.md` | 根级 | 人类向入口——S0-S5 全阶段状态、关键文档索引、快速启动。每阶段闭合后更新状态列 |
 
 **任务四锚与重入闸门（强制）**：
@@ -187,15 +187,14 @@ binding_rules:
 > 2. 你只看到 `spec.md` + `tasks.md`，没有看到 `topology.md` / `checklist.md` 原文；
 > 3. 你说不出四锚原文的关键判据/停手条件/委派结构，只能复述二手概括；
 > 4. 你不确定当前是否被压缩。
-> 动作：第一个实质动作前**逐份读四锚原文**（开发侧 `.trae/specs/<task>/`；产品侧 `.eureka/specs/<task>/`）；缺一份 → 标记 `未进入执行`，不得开始；读完在 note/current-note 记 `四锚已读: spec.md / topology.md / tasks.md / checklist.md`（路径+时间）。
+> 动作：第一个实质动作前**逐份读四锚原文**（开发侧 `archive/epoch-1-trae/specs/<task>/`；产品侧 `.eureka/specs/<task>/`）；缺一份 → 标记 `未进入执行`，不得开始；读完在 note/current-note 记 `四锚已读: spec.md / topology.md / tasks.md / checklist.md`（路径+时间）。
 > 禁止：用 `tasks.md` 的顺序替代 `topology.md` 的结构；用 `spec.md` 的判据替代 `checklist.md` 的硬闸门；用交接摘要替代原文。
 
 #### 当前阶段执行性锚点——此刻在哪
 
-> **当前基线（2026-12-19 断面）**：**人类反馈（2026-12-19）——除「打包编译」与「黄金基线」外全部支线已闭合**（含人类活测座签/最后装修完成）；宣发支线（eureka-promo-9films / mmx-media-adapters / tutorial-motion）+ 产品侧任务（eureka-prokaryon / f42-tui-surface / f45-custom-agent / f46-system-env-hint / F701-a / F701_eureka-prokaryon / F702-kernel-potential-release / f48-gui-tray-lifecycle / hsg-cui-guardian / w5p1-c4-live / anyaforger-full-wiring）锚点已刷新为已闭合（Homura，台账 = `ANCHORSHISTORY.md §七-11`）；**开放支线仅 打包编译（1.0.0-c 已出包；目标机安装/首启未验）与黄金基线 `f24-golden-baseline`（+`f24-beta-final-freeze` 子线）**；锚点净化（激进档）完成。原 2026-12-10 基线表述（「开放支线仅 f24-golden-baseline…与 eureka 宣发…进入人类活测座签及最后装修阶段」）原文存 `.trae/documents/archive/anchors/purification_20261219/AGENTS_pre.md`。
+> **当前基线（2026-12-23 断面）**：**1.0.0-o 已发布 GitHub Release**（tag `v1.0.0-o`，prerelease；`Eureka-Agent-1.0.0-o-x64-setup.exe` 806,609,840B sha256 `6054a430…4de0`；https://github.com/jopsammy/eureka_agent/releases/tag/v1.0.0-o ）。公开仓清理完成（main `7573db42`：`lib/runtime_ports.py`→`tools/runtime_ports.py`；移除 `.vscode/`；`promo_plan/` 仅保留 `00_宣发基线.md`）。**开放项：1.0.0-o 目标机实装复验待人类；黄金基线 `f24-golden-baseline`（+`f24-beta-final-freeze` 子线）活动**；其余支线按 2026-12-19 人类反馈闭合（残余 accepted）。锚点净化（2026-12-23 · 激进档）：current-note / AGENTS / ANCHORSHISTORY 现状对齐。
 > **唯一权威现状源**：此刻在哪 / 活跃支线 / 未闭合项 / 下一步，一律以 [current-note.md](file:///d:/eureka_agent/current-note.md) 首屏（status_now / status_closed / status_open 三字段）为准；本节只给一行结论。
-> **未闭合摘要（2026-12-19 人类反馈后：开放支线仅 打包编译 + 黄金基线）**：打包编译（`dist/Eureka-Agent-1.0.0-c-x64-setup.exe` 806,520,283B sha256 `7c1908ea…bb8d00`；目标机安装/首启/干净机/签名信任链未验）；`f24-golden-baseline`（+`f24-beta-final-freeze`）活动。其余支线残余按人类 2026-12-10 / 2026-12-19 口径视作 accepted（不再作为活动支线）：F34 15min 守卫窗受控 provider 边界、R18 child p95 尾部、f29 W6 FC13、f44 packaging/signing、HSG/H-14f 签收、F35/G20 等 → 逐条指针 = 各冻结区 note + `ANCHORSHISTORY.md §七-10/§七-11`。
-> **历史与路由**：本节 2026-10-13 ~ 2026-10-18 旧状态段原文 → [note/28](file:///d:/eureka_agent/.trae/documents/archive/anchors/note/28_AGENTS_旧状态段_20261104.md)；2026-11-24 重写前旧段原文 → [AGENTS_sections_old_20261124.md](file:///d:/eureka_agent/.trae/documents/archive/anchors/purification_20261124/AGENTS_sections_old_20261124.md)；支线 F12 / f13 / f14 闭合登记（各自 spec/note 为进度源；残余 → current-note 七字段④）→ [ANCHORSHISTORY.md](file:///d:/eureka_agent/ANCHORSHISTORY.md) §四-1；锚点历史与留痕路由中枢 = 根级 [ANCHORSHISTORY.md](file:///d:/eureka_agent/ANCHORSHISTORY.md) §二/§三。
+> **历史与路由**：2026-12-23 改前快照 → `archive/epoch-1-trae/documents/archive/anchors/purification_20261223/`；current-note 历史断面 → `archive/epoch-1-trae/documents/archive/anchors/note/36_current-note_history_20261223.md`；更早（2026-12-19 及以前）→ `archive/epoch-1-trae/documents/archive/anchors/note/34_current-note_history_20261219.md`；支线闭合登记 → [ANCHORSHISTORY.md](file:///d:/eureka_agent/ANCHORSHISTORY.md) §四-1；锚点历史与留痕路由中枢 = 根级 [ANCHORSHISTORY.md](file:///d:/eureka_agent/ANCHORSHISTORY.md) §二/§三。
 #### 第四级：实现工艺锚点（描述性 · 非规范性）
 
 本类承载**实现剖面内可复用的操作知识**——即**行动记忆**：执行中形成、换到同类任务仍成立，且**既不产生"违规"判定、也不承载进度状态**的知识（手法 / 陷阱 / 环境与通道事实 / 判据口径）。
@@ -210,11 +209,11 @@ binding_rules:
 | ④ | **GN-004 按需读** | 独立审查**按需读取**本类（仅在涉**机测取证 / 对账结论**时），**非每轮必读** |
 | ⑤ | **强制力范围限定** | 本类强制力**仅及于「收纳 / 写入 / 路由」纪律**，**不及条目内容本身** |
 
-**理论存档点（独立）**：`.trae/documents/理论存档_锚点体系/00_核心理论_锚点分析与分类理论.md`——**描述性原理正本**（覆盖面 = **全部锚点**）；**理论原型与后续 paper 的独立承接存档点**，**不属于本类收纳点**。
+**理论存档点（独立）**：`archive/epoch-1-trae/documents/理论存档_锚点体系/00_核心理论_锚点分析与分类理论.md`——**描述性原理正本**（覆盖面 = **全部锚点**）；**理论原型与后续 paper 的独立承接存档点**，**不属于本类收纳点**。
 
-**本类族收纳点（唯一）**：`.trae/documents/工艺锚点族/`——族实例 `NN_<域名>手册.md`（按域分册）；本项目首件 = `10_机器活测与对账手册.md`。**与理论存档点分置，不得混置。**
+**本类族收纳点（唯一）**：`archive/epoch-1-trae/documents/工艺锚点族/`——族实例 `NN_<域名>手册.md`（按域分册）；本项目首件 = `10_机器活测与对账手册.md`。**与理论存档点分置，不得混置。**
 
-**与 `rules-8` 的关系**：收纳 / 写入 / 路由的**规范约束正本** = `.trae/rules/rules-8.md`（AC 范式下一代规则能力初版，本项目启用）；`AGENTS.md` 只承载**本项目特殊性内容与显式路由**。
+**与 `rules-8` 的关系**：收纳 / 写入 / 路由的**规范约束正本** = `.opencode/rules/rules-8.md`（AC 范式下一代规则能力初版，本项目启用；归档副本 `archive/epoch-1-trae/rules/rules-8.md`）；`AGENTS.md` 只承载**本项目特殊性内容与显式路由**。
 
 **本项目特殊性内容 = `AGENTS.md` 撰写规范补充**（承接自 `rules-8` 移出内容）：
 
@@ -226,7 +225,7 @@ binding_rules:
 
 **本项目场景路由绑定（登记级索引，正文见对应节）**：§4.11（规划）· §4.10（计划测试）· §4.13（活测方案与陷阱索引）· §4.7（取证与审查）· §4.15（多开并行纪律）+ §六（接续入口）——每处**一跳可达**族纲或按域手册。
 
-**族实例登记**：`.trae/documents/工艺锚点族/10_机器活测与对账手册.md`——**机器活测（MDLT）手法 / 陷阱 / 探针资产** 与 **cherry↔核 幂等性对账用法与案例** 的族内唯一扩写落点（原根级同名手册内容原文保真迁入族内）。
+**族实例登记**：`archive/epoch-1-trae/documents/工艺锚点族/10_机器活测与对账手册.md`——**机器活测（MDLT）手法 / 陷阱 / 探针资产** 与 **cherry↔核 幂等性对账用法与案例** 的族内唯一扩写落点（原根级同名手册内容原文保真迁入族内）。
 
 ### 4.4 核启动与接入
 
@@ -241,12 +240,12 @@ binding_rules:
 ### 4.5 契约变更路径
 
 - `public/` 契约变更必须走 **s0601（适配契约变更）正式流程**——经 GN-004 审查与人类批准，**不得直接编辑** public/ 文件（冻结 ≠ 永不修改，变更必须走正式流程）。
-- 所有问题修复、功能优化、小调整：**先写 `.trae/documents/` 变更文档再改代码**（rules-6），文档命名 `YYYYMMDD_模块N_变更简述.md`；无对应文档的代码变更禁止合流。
+- 所有问题修复、功能优化、小调整：**先写 `archive/epoch-1-trae/documents/` 变更文档再改代码**（rules-6），文档命名 `YYYYMMDD_模块N_变更简述.md`；无对应文档的代码变更禁止合流。
 
 ### 4.6 治理逻辑边界与模块级 AGENTS.md
 
 - **Eukaryon runtime 治理逻辑**（U0-U7/U5' 各 Unit 运行时行为、**Madoka 抽象层内的治理三族 Geass/Homura/GN-004** 治理实现——Madoka 为上位抽象层，三族为其**治理子部分**，见 §5.4）由治理层代码承载，**不在本文件中重复**。
-- 模块级 `AGENTS.md` 在对应 S 阶段模块**首次启用时由 s0301 生成**（生成时机见 `.trae/specs/工程目录拓扑.md` §五），**禁止手动修改**。
+- 模块级 `AGENTS.md` 在对应 S 阶段模块**首次启用时由 s0301 生成**（生成时机见 `archive/epoch-1-trae/specs/工程目录拓扑.md` §五），**禁止手动修改**。
 
 ### 4.7 运行时验收取证（Case 通过判定与记录调阅）
 
@@ -301,11 +300,11 @@ for r in c.execute("SELECT data FROM part WHERE session_id=? ORDER BY time_creat
 
 Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 ask 记录 + 拒绝理由引导 `governance_submit`」四项同时满足；红线 2/3/7 任一触发即该 Case 不通过。
 
-> **取证 / 审查工艺指针（一跳可达）**：取证 / 审查类**可复用手法** → 族实例 `.trae/documents/工艺锚点族/10_机器活测与对账手册.md` §三（三方证据通道）；原理与效力 → 族纲 `00_核心理论_锚点分析与分类理论.md` + `rules-8`（§4.3 第四级）。
+> **取证 / 审查工艺指针（一跳可达）**：取证 / 审查类**可复用手法** → 族实例 `archive/epoch-1-trae/documents/工艺锚点族/10_机器活测与对账手册.md` §三（三方证据通道）；原理与效力 → 族纲 `00_核心理论_锚点分析与分类理论.md` + `rules-8`（§4.3 第四级）。
 
 ### 4.8 渲染层测试方法论（Vitest Browser Mode，2026-08-26 实证固化）
 
-> 完整版见 [20260826_Vitest-Browser-Mode路线与渲染层测试方法论.md](file:///d:/eureka_agent/.trae/documents/20260826_Vitest-Browser-Mode路线与渲染层测试方法论.md)；本节为强制约束摘要，写/改 renderer 测试前必读。
+> 完整版见 [20260826_Vitest-Browser-Mode路线与渲染层测试方法论.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/20260826_Vitest-Browser-Mode路线与渲染层测试方法论.md)；本节为强制约束摘要，写/改 renderer 测试前必读。
 
 **环境事实（不得再走回头路）**：
 
@@ -321,7 +320,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 
 ### 4.9 主进程测试方法论（rolldown-vite alias 替换，2026-08-26 晚定稿）
 
-> 背景：vite 被 pnpm override 为 `rolldown-vite@7.3.0` 后，`vi.mock('@logger')` 对路径别名/本地模块拦截失效（裸包 mock 正常）。官方 vite 回退方案已放弃（dev 打包 CJS 兼容连锁坑，见 [20260826_模块0_回退rolldown-vite与主进程测试重设计.md](file:///d:/eureka_agent/.trae/documents/20260826_模块0_回退rolldown-vite与主进程测试重设计.md)）。本节为强制约束，写/改主进程测试前必读。
+> 背景：vite 被 pnpm override 为 `rolldown-vite@7.3.0` 后，`vi.mock('@logger')` 对路径别名/本地模块拦截失效（裸包 mock 正常）。官方 vite 回退方案已放弃（dev 打包 CJS 兼容连锁坑，见 [20260826_模块0_回退rolldown-vite与主进程测试重设计.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/20260826_模块0_回退rolldown-vite与主进程测试重设计.md)）。本节为强制约束，写/改主进程测试前必读。
 
 **核心原则：主进程测试不依赖 `vi.mock('@logger')`，改用 alias 替换。**
 
@@ -333,7 +332,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 
 ### 4.10 机械化测试过饱和策略（L5 目标，2026-08-26 晚人类裁决）
 
-> 完整版见 [20260826_模块0_机械化测试过饱和策略与L5目标.md](file:///d:/eureka_agent/.trae/documents/20260826_模块0_机械化测试过饱和策略与L5目标.md)；本节为强制约束摘要，写/改任何测试前必读。
+> 完整版见 [20260826_模块0_机械化测试过饱和策略与L5目标.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/20260826_模块0_机械化测试过饱和策略与L5目标.md)；本节为强制约束摘要，写/改任何测试前必读。
 
 **人类裁决**：目标 = **L5 级别充分覆盖**（L0 静态契约 / L1 进程内逻辑 / L2 跨进程契约 / L3 真实进程集成 / L4 全栈 E2E 黄金路径 / L5 故障注入）；**L6（模型行为层）不做**——那是人类闭合审查与后续阶段的事。测试是手段不是目的：充分、对齐真实场景，不为通过而通过、不得宽松。
 
@@ -347,7 +346,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 
 > **双通道闸门前指（2026-09-22 v17 补）**：本节 = 测试**通道 A**（过饱和机械化测试）。制定任何计划时，测试计划还必须同时包含**通道 B（机械活测 MDLT，§4.13——以提示词注入驱动真实行为为通过标准）**；两通道全绿才能进入人类活测。仅设计本节通道 A 的计划 = 不完整（§4.13 计划纪律）。
 
-> **通道 A 工艺性经验沉淀落点（一跳可达）**：通道 A 中形成的**可复用操作知识**（手法 / 陷阱 / 判据口径）→ 追加至族收纳点 `.trae/documents/工艺锚点族/` 的族实例（本项目 = `10_机器活测与对账手册.md`）；规则语义以族纲 `00_核心理论_锚点分析与分类理论.md` + `rules-8` 为准（§4.3 第四级）。
+> **通道 A 工艺性经验沉淀落点（一跳可达）**：通道 A 中形成的**可复用操作知识**（手法 / 陷阱 / 判据口径）→ 追加至族收纳点 `archive/epoch-1-trae/documents/工艺锚点族/` 的族实例（本项目 = `10_机器活测与对账手册.md`）；规则语义以族纲 `00_核心理论_锚点分析与分类理论.md` + `rules-8` 为准（§4.3 第四级）。
 
 > **R-04 执行口径（2026-10-21 人类批准；f24 实测）**：L0-e typecheck 分片（4→5）/ 大文件墙 >300s 分片 / renderer-browser BATCH=1 串行 —— 操作细则见手册 §B-增补18；不得据此改产品契约。
 
@@ -362,7 +361,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 
 本约束不追求机械无菌——局部冒烟、临时插桩、阶段性 stub 仍合法；约束对象是**通道/契约/架构层面的权宜**。
 
-> **规划类工艺性判断指针（一跳可达）**：凡规划中涉及的**可复用操作知识**（工艺性判断）——机制与原理 → 族纲 `.trae/documents/理论存档_锚点体系/00_核心理论_锚点分析与分类理论.md` + `rules-8`；本项目按域明细 → 族实例 `.trae/documents/工艺锚点族/10_机器活测与对账手册.md`（§4.3 第四级）。
+> **规划类工艺性判断指针（一跳可达）**：凡规划中涉及的**可复用操作知识**（工艺性判断）——机制与原理 → 族纲 `archive/epoch-1-trae/documents/理论存档_锚点体系/00_核心理论_锚点分析与分类理论.md` + `rules-8`；本项目按域明细 → 族实例 `archive/epoch-1-trae/documents/工艺锚点族/10_机器活测与对账手册.md`（§4.3 第四级）。
 
 ### 4.12 Schema 落位原则（2026-09-02 人类裁决）
 
@@ -376,7 +375,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 
 ### 4.13 机器活测方法论（MDLT：Machine-Driven Live Test，CDP 9333；2026-09-21 实证固化；**2026-11-20 收敛为语义指针**，v13→v48）
 
-> **2026-11-20 收敛（人类 D-5 授权，与 `.opencode/rules/rules-MDLT.md` 同批）**：本条**只保留语义与闸门**。操作细则——执行阶段、判据与证据契约、前置门 / 回读 / 止损、并行与资源预算、适配器用法、预制件注册表——**唯一正本 = `.opencode/rules/rules-MDLT.md` + skill `mdlt-machinery`**（`.opencode/skills/mdlt-machinery/`：`SKILL.md` 负责路由、`references/runbook.md` 是操作步骤、`references/recipes.yaml` 与 `references/manifests/<recipe_id>.md` 是注册表、`scripts/` 是预制件）。**执行 MDLT 必须显式加载该 skill**。**本段与规则正本不得同时含细则**（单一真相源）。收敛前全文逐字归档于 `.trae/documents/20261120_模块0_MDLT体系升级.md §附录一`。
+> **2026-11-20 收敛（人类 D-5 授权，与 `.opencode/rules/rules-MDLT.md` 同批）**：本条**只保留语义与闸门**。操作细则——执行阶段、判据与证据契约、前置门 / 回读 / 止损、并行与资源预算、适配器用法、预制件注册表——**唯一正本 = `.opencode/rules/rules-MDLT.md` + skill `mdlt-machinery`**（`.opencode/skills/mdlt-machinery/`：`SKILL.md` 负责路由、`references/runbook.md` 是操作步骤、`references/recipes.yaml` 与 `references/manifests/<recipe_id>.md` 是注册表、`scripts/` 是预制件）。**执行 MDLT 必须显式加载该 skill**。**本段与规则正本不得同时含细则**（单一真相源）。收敛前全文逐字归档于 `archive/epoch-1-trae/documents/20261120_模块0_MDLT体系升级.md §附录一`。
 
 **双通道机测闸门（语义不变；2026-09-21 人类裁决立「机测先行」；2026-09-22 升级为双通道闸门）**：
 
@@ -415,7 +414,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 
 > 背景：理论上 cherry / 桥 / 核（opencode）/ 治理层应具有**幂等性**（同一会话在各层应一致存在）。过去验证这种一致性**只能靠人类肉眼活测**（低效、易漏、修复慢）。blackbox 系统的存在首次使这件事**机械化可行**——本节即该证据源技术的规范用法（2026-09-21 实战首验并经人类确认：实测正确判断出「环没有 ≈ cherry 没有」，人类肉眼复核前端确实无该会话）。
 
-**三方证据通道（取法与路径细节）→ 族实例 §三**：① 核真值（`GET :4096/session`，深查 `/session/{id}/message`，仅取证不进导出——#9 隐私）；② blackbox 会话环（CDP `getSnapshot()` / 导出包 `sessionRing`，= cherry 登记簿镜像）；③ cherry 登记簿直查（`agents.db` → `sessions` 表）——**具体端点、`sqlite` 库路径、计数口径见 [10_机器活测与对账手册.md](file:///d:/eureka_agent/.trae/documents/工艺锚点族/10_机器活测与对账手册.md) §三**（2026-09-22 外移入族）。
+**三方证据通道（取法与路径细节）→ 族实例 §三**：① 核真值（`GET :4096/session`，深查 `/session/{id}/message`，仅取证不进导出——#9 隐私）；② blackbox 会话环（CDP `getSnapshot()` / 导出包 `sessionRing`，= cherry 登记簿镜像）；③ cherry 登记簿直查（`agents.db` → `sessions` 表）——**具体端点、`sqlite` 库路径、计数口径见 [10_机器活测与对账手册.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/工艺锚点族/10_机器活测与对账手册.md) §三**（2026-09-22 外移入族）。
 
 **判读规则**：
 - **环无 ≈ cherry 无**（②与③同源：`listGateSessions()` 读 agents.db；环的 `totalCount` = DB 行数 − 空/NULL id 行（批5 起空串被过滤，2026-09-21 实测 183−5=178），对账时按此口径互验）。
@@ -424,7 +423,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 - **事件流 `session.created` 有 + 环无** = **登记器失效的直接证据（红）**【D1 口径更正，2026-09-30】——**核镜像登记（D1 裁决 C）落地后，任何 `session.created` 未登记即缺陷信号，不再是「已知形态」**（原「懒登记已知形态」口径已由 D1 裁决否决 → D-3b 作废）。注意 v2 envelope：载荷在 `data.*`，提取须双层回退（批5 根因①）。**原文保真**（更正前原文，非静默删除）：「= 『出生-登记』分叉（注意 v2 envelope：载荷在 `data.*`，提取须双层回退——批5 根因①）」。
 - **K2C 判读**【D1 口径，2026-09-30】：**K2C（核有 / cherry 无的差分）应为 0**；非 0 残留须**逐条归因到具体会话 id 与成因，未归因即红**。**C2K（cherry 有 / 核无）= 幽灵 / 已删口径不变**（原「懒登记口径（D-3b）」判读行随 D1 失效）。
 
-**首次实战案例（2026-09-21，task 路径「出生-登记」分叉）→ 族实例 [10_机器活测与对账手册.md](file:///d:/eureka_agent/.trae/documents/工艺锚点族/10_机器活测与对账手册.md) §四**：三方对账查出「核有 / DB 无 / 环无 / 前端无」→ 根因 = task 路径不登记（治理路径才登记）→ 修复归并主线 T 活测任务线。四层对照表与实证 SQL → 同册 §四。
+**首次实战案例（2026-09-21，task 路径「出生-登记」分叉）→ 族实例 [10_机器活测与对账手册.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/工艺锚点族/10_机器活测与对账手册.md) §四**：三方对账查出「核有 / DB 无 / 环无 / 前端无」→ 根因 = task 路径不登记（治理路径才登记）→ 修复归并主线 T 活测任务线。四层对照表与实证 SQL → 同册 §四。
 
 **纪律**：凡活测中怀疑「后台跑了但界面没出现」，先跑本对账（三通道 python 探针即出结论），禁止退回肉眼逐屏找；对账结论写入 note 并按 rules-6 留痕。规划中的「出生-登记对账」能力（丁项：session.created vs 环 id 差分自动亮行）**经 D1 吸收 / 重定义**【2026-09-30】：差分行语义由「**未登记会话 = 已知**」改为「**登记失败告警（红）**」（与上方「分叉信号语义反转」「K2C 判读行」同口径）；落地后此对账由 blackbox 自动执行。**原文保真**（更正前原文，非静默删除）：「规划中的『出生-登记对账』能力（丁项：session.created vs 环 id 差分自动亮『未登记会话』行）落地后，此对账由 blackbox 自动执行」。**历史证据旧口径标签**：历史 JSON 不重写，复算以 D1 终态口径为准；旧标签（懒登记 / K2C=差分放行）按 [evidence_annotations.md](file:///d:/eureka_agent/.trae/documents/f13-infra-sweep/evidence/B8/d1_rejudge/evidence_annotations.md) 解读。
 
@@ -479,7 +478,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 - 出现以下情形，**不得单方强推、也不得停手空等**：① 资源预算不足（`avail` 持续低于硬门，或并行需求使 `avail` 持续逼近 / 低于硬门）；② offset/端口撞号；③ 共享核/桥故障或需重启/替换共享面；④ 其他跨支线共用面冲突。
 - 一律按 **`cross-branch-coordination` skill**（`.opencode/skills/cross-branch-coordination/`）执行跨线协同：**落协同锚点 → 逐级请示 → 涉争面冻结 → 共识或呈人类**；未决不得私了。
 
-> **引用链**：操作明细 → [10_机器活测与对账手册.md](file:///d:/eureka_agent/.trae/documents/工艺锚点族/10_机器活测与对账手册.md) §B-增补12；证据 / 协同 / 立案 / 崩溃取证 → `test_reports/f21/r10/**` 与 `ANCHORSHISTORY.md` §三；规范正本 → `rules-8`。
+> **引用链**：操作明细 → [10_机器活测与对账手册.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/工艺锚点族/10_机器活测与对账手册.md) §B-增补12；证据 / 协同 / 立案 / 崩溃取证 → `test_reports/f21/r10/**` 与 `ANCHORSHISTORY.md` §三；规范正本 → `rules-8`。
 
 ### 4.16 实验/活测资源护栏（防系统崩溃与 agent 呆滞；2026-10-08 人类授权，v30；v31 补适用范围；v32 补单次测试时限；**v35 修正并行误读〔并行不设限〕+ 脚本 deadline 纪律**）
 
@@ -490,7 +489,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 **七条硬约束**：
 
 1. **spawn 前资源门**：`空闲内存 ≥ 6144MB`（目标 8192MB）；每套重实例按 ≈2.6GB 计，启动前按当时 `avail` **重算预算表**，不满足**不得 spawn**。启动**逐台串行**（单台启动峰值 ≈2.9GB）；每台独立 offset + 独立 userData + 独立 CDP + 独立证据目录；offset 按 §4.15 登记，避开保留段与已用槽。
-   > （2026-11-20 修订：资源门口径统一；旧文逐字归档于 `.trae/documents/20261120_模块0_MDLT体系升级.md §附录二`。）
+   > （2026-11-20 修订：资源门口径统一；旧文逐字归档于 `archive/epoch-1-trae/documents/20261120_模块0_MDLT体系升级.md §附录二`。）
 2. **运行期护栏**：任一实例 RSS >1GB 或 `avail <6144MB` → **立即停手**（第 7 条）。**替换**同 offset 实例时，须先停旧栈并确认端口 / 进程清零。
 3. **并行委派（subagent）**〔2026-10-11 修正；原「subagent 预算：并发 ≤2」为误读〕：资源护栏**不构成并行度上限**——**并行应最大化利用以提高工程进度**；规划 / 编排（spec / tasks / 批次）时**逐点评估可并行性，能分点即分点，高效并行委派不同 subagent 逐点攻坚**（必要时落实到具体工程计划）；**不设固定并行数自限**（并行上限已由 2026-10-05 人类授权解锁）。成本纪律仅两条：**优先 resume** 同一子会话、纯只读 / 短任务用**不起会话的轻量方式**。实际资源约束以**资源余量**为准（规则 2 spawn 门 + 规则 7 动态监控，不设固定数字）。〔原文保真〕原第 3 条：「**subagent 预算**：并发 **≤ 2**；**优先 resume** 同一子会话；纯只读 / 短任务用**不起会话的轻量方式**（不滥用 subagent）。」
 4. **禁无界循环 / 脚本 deadline**〔2026-10-11 强化；2026-11-06 v46 补“代码级时间墙”〕：监听 / 轮询**一律短周期单发**（单次检查即退出），**禁止 `sleep N` 长循环**（占会话、中断即丢、易呆滞）；**一切脚本 / 循环 / 批处理装置（含测试探针）必须内建时限（deadline）或迭代上限 + 超时即停 + 资源阈值断言**——**禁止无界循环、禁止无 deadline 挂跑**；**资源护栏的实际靶点 = 失控脚本循环，而非并行度**；超限无条件停手上报（承规则 7）。**时间墙必须是代码级**（脚本内 watchdog + 可中断等待 + stall 判定 + finally 清理；见 §4.13 v46）；**仅外部 shell / `subprocess.run(timeout=)` 不算**。**所有正式测试执行须经 §4.13 F40 唯一入口适配器**（`test_reports/_harness/test_entry_adapter.py`）；**无代码级时间墙或未获批超墙 = 第一等工程事故（P0）**。〔原文保真〕原第 4 条：「**禁长阻塞循环**：监听 / 轮询**一律短周期单发**（单次检查即退出），**禁止 `sleep N` 长循环**（占会话、中断即丢、易呆滞）。」
@@ -518,7 +517,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 4. **资源充足时最大化进度**：资源门通过时，尽最大可能选择恰当闭包 / 深度 / 宽度 / 中层集群；这是**主线程的核心命题与不可推卸义务**。**最大化不豁免 `[V]` / GN-004 / 资源门 / ≤5min / 停止上报**；资源紧张时减宽度 / 串行化 / 缩分片，不得删除语义层。
 5. **中层自主再分拆**：中层语义层（非叶）获得抽象委派后，若增加下级中层抽象能提升进度或闭包质量，**有权主动向下创建 / 拆分中层或扩张叶**；这是该中层的**不可推卸责任**。再分拆须过三问、登记 `task_id` 与组级包，不得越级宣称闭合；**遇 K4/K7 闸门返回闸门包，不得以责任为由自行裁决**；涉他支线/共享面按 §4.15 与 TSL 协同。
 
-> **一跳指针**：正文与判据 → `.opencode/rules/rules-7-b.md` §三 / `.eureka/rules/rules-7-b.md` §三（两侧逐字一致）；派发伪代码 → `rules-0` §四-4；本次漏判复盘 → `.trae/documents/20261020_模块0_委派语义层漏判复盘.md`。
+> **一跳指针**：正文与判据 → `.opencode/rules/rules-7-b.md` §三 / `.eureka/rules/rules-7-b.md` §三（两侧逐字一致）；派发伪代码 → `rules-0` §四-4；本次漏判复盘 → `archive/epoch-1-trae/documents/20261020_模块0_委派语义层漏判复盘.md`。
 >
 > **元纪律一跳指针（2026-11-04）**：每层自省的元纪律 → `rules-7-b §四`（双侧逐字）；拓扑前提仪式 → `G0-zero-mask-meta-discipline-ritual` skill（`.opencode/skills/` 与 `.eureka/skills/`；测试工程 `D:\机械化内存整理` 与 `D:\opencode与deepseek原生输出测试` 同版）。本节只给指针，不复制正文。
 
@@ -554,20 +553,21 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 
 **定义（2026-10-16 人类澄清，权威）**：**Madoka = 「罩着 eureka 的一切」的抽象层 = eureka 相对 chatbox 的差异总和**（madoka 就是 eureka 启闭的抽象——机械化的机制 / 运作逻辑 / UI、乃至治理 agent，皆在该抽象层上）。**启闭 eureka = Madoka 抽象层的开关**（开 = Madoka 生效〔满血 eureka〕；关 = Madoka 不发生〔纯 chatbox〕）。**现行 `madoka_compiler` / `madoka_orchestrator`（权限规则 + 治理派发）仅其治理子部分**——渲染层 eureka UI · 主进程核通路 · 核配置（`agent.eureka` + 三族 + prompt）· U0 桥 · 实例亦各为其子部分；档位（贤者/疯狂）属该治理子部分，仅 eureka 态下有意义。
 
-> **2026-10-16 定义登记（人类授权）**：本节为「Madoka 抽象」权威定义落点，修正"madoka 仅 = 模块3 权限编译器"的窄化理解；口径与冻结副本 `.trae/documents/archive/anchors/branches/s5-finalization/spec.md §1.1` 逐字一致。核心资产写，经人类本轮显式授权 + s0401 闸门判定（路径归类 = 核心资产 / 判定 = ALLOWED〔人类显式处理〕）。**口径收尾（2026-10-16）**：§四-4.6「治理实现」表述（三族 = Madoka 抽象层内治理子部分）与 §〇「感知不到 Madoka」的旧语境补注已同步对齐本节定义。
+> **2026-10-16 定义登记（人类授权）**：本节为「Madoka 抽象」权威定义落点，修正"madoka 仅 = 模块3 权限编译器"的窄化理解；口径与冻结副本 `archive/epoch-1-trae/documents/archive/anchors/branches/s5-finalization/spec.md §1.1` 逐字一致。核心资产写，经人类本轮显式授权 + s0401 闸门判定（路径归类 = 核心资产 / 判定 = ALLOWED〔人类显式处理〕）。**口径收尾（2026-10-16）**：§四-4.6「治理实现」表述（三族 = Madoka 抽象层内治理子部分）与 §〇「感知不到 Madoka」的旧语境补注已同步对齐本节定义。
 
 ---
 
-## 六、当前阶段指引（2026-12-19 现状对齐：除打包编译 + 黄金基线外全部支线已闭合；人类活测座签及最后装修完成）
+## 六、当前阶段指引（2026-12-23 现状对齐：1.0.0-o 已发布 GitHub；开放项 = 目标机复验 + 黄金基线）
 
-> **2026-12-19 现状（唯一权威 = [current-note.md](file:///d:/eureka_agent/current-note.md) 首屏三字段）**：
-> - **人类反馈（2026-12-19）**：**除「打包编译」与「黄金基线」外全部支线已闭合**（含人类活测座签/最后装修完成）。**开放支线仅 打包编译（1.0.0-c 已出包；目标机安装/首启/干净机/签名信任链未验）与 黄金基线 `f24-golden-baseline`（+`f24-beta-final-freeze` 子线）**。
-> - **本轮闭合**：eureka 宣发（eureka-promo-9films / mmx-media-adapters / tutorial-motion）+ 产品侧任务（eureka-prokaryon / f42-tui-surface / f45-custom-agent / f46-system-env-hint / F701-a / F701_eureka-prokaryon / F702-kernel-potential-release / f48-gui-tray-lifecycle / hsg-cui-guardian / w5p1-c4-live / anyaforger-full-wiring）；冻结锚点刷新（Homura：anyaforger gen3 closed；f42 gen8 / f45 gen2 / f48 gen2 / F702 gen10 / eureka-promo-9films v11 已闭合）；台账 → `ANCHORSHISTORY.md §七-11`。
-> - **全支线闭合批（2026-12-10 人类授权，仍有效）**：`.trae/specs` 47 族 program-level 闭合并激进折叠（773 md 冻结 / 0 失配；213 指针桩 / 0 断链；台账 = `ANCHORSHISTORY.md §七-10`）；残余按人类 2026-12-10 / 2026-12-19 口径视作通过（accepted）。
-> - **性能基线（R18，n=21）**：root 新核 811.4 / 976.0ms vs 旧核同新桥 993.5 / 1144.8ms（p50 −182.1，bootstrap 95% CI[−286.6, −98.2]）；child p50 209.8 / p95 2049.1ms = **FAIL(p95>300)**，尾部未收敛（accepted residual）。
-> - **锚点净化（2026-12-19 · 激进档）**：current-note 690,712B → 25,186B（历史断面 → 归档 `34_current-note_history_20261219.md`）；ANCHORSHISTORY §四-11~§四-20 → 归档 `35_ANCHORSHISTORY_四11至四20_20261219.md`；改前快照 = `.trae/documents/archive/anchors/purification_20261219/`；变更档 = `.trae/documents/20261219_模块0_全支线闭合补齐与锚点净化.md`。
-> 历史阶段口径 / 2026-11-07 旧状态 / 一级事故全文 → [note/32](file:///d:/eureka_agent/.trae/documents/archive/anchors/note/32_AGENTS_六历史状态段_20261107.md)；接续入口 = current-note 七字段。
+> **2026-12-23 现状（唯一权威 = [current-note.md](file:///d:/eureka_agent/current-note.md) 首屏三字段）**：
+> - **1.0.0-o 已发布 GitHub Release**（tag `v1.0.0-o`，prerelease）：资产 `Eureka-Agent-1.0.0-o-x64-setup.exe` 806,609,840B / sha256 `6054a43061a15b5169402fa3d6b9367c338c06596c16053ce350f031a6314de0`；https://github.com/jopsammy/eureka_agent/releases/tag/v1.0.0-o （源码 zip/tar.gz 为 GitHub 自动附带，非安装包）。
+> - **公开仓清理（main `7573db42`）**：`lib/runtime_ports.py`→`tools/runtime_ports.py`；`.vscode/` 移出；`promo_plan/` 仅保留 `00_宣发基线.md`。
+> - **开放项仅 2**：1.0.0-o 目标机实装复验待人类（安装/首启/实机 UI/`/healthz.anyforger`/HSG snapshot/CUI F1；签名与干净机未验）；黄金基线 `f24-golden-baseline`（+`f24-beta-final-freeze` 子线）活动。
+> - **已闭合**：2026-12-19 人类反馈除上述两项外全部支线闭合（含人类活测座签/最后装修；台账 `ANCHORSHISTORY.md §七-11`）；2026-12-10 全支线闭合批 47 族（§七-10）；2026-12-22 开仓卫生（`archive/HYGIENE_20261222.md`）与 1.0.0-o 产品验证包出包。
+> - **性能基线（R18，n=21）**：root 新核 811.4 / 976.0ms vs 旧核同新桥 993.5 / 1144.8ms（p50 −182.1，bootstrap 95% CI[−286.6, −98.2]）；child p50 209.8 / p95 2049.1ms = FAIL(p95>300)，尾部未收敛（accepted residual）。
+> - **锚点净化（2026-12-23 · 激进档）**：current-note 98,263B → 4,327B；历史断面 → 归档 `note/36_current-note_history_20261223.md`；改前快照 = `archive/epoch-1-trae/documents/archive/anchors/purification_20261223/`。
+> 历史阶段口径 / 2026-11-07 旧状态 / 一级事故全文 → [note/32](file:///d:/eureka_agent/archive/epoch-1-trae/documents/archive/anchors/note/32_AGENTS_六历史状态段_20261107.md)；接续入口 = current-note 首屏。
 
 ### 6.1/§6.2 S2 执行必读输入（已归档）
 
-原 §6.1（S2 执行必读输入 14 项）与 §6.2（参考资料）系 S2 执行期清单，S2 已于 2026-08-13 闭合——2026-09-04 锚点优化抽离至 [.trae/documents/archive/anchors/note/07_AGENTS_S2执行必读输入.md](file:///d:/eureka_agent/.trae/documents/archive/anchors/note/07_AGENTS_S2执行必读输入.md)（原文保真，回溯用）。
+原 §6.1（S2 执行必读输入 14 项）与 §6.2（参考资料）系 S2 执行期清单，S2 已于 2026-08-13 闭合——2026-09-04 锚点优化抽离至 [archive/epoch-1-trae/documents/archive/anchors/note/07_AGENTS_S2执行必读输入.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/archive/anchors/note/07_AGENTS_S2执行必读输入.md)（原文保真，回溯用）。

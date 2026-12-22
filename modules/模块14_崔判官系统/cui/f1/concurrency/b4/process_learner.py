@@ -283,6 +283,26 @@ class ProcessLearner:
             pass
 
     # -- guard -----------------------------------------------------------
+    def _refresh_heartbeat(self) -> bool:
+        """Refresh heartbeat freshness from the child; returns the alive snapshot.
+
+        Side-effect free diagnostics (no restart / no IO): only advances
+        ``_last_hb`` / ``_last_hb_at`` while the child is alive and its shared
+        heartbeat counter has changed.  A dead child's frozen heartbeat never
+        refreshes the clock.
+        """
+
+        proc = self._proc
+        if proc is None:
+            return False
+        alive = bool(proc.is_alive())
+        if alive:
+            hb = int(self._heartbeat.value)
+            if hb != self._last_hb:
+                self._last_hb = hb
+                self._last_hb_at = self._clock()
+        return alive
+
     def _ensure_alive(self) -> None:
         if self._closed or self._dead or self._proc is None:
             return
@@ -314,6 +334,21 @@ class ProcessLearner:
         moment = self._clock() if now is None else float(now)
         return max(0.0, moment - self._last_hb_at)
 
+    def _is_stale_snapshot(
+        self,
+        *,
+        alive: bool,
+        published: bool,
+        now: Optional[float] = None,
+    ) -> bool:
+        """Staleness from a single alive snapshot (published ∧ dead ∧ past bound)."""
+
+        if not published:
+            return False
+        if alive:
+            return False
+        return self.staleness_s(now) >= self._stale_max_s
+
     def is_stale(self, now: Optional[float] = None) -> bool:
         """True when serving the published q would exceed ``STALE_MAX``.
 
@@ -322,11 +357,13 @@ class ProcessLearner:
         separately by the fail-closed check.  W85 / GN-004 H1.
         """
 
-        if not self._q.published():
-            return False
-        if self._proc is not None and self._proc.is_alive():
-            return False
-        return self.staleness_s(now) >= self._stale_max_s
+        proc = self._proc
+        alive = bool(proc is not None and proc.is_alive())
+        return self._is_stale_snapshot(
+            alive=alive,
+            published=bool(self._q.published()),
+            now=now,
+        )
 
     def _terminate_proc(self) -> None:
         proc = self._proc
@@ -467,7 +504,14 @@ class ProcessLearner:
         self._terminate_proc()
 
     def health(self) -> dict:
-        alive = bool(self._proc is not None and self._proc.is_alive())
+        # Refresh from the live child's heartbeat first (side-effect free), then
+        # derive both ``alive`` and ``stale`` from the SAME alive snapshot so an
+        # idle live learner cannot report ``alive=true`` + ``stale=true`` and
+        # cannot accumulate false staleness while its heartbeat keeps advancing.
+        alive = self._refresh_heartbeat()
+        published = bool(self._q.published())
+        stale = self._is_stale_snapshot(alive=alive, published=published)
+        staleness = self.staleness_s()
         return {
             "form": "B4-process",
             "pid": self._pid,
@@ -476,15 +520,16 @@ class ProcessLearner:
             "restarts": self._restarts,
             "crashed": self._crashed,
             "dead": self._dead,
-            "published": bool(self._q.published()),
+            "published": published,
             "snapshot_version": int(self._q.version()),
             "heartbeat": int(self._heartbeat.value),
             "errors": int(self._errors.value),
             "dropped": int(self._ring.dropped),
             "capacity": self._capacity,
             "batch": self._batch,
-            "stale": bool(self.is_stale()),
-            "staleness_s": round(self.staleness_s(), 3),
+            "stale": stale,
+            "staleness_s": round(staleness, 3),
+            "heartbeat_age_s": round(staleness, 3),
             "stale_max_s": round(self._stale_max_s, 3),
             "checkpoint_quarantined": bool(self._checkpoint_quarantined),
             "checkpoint_bad_path": self._checkpoint_bad_path,

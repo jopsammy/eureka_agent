@@ -419,6 +419,78 @@ class ExecConfig:
         return f"{self.executor_prefix}{shard_id}"
 
 
+_ANYAFORGER_STATUS_REQUIRED_METHODS = ("threshold_version", "thresholds", "decide")
+
+
+def _probe_anyaforger_provider(api) -> tuple[bool, str | None]:
+    """经公开入口 ``create_provider`` 探测 provider 可用性（只读、无副作用、fail-soft）。"""
+    try:
+        create_provider = getattr(api, "create_provider", None)
+        if not callable(create_provider):
+            return False, "create_provider_unavailable"
+        provider = create_provider({})
+        if provider is None:
+            return False, "create_provider_returned_none"
+        missing = [name for name in _ANYAFORGER_STATUS_REQUIRED_METHODS
+                   if not callable(getattr(provider, name, None))]
+        if missing:
+            return False, f"provider_missing_methods({','.join(missing)})"
+        return True, None
+    except Exception as exc:  # noqa: BLE001 - 探测失败只回报不可用
+        return False, f"{type(exc).__name__}: {exc}"
+
+
+def anyaforger_status(config=None) -> dict:
+    """模块17 anya 公开状态读面（/healthz.anyforger；只读、幂等、fail-soft）。
+
+    - 动态经公开入口 ``anyaforger_public`` 读取（不 import 私有实现/内部状态文件）；
+    - ``threshold_version`` 与 ``config.THRESHOLD_VERSION`` 单源一致；
+    - ``threshold_source`` 取给定 ExecConfig（缺省按当前 env 构造）的当前值，
+      使 env 覆盖可见；import / 探测失败返回结构化不可用而非抛异常。
+    """
+    api = None
+    public_api_loaded = False
+    import_error: str | None = None
+    try:
+        api = _load_anyaforger_public()
+        public_api_loaded = True
+    except Exception as exc:  # noqa: BLE001 - import 失败返回结构化不可用
+        import_error = f"{type(exc).__name__}: {exc}"
+
+    provider_ready = False
+    if public_api_loaded and api is not None:
+        provider_ready, provider_error = _probe_anyaforger_provider(api)
+        if provider_error and import_error is None:
+            import_error = provider_error
+
+    version = None
+    if public_api_loaded and api is not None:
+        try:
+            raw_version = getattr(api, "__version__", None)
+            version = None if raw_version is None else str(raw_version)
+        except Exception:  # noqa: BLE001 - 版本读取失败只降级为 None
+            version = None
+
+    threshold_source = THRESHOLD_SOURCE_MODULE17
+    try:
+        resolved = config if config is not None else ExecConfig.from_env()
+        raw_source = getattr(resolved, "threshold_source", None)
+        if isinstance(raw_source, str) and raw_source.strip():
+            threshold_source = raw_source
+    except Exception as exc:  # noqa: BLE001 - 配置解析失败仍回报默认来源
+        if import_error is None:
+            import_error = f"{type(exc).__name__}: {exc}"
+
+    return {
+        "public_api_loaded": bool(public_api_loaded),
+        "provider_ready": bool(provider_ready),
+        "version": version,
+        "threshold_version": THRESHOLD_VERSION,
+        "threshold_source": threshold_source,
+        "import_error": import_error,
+    }
+
+
 def load_json_config(path: str | None) -> dict:
     if not path:
         return {}

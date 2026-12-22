@@ -74,6 +74,7 @@ does not consume CUI checkpoints.
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -81,6 +82,7 @@ import pathlib
 import sqlite3
 import sys
 import tempfile
+import threading
 import time
 from collections import OrderedDict
 from typing import Any, Iterable, Mapping
@@ -268,6 +270,23 @@ class AnchorIndexError(Exception):
 
 def _reject(code: str, message: str) -> AnchorIndexError:
     return AnchorIndexError(code, message)
+
+
+def _serialized(method: Any) -> Any:
+    """Serialize a public backend method on the instance's re-entrant lock.
+
+    SQLite connections are opened with ``check_same_thread=False`` (the bridge
+    HTTP thread and the governance consumer thread share one persistent index),
+    so every public entry point must be serialized; ``RLock`` keeps internal
+    re-entry (e.g. ``rows`` -> ``range_query``) safe.
+    """
+
+    @functools.wraps(method)
+    def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
 
 
 # ------------------------------------------------------------------- schemas
@@ -926,6 +945,12 @@ class ShardedIndex:
         shards: int = SHARD_COUNT_DEFAULT,
         cache_limit: int = CACHE_LIMIT_DEFAULT,
     ) -> None:
+        # Thread-safety: the bridge HTTP handler thread (snapshot/segment) and
+        # the governance consumer thread (upsert/delete) share one persistent
+        # index, so every public method holds this re-entrant lock (see
+        # ``_serialized``).  Created before anything else so decorated
+        # entry points can always lock.
+        self._lock = threading.RLock()
         count = int(shards)
         if count < 1:
             raise _reject(IDX_E_SHARD, f"shards must be >= 1, got {count}")
@@ -995,7 +1020,10 @@ class ShardedIndex:
         # write block must therefore go through ``_write_txn``.
         timeout_ms = _read_busy_timeout_ms()
         conn = sqlite3.connect(
-            str(path), timeout=timeout_ms / 1000.0, isolation_level=None
+            str(path),
+            timeout=timeout_ms / 1000.0,
+            isolation_level=None,
+            check_same_thread=False,
         )
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA synchronous=NORMAL")
@@ -1133,6 +1161,7 @@ class ShardedIndex:
         if self._closed:
             raise _reject(IDX_E_SHARD, "index is closed")
 
+    @_serialized
     def close(self) -> None:
         if self._closed:
             return
@@ -1156,6 +1185,7 @@ class ShardedIndex:
         digest = hashlib.sha256(anchor_id.encode("utf-8")).hexdigest()
         return int(digest[:8], 16) % self.shards
 
+    @_serialized
     def shard_of(self, anchor_id: str) -> str:
         if not isinstance(anchor_id, str) or not anchor_id:
             raise _reject(IDX_E_SHARD, "anchor_id must be a non-empty string")
@@ -1568,6 +1598,7 @@ class ShardedIndex:
         touched.extend(deletions)
         self._cache_drop(touched)
 
+    @_serialized
     def upsert(
         self,
         row: dict[str, Any],
@@ -1589,6 +1620,7 @@ class ShardedIndex:
             raise
         self._flush_router()
 
+    @_serialized
     def delete(self, anchor_id: str) -> bool:
         self._ensure_open()
         anchor_id = str(anchor_id)
@@ -1618,6 +1650,7 @@ class ShardedIndex:
         self._cache_drop([anchor_id])
         return True
 
+    @_serialized
     def apply_changes(
         self,
         rows: Iterable[dict[str, Any]],
@@ -1733,6 +1766,7 @@ class ShardedIndex:
             "idempotent_duplicates": 0,
         }
 
+    @_serialized
     def get_row_version(self, anchor_id: str) -> int | None:
         """Current internal ``row_version`` (CAS diagnostic; WP-07).
 
@@ -1752,6 +1786,7 @@ class ShardedIndex:
         return int(row[0]) if row[0] is not None else 0
 
     # -- reads -----------------------------------------------------------
+    @_serialized
     def get_anchor(self, anchor_id: str) -> dict[str, Any] | None:
         self._ensure_open()
         anchor_id = str(anchor_id)
@@ -1769,6 +1804,7 @@ class ShardedIndex:
         self._cache_put(tuple(row))
         return {name: row[position] for position, name in enumerate(ROW_FIELDS)}
 
+    @_serialized
     def get_path(self, path: str) -> dict[str, Any] | None:
         self._ensure_open()
         row = self._router.execute(
@@ -1778,6 +1814,7 @@ class ShardedIndex:
             return None
         return self.get_anchor(row[0])
 
+    @_serialized
     def range_query(
         self,
         *,
@@ -1808,25 +1845,30 @@ class ShardedIndex:
         out.sort(key=lambda item: (item.get("path") or "", item["anchor_id"]))
         return out
 
+    @_serialized
     def rows(self) -> list[dict[str, Any]]:
         """All live rows, sorted by ``(path, anchor_id)`` (tombstones excluded)."""
         return self.range_query()
 
     # -- shard bookkeeping ----------------------------------------------
+    @_serialized
     def root_hash(self) -> str:
         self._ensure_open()
         return _global_root([self._mmr[shard_id].root() for shard_id in sorted(self._shard_ids)])
 
+    @_serialized
     def shard_states(self) -> dict[str, str]:
         self._ensure_open()
         return dict(self._states)
 
+    @_serialized
     def set_shard_state(self, shard_id: str, state: str) -> None:
         self._ensure_open()
         if shard_id not in self._states:
             raise _reject(IDX_E_SHARD, f"unknown shard {shard_id!r}")
         self._states[shard_id] = _assert_state(state)
 
+    @_serialized
     def manifest(self) -> list[dict[str, Any]]:
         """One schema-valid ShardManifest entry per shard (per-shard root).
 
@@ -1865,6 +1907,7 @@ class ShardedIndex:
             entries.append(entry)
         return entries
 
+    @_serialized
     def query_plan(
         self,
         sql: str,
@@ -1890,6 +1933,7 @@ class ShardedIndex:
         plan = conn.execute("EXPLAIN QUERY PLAN " + sql, tuple(params))
         return [str(row[-1]) for row in plan]
 
+    @_serialized
     def memory_footprint(self) -> dict[str, Any]:
         """Recomputable product-side RSS decomposition (diagnostics only)."""
         self._ensure_open()
@@ -1904,6 +1948,7 @@ class ShardedIndex:
             "cache_limit": int(self.cache_limit),
         }
 
+    @_serialized
     def __len__(self) -> int:
         return int(sum(self._counts.values()))
 

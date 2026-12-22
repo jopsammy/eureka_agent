@@ -20,7 +20,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from errors import ERROR_CODES, AgentRegistryError, ExecutionError, PortCapabilityMissing
-from config import sse_heartbeat_s, sse_write_timeout_s
+from config import (
+    THRESHOLD_SOURCE_MODULE17,
+    THRESHOLD_VERSION,
+    anyaforger_status,
+    sse_heartbeat_s,
+    sse_write_timeout_s,
+)
 from activation import augment_healthz
 
 # 模块17 #2（comm 读面）/ R-1（启动孤儿对账端点）——
@@ -82,13 +88,62 @@ def _resolve_comm_health_block(app=None):
         return None
 
 
+# /healthz.comm 作用域说明（add-only）：核 comm registry 为进程本地；bridge_to_kernel
+# 传输旁路由桥进程采样。核本地无旁路采样时的 abnormal/no_transport_sample 不等于 anya 不可用。
+COMM_TRANSPORT_HEALTH_SCOPE = {
+    "channel_id": "bridge_to_kernel",
+    "scope": "kernel_local_comm_registry",
+    "sampled_by": "bridge_process",
+    "kernel_comm_registry": "process_local",
+    "note": (
+        "核 /healthz.comm 只读核进程本地 comm registry 缓存；bridge_to_kernel 传输旁路"
+        "由桥进程采样并旁路回填。核进程本地无旁路采样时 transport_health=abnormal"
+        "（reason=no_transport_sample）不等于 anyaforger 不可用；anya 可用性见 /healthz.anyforger。"
+    ),
+}
+
+
 def _apply_comm_block(body, app=None):
-    """把 ``comm`` 块 add-only 注入 healthz body（不改既有字段）。"""
+    """把 ``comm`` 块 add-only 注入 healthz body（不改既有字段）。
+
+    仅在注入副本上补 ``transport_health_scope``（不修改 provider 原 dict，
+    不改既有 ``transport_health`` 值/语义）。
+    """
     if not isinstance(body, dict):
         return body
     block = _resolve_comm_health_block(app)
     if block is not None:
-        body["comm"] = block
+        comm = dict(block) if isinstance(block, dict) else block
+        if isinstance(comm, dict):
+            comm.setdefault("transport_health_scope", dict(COMM_TRANSPORT_HEALTH_SCOPE))
+        body["comm"] = comm
+    return body
+
+
+def _resolve_anyforger_status(app=None):
+    """取模块17 anya 公开状态读面（fail-soft：异常也返回结构化不可用，不阻断 /healthz）。"""
+    cfg = getattr(app, "config", None) if app is not None else None
+    if cfg is None and app is not None:
+        svc = getattr(app, "service", None)
+        cfg = getattr(svc, "config", None) if svc is not None else None
+    try:
+        return anyaforger_status(cfg)
+    except Exception as exc:  # noqa: BLE001 - 不得让 /healthz 5xx
+        return {
+            "public_api_loaded": False,
+            "provider_ready": False,
+            "version": None,
+            "threshold_version": THRESHOLD_VERSION,
+            "threshold_source": THRESHOLD_SOURCE_MODULE17,
+            "import_error": f"{type(exc).__name__}: {exc}",
+        }
+
+
+def _apply_anyforger_block(body, app=None):
+    """把 ``anyforger`` 公开状态块 add-only 注入 healthz body（不覆盖既有字段）。"""
+    if not isinstance(body, dict):
+        return body
+    body.setdefault("anyforger", _resolve_anyforger_status(app))
     return body
 
 
@@ -1936,6 +1991,8 @@ class _Handler(BaseHTTPRequestHandler):
         body = augment_healthz(app.service.healthz())
         # 模块17 #2：add-only 注入 comm（每通道健康信号，纯缓存读；A2 不触发探测）。
         body = _apply_comm_block(body, app)
+        # 模块17 anya 健康面可观测补全：add-only 注入 anyforger 状态块（fail-soft）。
+        body = _apply_anyforger_block(body, app)
         if body.get("ok") is False or not body.get("ready"):
             self._send_json(503, body if body.get("ok") is False else
                             {"ok": False, "code": "EUREKA_NOT_READY", "reason": "no live shard"})

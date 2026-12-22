@@ -76,8 +76,10 @@ public/schema/blackbox/probes.registry.json N1–N4，只读、不进业务关�
 
 import asyncio
 import errno
+import functools
 import hashlib
 import inspect
+import importlib
 import json
 import copy
 import logging
@@ -228,11 +230,46 @@ def get_anyforger_provider() -> Optional[AnyAForgerProvider]:
     return init_anyforger_provider()
 
 
+def _anyaforger_public_metadata() -> dict:
+    """只读 anyaforger_public 公开元信息（version / threshold_version；绝不抛异常）。"""
+    try:
+        mod = importlib.import_module("anyaforger_public")
+        version = getattr(mod, "__version__", None)
+        threshold_version = getattr(mod, "DEFAULT_THRESHOLD_VERSION", None)
+        version = version if isinstance(version, str) and version else None
+        threshold_version = (
+            threshold_version
+            if isinstance(threshold_version, str) and threshold_version
+            else None
+        )
+        available = version is not None and threshold_version is not None
+        return {
+            "version": version,
+            "threshold_version": threshold_version,
+            "available": available,
+            "import_error": None,
+        }
+    except Exception as exc:  # noqa: BLE001 —— import/读取异常给安全空值不抛出
+        return {
+            "version": None,
+            "threshold_version": None,
+            "available": False,
+            "import_error": f"{type(exc).__name__}: {exc}",
+        }
+
+
 def anyforger_provider_status() -> dict:
+    meta = _anyaforger_public_metadata()
+    provider_ready = _ANYA_PROVIDER is not None and (
+        create_provider is not None or _ANYA_PROVIDER_SOURCE == "injected"
+    )
     return {
-        "provider_ready": _ANYA_PROVIDER is not None,
+        "provider_ready": provider_ready,
         "source": _ANYA_PROVIDER_SOURCE,
-        "import_error": _ANYA_PUBLIC_IMPORT_ERROR,
+        "import_error": _ANYA_PUBLIC_IMPORT_ERROR or meta.get("import_error"),
+        "version": meta.get("version"),
+        "threshold_version": meta.get("threshold_version"),
+        "available": meta.get("available", False),
     }
 
 
@@ -986,6 +1023,17 @@ def _anchor_index_mark(*, enabled: Any = None, degraded: Any = None,
             )
 
 
+def _d2_index_locked(method: Any) -> Any:
+    """Serialize `_PersistentD2Index` methods (shared by bridge/consumer threads)."""
+
+    @functools.wraps(method)
+    def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
+
+
 class _PersistentD2Index:
     """适配 D2 引擎索引面 ↔ `u0_anchor_index` 持久后端（W1-C4 组合件）。
 
@@ -1001,6 +1049,7 @@ class _PersistentD2Index:
     """
 
     def __init__(self, backend: Any) -> None:
+        self._lock = threading.RLock()
         self._backend = backend
         self._rows: dict[str, dict[str, Any]] = {}
         self._counters = {"q_event": 0, "q_write": 0, "q_effect": 0}
@@ -1019,13 +1068,15 @@ class _PersistentD2Index:
         hydrate = getattr(backend, "rows", None)
         if callable(hydrate):
             try:
-                for row in hydrate():
-                    if isinstance(row, dict) and row.get("path"):
-                        self._rows[str(row["path"])] = dict(row)
+                with self._lock:
+                    for row in hydrate():
+                        if isinstance(row, dict) and row.get("path"):
+                            self._rows[str(row["path"])] = dict(row)
             except Exception as exc:  # noqa: BLE001 —— 预载失败只降级观测
                 _anchor_index_mark(degraded=True, last_error=exc)
 
     # -- D2 index surface -------------------------------------------------
+    @_d2_index_locked
     def upsert(self, row: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(row, dict) or not row.get("path"):
             raise ValueError("D2 index row requires a non-empty 'path'")
@@ -1042,6 +1093,7 @@ class _PersistentD2Index:
             self._counters["q_effect"] += 1
         return self._rows[str(stored["path"])]
 
+    @_d2_index_locked
     def delete(self, path: str) -> dict[str, Any] | None:
         key = str(path)
         row = self._rows.pop(key, None)
@@ -1065,6 +1117,7 @@ class _PersistentD2Index:
                 self._counters["q_write"] += 1
         return dict(row) if row is not None else None
 
+    @_d2_index_locked
     def by_path(self, path: str) -> dict[str, Any] | None:
         key = str(path)
         row = self._rows.get(key)
@@ -1081,6 +1134,7 @@ class _PersistentD2Index:
                 return dict(existing)
         return None
 
+    @_d2_index_locked
     def anchor_map(self) -> dict[str, str]:
         return {
             row["anchor_id"]: path
@@ -1088,9 +1142,11 @@ class _PersistentD2Index:
             if row.get("anchor_id")
         }
 
+    @_d2_index_locked
     def rows(self) -> list[dict[str, Any]]:
         return [dict(row) for _, row in sorted(self._rows.items())]
 
+    @_d2_index_locked
     def rename(self, old: str, new: str) -> dict[str, Any] | None:
         old_key, new_key = str(old), str(new)
         row = self._rows.pop(old_key, None)
@@ -1109,10 +1165,12 @@ class _PersistentD2Index:
                 self._counters["q_write"] += 1
         return dict(row)
 
+    @_d2_index_locked
     def watermark(self) -> dict[str, int]:
         """formatter 需要的三元水位；来源 = 本组合件自己的变更计数。"""
         return dict(self._counters)
 
+    @_d2_index_locked
     def __len__(self) -> int:
         return len(self._rows)
 
@@ -11704,6 +11762,19 @@ class _BridgeHandler(BaseHTTPRequestHandler):
             payload["kernel_timing"] = {
                 "metric": "A_main_kernel", "last": None, "count": 0, "sumMs": 0.0,
                 "error": f"{type(exc).__name__}: {str(exc)[:200]}",
+            }
+        # anya 健康面（add-only）：模块17 provider 装配与公开契约元信息观测块。
+        # 观测面异常绝不使 healthz 变 5xx（N1 = 桥自身死活）。
+        try:
+            payload["anyforger"] = anyforger_provider_status()
+        except Exception as exc:  # noqa: BLE001
+            payload["anyforger"] = {
+                "provider_ready": False,
+                "source": "status_failed",
+                "import_error": f"{type(exc).__name__}: {str(exc)[:200]}",
+                "version": None,
+                "threshold_version": None,
+                "available": False,
             }
         # 模块17 §八#6（add-only）：comm 通道健康块（每通道旁路信号 + TransportHealth
         # 上游四态）。桥只重连核、不杀核；`kernelChannel` 仍为 up/down/unknown。

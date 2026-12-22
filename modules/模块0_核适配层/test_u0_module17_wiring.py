@@ -11,9 +11,11 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 import inspect
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 _MODULE_ROOT = Path(__file__).resolve().parent
@@ -233,6 +235,125 @@ def test_session_status_with_axes_add_only_and_default_unchanged() -> None:
         axes = axes_handler.sent[0]["axes"]["ses_status_axes"]
         assert axes["lifecycle"] == "running"
         assert axes["liveness"] == "active"
+
+
+class _FakeHealthzHandler:
+    def __init__(self) -> None:
+        self.sent: list[dict] = []
+        self.server = SimpleNamespace(_metrics=None)
+
+    def _send_json(self, status: int, payload, extra_headers=None) -> None:
+        self.sent.append({"status": status, "payload": payload, "headers": extra_headers})
+
+    def _send_success(self, result) -> None:
+        self._send_json(200, None if result is None else {"data": result})
+
+
+def _call_healthz() -> dict:
+    h = _FakeHealthzHandler()
+    patches = [
+        mock.patch.object(bridge, "b7_healthz_block", lambda: None),
+        mock.patch.object(bridge, "kernel_backend_healthz_block", lambda: {}),
+        mock.patch.object(bridge, "kernel_timing_healthz_block", lambda: {}),
+        mock.patch.object(bridge, "comm_healthz_block", lambda *a, **k: {
+            "threshold_version": "test",
+            "asOfMs": 0,
+            "channels": {},
+        }),
+        mock.patch.object(bridge, "_get_anchor_d2", lambda: None),
+        mock.patch.object(bridge, "anchor_index_status",
+                          lambda: {"enabled": False, "degraded": False}),
+        mock.patch.object(bridge, "governance_ledger_health",
+                          lambda: {"status": "uninitialized"}),
+        mock.patch.object(bridge._kernel_cfg, "prewarm_state", lambda: {"status": "ready"}),
+        mock.patch.object(bridge._kernel_cfg, "prewarm_healthz_block",
+                          lambda: {"status": "ready", "complete": True}),
+        mock.patch.object(bridge._kernel_cfg, "kernel_handshake_cached", lambda: {}),
+    ]
+    for p in patches:
+        p.start()
+    try:
+        bridge._BridgeHandler._handle_healthz(h, {})
+    finally:
+        for p in reversed(patches):
+            p.stop()
+    assert h.sent, "healthz 未产生响应"
+    return h.sent[-1]
+
+
+def test_healthz_anyforger_block_exposes_provider_and_public_metadata() -> None:
+    mod = importlib.import_module("anyaforger_public")
+    expected_version = mod.__version__
+    expected_threshold = mod.DEFAULT_THRESHOLD_VERSION
+
+    resp = _call_healthz()
+    assert resp["status"] == 200
+    data = resp["payload"]["data"]
+    # add-only 不覆盖既有 healthz 顶层字段。
+    assert "kernelChannel" in data
+    assert "anyforger" in data
+    block = data["anyforger"]
+    assert set(block) >= {
+        "provider_ready", "source", "import_error",
+        "version", "threshold_version", "available",
+    }
+    assert block["provider_ready"] is True
+    assert block["source"] == "create_provider"
+    assert block["import_error"] is None
+    assert block["version"] == expected_version
+    assert block["threshold_version"] == expected_threshold
+    assert block["available"] is True
+
+
+def test_anyforger_status_counterfactual_provider_none_and_import_unavailable() -> None:
+    # 反事实 1：provider=None（构造失败/未就绪）→ provider_ready=False。
+    old_provider = bridge._ANYA_PROVIDER
+    old_source = bridge._ANYA_PROVIDER_SOURCE
+    try:
+        bridge._ANYA_PROVIDER = None
+        bridge._ANYA_PROVIDER_SOURCE = "create_provider_failed:RuntimeError"
+        st = bridge.anyforger_provider_status()
+        assert st["provider_ready"] is False
+        assert st["source"] == "create_provider_failed:RuntimeError"
+    finally:
+        bridge._ANYA_PROVIDER = old_provider
+        bridge._ANYA_PROVIDER_SOURCE = old_source
+
+    # 反事实 2：导入不可用 → provider_ready=False、source/import_error 反映，元信息为 null。
+    with mock.patch.object(bridge, "_anyaforger_public_metadata", return_value={
+        "version": None,
+        "threshold_version": None,
+        "available": False,
+        "import_error": "ImportError: injected import failure",
+    }), mock.patch.object(bridge, "create_provider", None), \
+            mock.patch.object(bridge, "_ANYA_PROVIDER", None), \
+            mock.patch.object(bridge, "_ANYA_PROVIDER_SOURCE", "import_unavailable"), \
+            mock.patch.object(bridge, "_ANYA_PUBLIC_IMPORT_ERROR",
+                              "ImportError: injected import failure"):
+        resp = _call_healthz()
+    assert resp["status"] == 200
+    block = resp["payload"]["data"]["anyforger"]
+    assert block["provider_ready"] is False
+    assert block["source"] == "import_unavailable"
+    assert block["import_error"] == "ImportError: injected import failure"
+    assert block["version"] is None
+    assert block["threshold_version"] is None
+    assert block["available"] is False
+
+
+def test_healthz_anyforger_block_is_fail_soft() -> None:
+    with mock.patch.object(
+        bridge, "anyforger_provider_status", side_effect=RuntimeError("injected status failure")
+    ):
+        resp = _call_healthz()
+    assert resp["status"] == 200
+    block = resp["payload"]["data"]["anyforger"]
+    assert block["provider_ready"] is False
+    assert block["source"] == "status_failed"
+    assert "injected status failure" in (block["import_error"] or "")
+    assert block["version"] is None
+    assert block["threshold_version"] is None
+    assert block["available"] is False
 
 
 if __name__ == "__main__":

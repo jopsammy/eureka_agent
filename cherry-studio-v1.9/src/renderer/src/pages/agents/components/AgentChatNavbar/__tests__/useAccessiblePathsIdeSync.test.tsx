@@ -166,4 +166,42 @@ describe('useAccessiblePathsIdeSync（E11 双向幂等）', () => {
       expect.objectContaining({ showSuccessToast: false })
     )
   })
+
+  it('2026-12-22：空 session 态清理 IDE roots（不残留上一会话工作根）', () => {
+    fake.roots.push('D:/ws/old')
+    const { rerender } = renderHook(
+      ({ session }: { session: ReturnType<typeof makeSession> | null }) =>
+        useAccessiblePathsIdeSync('agent-1', session),
+      {
+        initialProps: {
+          session: makeSession('s-1', ['D:/ws/old']) as ReturnType<typeof makeSession> | null
+        }
+      }
+    )
+    expect(fake.roots).toEqual(['D:/ws/old'])
+
+    rerender({ session: null })
+    expect(fake.roots).toEqual([])
+    expect(updateSession).not.toHaveBeenCalled()
+  })
+
+  it('2026-12-22：切会话后旧订阅/旧 roots 异步 emit 不得用旧基线回写（避免跳仓）', () => {
+    fake.roots.push('D:/ws/old')
+    const { rerender } = renderHook(({ session }) => useAccessiblePathsIdeSync('agent-1', session), {
+      initialProps: { session: makeSession('s-1', ['D:/ws/old']) }
+    })
+    const staleListener = [...fake.listeners][0]
+    expect(typeof staleListener).toBe('function')
+
+    rerender({ session: makeSession('s-2', ['D:/ws/new']) })
+    expect(fake.roots).toEqual(['D:/ws/new'])
+    expect(updateSession).not.toHaveBeenCalled()
+
+    // 模拟切换窗口内旧 store roots 的延迟 emit（旧监听闭包仍携带 s-1）
+    fake.roots.splice(0, fake.roots.length, 'D:/ws/old')
+    act(() => {
+      staleListener()
+    })
+    expect(updateSession).not.toHaveBeenCalled()
+  })
 })

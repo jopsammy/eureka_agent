@@ -314,10 +314,17 @@ export class AgentApiClient {
     }
   }
 
-  public async getSession(agentId: string, sessionId: string): Promise<GetAgentSessionResponse> {
+  public async getSession(
+    agentId: string,
+    sessionId: string,
+    workspaceKey?: string
+  ): Promise<GetAgentSessionResponse> {
     const url = this.getSessionPaths(agentId).withId(sessionId)
     try {
-      const response = await this.axios.get(url)
+      const response = await this.axios.get(
+        url,
+        typeof workspaceKey === 'string' && workspaceKey.trim() !== '' ? { params: { workspaceKey } } : undefined
+      )
       // 2026-08-26 裁决（策略文档 Batch 1 A2）：启用校验。listSessions 已对同一实体
       // schema 全量校验，且 data_0004 迁移已回填历史 accessible_paths NULL 脏行，
       // getSession 不存在额外逃逸面；开着校验可把"单行毒化"挡在边界而非流进 UI。

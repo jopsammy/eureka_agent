@@ -102,12 +102,14 @@ import * as migrationSchema from '../../database/schema'
 import { DataMigrationService } from '../../database/DataMigrationService'
 import {
   closeWorkspaceDirectoryClientsForTests,
+  ensureWorkspaceDirectory,
   kernelMirrorCherryId,
   listRootSessions,
   reorderRootSessions,
   tombstoneRootSession,
   upsertRootSession,
   upsertRootSessions,
+  workspaceDirectoryPath,
   type RootSessionRow
 } from '../workspaceSessionDirectory'
 import { workspaceKeyOf } from '../workspaceKey'
@@ -256,8 +258,8 @@ function makeRealSqliteHarness() {
         ? row.accessible_paths
         : JSON.stringify(Array.isArray(row.accessible_paths) ? row.accessible_paths : [])
     db.prepare(
-      `INSERT INTO sessions (id, agent_type, agent_id, name, description, model, agent_session_id, parent_session_id, accessible_paths, source, workspace_key, configuration, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+      `INSERT INTO sessions (id, agent_type, agent_id, name, description, model, instructions, agent_session_id, parent_session_id, accessible_paths, source, workspace_key, configuration, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
     ).run(
       row.id as never,
       (row.agent_type ?? 'eureka') as never,
@@ -265,6 +267,7 @@ function makeRealSqliteHarness() {
       (row.name ?? row.id) as never,
       (row.description ?? null) as never,
       (row.model ?? '') as never,
+      (row.instructions ?? null) as never,
       (row.agent_session_id ?? null) as never,
       (row.parent_session_id ?? null) as never,
       accessiblePaths as never,
@@ -318,6 +321,42 @@ const dirRow = (id: string, overrides: Partial<RootSessionRow> = {}): RootSessio
 
 const isoAt = (index: number): string =>
   new Date(Date.UTC(2026, 0, 1, 0, 0, 0) + index * 1000).toISOString()
+
+/** 直接写入目录行（绕过写路径守卫，模拟历史污染/竞态产物）。 */
+const rawInsertDirectoryRow = async (
+  workspaceKey: string,
+  row: Omit<RootSessionRow, 'deleted'> & { deleted?: number | boolean }
+): Promise<void> => {
+  await ensureWorkspaceDirectory(workspaceKey)
+  const client = createLibsqlClient({ url: `file:${workspaceDirectoryPath(workspaceKey)}` })
+  try {
+    await client.execute({
+      sql: `INSERT INTO root_sessions (
+        id, agent_id, agent_type, name, model, source, parent_session_id,
+        accessible_paths, workspace_key, agent_session_id, content_state, deleted, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        row.id,
+        row.agent_id,
+        row.agent_type,
+        row.name,
+        row.model,
+        row.source ?? 'user',
+        row.parent_session_id ?? null,
+        JSON.stringify(Array.isArray(row.accessible_paths) ? row.accessible_paths : []),
+        workspaceKey,
+        row.agent_session_id ?? null,
+        row.content_state ?? 'available',
+        row.deleted === true ? 1 : Number(row.deleted ?? 0),
+        row.sort_order ?? 0,
+        row.created_at,
+        row.updated_at
+      ]
+    })
+  } finally {
+    client.close()
+  }
+}
 
 /**
  * libsql（@libsql/client local file）在 vitest 环境下 close() 后文件句柄仍锁到
@@ -1391,17 +1430,19 @@ describe('会话二重投影：首次列表目录自愈（C）', () => {
 // 2026-12-12 追加（主线程复核）：多开并行（§4.15）共享 workspace 目录时，重复组只在
 // 「组内存在本地非镜像所有者」时收敛；远端行不得因本地镜像 owner 被误删（防两实例拉锯）。
 describe('会话二重投影：跨实例安全（重复组仅在本地非镜像所有者时收敛）', () => {
-  it('S1) 组=[本地镜像行, 远端目录行(同 ks)] → 两条都保留（不误删远端）', async () => {
+  it('S1) 组=[本地镜像行, 远端目录行(同 ks)] → 跨实例确定性收敛：保留真实 UI 行、墓碑镜像行，本地镜像收敛到 UI id', async () => {
     const ws = makeWorkspace('dup-xinst-mirror-remote')
     const key = workspaceKeyOf(ws)
-    const { database, seedAgent, insertSession } = makeRealSqliteHarness()
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
     seedAgent('agent-a', [ws])
 
-    // 本地仅有一个镜像行（fork / 历史 root mirror），ks=ses_K
+    // 本地仅有一个镜像行（确定性镜像 id），ks=ses_K
+    const mirrorId = kernelMirrorCherryId('ses_K')
     insertSession({
-      id: 'session_mirror',
+      id: mirrorId,
       agent_id: 'agent-a',
       workspace_key: key,
+      accessible_paths: [ws],
       source: 'user',
       name: 'fork',
       model: '',
@@ -1411,13 +1452,20 @@ describe('会话二重投影：跨实例安全（重复组仅在本地非镜像�
     })
     await upsertRootSession(
       key,
-      dirRow('session_mirror', { workspace_key: key, name: 'fork', agent_session_id: 'ses_K', created_at: isoAt(1) })
+      dirRow(mirrorId, {
+        workspace_key: key,
+        accessible_paths: [ws],
+        name: 'fork',
+        agent_session_id: 'ses_K',
+        created_at: isoAt(1)
+      })
     )
     // 另一实例的真实 UI 行（本地无对应行），同 ks
     await upsertRootSession(
       key,
       dirRow('session_remote_ui', {
         workspace_key: key,
+        accessible_paths: [ws],
         name: 'other-instance',
         agent_session_id: 'ses_K',
         created_at: isoAt(2)
@@ -1429,8 +1477,11 @@ describe('会话二重投影：跨实例安全（重复组仅在本地非镜像�
 
     const { rows } = await listRootSessions(key, { limit: 200 })
     const ids = rows.map((row) => row.id)
-    expect(ids).toContain('session_mirror')
-    expect(ids).toContain('session_remote_ui')
+    // 2026-12-22 新语义：同一 kernel 即同一会话，跨实例确定性收敛（keeper=非确定性镜像 id 的真实 UI 行）
+    expect(ids).toEqual(['session_remote_ui'])
+    // 本地镜像行收敛到 keeper id（保留本地数据），旧 id 消失
+    expect(getLocalRow(mirrorId)).toBeUndefined()
+    expect(getLocalRow('session_remote_ui')?.agent_session_id).toBe('ses_K')
   })
 
   it('S2) 组=[本地 UI 行(非镜像), 远端目录行(同 ks)] → 远端 tombstone（orphan 规则）、本地保留', async () => {
@@ -1904,10 +1955,10 @@ describe('2026-12-18 全量统一：目录显示权威 / workspaceRoot 归属 / 
     expect(dirA.rows.map((row) => row.id)).not.toContain(mirror!.cherryId)
   })
 
-  it('c) 目录已有 live 行（自定义 id）→ register 复用该 id 且目录无重复行；再次 register 幂等 created=false', async () => {
+  it('c) 目录已有 live 行（自定义 id）→ register 复用该 id、不插本地 mirror、再次 register 幂等 created=false', async () => {
     const ws = makeWorkspace('reuse-live-dir-row')
     const key = workspaceKeyOf(ws)
-    const { database, seedAgent } = makeRealSqliteHarness()
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
     seedAgent('agent-a', [ws])
     await upsertRootSession(
       key,
@@ -1927,7 +1978,9 @@ describe('2026-12-18 全量统一：目录显示权威 / workspaceRoot 归属 / 
       sourceHint: 'user',
       workspaceRoot: ws
     })
-    expect(mirror).toEqual({ cherryId: 'session_custom_x', created: true })
+    // 2026-12-22：共享目录已有同 kernel live root 行 → 不插本地 mirror 行，直接复用目录行
+    expect(mirror).toEqual({ cherryId: 'session_custom_x', created: false })
+    expect(getLocalRow('session_custom_x')).toBeUndefined()
 
     const mirrorAgain = await service.registerKernelMirrorSession({
       kernelSessionId: 'ses_K',
@@ -1967,7 +2020,7 @@ describe('2026-12-18 全量统一：目录显示权威 / workspaceRoot 归属 / 
       sourceHint: 'user',
       workspaceRoot: ws
     })
-    expect(mirror).toEqual({ cherryId: 'session_dir_renamed', created: true })
+    expect(mirror).toEqual({ cherryId: 'session_dir_renamed', created: false })
 
     const { rows, total } = await listRootSessions(key)
     expect(total).toBe(1)
@@ -2123,6 +2176,1094 @@ describe('2026-12-18 跨实例一致性（backfill 不覆盖/不复活 · patch/
     expect(renamed).not.toBeNull()
     dir = await listRootSessions(key)
     expect(dir.rows.find((row) => row.id === 'session-patch-name')?.name).toBe('explicit-rename')
+  })
+
+  it('h2) 2026-12-22: mirror 无 title 用中性占位名（非 eureka）；幂等命中用新 title 安全补名', async () => {
+    const ws = makeWorkspace('mirror-neutral-name')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const mirror = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_name_neutral',
+      sourceHint: 'user',
+      workspaceRoot: ws,
+      agent: 'eureka'
+    })
+    expect(mirror?.created).toBe(true)
+    expect(getLocalRow(mirror!.cherryId)?.name).toBe('未命名')
+    const dir = await listRootSessions(key)
+    expect(dir.rows.find((row) => row.id === mirror!.cherryId)?.name).toBe('未命名')
+
+    const again = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_name_neutral',
+      sourceHint: 'user',
+      workspaceRoot: ws,
+      agent: 'eureka',
+      title: '真实标题'
+    })
+    expect(again).toEqual({ cherryId: mirror!.cherryId, created: false })
+    expect(getLocalRow(mirror!.cherryId)?.name).toBe('真实标题')
+    // P1-1：幂等命中补名后同步目录（UI 列表以目录 name 为准）
+    const dirAfter = await listRootSessions(key)
+    expect(dirAfter.rows.find((row) => row.id === mirror!.cherryId)?.name).toBe('真实标题')
+  })
+
+  it('h3) 2026-12-22: 共享目录已有同 kernel live root 行 → 不插本地 mirror、不重复目录', async () => {
+    const ws = makeWorkspace('mirror-skip-local-insert')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow, db } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    await upsertRootSession(
+      key,
+      dirRow('session_existing_ui', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_K_EXISTS',
+        name: '既有会话',
+        created_at: isoAt(1)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const mirror = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_K_EXISTS',
+      title: 'incoming-title',
+      sourceHint: 'user',
+      workspaceRoot: ws
+    })
+    expect(mirror).toEqual({ cherryId: 'session_existing_ui', created: false })
+    expect(getLocalRow('session_existing_ui')).toBeUndefined()
+    expect(getLocalRow(kernelMirrorCherryId('ses_K_EXISTS'))).toBeUndefined()
+    const count = Number((db.prepare('SELECT COUNT(*) AS c FROM sessions').get() as { c: number }).c)
+    expect(count).toBe(0)
+    const { rows, total } = await listRootSessions(key)
+    expect(total).toBe(1)
+    expect(rows.map((row) => row.id)).toEqual(['session_existing_ui'])
+  })
+
+  it('h4) 2026-12-22: 同 kernel 重复组跨实例确定性收敛（keeper=真实 UI 行）+ 本地 mirror 收敛并保全引用', async () => {
+    const ws = makeWorkspace('dup-deterministic-converge')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow, db } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+
+    const mirrorId = kernelMirrorCherryId('ses_dup_conv')
+    insertSession({
+      id: mirrorId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '未命名',
+      model: '',
+      agent_session_id: 'ses_dup_conv',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(2)
+    })
+    insertSession({
+      id: 'session_child',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'delegation',
+      name: '子会话',
+      parent_session_id: mirrorId,
+      configuration: JSON.stringify({ kind: 'task-child', parentCherryId: mirrorId }),
+      created_at: isoAt(3)
+    })
+    db.prepare('INSERT INTO session_messages (id, session_id) VALUES (?, ?)').run(1 as never, mirrorId as never)
+    db.prepare('INSERT INTO task_run_logs (id, session_id) VALUES (?, ?)').run(1 as never, mirrorId as never)
+    db.prepare('INSERT INTO channels (id, session_id) VALUES (?, ?)').run('ch1' as never, mirrorId as never)
+
+    await upsertRootSession(
+      key,
+      dirRow(mirrorId, {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_dup_conv',
+        name: 'old-eureka',
+        created_at: isoAt(2)
+      })
+    )
+    await upsertRootSession(
+      key,
+      dirRow('session_real_ui', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_dup_conv',
+        name: '真实会话',
+        created_at: isoAt(5)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const { sessions, total } = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(total).toBe(1)
+    expect(sessions.map((session) => session.id)).toEqual(['session_real_ui'])
+
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.map((row) => row.id)).toEqual(['session_real_ui'])
+
+    expect(getLocalRow(mirrorId)).toBeUndefined()
+    const keeperLocal = getLocalRow('session_real_ui')
+    expect(keeperLocal).toBeDefined()
+    expect(keeperLocal?.agent_session_id).toBe('ses_dup_conv')
+    expect(keeperLocal?.name).toBe('真实会话')
+    expect(JSON.parse(String(keeperLocal?.accessible_paths))).toEqual([ws])
+
+    const count = (sql: string): number =>
+      Number((db.prepare(sql).get() as { c: number }).c)
+    expect(count("SELECT COUNT(*) AS c FROM sessions WHERE parent_session_id = 'session_real_ui'")).toBe(1)
+    expect(count("SELECT COUNT(*) AS c FROM session_messages WHERE session_id = 'session_real_ui'")).toBe(1)
+    expect(count("SELECT COUNT(*) AS c FROM task_run_logs WHERE session_id = 'session_real_ui'")).toBe(1)
+    expect(count("SELECT COUNT(*) AS c FROM channels WHERE session_id = 'session_real_ui'")).toBe(1)
+    const child = getLocalRow('session_child')
+    expect(JSON.parse(String(child?.configuration)).parentCherryId).toBe('session_real_ui')
+
+    const got = await service.getSession('agent-a', 'session_real_ui', { workspaceKey: key })
+    expect(got?.id).toBe('session_real_ui')
+    expect(got?.agent_session_id).toBe('ses_dup_conv')
+  })
+
+  it('h5) 2026-12-22: 目录错仓行按自身 accessible_paths 自证自愈（无本地行）+ upsert 拒绝不一致写入', async () => {
+    const wsA = makeWorkspace('wrong-heal-a')
+    const wsB = makeWorkspace('wrong-heal-b')
+    const keyB = workspaceKeyOf(wsB)
+    const { database, seedAgent, insertSession } = makeRealSqliteHarness()
+    seedAgent('agent-a', [wsB])
+    insertSession({ id: 'session-ok-b', workspace_key: keyB, accessible_paths: [wsB], source: 'user', name: 'ok' })
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    // 写路径守卫：accessible_paths 归属 A 仓的行不得写入 B 仓目录
+    await upsertRootSession(
+      keyB,
+      dirRow('session_bad_write', {
+        workspace_key: keyB,
+        accessible_paths: [wsA],
+        agent_session_id: 'ses_bad_write',
+        name: 'bad-write'
+      })
+    )
+    const afterReject = await listRootSessions(keyB)
+    expect(afterReject.rows.map((row) => row.id)).not.toContain('session_bad_write')
+
+    // 历史污染行（绕过 upsert 守卫直接落库）：无本地对应行，目录自身 paths 指 A 仓
+    await ensureWorkspaceDirectory(keyB)
+    const client = createLibsqlClient({ url: `file:${workspaceDirectoryPath(keyB)}` })
+    try {
+      await client.execute({
+        sql: `INSERT INTO root_sessions (
+          id, agent_id, agent_type, name, model, source, parent_session_id,
+          accessible_paths, workspace_key, agent_session_id, content_state, deleted, sort_order, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          'session_wrong_remote',
+          'agent-a',
+          'eureka',
+          'wrong-remote',
+          'deepseek-flash',
+          'user',
+          null,
+          JSON.stringify([wsA]),
+          keyB,
+          'ses_wrong_remote',
+          'available',
+          0,
+          0,
+          isoAt(9),
+          isoAt(9)
+        ]
+      })
+    } finally {
+      client.close()
+    }
+
+    const { sessions, total } = await service.listSessions('agent-a', { workspaceKey: keyB, limit: 20, offset: 0 })
+    expect(sessions.map((session) => session.id)).toEqual(['session-ok-b'])
+    expect(total).toBe(1)
+    const dirAfter = await listRootSessions(keyB)
+    expect(dirAfter.rows.map((row) => row.id)).toEqual(['session-ok-b'])
+  })
+
+  it('h6) 2026-12-22: getSession 非默认仓目录行可打开（显式 workspaceKey / 本地 distinct 候选）', async () => {
+    const wsA = makeWorkspace('getsession-default-a')
+    const wsB = makeWorkspace('getsession-nondefault-b')
+    const keyB = workspaceKeyOf(wsB)
+    const { database, seedAgent, insertSession } = makeRealSqliteHarness()
+    seedAgent('agent-a', [wsA])
+    insertSession({
+      id: 'session-local-b-other',
+      workspace_key: keyB,
+      accessible_paths: [wsB],
+      source: 'user',
+      name: 'local-b-other'
+    })
+    await upsertRootSession(
+      keyB,
+      dirRow('session_remote_b', {
+        workspace_key: keyB,
+        accessible_paths: [wsB],
+        agent_session_id: 'ses_b_remote',
+        name: 'remote-b'
+      })
+    )
+    await upsertRootSession(
+      keyB,
+      dirRow('session_remote_b2', {
+        workspace_key: keyB,
+        accessible_paths: [wsB],
+        agent_session_id: 'ses_b_remote2',
+        name: 'remote-b2'
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const gotExplicit = await service.getSession('agent-a', 'session_remote_b', { workspaceKey: keyB })
+    expect(gotExplicit).not.toBeNull()
+    expect(gotExplicit!.id).toBe('session_remote_b')
+    expect(gotExplicit!.agent_session_id).toBe('ses_b_remote')
+    expect(gotExplicit!.accessible_paths).toEqual([wsB])
+
+    // 不传显式 workspaceKey：本地 distinct workspace_key 候选应命中 B 仓目录
+    const gotFallback = await service.getSession('agent-a', 'session_remote_b2')
+    expect(gotFallback).not.toBeNull()
+    expect(gotFallback!.id).toBe('session_remote_b2')
+    expect(gotFallback!.accessible_paths).toEqual([wsB])
+  })
+
+  it('h7) 2026-12-22: materializeDirectoryShadow byKernel 命中不同本地 id → 收敛到目录 id，不点 A 返 B', async () => {
+    const ws = makeWorkspace('shadow-id-converge')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow, db } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    insertSession({
+      id: 'session_old_mirror',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'old',
+      agent_session_id: 'ses_split',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    db.prepare('INSERT INTO session_messages (id, session_id) VALUES (?, ?)').run(1 as never, 'session_old_mirror' as never)
+    await upsertRootSession(
+      key,
+      dirRow('session_dir_ui', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_split',
+        name: '目录真名',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const got = await service.getSession('agent-a', 'session_dir_ui', { workspaceKey: key })
+    expect(got?.id).toBe('session_dir_ui')
+    expect(got?.agent_session_id).toBe('ses_split')
+    expect(got?.name).toBe('目录真名')
+    expect(getLocalRow('session_old_mirror')).toBeUndefined()
+    expect(getLocalRow('session_dir_ui')?.agent_session_id).toBe('ses_split')
+    const msgCount = Number(
+      (db.prepare("SELECT COUNT(*) AS c FROM session_messages WHERE session_id = 'session_dir_ui'").get() as { c: number }).c
+    )
+    expect(msgCount).toBe(1)
+  })
+
+  it('h8) 2026-12-22: 目录行归属当前仓但本地 accessible_paths 残留旧仓 → list 以目录行自愈本地投影（点击 getSession 不跳仓）', async () => {
+    const wsA = makeWorkspace('local-stale-a')
+    const wsB = makeWorkspace('local-stale-b')
+    const keyB = workspaceKeyOf(wsB)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [wsA])
+    insertSession({
+      id: 'session-local-stale',
+      agent_id: 'agent-a',
+      workspace_key: keyB,
+      accessible_paths: [wsA],
+      source: 'user',
+      agent_session_id: 'ses_local_stale',
+      name: 'stale-local'
+    })
+    await upsertRootSession(
+      keyB,
+      dirRow('session-local-stale', {
+        workspace_key: keyB,
+        accessible_paths: [wsB],
+        agent_session_id: 'ses_local_stale',
+        name: 'stale-local'
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const { sessions, total } = await service.listSessions('agent-a', { workspaceKey: keyB, limit: 20, offset: 0 })
+    expect(total).toBe(1)
+    expect(sessions[0]?.id).toBe('session-local-stale')
+    expect(sessions[0]?.accessible_paths).toEqual([wsB])
+    expect(JSON.parse(String(getLocalRow('session-local-stale')?.accessible_paths))).toEqual([wsB])
+
+    const got = await service.getSession('agent-a', 'session-local-stale', { workspaceKey: keyB })
+    expect(got?.accessible_paths).toEqual([wsB])
+    expect(got?.workspace_key).toBe(keyB)
+  })
+
+  it('h9) 2026-12-22 P1-1: 历史占位镜像名 eureka 随首轮 repair/heal 收敛为 未命名（本地+目录）；真实用户 eureka 不误改', async () => {
+    const ws = makeWorkspace('ghost-name-heal')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    // 1) 本地 root mirror + 目录同 id 行，均为历史 eureka
+    insertSession({
+      id: 'session_mirror_ghost',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: '',
+      agent_session_id: 'ses_ghost_1',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    await upsertRootSession(
+      key,
+      dirRow('session_mirror_ghost', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_ghost_1',
+        name: 'eureka',
+        created_at: isoAt(1)
+      })
+    )
+    // 2) 远端确定性镜像 id（无本地行）name eureka → 确定镜像身份可自愈
+    const detMirrorId = kernelMirrorCherryId('ses_ghost_2')
+    await upsertRootSession(
+      key,
+      dirRow(detMirrorId, {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_ghost_2',
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    // 3) 真实非镜像用户行 name eureka（本地+目录）→ 不得改
+    insertSession({
+      id: 'session_real_user',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: 'deepseek-flash',
+      agent_session_id: 'ses_real_user',
+      created_at: isoAt(3)
+    })
+    await upsertRootSession(
+      key,
+      dirRow('session_real_user', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_real_user',
+        name: 'eureka',
+        created_at: isoAt(3)
+      })
+    )
+    // 4) 远端随机 id、无本地 mirror 映射 name eureka → 无法确认镜像身份，谨慎保留
+    await upsertRootSession(
+      key,
+      dirRow('session_remote_random', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_remote_random',
+        name: 'eureka',
+        created_at: isoAt(4)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+
+    expect(getLocalRow('session_mirror_ghost')?.name).toBe('未命名')
+    expect(getLocalRow('session_real_user')?.name).toBe('eureka')
+    const dir = await listRootSessions(key, { limit: 200 })
+    const dirName = (id: string): string | undefined => dir.rows.find((row) => row.id === id)?.name
+    expect(dirName('session_mirror_ghost')).toBe('未命名')
+    expect(dirName(detMirrorId)).toBe('未命名')
+    expect(dirName('session_real_user')).toBe('eureka')
+    expect(dirName('session_remote_random')).toBe('eureka')
+  })
+
+  it('h10) 2026-12-22 P1-2: 目录泄漏 root 行与本地 child 同 kernel → tombstone 目录行，不把 child 收敛成 root keeper', async () => {
+    const ws = makeWorkspace('leaked-root-child')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    insertSession({
+      id: 'session_child_leak',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'delegation',
+      name: '真实子会话',
+      model: 'deepseek-flash',
+      agent_session_id: 'ses_child_leak',
+      parent_session_id: 'session_parent_x',
+      configuration: JSON.stringify({ kind: 'task-child', parentCherryId: 'session_parent_x' }),
+      created_at: isoAt(1)
+    })
+    const leakRootId = kernelMirrorCherryId('ses_child_leak')
+    await upsertRootSession(
+      key,
+      dirRow(leakRootId, {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_child_leak',
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const { sessions, total } = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(sessions).toHaveLength(0)
+    expect(total).toBe(0)
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.map((row) => row.id)).not.toContain(leakRootId)
+
+    expect(getLocalRow(leakRootId)).toBeUndefined()
+    const child = getLocalRow('session_child_leak')
+    expect(child).toBeDefined()
+    expect(child?.name).toBe('真实子会话')
+    expect(child?.parent_session_id).toBe('session_parent_x')
+    expect(child?.source).toBe('delegation')
+    expect(child?.agent_session_id).toBe('ses_child_leak')
+  })
+
+  it('h11) 2026-12-22 P2-1: heal 先于 repair（错仓行不被选 keeper 后又被 tombstone 导致本地会话消失）', async () => {
+    const wsA = makeWorkspace('order-heal-a')
+    const wsB = makeWorkspace('order-heal-b')
+    const keyB = workspaceKeyOf(wsB)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [wsB])
+    insertSession({
+      id: 'session_valid_b',
+      agent_id: 'agent-a',
+      workspace_key: keyB,
+      accessible_paths: [wsB],
+      source: 'user',
+      name: 'valid-b',
+      model: 'deepseek-flash',
+      agent_session_id: 'ses_mix_order',
+      created_at: isoAt(2)
+    })
+    // 错仓行更新（同类非确定性 id，created_at 更早；若 repair 先跑会选它做 keeper）
+    await rawInsertDirectoryRow(keyB, {
+      ...dirRow('session_wrong_a', {
+        workspace_key: keyB,
+        accessible_paths: [wsA],
+        agent_session_id: 'ses_mix_order',
+        name: 'wrong-a',
+        created_at: isoAt(1)
+      })
+    })
+    await upsertRootSession(
+      keyB,
+      dirRow('session_valid_b', {
+        workspace_key: keyB,
+        accessible_paths: [wsB],
+        agent_session_id: 'ses_mix_order',
+        name: 'valid-b',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const { sessions, total } = await service.listSessions('agent-a', { workspaceKey: keyB, limit: 50, offset: 0 })
+    expect(total).toBe(1)
+    expect(sessions.map((session) => session.id)).toEqual(['session_valid_b'])
+    expect(getLocalRow('session_valid_b')).toBeDefined()
+    expect(getLocalRow('session_wrong_a')).toBeUndefined()
+    const dir = await listRootSessions(keyB, { limit: 200 })
+    expect(dir.rows.map((row) => row.id)).toEqual(['session_valid_b'])
+  })
+
+  it('h12) 2026-12-22 P2-2: 本地收敛失败不保留 once 标记（后续列表重试成功）', async () => {
+    const ws = makeWorkspace('repair-retry')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const mirrorId = kernelMirrorCherryId('ses_retry_conv')
+    insertSession({
+      id: mirrorId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'fork',
+      model: '',
+      agent_session_id: 'ses_retry_conv',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    await upsertRootSession(
+      key,
+      dirRow(mirrorId, {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_retry_conv',
+        name: 'fork',
+        created_at: isoAt(1)
+      })
+    )
+    await upsertRootSession(
+      key,
+      dirRow('session_retry_ui', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_retry_conv',
+        name: 'ui',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+    const convergeSpy = vi
+      .spyOn(service as never, 'convergeLocalSessionIdToKeeper' as never)
+      .mockRejectedValueOnce(new Error('boom') as never)
+
+    await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    // 失败：loser 未 tombstone（保留重试），本地旧行仍在
+    expect((await listRootSessions(key, { limit: 200 })).rows.map((row) => row.id).sort()).toEqual([
+      'session_retry_ui',
+      mirrorId
+    ].sort())
+    expect(getLocalRow(mirrorId)).toBeDefined()
+    convergeSpy.mockRestore()
+
+    await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    const after = await listRootSessions(key, { limit: 200 })
+    expect(after.rows.map((row) => row.id)).toEqual(['session_retry_ui'])
+    expect(getLocalRow(mirrorId)).toBeUndefined()
+    expect(getLocalRow('session_retry_ui')?.agent_session_id).toBe('ses_retry_conv')
+  })
+
+  it('h13a) 2026-12-22 P1-2/P2-3: converge clone 不用目录占位名/空 paths 覆盖本地真实名/路径', async () => {
+    const ws = makeWorkspace('converge-safe-meta')
+    const key = workspaceKeyOf(ws)
+    const { database, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    insertSession({
+      id: 'session_old_real',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '本地真名',
+      model: 'm-old',
+      agent_session_id: 'ses_safe_meta',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+    const moved = await (
+      service as unknown as {
+        convergeLocalSessionIdToKeeper: (
+          oldId: string,
+          keeperId: string,
+          kernelId: string,
+          meta: RootSessionRow
+        ) => Promise<boolean>
+      }
+    ).convergeLocalSessionIdToKeeper(
+      'session_old_real',
+      'session_new_keeper',
+      'ses_safe_meta',
+      dirRow('session_new_keeper', {
+        workspace_key: key,
+        accessible_paths: [],
+        agent_session_id: 'ses_safe_meta',
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    expect(moved).toBe(true)
+    expect(getLocalRow('session_old_real')).toBeUndefined()
+    const keeper = getLocalRow('session_new_keeper')
+    expect(keeper?.name).toBe('本地真名')
+    expect(JSON.parse(String(keeper?.accessible_paths))).toEqual([ws])
+    expect(keeper?.model).toBe('m-old')
+    expect(keeper?.agent_session_id).toBe('ses_safe_meta')
+  })
+
+  it('h13b) 2026-12-22 P2-3: converge merge 合并缺失字段、reparent 排除 keeper 自指', async () => {
+    const ws = makeWorkspace('converge-merge-fields')
+    const key = workspaceKeyOf(ws)
+    const { database, insertSession, getSession: getLocalRow, db } = makeRealSqliteHarness()
+    insertSession({
+      id: 'session_old_merge',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '旧真名',
+      model: 'm-old',
+      instructions: 'instr-old',
+      agent_session_id: 'ses_merge_fields',
+      configuration: JSON.stringify({ customKey: 'custom-value' }),
+      created_at: isoAt(1)
+    })
+    insertSession({
+      id: 'session_keeper_merge',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [],
+      source: 'user',
+      name: '',
+      model: '',
+      parent_session_id: 'session_old_merge',
+      agent_session_id: null,
+      created_at: isoAt(2)
+    })
+    insertSession({
+      id: 'session_child_merge',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'delegation',
+      name: 'child',
+      parent_session_id: 'session_old_merge',
+      created_at: isoAt(3)
+    })
+    db.prepare('INSERT INTO session_messages (id, session_id) VALUES (?, ?)').run(1 as never, 'session_old_merge' as never)
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+    const moved = await (
+      service as unknown as {
+        convergeLocalSessionIdToKeeper: (
+          oldId: string,
+          keeperId: string,
+          kernelId: string,
+          meta: RootSessionRow
+        ) => Promise<boolean>
+      }
+    ).convergeLocalSessionIdToKeeper(
+      'session_old_merge',
+      'session_keeper_merge',
+      'ses_merge_fields',
+      dirRow('session_keeper_merge', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_merge_fields',
+        name: '目录真名',
+        created_at: isoAt(2)
+      })
+    )
+    expect(moved).toBe(true)
+    expect(getLocalRow('session_old_merge')).toBeUndefined()
+    const keeper = getLocalRow('session_keeper_merge')
+    expect(keeper).toBeDefined()
+    expect(keeper?.name).toBe('目录真名')
+    expect(keeper?.model).toBe('m-old')
+    expect(keeper?.instructions).toBe('instr-old')
+    expect(JSON.parse(String(keeper?.configuration)).customKey).toBe('custom-value')
+    expect(keeper?.parent_session_id).toBeNull()
+    expect(keeper?.agent_session_id).toBe('ses_merge_fields')
+    expect(getLocalRow('session_child_merge')?.parent_session_id).toBe('session_keeper_merge')
+    const msgCount = Number(
+      (db.prepare("SELECT COUNT(*) AS c FROM session_messages WHERE session_id = 'session_keeper_merge'").get() as { c: number }).c
+    )
+    expect(msgCount).toBe(1)
+  })
+
+  it('h13c) 2026-12-22 P2-3: keeper 本地 kernel id 冲突（非空且 ≠ 本次 kernel）→ 拒绝合并且不改动', async () => {
+    const ws = makeWorkspace('converge-kernel-mismatch')
+    const key = workspaceKeyOf(ws)
+    const { database, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    insertSession({
+      id: 'session_old_k',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'old',
+      agent_session_id: 'ses_K1',
+      created_at: isoAt(1)
+    })
+    insertSession({
+      id: 'session_keeper_k',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'keeper',
+      agent_session_id: 'ses_K2',
+      created_at: isoAt(2)
+    })
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+    const moved = await (
+      service as unknown as {
+        convergeLocalSessionIdToKeeper: (
+          oldId: string,
+          keeperId: string,
+          kernelId: string,
+          meta: RootSessionRow
+        ) => Promise<boolean>
+      }
+    ).convergeLocalSessionIdToKeeper(
+      'session_old_k',
+      'session_keeper_k',
+      'ses_K1',
+      dirRow('session_keeper_k', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_K1',
+        name: 'dir',
+        created_at: isoAt(2)
+      })
+    )
+    expect(moved).toBe(false)
+    expect(getLocalRow('session_old_k')).toBeDefined()
+    expect(getLocalRow('session_keeper_k')?.agent_session_id).toBe('ses_K2')
+    expect(getLocalRow('session_keeper_k')?.name).toBe('keeper')
+  })
+
+  it('h14) 2026-12-22 P2-5: mirror skip early return 重指旧确定性 mirror 子行 parent_session_id 与 parentCherryId', async () => {
+    const ws = makeWorkspace('skip-anchor-heal')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const oldMirrorId = kernelMirrorCherryId('ses_parent_skip')
+    insertSession({
+      id: 'session_child_anchor1',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'delegation',
+      name: 'child1',
+      parent_session_id: oldMirrorId,
+      configuration: JSON.stringify({
+        kind: 'task-child',
+        parentCherryId: oldMirrorId,
+        parentKernelId: 'ses_parent_skip'
+      }),
+      created_at: isoAt(1)
+    })
+    insertSession({
+      id: 'session_child_anchor2',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'delegation',
+      name: 'child2',
+      parent_session_id: null,
+      configuration: JSON.stringify({ kind: 'task-child', parentKernelId: 'ses_parent_skip' }),
+      created_at: isoAt(2)
+    })
+    await upsertRootSession(
+      key,
+      dirRow('session_dir_root_ui', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_parent_skip',
+        name: 'root-ui',
+        created_at: isoAt(3)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const reg = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_parent_skip',
+      title: 'root-ui',
+      sourceHint: 'user',
+      workspaceRoot: ws
+    })
+    expect(reg).toEqual({ cherryId: 'session_dir_root_ui', created: false })
+    expect(getLocalRow('session_dir_root_ui')).toBeUndefined()
+    expect(getLocalRow(oldMirrorId)).toBeUndefined()
+    const child1 = getLocalRow('session_child_anchor1')
+    expect(child1?.parent_session_id).toBe('session_dir_root_ui')
+    expect(JSON.parse(String(child1?.configuration)).parentCherryId).toBe('session_dir_root_ui')
+    expect(getLocalRow('session_child_anchor2')?.parent_session_id).toBe('session_dir_root_ui')
+  })
+
+  it('h15) 2026-12-22 P2-4: 页内错仓行 tombstone 后重查同页，保证短页不截断且 total 一致', async () => {
+    const ws = makeWorkspace('page-clean-a')
+    const wsGood = makeWorkspace('page-clean-b')
+    const key = workspaceKeyOf(wsGood)
+    const { database, seedAgent } = makeRealSqliteHarness()
+    seedAgent('agent-a', [wsGood])
+    const goodRows = Array.from({ length: 11 }, (_, index) =>
+      dirRow(`session_good_${String(index).padStart(2, '0')}`, {
+        workspace_key: key,
+        accessible_paths: [wsGood],
+        created_at: isoAt(index + 2),
+        updated_at: isoAt(index + 2)
+      })
+    )
+    await upsertRootSessions(key, goodRows)
+    await rawInsertDirectoryRow(key, {
+      ...dirRow('session_wrong_page', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_wrong_page',
+        name: 'wrong-page',
+        created_at: isoAt(99),
+        updated_at: isoAt(99)
+      })
+    })
+    // 模拟本进程 heal 已跑过（once 标记已置），让第 1 页残留错仓行以触发列表防御清理
+    ;(service as unknown as { directoryWrongWorkspaceHealedWorkspaces: Set<string> }).directoryWrongWorkspaceHealedWorkspaces.add(key)
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const page1 = await service.listSessions('agent-a', { workspaceKey: key, limit: 10, offset: 0 })
+    expect(page1.total).toBe(11)
+    expect(page1.sessions).toHaveLength(10)
+    expect(page1.sessions.every((session) => session.id.startsWith('session_good_'))).toBe(true)
+    const page2 = await service.listSessions('agent-a', { workspaceKey: key, limit: 10, offset: 10 })
+    expect(page2.total).toBe(11)
+    expect(page2.sessions).toHaveLength(1)
+    expect(page2.sessions[0]?.id.startsWith('session_good_')).toBe(true)
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.map((row) => row.id)).not.toContain('session_wrong_page')
+  })
+
+  it('h16) 2026-12-22 收尾: legacy 无 kernel eureka 目录幽灵 tombstone；有 kernel 真实 eureka / 非 eureka 保留', async () => {
+    const ws = makeWorkspace('legacy-ghost-cleanup')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    await upsertRootSession(
+      key,
+      dirRow('session_legacy_ghost', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: null,
+        name: 'eureka',
+        content_state: 'archived',
+        created_at: isoAt(1)
+      })
+    )
+    await upsertRootSession(
+      key,
+      dirRow('session_real_eureka_kernel', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_real_eureka_k',
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    await upsertRootSession(
+      key,
+      dirRow('session_other_no_kernel', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: null,
+        name: '其他会话',
+        content_state: 'archived',
+        created_at: isoAt(3)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const { sessions, total } = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(total).toBe(2)
+    expect(sessions.map((session) => session.id).sort()).toEqual([
+      'session_other_no_kernel',
+      'session_real_eureka_kernel'
+    ])
+    const dir = await listRootSessions(key, { limit: 200 })
+    const ids = dir.rows.map((row) => row.id)
+    expect(ids).not.toContain('session_legacy_ghost')
+    expect(ids).toContain('session_real_eureka_kernel')
+    expect(ids).toContain('session_other_no_kernel')
+  })
+
+  it('h17) 2026-12-22 P3#2: 仅有本地同 kernel 另一 mirror 行时，不把随机 id 真实 UI 行 eureka 改名', async () => {
+    const ws = makeWorkspace('cross-id-ui-eureka')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const mirrorId = kernelMirrorCherryId('ses_cross_ui')
+    insertSession({
+      id: mirrorId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '未命名',
+      model: '',
+      agent_session_id: 'ses_cross_ui',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    await upsertRootSession(
+      key,
+      dirRow('session_real_ui_cross', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_cross_ui',
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.find((row) => row.id === 'session_real_ui_cross')?.name).toBe('eureka')
+    // 本地 mirror 收敛到真实 UI id（但目录真实 UI 随机 id 名未被误改）
+    expect(getLocalRow(mirrorId)).toBeUndefined()
+    expect(getLocalRow('session_real_ui_cross')?.agent_session_id).toBe('ses_cross_ui')
+  })
+
+  it('h18) 2026-12-22 收尾: converge 保留本地额外 IDE roots（metaPaths 仅在本地为空时补齐）', async () => {
+    const ws = makeWorkspace('converge-keep-roots')
+    const wsExtra = makeWorkspace('converge-keep-roots-extra')
+    const key = workspaceKeyOf(ws)
+    const { database, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    // clone 路径：本地 old row 有额外 root，目录 meta 仅首 root
+    insertSession({
+      id: 'session_old_extra',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws, wsExtra],
+      source: 'user',
+      name: 'extra',
+      agent_session_id: 'ses_keep_roots',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+    const moved = await (
+      service as unknown as {
+        convergeLocalSessionIdToKeeper: (
+          oldId: string,
+          keeperId: string,
+          kernelId: string,
+          meta: RootSessionRow
+        ) => Promise<boolean>
+      }
+    ).convergeLocalSessionIdToKeeper(
+      'session_old_extra',
+      'session_keeper_extra',
+      'ses_keep_roots',
+      dirRow('session_keeper_extra', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_keep_roots',
+        name: 'dir',
+        created_at: isoAt(2)
+      })
+    )
+    expect(moved).toBe(true)
+    expect(JSON.parse(String(getLocalRow('session_keeper_extra')?.accessible_paths))).toEqual([ws, wsExtra])
+
+    // merge 路径：本地 keeper 有额外 root，同样保留
+    insertSession({
+      id: 'session_merge_old',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'old',
+      agent_session_id: 'ses_keep_roots_merge',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(3)
+    })
+    insertSession({
+      id: 'session_merge_keeper',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws, wsExtra],
+      source: 'user',
+      name: 'keeper',
+      agent_session_id: null,
+      created_at: isoAt(4)
+    })
+    const merged = await (
+      service as unknown as {
+        convergeLocalSessionIdToKeeper: (
+          oldId: string,
+          keeperId: string,
+          kernelId: string,
+          meta: RootSessionRow
+        ) => Promise<boolean>
+      }
+    ).convergeLocalSessionIdToKeeper(
+      'session_merge_old',
+      'session_merge_keeper',
+      'ses_keep_roots_merge',
+      dirRow('session_merge_keeper', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_keep_roots_merge',
+        name: 'dir',
+        created_at: isoAt(4)
+      })
+    )
+    expect(merged).toBe(true)
+    expect(JSON.parse(String(getLocalRow('session_merge_keeper')?.accessible_paths))).toEqual([ws, wsExtra])
+  })
+
+  it('h19) 2026-12-22 P3#1: tombstone 失败不重置重试计数（有界 3 次后保留 once 标记）', async () => {
+    const ws = makeWorkspace('repair-tombstone-fail')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const mirrorId = kernelMirrorCherryId('ses_tomb_fail')
+    await upsertRootSession(
+      key,
+      dirRow(mirrorId, {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_tomb_fail',
+        name: 'mirror',
+        created_at: isoAt(1)
+      })
+    )
+    await upsertRootSession(
+      key,
+      dirRow('session_tomb_fail_ui', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_tomb_fail',
+        name: 'ui',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const client = createLibsqlClient({ url: `file:${workspaceDirectoryPath(key)}` })
+    try {
+      await client.execute(
+        "CREATE TRIGGER block_tombstone BEFORE UPDATE ON root_sessions WHEN NEW.deleted = 1 BEGIN SELECT RAISE(ABORT, 'blocked'); END"
+      )
+      const retryCount = (): number =>
+        (service as unknown as { directoryRepairRetryCounts: Map<string, number> })
+          .directoryRepairRetryCounts.get(key) ?? 0
+      const repaired = (): boolean =>
+        (service as unknown as { directoryRepairedWorkspaces: Set<string> }).directoryRepairedWorkspaces.has(key)
+
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+        expect(retryCount()).toBe(attempt)
+        expect(repaired(), `attempt ${attempt} 应允许重试（marker 移除）`).toBe(false)
+      }
+      // 第 4 次失败：达到上限，保留 once 标记不再重试
+      await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+      expect(retryCount()).toBe(4)
+      expect(repaired()).toBe(true)
+
+      await client.execute('DROP TRIGGER block_tombstone')
+      await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+      const dir = await listRootSessions(key, { limit: 200 })
+      // marker 保留 → 未再 repair，两行仍在
+      expect(dir.rows.map((row) => row.id).sort()).toEqual(['session_tomb_fail_ui', mirrorId].sort())
+    } finally {
+      client.close()
+    }
   })
 
   it('h) syncRootSessionToDirectory 不回滚目录已存在新名；目录缺失行仍写入本地 name', async () => {

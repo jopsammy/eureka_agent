@@ -740,6 +740,40 @@ describe('workspaceSessionDirectory · kernelMirrorCherryId / findLiveRootSessio
     expect(kernelMirrorCherryId('ses/A:B c')).toBe('session_ses_A_B_c')
   })
 
+  it('2026-12-22 findLiveRootSessionByKernelId 排序与 keeper 选择一致（优先非 deterministic mirror id）', async () => {
+    const ws = makeWorkspace('live-root-order')
+    const key = workspaceKeyOf(ws)
+    const mirrorId = kernelMirrorCherryId('ses_order_K')
+    // 确定性镜像 id 行更新（created_at 更晚）；真实 UI 行更早 → 应返回真实 UI 行
+    await upsertRootSession(
+      key,
+      makeRow({
+        id: 'session_real_ui_order',
+        agent_session_id: 'ses_order_K',
+        created_at: isoAt(1)
+      })
+    )
+    await upsertRootSession(
+      key,
+      makeRow({
+        id: mirrorId,
+        agent_session_id: 'ses_order_K',
+        created_at: isoAt(9)
+      })
+    )
+    const hit = await findLiveRootSessionByKernelId(key, 'ses_order_K')
+    expect(hit?.id).toBe('session_real_ui_order')
+
+    // 同 kernel 另含非确定性 id 行时：即便它 created_at 更晚，仍优先非确定性 id（与 keeper 口径一致）
+    const ws2 = makeWorkspace('live-root-order-non-deterministic')
+    const key2 = workspaceKeyOf(ws2)
+    const mirrorId2 = kernelMirrorCherryId('ses_order_K2')
+    await upsertRootSession(key2, makeRow({ id: mirrorId2, agent_session_id: 'ses_order_K2', created_at: isoAt(2) }))
+    await upsertRootSession(key2, makeRow({ id: 'session_old_other', agent_session_id: 'ses_order_K2', created_at: isoAt(4) }))
+    const hit2 = await findLiveRootSessionByKernelId(key2, 'ses_order_K2')
+    expect(hit2?.id).toBe('session_old_other')
+  })
+
   it('findLiveRootSessionByKernelId：命中 live 根 user 行；忽略 deleted / 子行 / 无命中 null', async () => {
     const ws = makeWorkspace('live-root-lookup')
     const key = workspaceKeyOf(ws)
@@ -799,6 +833,32 @@ describe('workspaceSessionDirectory · kernelMirrorCherryId / findLiveRootSessio
     )
     await tombstoneRootSession(key2, 'deleted-only')
     expect(await findLiveRootSessionByKernelId(key2, 'ses_only_deleted')).toBeNull()
+  })
+
+  it('2026-12-22 upsertRootSessions 以归一化 targetKey 存 workspace_key；合法多 root 行（首 root 匹配）不被误杀', async () => {
+    const ws = makeWorkspace('normalized-target')
+    const key = workspaceKeyOf(ws)
+    // 传入带尾部分隔符的原始 key：内部 targetKey 归一化后应落库为归一化形态
+    await expect(
+      upsertRootSession(`${key}/`, makeRow({ id: 'norm-1', accessible_paths: [ws] }))
+    ).resolves.toBe(true)
+    // 合法历史多 root 行：首 root 归属当前仓 → 放行
+    await expect(
+      upsertRootSession(key, makeRow({ id: 'multi-1', accessible_paths: [ws, '/other/root'] }))
+    ).resolves.toBe(true)
+
+    const client = openDirectoryClient(key)
+    try {
+      const res = await client.execute({
+        sql: "SELECT id, workspace_key FROM root_sessions WHERE id IN ('norm-1','multi-1') ORDER BY id",
+        args: []
+      })
+      const byId = new Map(res.rows.map((row) => [String(row.id), String(row.workspace_key)]))
+      expect(byId.get('norm-1')).toBe(key)
+      expect(byId.get('multi-1')).toBe(key)
+    } finally {
+      client.close()
+    }
   })
 
   it('listKnownRootSessionIds：含 deleted 行；空参/目录不可用返回 null', async () => {

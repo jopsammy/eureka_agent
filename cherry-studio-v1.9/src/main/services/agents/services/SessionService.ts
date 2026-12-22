@@ -13,7 +13,7 @@ import {
   type ListOptions,
   type UpdateSessionRequest
 } from '@types'
-import { and, asc, count, desc, eq, inArray, isNull, ne, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, or, type SQL, sql } from 'drizzle-orm'
 
 import { isEurekaProbeSessionId } from '../../eurekaEngageProbe'
 import { BaseService } from '../BaseService'
@@ -37,6 +37,7 @@ import {
   listAllLiveRootSessions,
   listKnownRootSessionIds,
   listRootSessions,
+  renameRootSession,
   reorderRootSessions,
   tombstoneRootSession,
   tombstoneRootSessions,
@@ -139,6 +140,75 @@ function isMirrorConfiguration(configuration: unknown): boolean {
     }
   }
   return parsed !== null && typeof parsed === 'object' && (parsed as { mirror?: unknown }).mirror === true
+}
+
+function parseSessionConfiguration(configuration: unknown): Record<string, unknown> | null {
+  let parsed: unknown = configuration
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed)
+    } catch {
+      return null
+    }
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+  return parsed as Record<string, unknown>
+}
+
+/** 2026-12-22：占位会话名判定（仅这些名字允许被自愈/安全覆盖）。 */
+function isPlaceholderSessionName(name: unknown): boolean {
+  const trimmed = typeof name === 'string' ? name.trim() : ''
+  return trimmed === '' || trimmed === '未命名' || trimmed === 'eureka'
+}
+
+function isPlaceholderNameForKernel(name: unknown, kernelId?: string): boolean {
+  if (isPlaceholderSessionName(name)) return true
+  const trimmed = typeof name === 'string' ? name.trim() : ''
+  return !!kernelId && trimmed === kernelId.trim()
+}
+
+/** 2026-12-22：本地非根会话行判定（child / 非 user 来源 / 带父锚配置）——不得当 root keeper 收敛。 */
+function isNonRootLocalSessionRow(row: {
+  parent_session_id?: string | null
+  source?: string | null
+  configuration?: unknown
+}): boolean {
+  const parent = typeof row.parent_session_id === 'string' ? row.parent_session_id.trim() : ''
+  if (parent !== '') return true
+  const source = typeof row.source === 'string' ? row.source.trim() : ''
+  if (source !== '' && source !== 'user') return true
+  const config = parseSessionConfiguration(row.configuration)
+  if (!config) return false
+  const kind = typeof config.kind === 'string' ? config.kind : ''
+  if (kind === 'governance-child' || kind === 'delegation-child' || kind === 'task-child') return true
+  const present = (value: unknown): boolean =>
+    value !== undefined && value !== null && !(typeof value === 'string' && value.trim() === '')
+  return present(config.parentKernelId) || present(config.parentCherryId)
+}
+
+const STRUCTURAL_CONFIG_KEYS = new Set(['mirror', 'kind', 'parentKernelId', 'parentCherryId'])
+
+/** 2026-12-22：合并 configuration 时仅补齐缺失的非结构性键（不回灌 mirror/kind/父锚身份）。 */
+function mergeConfigurationFields(keeperRaw: unknown, oldRaw: unknown): string | null {
+  const keeper = parseSessionConfiguration(keeperRaw)
+  const old = parseSessionConfiguration(oldRaw)
+  if (!keeper && !old) {
+    if (typeof keeperRaw === 'string' && keeperRaw.trim() !== '') return keeperRaw
+    if (typeof oldRaw === 'string' && oldRaw.trim() !== '') return oldRaw
+    return null
+  }
+  const merged: Record<string, unknown> = { ...(keeper ?? {}) }
+  if (old) {
+    for (const [key, value] of Object.entries(old)) {
+      if (STRUCTURAL_CONFIG_KEYS.has(key)) continue
+      if (!(key in merged)) merged[key] = value
+    }
+  }
+  return Object.keys(merged).length > 0 ? JSON.stringify(merged) : null
+}
+
+function isEmptyFieldValue(value: unknown): boolean {
+  return value === undefined || value === null || (typeof value === 'string' && value.trim() === '')
 }
 
 /**
@@ -331,8 +401,14 @@ export class SessionService extends BaseService {
   /** 2026-12-12：每进程每 workspace 只做一次目录重复自愈（backfill 后触发）。 */
   private readonly directoryRepairedWorkspaces = new Set<string>()
 
+  /** 2026-12-22：repair 失败有界重试计数（本地收敛失败时允许后续有限重试）。 */
+  private readonly directoryRepairRetryCounts = new Map<string, number>()
+
   /** 2026-12-17：每进程每 workspace 只做一次目录错仓行自愈（backfill 后触发）。 */
   private readonly directoryWrongWorkspaceHealedWorkspaces = new Set<string>()
+
+  /** 2026-12-22：每进程每 workspace 只做一次历史占位镜像名自愈。 */
+  private readonly directoryPlaceholderHealedWorkspaces = new Set<string>()
 
   /**
    * 会话行 → 目录行。仅根 user 非 mirror 准入；source NULL 按 user 兜底
@@ -592,65 +668,305 @@ export class SessionService extends BaseService {
         error: error instanceof Error ? error.message : String(error)
       })
     }
-    // 2026-12-12 会话二重投影修复：backfill（已有写路径）后就地做一次幂等重复收敛，
-    // 清掉「本地镜像行已合并/删除但目录侧镜像行残留」的存量污染。失败只 warn。
-    await this.repairWorkspaceDirectoryDuplicatesOnce(workspaceKey)
+    // 2026-12-22：repair/heal 顺序统一移到 listSessionsFromWorkspaceDirectory（heal 先于 repair，
+    // 防错仓目录行被选为 keeper 后又被 tombstone 导致本地会话消失）。
   }
 
   /**
-   * 2026-12-12 会话二重投影修复：目录重复/陈旧指针幂等自愈（每进程每 workspace 一次）。
+   * 2026-12-22：本地会话行 id 收敛到共享目录 keeper id（幂等、事务内先重指后删除）。
+   * - 本地已有 keeper 行 → 合并：重指全部引用后删除旧行，补写 kernel id / 目录显示字段；
+   * - 本地无 keeper 行 → 克隆旧行为 keeper（先以 agent_session_id=null 避开唯一索引），
+   *   重指引用并删除旧行，再回写原 kernel id。
+   * 覆盖引用面：sessions.parent_session_id / session_messages.session_id /
+   * task_run_logs.session_id / channels.session_id / configuration.parentCherryId。
+   */
+  private async convergeLocalSessionIdToKeeper(
+    oldId: string,
+    keeperId: string,
+    kernelId: string,
+    keeperMeta?: Pick<RootSessionRow, 'name' | 'accessible_paths' | 'workspace_key'>
+  ): Promise<boolean> {
+    if (!oldId || !keeperId || oldId === keeperId) return false
+    const database = await this.getDatabase()
+    const now = new Date().toISOString()
+    let changed = false
+    await database.transaction(async (tx) => {
+      const oldRows = await tx.select().from(sessionsTable).where(eq(sessionsTable.id, oldId)).limit(1)
+      const oldRow = oldRows[0]
+      if (!oldRow) return
+      const oldKernel = typeof oldRow.agent_session_id === 'string' ? oldRow.agent_session_id.trim() : ''
+      if (oldKernel !== '' && oldKernel !== kernelId) {
+        logger.warn('convergeLocalSessionIdToKeeper refused: old row kernel mismatch', {
+          oldId,
+          oldKernel,
+          kernelId,
+          keeperId
+        })
+        return
+      }
+      // 2026-12-22 P1-2：child / 非 user 来源 / 带父锚本地行不得被当作 root keeper 收敛。
+      if (isNonRootLocalSessionRow(oldRow)) {
+        logger.warn('convergeLocalSessionIdToKeeper refused: old row is child/non-root', {
+          oldId,
+          keeperId,
+          kernelId
+        })
+        return
+      }
+      const keeperRows = await tx.select().from(sessionsTable).where(eq(sessionsTable.id, keeperId)).limit(1)
+      const keeperRow = keeperRows[0]
+      if (keeperRow) {
+        const keeperKernel =
+          typeof keeperRow.agent_session_id === 'string' ? keeperRow.agent_session_id.trim() : ''
+        if (keeperKernel !== '' && keeperKernel !== kernelId) {
+          logger.warn('convergeLocalSessionIdToKeeper refused: keeper kernel mismatch', {
+            oldId,
+            keeperId,
+            keeperKernel,
+            kernelId
+          })
+          return
+        }
+      }
+      const metaName = typeof keeperMeta?.name === 'string' ? keeperMeta.name.trim() : ''
+      const metaPaths = Array.isArray(keeperMeta?.accessible_paths)
+        ? keeperMeta.accessible_paths.filter((item): item is string => typeof item === 'string')
+        : []
+      const metaWsRaw = typeof keeperMeta?.workspace_key === 'string' ? keeperMeta.workspace_key.trim() : ''
+      const metaWorkspaceKey = metaWsRaw !== '' ? workspaceKeyOf(metaWsRaw) : null
+      const oldPaths = parseAccessiblePathsList(oldRow.accessible_paths)
+      const oldWsRaw = typeof oldRow.workspace_key === 'string' ? oldRow.workspace_key.trim() : ''
+      const oldWsKey = oldWsRaw !== '' ? workspaceKeyOf(oldWsRaw) : null
+      const metaRealName = metaName !== '' && !isPlaceholderNameForKernel(metaName, kernelId)
+
+      const repointRefs = async (fromId: string, toId: string): Promise<void> => {
+        // 排除 keeper 自身：避免 keeper 原 parent 指向 old 时被改成自指。
+        await tx
+          .update(sessionsTable)
+          .set({ parent_session_id: toId, updated_at: now })
+          .where(and(eq(sessionsTable.parent_session_id, fromId), ne(sessionsTable.id, toId)))
+        await tx
+          .update(sessionMessagesTable)
+          .set({ session_id: toId })
+          .where(eq(sessionMessagesTable.session_id, fromId))
+        await tx
+          .update(taskRunLogsTable)
+          .set({ session_id: toId })
+          .where(eq(taskRunLogsTable.session_id, fromId))
+        await tx
+          .update(channelsTable)
+          .set({ sessionId: toId })
+          .where(eq(channelsTable.sessionId, fromId))
+        const anchored = await tx
+          .select({
+            id: sessionsTable.id,
+            parent_session_id: sessionsTable.parent_session_id,
+            configuration: sessionsTable.configuration
+          })
+          .from(sessionsTable)
+          .where(sql`json_extract(${sessionsTable.configuration}, '$.parentCherryId') = ${fromId}`)
+        for (const row of anchored) {
+          if (row.id === toId) continue // keeper 自身在 merge update 中清理旧父锚
+          const config = parseSessionConfiguration(row.configuration)
+          if (!config || config.parentCherryId !== fromId) continue
+          await tx
+            .update(sessionsTable)
+            .set({
+              configuration: JSON.stringify({ ...config, parentCherryId: toId }),
+              ...(row.parent_session_id == null ? { parent_session_id: toId } : {}),
+              updated_at: now
+            })
+            .where(eq(sessionsTable.id, row.id))
+        }
+      }
+
+      if (keeperRow) {
+        const keeperName = typeof keeperRow.name === 'string' ? keeperRow.name.trim() : ''
+        const oldName = typeof oldRow.name === 'string' ? oldRow.name.trim() : ''
+        const chosenName = metaRealName
+          ? metaName
+          : !isPlaceholderNameForKernel(keeperName, kernelId)
+            ? keeperName
+            : !isPlaceholderNameForKernel(oldName, kernelId)
+              ? oldName
+              : '未命名'
+        const keeperPaths = parseAccessiblePathsList(keeperRow.accessible_paths)
+        // 2026-12-22 P3：protect local extra IDE roots——metaPaths 仅在本地 paths 为空时补齐，
+        // 本地已有 paths 保留并合并去重（目录空泛/meta 只含首 root 不得丢掉额外 root）。
+        const mergedLocalPaths: string[] = []
+        for (const item of [...keeperPaths, ...oldPaths]) {
+          if (typeof item === 'string' && item.trim() !== '' && !mergedLocalPaths.includes(item)) {
+            mergedLocalPaths.push(item)
+          }
+        }
+        const nextPaths = mergedLocalPaths.length > 0 ? mergedLocalPaths : metaPaths
+        const keeperWsRaw =
+          typeof keeperRow.workspace_key === 'string' ? keeperRow.workspace_key.trim() : ''
+        const nextWsKey =
+          workspaceKeyFromPaths(nextPaths) ??
+          (keeperWsRaw !== '' ? workspaceKeyOf(keeperWsRaw) : null) ??
+          metaWorkspaceKey ??
+          oldWsKey
+        const keeperKernel =
+          typeof keeperRow.agent_session_id === 'string' ? keeperRow.agent_session_id.trim() : ''
+
+        const update: Record<string, unknown> = { updated_at: now, name: chosenName }
+        if (keeperKernel === '' && kernelId) update.agent_session_id = kernelId
+        if (nextPaths.length > 0) update.accessible_paths = JSON.stringify(nextPaths)
+        if (nextWsKey) update.workspace_key = nextWsKey
+        const keeperRecord = keeperRow as unknown as Record<string, unknown>
+        const oldRecord = oldRow as unknown as Record<string, unknown>
+        for (const field of [
+          'description',
+          'model',
+          'plan_model',
+          'small_model',
+          'instructions',
+          'mcps',
+          'allowed_tools',
+          'slash_commands'
+        ]) {
+          if (isEmptyFieldValue(keeperRecord[field]) && !isEmptyFieldValue(oldRecord[field])) {
+            update[field] = oldRecord[field]
+          }
+        }
+        const mergedConfiguration = mergeConfigurationFields(keeperRow.configuration, oldRow.configuration)
+        if (mergedConfiguration !== null) update.configuration = mergedConfiguration
+        if (typeof update.configuration === 'string') {
+          const parsedConfig = parseSessionConfiguration(update.configuration)
+          if (parsedConfig && parsedConfig.parentCherryId === oldId) {
+            delete parsedConfig.parentCherryId
+            update.configuration = Object.keys(parsedConfig).length > 0 ? JSON.stringify(parsedConfig) : null
+          }
+        }
+        if ((keeperRow.sort_order ?? 0) === 0 && (oldRow.sort_order ?? 0) !== 0) {
+          update.sort_order = oldRow.sort_order
+        }
+        if (isEmptyFieldValue(keeperRow.created_at) && !isEmptyFieldValue(oldRow.created_at)) {
+          update.created_at = oldRow.created_at
+        }
+        if (isEmptyFieldValue(keeperRow.source) && !isEmptyFieldValue(oldRow.source)) {
+          update.source = oldRow.source
+        }
+        if (keeperRow.parent_session_id === oldId) update.parent_session_id = null
+
+        await repointRefs(oldId, keeperId)
+        await tx.delete(sessionsTable).where(eq(sessionsTable.id, oldId))
+        await tx.update(sessionsTable).set(update as Partial<SessionRow>).where(eq(sessionsTable.id, keeperId))
+        changed = true
+        return
+      }
+
+      const oldName = typeof oldRow.name === 'string' ? oldRow.name.trim() : ''
+      const cloneName = metaRealName
+        ? metaName
+        : !isPlaceholderNameForKernel(oldName, kernelId)
+          ? oldName
+          : '未命名'
+      const clonePaths = oldPaths.length > 0 ? oldPaths : metaPaths
+      const clone: Record<string, unknown> = {
+        ...(oldRow as unknown as Record<string, unknown>),
+        id: keeperId,
+        name: cloneName,
+        agent_session_id: null,
+        updated_at: now
+      }
+      if (clonePaths.length > 0) clone.accessible_paths = JSON.stringify(clonePaths)
+      const cloneWsKey = workspaceKeyFromPaths(clonePaths) ?? metaWorkspaceKey ?? oldWsKey
+      if (cloneWsKey) clone.workspace_key = cloneWsKey
+      await tx.insert(sessionsTable).values(clone as typeof sessionsTable.$inferInsert)
+      await repointRefs(oldId, keeperId)
+      await tx.delete(sessionsTable).where(eq(sessionsTable.id, oldId))
+      const nextKernel = oldKernel || kernelId
+      if (nextKernel) {
+        await tx
+          .update(sessionsTable)
+          .set({ agent_session_id: nextKernel, updated_at: now })
+          .where(eq(sessionsTable.id, keeperId))
+      }
+      changed = true
+    })
+    return changed
+  }
+
+  /** 2026-12-22：同 kernel live 重复组 keeper 确定性选择（跨实例一致，不依赖本地 owner）。 */
+  private chooseDuplicateKeeperId(kernelId: string, group: RootSessionRow[]): string {
+    const mirrorId = kernelMirrorCherryId(kernelId)
+    const realUiRows = group.filter((row) => row.id !== mirrorId)
+    const pool = realUiRows.length > 0 ? realUiRows : group
+    const sorted = [...pool].sort((a, b) => {
+      const ca = a.created_at ?? ''
+      const cb = b.created_at ?? ''
+      if (ca !== cb) return ca < cb ? -1 : 1
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+    })
+    return sorted[0]?.id ?? group[0].id
+  }
+
+  /** 2026-12-22 P2-2：repair 失败有界重试（最多 3 次；失败后移除 once 标记允许后续列表重试）。 */
+  private scheduleDirectoryRepairRetry(workspaceKey: string, reason: string): void {
+    const maxAttempts = 3
+    const attempt = (this.directoryRepairRetryCounts.get(workspaceKey) ?? 0) + 1
+    this.directoryRepairRetryCounts.set(workspaceKey, attempt)
+    const retryable = attempt <= maxAttempts
+    if (retryable) this.directoryRepairedWorkspaces.delete(workspaceKey)
+    logger.warn('workspace directory duplicate repair retry scheduled', {
+      workspaceKey,
+      attempt,
+      maxAttempts,
+      retryable,
+      reason
+    })
+  }
+
+  /**
+   * 2026-12-22 会话二重投影修复：目录重复幂等收敛（每进程每 workspace 一次）。
    *
-   * 判定（活行，deleted=0）：
-   * 1) 同 `agent_session_id` 重复组：**仅在组内存在「本地非镜像所有者」时收敛**——
-   *    `owner = ksOwner.get(ks)`，要求 `owner && !owner.isMirror && ids.has(owner.id)`；
-   *    否则**整组不动**（无 owner / owner 是本地镜像 / owner 不在组内 → 跳过）。
-   *    keeper = 该本地非镜像行；loser **只 tombstone 本地镜像行**
-   *    （`localIds.has(id)` 且该行 mirror=true），远端 loser 交给 orphan 规则，不在此步处理。
-   * 2) orphan 目录行（id 不在本地）且其 ks 归属本地**非镜像**行（id 不同）→ tombstone（陈旧指针）；
-   *    无本地 owner / owner 是镜像 / ks 为空 → 不处理（保守）。
-   *
-   * **跨实例安全（§4.15）**：workspace 目录是全机并行的共享面；无「本地非镜像所有者」时，
-   * 重复组的其它行可能是另一实例的真实 UI 行——本实例绝不收敛，避免多实例互相 tombstone 拉锯。
-   *
-   * 保护 fork / 历史 kernel-only 根镜像（本地有镜像行、无 UI 行）：无本地非镜像 owner → 不收敛；
-   * 其目录行也不会被 orphan 规则命中（owner 是镜像 → 不删）。
+   * 语义（活行 deleted=0，同 `agent_session_id` 即同一核会话）：
+   * 1) 先过滤/忽略错仓目录行（heal 先于 repair 兜底，防错仓行被选 keeper 后又被 tombstone）。
+   * 2) 本地同 kernel 仅有 child/非 user/带父锚行时：目录 root 行为泄漏行 → tombstone 目录行，
+   *    绝不把 child 收敛成 root keeper（P1-2）。
+   * 3) 重复组跨实例确定性选 keeper：优先 id != kernelMirrorCherryId(kernelId) 的真实 UI 行，
+   *    否则按 created_at / id 字典序最早；tombstone 组内其余目录行（含远端行）。
+   * 4) 本地 root 同 kernel 行 id != keeper → 事务内收敛到 keeper id（保留本地数据与引用）；
+   *    失败时记录 failedLocalOldIds、不 tombstone 对应 loser、按 P2-2 有界重试。
    */
   private async repairWorkspaceDirectoryDuplicatesOnce(workspaceKey: string): Promise<void> {
     if (this.directoryRepairedWorkspaces.has(workspaceKey)) return
     this.directoryRepairedWorkspaces.add(workspaceKey)
     try {
-      const rows = await listAllLiveRootSessions(workspaceKey)
-      if (rows.length === 0) {
+      const allRows = await listAllLiveRootSessions(workspaceKey)
+      if (allRows.length === 0) {
         // 2026-12-17 N2：目录暂不可用返回 [] 与真为空不可区分 → 移除 once 标记允许后续重试。
         this.directoryRepairedWorkspaces.delete(workspaceKey)
         return
       }
+      // 2026-12-22 P2-1：repair 自身也剔除错仓行（不依赖 heal 顺序，防错仓 keeper 污染）。
+      const rows = allRows.filter((row) => {
+        const derived = workspaceKeyFromPaths(row.accessible_paths)
+        return derived === null || derived === workspaceKey
+      })
+      if (rows.length === 0) return
 
       const database = await this.getDatabase()
-      const localRows = await database
-        .select({
-          id: sessionsTable.id,
-          agent_session_id: sessionsTable.agent_session_id,
-          configuration: sessionsTable.configuration
-        })
-        .from(sessionsTable)
-        .where(sql`1 = 1`)
+      const localRows = await database.select().from(sessionsTable).where(sql`1 = 1`)
       const localIds = new Set<string>()
       const idIsMirror = new Map<string, boolean>()
-      const ksOwner = new Map<string, { id: string; isMirror: boolean }>()
+      const localNonRootById = new Map<string, boolean>()
+      const localKernelById = new Map<string, string>()
+      const localIdsByKernel = new Map<string, string[]>()
       for (const row of localRows) {
         localIds.add(row.id)
-        const isMirror = isMirrorConfiguration(row.configuration)
-        idIsMirror.set(row.id, isMirror)
+        idIsMirror.set(row.id, isMirrorConfiguration(row.configuration))
+        localNonRootById.set(row.id, isNonRootLocalSessionRow(row))
         const ks = typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
+        localKernelById.set(row.id, ks)
         if (!ks) continue
-        const current = ksOwner.get(ks)
-        // prefer 非镜像（镜像行可并入 UI 行，归属应以 UI 行为准）。
-        if (!current || (current.isMirror && !isMirror)) ksOwner.set(ks, { id: row.id, isMirror })
+        const list = localIdsByKernel.get(ks) ?? []
+        list.push(row.id)
+        localIdsByKernel.set(ks, list)
       }
 
-      const tombstones = new Set<string>()
-      // 1) 同 ks 重复组：仅在「本地非镜像所有者」存在且在本组内时收敛
       const byKernel = new Map<string, RootSessionRow[]>()
       for (const row of rows) {
         const ks = typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
@@ -659,43 +975,97 @@ export class SessionService extends BaseService {
         group.push(row)
         byKernel.set(ks, group)
       }
+
+      const tombstones = new Set<string>()
+      const keeperByKernel = new Map<string, RootSessionRow>()
+      const extraLocalOldIdsByKernel = new Map<string, Set<string>>()
       let dupGroups = 0
       let convergedGroups = 0
+      let leakedChildRows = 0
       for (const [ks, group] of byKernel) {
-        if (group.length < 2) continue
-        dupGroups++
-        const ids = new Set(group.map((row) => row.id))
-        const owner = ksOwner.get(ks)
-        // 跨实例安全：无本地非镜像所有者（含 owner 是镜像 / 不在组内）→ 整组不动
-        if (!owner || owner.isMirror || !ids.has(owner.id)) continue
-        convergedGroups++
-        const keeper = owner.id
-        for (const row of group) {
-          if (row.id === keeper) continue
-          // loser 仅处理本地镜像行；远端 loser 交给 orphan 规则（避免误删他实例 UI 行）
-          if (localIds.has(row.id) && idIsMirror.get(row.id) === true) tombstones.add(row.id)
-        }
-      }
-
-      // 2) orphan 陈旧指针（ks 归属本地非镜像行，但目录 id 不是该行）
-      let keptRemote = 0
-      for (const row of rows) {
-        if (localIds.has(row.id)) continue
-        const ks = typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
-        if (!ks) continue
-        const owner = ksOwner.get(ks)
-        if (!owner) {
-          keptRemote++
+        const localForKernel = localIdsByKernel.get(ks) ?? []
+        const hasLocalChild = localForKernel.some((id) => localNonRootById.get(id) === true)
+        const hasLocalRoot = localForKernel.some((id) => localNonRootById.get(id) !== true)
+        if (hasLocalChild && !hasLocalRoot) {
+          // 目录 root 行（source=user,parent=null）与本地 child/delegation 同 kernel：
+          // 泄漏 root 行；tombstone 目录行，保留本地 child，不把 child 提升为 root keeper。
+          leakedChildRows += group.length
+          for (const row of group) tombstones.add(row.id)
+          logger.warn('workspace directory root row leaks local child kernel; tombstoning directory rows', {
+            workspaceKey,
+            kernelId: ks,
+            directoryIds: group.map((row) => row.id),
+            localChildIds: localForKernel
+          })
           continue
         }
-        if (!owner.isMirror && owner.id !== row.id) tombstones.add(row.id)
+        const keeperId = group.length >= 2 ? this.chooseDuplicateKeeperId(ks, group) : group[0].id
+        const keeperRow = group.find((row) => row.id === keeperId) ?? group[0]
+        keeperByKernel.set(ks, keeperRow)
+        if (group.length < 2) continue
+        dupGroups++
+        convergedGroups++
+        const extra = extraLocalOldIdsByKernel.get(ks) ?? new Set<string>()
+        for (const row of group) {
+          if (row.id === keeperId) continue
+          tombstones.add(row.id)
+          if (localIds.has(row.id) && localNonRootById.get(row.id) !== true) {
+            const lk = localKernelById.get(row.id) ?? ''
+            // 本地行自身有 kernel id 时走 localIdsByKernel；此处补无 kernel id 的本地镜像 loser
+            if (lk === '' || (idIsMirror.get(row.id) === true && lk === ks)) extra.add(row.id)
+          }
+        }
+        extraLocalOldIdsByKernel.set(ks, extra)
       }
 
+      let localConverged = 0
+      const failedLocalOldIds = new Set<string>()
+      for (const [ks, keeperRow] of keeperByKernel) {
+        const candidates = new Set<string>(localIdsByKernel.get(ks) ?? [])
+        for (const id of extraLocalOldIdsByKernel.get(ks) ?? []) candidates.add(id)
+        for (const oldId of candidates) {
+          if (oldId === keeperRow.id) continue
+          if (localNonRootById.get(oldId) === true) continue // child 永不收敛成 root keeper
+          const lk = localKernelById.get(oldId) ?? ''
+          if (lk !== '' && lk !== ks) continue
+          try {
+            const moved = await this.convergeLocalSessionIdToKeeper(oldId, keeperRow.id, ks, keeperRow)
+            if (moved) localConverged++
+          } catch (error) {
+            failedLocalOldIds.add(oldId)
+            logger.warn('workspace directory duplicate repair: local id convergence failed (non-fatal)', {
+              workspaceKey,
+              kernelId: ks,
+              oldId,
+              keeperId: keeperRow.id,
+              error: error instanceof Error ? error.message : String(error)
+            })
+          }
+        }
+      }
+
+      const tombstoneIds = [...tombstones].filter((id) => !failedLocalOldIds.has(id))
       let tombstoned = 0
-      if (tombstones.size > 0) {
-        const ok = await tombstoneRootSessions(workspaceKey, [...tombstones])
-        tombstoned = ok ? tombstones.size : 0
-        if (!ok) this.directoryRepairedWorkspaces.delete(workspaceKey)
+      let tombstoneFailed = false
+      if (tombstoneIds.length > 0) {
+        const ok = await tombstoneRootSessions(workspaceKey, tombstoneIds)
+        tombstoned = ok ? tombstoneIds.length : 0
+        if (!ok) tombstoneFailed = true
+      }
+      if (failedLocalOldIds.size > 0) {
+        logger.warn('workspace directory duplicate repair: retaining loser rows for retry', {
+          workspaceKey,
+          failedLocalIds: [...failedLocalOldIds]
+        })
+      }
+      // 2026-12-22 P3：只有整体成功才清零重试计数；tombstone 失败不得被 else 重置。
+      if (failedLocalOldIds.size > 0 || tombstoneFailed) {
+        this.scheduleDirectoryRepairRetry(
+          workspaceKey,
+          failedLocalOldIds.size > 0 ? 'local-convergence-failed' : 'tombstone-failed'
+        )
+      } else {
+        this.directoryRepairRetryCounts.delete(workspaceKey)
       }
       logger.info('workspace directory duplicate repair', {
         workspaceKey,
@@ -703,11 +1073,12 @@ export class SessionService extends BaseService {
         dupGroups,
         convergedGroups,
         tombstoned,
-        keptRemote
+        localConverged,
+        leakedChildRows
       })
     } catch (error) {
-      // 2026-12-17 #7：失败移除标记允许后续重试。
-      this.directoryRepairedWorkspaces.delete(workspaceKey)
+      // 2026-12-17 #7：失败移除标记允许后续重试（P2-2 有界 3 次）。
+      this.scheduleDirectoryRepairRetry(workspaceKey, 'exception')
       logger.warn('workspace directory duplicate repair failed (non-fatal)', {
         workspaceKey,
         error: error instanceof Error ? error.message : String(error)
@@ -716,10 +1087,12 @@ export class SessionService extends BaseService {
   }
 
   /**
-   * 2026-12-17 目录错仓行自愈（每进程每 workspace 一次，幂等、bounded、失败只 warn）：
-   * 扫描目录 live 行，对「本地 agents.db 有对应行且其有效 workspace_key（显式非空，或由
-   * accessible_paths 派生）≠ 当前 workspaceKey」的目录行 tombstone；无本地行（远端/其它
-   * 实例行）不误删；本地行有效 key 为 null（未归属）保守不删。
+   * 2026-12-22 目录错仓行自愈（每进程每 workspace 一次，幂等、bounded、失败只 warn）：
+   * 1) 目录行自身自证：`accessible_paths[0]` 派生 key 非空且 ≠ 当前 workspaceKey → tombstone
+   *    （不依赖本地行，跨实例/远端行同样处理）；
+   * 2) 目录行 paths 为空/无效时谨慎兜底：仅当本地存在对应行且其 `accessible_paths` 派生 key
+   *    非空 ≠ 当前 workspaceKey → tombstone；
+   * 无任何依据（空 paths 且无本地行）保守保留。
    */
   private async healWrongWorkspaceDirectoryRowsOnce(workspaceKey: string): Promise<void> {
     if (this.directoryWrongWorkspaceHealedWorkspaces.has(workspaceKey)) return
@@ -732,49 +1105,175 @@ export class SessionService extends BaseService {
         return
       }
 
-      const database = await this.getDatabase()
-      const localById = new Map<string, { workspace_key: string | null; accessible_paths: string | null }>()
-      const batchSize = 500
-      for (let index = 0; index < rows.length; index += batchSize) {
-        const ids = rows.slice(index, index + batchSize).map((row) => row.id)
-        if (ids.length === 0) continue
-        const localRows = await database
-          .select({
-            id: sessionsTable.id,
-            workspace_key: sessionsTable.workspace_key,
-            accessible_paths: sessionsTable.accessible_paths
-          })
-          .from(sessionsTable)
-          .where(inArray(sessionsTable.id, ids))
-        for (const local of localRows) {
-          localById.set(local.id, {
-            workspace_key: local.workspace_key ?? null,
-            accessible_paths: local.accessible_paths ?? null
-          })
+      const stale = new Set<string>()
+      const unresolvedIds: string[] = []
+      for (const row of rows) {
+        // 2026-12-22 收尾：legacy 默认幽灵清理——无 kernel 映射（空/空白）且 name='eureka'
+        // 的目录 root 行 = 旧 ensureDefaultSession 幽灵，无法打开 → tombstone 目录行即可
+        // （本地不删；backfill knownIds 含墓碑不复活）。有 kernel 的真实用户 eureka 不动。
+        const name = typeof row.name === 'string' ? row.name.trim() : ''
+        const kernel = typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
+        if (name === 'eureka' && kernel === '') {
+          stale.add(row.id)
+          continue
+        }
+        const derived = workspaceKeyFromPaths(row.accessible_paths)
+        if (derived !== null) {
+          if (derived !== workspaceKey) stale.add(row.id)
+          continue
+        }
+        unresolvedIds.push(row.id)
+      }
+
+      if (unresolvedIds.length > 0) {
+        const database = await this.getDatabase()
+        const localById = new Map<string, string | null>()
+        const batchSize = 500
+        for (let index = 0; index < unresolvedIds.length; index += batchSize) {
+          const ids = unresolvedIds.slice(index, index + batchSize)
+          const localRows = await database
+            .select({
+              id: sessionsTable.id,
+              accessible_paths: sessionsTable.accessible_paths
+            })
+            .from(sessionsTable)
+            .where(inArray(sessionsTable.id, ids))
+          for (const local of localRows) {
+            localById.set(local.id, local.accessible_paths ?? null)
+          }
+        }
+        for (const id of unresolvedIds) {
+          if (!localById.has(id)) continue
+          const derivedFromLocal = workspaceKeyFromPaths(parseAccessiblePathsList(localById.get(id)))
+          if (derivedFromLocal !== null && derivedFromLocal !== workspaceKey) stale.add(id)
         }
       }
 
-      const stale: string[] = []
-      for (const row of rows) {
-        const local = localById.get(row.id)
-        if (!local) continue // 远端/其它实例行：无本地依据，不误删
-        const effectiveKey = effectiveWorkspaceKeyOfRow(local)
-        if (effectiveKey !== null && effectiveKey !== workspaceKey) stale.push(row.id)
-      }
-
-      if (stale.length === 0) return
-      const ok = await tombstoneRootSessions(workspaceKey, stale)
+      if (stale.size === 0) return
+      const staleIds = [...stale]
+      const ok = await tombstoneRootSessions(workspaceKey, staleIds)
       if (!ok) this.directoryWrongWorkspaceHealedWorkspaces.delete(workspaceKey)
-      logger.info('workspace directory wrong-workspace rows healed', {
+      logger.info('workspace directory wrong-workspace/legacy-ghost rows healed', {
         workspaceKey,
         scanned: rows.length,
-        tombstoned: ok ? stale.length : 0
+        tombstoned: ok ? staleIds.length : 0
       })
     } catch (error) {
       // 2026-12-17 #7：失败移除标记允许后续重试。
       this.directoryWrongWorkspaceHealedWorkspaces.delete(workspaceKey)
       logger.warn('workspace directory wrong-workspace heal failed (non-fatal)', {
         workspaceKey,
+        error: error instanceof Error ? error.message : String(error)
+      })
+    }
+  }
+
+  /**
+   * 2026-12-22：历史占位镜像名自愈（每进程每 workspace 一次）。
+   * 仅对「root mirror 配置（mirror=true 且无父锚）」且 name ∈ {空, 未命名, eureka} 的行，
+   * 在本地 + 目录同步改为 `未命名`；目录侧仅依据 deterministic mirror id / 本地 mirror 映射
+   * 认可镜像身份，绝不盲目改真实用户自定义名 `eureka`。
+   */
+  private async healPlaceholderMirrorNamesOnce(workspaceKey: string): Promise<void> {
+    if (this.directoryPlaceholderHealedWorkspaces.has(workspaceKey)) return
+    this.directoryPlaceholderHealedWorkspaces.add(workspaceKey)
+    try {
+      const directoryRows = (await listAllLiveRootSessions(workspaceKey)).filter((row) => {
+        const derived = workspaceKeyFromPaths(row.accessible_paths)
+        return derived === null || derived === workspaceKey
+      })
+      if (directoryRows.length === 0) {
+        this.directoryPlaceholderHealedWorkspaces.delete(workspaceKey)
+        return
+      }
+      const database = await this.getDatabase()
+      const localRows = await database.select().from(sessionsTable).where(sql`1 = 1`)
+      const localAllById = new Map<string, SessionRow>()
+      const localMirrorById = new Map<string, SessionRow>()
+      for (const row of localRows) {
+        localAllById.set(row.id, row)
+        const isMirror = isMirrorConfiguration(row.configuration)
+        const nonRoot = isNonRootLocalSessionRow(row)
+        if (!isMirror || nonRoot) continue
+        localMirrorById.set(row.id, row)
+      }
+
+      let localRenamed = 0
+      const now = new Date().toISOString()
+      for (const row of localMirrorById.values()) {
+        if (!isPlaceholderSessionName(row.name)) continue
+        if (typeof row.name === 'string' && row.name.trim() === '未命名') {
+          // 已收敛为占位中性名；仅需目录侧同步检查
+          continue
+        }
+        await database
+          .update(sessionsTable)
+          .set({ name: '未命名', updated_at: now })
+          .where(eq(sessionsTable.id, row.id))
+        row.name = '未命名'
+        localRenamed++
+      }
+
+      let directoryRenamed = 0
+      for (const row of directoryRows) {
+        if (!isPlaceholderSessionName(row.name)) continue
+        const localAtId = localAllById.get(row.id)
+        // 本地同 id 为非镜像真实行 → 可能是用户自定义名 eureka，跳过不误改
+        if (localAtId && !localMirrorById.has(row.id)) continue
+        const ks = typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
+        const mirrorId = ks ? kernelMirrorCherryId(ks) : ''
+        const localMirrorAtId = localMirrorById.get(row.id)
+        const deterministicMirror = ks !== '' && row.id === mirrorId
+        // P3：仅 deterministic mirror id 或本地同 id mirror 行可改名；不得因同 kernel
+        // 另一 mirror 行误改随机 id 真实 UI 行。
+        if (!localMirrorAtId && !deterministicMirror) continue
+        const localKnownName = localMirrorAtId?.name
+        const targetName =
+          typeof localKnownName === 'string' && !isPlaceholderSessionName(localKnownName)
+            ? localKnownName.trim()
+            : '未命名'
+        if (row.name === targetName) continue
+        const ok = await renameRootSession(workspaceKey, row.id, targetName)
+        if (ok) directoryRenamed++
+      }
+
+      logger.info('workspace directory placeholder mirror names healed', {
+        workspaceKey,
+        scanned: directoryRows.length,
+        localRenamed,
+        directoryRenamed
+      })
+    } catch (error) {
+      this.directoryPlaceholderHealedWorkspaces.delete(workspaceKey)
+      logger.warn('workspace directory placeholder mirror name heal failed (non-fatal)', {
+        workspaceKey,
+        error: error instanceof Error ? error.message : String(error)
+      })
+    }
+  }
+
+  /** 2026-12-22：本地镜像改名后同步目录（仅目录名仍为占位时；保留目录真实自定义名）。 */
+  private async syncMirrorDisplayNameToDirectory(sessionId: string, targetName: string): Promise<void> {
+    try {
+      const database = await this.getDatabase()
+      const rows = await database.select().from(sessionsTable).where(eq(sessionsTable.id, sessionId)).limit(1)
+      const row = rows[0]
+      if (!row) return
+      if (!this.rootRowFromSession(row)) return
+      const wsKey =
+        (typeof row.workspace_key === 'string' && row.workspace_key.trim() !== ''
+          ? workspaceKeyOf(row.workspace_key)
+          : null) ?? workspaceKeyFromPaths(parseAccessiblePathsList(row.accessible_paths))
+      if (!wsKey) return
+      const directoryRow = await getRootSessionById(wsKey, sessionId)
+      if (!directoryRow) return
+      if (!isPlaceholderSessionName(directoryRow.name)) return
+      if (directoryRow.name === targetName) return
+      await renameRootSession(wsKey, sessionId, targetName)
+    } catch (error) {
+      logger.warn('syncMirrorDisplayNameToDirectory failed (non-fatal)', {
+        sessionId,
+        targetName,
         error: error instanceof Error ? error.message : String(error)
       })
     }
@@ -791,27 +1290,126 @@ export class SessionService extends BaseService {
   ): Promise<{ sessions: AgentSessionEntity[]; total: number } | null> {
     try {
       await this.backfillWorkspaceDirectoryOnce(workspaceKey)
-      // 2026-12-17：清掉存量错仓目录行（本地有据可查且有效归属 ≠ 当前仓）后再分页。
+      // 2026-12-22：固定顺序 heal（错仓行）→ placeholder 自愈 → repair（重复收敛）→ 分页。
       await this.healWrongWorkspaceDirectoryRowsOnce(workspaceKey)
+      await this.healPlaceholderMirrorNamesOnce(workspaceKey)
+      await this.repairWorkspaceDirectoryDuplicatesOnce(workspaceKey)
       // 人类验收（2026-11-16 追加）：默认 workspace 视图 = **workspace 级根会话列表**。
       // 目录查询不按 agentId 过滤（total = 该 workspace 全部根数）；agentId 只用于
       // 本地页内 hydration / tools 上下文，不作为目录 WHERE。
-      const { rows, total } = await listRootSessions(workspaceKey, {
+      // 2026-12-22 P2-4：防御性过滤改为「发现污染行 → 先 tombstone → 重查同一页」循环，
+      // 避免过滤后短页 / total 被当前页扣减错算；最多 3 次（tombstone 失败才残留过滤）。
+      const listed = await listRootSessions(workspaceKey, {
         limit: options.limit,
         offset: options.offset
       })
-
-      const ids = rows.map((row) => row.id)
-      const localById = new Map<string, GetAgentSessionResponse>()
-      if (ids.length > 0) {
-        const database = await this.getDatabase()
-        const localRows = await database.select().from(sessionsTable).where(inArray(sessionsTable.id, ids))
-        for (const row of localRows) {
-          localById.set(row.id, this.deserializeJsonFields(row) as GetAgentSessionResponse)
+      let localById = new Map<string, GetAgentSessionResponse>()
+      let database: Awaited<ReturnType<SessionService['getDatabase']>> | null = null
+      const healPathsIds = new Set<string>()
+      const healWorkspaceIds = new Set<string>()
+      let visibleRows: RootSessionRow[] = []
+      let total = listed.total
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const current =
+          attempt === 0
+            ? listed
+            : await listRootSessions(workspaceKey, { limit: options.limit, offset: options.offset })
+        const rows0 = current.rows
+        const wrongDirIds = rows0
+          .filter((row) => {
+            const derived = workspaceKeyFromPaths(row.accessible_paths)
+            return derived !== null && derived !== workspaceKey
+          })
+          .map((row) => row.id)
+        let rows = rows0
+        if (wrongDirIds.length > 0) {
+          const ok = await tombstoneRootSessions(workspaceKey, wrongDirIds)
+          if (ok && attempt < 2) continue
+          rows = rows0.filter((row) => !wrongDirIds.includes(row.id))
+        }
+        const ids = rows.map((row) => row.id)
+        const nextLocalById = new Map<string, GetAgentSessionResponse>()
+        if (ids.length > 0) {
+          database = await this.getDatabase()
+          const localRows = await database.select().from(sessionsTable).where(inArray(sessionsTable.id, ids))
+          for (const row of localRows) {
+            nextLocalById.set(row.id, this.deserializeJsonFields(row) as GetAgentSessionResponse)
+          }
+        }
+        const nextHealPaths = new Set<string>()
+        const nextHealWorkspace = new Set<string>()
+        const nextVisible: RootSessionRow[] = []
+        const hideIds: string[] = []
+        for (const row of rows) {
+          const local = nextLocalById.get(row.id)
+          if (!local) {
+            nextVisible.push(row)
+            continue
+          }
+          const localEntity = local as unknown as { accessible_paths?: unknown; workspace_key?: unknown }
+          const localPaths = parseAccessiblePathsList(localEntity.accessible_paths)
+          const localDerived = workspaceKeyFromPaths(localPaths)
+          const dirDerived = workspaceKeyFromPaths(row.accessible_paths)
+          const dirAuthoritativePaths = dirDerived === workspaceKey && row.accessible_paths.length > 0
+          if (localDerived !== null && localDerived !== workspaceKey && !dirAuthoritativePaths) {
+            // 本地行归属别的仓且目录行无法确认当前仓 → 污染目录行，tombstone 后重查同页
+            hideIds.push(row.id)
+            nextLocalById.delete(row.id)
+            continue
+          }
+          if (dirAuthoritativePaths && localDerived !== workspaceKey) {
+            localEntity.accessible_paths = row.accessible_paths
+            localEntity.workspace_key = workspaceKey
+            nextHealPaths.add(row.id)
+          } else if (localDerived === workspaceKey) {
+            const localExplicitWs =
+              typeof localEntity.workspace_key === 'string' ? localEntity.workspace_key.trim() : ''
+            if (localExplicitWs !== workspaceKey) {
+              localEntity.workspace_key = workspaceKey
+              nextHealWorkspace.add(row.id)
+            }
+          }
+          nextVisible.push(row)
+        }
+        if (hideIds.length > 0) {
+          const ok = await tombstoneRootSessions(workspaceKey, hideIds)
+          if (ok && attempt < 2) continue
+          // tombstone 失败/末次尝试：保留防御过滤，仅本页扣减（残余风险已登记）
+          total = Math.max(0, current.total - wrongDirIds.length - hideIds.length)
+        } else {
+          total = Math.max(0, current.total - wrongDirIds.length)
+        }
+        localById = nextLocalById
+        healPathsIds.clear()
+        for (const id of nextHealPaths) healPathsIds.add(id)
+        healWorkspaceIds.clear()
+        for (const id of nextHealWorkspace) healWorkspaceIds.add(id)
+        visibleRows = nextVisible
+        break
+      }
+      if (database && (healPathsIds.size > 0 || healWorkspaceIds.size > 0)) {
+        for (const row of visibleRows) {
+          if (!healPathsIds.has(row.id) && !healWorkspaceIds.has(row.id)) continue
+          try {
+            const patch: { workspace_key: string; accessible_paths?: string } = {
+              workspace_key: workspaceKey
+            }
+            if (healPathsIds.has(row.id)) {
+              patch.accessible_paths = JSON.stringify(row.accessible_paths)
+            }
+            await database.update(sessionsTable).set(patch).where(eq(sessionsTable.id, row.id))
+          } catch (error) {
+            logger.warn('listSessions: local workspace projection heal failed (non-fatal)', {
+              agentId,
+              sessionId: row.id,
+              workspaceKey,
+              error: error instanceof Error ? error.message : String(error)
+            })
+          }
         }
       }
 
-      const sessions = rows.map((row) => {
+      const sessions = visibleRows.map((row) => {
         const local = localById.get(row.id)
         if (!local) return this.synthesizeDirectorySession(row)
 
@@ -857,7 +1455,7 @@ export class SessionService extends BaseService {
       logger.debug('listSessions: directory page loaded', {
         agentId,
         workspaceKey,
-        rows: rows.length,
+        rows: visibleRows.length,
         hydrated: localSessions.length,
         total
       })
@@ -1020,6 +1618,12 @@ export class SessionService extends BaseService {
       ...agent,
       ...req
     }
+    // 2026-12-22：缺省会话名不得继承 agent.name（eureka agent → 幽灵 `eureka` 会话）；
+    // 未显式提供可用名时统一落中性占位 `未命名`。
+    const requestedSessionName = typeof req.name === 'string' ? req.name.trim() : ''
+    if (requestedSessionName === '') {
+      sessionData.name = '未命名'
+    }
 
     // WP-A（2026-12-14）：新会话未显式指定工程仓时，优先继承当前/上次活动会话的工程仓，
     // 无则回退既有 agent 默认（避免把 D:\eureka_agent 继承回来覆盖当前会话根）。
@@ -1105,7 +1709,11 @@ export class SessionService extends BaseService {
     return this.enrichSessionResponse(result[0], agentId)
   }
 
-  async getSession(agentId: string, id: string): Promise<GetAgentSessionResponse | null> {
+  async getSession(
+    agentId: string,
+    id: string,
+    options?: { workspaceKey?: string | null }
+  ): Promise<GetAgentSessionResponse | null> {
     const database = await this.getDatabase()
     // 1) 本地按 id 命中（不带 agent 过滤：workspace 级列表包含其他/旧 agent 根）。
     const local = await database.select().from(sessionsTable).where(eq(sessionsTable.id, id)).limit(1)
@@ -1120,27 +1728,56 @@ export class SessionService extends BaseService {
       // 本地无 kernel id：必须核对目录——历史 archived 根即便本地有行也不得返回
       // （否则 UI 会进入历史加载失败路径）。目录有 kernel id 则落库修复后返回。
       try {
-        const workspaceKey = await this.resolveAgentWorkspaceKey(agentId)
-        const directoryRow = workspaceKey ? await getRootSessionById(workspaceKey, id) : null
+        const candidates = await this.resolveDirectoryWorkspaceCandidates(agentId, {
+          explicitWorkspaceKey: options?.workspaceKey,
+          localRow: {
+            workspace_key: localRow.workspace_key ?? null,
+            accessible_paths: localRow.accessible_paths ?? null
+          }
+        })
+        const hit = await this.findDirectoryRootRow(candidates, id)
+        const directoryRow = hit?.row ?? null
+        const workspaceKey = hit?.workspaceKey ?? null
         const directoryKernel =
           typeof directoryRow?.agent_session_id === 'string' ? directoryRow.agent_session_id.trim() : ''
         if (directoryKernel !== '') {
-          await database
-            .update(sessionsTable)
-            .set({ agent_session_id: directoryKernel, updated_at: new Date().toISOString() })
-            .where(eq(sessionsTable.id, id))
+          const patch: { agent_session_id: string; updated_at: string; workspace_key?: string; accessible_paths?: string } = {
+            agent_session_id: directoryKernel,
+            updated_at: new Date().toISOString()
+          }
+          if (workspaceKey) patch.workspace_key = workspaceKey
+          if (directoryRow && directoryRow.accessible_paths.length > 0) {
+            patch.accessible_paths = JSON.stringify(directoryRow.accessible_paths)
+          }
+          await database.update(sessionsTable).set(patch).where(eq(sessionsTable.id, id))
           const refreshed = await database.select().from(sessionsTable).where(eq(sessionsTable.id, id)).limit(1)
           return this.enrichSessionResponse(refreshed[0] ?? localRow, agentId)
         }
         if (directoryRow && directoryRow.content_state !== 'available') {
           // 目录行显式 archived（或无可用标记）且无 kernel id → 不可打开。
-          logger.info('getSession: local row archived (no kernel id in local or directory)', {
-            agentId,
-            id,
-            workspaceKey,
-            contentState: directoryRow.content_state ?? null
-          })
-          return null
+          // 2026-12-22 兼容边界：仅显式 workspaceKey 或 agent 默认仓探测到的 archived 判不可打开；
+          // 本地行自身 workspace 派生的非默认仓候选命中 archived 时保留旧语义（允许搬仓等更新）。
+          const explicitKey =
+            typeof options?.workspaceKey === 'string' && options.workspaceKey.trim() !== ''
+              ? workspaceKeyOf(options.workspaceKey)
+              : null
+          let agentDefaultKey: string | null = null
+          try {
+            agentDefaultKey = await this.resolveAgentWorkspaceKey(agentId)
+          } catch {
+            agentDefaultKey = null
+          }
+          const authorizedProbe =
+            workspaceKey !== null && (workspaceKey === explicitKey || workspaceKey === agentDefaultKey)
+          if (authorizedProbe) {
+            logger.info('getSession: local row archived (no kernel id in local or directory)', {
+              agentId,
+              id,
+              workspaceKey,
+              contentState: directoryRow.content_state ?? null
+            })
+            return null
+          }
         }
         // 目录行缺失（新建/尚未同步）或目录标记 available（活会话、kernel 尚未落地）
         // → 保留本地行（不因目录缺 kernel 而 404）。
@@ -1157,10 +1794,12 @@ export class SessionService extends BaseService {
 
     // 2) 目录回退：仅在点击 getSession 时物化；list 热路径不物化。
     try {
-      const workspaceKey = await this.resolveAgentWorkspaceKey(agentId)
-      if (!workspaceKey) return null
-      const directoryRow = await getRootSessionById(workspaceKey, id)
-      if (!directoryRow) return null
+      const candidates = await this.resolveDirectoryWorkspaceCandidates(agentId, {
+        explicitWorkspaceKey: options?.workspaceKey
+      })
+      const hit = await this.findDirectoryRootRow(candidates, id)
+      if (!hit) return null
+      const { workspaceKey, row: directoryRow } = hit
 
       const kernelId =
         typeof directoryRow.agent_session_id === 'string' ? directoryRow.agent_session_id.trim() : ''
@@ -1185,6 +1824,68 @@ export class SessionService extends BaseService {
       })
       return null
     }
+  }
+
+  /**
+   * 2026-12-22：getSession 目录定位候选仓键（确定性顺序、去重）：
+   * 显式 workspaceKey → 本地行自身 accessible_paths 派生/workspace_key → agent 默认仓 →
+   * 本地 sessions 表 distinct workspace_key（支持非默认仓/跨实例/TUI-only 行）。
+   */
+  private async resolveDirectoryWorkspaceCandidates(
+    agentId: string,
+    options: {
+      explicitWorkspaceKey?: string | null
+      localRow?: { workspace_key?: string | null; accessible_paths?: unknown }
+    } = {}
+  ): Promise<string[]> {
+    const candidates: string[] = []
+    const push = (raw: string | null | undefined): void => {
+      if (typeof raw !== 'string') return
+      const trimmed = raw.trim()
+      if (trimmed === '') return
+      const normalized = workspaceKeyOf(trimmed)
+      if (normalized !== '' && !candidates.includes(normalized)) candidates.push(normalized)
+    }
+    push(options.explicitWorkspaceKey ?? null)
+    if (options.localRow) {
+      push(workspaceKeyFromPaths(parseAccessiblePathsList(options.localRow.accessible_paths)))
+      push(options.localRow.workspace_key ?? null)
+    }
+    try {
+      push(await this.resolveAgentWorkspaceKey(agentId))
+    } catch {
+      // 默认仓解析失败不阻断其它候选
+    }
+    try {
+      const database = await this.getDatabase()
+      const rows = await database
+        .select({ workspace_key: sessionsTable.workspace_key })
+        .from(sessionsTable)
+        .where(and(isNotNull(sessionsTable.workspace_key), ne(sessionsTable.workspace_key, '')))
+      for (const row of rows) push(row.workspace_key)
+    } catch {
+      // 本地候选读取失败不阻断
+    }
+    return candidates
+  }
+
+  private async findDirectoryRootRow(
+    candidates: string[],
+    id: string
+  ): Promise<{ workspaceKey: string; row: RootSessionRow } | null> {
+    for (const workspaceKey of candidates) {
+      try {
+        const row = await getRootSessionById(workspaceKey, id)
+        if (row) return { workspaceKey, row }
+      } catch (error) {
+        logger.warn('getSession: directory candidate read failed (continue)', {
+          workspaceKey,
+          id,
+          error: error instanceof Error ? error.message : String(error)
+        })
+      }
+    }
+    return null
   }
 
   /** 会话行 → 对外响应（工具/slash 命令装配；getSession 与目录回退共用）。 */
@@ -1246,18 +1947,64 @@ export class SessionService extends BaseService {
     if (byId[0]) return byId[0].id
 
     const byKernel = await database
-      .select({ id: sessionsTable.id })
+      .select()
       .from(sessionsTable)
       .where(eq(sessionsTable.agent_session_id, kernelId))
       .limit(1)
     if (byKernel[0]) {
-      // 该 kernel 映射已由其他本地行持有（如镜像行/另一 cherry id）：直接复用，内容可读。
+      const existingLocalRow = byKernel[0]
+      const existingLocalId = existingLocalRow.id
+      if (existingLocalId !== row.id) {
+        // 2026-12-22 P1-2：本地 holder 是 child/非 root 行而目录行是 root → 拒绝把 child
+        // 收敛成 root 身份（该目录行属泄漏行，由 repair/heal tombstone；此处返回 null 不误改 child）。
+        if (isNonRootLocalSessionRow(existingLocalRow)) {
+          logger.warn('directory shadow: local holder is child/non-root; refusing root convergence', {
+            directoryId: row.id,
+            kernelId,
+            localId: existingLocalId
+          })
+          return null
+        }
+        // 2026-12-22：身份分裂修复——目录请求 id 与本地 holder id 不同时，把本地行收敛到
+        // 目录 id（重指引用 + 保留数据 + 同步目录显示字段），避免「点 A 返回 B」触发
+        // API 侧 Session ID mismatch / 404。收敛失败才回退既有 holder id（保持可读性）。
+        logger.info('directory shadow: kernel id owned by different local id; converging to directory id', {
+          directoryId: row.id,
+          kernelId,
+          localId: existingLocalId
+        })
+        try {
+          const converged = await this.convergeLocalSessionIdToKeeper(existingLocalId, row.id, kernelId, row)
+          if (converged) {
+            const moved = await database
+              .select({ id: sessionsTable.id })
+              .from(sessionsTable)
+              .where(eq(sessionsTable.id, row.id))
+              .limit(1)
+            if (moved[0]) return moved[0].id
+          }
+        } catch (error) {
+          logger.warn('directory shadow: local id convergence failed (fallback to existing local id)', {
+            directoryId: row.id,
+            kernelId,
+            localId: existingLocalId,
+            error: error instanceof Error ? error.message : String(error)
+          })
+        }
+        const fallback = await database
+          .select({ id: sessionsTable.id })
+          .from(sessionsTable)
+          .where(eq(sessionsTable.agent_session_id, kernelId))
+          .limit(1)
+        return fallback[0]?.id ?? existingLocalId
+      }
+      // 同 id 命中：直接复用，内容可读。
       logger.info('directory shadow: kernel id already localized; reusing local row', {
         directoryId: row.id,
         kernelId,
-        localId: byKernel[0].id
+        localId: existingLocalId
       })
-      return byKernel[0].id
+      return existingLocalId
     }
 
     const now = new Date().toISOString()
@@ -2004,6 +2751,65 @@ export class SessionService extends BaseService {
    * - 镜像行 configuration 恒带 `mirror: true` 标记（persistAgentSessionId 双写
    *   竞态仲裁的识别依据）。
    */
+  /**
+   * 2026-12-22 P2-5：skip early-return 路径的父锚自愈——
+   * 兼容旧确定性 mirror id（历史 canonical id）与 configuration.parentCherryId，
+   * 将本地子行重指到实际复用的目录 root id（不产生 local mirror 行）。
+   */
+  private async healChildParentAnchorsToRootId(rootCherryId: string, kernelSessionId: string): Promise<void> {
+    const database = await this.getDatabase()
+    const now = new Date().toISOString()
+    const oldMirrorId = kernelMirrorCherryId(kernelSessionId)
+    if (oldMirrorId !== rootCherryId) {
+      await database
+        .update(sessionsTable)
+        .set({ parent_session_id: rootCherryId, updated_at: now })
+        .where(and(eq(sessionsTable.parent_session_id, oldMirrorId), ne(sessionsTable.id, rootCherryId)))
+    }
+    await database
+      .update(sessionsTable)
+      .set({ parent_session_id: rootCherryId, updated_at: now })
+      .where(
+        and(
+          isNull(sessionsTable.parent_session_id),
+          or(isNull(sessionsTable.agent_session_id), ne(sessionsTable.agent_session_id, kernelSessionId)),
+          sql`json_extract(${sessionsTable.configuration}, '$.parentKernelId') = ${kernelSessionId}`,
+          sql`(${sessionsTable.agent_session_id} IS NULL OR json_extract(${sessionsTable.configuration}, '$.parentKernelId') <> ${sessionsTable.agent_session_id})`
+        )
+      )
+    const cherryAnchors = new Set<string>([oldMirrorId, kernelSessionId, rootCherryId])
+    for (const anchorId of cherryAnchors) {
+      const rows = await database
+        .select({
+          id: sessionsTable.id,
+          parent_session_id: sessionsTable.parent_session_id,
+          configuration: sessionsTable.configuration
+        })
+        .from(sessionsTable)
+        .where(sql`json_extract(${sessionsTable.configuration}, '$.parentCherryId') = ${anchorId}`)
+      for (const row of rows) {
+        if (row.id === rootCherryId) continue
+        const config = parseSessionConfiguration(row.configuration)
+        if (!config || config.parentCherryId !== anchorId) continue
+        const nextConfiguration = { ...config, parentCherryId: rootCherryId }
+        const nextParent =
+          row.parent_session_id == null ||
+          row.parent_session_id === oldMirrorId ||
+          row.parent_session_id === anchorId
+            ? rootCherryId
+            : row.parent_session_id
+        await database
+          .update(sessionsTable)
+          .set({
+            configuration: JSON.stringify(nextConfiguration),
+            parent_session_id: nextParent,
+            updated_at: now
+          })
+          .where(eq(sessionsTable.id, row.id))
+      }
+    }
+  }
+
   async registerKernelMirrorSession(
     info: KernelMirrorRegistration
   ): Promise<{ cherryId: string; created: boolean } | null> {
@@ -2024,6 +2830,7 @@ export class SessionService extends BaseService {
     const existing = await database
       .select({
         id: sessionsTable.id,
+        name: sessionsTable.name,
         parent_session_id: sessionsTable.parent_session_id,
         source: sessionsTable.source,
         configuration: sessionsTable.configuration
@@ -2057,9 +2864,19 @@ export class SessionService extends BaseService {
     if (existing[0]?.id) {
       const existingRow = existing[0] as {
         id: string
+        name: string | null
         parent_session_id: string | null
         source: string | null
         configuration: string | null
+      }
+      let isMirror = false
+      let existingConfiguration: Record<string, unknown> = {}
+      try {
+        existingConfiguration = JSON.parse(existingRow.configuration ?? '{}') as Record<string, unknown>
+        isMirror = existingConfiguration.mirror === true
+      } catch {
+        isMirror = false
+        existingConfiguration = {}
       }
       // FIX（2026-11-18，20261118_模块0_治理child父锚随核session持久化.md）：
       // 幂等命中缺锚镜像行补锚——优先按 **Cherry 父 id**（issues parentCherrySessionId，
@@ -2068,15 +2885,6 @@ export class SessionService extends BaseService {
       const anchorKernelId = info.parentKernelSessionId
       const anchorCherryId = info.parentCherrySessionId
       if ((anchorCherryId || anchorKernelId) && existingRow.parent_session_id === null) {
-        let isMirror = false
-        let existingConfiguration: Record<string, unknown> = {}
-        try {
-          existingConfiguration = JSON.parse(existingRow.configuration ?? '{}') as Record<string, unknown>
-          isMirror = existingConfiguration.mirror === true
-        } catch {
-          isMirror = false
-          existingConfiguration = {}
-        }
         if (isMirror) {
           const healParentId = await resolveParentCherryId(anchorCherryId, anchorKernelId)
           if (healParentId) {
@@ -2114,6 +2922,29 @@ export class SessionService extends BaseService {
               kernelSessionId
             })
           }
+        }
+      }
+      // 2026-12-22：幂等命中安全补名 + 占位名自愈——仅镜像行且当前名仍为占位（空/未命名/
+      // eureka/kernel id/agent 名）时用新 title 回填或落 `未命名`，绝不覆盖真实已改名；
+      // 改名后同步目录（目录仍为占位名时），修复 UI 列表以目录 name 为准需同步的问题。
+      const incomingTitle = typeof info.title === 'string' ? info.title.trim() : ''
+      const currentName = typeof existingRow.name === 'string' ? existingRow.name.trim() : ''
+      const placeholderNames = new Set(['', '未命名', 'eureka', kernelSessionId, info.agent ?? ''])
+      if (isMirror && placeholderNames.has(currentName)) {
+        const targetName = incomingTitle !== '' ? incomingTitle : '未命名'
+        if (currentName !== targetName) {
+          await database
+            .update(sessionsTable)
+            .set({ name: targetName, updated_at: new Date().toISOString() })
+            .where(eq(sessionsTable.id, existingRow.id))
+        }
+        await this.syncMirrorDisplayNameToDirectory(existingRow.id, targetName)
+        if (currentName !== targetName) {
+          logger.info('Kernel mirror row name filled/healed on idempotent hit', {
+            cherryId: existingRow.id,
+            kernelSessionId,
+            targetName
+          })
         }
       }
       return { cherryId: existing[0].id, created: false }
@@ -2184,7 +3015,9 @@ export class SessionService extends BaseService {
       title: info.title
     })
     const govName = source === 'governance' ? normalizeGovernanceAgentName(info.agent ?? '') : null
-    const name = govName ?? info.title ?? info.agent ?? kernelSessionId
+    const incomingTitle = typeof info.title === 'string' ? info.title.trim() : ''
+    // 2026-12-22：无 title 回退中性占位名（不得回退 info.agent='eureka' → 幽灵 eureka 会话）。
+    const name = govName ?? (incomingTitle !== '' ? incomingTitle : '未命名')
 
     // 镜像行 configuration：治理行保持 kind='governance-child' 兼容既有读取面
     // （listChildSessions governance_type / data_0006 回填规则）；parentKernelId
@@ -2217,9 +3050,34 @@ export class SessionService extends BaseService {
     // 2026-12-18 全量统一：跨实例 canonical identity——共享目录已有同 kernel live 根行时
     // 复用其 Cherry id（避免重复目录行）；否则使用确定性镜像 id（替换随机 id）。
     let id = kernelMirrorCherryId(kernelSessionId)
+    let liveDirectoryRow: RootSessionRow | null = null
     if (workspaceKey) {
-      const liveDirectoryRow = await findLiveRootSessionByKernelId(workspaceKey, kernelSessionId)
+      liveDirectoryRow = await findLiveRootSessionByKernelId(workspaceKey, kernelSessionId)
       if (liveDirectoryRow?.id) id = liveDirectoryRow.id
+    }
+
+    // 2026-12-22：本地无同 kernel 行、但共享工作区目录已有同 kernel live root 行 →
+    // 不插本地 mirror 行、不重写目录，直接复用目录行（跨实例 canonical identity；
+    // 仅在 root user 出生路径生效，避免干扰治理/委派子镜像的父锚点自愈）。
+    if (workspaceKey && source === 'user' && parent === null && liveDirectoryRow?.id) {
+      const directoryId = liveDirectoryRow.id
+      try {
+        // P2-5：保持本地先到子行 parent 锚点（含旧确定性 mirror id / parentCherryId 重指）。
+        await this.healChildParentAnchorsToRootId(directoryId, kernelSessionId)
+      } catch (error) {
+        logger.warn('registerKernelMirrorSession: child parent anchor heal failed (non-fatal)', {
+          directoryId,
+          kernelSessionId,
+          error: error instanceof Error ? error.message : String(error)
+        })
+      }
+      logger.info('registerKernelMirrorSession: reused existing live directory root row (local mirror skipped)', {
+        cherryId: directoryId,
+        kernelSessionId,
+        workspaceKey,
+        source
+      })
+      return { cherryId: directoryId, created: false }
     }
 
     // 二次守卫：异步准备期间探针 id 可能刚被登记（create 响应先于事件完成登记）——仍不落库。

@@ -138,9 +138,11 @@ export const listChildSessions = async (req: Request, res: Response): Promise<Re
 export const getSession = async (req: Request, res: Response): Promise<Response> => {
   try {
     const { agentId, sessionId } = req.params
-    logger.debug('Getting session', { agentId, sessionId })
+    const workspaceKeyRaw = typeof req.query.workspaceKey === 'string' ? req.query.workspaceKey : ''
+    const workspaceKey = workspaceKeyRaw.trim() !== '' ? workspaceKeyOf(workspaceKeyRaw) : undefined
+    logger.debug('Getting session', { agentId, sessionId, workspaceKey })
 
-    const session = await sessionService.getSession(agentId, sessionId)
+    const session = await sessionService.getSession(agentId, sessionId, { workspaceKey })
 
     if (!session) {
       logger.warn('Session not found', { agentId, sessionId })

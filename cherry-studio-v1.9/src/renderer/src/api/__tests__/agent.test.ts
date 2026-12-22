@@ -205,6 +205,16 @@ describe('AgentApiClient 会话边界契约', () => {
       mocks.get.mockResolvedValue({ data: buildGetAgentSessionResponse({ id: 's-other' }) })
       await expect(createClient().getSession('agent-a', 's-mine')).rejects.toThrow('Failed to get session.')
     })
+
+    it('2026-12-22：可选 workspaceKey 经 query 透传（非默认仓目录回退定位）', async () => {
+      const session = buildGetAgentSessionResponse({ id: 's-ws', agent_id: 'agent-a', agent_type: 'eureka' })
+      mocks.get.mockResolvedValue({ data: session })
+
+      await createClient().getSession('agent-a', 's-ws', 'D:/Repo B')
+
+      const [, config] = mocks.get.mock.calls[0]
+      expect(config.params).toMatchObject({ workspaceKey: 'D:/Repo B' })
+    })
   })
 
   describe('D1 来源字段与来源过滤透传（2026-09-25 变更档 子件④渲染层）', () => {

@@ -21,6 +21,8 @@ import * as readline from 'node:readline'
 import { createClient, type Client, type InStatement } from '@libsql/client'
 import { loggerService } from '@logger'
 
+import { workspaceKeyFromPaths, workspaceKeyOf } from './workspaceKey'
+
 const logger = loggerService.withContext('WorkspaceSessionDirectory')
 
 export interface RootSessionRow {
@@ -372,18 +374,60 @@ export async function upsertRootSessions(workspaceKey: string, rows: RootSession
   if (!workspaceKey || !Array.isArray(rows) || rows.length === 0) return true
   const eligible = rows.filter(isEligibleRootRow)
   if (eligible.length === 0) return true
+  // 2026-12-22：防止目录行 workspace_key 与 accessible_paths[0] 派生 key 不一致。
+  // 目标目录键为 workspaceKey；行自身可派生归属且不一致 → warn 拒绝写入（不伪装/不污染目录）。
+  const targetKey = workspaceKeyOf(workspaceKey)
+  const consistent: RootSessionRow[] = []
+  for (const row of eligible) {
+    const derived = workspaceKeyFromPaths(row.accessible_paths)
+    if (derived !== null && derived !== targetKey) {
+      logger.warn('workspace session directory upsert rejected: accessible_paths workspace mismatch', {
+        workspaceKey,
+        rowId: row.id,
+        derivedWorkspaceKey: derived
+      })
+      continue
+    }
+    consistent.push(row)
+  }
+  if (consistent.length === 0) return true
   const ready = await ensureWorkspaceDirectory(workspaceKey)
   if (!ready) return false
   try {
     await getClient(workspaceKey).batch(
-      eligible.map((row) => toStatement(row, workspaceKey)),
+      consistent.map((row) => toStatement(row, targetKey || workspaceKey)),
       'write'
     )
     return true
   } catch (error) {
     logger.warn('workspace session directory upsert failed (DB is truth, projection drift tolerated)', {
       workspaceKey,
-      rows: eligible.length,
+      rows: consistent.length,
+      error: error instanceof Error ? error.message : String(error)
+    })
+    return false
+  }
+}
+
+/** 2026-12-22：目录行定向改名（幂等自愈/幂等命中补名用；不触碰其它列/墓碑状态）。 */
+export async function renameRootSession(workspaceKey: string, id: string, name: string): Promise<boolean> {
+  const wsKey = typeof workspaceKey === 'string' ? workspaceKey.trim() : ''
+  const targetId = typeof id === 'string' ? id.trim() : ''
+  if (!wsKey || !targetId) return false
+  const ready = await ensureWorkspaceDirectory(wsKey)
+  if (!ready) return false
+  try {
+    await getClient(wsKey).execute({
+      sql: `UPDATE root_sessions
+            SET name = ?, updated_at = ?
+            WHERE workspace_key = ? AND id = ? AND deleted = 0`,
+      args: [name, new Date().toISOString(), wsKey, targetId]
+    })
+    return true
+  } catch (error) {
+    logger.warn('workspace session directory rename failed', {
+      workspaceKey: wsKey,
+      id: targetId,
       error: error instanceof Error ? error.message : String(error)
     })
     return false
@@ -668,6 +712,7 @@ export async function findLiveRootSessionByKernelId(
       })
       return null
     }
+    const mirrorId = kernelMirrorCherryId(kernelId)
     const result = await getClient(wsKey).execute({
       sql: `SELECT id, agent_id, agent_type, name, model, source, parent_session_id,
                    accessible_paths, workspace_key, agent_session_id, content_state,
@@ -675,9 +720,9 @@ export async function findLiveRootSessionByKernelId(
             FROM root_sessions
             WHERE workspace_key = ? AND deleted = 0 AND agent_session_id = ?
               AND parent_session_id IS NULL AND source = 'user'
-            ORDER BY created_at DESC, id DESC
+            ORDER BY CASE WHEN id = ? THEN 1 ELSE 0 END ASC, created_at ASC, id ASC
             LIMIT 1`,
-      args: [wsKey, kernelId]
+      args: [wsKey, kernelId, mirrorId]
     })
     const row = result.rows[0]
     return row ? mapRow(row as unknown as Record<string, unknown>) : null

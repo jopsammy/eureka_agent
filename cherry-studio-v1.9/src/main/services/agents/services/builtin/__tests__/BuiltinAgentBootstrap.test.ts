@@ -117,7 +117,7 @@ describe('bootstrapBuiltinAgents', () => {
 
   // ── F21 Wave3 F3：eureka 首启建行接线（2026-10-07） ────────────────────────
 
-  it('F3：eureka 行首启建行成功 -> 建默认会话，与双 code-agent 并行且互不干扰', async () => {
+  it('2026-12-22：eureka 行首启建行成功 -> 不自动建默认会话（避免新实例写幽灵 eureka 行）', async () => {
     mockInitDefaultCherryClawAgent.mockResolvedValue({ agentId: null, skippedReason: 'deleted' })
     mockInitBuiltinAgent.mockResolvedValue({ agentId: null, skippedReason: 'deleted' })
     mockInitEurekaAgent.mockResolvedValue({ agentId: 'agent_eureka_1' })
@@ -128,8 +128,8 @@ describe('bootstrapBuiltinAgents', () => {
     await vi.advanceTimersByTimeAsync(60000)
 
     expect(mockInitEurekaAgent).toHaveBeenCalledTimes(1)
-    expect(mockListSessions).toHaveBeenCalledWith('agent_eureka_1', { limit: 1 })
-    expect(mockCreateSession).toHaveBeenCalledWith('agent_eureka_1', {})
+    expect(mockListSessions).not.toHaveBeenCalledWith('agent_eureka_1', { limit: 1 })
+    expect(mockCreateSession).not.toHaveBeenCalled()
   })
 
   it('F3：eureka init 抛异常 -> catch 路径同样调度重试（T-16c 同构，不静默放弃）', async () => {
@@ -147,6 +147,6 @@ describe('bootstrapBuiltinAgents', () => {
     // 窗口化断言：N=5000ms = RETRY_DELAYS_MS[0]（重试阶梯首档，代码常量）。
     await vi.advanceTimersByTimeAsync(5000)
     expect(mockInitEurekaAgent).toHaveBeenCalledTimes(2)
-    expect(mockCreateSession).toHaveBeenCalledWith('agent_eureka_1', {})
+    expect(mockCreateSession).not.toHaveBeenCalled()
   })
 })

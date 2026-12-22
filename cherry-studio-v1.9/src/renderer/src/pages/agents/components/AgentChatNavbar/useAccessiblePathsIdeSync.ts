@@ -33,15 +33,34 @@ export function useAccessiblePathsIdeSync(
   /** 订阅回调内读最新 accessible_paths（避免闭包捕获过期值）。 */
   const pathsRef = useRef<string[]>([])
   pathsRef.current = accessiblePaths ?? []
+  /** 渲染期最新 sessionId（用于拦截切换窗口内旧订阅的回调写回）。 */
+  const sessionIdRef = useRef<string | null>(sessionId)
+  sessionIdRef.current = sessionId
 
   /** roots 差集基线（重建/会话切换时重置，防跨会话泄漏写）。 */
   const prevRootsRef = useRef<string[]>([])
+  /** 当前基线所属会话（与 sessionIdRef 双重守卫，防旧基线跨会话写回）。 */
+  const baselineSessionIdRef = useRef<string | null>(null)
+  /** 当前会话期望 roots（重建 echo 识别：与 desired 归一化一致时不触发写回）。 */
+  const desiredRootsRef = useRef<string[]>([])
   /** 重建 roots 期间屏蔽写回（重建本身不是用户增删 root）。 */
   const syncingRef = useRef(false)
 
   // 方向③：session.accessible_paths → store（整组重建，切会话不残留上一会话 roots）
   useEffect(() => {
-    if (!sessionId) return
+    if (!sessionId) {
+      // 2026-12-22：空会话态清理 IDE roots（不残留上一会话工作根）。
+      baselineSessionIdRef.current = null
+      desiredRootsRef.current = []
+      prevRootsRef.current = []
+      syncingRef.current = true
+      try {
+        idePanelStore.setRoots([])
+      } finally {
+        syncingRef.current = false
+      }
+      return
+    }
     const sessionRoots = (accessiblePaths ?? []).map(normalizeWorkspacePath).filter(Boolean)
     const ec7Roots = (idePanelContextBus.snapshot()?.workspaceRoots ?? [])
       .map(normalizeWorkspacePath)
@@ -51,6 +70,8 @@ export function useAccessiblePathsIdeSync(
       if (root && !desired.includes(root)) desired.push(root)
     }
     syncingRef.current = true
+    baselineSessionIdRef.current = sessionId
+    desiredRootsRef.current = desired
     prevRootsRef.current = desired
     try {
       idePanelStore.setRoots(desired)
@@ -66,7 +87,21 @@ export function useAccessiblePathsIdeSync(
     if (!sessionId) return
     const unsubscribe = idePanelStore.subscribe(() => {
       if (syncingRef.current) return
+      // 2026-12-22：稳定 sessionId/基线守卫——旧订阅（切会话前的闭包）或基线未就绪时
+      // 一律不写回，避免异步 emit 用旧基线 PATCH accessible_paths 导致跳仓。
+      if (!sessionIdRef.current || sessionIdRef.current !== sessionId) return
+      if (baselineSessionIdRef.current !== sessionId) return
       const nextRoots = [...idePanelStore.getState().roots]
+      const normNext = nextRoots.map(normalizeWorkspacePath).filter(Boolean)
+      const normDesired = desiredRootsRef.current.map(normalizeWorkspacePath).filter(Boolean)
+      if (
+        normNext.length === normDesired.length &&
+        normNext.every((root, index) => root === normDesired[index])
+      ) {
+        // 重建 echo（含异步 emit）：仅同步基线，不视为用户增删 root
+        prevRootsRef.current = nextRoots
+        return
+      }
       const prevRoots = prevRootsRef.current
       prevRootsRef.current = nextRoots
       const ec7Roots = idePanelContextBus.snapshot()?.workspaceRoots ?? []

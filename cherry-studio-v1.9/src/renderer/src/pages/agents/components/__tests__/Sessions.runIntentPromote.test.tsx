@@ -61,6 +61,7 @@ vi.mock('@renderer/hooks/agents/useCreateDefaultSession', () => ({
 }))
 
 vi.mock('@renderer/hooks/agents/useSession', () => ({
+  setSessionWorkspaceKeyHint: vi.fn(),
   useSession: () => ({ session: mocks.activeSession, error: undefined })
 }))
 

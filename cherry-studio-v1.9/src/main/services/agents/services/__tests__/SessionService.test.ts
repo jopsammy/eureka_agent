@@ -1283,6 +1283,7 @@ describe('D1 子件④ listGateSessions / createSession 补 source', () => {
   it('createSession 缺省落 source=user（UI 面）；显式 hint 落显式来源', async () => {
     const agentRow = {
       id: 'eureka-agent',
+      name: 'eureka',
       type: 'eureka',
       accessible_paths: '[]',
       configuration: null,
@@ -1312,9 +1313,15 @@ describe('D1 子件④ listGateSessions / createSession 补 source', () => {
 
     await service.createSession('eureka-agent', {})
     expect(txValues.mock.calls[0][0].source).toBe('user')
+    // 2026-12-22：缺省名不得继承 agent.name='eureka'（幽灵名来源）
+    expect(txValues.mock.calls[0][0].name).toBe('未命名')
 
     await service.createSession('eureka-agent', {}, 'channel')
     expect(txValues.mock.calls[1][0].source).toBe('channel')
+    expect(txValues.mock.calls[1][0].name).toBe('未命名')
+
+    await service.createSession('eureka-agent', { name: '显式名' })
+    expect(txValues.mock.calls[2][0].name).toBe('显式名')
   })
 })
 

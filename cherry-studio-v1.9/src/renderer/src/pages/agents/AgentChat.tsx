@@ -1305,16 +1305,8 @@ const AgentChat = () => {
     )
   }
 
-  if (!activeSessionId) {
-    return (
-      <Container className="flex flex-1 flex-col justify-between">
-        <div className="flex h-full w-full items-center justify-center">
-          <Alert type="warning" message={t('chat.alerts.create_session')} style={{ margin: '5px 16px' }} />
-        </div>
-      </Container>
-    )
-  }
-
+  // 2026-12-22：!activeSessionId 不再提前丢弃整个 chat shell——保留 Navbar（工作仓选择）、
+  // 右侧 Sessions 面板与 IDE Dock，仅在消息区显示选择/创建会话提示，避免整页失去可操作性。
   return (
     <Container
       // AgentChat doesn't support multi-select
@@ -1352,7 +1344,7 @@ const AgentChat = () => {
               顶部横幅「前会话仍在阻塞」（裁决点 2：允许另开会话但显式标记；原会话
               终态到达或切回原会话后消散）。数据源 u6Signal store，零 props 依赖会话
               切换时序（跨会话常驻，currentSessionId 过滤即消散）。 */}
-          <AwaitingElsewhereBanner currentSessionId={activeSessionId} />
+          {activeSessionId && <AwaitingElsewhereBanner currentSessionId={activeSessionId} />}
 
           {/* Messages —— f14 SB5 / E39：data-nav-* 为 IV5 的 DOM 观测面（DOM 渲染的 sessionId
               = navPath 末元素；视图 = navPath 的纯函数） */}
@@ -1363,7 +1355,13 @@ const AgentChat = () => {
             data-nav-current={navView.currentSessionId ?? ''}
             data-nav-path={navPath.join('>')}
             className="translate-z-0 relative flex w-full flex-1 flex-col justify-between overflow-y-auto overflow-x-hidden">
-            {subagentView ? (
+            {!activeSessionId ? (
+              <div
+                data-testid="agent-chat-empty-session"
+                className="flex h-full w-full items-center justify-center">
+                <Alert type="warning" message={t('chat.alerts.create_session')} style={{ margin: '5px 16px' }} />
+              </div>
+            ) : subagentView ? (
               <SubagentViewArea>
                 {(() => {
                   // 2026-08-25：停止能力进入子会话视图——状态取委派块实时值（非进入
@@ -1425,28 +1423,31 @@ const AgentChat = () => {
               includeUser={filterIncludeUser}
               onIncludeUserChange={setFilterIncludeUser}
             />
-            {!isSubagentView && (
+            {activeSessionId && !isSubagentView && (
               <div className="mt-auto px-4.5 pb-2">
                 <NarrowLayout>
                   <PinnedTodoPanel topicId={buildAgentSessionTopicId(activeSessionId)} />
                 </NarrowLayout>
               </div>
             )}
-            {!isSubagentView && messageNavigation === 'buttons' && <ChatNavigation containerId="messages" />}
+            {activeSessionId && !isSubagentView && messageNavigation === 'buttons' && (
+              <ChatNavigation containerId="messages" />
+            )}
           </div>
           {/* S4.5 T7：U6 真呈现（notification→toast 桥 + governance_status 状态条）。
               仅主会话视图挂载（子会话只读视图无 U6 呈现位）；子会话治理信号经
               parentSessionId 寻址投到主会话（P1-2/P1-4 归属寻址）。 */}
-          {!isSubagentView && <U6SignalPresenter />}
+          {activeSessionId && !isSubagentView && <U6SignalPresenter />}
           {/* S4.5 T7：对话流内嵌请示卡（question_card 桶 → 选择题界面，
               与裁决中心共享同一 store 状态——F-H ①双向同步） */}
-          {!isSubagentView && <U6QuestionCardList sessionId={activeSessionId} />}
+          {activeSessionId && !isSubagentView && <U6QuestionCardList sessionId={activeSessionId} />}
           {/* S4.5 T7：F-H 裁决中心（角标常驻条 + 待裁决队列面板，五条原则）。
               E26（2026-09-29）：传 activeSessionId——裁决卡按到达频道盯会话（切会话
               不再钉显他会话条目）+ hidden 最小化 + level 按会话键控记忆。 */}
-          {!isSubagentView && <U6AdjudicationCenter sessionId={activeSessionId} />}
+          {activeSessionId && !isSubagentView && <U6AdjudicationCenter sessionId={activeSessionId} />}
           {/* O-3：委派进行中常驻状态条（仅主会话视图；点击跳入子会话只读视图） */}
-          {!isSubagentView &&
+          {activeSessionId &&
+            !isSubagentView &&
             runningDelegated.length > 0 &&
             (delegatedBarLevel === 'hidden' ? (
               <DelegatedRunningHiddenRoot
@@ -1601,13 +1602,15 @@ const AgentChat = () => {
               </DelegatedRunningBar>
             ))}
           {/* Inputbar —— 子会话只读视图无输入框（红线）：只读 = 禁用输入位，不跳过数据管线 */}
-          {isSubagentView ? null : <AgentSessionInputbar agentId={activeAgentId} sessionId={activeSessionId} />}
+          {activeSessionId && !isSubagentView ? (
+            <AgentSessionInputbar agentId={activeAgentId} sessionId={activeSessionId} />
+          ) : null}
         </div>
       </QuickPanelProvider>
 
       {/* S4.5 T13/T14：C1/C2 IDE 面板（消息流右侧可折叠协同面；懒加载不进启动路径；
           T14 Batch 3 传参会话上下文——E18 sessionDiff 按 sessionId、roots 按 accessible_paths） */}
-      <IdePanelDock agentId={activeAgentId} sessionId={activeSessionId} />
+      <IdePanelDock agentId={activeAgentId} sessionId={activeSessionId ?? ''} />
 
       {/* Sessions Panel */}
       <AnimatePresence initial={false}>

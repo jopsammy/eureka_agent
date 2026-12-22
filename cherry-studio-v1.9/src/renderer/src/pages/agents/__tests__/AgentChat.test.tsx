@@ -12,7 +12,9 @@ import { MessageBlockStatus, MessageBlockType, type SubagentMessageBlock } from 
 import AgentChat, { computeRestoredResidueSweep, RESTORE_GRACE_MS, SAME_ROUND_FRESH_MS } from '../AgentChat'
 
 const mocks = vi.hoisted(() => ({
-  activeSessionId: 'session-a',
+  activeSessionId: 'session-a' as string | null,
+  showTopics: false,
+  topicPosition: 'left' as 'left' | 'right',
   createDefaultSession: vi.fn(),
   // 方案C §7.4 五场景：委派块列表 / 稳定 dispatch / EventEmitter 处理器捕获 / 子会话流 IPC 桩
   delegatedBlocks: [] as unknown[],
@@ -75,7 +77,7 @@ vi.mock('@renderer/hooks/useSettings', () => ({
   useSettings: () => ({
     messageNavigation: 'none',
     messageStyle: '',
-    topicPosition: 'left',
+    topicPosition: mocks.topicPosition,
     apiServer: { host: '', port: 0, apiKey: '' }
   }),
   // Browser Mode 链接期兜底
@@ -92,7 +94,7 @@ vi.mock('@renderer/hooks/useShortcuts', () => ({
   useShortcutDisplay: vi.fn(() => '')
 }))
 vi.mock('@renderer/hooks/useStore', () => ({
-  useShowTopics: () => ({ showTopics: false, setShowTopics: vi.fn() }),
+  useShowTopics: () => ({ showTopics: mocks.showTopics, setShowTopics: vi.fn() }),
   // Browser Mode 链接期兜底：下游真实链若导入这些导出，缺名即 SyntaxError
   getStoreProviders: () => [],
   useShowAssistants: () => ({ showAssistants: false, setShowAssistants: vi.fn() }),
@@ -342,12 +344,16 @@ vi.mock('@renderer/pages/home/Messages/NarrowLayout', () => ({
   default: ({ children }: PropsWithChildren) => children
 }))
 // Browser Mode：相对 specifier 的 mock 不被拦截（实证：AgentContent 仍真实渲染），改用 alias 形式
-vi.mock('@renderer/pages/agents/components/AgentChatNavbar', () => ({ default: () => null }))
+vi.mock('@renderer/pages/agents/components/AgentChatNavbar', () => ({
+  default: () => <div data-testid="agent-chat-navbar" />
+}))
 // f14 SB5 / E39：输入位存在性断言需要可观测标记（只读子视图下父级不渲染输入栏）
 vi.mock('@renderer/pages/agents/components/AgentSessionInputbar', () => ({
   default: () => <div data-testid="agent-session-inputbar" />
 }))
-vi.mock('@renderer/pages/agents/components/Sessions', () => ({ default: () => null }))
+vi.mock('@renderer/pages/agents/components/Sessions', () => ({
+  default: () => <div data-testid="sessions-panel" />
+}))
 // F21 R11 G-B2（2026-10-10）：Preview 环成员 mock——既有树级模块环
 //（idePanelHost → IdePanel → MarkdownPreview → Preview/MermaidPreview ↔
 // CodeBlockView/constants → Preview index → MermaidPreview）在本文件 mock 组合下于
@@ -374,6 +380,8 @@ vi.mock('@renderer/pages/agents/components/u6/useU6AwaitingRecovery', () => ({
 
 const setupTestEnv = () => {
   mocks.activeSessionId = 'session-a'
+  mocks.showTopics = false
+  mocks.topicPosition = 'left'
   mocks.delegatedBlocks = []
   mocks.dispatch.mockClear()
   mocks.eventHandlers = {}
@@ -448,6 +456,17 @@ describe('AgentChat', () => {
   it('IDE 面板入口按钮在场（AgentChat → idePanelHost → 模块8 挂载链路）', () => {
     render(<AgentChat />)
     expect(screen.getByTestId('ide-panel-toggle')).toBeInTheDocument()
+  })
+
+  it('2026-12-22：activeSessionId 为空时保留 navbar 与右侧 Sessions 面板，消息区显示选择/创建提示', () => {
+    mocks.activeSessionId = null
+    mocks.showTopics = true
+    mocks.topicPosition = 'right'
+    render(<AgentChat />)
+    expect(screen.getByTestId('agent-chat-navbar')).toBeInTheDocument()
+    expect(screen.getByTestId('sessions-panel')).toBeInTheDocument()
+    expect(screen.getByTestId('agent-chat-empty-session')).toHaveTextContent('chat.alerts.create_session')
+    expect(screen.queryByTestId('agent-session-inputbar')).toBeNull()
   })
 })
 

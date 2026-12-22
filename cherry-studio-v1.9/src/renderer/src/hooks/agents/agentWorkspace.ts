@@ -74,6 +74,8 @@ export function resolveWorkspaceListGating(input: {
   agent: Pick<AgentEntity, 'accessible_paths'> | null | undefined
   sessionError?: unknown
   persistedActiveSessionId?: string | null
+  /** 2026-12-22：无 activeSession 时的当前仓兜底（404 清空后保留当前仓，不立刻回退 agent 默认仓）。 */
+  fallbackWorkspaceKey?: string | null
 }): WorkspaceListGating {
   const hasActiveSessionId =
     typeof input.activeSessionId === 'string' && input.activeSessionId.trim() !== ''
@@ -92,6 +94,13 @@ export function resolveWorkspaceListGating(input: {
   }
   if (hasExplicitEmptyWorkspaceRoot(input.activeSession)) {
     return { workspaceKey: undefined, explicitEmpty: true, pending: false, listReady: false }
+  }
+  if (!input.activeSession) {
+    const fallbackWorkspaceKey =
+      typeof input.fallbackWorkspaceKey === 'string' ? input.fallbackWorkspaceKey.trim() : ''
+    if (fallbackWorkspaceKey !== '') {
+      return { workspaceKey: fallbackWorkspaceKey, explicitEmpty: false, pending: false, listReady: true }
+    }
   }
   const workspaceKey = resolveEffectiveWorkspaceRoot(input.activeSession, input.agent)
   if (!workspaceKey) {

@@ -11,13 +11,14 @@ import {
 import { useAgent } from '@renderer/hooks/agents/useAgent'
 import { useAgentClient } from '@renderer/hooks/agents/useAgentClient'
 import { useCreateDefaultSession } from '@renderer/hooks/agents/useCreateDefaultSession'
-import { useSession } from '@renderer/hooks/agents/useSession'
+import { setSessionWorkspaceKeyHint, useSession } from '@renderer/hooks/agents/useSession'
 // F18 A3/E3（2026-10-05）：左栏委派数据源切统一视图（DB 直接子 ∪ block 面委派，
 // childSessionId 去重键）——替换原 useChildSessions（仅 DB 直接子，深层/旁系结构性漏行）。
 import { useDelegatedSessions, type DelegatedSessionItem as DelegatedSessionEntry } from '@renderer/hooks/agents/useDelegatedSessions'
 // F21 R14 E / 案6①（2026-10-11）：左栏条目「运行中」集合（fail-closed 状态机投影 + 订阅）
 import { useRunningDelegatedSessions } from '@renderer/hooks/agents/useRunningDelegatedSessions'
 import { useSessions } from '@renderer/hooks/agents/useSessions'
+import { normalizeWorkspaceKeyForCompare } from '@renderer/hooks/agents/sessionsListCache'
 import { useRuntime } from '@renderer/hooks/useRuntime'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import { resolveIdentity } from '@renderer/services/subagent/subagentSpec'
@@ -75,17 +76,41 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
   const { activeSessionIdMap } = chat
   const activeSessionId = activeSessionIdMap[agentId]
   const { agent } = useAgent(agentId)
-  const { session: activeSession, error: sessionError } = useSession(agentId, activeSessionId ?? null)
+  // 2026-12-22：切到目录远端/跨实例会话时 activeSession 尚未到达，保留上一次有效 workspaceKey
+  // 作为 getSession 查询 hint（服务端据此定位非默认仓目录行，避免 404→清空循环）；
+  // 同时记录归属 agent，防切换 agent 时误用上一 agent 的仓 hint。
+  const lastWorkspaceKeyRef = useRef<{ agentId: string; key: string } | null>(null)
+  const workspaceKeyHint =
+    lastWorkspaceKeyRef.current?.agentId === agentId ? lastWorkspaceKeyRef.current.key : undefined
+  const { session: activeSession, error: sessionError } = useSession(
+    agentId,
+    activeSessionId ?? null,
+    workspaceKeyHint
+  )
   // 2026-12-17 R-2：统一 gating——活动会话加载中/失败不回退 agent 默认根；无明确 workspace 或
   // 显式空根时不以非空 agentId 发无过滤请求（否则服务端返回全仓会话）。
+  // 2026-12-22：404 清空 active 后以 fallbackWorkspaceKey 保留当前仓，避免立刻回退 agent 默认仓。
   const gating = resolveWorkspaceListGating({
     activeSession,
     activeSessionId,
     agent,
     sessionError,
-    persistedActiveSessionId: getLastActiveSessionId(agentId)
+    persistedActiveSessionId: getLastActiveSessionId(agentId),
+    fallbackWorkspaceKey: workspaceKeyHint
   })
   const workspaceKey = gating.workspaceKey
+  if (gating.workspaceKey) {
+    lastWorkspaceKeyRef.current = { agentId, key: gating.workspaceKey }
+  } else if (gating.explicitEmpty) {
+    lastWorkspaceKeyRef.current = null
+  }
+  useEffect(() => {
+    if (gating.workspaceKey) {
+      setSessionWorkspaceKeyHint(agentId, gating.workspaceKey)
+    } else if (gating.explicitEmpty) {
+      setSessionWorkspaceKeyHint(agentId, null)
+    }
+  }, [agentId, gating.workspaceKey, gating.explicitEmpty])
   const {
     sessions,
     total,
@@ -100,6 +125,26 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
     reorderSessions,
     promoteSessionToTop
   } = useSessions(gating.listReady ? agentId : null, undefined, workspaceKey)
+  // 2026-12-22：当前工作仓防御过滤——accessible_paths 派生归属非当前仓的行不展示（防旧仓残留）。
+  const visibleSessions = useMemo(() => {
+    if (!workspaceKey) return sessions
+    return sessions.filter((session) => {
+      const paths = (session as unknown as { accessible_paths?: unknown }).accessible_paths
+      if (!Array.isArray(paths)) return true
+      const first = typeof paths[0] === 'string' ? paths[0].trim() : ''
+      if (first === '') return true
+      return normalizeWorkspaceKeyForCompare(first) === normalizeWorkspaceKeyForCompare(workspaceKey)
+    })
+  }, [sessions, workspaceKey])
+  // 2026-12-22 P2-4：visibleSessions 与服务端 total/hasMore/footer 统一（正常服务端已 tombstone+
+  // 过滤错仓行，hiddenCount=0；若客户端仍隐藏残余行，则按隐藏数校正 total/hasMore 避免进退两难）。
+  const hiddenSessionCount = sessions.length - visibleSessions.length
+  const effectiveTotal =
+    hiddenSessionCount > 0 ? Math.max(visibleSessions.length, total - hiddenSessionCount) : total
+  const effectiveHasMore =
+    hiddenSessionCount > 0 ? visibleSessions.length < effectiveTotal : hasMore
+  // 2026-12-22：404 失败会话 id 记忆——自动重选必须排除刚失败/不可打开行，防止 404→清空→重选循环。
+  const failedSessionIdsRef = useRef<Set<string>>(new Set())
   // 2026-12-17 二次修复：GUI 交互式发送不触发 AgentSession_Changed；真实运行信号 = runIntent
   // （真实 send 置位 / authority/探针 recover 补种），用于活跃会话自动上浮。
   // 复核：以 runIntentStartedAt 作为每次 run 的稳定起始标识（边沿触发，同一 run 只 promote 一次）。
@@ -117,9 +162,26 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
   useEffect(() => {
     if (!activeSessionId || activeSession || !sessionError) return
     if (!isSessionNotFoundError(sessionError)) return
+    failedSessionIdsRef.current.add(activeSessionId)
     clearLastActiveSessionId(agentId)
     dispatch(setActiveSessionIdAction({ agentId, sessionId: null }))
   }, [activeSessionId, activeSession, sessionError, agentId, dispatch])
+
+  // 2026-12-22：工作仓切换 / 成功恢复时清理失败记忆（防永久拉黑同一 sessionId）。
+  // 仅在实际从一个已解析仓切到另一个仓时清理（mount / 首次解析不误清刚记录的 404 失败）。
+  const prevWorkspaceKeyRef = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    const prev = prevWorkspaceKeyRef.current
+    prevWorkspaceKeyRef.current = workspaceKey
+    if (prev !== undefined && prev !== workspaceKey) {
+      failedSessionIdsRef.current.clear()
+    }
+  }, [workspaceKey])
+  useEffect(() => {
+    if (activeSessionId && activeSession) {
+      failedSessionIdsRef.current.delete(activeSessionId)
+    }
+  }, [activeSessionId, activeSession])
 
   // Build sessionId → channelType map from channels table
   const [channelTypeMap, setChannelTypeMap] = useState<Record<string, string>>({})
@@ -150,10 +212,10 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
 
   // Use refs to always read the latest values inside the throttled handler,
   // avoiding stale closures caused by recreating the throttle on each render.
-  const hasMoreRef = useRef(hasMore)
+  const hasMoreRef = useRef(effectiveHasMore)
   const isLoadingMoreRef = useRef(isLoadingMore)
   const loadMoreRef = useRef(loadMore)
-  hasMoreRef.current = hasMore
+  hasMoreRef.current = effectiveHasMore
   isLoadingMoreRef.current = isLoadingMore
   loadMoreRef.current = loadMore
 
@@ -189,7 +251,7 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
   // Without this, scroll-based loadMore can never fire if content fits the container,
   // leaving older sessions unreachable (e.g. 21st session past a page size of 20).
   useEffect(() => {
-    if (!hasMore || isLoadingMore) return
+    if (!effectiveHasMore || isLoadingMore) return
     const raf = requestAnimationFrame(() => {
       const scrollElement = listRef.current?.scrollElement()
       if (!scrollElement) return
@@ -199,7 +261,7 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
       }
     })
     return () => cancelAnimationFrame(raf)
-  }, [sessions.length, hasMore, isLoadingMore, loadMore])
+  }, [visibleSessions.length, effectiveHasMore, isLoadingMore, loadMore])
 
   const setActiveSessionId = useCallback(
     (agentId: string, sessionId: string | null) => {
@@ -210,13 +272,13 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
 
   const handleDeleteSession = useCallback(
     async (id: string) => {
-      if (sessions.length === 1) {
+      if (visibleSessions.length === 1) {
         window.toast.error(t('agent.session.delete.error.last'))
         return
       }
       const success = await deleteSession(id)
       if (success) {
-        const newSessionId = sessions.find((s) => s.id !== id)?.id
+        const newSessionId = visibleSessions.find((s) => s.id !== id)?.id
         if (newSessionId) {
           dispatch(setActiveSessionIdAction({ agentId, sessionId: newSessionId }))
         } else {
@@ -224,7 +286,7 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
         }
       }
     },
-    [agentId, deleteSession, dispatch, sessions, t]
+    [agentId, deleteSession, dispatch, visibleSessions, t]
   )
 
   // F18 A3/E3（2026-10-05）：左栏委派数据源 = 统一视图 useDelegatedSessions——
@@ -535,17 +597,29 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
     // 列表首项抢占 active（避免重启被侧栏自动选择拉回 D:\eureka_agent）。
     // 2026-12-17 N1：错误态（sessionError）不得自动重选 sessions[0]（避免 SWR 同 key 错误缓存
     // 形成「清理 → 重选 → 再失败」循环）；恢复挂起态（gating.pending）也不抢占。
+    // 2026-12-22：排除刚 404 的失败 id 与 archived 行，防止 404→清空→重选循环。
     if (
       !isLoading &&
       !sessionError &&
       !gating.pending &&
-      sessions.length > 0 &&
+      visibleSessions.length > 0 &&
       !activeSessionId &&
       !getLastActiveSessionId(agentId)
     ) {
-      setActiveSessionId(agentId, sessions[0].id)
+      const candidate = visibleSessions.find(
+        (session) => session.content_state !== 'archived' && !failedSessionIdsRef.current.has(session.id)
+      )
+      if (candidate) setActiveSessionId(agentId, candidate.id)
     }
-  }, [isLoading, sessionError, gating.pending, sessions, activeSessionId, agentId, setActiveSessionId])
+  }, [
+    isLoading,
+    sessionError,
+    gating.pending,
+    visibleSessions,
+    activeSessionId,
+    agentId,
+    setActiveSessionId
+  ])
 
   useEffect(() => {
     if (activeSessionId) {
@@ -609,12 +683,12 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
           ref={listRef}
           className="sessions-tab flex min-h-0 flex-1 flex-col"
           itemStyle={{ marginBottom: 8 }}
-          list={sessions}
+          list={visibleSessions}
           estimateSize={() => 9 * 4}
           scrollerStyle={{ overflowX: 'hidden', padding: '12px 10px' }}
           onUpdate={reorderSessions}
           onScroll={handleScroll}
-          itemKey={(index) => sessions[index]?.id ?? index}
+          itemKey={(index) => visibleSessions[index]?.id ?? index}
           header={
             <div className="-mt-0.5 mb-1.5">
               <AddButton onClick={createDefaultSession} disabled={creatingSession}>
@@ -627,7 +701,7 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
             // 渲染在滚动容器内（虚拟列表之后），随内容滚到底可见、真实可点；
             // 不再只靠「用户猜要滚到底」触发分页（滚动通道见 onScroll prop）。
             <SessionsListFooter data-testid="sessions-load-more-footer">
-              {hasMore ? (
+              {effectiveHasMore ? (
                 <Button
                   size="small"
                   type="text"
@@ -636,7 +710,7 @@ const Sessions = ({ agentId, onSelectItem, delegationWindowLimit }: SessionsProp
                   disabled={isLoadingMore}
                   loading={isLoadingMore}
                   onClick={() => loadMore()}>
-                  {isLoadingMore ? '加载中…' : `加载更多（已显示 ${sessions.length} / 共 ${total}）`}
+                  {isLoadingMore ? '加载中…' : `加载更多（已显示 ${visibleSessions.length} / 共 ${effectiveTotal}）`}
                 </Button>
               ) : (
                 <span data-testid="sessions-load-more-exhausted">已全部加载</span>

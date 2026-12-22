@@ -1,7 +1,7 @@
 /**
  * WP-A（2026-12-14）：Sessions 侧栏 workspace 分组键跟随当前活动会话（不再只用 agent 默认根）。
  */
-import { render, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getLastActiveSessionId, rememberLastActiveSessionId } from '@renderer/hooks/agents/lastActiveSession'
@@ -19,6 +19,9 @@ const mocks = vi.hoisted(() => ({
     | { id: string; accessible_paths: string[] }
     | undefined,
   sessionError: undefined as unknown,
+  sessionById: undefined as
+    | Record<string, { session?: { id: string; accessible_paths: string[] } | undefined; error?: unknown }>
+    | undefined,
   sessionsList: [] as AgentSessionEntity[],
   dispatch: vi.fn(),
   listChannels: vi.fn(async () => ({ data: [] as Array<{ sessionId?: string; type?: string }> }))
@@ -57,7 +60,15 @@ vi.mock('@renderer/hooks/agents/useCreateDefaultSession', () => ({
 }))
 
 vi.mock('@renderer/hooks/agents/useSession', () => ({
-  useSession: () => ({ session: mocks.activeSession, error: mocks.sessionError })
+  setSessionWorkspaceKeyHint: vi.fn(),
+  useSession: (_agentId: string, sessionId: string | null) => {
+    if (mocks.sessionById) {
+      const key = sessionId ?? '__null__'
+      if (key in mocks.sessionById) return mocks.sessionById[key]
+      return { session: undefined, error: undefined }
+    }
+    return { session: mocks.activeSession, error: mocks.sessionError }
+  }
 }))
 
 vi.mock('@renderer/hooks/useRuntime', () => ({
@@ -140,7 +151,9 @@ vi.mock('@renderer/components/DraggableList/virtual-list', () => ({
 }))
 
 vi.mock('../SessionItem', () => ({
-  default: () => <div />
+  default: ({ session }: { session: AgentSessionEntity }) => (
+    <div data-testid={`session-item-${session.id}`}>{session.name ?? session.id}</div>
+  )
 }))
 
 vi.mock('react-i18next', () => ({
@@ -156,8 +169,9 @@ describe('WP-A Sessions workspace 分组键', () => {
     mocks.agent = { id: 'agent-a', accessible_paths: ['D:/eureka_agent'] }
     mocks.activeSession = { id: 'session-newrepo', accessible_paths: ['D:/new_repo'] }
     mocks.sessionError = undefined
+    mocks.sessionById = undefined
     mocks.sessionsList = []
-    mocks.dispatch.mockClear()
+    mocks.dispatch.mockReset()
     window.localStorage.clear()
   })
 
@@ -259,5 +273,185 @@ describe('WP-A Sessions workspace 分组键', () => {
     render(<Sessions agentId="agent-a" />)
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(mocks.dispatch, '存在 sessionError 时自动选首项副作用必须被阻断').not.toHaveBeenCalled()
+  })
+
+  it('2026-12-22: 404 清空后自动重选排除刚失败/archived 行，不形成 404→清空→重选循环', async () => {
+    mocks.activeSessionIdMap = { 'agent-a': 'session-bad' }
+    mocks.activeSession = undefined
+    mocks.sessionError = new Error('404 session not found')
+    mocks.sessionById = {
+      __null__: { session: undefined, error: undefined },
+      'session-bad': { session: undefined, error: new Error('404 session not found') },
+      'session-good': {
+        session: { id: 'session-good', accessible_paths: ['D:/eureka_agent'] },
+        error: undefined
+      }
+    }
+    mocks.sessionsList = [
+      {
+        id: 'session-bad',
+        name: 'bad',
+        agent_id: 'agent-a',
+        accessible_paths: ['D:/eureka_agent']
+      } as unknown as AgentSessionEntity,
+      {
+        id: 'session-archived',
+        name: 'archived',
+        agent_id: 'agent-a',
+        accessible_paths: ['D:/eureka_agent'],
+        content_state: 'archived'
+      } as unknown as AgentSessionEntity,
+      {
+        id: 'session-good',
+        name: 'good',
+        agent_id: 'agent-a',
+        accessible_paths: ['D:/eureka_agent']
+      } as unknown as AgentSessionEntity
+    ]
+    const setActive = (sessionId: string | null) => {
+      mocks.activeSessionIdMap = { 'agent-a': sessionId as string }
+    }
+    mocks.dispatch.mockImplementation((action: unknown) => {
+      const a = action as { type?: string; payload?: { agentId?: string; sessionId?: string | null } }
+      if (a?.type === 'runtime/setActiveSessionId' && a.payload?.agentId === 'agent-a') {
+        setActive(a.payload.sessionId ?? null)
+      }
+    })
+    const { rerender } = render(<Sessions agentId="agent-a" />)
+    await waitFor(() => {
+      expect(mocks.dispatch).toHaveBeenCalledWith({
+        type: 'runtime/setActiveSessionId',
+        payload: { agentId: 'agent-a', sessionId: null }
+      })
+    })
+    rerender(<Sessions agentId="agent-a" />)
+    await waitFor(() => {
+      expect(mocks.dispatch).toHaveBeenCalledWith({
+        type: 'runtime/setActiveSessionId',
+        payload: { agentId: 'agent-a', sessionId: 'session-good' }
+      })
+    })
+    const selectedBad = mocks.dispatch.mock.calls.some(([action]) => {
+      const a = action as { payload?: { sessionId?: string | null } }
+      return a?.payload?.sessionId === 'session-bad'
+    })
+    const selectedArchived = mocks.dispatch.mock.calls.some(([action]) => {
+      const a = action as { payload?: { sessionId?: string | null } }
+      return a?.payload?.sessionId === 'session-archived'
+    })
+    expect(selectedBad).toBe(false)
+    expect(selectedArchived).toBe(false)
+  })
+
+  it('2026-12-22：404 清空后保留当前仓（fallbackWorkspaceKey），不回退 agent 默认仓', async () => {
+    mocks.agent = { id: 'agent-a', accessible_paths: ['D:/eureka_agent'] }
+    mocks.activeSessionIdMap = { 'agent-a': 'session-good-a' }
+    mocks.activeSession = { id: 'session-good-a', accessible_paths: ['D:/repoA'] }
+    mocks.sessionError = undefined
+    const { rerender } = render(<Sessions agentId="agent-a" />)
+    expect(mocks.workspaceKeyArg).toBe('D:/repoA')
+
+    mocks.activeSessionIdMap = { 'agent-a': 'session-bad' }
+    mocks.activeSession = undefined
+    mocks.sessionError = new Error('404 session not found')
+    mocks.dispatch.mockImplementation((action: unknown) => {
+      const a = action as { type?: string; payload?: { sessionId?: string | null } }
+      if (a?.type === 'runtime/setActiveSessionId' && a.payload?.sessionId === null) {
+        mocks.activeSessionIdMap = { 'agent-a': null as unknown as string }
+      }
+    })
+    rerender(<Sessions agentId="agent-a" />)
+    await waitFor(() => {
+      expect(mocks.dispatch).toHaveBeenCalledWith({
+        type: 'runtime/setActiveSessionId',
+        payload: { agentId: 'agent-a', sessionId: null }
+      })
+    })
+    rerender(<Sessions agentId="agent-a" />)
+    expect(mocks.workspaceKeyArg, '404 清空后应保留 D:/repoA 而非回退 agent 默认仓').toBe('D:/repoA')
+  })
+
+  it('2026-12-22：failedSessionIdsRef 随工作仓切换清理（不永久拉黑）', async () => {
+    mocks.agent = { id: 'agent-a', accessible_paths: ['D:/eureka_agent'] }
+    mocks.activeSessionIdMap = { 'agent-a': 'session-good-a' }
+    mocks.activeSession = { id: 'session-good-a', accessible_paths: ['D:/repoA'] }
+    mocks.sessionError = undefined
+    const { rerender } = render(<Sessions agentId="agent-a" />)
+    expect(mocks.workspaceKeyArg).toBe('D:/repoA')
+
+    mocks.activeSessionIdMap = { 'agent-a': 'session-bad' }
+    mocks.activeSession = undefined
+    mocks.sessionError = new Error('404 session not found')
+    mocks.dispatch.mockImplementation((action: unknown) => {
+      const a = action as { type?: string; payload?: { sessionId?: string | null } }
+      if (a?.type === 'runtime/setActiveSessionId' && a.payload?.sessionId === null) {
+        mocks.activeSessionIdMap = { 'agent-a': null as unknown as string }
+      }
+    })
+    rerender(<Sessions agentId="agent-a" />)
+    await waitFor(() => {
+      expect(mocks.dispatch).toHaveBeenCalledWith({
+        type: 'runtime/setActiveSessionId',
+        payload: { agentId: 'agent-a', sessionId: null }
+      })
+    })
+    rerender(<Sessions agentId="agent-a" />)
+    await waitFor(() => expect(mocks.workspaceKeyArg).toBe('D:/repoA'))
+
+    // 切换到 repoB 成功会话 → workspaceKey 变化清理 failed 集
+    mocks.dispatch.mockReset()
+    mocks.activeSessionIdMap = { 'agent-a': 'session-good-b' }
+    mocks.activeSession = { id: 'session-good-b', accessible_paths: ['D:/repoB'] }
+    mocks.sessionError = undefined
+    rerender(<Sessions agentId="agent-a" />)
+    await waitFor(() => expect(mocks.workspaceKeyArg).toBe('D:/repoB'))
+
+    // 再次 active=null 时，同 repoB 的曾经失败行可重新被自动选择（证明未被永久拉黑）
+    mocks.dispatch.mockReset()
+    mocks.activeSessionIdMap = { 'agent-a': null as unknown as string }
+    mocks.activeSession = undefined
+    mocks.sessionsList = [
+      {
+        id: 'session-bad',
+        name: 'bad-again',
+        agent_id: 'agent-a',
+        accessible_paths: ['D:/repoB']
+      } as unknown as AgentSessionEntity,
+      {
+        id: 'session-good-b',
+        name: 'good-b',
+        agent_id: 'agent-a',
+        accessible_paths: ['D:/repoB']
+      } as unknown as AgentSessionEntity
+    ]
+    rerender(<Sessions agentId="agent-a" />)
+    await waitFor(() => {
+      expect(mocks.dispatch).toHaveBeenCalledWith({
+        type: 'runtime/setActiveSessionId',
+        payload: { agentId: 'agent-a', sessionId: 'session-bad' }
+      })
+    })
+  })
+
+  it('2026-12-22: 侧栏列表按当前 workspaceKey 防御过滤（异仓 accessible_paths 行不渲染）', () => {
+    mocks.activeSessionIdMap = { 'agent-a': 'session-newrepo' }
+    mocks.activeSession = { id: 'session-newrepo', accessible_paths: ['D:/new_repo'] }
+    mocks.sessionsList = [
+      {
+        id: 'session-old-repo',
+        name: 'old-repo',
+        agent_id: 'agent-a',
+        accessible_paths: ['D:/old_repo']
+      } as unknown as AgentSessionEntity,
+      {
+        id: 'session-new-repo',
+        name: 'new-repo',
+        agent_id: 'agent-a',
+        accessible_paths: ['D:/new_repo']
+      } as unknown as AgentSessionEntity
+    ]
+    render(<Sessions agentId="agent-a" />)
+    expect(screen.getByTestId('session-item-session-new-repo')).toBeInTheDocument()
+    expect(screen.queryByTestId('session-item-session-old-repo')).toBeNull()
   })
 })

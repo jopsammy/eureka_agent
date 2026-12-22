@@ -68,6 +68,7 @@ import { agentsTable, channelsTable, sessionMessagesTable, sessionsTable, taskRu
 import {
   closeWorkspaceDirectoryClientsForTests,
   getRootSessionById,
+  kernelMirrorCherryId,
   listAllLiveRootSessions,
   listRootSessions,
   upsertRootSession,
@@ -456,30 +457,33 @@ function oldRuleTombstones(
   return out
 }
 
-describe('V1 [本地镜像, 远端同 ks] → 双保留（RED: 旧规则会误删远端）', () => {
-  it('old-rule counterfactual deletes remote; real repair keeps both', async () => {
+describe('V1 [本地镜像, 远端同 ks] → 2026-12-22 新语义：跨实例确定性收敛（保真实 UI 行、墓碑镜像）', () => {
+  it('same kernel = same session → keeper prefers real UI id; mirror directory row tombstoned; local mirror converges to keeper id', async () => {
     const ws = makeWorkspace('v1')
     const key = workspaceKeyOf(ws)
-    const { database, seedAgent, insertSession } = makeHarness()
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeHarness()
     seedAgent('agent-a', ws)
+    const mirrorId = kernelMirrorCherryId('ses_K')
     insertSession({
-      id: 'session_mirror', workspace_key: key, source: 'user', name: 'fork', model: '',
+      id: mirrorId, workspace_key: key, source: 'user', name: 'fork', model: '',
       agent_session_id: 'ses_K', configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }), created_at: isoAt(1)
     })
-    await upsertRootSession(key, dirRow('session_mirror', { workspace_key: key, name: 'fork', agent_session_id: 'ses_K', created_at: isoAt(1) }))
+    await upsertRootSession(key, dirRow(mirrorId, { workspace_key: key, name: 'fork', agent_session_id: 'ses_K', created_at: isoAt(1) }))
     await upsertRootSession(key, dirRow('session_remote_ui', { workspace_key: key, name: 'other-instance', agent_session_id: 'ses_K', created_at: isoAt(2) }))
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
-    // RED 反事实：旧规则下远端会被 tombstone
+    // RED 反事实（旧规则）：但新语义要求确定性收敛，远端真实 UI 行必须作为 keeper
     const liveBefore = (await listAllLiveRootSessions(key)) as unknown as LiveDirRow[]
-    const ownerByKs = new Map([['ses_K', { id: 'session_mirror', isMirror: true }]])
+    const ownerByKs = new Map([['ses_K', { id: mirrorId, isMirror: true }]])
     expect(oldRuleTombstones(liveBefore, ownerByKs)).toContain('session_remote_ui')
 
-    // GREEN：真实 repair（经 listSessions 触发）双保留
     await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
     const ids = (await listRootSessions(key, { limit: 200 })).rows.map((r) => r.id)
-    expect(ids).toContain('session_mirror')
-    expect(ids).toContain('session_remote_ui')
+    // 旧保守规则双保留已按 2026-12-22 新语义更新：确定性镜像 id 行 tombstone，UI 行保留
+    expect(ids).toEqual(['session_remote_ui'])
+    // 本地镜像行收敛到 keeper id（保留本地行数据）
+    expect(getLocalRow(mirrorId)).toBeUndefined()
+    expect(getLocalRow('session_remote_ui')?.agent_session_id).toBe('ses_K')
   })
 })
 
@@ -544,14 +548,16 @@ describe('V5 跨实例用例二次 repair 幂等（不复活、不拉锯）', ()
     const key = workspaceKeyOf(ws)
     const { database, seedAgent, insertSession } = makeHarness()
     seedAgent('agent-a', ws)
-    insertSession({ id: 'session_mirror', workspace_key: key, source: 'user', name: 'fork', model: '', agent_session_id: 'ses_K', configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }), created_at: isoAt(1) })
-    await upsertRootSession(key, dirRow('session_mirror', { workspace_key: key, name: 'fork', agent_session_id: 'ses_K', created_at: isoAt(1) }))
+    const mirrorId = kernelMirrorCherryId('ses_K')
+    insertSession({ id: mirrorId, workspace_key: key, source: 'user', name: 'fork', model: '', agent_session_id: 'ses_K', configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }), created_at: isoAt(1) })
+    await upsertRootSession(key, dirRow(mirrorId, { workspace_key: key, name: 'fork', agent_session_id: 'ses_K', created_at: isoAt(1) }))
     await upsertRootSession(key, dirRow('session_remote_ui', { workspace_key: key, name: 'other-instance', agent_session_id: 'ses_K', created_at: isoAt(2) }))
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
     await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
     const afterFirst = (await listAllLiveRootSessions(key)).map((r) => r.id).sort()
-    expect(afterFirst).toEqual(['session_mirror', 'session_remote_ui'])
+    // 2026-12-22 新语义：同 kernel 收敛为真实 UI keeper 一行；本地镜像行收敛到 keeper
+    expect(afterFirst).toEqual(['session_remote_ui'])
 
     clearRepaired(key)
     await (service as unknown as { repairWorkspaceDirectoryDuplicatesOnce: (k: string) => Promise<void> }).repairWorkspaceDirectoryDuplicatesOnce(key)

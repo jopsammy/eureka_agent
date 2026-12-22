@@ -80,11 +80,15 @@ async function handleInitResult(
   label: string,
   result: BuiltinAgentInitResult,
   initFn: () => Promise<void>,
-  onReady?: (resolvedAgentId: string) => Promise<void>
+  onReady?: (resolvedAgentId: string) => Promise<void>,
+  options?: { createDefaultSession?: boolean }
 ): Promise<void> {
   if (result.agentId) {
     clearRetry(agentId)
-    await ensureDefaultSession(result.agentId, label)
+    // 2026-12-22：eureka 不自动建默认会话（避免全新 userData/实例首启写入幽灵 `eureka` 行）。
+    if (options?.createDefaultSession !== false) {
+      await ensureDefaultSession(result.agentId, label)
+    }
     if (onReady) {
       await onReady(result.agentId)
     }
@@ -141,7 +145,9 @@ async function initEurekaAgentRow(): Promise<void> {
   try {
     const result = await agentService.initEurekaAgent()
     // retry key 用类型字面量（eureka 行为动态 id，无固定内建 id）
-    await handleInitResult('eureka', 'eureka', result, initEurekaAgentRow)
+    await handleInitResult('eureka', 'eureka', result, initEurekaAgentRow, undefined, {
+      createDefaultSession: false
+    })
   } catch (error) {
     // 与 initCherryClaw/initCherryAssistant 对齐：catch 路径同样调度重试（T-16c 同构）。
     logger.warn('Failed to init eureka agent:', error as Error)

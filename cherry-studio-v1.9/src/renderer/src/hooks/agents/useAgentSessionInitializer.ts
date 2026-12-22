@@ -11,6 +11,7 @@ import {
   isSessionNotFoundError,
   rememberLastActiveSessionId
 } from './lastActiveSession'
+import { getSessionWorkspaceKeyHint, setSessionWorkspaceKeyHint } from './useSession'
 
 const logger = loggerService.withContext('useAgentSessionInitializer')
 
@@ -53,9 +54,16 @@ export const useAgentSessionInitializer = () => {
       const persisted = getLastActiveSessionId(agentId)
       if (persisted) {
         try {
-          const restored = await client.getSession(agentId, persisted)
+          const workspaceHint = getSessionWorkspaceKeyHint(agentId)
+          const restored = workspaceHint
+            ? await client.getSession(agentId, persisted, workspaceHint)
+            : await client.getSession(agentId, persisted)
           if (restored?.id) {
             retryAttemptRef.current = 0
+            const restoredRoot = Array.isArray(restored.accessible_paths)
+              ? restored.accessible_paths[0]?.trim()
+              : ''
+            if (restoredRoot) setSessionWorkspaceKeyHint(agentId, restoredRoot)
             if (current !== restored.id) {
               dispatch(setActiveSessionIdAction({ agentId, sessionId: restored.id }))
             }

@@ -42,6 +42,7 @@ import {
   rememberLastActiveSessionId
 } from '../lastActiveSession'
 import { useAgentSessionInitializer } from '../useAgentSessionInitializer'
+import { getSessionWorkspaceKeyHint, setSessionWorkspaceKeyHint } from '../useSession'
 
 describe('WP-A agentWorkspace 纯函数', () => {
   const agent = { accessible_paths: ['D:/eureka_agent'] }
@@ -149,6 +150,35 @@ describe('WP-A agentWorkspace 纯函数', () => {
       listReady: true
     })
   })
+
+  it('2026-12-22：404 清空 active 后 fallbackWorkspaceKey 保留当前仓（不回退 agent 默认仓）', () => {
+    expect(
+      resolveWorkspaceListGating({
+        activeSession: undefined,
+        activeSessionId: null,
+        agent,
+        fallbackWorkspaceKey: 'D:/repoB'
+      })
+    ).toEqual({ workspaceKey: 'D:/repoB', explicitEmpty: false, pending: false, listReady: true })
+    // 显式空根优先于 fallback（未选工程仓态不被旧仓 hint 复活）
+    expect(
+      resolveWorkspaceListGating({
+        activeSession: { accessible_paths: [] },
+        activeSessionId: 's-empty',
+        agent,
+        fallbackWorkspaceKey: 'D:/repoB'
+      })
+    ).toEqual({ workspaceKey: undefined, explicitEmpty: true, pending: false, listReady: false })
+    // 有活动会话时以活动会话为准
+    expect(
+      resolveWorkspaceListGating({
+        activeSession: { accessible_paths: ['D:/repoC'] },
+        activeSessionId: 's-c',
+        agent,
+        fallbackWorkspaceKey: 'D:/repoB'
+      })
+    ).toEqual({ workspaceKey: 'D:/repoC', explicitEmpty: false, pending: false, listReady: true })
+  })
 })
 
 describe('WP-A lastActiveSession 持久化', () => {
@@ -195,6 +225,7 @@ describe('WP-A useAgentSessionInitializer 重启恢复上次活动会话', () =>
     mocks.chatState.activeAgentId = null
     mocks.chatState.activeSessionIdMap = {}
     window.localStorage.clear()
+    setSessionWorkspaceKeyHint('agent-a', null)
   })
 
   it('持久化会话存在 → 直接 getSession 校验恢复（不拉全局无过滤列表，不受前 20 限制）', async () => {
@@ -268,6 +299,23 @@ describe('WP-A useAgentSessionInitializer 重启恢复上次活动会话', () =>
     })
     expect(mocks.listSessions).not.toHaveBeenCalled()
     expect(mocks.getSession).not.toHaveBeenCalled()
+  })
+
+  it('2026-12-22：持久化恢复可透传当前仓 hint，并以恢复会话根更新 hint', async () => {
+    setSessionWorkspaceKeyHint('agent-a', 'D:/repoB')
+    rememberLastActiveSessionId('agent-a', 'session-persisted')
+    mocks.getSession.mockResolvedValue({
+      id: 'session-persisted',
+      accessible_paths: ['D:/repoC']
+    })
+    mocks.chatState.activeAgentId = 'agent-a'
+
+    renderHook(() => useAgentSessionInitializer())
+
+    await waitFor(() => {
+      expect(mocks.getSession).toHaveBeenCalledWith('agent-a', 'session-persisted', 'D:/repoB')
+    })
+    await waitFor(() => expect(getSessionWorkspaceKeyHint('agent-a')).toBe('D:/repoC'))
   })
 
   it('活动会话变化 → 记录为上次活动会话', async () => {

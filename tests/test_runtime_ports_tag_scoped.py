@@ -23,7 +23,7 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from lib import runtime_ports  # noqa: E402
+from tools import runtime_ports  # noqa: E402
 
 
 def _write(path: Path, tag: str, api: int) -> None:

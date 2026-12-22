@@ -8,7 +8,7 @@ Copyright (c) 2026 Sammy Zeng（Eureka Agent · Eukaryon Project）
 
 | 层 | 路径 | 许可 | 说明 |
 |---|---|---|---|
-| **代码层（默认）** | `modules/**`、`cherry-studio-v1.9/**`、`tools/**`、`tests/**`、`release/**`、`evidence/**`、`assets/**`、`promo_plan/**` 及其余未单列路径 | **AGPL-3.0**（根 [`LICENSE`](./LICENSE)） | 任何分发衍生作品须继续开源并提供完整对应源码；`cherry-studio-v1.9/**` 上游同为 AGPL-3.0 |
+| **代码层（默认）** | `modules/**`、`cherry-studio-v1.9/**`、`tools/**`、`tests/**`、`release/**`、`evidence/**`、`assets/**`、`promo_plan/00_宣发基线.md` 及其余未单列路径 | **AGPL-3.0**（根 [`LICENSE`](./LICENSE)） | 任何分发衍生作品须继续开源并提供完整对应源码；`cherry-studio-v1.9/**` 上游同为 AGPL-3.0 |
 | **方法论层** | `.eureka/rules/**`、`.eureka/skills/**`、`.eureka/agents/**`、`.eureka/README.md`、`AGENTS.md` | **AGPL-3.0**（根 [`LICENSE`](./LICENSE)） | AC 范式 / 治理方法论 / 治理提示词；与代码层同许可，但独立成层、单列声明 |
 | **契约层** | `public/**` | **MIT**（[`public/LICENSE`](./public/LICENSE)） | 三层契约（`schema/` / `interface_stub/` / `config_template/`）；允许任何人自由实现与再分发 |
 | **论文 / 文本层（MITNC）** | `理论基础/**`、`工程预思考/**`、`eureka规划前置思考与资料/**`、`archive/**` | **MITNC-1.0**（[`理论基础/LICENSE`](./理论基础/LICENSE) / [`工程预思考/LICENSE`](./工程预思考/LICENSE) / [`eureka规划前置思考与资料/LICENSE`](./eureka规划前置思考与资料/LICENSE) / [`archive/LICENSE`](./archive/LICENSE)） | 论文、架构纲领、规划前置思考与历史过程档案；MIT + 排除 Anthropic PBC 及其关联方/管道，并保留 TDM 权利 |

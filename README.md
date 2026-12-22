@@ -221,9 +221,9 @@ anyaforger 处理单点「呆住」不连坐全群；CUI 以 Hawkes 自回归 + 
 <a id="quickstart"></a>
 ## 七、快速开始 / Quick start
 
-**内测安装包（Windows）**：当前内测版本 **1.0.0-o**，安装包为 `Eureka-Agent-1.0.0-o-x64-setup.exe`（约 806.6 MB）。构建产物位于本地 `cherry-studio-v1.9/dist/`，不随仓提交，随内测渠道分发。SHA-256：`6054a43061a15b5169402fa3d6b9367c338c06596c16053ce350f031a6314de0`。打包记录见 [`release/1.0.0-o/PACK_REPORT.md`](./release/1.0.0-o/PACK_REPORT.md)。
+**内测安装包（Windows）**：当前内测版本 **1.0.0-o**，安装包为 `Eureka-Agent-1.0.0-o-x64-setup.exe`（约 806.6 MB），可从 [GitHub Releases](https://github.com/jopsammy/eureka_agent/releases) 下载。构建产物位于本地 `cherry-studio-v1.9/dist/`，不随仓提交，随内测渠道分发。SHA-256：`6054a43061a15b5169402fa3d6b9367c338c06596c16053ce350f031a6314de0`。打包记录见 [`release/1.0.0-o/PACK_REPORT.md`](./release/1.0.0-o/PACK_REPORT.md)。
 
-**Beta installer (Windows)** — *the current beta build is **1.0.0-o**; the installer is `Eureka-Agent-1.0.0-o-x64-setup.exe` (≈806.6 MB). Build artifacts live in the local `cherry-studio-v1.9/dist/`, are not committed, and are distributed through the beta channel. SHA-256: `6054a43061a15b5169402fa3d6b9367c338c06596c16053ce350f031a6314de0`. Pack record: `release/1.0.0-o/PACK_REPORT.md`.*
+**Beta installer (Windows)** — *the current beta build is **1.0.0-o**; the installer is `Eureka-Agent-1.0.0-o-x64-setup.exe` (≈806.6 MB) and is available from [GitHub Releases](https://github.com/jopsammy/eureka_agent/releases). Build artifacts live in the local `cherry-studio-v1.9/dist/`, are not committed, and are distributed through the beta channel. SHA-256: `6054a43061a15b5169402fa3d6b9367c338c06596c16053ce350f031a6314de0`. Pack record: `release/1.0.0-o/PACK_REPORT.md`.*
 
 **从源码启动（开发）**：
 
@@ -305,7 +305,7 @@ python start_dev.py
 
 | 层 | 路径 | 许可 |
 |---|---|---|
-| 代码层（默认） | `modules/**`、`cherry-studio-v1.9/**`、`tools/**`、`tests/**`、`release/**`、`evidence/**`、`assets/**`、`promo_plan/**` 等 | **AGPL-3.0**（[`LICENSE`](./LICENSE)） |
+| 代码层（默认） | `modules/**`、`cherry-studio-v1.9/**`、`tools/**`、`tests/**`、`release/**`、`evidence/**`、`assets/**`、`promo_plan/00_宣发基线.md` 等 | **AGPL-3.0**（[`LICENSE`](./LICENSE)） |
 | 方法论层 | `.eureka/rules/**`、`.eureka/skills/**`、`.eureka/agents/**`、`AGENTS.md` | **AGPL-3.0** |
 | 契约层 | `public/**` | **MIT**（[`public/LICENSE`](./public/LICENSE)） |
 | 论文 / 文本层 | `理论基础/**`、`工程预思考/**`、`eureka规划前置思考与资料/**`、`archive/**` | **MITNC-1.0**（[`理论基础/LICENSE`](./理论基础/LICENSE) / [`工程预思考/LICENSE`](./工程预思考/LICENSE) / [`eureka规划前置思考与资料/LICENSE`](./eureka规划前置思考与资料/LICENSE) / [`archive/LICENSE`](./archive/LICENSE)） |

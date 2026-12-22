@@ -75,14 +75,14 @@ MODULES_DIR = os.path.join(ROOT, 'modules')
 RUNTIME_DIR = os.path.join(ROOT, 'runtime')
 LOG_FILE = os.path.join(RUNTIME_DIR, 'start_dev_latest.log')
 
-# E59：共享端口谱助手（lib/runtime_ports.py）——唯一真相源读取。
+# E59：共享端口谱助手（tools/runtime_ports.py）——唯一真相源读取。
 sys.path.insert(0, ROOT)
 # W3（2026-11-21）：本进程内 `from 模块0_核适配层 import ...`（guardian ensure / --stop）
 # 需要 modules 在 sys.path；此前依赖调用方预置 PYTHONPATH（未预置时独立跑 start_dev
 # 会 ModuleNotFoundError，W3 隔离烟测实证）。此处显式补齐，子进程仍经 env PYTHONPATH。
 if MODULES_DIR not in sys.path:
     sys.path.insert(0, MODULES_DIR)
-from lib import runtime_ports as _rp  # noqa: E402
+from tools import runtime_ports as _rp  # noqa: E402
 
 # W3/W4 单点（阈值 / 落点 / 停止权 / full 端口族 / 实例隔离 env）：
 # 双通道导入——模块目录已在 sys.path 时直接导入；否则把模块目录加入 sys.path 后再导入

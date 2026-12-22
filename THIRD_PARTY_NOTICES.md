@@ -30,10 +30,6 @@
 
 ## 4. 第三方 skill / 复用资产
 
-- **X2-acp-skill-creator** — Apache-2.0（技能衍生/复用资产）
-  - 目录：`.eureka/skills/X2-acp-skill-creator/`
-  - 许可原文：`.eureka/skills/X2-acp-skill-creator/LICENSE.txt`
-  - 历史副本：`archive/epoch-1-trae/.../X2-acp-skill-creator/LICENSE.txt`（`archive/**` 的 MITNC-1.0 仅覆盖 Eureka Agent 自有作品，第三方副本保留原许可）
 - **Cherry 内置 skill-creator** — Apache-2.0
   - 目录：`cherry-studio-v1.9/resources/skills/skill-creator/`
   - 许可原文：`cherry-studio-v1.9/resources/skills/skill-creator/LICENSE.txt`

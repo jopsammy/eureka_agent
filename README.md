@@ -1,97 +1,329 @@
-# Eureka Agent
+<div align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:171310,100:C2410C&height=200&text=Eureka%20Agent&fontSize=52&fontAlignY=38&desc=Long-horizon%20Agent%20Runtime%20with%20an%20Independent%20Governance%20Layer&descAlignY=58&fontColor=ffffff" width="100%" alt="Eureka Agent" />
+  <br/>
+  <img src="./assets/readme/logo-lockup-ember-curves.svg" alt="Eureka Agent" height="46" />
+</div>
 
-Eureka Agent 是一个带独立治理层（Eukaryon）的长程实践 Agent 运行时：能力层（Prokaryon）为默认自建核（OpenCode 仅在 legacy 路径保留），治理层以可插拔中间层形态接入，表现层基于 Cherry 1.9.13 定向改造。项目架构与决策依据见「最小可行形态计划（六稿）」。
+<!-- readme-gen:start:badges -->
+<p align="center">
+  <img src="https://img.shields.io/badge/status-Internal%20Beta-C2410C?style=flat-square" alt="status: internal beta" />
+  <img src="https://img.shields.io/badge/version-1.0.0--o-F5A623?style=flat-square" alt="version 1.0.0-o" />
+  <img src="https://img.shields.io/badge/platform-Windows%20(only%20for%20now)-5C6472?style=flat-square" alt="platform: Windows only for now" />
+  <img src="https://img.shields.io/badge/architecture-Prokaryon%20%2B%20Eukaryon-171310?style=flat-square" alt="architecture: Prokaryon + Eukaryon" />
+  <a href="https://home.eukaryonproject.space/"><img src="https://img.shields.io/badge/website-home.eukaryonproject.space-C2410C?style=flat-square" alt="website" /></a>
+</p>
+<!-- readme-gen:end:badges -->
 
-> **当前状态（2026-12-22 对齐）**：**1.0.0-o 验证包已出包**（隔壁实机反馈三项修复：桥/核 `/healthz.anyforger` 暴露 provider_ready/version/threshold_version/threshold_source，桥 comm 增 transport_health_scope；HSG 持久索引 SQLite 跨线程 `ProgrammingError` 修复；CUI F1 心跳健康口径修复；`cherry-studio-v1.9/dist/Eureka-Agent-1.0.0-o-x64-setup.exe` 806,609,840 B / sha256 `6054a430…14de0`；preflight 329 PASS/3 WARN/0 FAIL）。前序 **1.0.0-n 验证包已出包**（dev 幽灵会话根治 + 1.0.0-m 会话/工作仓/404 修复：非 fork root kernel mirror 不再建本地/目录行；ghost tombstone 清理/隐藏不复活而非改名；旧随机 ghost getSession 拒绝；真实未命名/fork/TUI 保留；live 副本三仓 eureka live=0；`cherry-studio-v1.9/dist/Eureka-Agent-1.0.0-n-x64-setup.exe` 806,608,458 B / sha256 `066d5ee2…72f1f`；preflight 329 PASS/3 WARN/0 FAIL）；**dev 重启实机/多实例/目标机实装/满血 eureka 验证待人类执行**。前序 **1.0.0-m 验证包已出包**（dev 恶性 bug 修复：幽灵 `eureka` 会话 / 切仓旧会话残留 / 点击跳仓且主 UI 卡死布局消失 / 切仓点会话跳回旧仓；`cherry-studio-v1.9/dist/Eureka-Agent-1.0.0-m-x64-setup.exe` 806,599,078 B / sha256 `e59f5f4a…d5a7`）。前序 **1.0.0-k 修复验证包已出包**（基于 1.0.0-j + 三项目标机实测修复：声明层 schema/TS/rules 同源 + legacy 限定；attach_file 桥 provider_keys overlay 读取 + 可读 503；多实例 regular mode token 修复 + 跨窗口 `eureka:tier-changed` 同步提示；`cherry-studio-v1.9/dist/Eureka-Agent-1.0.0-k-x64-setup.exe` 806,575,014 B / sha256 `13c00168…1453`）；前序 **1.0.0-j 验证包已出包**（基于 1.0.0-i 定稿仅升版本号 `1.0.0-i → 1.0.0-j`；`cherry-studio-v1.9/dist/Eureka-Agent-1.0.0-j-x64-setup.exe` 806,596,976 B / sha256 `5fb9f91b…f397`）；前序 **1.0.0-i 定稿已出包**（2026-12-21 15:15；`dist/Eureka-Agent-1.0.0-i-x64-setup.exe`，About 页文案定稿 + 内测小字提醒，搜索默认免费对齐锁定）；完整发布未闭合（目标机安装 / 真机首启 / 实机 UI / 干净机 / 签名信任链未验）。**开放支线仅两项**：① 打包编译；② 黄金基线 `f24-golden-baseline`（+ `f24-beta-final-freeze` 子线）。其余支线已全部闭合（S0–S4.5 全闭合 / MVP-1 达成 2026-10-13；2026-12-10 全支线闭合批 `.trae/specs` 47 族 program-level 折叠；2026-12-19 宣发 + 产品侧任务锚点刷新为已闭合；锚点净化激进档完成）。
-> **支线状态台账** → [ANCHORSHISTORY.md](./ANCHORSHISTORY.md) §七-10 / §七-11；明细 → [current-note.md](./current-note.md) 首屏三字段。
-> **唯一权威现状源 = [current-note.md](./current-note.md) 七字段。**
-> **历史口径更正与留痕** → [ANCHORSHISTORY.md](./ANCHORSHISTORY.md) §二/§三/§四；更早状态段与过程档案已迁入 `archive/`（见 [archive/README.md](./archive/README.md)）。
+> **内测状态 / Internal Beta**<br/>
+> 本仓处于**内测阶段**。当前内测版本为 **1.0.0-o**，**暂时仅支持 Windows**；正式版将尽可能发布 Windows / macOS / Linux 三系统。<br/>
+> *This repository is in **internal beta**. The current beta build is **1.0.0-o** and **currently supports Windows only**; the official release aims to ship on Windows, macOS and Linux.*
+
+> **一句话 / In one sentence**<br/>
+> Eureka Agent 不是「更强的 agent」，而是给 agent 装了一套独立司法系统的长程 Agent 运行时——把裁判权从执行者手里拿走，让长程状态可被独立确认，让规模变成可调度的集团军。<br/>
+> *Eureka Agent is not "a stronger agent". It is a long-horizon agent runtime that equips an agent with an independent judiciary: the power to judge is physically separated from the executor, long-horizon state can be independently verified, and scale is organized into a disciplined, schedulable army.*
+
+<div align="center">
+  <img src="./assets/readme/cover.jpg" alt="One lamp behind the screen — Eureka Agent" width="100%" />
+  <br/>
+  <sub>幕上神迹灯一盏 · One lamp behind the screen</sub>
+</div>
+
+## 目录 / Contents
+
+- [一、这是什么 / What is Eureka Agent](#what)
+- [二、三条支柱 / Three pillars](#pillars)
+- [三、架构 / Architecture](#architecture)
+- [四、核心能力 / What's inside](#features)
+- [五、界面掠影 / A glimpse of the interface](#interface)
+- [六、工程与验证 / Engineering & verification](#engineering)
+- [七、快速开始 / Quick start](#quickstart)
+- [八、关于这个原始仓 / About this original repository](#original)
+- [九、仓库地图 / Repository map](#repo-map)
+- [十、许可 / License](#license)
+- [十一、链接 / Links](#links)
 
 ---
 
-## 2026-12-22 开仓卫生路径迁移说明
+<a id="what"></a>
+## 一、这是什么 / What is Eureka Agent
 
-本仓 2026-12-22 执行「仓库开仓卫生」：历史过程档案收敛进 `archive/`，运行态 / 证据 / 发布记录归位，密钥脱敏，研究资产与部分参考仓外置到外部归档根 `D:\eureka_agent_archive_20261222\`。**旧文档 / 旧命令里的 `.trae/...`、`test_reports/...` 等路径请按本表理解**；完整记录见 [archive/HYGIENE_20261222.md](./archive/HYGIENE_20261222.md) 与 [archive/README.md](./archive/README.md)。
+Eureka Agent 是一个带**独立治理层（Eukaryon）**的长程实践 Agent 运行时，由三层构成：
 
-| 旧路径 | 新路径 | 说明 |
+- **能力层 · Prokaryon**：默认自建核，执行「调模型 → 用工具 → 再回注」三步循环，只发事实。
+- **治理层 · Eukaryon**：以可插拔中间层形态接入，异步对账、裁决、独立观察。治理是环境约束，不是过滤器——agent 感知不到治理层的机制存在，却在它的约束下行动。
+- **表现层**：基于 Cherry 1.9.13 定向改造的桌面界面，承载对话、工作台、集群树、锚点星轨与 TUI 多开。
+
+*Eureka Agent is a long-horizon practice agent runtime with an **independent governance layer (Eukaryon)**, built from three layers:*
+
+- **Capability layer · Prokaryon** — *the default self-built kernel. It runs the three-step loop "call the model → use tools → feed results back" and only emits facts.*
+- **Governance layer · Eukaryon** — *a pluggable middle layer that asynchronously reconciles, adjudicates and independently observes. Governance is an environmental constraint, not a filter: the agent cannot perceive the governance machinery, yet it acts under its constraints.*
+- **Presentation layer** — *a desktop UI derived from Cherry 1.9.13, hosting chat, the workbench, the cluster tree, the anchor star-track and multi-instance TUI.*
+
+它关心的不是单轮答对，而是当任务跨越很多天、很多上下文断面、很多并行子代理时，事情还能不能**真正交付完**，并且在过程中**不腐化**——可对账、可恢复、不漂移。
+
+*It does not optimize for a single correct answer. It asks whether a task that spans many days, many context boundaries and many parallel subagents can still be **actually delivered**—and stay **uncorrupted** along the way: accountable, recoverable, drift-free.*
+
+它同时也是一个实验场：验证「长程实践理论 / AC 范式」能否真正解决几类智能实践价值问题——超复杂问题、上下文与物理墙、以及如何有效集群化地推进任务。
+
+*It is also an experimental ground: testing whether the "long-horizon practice theory / AC paradigm" can actually address three practical value problems—ultra-complex tasks, context and physical walls, and effective cluster-scale execution.*
+
+---
+
+<a id="pillars"></a>
+## 二、三条支柱 / Three pillars
+
+整个系统的设计与叙事围绕三条支柱展开；它们不是三套说辞，而是同一个系统的三个切面。
+
+*The design and narrative of the system revolve around three pillars; they are not three separate pitches, but three facets of one system.*
+
+| 支柱 · Pillar | 它回答什么 · What it answers |
+|---|---|
+| **独立治理层 Eukaryon** | 执行者不能同时是自己行为的裁判。Geass（契约）/ Homura（状态）/ GN-004（独立观察）三权分立，写权互斥。<br><sub>The executor can never be the judge of its own actions. Geass (contracts), Homura (state) and GN-004 (independent observation) hold separated, mutually exclusive write powers.</sub> |
+| **长程不腐化** | 双原核四平面 + 锚点体系 + 幂等对账 + 锚点净化，让「做到哪了、凭什么」可独立确认、可恢复、不漂移。<br><sub>Dual-prokaryon four planes, the anchor system, idempotent reconciliation and anchor purification make "where are we and on what grounds" independently verifiable, recoverable and drift-free.</sub> |
+| **规模化推进** | 集群树 + 委派契约 + 三族治理 + 人类控制面，让多级 subagent 像训练有素的集团军，而不是乌合之众。<br><sub>Cluster tree, delegation contracts, three governance families and human control surfaces turn multi-level subagents into a disciplined army instead of a crowd.</sub> |
+
+---
+
+<a id="architecture"></a>
+## 三、架构 / Architecture
+
+运行时按「表现层投影 → Madoka 抽象 → Prokaryon 双原核四平面」组织。**Madoka** 是罩着 eureka 一切的抽象层——eureka 相对 chatbox 的差异总和；启闭 eureka，就是 Madoka 的开关。
+
+*The runtime is organized as "presentation projection → Madoka abstraction → Prokaryon dual-prokaryon four planes". **Madoka** is the abstraction that covers everything eureka adds over a plain chatbox; switching eureka on or off is switching Madoka on or off.*
+
+**双原核四平面**（工程推论，非论文定理）把运行时切成四个面：
+
+- **执行面**：三步循环，只发事实，是热路径；
+- **真相热面**：append-only 单写账本 + `seq` / `event_id` + `lease` / `fencing`，是唯一真相源；
+- **真相冷面**：Eukaryon 异步对账 / 闭合 / 裁决，不阻塞执行；
+- **读模型**：message / tree / archive / search / blackbox，只读、可重建。
+
+*The **dual-prokaryon four planes** (an engineering corollary, not a theorem from the papers) slice the runtime into four planes:*
+
+- **Execution plane** — *the three-step loop; emits facts only; the hot path.*
+- **Truth hot plane** — *append-only single-writer ledger + `seq` / `event_id` + `lease` / `fencing`; the single source of truth.*
+- **Truth cold plane** — *Eukaryon asynchronous reconciliation / closure / adjudication; never blocks execution.*
+- **Read models** — *message / tree / archive / search / blackbox; read-only and rebuildable.*
+
+<p align="center"><img src="./assets/readme/arch_madoka.svg" alt="Eureka abstract runtime architecture" width="100%" /></p>
+<p align="center"><sub>抽象运行逻辑架构：表现层投影 → Madoka 抽象 → Prokaryon 双原核四平面 · Abstract runtime architecture</sub></p>
+
+<p align="center"><img src="./assets/readme/prokaryon_four_planes.svg" alt="Dual-prokaryon four planes" width="100%" /></p>
+<p align="center"><sub>Eureka Prokaryon 双原核四平面 · Dual-prokaryon four planes</sub></p>
+
+---
+
+<a id="features"></a>
+## 四、核心能力 / What's inside
+
+<table>
+<tr>
+<td width="33%" valign="top">
+🛡️ <strong>三族治理</strong><br/>
+契约 / 状态 / 独立观察三权分立；GN-004 只观察、不授权、不闭合、不发放「通过」。<br/>
+<sub>Three governance families: contracts, state and independent observation. GN-004 observes only—it never authorizes, closes, or issues a "pass".</sub>
+</td>
+<td width="33%" valign="top">
+🧭 <strong>三种推进模式</strong><br/>
+贤者（满血）/ 指挥（主线程作为指挥官）/ 疯狂（预授权后一路推进至闭合）；另有指挥·议会模式用于多模型研讨。<br/>
+<sub>Sage (full power) / Commander (the main thread acts as commander) / Madness (pre-authorized, runs to closure); plus a Commander·Council mode for multi-model deliberation.</sub>
+</td>
+<td width="33%" valign="top">
+🌳 <strong>集群树</strong><br/>
+实时查看多级 subagent 的委派、进度与状态，随时隔离、终止与重派。<br/>
+<sub>Cluster tree: observe and control delegated subagents in real time—inspect, isolate, terminate and re-dispatch.</sub>
+</td>
+</tr>
+<tr>
+<td valign="top">
+✨ <strong>锚点星轨</strong><br/>
+把「走到哪、哪些悬着、哪些已闭合」画成一屏，全局与支线进度一眼可读。<br/>
+<sub>Anchor star-track: one screen for global and branch-level progress—what is done, what is open, what is closed.</sub>
+</td>
+<td valign="top">
+🧯 <strong>防呆与稀疏防灾</strong><br/>
+anyaforger 处理单点「呆住」不连坐全群；CUI 以 Hawkes 自回归 + 稀疏投机检查点替代稠密回滚。<br/>
+<sub>anyaforger prevents one stuck node from stalling the whole cluster; CUI replaces dense rollback with Hawkes self-exciting sparse speculative checkpoints.</sub>
+</td>
+<td valign="top">
+🧪 <strong>双通道机测</strong><br/>
+通道 A 过饱和机械化测试 + 通道 B 真实行为活测（MDLT）；一切正式执行经唯一入口适配器。<br/>
+<sub>Dual-channel verification: over-saturated automated tests plus machine-driven live tests (MDLT); every formal run goes through the single-entry adapter.</sub>
+</td>
+</tr>
+</table>
+
+此外还有：**规划体系**（kongming 任务规划 + zhongda 人类控制面二次切分）、**高性能多开**（GUI + TUI，多项目 / 多任务 / 多线程）与 **blackbox 真相感知**（一像素一真相，未知即未知）。
+
+*Also included: **planning** (kongming task planning + zhongda second-cut human control surfaces), **high-performance multi-instance** operation (GUI + TUI, multi-project / multi-task / multi-thread), and **blackbox truth sensing** ("one pixel, one truth; unknown stays unknown").*
+
+---
+
+<a id="interface"></a>
+## 五、界面掠影 / A glimpse of the interface
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="./assets/readme/cluster-tree.png" alt="Cluster tree" width="100%" />
+<sub>集群树：实时查看多级 subagent 的委派与进度 · Cluster tree: live delegation overview</sub>
+</td>
+<td width="50%" valign="top">
+<img src="./assets/readme/anchor-star-track.png" alt="Anchor star-track" width="100%" />
+<sub>锚点星轨：全局进度与悬置项一屏看清 · Anchor star-track: global progress at a glance</sub>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="./assets/readme/cluster-tree-node.png" alt="Cluster tree node detail" width="100%" />
+<sub>节点详情：任务、耗时、工具与汇报，可随时终止 · Node detail: task, elapsed time, tools and reports</sub>
+</td>
+<td valign="top">
+<img src="./assets/readme/tui-multi.png" alt="Multi-instance GUI and TUI" width="100%" />
+<sub>GUI 与 TUI 多开：多项目、多任务、多线程并行 · Multi-instance GUI &amp; TUI</sub>
+</td>
+</tr>
+</table>
+
+---
+
+<a id="engineering"></a>
+## 六、工程与验证 / Engineering & verification
+
+工程不是靠口号堆出来的。项目于 2026-08-05 动工，核心引擎 Prokaryon 为 clean-room 从零重建；治理层、锚点体系与验证通道都在同一条工程链上。验证走**双通道**：通道 A 问「代码在受控条件下对不对」，通道 B 用真实运行与提示词注入问「真实路径上到底发生了什么」；新增或修改判据必须先证明它「能红」，再允许它「变绿」。
+
+*Engineering is not built on slogans. Work started on 2026-08-05, and the core engine Prokaryon was rebuilt clean-room from zero; the governance layer, the anchor system and the verification channels all sit on the same engineering chain. Verification is dual-channel: Channel A asks "is the code correct under controlled conditions", Channel B asks "what actually happens on the real path" via live runs and prompt injection. Any new or changed criterion must first be proven able to go red before it is allowed to go green.*
+
+| 项 · Item | 口径 · Value |
+|---|---|
+| 代码规模 · Code size | 自建核心 ≈53 万行（532,882）；全产品 ≈68 万行（680,351）<br><sub>Core self-built ≈532,882 lines; full product ≈680,351 lines (physical lines)</sub> |
+| 模块 · Modules | 20 个（`modules/`：模块0–17、5p、`i_EurekaProkaryon`）<br><sub>20 modules under `modules/`</sub> |
+| 公共契约 · Public contracts | 84 份（schema 68 / interface 9 / config 7）<br><sub>84 contracts: 68 schema / 9 interface / 7 config</sub> |
+| 测试 · Tests | 617 个测试源文件 / 7,661 条静态用例（可执行量级 7,647–7,984）<br><sub>617 test source files / 7,661 static cases (executable range 7,647–7,984)</sub> |
+| 人类决策 · Human decisions | 全口径 ≈2,775 次（2,280–3,540）；关键决策 ≈79（74–86）<br><sub>Full-scope ≈2,775 (2,280–3,540); key decisions ≈79 (74–86)</sub> |
+| 性能 · Performance | root-stop p50 993.5 → 811.4 ms（95% CI [−286.6, −98.2]）；child-stop 长尾仍在收敛（R18 child p95 = FAIL，如实标注）<br><sub>root-stop p50 993.5 → 811.4 ms (95% CI [−286.6, −98.2]); the child-stop tail is still converging (R18 child p95 = FAIL, stated honestly)</sub> |
+
+> 统计截止 **2026-12-05**；口径与区间来源：[`promo_plan/00_宣发基线.md`](./promo_plan/00_宣发基线.md)。2026-12-22 做过开仓卫生与目录迁移，详见 [`archive/HYGIENE_20261222.md`](./archive/HYGIENE_20261222.md)。<br/>
+> *Statistics as of **2026-12-05**; definitions and intervals come from `promo_plan/00_宣发基线.md`. A repository hygiene and path migration pass was performed on 2026-12-22—see `archive/HYGIENE_20261222.md`.*
+
+<p align="center"><img src="./assets/readme/r1_r18_iteration.svg" alt="Core engine R1 to R18 iteration" width="100%" /></p>
+<p align="center"><sub>核心引擎从零重建：R1 → R18 child-stop p50 迭代 · Core engine rebuilt from zero: R1 → R18</sub></p>
+
+<p align="center"><img src="./assets/readme/hawkes_sparse.svg" alt="Sparse speculative prevention: Hawkes intensity and sparse retention" width="100%" /></p>
+<p align="center"><sub>稀疏投机防灾：Hawkes 强度与稀疏保留 · Sparse speculative prevention</sub></p>
+
+**我们同样如实标注边界**：child-stop 长尾未收敛（FAIL）、部分观感与签收未完成、部分设计仍处于「设计已成型、待验收」状态。README 只讲已做到的与已知还差的，不把「改善」写成「全绿」，不把「设计」写成「已交付」。
+
+*We also state our boundaries honestly: the child-stop tail is not yet converged (FAIL), some visual sign-offs are still pending, and some designs are "designed but not yet accepted". This README only claims what is done and names what is still missing—"improved" is not written as "all green", and "designed" is not written as "delivered".*
+
+---
+
+<a id="quickstart"></a>
+## 七、快速开始 / Quick start
+
+**内测安装包（Windows）**：当前内测版本 **1.0.0-o**，安装包为 `Eureka-Agent-1.0.0-o-x64-setup.exe`（约 806.6 MB）。构建产物位于本地 `cherry-studio-v1.9/dist/`，不随仓提交，随内测渠道分发。SHA-256：`6054a43061a15b5169402fa3d6b9367c338c06596c16053ce350f031a6314de0`。打包记录见 [`release/1.0.0-o/PACK_REPORT.md`](./release/1.0.0-o/PACK_REPORT.md)。
+
+**Beta installer (Windows)** — *the current beta build is **1.0.0-o**; the installer is `Eureka-Agent-1.0.0-o-x64-setup.exe` (≈806.6 MB). Build artifacts live in the local `cherry-studio-v1.9/dist/`, are not committed, and are distributed through the beta channel. SHA-256: `6054a43061a15b5169402fa3d6b9367c338c06596c16053ce350f031a6314de0`. Pack record: `release/1.0.0-o/PACK_REPORT.md`.*
+
+**从源码启动（开发）**：
+
+```powershell
+# 在仓库根目录 · from the repository root
+python start_dev.py
+```
+
+默认自起 / 复用 Eureka Prokaryon 核（端口 23336，健康检查 `GET /healthz`）。legacy 核（`opencode serve`）仅在显式 `--kernel-backend opencode` / `--legacy-kernel` 时启用。启动、重启、端口与日志验证的最短路径见 [STARTUP.md](./STARTUP.md)。
+
+*By default this starts or reuses the Eureka Prokaryon kernel (port 23336, health check `GET /healthz`). The legacy kernel (`opencode serve`) is used only with explicit `--kernel-backend opencode` / `--legacy-kernel`. See STARTUP.md for the shortest path for start, restart, ports and log verification.*
+
+---
+
+<a id="original"></a>
+## 八、关于这个原始仓 / About this original repository
+
+**本仓是 Eureka Agent 的原始仓。** 除了切除掉实验时序资料，它完整保留了工程的全过程，尤其是思路上的推进——从 AC 范式的雏形、长程实践理论，到 Prokaryon 双原核四平面与 Eukaryon 治理层的每一次分叉、否决、回退与闭合。
+
+**This is the original repository of Eureka Agent.** *Apart from the removal of experimental time-series data, it fully preserves the entire engineering process, especially the progression of thought—from the first sketches of the AC paradigm and the long-horizon practice theory to every fork, veto, rollback and closure behind the Prokaryon dual-prokaryon four planes and the Eukaryon governance layer.*
+
+完整上移这个原始仓，有两个朴素的目的：一是留给未来的开发——需要时仍然能回溯原始的思路路径；二是留给未来研究人机协同 Agent 工程的人——一份真实而珍贵的资料。
+
+*We uploaded the complete original repository for two plain reasons: first, to leave the original path of thought for future development to trace back; second, to leave a real and precious record for future people studying human–AI collaborative agent engineering.*
+
+仓内 `archive/` 保存三时代过程档案（`epoch-1-trae` / `epoch-2-opencode-transition` / `epoch-3-eureka`）；[`current-note.md`](./current-note.md) 是当前状态的唯一权威源；[`ANCHORSHISTORY.md`](./ANCHORSHISTORY.md) 是锚点历史与留痕路由中枢。宣发工作区 `promo/` 不随仓上传；`理论基础/` 随仓上传（论文层，MITNC-1.0，见 [`理论基础/LICENSE`](./理论基础/LICENSE)）。
+
+*`archive/` holds the process archives of three eras (`epoch-1-trae` / `epoch-2-opencode-transition` / `epoch-3-eureka`); `current-note.md` is the single authoritative source of current status; `ANCHORSHISTORY.md` is the history and traceability hub for anchors. The promotion workspace `promo/` is not uploaded with the repository; `理论基础/` is uploaded with the repository (paper layer, MITNC-1.0; see [`理论基础/LICENSE`](./理论基础/LICENSE)).*
+
+---
+
+<a id="repo-map"></a>
+## 九、仓库地图 / Repository map
+
+```text
+📦 eureka_agent
+├── 📂 modules/                 # 20 个核心模块（模块0–17、5p、i_EurekaProkaryon）
+├── 📂 public/                  # 三层契约：schema / interface_stub / config_template（MIT）
+├── 📂 .eureka/                 # 产品侧规则、skills、治理 agent（Geass/Homura/GN-004）、锚点（AGPL-3.0）
+├── 📂 理论基础/                # 三篇论文 CN/EN LaTeX 源码与 PDF（MITNC-1.0）
+├── 📂 cherry-studio-v1.9/      # 表现层基底（Cherry 1.9.13 定向改造，Electron + React，AGPL-3.0）
+├── 📂 archive/                 # 三时代过程档案：epoch-1-trae / epoch-2-opencode-transition / epoch-3-eureka（MITNC-1.0）
+├── 📂 evidence/                # 最小证据集
+├── 📂 release/                 # 发布与打包记录（1.0.0-b ~ 1.0.0-o）
+├── 📂 tests/                   # 测试与活测资产
+├── 📂 assets/readme/           # 本 README 引用的图片资产
+├── 📂 工程预思考/              # 架构纲领（最小可行形态计划·六稿，MITNC-1.0）
+├── 📄 AGENTS.md                # 工程协作规则入口
+├── 📄 current-note.md          # 当前状态唯一权威源
+├── 📄 ANCHORSHISTORY.md        # 锚点历史与留痕路由中枢
+├── 📄 STARTUP.md               # 启动与重启最短路径
+├── 📄 EVALUATION.md            # 评估说明
+├── 📄 LICENSE                  # 根许可：AGPL-3.0
+├── 📄 LICENSES.md              # 许可分层映射（唯一汇总）
+└── 📄 THIRD_PARTY_NOTICES.md   # 第三方组件许可汇总
+```
+
+| 文档 · Document | 用途 · Purpose |
+|---|---|
+| [AGENTS.md](./AGENTS.md) | 工程协作规则入口（AI 侧最高优先级规则载体）<br><sub>Engineering collaboration rule entry (highest-priority rule carrier for AI)</sub> |
+| [current-note.md](./current-note.md) | 当前状态唯一权威源（首屏三字段）<br><sub>Single authoritative source of current status</sub> |
+| [ANCHORSHISTORY.md](./ANCHORSHISTORY.md) | 锚点历史与留痕路由中枢<br><sub>Anchor history and traceability hub</sub> |
+| [STARTUP.md](./STARTUP.md) | 启动与重启最短路径<br><sub>Shortest path for start / restart</sub> |
+| [EVALUATION.md](./EVALUATION.md) | 评估说明<br><sub>Evaluation notes</sub> |
+| [archive/README.md](./archive/README.md) | 三时代过程档案总入口<br><sub>Entry to the three-era process archives</sub> |
+| [public/](./public) | 三层契约：`schema/` / `interface_stub/` / `config_template/`<br><sub>Three-layer contracts</sub> |
+| [最小可行形态计划（六稿）.md](./工程预思考/（第二轮）预思考文档/最小可行形态计划（六稿）.md) | 架构纲领（六稿）<br><sub>Architecture charter (the "Six Drafts")</sub> |
+| [promo_plan/00_宣发基线.md](./promo_plan/00_宣发基线.md) | 宣发口径与事实基线（统计截止 2026-12-05）<br><sub>Narrative baseline and facts (as of 2026-12-05)</sub> |
+| [LICENSES.md](./LICENSES.md) | 许可分层映射（唯一汇总）<br><sub>Layered licensing map (single index)</sub> |
+| [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) | 第三方组件许可汇总<br><sub>Third-party license notices</sub> |
+
+---
+
+<a id="license"></a>
+## 十、许可 / License
+
+本仓采用**分层许可**（详见 [`LICENSES.md`](./LICENSES.md)）：
+
+| 层 | 路径 | 许可 |
 |---|---|---|
-| `.trae/specs/**`、`.trae/documents/**`、`.trae/rules/**`、`.trae/skills/**` 等 | `archive/epoch-1-trae/...` | `.trae` 整体迁入 `archive/epoch-1-trae/`（历史过程档案） |
-| `.eureka/specs/**`（历史任务）、`.eureka/documents/**`、`.eureka/archive/**`、`.eureka/HISTORY.md` | `archive/epoch-3-eureka/...` | 历史 specs / docs 已迁出；`.eureka/` 活性面（`rules/` `skills/` `agents/` `config/` `.anchors/` 等）仍在 `.eureka/` |
-| `OPENCODE_MIGRATION.md` | `archive/epoch-2-opencode-transition/OPENCODE_MIGRATION.md` | OpenCode 迁移时代 |
-| `test_reports/**`（运行态 / 日志 / 实例） | `runtime/`（运行态）、`evidence/`（最小证据） | `test_reports/` 已腾空（仅保留 `.gitkeep`） |
-| 宣发目录（`宣传视频/`、`宣传模块/`、`ref/`） | `promo/...` | `promo/` 被主仓 `.gitignore` 排除（不随仓提交） |
-| `理论基础/` | **已恢复回 `理论基础/`**（2026-12-22 人类要求，保留在仓内） | 工程过程与意识组成部分，不随仓上传但保留在工作区 |
-| `opencode/`、`vscode/` 等 | 外部归档 `D:\eureka_agent_archive_20261222\external\...` | 参考仓外置，不随仓 |
+| 代码层（默认） | `modules/**`、`cherry-studio-v1.9/**`、`tools/**`、`tests/**`、`release/**`、`evidence/**`、`assets/**`、`promo_plan/**` 等 | **AGPL-3.0**（[`LICENSE`](./LICENSE)） |
+| 方法论层 | `.eureka/rules/**`、`.eureka/skills/**`、`.eureka/agents/**`、`AGENTS.md` | **AGPL-3.0** |
+| 契约层 | `public/**` | **MIT**（[`public/LICENSE`](./public/LICENSE)） |
+| 论文 / 文本层 | `理论基础/**`、`工程预思考/**`、`archive/**` | **MITNC-1.0**（[`理论基础/LICENSE`](./理论基础/LICENSE) / [`工程预思考/LICENSE`](./工程预思考/LICENSE) / [`archive/LICENSE`](./archive/LICENSE)） |
+| 第三方 | 内嵌 / 依赖 / 复用资产 | 各自原许可（[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)） |
 
-- `.opencode/` 保留为活性加载面（`rules/` `skills/` `agents/` `tool/` `opencode.json`）。
-- `.eureka/` 活性面保留；`promo/` 排除；`test_reports/` 留空；`理论基础/` 已恢复回仓内（保留工程过程与意识资料，不随仓上传）。
-- W6b 回归验证结果（启动 / 构建 / 打包 / 定向测试 / 密钥复扫）与 W6c 长路径治理见 [archive/HYGIENE_20261222.md](./archive/HYGIENE_20261222.md) §六/§七与 [evidence/reports/20261222_W6b_开仓卫生回归验证报告.md](./evidence/reports/20261222_W6b_开仓卫生回归验证报告.md)。
+*Licensing is layered — see [`LICENSES.md`](./LICENSES.md). Code and methodology: AGPL-3.0; contracts: MIT; papers: MITNC-1.0; third-party assets retain their own licenses.*
 
 ---
 
-## 一、S0-S5 全阶段入口
+<a id="links"></a>
+## 十一、链接 / Links
 
-> 下表 spec 链接已按 2026-12-22 迁移指向 `archive/epoch-1-trae/`（历史过程档案）；活性约束锚点见 `.eureka/.anchors/`。
+- 🌐 **官网 · Home**：[https://home.eukaryonproject.space/](https://home.eukaryonproject.space/)
+- 📚 **项目主页 · Project page**：[https://jopsammy.github.io/eukaryon_project/](https://jopsammy.github.io/eukaryon_project/)
 
-| 阶段 | 目标 | 对应六稿 | spec 入口 | 状态 |
-|------|------|---------|----------|------|
-| S0 | 筹备（工程边界/拓扑/阶段契约/全局契约/模板） | §七 前置 | [s0-preparation](./archive/epoch-1-trae/specs/s0-preparation/spec.md) | ✅ 已闭合 |
-| S1 | 能动（MVP-0）——它能替我干活了 | §7.1 | [s1-activation](./archive/epoch-1-trae/specs/s1-activation/spec.md) | ✅ 已闭合（2026-08-11） |
-| S2 | 不忘（连续性）——它跨轮不会忘记做到哪了 | §7.2 | [s2-continuity](./archive/epoch-1-trae/specs/s2-continuity/spec.md) | ✅ 已闭合（2026-08-13） |
-| S2-b | 委派显式展示——subagent 在表现层可感知可审查 | S2 子阶段 | [s2-b-delegation](./archive/epoch-1-trae/specs/s2-b-delegation/spec.md) | ✅ 已闭合（2026-08-13） |
-| S3a | 拦得住（权力治理）——它想乱改契约会被拦 | §7.3 | [s3a-power-control](./archive/epoch-1-trae/specs/s3a-power-control/spec.md)（历史）→ [converge-s3a-runtime](./archive/epoch-1-trae/specs/converge-s3a-runtime/spec.md)（现行） | ✅ 已闭合（2026-08-21） |
-| S3b | 审得出（GN-004 审查机制拉通）——它糊弄会被审出来 | §7.4 | [s3b-independent-review](./archive/epoch-1-trae/specs/s3b-independent-review/spec.md) | 已冻结吸收进 S4.5（2026-08-31 人类裁决；④-a/④-b 实质证据通过，残余 ④-c/④-d+7.2 由 S4.5 T16 承接） |
-| S4.5 | 统一闭合（=S4 协同 MVP-1：治理信号统一 + 幂等支线残余 + IDE 集成 + S3b 残余 + 四场活测） | §7.5 | [converge-s45-unified](./archive/epoch-1-trae/specs/converge-s45-unified/spec.md) | ✅ 已闭合（2026-10-13 人类裁决「S4.5正式全部闭合」= MVP-1 达成；T1~T18 全闭合；F7 暂当完毕；f8~f14 全闭合；F16~F22 收敛全闭合）。详见 [current-note.md](./current-note.md) 七字段 |
-| S4 | 协同（MVP-1）——我能有依据地管它 | §7.5 | 由 S4.5「统一闭合」承接（见上行） | 见 S4.5 |
-| S5 | 收尾（广义：AC 全谱融汇迁移 / 规划体系 / 模式与启闭 / 集群树 / 能力融汇 / 运行时配置 / 品牌表现层 / 架构审计） | §7.6 | [s5-finalization 冻结副本](./archive/epoch-1-trae/documents/archive/anchors/branches/s5-finalization/spec.md) | **全支线闭合批（2026-12-10）**：`.trae/specs` 47 族 program-level 闭合并激进折叠；**2026-12-19 现状对齐**：除 打包编译 + 黄金基线外全部支线已闭合（含人类活测座签/最后装修完成）；开放支线仅 `f24-golden-baseline`（+`f24-beta-final-freeze` 子线）+ 打包编译（台账 → `ANCHORSHISTORY.md` §七-10 / §七-11） |
-| 下一阶段 | **打包编译（1.0.0-o 实机反馈修复验证包已出包；目标机安装首启/复验未验）+ 黄金基线（f24-golden-baseline + f24-beta-final-freeze）**；人类活测座签/最后装修已完成（2026-12-19 人类反馈）；历史细节 → `current-note.md` 首屏三字段 + `ANCHORSHISTORY.md` §七-10 / §七-11 + 归档 `34_current-note_history_20261219.md` | — | — | — |
-
-> 每个 S 阶段 spec 写完 → GN-004 T1 审查 → 人类批准 → 才可开始写代码（模板使用规则见 [S阶段_spec模板.md](./archive/epoch-1-trae/specs/S阶段_spec模板.md)）。
-
-## 二、关键文档索引
-
-| 文档 | 路径 | 用途 |
-|------|------|------|
-| 工程协作规则 | [AGENTS.md](./AGENTS.md) | AI 侧规则入口（优先级/上下文保留/AC 通用约束/工程专属约束） |
-| 锚点历史与留痕路由中枢 | [ANCHORSHISTORY.md](./ANCHORSHISTORY.md) | 修订记录/闭合登记/口径更正/归档路由总账（回溯按需读） |
-| 当前状态唯一权威源 | [current-note.md](./current-note.md) | 首屏三字段（status_now / status_closed / status_open）+ 断面记录 |
-| 启动与重启指南 | [STARTUP.md](./STARTUP.md) | 工程启动/重启最短路径、端口与日志验证 |
-| 评估说明 | [EVALUATION.md](./EVALUATION.md) | 评估口径与相关说明 |
-| 三层契约 | [public/](./public) | `schema/`（数据）、`interface_stub/`（接口）、`config_template/`（配置）；首次冻结 `@version 1.0.0`，后续演进见 `public/schema/CHANGELOG.md` |
-| 过程档案总入口 | [archive/README.md](./archive/README.md) | 三时代过程档案（`epoch-1-trae` / `epoch-2-opencode-transition` / `epoch-3-eureka`）、阅读路径、迁移对照与索引 |
-| 开仓卫生记录 | [archive/HYGIENE_20261222.md](./archive/HYGIENE_20261222.md) | 2026-12-22 波次 W0–W6c 卫生记录（密钥脱敏 / 路径迁移 / W6b 回归验证结果 / W6c 长路径治理） |
-| 最小证据 | [evidence/README.md](./evidence/README.md) | 仓库内保留的最小证据集（raw 大证据在外部归档） |
-| 发布 / 打包记录 | `release/` | 各版本发布与打包验证记录（1.0.0-b ~ 1.0.0-o、packaging、verification） |
-| 宣发工作区（不随仓） | `promo/` | 宣发视频 / 模块 / ref，统一归位；主仓 `.gitignore` 排除；见 [promo/README.md](./promo/README.md) |
-| 测试报告目录（留空） | `test_reports/` | 已腾空，仅 `.gitkeep`；运行态迁至 `runtime/`，证据在 `evidence/` |
-| 运行态端口解析 | [lib/runtime_ports.py](./lib/runtime_ports.py) | 运行态端口谱解析公共库 |
-| 构建资产 | `assets/build-assets/` | 随包构建资产（如 python embed） |
-| 架构纲领（六稿） | [最小可行形态计划（六稿）.md](./工程预思考/（第二轮）预思考文档/最小可行形态计划（六稿）.md) | 全部架构决策的定稿真相源 |
-| S0 引导文档 | [S0引导文档.md](./工程预思考/（第二轮）预思考文档/S0引导文档.md) | S0 执行方法、防漂移清单、spec 模板结构 |
-| 表现层技术决策 | [20260804_工程预思考_Cherry架构深度刺探与Eureka路径评估.md](./archive/epoch-1-trae/documents/20260804_工程预思考_Cherry架构深度刺探与Eureka路径评估.md) | Cherry 1.9.13 唯一基底、改造清单（~240 行） |
-| 阶段交付契约 | [S阶段缝接表.md](./archive/epoch-1-trae/specs/S阶段缝接表.md) | S1-S5 阶段依赖、输入/输出、验收责任、阻断与回退（历史档案） |
-| 模块目录与所有权 | [工程目录拓扑.md](./archive/epoch-1-trae/specs/工程目录拓扑.md) | `modules/` 模块树、所有权表、依赖 DAG、分阶段启用表（历史档案） |
-| S 阶段 spec 模板 | [S阶段_spec模板.md](./archive/epoch-1-trae/specs/S阶段_spec模板.md) | S1-S5 统一模板（历史档案） |
-| OpenCode 迁移说明 | [OPENCODE_MIGRATION.md](./archive/epoch-2-opencode-transition/OPENCODE_MIGRATION.md) | Trae→opencode 迁移映射与边界 |
-| S0 执行记录 | [S0_筹备记录.md](./archive/epoch-1-trae/documents/S0_筹备记录.md) | S0 全过程留痕与三段交接 |
-| S1 spec 四件套 | `archive/epoch-1-trae/specs/s1-activation/` | S1 执行期主锚点（含人类裁决的 claudecode 全铲与 Skill 移除） |
-| S1 变更文档 | `archive/epoch-1-trae/documents/20260807_*.md` | S1 各 Task 交付记录 + 环境手动处理清单 |
-| 实现工艺锚点类规则 | [.opencode/rules/rules-8.md](./.opencode/rules/rules-8.md) | **AC 范式下一代规则能力初版**（本工程启用）；实现工艺锚点的收纳 / 写入 / 路由规范约束正本（活性面；历史副本在 archive/epoch-1-trae/rules/） |
-| 锚点分析与分类理论总纲 | [00_核心理论_锚点分析与分类理论.md](./archive/epoch-1-trae/documents/理论存档_锚点体系/00_核心理论_锚点分析与分类理论.md) | **描述性原理正本**（覆盖面 = 全部锚点）；理论原型与后续 paper 的独立承接存档点 |
-| 实现工艺锚点族实例 | [10_机器活测与对账手册.md](./archive/epoch-1-trae/documents/工艺锚点族/10_机器活测与对账手册.md) | 机器活测（MDLT）手法 / 陷阱 / 探针资产 + cherry↔核 幂等性对账用法；独立收纳点（与理论存档点分置） |
-| 锚点体系建立支线（已闭合） | [f12-anchor-system](./archive/epoch-1-trae/specs/f12-anchor-system/spec.md) · [变更档](./archive/epoch-1-trae/documents/20260922_模块0_锚点体系建立.md) · [分册校正档](./archive/epoch-1-trae/documents/20260922_模块0_锚点体系分册校正.md) | F12 三件套 + 两个已关闭变更档（分册校正微调 = 理论存档点 / 工艺锚点族分置） |
-
-## 三、快速启动指引
-
-**核启动（默认方式）**：Eureka Prokaryon——`python start_dev.py` 默认自起/复用 `modules/模块i_EurekaProkaryon/session/server.py`（端口 23336，健康 `GET /healthz` 200）。U0 核适配层（`modules/模块0_核适配层/`）是唯一碰核的入口。**legacy 核** = `opencode serve`（canonical 4096 + lease/guard），仅在显式 `--kernel-backend opencode` / `--legacy-kernel` 时启用。详见 [STARTUP.md](./STARTUP.md)。
-
-- ⚠️ **已知歧路，不得采用**：`opencode` CLI 终端 spawn 路径；`cherry-studio-v1.9/src/main/services/CodeToolsService.ts` 的 `run()`（L950 起）spawn 路径。
-- 系统启动流程：`start_dev.py` 默认起/复用 Prokaryon 核（23336）→ U0 接入核 HTTP API → 治理层（U1-U7）经 U0 边界运作 → 表现层（Cherry 1.9.13）接入对话与工作台。legacy opencode 路径流程相同，仅核后端不同。
-
-## 四、工程边界速览
-
-- 自建资产：`modules/`、`public/`、`tests/` 不变；活性配置 / 加载面：`.eureka/`（rules/skills/agents/config/.anchors 等）、`.opencode/`（活性加载面）、根级 `AGENTS.md` / `README.md` / `current-note.md` / `ANCHORSHISTORY.md` / `STARTUP.md` / `EVALUATION.md`。
-- `.trae/` 已整体迁入 `archive/epoch-1-trae/`（历史过程档案，不再作为活性加载面）；`.eureka/` 历史 specs / documents / archive / HISTORY 已迁入 `archive/epoch-3-eureka/`。
-- 参考资产：`cherry-studio-v1.9/`（表现层基底，Cherry 1.9.13，随仓）与 `opencode/`、`vscode/` 等外部参考仓——**`opencode/`、`vscode/` 已外置至 `D:\eureka_agent_archive_20261222\external\reference-repos\`**；`opencode` 仅作 legacy 核参考、代码内路径引用见 `AGENTS.md` §4.2。
-- `promo/`（宣发工作区）被主仓 `.gitignore` 排除，不随仓提交；`test_reports/` 已腾空（仅 `.gitkeep`），运行态在 `runtime/`，证据在 `evidence/`。
-- `理论基础/` 等研究资产已外置（`external/research-excluded/`），不随仓；`工程预思考/`、`eureka规划前置思考与资料/` 仍留在主仓。
+<!-- readme-gen:start:footer -->
+<div align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:171310,100:C2410C&height=120&section=footer&text=One%20lamp%20behind%20the%20screen&fontSize=24&fontColor=ffffff" width="100%" alt="One lamp behind the screen" />
+  <br/>
+  <sub>幕上神迹灯一盏 · One lamp behind the screen — Eureka Agent · Eukaryon Project</sub>
+</div>
+<!-- readme-gen:end:footer -->

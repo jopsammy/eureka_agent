@@ -1,0 +1,72 @@
+% Appendix: Seven-System Evolution Evidence---Technical Details and Source-Code Anchors
+% This appendix collects the hardcore technical details moved out of §4's main text for narrative fluency.
+% Each system's evolutionary narrative in the main text can be read without breaking flow;
+% readers needing to verify source-code correspondence or delve into implementation details can trace through this appendix.
+\section{Seven-System Evolution Evidence: Technical Details and Source-Code Anchors}
+\label{sec:app_evolution_evidence}
+
+The following is arranged in the same birth-timeline order as the main text \S\ref{sec:evolution_per_system}. For each system, we list key technical details not developed in the main text's narrative, including source-code file paths, class names, mechanism descriptions, and corresponding architectural observations. All information originates from first-hand architectural analysis of the seven systems' source code.
+
+\subsection*{Cline (2024.06)}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Four-layer SDK separation.} The core architecture is decomposed into \texttt{shared/} (shared types and utilities), \texttt{llms/} (multi-model Provider abstraction), \texttt{agents/} (stateless Agent loop logic), and \texttt{core/} (runtime host bindings). State persistence is fully decoupled from the Agent loop.
+    \item \textbf{RuntimeHost abstraction.} A unified runtime interface with three implementations: local in-process host, shared Hub daemon, remote Hub connection. The same Agent logic runs without modification in the VS Code extension, CLI, and JetBrains plugin.
+    \item \textbf{Hub daemon.} A coordination surface rather than an execution body. Multiple clients share the same Agent session; after disconnection, the Spoke continues executing on the Hub side, and upon reconnection, recovers from the persistent event stream.
+    \item \textbf{Cron Reconciler pattern.} After a full file-system scan, updates its own persistent store (source-code anchor: database file \texttt{cron.db}), always serving as the source of truth. The file-system Watcher ($\sim$250ms debounce) serves only as a signal that ``something may have changed''---the goal of this design is to eliminate file-watch false negatives/positives entirely.
+    \item \textbf{Origin of the Plan/Act pattern.} Early users spontaneously formed the two-phase habit of ``let the Agent produce a plan first, review it, then execute,'' which was later solidified as Cline's signature Plan/Act pattern. This example demonstrates that valuable architectural features can originate from usage patterns rather than initial design.
+\end{itemize}
+
+\subsection*{Cherry Studio (2024.H2)}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Process architecture.} The Main process (Node.js) is the sole entry point for LLM calls and file-system access; the Renderer process (Chromium) handles the UI but by default has no access to these capabilities. The Agent engine runs in the Main process; all output is relayed to the Renderer via \texttt{contextBridge} IPC bridges.
+    \item \textbf{Session runtime state machine.} The session service \texttt{AgentSessionRuntimeService} manages the Agent lifecycle. Idle for 5 minutes triggers TTL auto-reclamation. The crash-recovery flow \texttt{reconcileStalePendingMessages()} marks{\cjkfont 遗留} pending messages as error state, preventing silent loss.
+    \item \textbf{Resume-token mechanism.} A resume token issued and persisted by the driver allows reconnecting a disconnected session to continue from the last breakpoint---rather than starting a brand-new session.
+    \item \textbf{Multi-source Hook composition.} Three sources---internal observers (\texttt{Agent.on()}), feature-extension contributions (\texttt{hookParts}), and caller hooks (\texttt{AiService})---are merged via the combinator \texttt{composeHooks} with deterministic strategies. Three strategies: \texttt{chainVoid} (execute in order, swallow per-item exceptions), \texttt{chained} (receive the previous return value), \texttt{any-of} (if any returns ``retry,'' the whole retries).
+\end{itemize}
+
+\subsection*{Claude Code (2025.02)}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Core query engine.} Source file \texttt{src/QueryEngine.ts}, approximately 46,000 lines. An async-generator-driven query loop{\cjkfont 汇聚} six categories of logic: LLM streaming calls, tool-call detection, permission interception, result injection, token-budget checking, and context-compression triggering. These logics were progressively centralized into the same file across the 0.2.x $\to$ 1.0.x $\to$ 2.0.x iterations---splitting them would have introduced{\cjkfont 同步} complexity.
+    \item \textbf{Triple self-contained modules.} Each tool consists of three files: core implementation (\texttt{BashTool.ts}), terminal rendering (\texttt{UI.tsx}), and system-prompt injection (\texttt{prompt.ts}). Adding a tool requires only adding these three files.
+    \item \textbf{Four-layer context degradation path.} Tool-result replacement $\to$ history snip $\to$ compaction $\to$ overflow retry---a progressive degradation order, increasingly costly the further one goes. Each layer upgrades only when the previous layer genuinely fails.
+    \item \textbf{Contrast with Codex CLI.} Claude Code pursues ``compressed enough to reason''; Codex CLI pursues ``complete enough to reconstruct''---the difference arises from different iteration pressures: Claude Code faces context-window budget pressure, Codex CLI faces security-audit requirements.
+\end{itemize}
+
+\subsection*{OpenCode (2025.03)}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Go $\to$ TypeScript+Bun rewrite.} SST/Anomaly founder Dax Raad first contributed code on April 22, 2025; from May onward he led the full rewrite of the backend from Go to TypeScript+Bun. The motivation was the SST team's familiarity with the TypeScript ecosystem and the ability to access hundreds of Providers on models.dev via the Vercel AI SDK. The TUI was rewritten on October 31, 2025, from Go Bubble Tea to the self-developed OpenTUI (commit message: ``DELETE GO BUBBLETEA CRAP HOORAY'').
+    \item \textbf{System Context algebra.} The client-server architecture produced by the backend rewrite forced out this system: each Context Source contains a stable Key + JSON Codec + Infallible Loader + Pure Renderers. Four operations---make / combine / reconcile / replace---cover the full lifecycle from initial generation to post-compaction reconstruction.
+    \item \textbf{Context Epoch.} The persistent carrier of the above operations. Baseline is reused verbatim across process restarts; Snapshot atomically advances at Safe Provider-Turn Boundaries.
+    \item \textbf{Opaque Tool.} Tool behavior hides the executor via \texttt{WeakMap}; the contract exposes only I/O types. The purpose is not security or fault tolerance, but guaranteeing tool-declaration consistency after process separation---the frontend never inquires about tool implementation, and can render correct UI solely through contract descriptions.
+\end{itemize}
+
+\subsection*{Codex CLI (2025.04)}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Multi-platform OS-level sandbox.} Covers three operating systems: Linux uses bubblewrap + Landlock, macOS uses Seatbelt (sandbox-exec), Windows uses an Elevated + Restricted Token combination. This system was added after the Rust full rewrite initiated in June 2025---the first-generation TypeScript code at birth had no multi-platform sandbox.
+    \item \textbf{Tiered approval mechanism.} Four tiers of approval intensity. The approver can be either a human or an independent automated review Agent (Guardian)---the only design among the seven that introduces a non-human reviewer into the approval chain.
+    \item \textbf{Full event persistence.} Session events are appended line-by-line to JSONL; SQLite provides structured queries. The event recorder \texttt{RolloutRecorder} and state store \texttt{StateDB} constitute the persistence layer. The repair flow \texttt{ScanAndRepair} can reconstruct corrupted indices from the event stream---Codex's state is not a ``snapshot'' but a complete, replayable, reconstructible event stream.
+\end{itemize}
+
+\subsection*{trae-agent (2025.06)}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Relationship with TRAE IDE.} trae-agent is an MIT-licensed open-source project first committed on June 14, 2025 (289 commits, approximately 8 months of active development through 2026.02). TRAE IDE is a closed-source VS Code fork released by ByteDance on January 20, 2025, reaching 6M+ registered users within 12 months. trae-agent distills the core Agent loop, tool system, LLM client abstraction, and evaluation system from the closed-source product, but strips away all VS Code/Electron integration.
+    \item \textbf{Lakeview metacognitive layer.} A separate LLM call{\cjkfont 专门} analyzes each step of the main Agent's trajectory. The Extractor extracts ``what the Agent did in this step'' from the raw trajectory; the Tagger classifies steps into predefined labels (WRITE\_TEST, EXAMINE\_CODE, WRITE\_FIX, etc.). In essence, it is an ``Agent that observes the Agent''---serving post-hoc research analysis rather than runtime optimization.
+    \item \textbf{Full-trajectory JSON audit trail.} The audit recorder \texttt{trajectory\_recorder.py} records, for each step, state, thinking, tool calls, tool results, and model usage, along with the complete messages and responses of each LLM interaction. Similar in form to Codex CLI's JSONL, but with a completely different purpose: Codex's JSONL is runtime recovery infrastructure; trae-agent's trajectory is a post-hoc analysis tool.
+    \item \textbf{Research positioning.} trae-agent's README self-describes as ``an ideal platform for studying AI agent architectures, conducting ablation studies, and developing novel agent capabilities.'' The source-code structure is consistent with this: the demands of short-range reproducible task design, full-process observability in a laboratory environment, and variable-controlled ablation experiments directly determine which mechanisms enter the codebase and which are deliberately excluded.
+\end{itemize}
+
+\subsection*{Hermes (2025.07)}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Dual-purpose architecture.} The \texttt{environments/} directory contains RL training environments; \texttt{batch\_runner.py} supports parallel trajectory generation; the overall design is compatible with Nous's Atropos RL framework. Agent executes tasks $\to$ generates trajectories $\to$ trajectories train the next-generation model $\to$ a stronger model drives a stronger Agent---forming a closed loop.
+    \item \textbf{Prompt-cache inviolability principle.} The system prompt is built only once per session. Tool changes and new knowledge are injected via user messages rather than the system prompt. Tool registration system---each tool module self-registers at load time (\texttt{tools/} directory + \texttt{registry.py}); the discovery phase first confirms registration behavior via AST static scanning before deciding whether to import.
+    \item \textbf{Transient fault tolerance (check\_fn).} Dual-layer protection: 30-second TTL cache avoids frequent probing; 60-second last-good grace---a single True$\to$False flip, if within 60 seconds of the last success, is treated as a glitch, returning the last True and not caching the failure result. This design specifically addresses external-state jitter in multi-platform environments (e.g., Docker daemon responding with 2-second latency).
+    \item \textbf{Skills-Curator knowledge loop.} After completing a task, the Agent automatically creates or updates a reusable Markdown skill file. The Curator manages the skill library's lifecycle---counting usage frequency, marking expiration, archiving without deletion. The Memory Provider maintains factual memory across sessions.
+    \item \textbf{Community contribution.} Within two weeks of the v0.2.0 public release, 63 contributors merged 216 PRs. The structure most pressured out by the community was the multi-platform Messaging Gateway---a unified{\cjkfont 接入} layer for 20+ messaging platforms including Telegram, Discord, Slack, WhatsApp, Signal, iMessage, etc.
+\end{itemize}

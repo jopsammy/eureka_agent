@@ -1,0 +1,72 @@
+% 附录：七系统演化证据——技术细节与源码锚点
+% 本附录收纳 §4 正文中因叙事流畅性考量而移出的硬核技术细节。
+% 正文中每个系统的演化叙事可在不打断心流的情况下阅读；
+% 需要验证源码对应关系或深入实现细节的读者可通过本附录追溯。
+\section{七系统演化证据：技术细节与源码锚点}
+\label{sec:app_evolution_evidence}
+
+以下按与正文 \S\ref{sec:evolution_per_system} 相同的出生时序排列。每个系统列出正文叙事中未展开的关键技术细节，包含源码文件路径、类名、机制描述与对应的架构观察。所有信息均来源于对七个系统源码的第一手架构分析。
+
+\subsection*{Cline（2024.06）}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{四层 SDK 分离。} 核心架构分解为 \texttt{shared/}（共享类型与工具）、\texttt{llms/}（多模型 Provider 抽象）、\texttt{agents/}（无状态 Agent 循环逻辑）和 \texttt{core/}（运行时宿主绑定）。状态持久化与 Agent 循环完全解耦。
+    \item \textbf{RuntimeHost 抽象。} 统一运行时接口，三种实现：本地进程内宿主、共享 Hub 守护进程、远程 Hub 连接。同一套 Agent 逻辑不加修改地运行于 VS Code 扩展、CLI 和 JetBrains 插件。
+    \item \textbf{Hub 守护进程。} 协调面而非执行体。多个客户端共享同一 Agent 会话；断开后 Spoke 继续在 Hub 侧执行，重连后从持久化事件流恢复。
+    \item \textbf{Cron Reconciler 模式。} 全量文件扫描后更新自身持久化存储（源码锚点：数据库文件 \texttt{cron.db}），始终为真相源。文件系统 Watcher（$\sim$250ms debounce）仅作为"可能有变化"的信号——此项设计的目的是彻底消除文件监听漏报/误报。
+    \item \textbf{Plan/Act 模式的起源。} 早期用户自发形成了"先让 Agent 出计划、审阅、再执行"的两阶段习惯，后被固化为 Cline 标志性的 Plan/Act 模式。此例证明有价值的架构特征可以来源于使用模式而非初始设计。
+\end{itemize}
+
+\subsection*{Cherry Studio（2024.H2）}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{进程架构。} Main 进程（Node.js）为 LLM 调用和文件系统的唯一入口；Renderer 进程（Chromium）负责 UI 但默认无权访问这些能力。Agent 引擎在 Main 进程中运行，所有输出通过 \texttt{contextBridge} IPC 桥中转至 Renderer。
+    \item \textbf{会话运行时状态机。} 会话服务 \texttt{AgentSessionRuntimeService} 管理 Agent 生命周期。空闲 5 分钟 TTL 自动回收。崩溃恢复流程 \texttt{reconcileStalePendingMessages()} 将遗留的待处理消息标记为错误状态，防止静默丢失。
+    \item \textbf{恢复令牌机制。} 由驱动发出并持久化的恢复令牌，允许断开重建会话时从上次断点继续——而非启动全新会话。
+    \item \textbf{多源 Hook 组合。} 三种来源——内部观察器（\texttt{Agent.on()}）、功能扩展贡献（\texttt{hookParts}）、调用方挂钩（\texttt{AiService}）——通过组合器 \texttt{composeHooks} 以确定性策略合并。三种策略：\texttt{chainVoid}（按序执行，吞单条异常）、\texttt{chained}（接收前次返回值）、\texttt{any-of}（任一返回"重试"即整体重试）。
+\end{itemize}
+
+\subsection*{Claude Code（2025.02）}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{核心查询引擎。} 源码文件 \texttt{src/QueryEngine.ts}，约 46,000 行。异步生成器驱动的查询循环汇聚六类逻辑：LLM 流式调用、工具调用检测、权限拦截、结果注入、token 预算检查和上下文压缩触发。这些逻辑在 0.2.x $\to$ 1.0.x $\to$ 2.0.x 迭代中逐步集中到同一文件——拆散反而引入同步复杂度。
+    \item \textbf{三元组自包含模块。} 每个工具由三个文件构成：核心实现（\texttt{BashTool.ts}）、终端渲染（\texttt{UI.tsx}）和系统提示注入（\texttt{prompt.ts}）。每增加一个工具只需添加这三个文件。
+    \item \textbf{四层上下文降级路径。} 工具结果替换 $\to$ history snip $\to$ compaction $\to$ overflow retry——渐进的降级顺序，越往后代价越大。每一层仅在前一层真正失效时才升级。
+    \item \textbf{与 Codex CLI 的对照。} Claude Code 追求"压缩后足以推理"，Codex CLI 追求"完整可重建"——两者差异来自不同的迭代压力：Claude Code 面对上下文窗口预算压力，Codex CLI 面对安全审计需求。
+\end{itemize}
+
+\subsection*{OpenCode（2025.03）}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Go $\to$ TypeScript+Bun 重写。} SST/Anomaly 创始人 Dax Raad 于 2025 年 4 月 22 日首次贡献代码，5 月起主导 backend 从 Go 到 TypeScript+Bun 的全量重写。动机为 SST 团队对 TypeScript 生态的熟悉，以及通过 Vercel AI SDK 接入 models.dev 上百个 Provider。TUI 于 2025 年 10 月 31 日从 Go Bubble Tea 重写为自研 OpenTUI（commit message: ``DELETE GO BUBBLETEA CRAP HOORAY''）。
+    \item \textbf{System Context 代数。} Backend 重写产生的 client-server 架构逼出了此系统：每个 Context Source 含稳定 Key + JSON Codec + Infallible Loader + Pure Renderers。四种操作——make / combine / reconcile / replace——覆盖从初始生成到 compaction 后重建的全生命周期。
+    \item \textbf{Context Epoch。} 上述操作的持久化载体。Baseline 跨进程重启逐字复用；Snapshot 在 Safe Provider-Turn Boundary 原子推进。
+    \item \textbf{不透明工具（Opaque Tool）。} 工具行为通过 \texttt{WeakMap} 隐藏 executor，契约仅暴露 I/O 类型。目的不是安全或容错，而是保证进程分离后的工具声明一致性——前端从不过问工具实现，仅通过契约描述即可渲染正确 UI。
+\end{itemize}
+
+\subsection*{Codex CLI（2025.04）}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{多平台 OS 级沙箱。} 覆盖三种操作系统：Linux 使用 bubblewrap + Landlock，macOS 使用 Seatbelt（sandbox-exec），Windows 使用 Elevated + Restricted Token 组合。该体系在 2025 年 6 月启动 Rust 全量重写后加入——出生时的第一版 TypeScript 代码中并无多平台沙箱。
+    \item \textbf{分级审批机制。} 四档审批强度。审批者既可以是人类，也可以是独立的自动审查 Agent（Guardian）——七家中唯一在审批链中引入非人类审查者的设计。
+    \item \textbf{全量事件持久化。} 会话事件按行追加到 JSONL，SQLite 提供结构化查询。事件记录器 \texttt{RolloutRecorder} 和状态库 \texttt{StateDB} 构成持久化层。修复流程 \texttt{ScanAndRepair} 能由事件流重建损坏的索引——Codex 的状态不是"快照"，而是一条可回放、可重建的完整事件流。
+\end{itemize}
+
+\subsection*{trae-agent（2025.06）}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{与 TRAE IDE 的关系。} trae-agent 是 2025 年 6 月 14 日首次 commit 的 MIT 许可开源项目（289 commits，约 8 个月活跃开发至 2026.02）。TRAE IDE 是 ByteDance 于 2025 年 1 月 20 日发布的闭源 VS Code fork，12 个月内获 600 万+ 注册用户。trae-agent 从闭源产品中蒸馏出核心 Agent 循环、工具系统、LLM 客户端抽象和评估体系，但剥离了全部 VS Code/Electron 集成。
+    \item \textbf{Lakeview 元认知层。} 独立的 LLM 调用专门分析主 Agent 每一步轨迹。Extractor 从原始轨迹提取"Agent 在这一步做了什么"，Tagger 将步骤分类为预定义标签（WRITE\_TEST、EXAMINE\_CODE、WRITE\_FIX 等）。本质上是一个"观察 Agent 的 Agent"——服务于事后研究分析而非运行时优化。
+    \item \textbf{全量轨迹 JSON 审计追踪。} 审计记录器 \texttt{trajectory\_recorder.py} 记录每步的状态、思考、工具调用、工具结果和模型用量，以及每次 LLM 交互的完整消息和响应。与 Codex CLI 的 JSONL 在形式上相似，但目的完全不同：Codex 的 JSONL 是运行时恢复基础设施，trae-agent 的轨迹是事后分析工具。
+    \item \textbf{研究定位。} trae-agent 的 README 自述为 ``an ideal platform for studying AI agent architectures, conducting ablation studies, and developing novel agent capabilities''。源码结构与此一致：短程可重复的任务设计、全程可观察的实验室环境和变量可控的消融实验需求，直接决定了哪些机制进入代码库、哪些被有意排除。
+\end{itemize}
+
+\subsection*{Hermes（2025.07）}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{双重用途架构。} \texttt{environments/} 目录内含 RL 训练环境，\texttt{batch\_runner.py} 支持并行轨迹生成，整体设计兼容 Nous 的 Atropos RL 框架。Agent 执行任务 $\to$ 生成 trajectory $\to$ trajectory 训练下一代模型 $\to$ 更强模型驱动更强 Agent——构成闭环。
+    \item \textbf{Prompt 缓存不可侵犯原则。} 系统提示词在一个 session 中只构建一次。工具变更和新知识通过用户消息而非系统提示词注入。工具注册体系——每个工具模块在加载时自行登记（\texttt{tools/} 目录 + \texttt{registry.py}）；发现阶段先以 AST 静态扫描确认登记行为再决定是否导入。
+    \item \textbf{瞬态故障容忍（check\_fn）。} 双层保护：30 秒 TTL 缓存避免频繁探测；60 秒 last-good grace——一次 True$\to$False 翻转若在最近成功 60 秒内，视为毛刺，返回上次 True 且不缓存失败结果。此设计专门应对多平台环境的外部状态抖动（例如 Docker daemon 响应延迟 2 秒）。
+    \item \textbf{Skills-Curator 知识闭环。} Agent 完成任务后自动创建或更新可复用的 Markdown skill 文件。Curator 负责技能库的生命周期管理——统计使用频率、标记过期、归档不删除。Memory Provider 维护跨会话的事实性记忆。
+    \item \textbf{社区贡献。} v0.2.0 公开后两周内，63 位贡献者合入 216 个 PR。最被社区压力逼出的结构是多平台 Messaging Gateway——Telegram、Discord、Slack、WhatsApp、Signal、iMessage 等 20+ 消息平台的统一接入层。
+\end{itemize}

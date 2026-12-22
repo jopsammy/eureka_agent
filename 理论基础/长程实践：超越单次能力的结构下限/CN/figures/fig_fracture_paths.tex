@@ -1,0 +1,60 @@
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    frac_node/.style={draw=red!70, fill=red!8, rounded corners, text width=2.2cm, minimum height=1.3cm, align=center, font=\small\bfseries},
+    cond_node/.style={draw=orange!80!black, fill=orange!8, rounded corners, text width=2.5cm, minimum height=1.3cm, align=center, font=\small},
+    comp_node/.style={draw=blue!60, fill=blue!6, rounded corners, text width=2.4cm, minimum height=1.3cm, align=center, font=\small},
+    fail_node/.style={draw=black!50, fill=black!4, rounded corners, text width=3.3cm, minimum height=1.3cm, align=left, font=\small},
+    arrow/.style={->, >=stealth, thick, color=black!55},
+    header/.style={font=\footnotesize\bfseries, text=black!60},
+]
+    % Column headers
+    \node[header] at (0, 1.0) {\small 断裂来源};
+    \node[header] at (3.0, 1.0) {\small 主要压迫};
+    \node[header] at (6.1, 1.0) {\small 优先启用};
+    \node[header] at (9.75, 1.0) {\small 失败形态};
+
+    % Row 1: 认知缺口
+    \node[frac_node] (g1) at (0, 0) {认知缺口};
+    \node[cond_node] (g2) at (3.0, 0) {未闭合标记\\状态传递};
+    \node[comp_node] (g3) at (6.1, 0) {独立评测\\机向人解释};
+    \node[fail_node] (g4) at (9.75, 0) {\footnotesize 假闭合传播：未完\\成的被误记，后续\\在废墟上继续推进};
+    \draw[arrow] (g1) -- (g2);
+    \draw[arrow] (g2) -- (g3);
+    \draw[arrow] (g3) -- (g4);
+
+    % Row 2: 媒介强制
+    \node[frac_node] (m1) at (0, -2.2) {媒介强制};
+    \node[cond_node] (m2) at (3.0, -2.2) {检查点分解\\状态传递};
+    \node[comp_node] (m3) at (6.1, -2.2) {恢复与回滚\\隔离与边界};
+    \node[fail_node] (m4) at (9.75, -2.2) {\footnotesize 容量崩溃：超载后\\从零重来，或局部错误\\迅速污染整条链路};
+    \draw[arrow] (m1) -- (m2);
+    \draw[arrow] (m2) -- (m3);
+    \draw[arrow] (m3) -- (m4);
+
+    % Row 3: 决策分叉
+    \node[frac_node] (d1) at (0, -4.4) {决策分叉};
+    \node[cond_node] (d2) at (3.0, -4.4) {顺序约束\\价值闭合};
+    \node[comp_node] (d3) at (6.1, -4.4) {指令遵循补偿\\机向人请示};
+    \node[fail_node] (d4) at (9.75, -4.4) {\footnotesize 路径偏航：选错分支\\后无人裁决，在错误\\方向持续累积投入};
+    \draw[arrow] (d1) -- (d2);
+    \draw[arrow] (d2) -- (d3);
+    \draw[arrow] (d3) -- (d4);
+
+    % Row 4: 外部漂移
+    \node[frac_node] (e1) at (0, -6.6) {外部漂移};
+    \node[cond_node] (e2) at (3.0, -6.6) {价值闭合\\未闭合标记};
+    \node[comp_node] (e3) at (6.1, -6.6) {独立评测\\机向人请示};
+    \node[fail_node] (e4) at (9.75, -6.6) {\footnotesize 前提失效：旧前提已\\经作废，系统仍沿\\过时方向推进};
+    \draw[arrow] (e1) -- (e2);
+    \draw[arrow] (e2) -- (e3);
+    \draw[arrow] (e3) -- (e4);
+
+    % Thin separators between rows
+    \draw[gray!30, thin] (-1.5, -1.1) -- (11.5, -1.1);
+    \draw[gray!30, thin] (-1.5, -3.3) -- (11.5, -3.3);
+    \draw[gray!30, thin] (-1.5, -5.5) -- (11.5, -5.5);
+\end{tikzpicture}
+\caption{四种断裂类型各自沿不同路径穿透条件体系。认知缺口和外部漂移共用未闭合标记但分别从不同方向侵入——前者在真值未生成时抢先闭合，后者在真值已失效后拒绝重新打开。媒介强制和决策分叉则分别攻击检查点的粒度约束和顺序约束。四种路径互不重叠，不存在可以统一处理所有断裂的万能补丁。}
+\label{fig:fracture_paths}
+\end{figure}

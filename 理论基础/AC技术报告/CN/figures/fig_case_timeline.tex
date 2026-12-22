@@ -1,0 +1,69 @@
+% 图5：102小时案例推进链图（插入§8 102小时案例）
+\begin{tikzpicture}[
+    node/.style={align=left, font=\small\sffamily},
+    ac/.style={fill=teal!8!gray!3, rounded corners, draw=teal!40!gray!40, text width=2.9cm, text=black!80, inner sep=4pt},
+    break/.style={fill=blue!6, rounded corners, draw=blue!60, text width=2.9cm, text=black!80, inner sep=4pt},
+    failure/.style={fill=red!8, rounded corners, draw=red!70, text width=2.9cm, text=black!80, inner sep=4pt},
+    baseline_line/.style={->, >=Stealth, thick, draw=black!40},
+    link/.style={-, thick, draw=black!30, dashed}
+]
+
+% 时间轴
+\draw[baseline_line] (0,0) -- (16.8,0) node[right, text=black!80] {时间（小时）};
+
+% 刻度与标签
+\foreach \x/\label in {0/0h, 3/60h, 6.4/76h, 9.8/86h, 13.2/94h, 16/102h} {
+    \draw[thick, black!60] (\x, 0.15) -- (\x, -0.15) node[below, text=black!80, font=\small\sffamily\bfseries] {\label};
+    \fill[black!60] (\x, 0) circle (2pt);
+}
+
+% 关键失败反馈刻度
+\foreach \x in {8.0, 9.0, 11.4, 14.6} {
+    \draw[thick, red!50] (\x, 0.1) -- (\x, -0.1);
+    \fill[red!50] (\x, 0) circle (1.5pt);
+}
+
+% 上方节点：AC机制与关键突破
+% 60h: spec锁定
+\draw[link] (3, 0) -- (3, 1.7);
+\node[ac, anchor=south] at (3, 1.7) {\textbf{spec锁定禁止重试}\\ \textcolor{black!60}{13条路线受阻}};
+
+% 76h: (q,t)-Catalan等价
+\draw[link] (6.4, 0) -- (6.4, 3.55);
+\node[break, anchor=south] at (6.4, 3.55) {\textbf{发现(q,t)-Catalan}\\ \textcolor{black!60}{第一阶段探索积累}};
+
+% 86h: subagent盲点分析 (NTT)
+\draw[link] (9.8, 0) -- (9.8, 1.7);
+\node[ac, anchor=south] at (9.8, 1.7) {\textbf{subagent盲点分析}\\ \textcolor{black!60}{纠正方向B误判}};
+
+% 94h: GN-004审查
+\draw[link] (13.2, 0) -- (13.2, 3.55);
+\node[ac, anchor=south] at (13.2, 3.55) {\textbf{GN-004数学审查}\\ \textcolor{black!60}{修复q-Lucas边界}};
+
+% 102h: 三段交接
+\draw[link] (16, 0) -- (16, 1.7);
+\node[ac, anchor=south] at (16, 1.7) {\textbf{note三段交接}\\ \textcolor{black!60}{判题21/21全通闭合}};
+
+% 下方节点：关键失败反馈
+% 82h
+\draw[link] (8.0, 0) -- (8.0, -1.4);
+\node[failure, anchor=north] at (8.0, -1.4) {\textbf{v7 OMP无效}\\ \textcolor{black!60}{判题机单核限制}};
+
+% 85h
+\draw[link] (9.0, 0) -- (9.0, -4.3);
+\node[failure, anchor=north] at (9.0, -4.3) {\textbf{v8 AVX编译失败}\\ \textcolor{black!60}{环境不支持指令集}};
+
+% 92h
+\draw[link] (11.4, 0) -- (11.4, -1.4);
+\node[failure, anchor=north] at (11.4, -1.4) {\textbf{v11微架构慢15\%}\\ \textcolor{black!60}{纯标量优化达极限}};
+
+% 98h
+\draw[link] (14.6, 0) -- (14.6, -3.35);
+\node[failure, anchor=north] at (14.6, -3.35) {\textbf{v15-b int64溢出}\\ \textcolor{black!60}{64位整数隐式溢出}};
+
+% 图例
+\node[ac, text width=2.2cm, align=center, inner sep=3pt, font=\scriptsize\sffamily] at (1.4, -1.75) {AC机制};
+\node[break, text width=2.2cm, align=center, inner sep=3pt, font=\scriptsize\sffamily] at (1.4, -2.65) {关键突破};
+\node[failure, text width=2.2cm, align=center, inner sep=3pt, font=\scriptsize\sffamily] at (1.4, -3.55) {关键失败反馈};
+
+\end{tikzpicture}

@@ -1,0 +1,92 @@
+% 图3：AC组件全景图（插入§3 AC范式定义）
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily,
+    card/.style={
+        rectangle,
+        rounded corners=4pt,
+        thick,
+        align=center,
+        minimum height=1.25cm,
+        inner sep=6pt
+    },
+    topcard/.style={card, draw=black!40, fill=black!4, text width=11.6cm},
+    rulecard/.style={card, draw=cyan!40!gray!40, fill=cyan!8!gray!3, text width=4.7cm},
+    skillcard/.style={card, draw=teal!40!gray!40, fill=teal!8!gray!3, text width=4.7cm},
+    auditcard/.style={card, draw=blue!40!gray!40, fill=blue!6!gray!3, text width=11.0cm},
+    anchorcard/.style={card, draw=violet!40!gray!40, fill=violet!8!gray!3, text width=11.6cm},
+    toolcard/.style={card, draw=orange!40!gray!40, fill=orange!8!gray!3, text width=3.1cm},
+    band/.style={
+        rectangle,
+        rounded corners=3pt,
+        thick,
+        align=center,
+        inner sep=3pt,
+        font=\small\bfseries\sffamily
+    },
+    narrowband/.style={band, draw=black!25, fill=black!2, text=black!75, text width=10.4cm},
+    broadband/.style={band, draw=blue!35!gray!40, fill=blue!4, text=blue!70!black, text width=11.1cm},
+    toolband/.style={band, draw=orange!30!gray!40, fill=orange!4!gray!2, text=orange!70!black, text width=10.4cm},
+    arrow/.style={->, >=Stealth, thick, draw=black!35},
+    link/.style={<->, >=Stealth, thick, draw=black!30},
+    hint/.style={font=\scriptsize\sffamily, text=black!55, fill=white, inner sep=1.5pt}
+]
+
+\node[topcard] (cores) at (0, 6.2) {
+    \textcolor{black!80}{\textbf{两核文件}}\\[2pt]
+    \scriptsize \textcolor{black!60}{\texttt{AC范式思想\_v6.md}（判据层）\quad|\quad \texttt{AC范式能力锁\_vTRAE\_v6.md}（机制层）}
+};
+
+\node[narrowband] (narrowtitle) at (0, 4.75) {狭义能力锁：约束层 + 执行层};
+
+\node[rulecard] (rules) at (-3.55, 3.05) {
+    \textcolor{black!80}{\textbf{Rules（8个规则文件）}}\\[2pt]
+    \scriptsize \textcolor{black!60}{元约束 + 域约束}
+};
+
+\node[skillcard] (skills) at (3.55, 3.05) {
+    \textcolor{black!80}{\textbf{Skill矩阵（11个Skill）}}\\[2pt]
+    \scriptsize \textcolor{black!60}{按阶段组织，按需加载}
+};
+
+\node[broadband] (broadtitle) at (0, 1.55) {广义能力锁：狭义能力锁 + GN-004 独立审查};
+
+\node[auditcard] (gn004) at (0, 0.05) {
+    \textcolor{black!80}{\textbf{GN-004 独立审查}}\\[2pt]
+    \scriptsize \textcolor{black!60}{无知之幕 + 三类强制触发 + 三级结论}
+};
+
+\node[anchorcard] (anchors) at (0, -2.35) {
+    \textcolor{black!80}{\textbf{锚点体系（7类）}}\\[2pt]
+    \scriptsize \textcolor{black!60}{README / report\_* / AGENTS.md / spec三件套 / note / .trae/documents / 三层契约}
+};
+
+\node[toolband] (tooltitle) at (0, -4.05) {独立配套组件与基础设施};
+
+\node[toolcard] (pipeline) at (-4.15, -5.55) {
+    \textcolor{black!80}{\textbf{需求结构化\\Pipeline}}\\[2pt]
+    \scriptsize \textcolor{black!60}{标准入口引擎}
+};
+
+\node[toolcard] (creator) at (0, -5.55) {
+    \textcolor{black!80}{\textbf{acp-skill-creator-6-1}}\\[2pt]
+    \scriptsize \textcolor{black!60}{Skill工程闭环}
+};
+
+\node[toolcard] (deploy) at (4.15, -5.55) {
+    \textcolor{black!80}{\textbf{deploy-ac-v6-components}}\\[2pt]
+    \scriptsize \textcolor{black!60}{一键部署基建}
+};
+
+\draw[arrow] (cores.south) -- (narrowtitle.north) node[pos=0.35, right, hint, xshift=1pt] {判据与机制};
+\draw[arrow] ([xshift=-2.2cm]narrowtitle.south) -- (rules.north);
+\draw[arrow] ([xshift=2.2cm]narrowtitle.south) -- (skills.north);
+\draw[link] (rules.east) -- (skills.west) node[midway, above, hint] {约束$\leftrightarrow$执行};
+\draw[arrow] (rules.south) -- ([xshift=-2.0cm]broadtitle.north);
+\draw[arrow] (skills.south) -- ([xshift=2.0cm]broadtitle.north);
+\draw[arrow] (broadtitle.south) -- (gn004.north) node[pos=0.55, right, hint, xshift=1pt] {独立评测};
+\draw[arrow] (gn004.south) -- (anchors.north) node[near end, right, hint, xshift=1pt] {状态传递与留痕};
+\draw[arrow, dashed] (anchors.south) -- (tooltitle.north) node[near start, right, hint, xshift=1pt] {部署与入口};
+
+\end{tikzpicture}%
+}

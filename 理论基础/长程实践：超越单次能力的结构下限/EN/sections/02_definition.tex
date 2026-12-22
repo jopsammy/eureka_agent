@@ -1,0 +1,83 @@
+\section{Rigorous Definition of Long-Horizon Practice}
+\label{sec:definition}
+
+This paper is not concerned with an abstract notion of ``tasks being long,'' but with a class of sustained practices possessing a specific structural signature: the executor advances a task around some local purpose (telos), yet the key information needed for the next step cannot always be assembled at once within the current working set. To avoid misinterpreting ``long-horizon'' as ``more steps'' or ``larger workload,'' the minimal ontological premises are first established, then decidable symbolic objects are used to demarcate when a process genuinely enters the long-horizon practice regime.
+
+\subsection{Practice and Checkpoints}
+
+\textbf{Practice} in this paper does not generically denote any execution behavior, but refers to a process in which an executor (human, AI, or a human-machine composite) continuously undergoes the closed loop of ``perception $\to$ judgment $\to$ action $\to$ saving intermediate state'' around a local purpose. So long as this closed loop continues, the system is not spitting out an answer in one shot, but continually revising subsequent steps through collisions with the environment.
+
+Hence, ``long-horizon'' must be followed by ``practice.'' The former only describes the manifest span; the latter identifies the structural essence: subsequent paths are not all given at the starting point, but are progressively determined as the process advances. If a task is long and large, but all critical premises are already stably present at the starting point, then it is merely a large-scale single-step closure; only when the key input of a subsequent step cannot be folded by the current local closed loop does it enter the long-horizon practice discussed in this paper.
+
+\begin{definition}[Practice instance and checkpoints]
+\label{def:checkpoint_info}
+A practice instance is denoted as
+\[
+\Pi = (\mathcal{A}, g, \ccp, \{\infoset_i\}_{i=0}^{n}),
+\]
+where $\mathcal{A}$ denotes the executor, $g$ denotes the current local purpose, and $\ccp = (c_0, c_1, \dots, c_n)$ denotes a finite sequence of checkpoints. A checkpoint $c_i$ is not a single atomic action, but a position where one local closed loop temporarily concludes and the system can stably rest and continue advancing; $\infoset_i$ denotes the current information set that can be stably invoked at time $c_i$.
+\end{definition}
+
+\subsection{Static Foldability and Key Input}
+
+The purpose of defining checkpoints is not to number steps, but to determine whether the materials needed for the next step are already contained within the current information set. The following definition provides a precise form of this criterion.
+
+\begin{definition}[Static foldability]
+\label{def:foldable}
+For any checkpoint $c_i$, if an information object $X$ can be obtained through finite internal computation relying solely on the materials already possessed in $\infoset_i$, without altering the state of the external world, without executing new probing actions, and without committing to any yet-unselected branch, then $X$ is said to be \textbf{statically foldable} with respect to $\infoset_i$, denoted
+\[
+X \in \operatorname{Fold}(\infoset_i).
+\]
+\end{definition}
+
+\defref{def:foldable} deliberately excludes three kinds of things often conflated with ``currently known'': first, feedback that can only be generated after an experiment or probe has been performed; second, information whose type is unknown until a particular branch has been selected; and third, truths that only become valid after the external world has further evolved. None of these can be counted as inputs directly foldable within the current local closed loop.
+
+With the above object, two classes of processes can be distinguished more precisely. If the key information required by every subsequent step consistently falls within the static folding scope of the current working set, the system---however large the workload---still constitutes an extended execution of single-step closure; if the key input after a certain step cannot be statically folded at the current checkpoint, the system must advance across checkpoints.
+
+\begin{definition}[Key input and sequential dependency]
+\label{def:dep_key}
+For the transition from $c_i$ to $c_{i+1}$, if there exists a minimal information object $K_{i+1}$ such that the actions of executing or verifying $c_{i+1}$ must take it as a premise, then $K_{i+1}$ is called the \textbf{key input} of this transition. If
+\[
+K_{i+1} \notin \operatorname{Fold}(\infoset_i),
+\]
+then $c_{i+1}$ is said to have a \textbf{sequential dependency} on $c_i$, denoted $c_i \dep c_{i+1}$.
+\end{definition}
+
+The point of \defref{def:dep_key} is not the commonplace observation that ``later steps depend on earlier ones,'' but that it tightens the dependency criterion to: whether the minimal key input needed by the later step can be statically folded at the current checkpoint. Only when the answer is negative is the earlier step not a mere preamble, but a genuine information-generating or information-shaping event.
+
+Two extreme examples are used below to draw the boundary. They deliberately disentangle workload from structural signature.
+
+\begin{example}[Translating an extremely long novel]
+\label{ex:translation_not_lhp}
+Translating an extremely long novel involves immense workload, yet it typically does not constitute long-horizon practice. The reason is not that the task is small, but that the source material needed for translating each page is given at the start; the key input of page $n$ does not depend on new feedback that only becomes available after page $n-1$ has been executed. For page-level subtasks, the key input can, at the initial moment, fall within the static folding scope of some current information set; hence this is massive parallel execution rather than a non-precomputable chain of sequential dependencies.
+\end{example}
+
+\begin{example}[Diagnosing ``the computer fails to light up after the power button is pressed'']
+\label{ex:diagnosis_is_lhp}
+Diagnosing the fault ``the computer fails to light up after the power button is pressed'' involves very modest workload, yet it necessarily constitutes long-horizon practice. Whether the first step concerns the power supply can only be decided by the feedback produced after an actual check; whether the second step inspects the display, the host, or the motherboard must likewise be determined by the state newly generated from the preceding step. Even assuming an infinitely intelligent executor, he cannot predict this feedback before colliding with the environment, because this feedback is not a pre-existing answer hidden somewhere awaiting retrieval, but a result produced by the probing action itself.
+\end{example}
+
+Example~\ref{ex:translation_not_lhp} and Example~\ref{ex:diagnosis_is_lhp} jointly illustrate: the core of long-horizon practice lies not in the number of steps, duration, or computational demand, but in the presence of key inputs that cannot be statically folded. Once such input appears, the path is no longer ``known at the start, remaining only for execution,'' but becomes ``execution itself alters the information condition needed by the next step.''
+
+(Appendix~A provides a more systematic contrast specimen: in a purely formal system, the closure criteria are entirely mechanistically decidable, yet the key input is still progressively generated along checkpoints---long-horizon-ness here does not arise from external noise, but from the internal information structure of the task.)
+
+\subsection{Formal Definition}
+
+Based on the above, long-horizon practice can be written as a minimal decidability sentence.
+
+\begin{definition}[Long-horizon practice interval and long-horizon practice task]
+\label{def:long_horizon_practice}
+If for some checkpoint transition $c_i \to c_{i+1}$, the key input $K_{i+1}$ satisfies
+\[
+K_{i+1} \notin \operatorname{Fold}(\infoset_i),
+\]
+then the transition is said to enter a \textbf{long-horizon practice interval}. If the execution path of a practice instance $\Pi$ contains at least one long-horizon practice interval, then the instance is called a \textbf{long-horizon practice}.
+\end{definition}
+
+\defref{def:long_horizon_practice} directly provides the boundary between single-step complex tasks and long-horizon practice. Single-step complex tasks can be long, heavy, and difficult, but so long as their key input is consistently statically foldable from the current information set, they remain within the engineering scaling of single-step closure; long-horizon practice is different---after a certain step, the key input lies outside the folding closure of the current working set, so the system must advance across checkpoints. The constraint here is not ``the model is not yet smart enough,'' but ``the currently available set of information is not closed with respect to the next step.''
+
+It is important to emphasize that this paper does not claim all tasks are long-horizon practice. On the contrary, the value of \defref{def:long_horizon_practice} lies precisely in tightening the boundary: only when genuinely non-statically-foldable key input actually appears are the structural lower bounds of subsequent sections triggered. If a task remains consistently within the single-step closure regime, then conventional single-step capability suffices, without the need to introduce additional long-horizon support mechanisms.
+
+\input{figures/fig_single_vs_long}
+
+\FloatBarrier

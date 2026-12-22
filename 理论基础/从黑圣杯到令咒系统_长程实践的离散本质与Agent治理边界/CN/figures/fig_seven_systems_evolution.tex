@@ -1,0 +1,89 @@
+% 七系统演化全景：时间轴 + 生态位
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    every node/.style={align=center},
+    system/.style={circle, fill=white, line width=1.15pt, minimum size=11pt, inner sep=0pt},
+    competition/.style={->, >=Stealth, line width=.85pt},
+    influence/.style={->, >=Stealth, dashed, line width=.75pt},
+]
+
+\definecolor{nicheIDE}{RGB}{59,130,246}
+\definecolor{nicheDesktop}{RGB}{168,85,247}
+\definecolor{nicheCLI}{RGB}{234,88,12}
+\definecolor{nicheResearch}{RGB}{22,163,74}
+\definecolor{nicheTrain}{RGB}{217,70,115}
+\definecolor{grayText}{RGB}{71,85,105}
+\definecolor{grayLine}{RGB}{148,163,184}
+\definecolor{convergeLine}{RGB}{74,180,112}
+
+% 五条生态位带：带间保留相同的 0.50 坐标单位留白
+\fill[nicheIDE!6]      (-0.15,9.15) rectangle (15.65,10.45);
+\fill[nicheDesktop!6]  (-0.15,7.35) rectangle (15.65,8.65);
+\fill[nicheCLI!6]      (-0.15,4.65) rectangle (15.65,7.05);
+\fill[nicheResearch!6] (-0.15,2.85) rectangle (15.65,4.15);
+\fill[nicheTrain!6]    (-0.15,1.05) rectangle (15.65,2.35);
+
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheIDE]      at (-0.35,9.80) {IDE 嵌入式};
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheDesktop]  at (-0.35,8.00) {桌面客户端};
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheCLI]      at (-0.35,5.85) {终端 CLI};
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheResearch] at (-0.35,3.50) {研究平台};
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheTrain]    at (-0.35,1.70) {训练数据生成};
+
+% 时间轴：所有系统的初始时间点对齐到统一的时间比例尺
+\draw[grayLine, line width=.7pt] (0,0.35) -- (15.65,0.35);
+\foreach \x/\date in {0/2024.06, 5.85/2024.H2, 7.75/2025.02, 9.00/03, 10.25/04, 13.00/06, 14.25/07} {
+    \draw[grayLine, line width=.6pt] (\x,0.20) -- (\x,0.50);
+    \node[font=\scriptsize, text=grayText, anchor=north] at (\x,0.10) {\date};
+}
+\node[font=\footnotesize, text=grayText, anchor=west] at (15.78,0.35) {时间};
+
+% Cline：2024.06，IDE 嵌入式
+\node[system, draw=nicheIDE, fill=nicheIDE] (cline) at (0,9.80) {};
+\node[font=\small\bfseries, text=nicheIDE, anchor=south] at (cline.north) {Cline};
+\node[font=\scriptsize, text=grayText, anchor=north] at (cline.south) {VS Code 扩展};
+
+% Cherry Studio：2024.H2，桌面客户端
+\node[system, draw=nicheDesktop, fill=nicheDesktop] (cherry) at (5.85,8.00) {};
+\node[font=\small\bfseries, text=nicheDesktop, anchor=south] at (cherry.north) {Cherry Studio};
+\node[font=\scriptsize, text=grayText, anchor=north] at (cherry.south) {Electron 桌面端};
+
+% 终端品类分化：上轨为 Claude Code 与 Codex CLI；OpenCode 独立置于下轨
+% 仅保留系统名称；出生形态与影响含义由正文和图注说明，避免中文注释遮挡节点。
+\node[system, draw=nicheCLI, fill=nicheCLI, minimum size=13pt] (claudecode) at (7.35,6.35) {};
+\node[font=\footnotesize\bfseries, text=nicheCLI, anchor=south] at (claudecode.north) {Claude Code};
+
+\node[system, draw=nicheCLI, fill=nicheCLI] (codex) at (11.15,6.35) {};
+\node[font=\footnotesize\bfseries, text=nicheCLI, anchor=south] at (codex.north) {Codex CLI};
+
+\node[system, draw=nicheCLI, fill=nicheCLI] (opencode) at (9.25,5.15) {};
+\node[font=\footnotesize\bfseries, text=nicheCLI, anchor=south] at (opencode.north) {OpenCode};
+
+% trae-agent：2025.06，研究平台
+\node[system, draw=nicheResearch, fill=nicheResearch] (trae) at (13.00,3.50) {};
+\node[font=\small\bfseries, text=nicheResearch, anchor=south] at (trae.north) {trae-agent};
+\node[font=\scriptsize, text=grayText, anchor=north] at (trae.south) {开源研究核};
+
+% Hermes：2025.07，训练数据生成
+\node[system, draw=nicheTrain, fill=nicheTrain] (hermes) at (14.25,1.70) {};
+\node[font=\small\bfseries, text=nicheTrain, anchor=south] at (hermes.north) {Hermes};
+\node[font=\scriptsize, text=grayText, anchor=north] at (hermes.south) {训练数据生成器};
+
+% Claude Code 对同一终端品类后续进入者的影响：实线竞争、虚线影响
+\draw[competition, draw=nicheCLI!85] (claudecode.east) --
+    node[midway, above=2pt, font=\scriptsize, text=grayText] {竞争} (codex.west);
+\draw[influence, draw=nicheCLI!75] (claudecode.south east) to[out=-62,in=162]
+    node[pos=.55, below=3pt, font=\scriptsize, text=grayText] {影响} (opencode.west);
+
+% 原核收敛：与时间轴分离，避免充当第六条生态位带
+\draw[convergeLine!70, densely dashdotted, line width=1.05pt] (0, -0.95) -- (15.65,-0.95);
+\node[font=\footnotesize\bfseries, text=convergeLine, anchor=north] at (7.82,-1.15)
+    {七家独立收敛到同一原核循环：调模型 $\to$ 用工具 $\to$ 结果回注 $\to$ 重复};
+
+\end{tikzpicture}%
+}
+\caption{七系统演化全景：不同生态位上的独立起源，同一原核循环上的集体收敛。横轴为出生时间（2024.06--2025.07），纵轴为系统最初所处的生态位。终端 CLI 带内实线表示 Claude Code 与 Codex CLI 的竞争关系，虚线表示 Claude Code 对 OpenCode 的品类影响。}
+\label{fig:seven_systems_evolution}
+\end{figure}

@@ -1,0 +1,201 @@
+\section{Three-Layer Structural Lower Bound of Long-Horizon Practice}
+\label{sec:conditions}
+
+\defref{def:long_horizon_practice} defines the key characteristic of Long-Horizon Practice---key inputs between checkpoints are not given at the starting point; \secref{sec:sources} proves that such fractures arise from four structural sources---epistemic gaps, medium constraints, decision forks, and external drift---and are not incidental. Since fracture zones cannot be eliminated, the question becomes: what minimum conditions a system must satisfy to sustain forward progress across these fracture zones?
+
+The answer in this section is not a flat list but a rigorously stratified three-layer system. The first layer, the substrate prerequisite, answers the admission boundary---if unmet, the system should not be used, and no engineering patch can compensate it into a viable carrier system. The second layer, six logical necessary conditions, answers the structural skeleton---once admission is established, how continuity is prevented from being logically severed. The third layer, seven engineering compensation conditions, answers the noise buffer---in a real human-machine environment, how to reduce high-probability failures. The three layers are not interchangeable: the compensation layer can only reinforce the skeleton, not replace it; the logical layer can only define continuity, not bypass the admission boundary.
+
+\input{figures/fig_three_layers}
+
+\subsection{Substrate Prerequisite}
+\label{sec:hosting_prerequisite}
+
+The substrate prerequisite does not discuss ``doing well enough''; it only discusses ``whether one has admission qualification.'' A system may perform extremely well on single-step benchmarks yet still lack long-horizon qualification---benchmarks measure tasks where information is complete, the path is known, and single-step closure is possible; Long-Horizon Practice demands continuity under conditions where information is not yet complete, the path must be discovered step by step, and execution will be repeatedly interrupted. These are not the same capability dimension.
+
+The carrier is not an abstract ``model'' but a joint cognitive system composed of humans, LLMs, and tool substrates. The substrate prerequisite unfolds in a three-level deductive manner: first define the topological requirements of the long-horizon practice trajectory---which any executor must satisfy; then derive from trajectory requirements the physical limits that the LLM must satisfy; finally derive from trajectory and engine constraints the cognitive limits that the human must satisfy. All three levels are deduced in sequence; none can be omitted.
+
+\subsubsection{Topological Limits of the Trajectory}
+
+The orbital topological limit answers one question: what must a continuous long-horizon practice chain satisfy structurally? These requirements are independent of who executes---a purely human team, a purely LLM system, or a human-machine composite must all satisfy them.
+
+\textbf{T1: State-snapshot reentrancy.} The system must be able to restart from a state-snapshot after an interruption---a persisted context snapshot---and correctly continue execution, rather than starting from scratch or from an erroneous state. Long-Horizon Practice inevitably experiences interruptions: medium constraints clear the context window, and human attention dissipation takes the human offline. If after every interruption one can only restart from zero, Long-Horizon Practice degenerates into a single-step task that ``must finish in one stretch or collapse entirely''---this is not long horizon, this is a temporally stretched single step. When T1 is absent, the practice cannot be physically resumed, constituting a hard fracture.
+
+\textbf{T2: In-context self-verifiability.} At any checkpoint, the system must be able to verify, within the currently available context---without introducing external information beyond the current information set---whether the output satisfies preset correctness criteria. Let the verification function at checkpoint $c_i$ be $V_i: (O_i, I_i) \mapsto \{\text{pass}, \text{fail}\}$; T2 requires that $V_i$'s judgment depends only on $I_i$: any two verification scenarios with identical context $I_i$ must yield the same judgment from $V_i$. If verifying the correctness of $c_i$ requires reliance on future information (``we'll come back and check after finishing later''), then the closure judgment of $c_i$ is unreliable at the moment it occurs---pseudo-closures propagate along the dependency chain and cannot be detected on the spot, constituting a soft fracture.
+
+\textbf{T3: Causal chain transparency.} No knowledge black hole may form between checkpoints. A subsequent executor must be able to reconstruct the causal chain of ``why it went this way from the previous checkpoint to here.'' If the causal chain is severed, the subsequent executor receives an isolated result---not knowing what assumptions it is based on, what alternatives have been excluded, or what known risks exist. ``Continuation'' then becomes blind appending rather than judgment-informed advancement. When T3 is absent, subsequent checkpoint judgments lack an informational basis, and the direction may drift, constituting a soft fracture.
+
+These three trajectory requirements form an execution loop: T1 ensures that one can reconnect, T2 ensures that after reconnecting one can self-verify, and T3 ensures that the person reconnecting understands the antecedents and consequences. If any of the three is missing, the trajectory itself lacks the physical structure to carry long-horizon practice.
+
+\subsubsection{Physical Limits of the Engine---LLM's Carrying Baseline}
+
+Trajectory requirements are not empty talk---they directly impose physical constraints on the LLM that performs the computation. Here, ``physical'' does not refer to hardware but to the structurally insurmountable capability boundaries of the LLM as an information processing node.
+
+\textbf{E1: Window performance span $\ge$ minimum verifiable step length.}
+
+This is the most central theoretical contribution within the substrate prerequisite. First, introduce three quantities:
+
+\begin{definition}[Checkpoint decomposition]
+Decompose a long-horizon task into a checkpoint sequence $\{c_1, \ldots, c_n\}$, where each $c_i$ contains the input context $I_{i-1}$, output artifact $O_i$, and closure criterion $R_i$.
+\end{definition}
+
+\begin{definition}[Minimum verifiable step length $L_{\min}$]
+$L_{\min}$ is the minimum effective output quantity corresponding to the smallest semantic unit that can be independently self-verified (T2). If the output granularity of $c_i$ is smaller than $L_{\min}$, then no independent and effective judgment criterion can be written for $R_i$---``whether one line of code is correct'' has no local semantics; it only has meaning when placed within a larger semantic unit. $L_{\min}$ is not a constant; it is determined by the minimum verifiable semantic granularity of the task domain.
+\end{definition}
+
+\begin{definition}[LLM effective execution span $S$]
+$S$ is the maximum effective output quantity that the LLM can stably produce, verifiable by rubric, within a single context window. $S$ is not the context window length but the capability span within which the LLM can stably produce artifacts that pass $R_i$.
+\end{definition}
+
+Now consider the tension between the two. For each checkpoint $c_i$, its output quantity $|O_i|$ is simultaneously squeezed from two directions: downward, $|O_i| \geq L_{\min}$---otherwise T2 fails and the checkpoint cannot be independently verified; upward, $|O_i| \leq S$---otherwise the LLM cannot stably complete the checkpoint within a single window.
+
+\begin{theorem}[E1 infeasibility theorem]
+If $S < L_{\min}$, then there exists no checkpoint sequence $\ccp = (c_1, \ldots, c_n)$ such that the output quantity $|O_i|$ of each checkpoint simultaneously satisfies:
+\[
+\forall c_i \in \ccp: \quad L_{\min} \leq |O_i| \leq S.
+\]
+\end{theorem}
+
+This theorem reveals a binary dilemma: when the LLM's single-step performance $S$ is too weak to cover one independently verifiable minimum semantic unit $L_{\min}$, the system can only choose one of two dead-end paths---either slice checkpoints narrow enough (satisfying $|O_i| \leq S$), but the sliced checkpoints become unverifiable independently (T2 fails, pseudo-closures propagate); or maintain the verification granularity of checkpoints ($|O_i| \geq L_{\min}$), but the span exceeds the LLM's capability, and the checkpoint collapses internally. Both paths lead to long-horizon bankruptcy.
+
+This is precisely the dimension that benchmarks cannot measure. Benchmark problems have boundaries fixed before starting, correctness criteria known, and required information already complete---they measure the capability of ``solving problems with well-defined boundaries.'' E1, in contrast, measures ``whether the span of each step in an information-incomplete task is sufficient to cover one verifiable semantic unit.'' These are not the same dimension---a model excelling in single-turn benchmarks may still gradually drift away from the task's original specifications and constraints during sustained execution. This accumulated drift, a form of failure mode, is fundamentally unmeasurable by any single-turn evaluation paradigm.
+
+\textbf{E2: No information loss.} When crossing checkpoints, the LLM must not cause information loss due to internal knowledge gaps or context truncation---including both ``what happened before'' (external contextual information) and ``how to do things in this domain'' (internal knowledge coverage). T3 requires that causal chains be reconstructible; if the LLM loses the previous key context between checkpoints, subsequent outputs become rootless---the causal chain fractures into a black hole. T1 requires restarting from a state-snapshot; if the LLM's internal knowledge after restart does not recall certain domain conventions or norms, execution after reentry may deviate from the original path. Knowledge gaps cannot be resolved by adding more checkpoints or improving contracts---these means themselves depend on the LLM being able to correctly understand and use information. This constitutes a hard fracture.
+
+\textbf{E3: Minimum instruction following.} The LLM must possess the minimum instruction following capability sufficient for engineering scaffolding---contracts, evaluations, checkpoint reviews, state handoffs---to take effect. T1 requires the system to restart from a snapshot---but if the LLM does not output the snapshot in the prescribed format, the subsequent executor receives an unparseable state-snapshot, and T1 cannot be realized in engineering. T2 requires self-verification by rubric---but if the LLM does not follow the verification instructions, the self-verification result is unreliable. Critically, the AC paradigm's means of compensating for LLM deficiencies---clearer contracts, stricter evaluations, more frequent checkpoint reviews---themselves depend on the LLM following these compensation instructions. If the base model structurally lacks the minimum instruction following capability, the AC compensation layer undergoes \textbf{cascading failure}: the compensation instructions themselves are not followed. This constitutes a hard fracture; changing the base model is the only response.
+
+\subsubsection{Cognitive Limits of Human Drivers---Human Carrying Baseline}
+
+Once the engine satisfies the physical limits, checkpoints can be advanced. But whether the direction of advancement is correct depends on humans---and humans likewise have cognitive limits. This judgment inherits Simon's~\cite{simon1955behavioral} classic account of bounded rationality: human cognitive resources are not unlimited; in complex decision-making, individuals do not seek a global optimum but search for a satisficing solution under conditions of incomplete information, limited computational capacity, and time pressure. The three human carrying baselines below do not rediscover this fact but translate it from general cognitive constraints into three actionable constraints within the long-horizon checkpoint context.
+
+\textbf{H1: Asymmetric verification bandwidth.} The cognitive cost for a human to ``read and understand the state'' at a checkpoint must be strictly less than their currently available attention budget. Let $C_{\text{verify}}(c_i)$ be the human's verification cognitive cost at checkpoint $c_i$, and $B(t_i)$ be the remaining attention budget upon reaching $c_i$ ($B(t_i)$ is monotonically non-increasing with cumulative time $t_i$, i.e., $B(t_{i+1}) \leq B(t_i)$); then the following must hold:
+\[
+C_{\text{verify}}(c_i) < B(t_i).
+\]
+When this inequality is violated, humans produce \textbf{rubber-stamping}---formally going through the approval process while substantively skipping judgment. At this point, value closure becomes an empty ritual: completed in engineering form but not occurring in cognitive substance.
+
+This constraint and the E1 constraint form a dual boundary for the checkpoint design space. E1 defines the lower bound ($|O_i| \geq L_{\min}$) and upper bound ($|O_i| \leq S$) of checkpoint granularity; H1 adds a temporal decay constraint---even if $S \geq L_{\min}$ holds, the human's attention budget decays over time and may drop below the verification cost at some $t_i$. This means checkpoint spacing cannot consider only the LLM's capability span but must also account for the human's attention decay curve.
+
+\textbf{H2: External reality anchoring capacity.} Humans must possess the ability to map the system's internal consistency onto external reality value---to judge, among a set of logically self-consistent outputs, whether it still conforms to the needs and constraints of external reality. T2 ensures that the system can self-verify within the current context ``has it been done according to contract,'' but it cannot verify ``does what has been done still have meaning.'' When external drift or decision forks occur, the LLM as a closed information processing system is insensitive---it will continue perfectly executing an already obsolete objective. Humans must possess the cognitive leap ability to cross the gap of ``system internal logic $\to$ external reality.'' If humans are also laypersons in that domain, they can only see ``no errors'' (goal closure) but cannot see that ``the direction has become wrong'' (value closure failure). When absent, the response is not to add engineering compensation---compensation cannot help a layperson make judgments---but to narrow the scope of practice or change the judge.
+
+\textbf{H3: Decision braking and reset threshold.} Upon receiving anomalous signals, deviation warnings, or value consultation requests from the machine, humans must possess the psychological and judgment threshold to overcome the system's momentum of advancement, press the stop button, or reset the direction. T1 and Compensation~1 provide rollback capability at the mechanism level, but ``whether to roll back'' is a value decision---it can only be made by humans. The machine has advancement momentum: when the system issues a signal requiring human adjudication, if humans every time choose ``default continue'' due to fatigue, hesitation, or analysis paralysis, then the rollback mechanism is effectively null in engineering---the system has rollback capability but it is never triggered. Analysis paralysis is particularly fatal: if at a checkpoint humans face an open-ended question (``what do you think should be done?''), the cognitive energy consumed by the decision is extremely high, and humans tend to shelve it or default to approval. This explains why engineering protocols need to transform open-ended judgments into multiple-choice questions---lowering the cognitive cost of decision-making to ensure humans can brake within the threshold.
+
+\subsubsection{Irreplaceability of the Substrate Prerequisite}
+
+The substrate prerequisite is an admission condition, not an optimization item. For a system that does not possess minimum carrying capacity, adding more engineering patches cannot elevate it to a viable carrier system; patches can only reinforce a skeleton that already possesses capacity, not substitute for the capacity itself. Figure~\ref{fig:hosting_prereqs} presents the deductive structure of the three-layer substrate prerequisite and the blocking consequences of any missing layer.
+
+\input{figures/fig_hosting_prereqs}
+
+\subsection{Logical Necessary Conditions: Preventing Structural Fractures of Continuity}
+\label{sec:logical_necessities}
+
+After the substrate prerequisite is established---i.e., the system possesses the minimum qualification to enter Long-Horizon Practice---six logical necessary conditions define how continuity is structurally maintained. Here, ``necessary'' does not mean ``usually desirable'' but rather that a clearly locatable structural fracture occurs when any condition is absent. Each condition is annotated with its fracture type: hard fracture means the practice physically or logically cannot continue; soft fracture means advancement can superficially continue but the results are already unreliable.
+
+\subsubsection{Condition~1: Goal closure [hard fracture]}
+
+\textbf{Root cause}: Practice is a goal-driven closed-loop activity. Without a closure criterion defining ``what counts as complete and what counts as incomplete,'' the feedback loop cannot judge whether the current cycle is complete. Checkpoint decomposition and open-state marking both presuppose this---``unclosed'' requires ``closed'' to be defined first in order to be judged. In plain terms, every step's output must have a verifiable checkpoint.
+
+\textbf{Consequence of absence}: The system can keep busy indefinitely yet be unable to distinguish whether it is advancing or drifting. Not knowing when something counts as complete means checkpoints cannot be defined.
+
+\textbf{Interlocking with upstream and downstream}: Goal closure is the definitional prerequisite for checkpoint decomposition and open-state marking---without a closure criterion, ``unclosed'' is undefined, and ``checkpoint'' loses its anchor. Value closure acts upon it in a hierarchical governance relationship.
+
+\textbf{Guidance for engineering practice}: The harness must mandatorily establish an actionable closure criterion (contract) before accepting a task; otherwise, entry into execution is prohibited.
+
+\subsubsection{Condition~2: Value closure [soft fracture]}
+
+\textbf{Root cause}: Goals are inherently local, and the correctness of a local purpose cannot be judged by the purpose itself. A higher-level value judgment is required---under the AC paradigm, this judgment right belongs to the human. Value closure is typically confirmed by human intervention at key checkpoints.
+
+\textbf{Consequence of absence}: Advancement itself is not blocked---it can be completed, but it may be done in the wrong direction. The system may very efficiently head in the wrong direction.
+
+\textbf{Interlocking with upstream and downstream}: Value closure acts hierarchically upon goal closure---``completed'' does not equal ``done correctly.'' It is the existential prerequisite for Compensation~6 and Compensation~7: without value closure, machine-to-human explanation and consultation lose their functional anchor.
+
+\textbf{Guidance for engineering practice}: Every key checkpoint must preset a human intervention node, and the trigger condition for that node must be based on explicit engineering signals rather than human self-awareness.
+
+\subsubsection{Condition~3: Checkpoint decomposition [hard fracture]}
+
+\textbf{Root cause}: If the overall objective is non-decomposable, the concept of ``checkpoint'' does not exist, and Long-Horizon Practice degenerates into single-turn gambling---either finish it all at once (which is not long horizon), or never advance at all. Decomposability does not mean ``the human pre-splits everything''---decomposition can be performed by the agent, but decomposability must objectively exist.
+
+\textbf{Consequence of absence}: Long-Horizon Practice degenerates into a single-turn task---unable to advance segmentally, unable to verify locally, unable to interrupt and resume.
+
+\textbf{Interlocking with upstream and downstream}: Once checkpoint decomposition is established, ordering constraints and state transfer acquire their clear operational objects. The decomposition granularity must precede the point where resource dissipation causes execution capability to fall below the executable threshold---this design constraint points to the dual boundary of E1 and H1 in the substrate prerequisite.
+
+\textbf{Guidance for engineering practice}: Before accepting a task, the decomposability of the overall objective must be verified---if non-decomposable, the harness should refuse acceptance rather than attempt to brute-force it in a single-turn manner.
+
+\subsubsection{Condition~4: Ordering constraint [soft fracture]}
+
+\textbf{Root cause}: Decomposability answers ``can it be split''; ordering constraints answer ``how to organize after splitting.'' If one only knows that a task can be decomposed but does not know the temporal dependency relationships among subtasks, parallel division of labor is unreliable---two subtasks may wait for each other or overwrite each other.
+
+\textbf{Consequence of absence}: Advancement can continue, but will involve constant rework and spinning idle. When a strict partial order is entailed (a predecessor's output is the logical input of a successor checkpoint), the soft fracture can escalate to a deadlock approximating a hard fracture---the successor checkpoint physically cannot start.
+
+\textbf{Interlocking with upstream and downstream}: Ordering constraints presuppose checkpoint decomposition---without checkpoints, dependency relationships have no operational objects. For a parallel harness, they are the existential prerequisite for serial-parallel strategy.
+
+\textbf{Guidance for engineering practice}: The harness should detect and annotate partial order relationships; for strictly partial-order dependencies, implement a blocking gate; for non-strict dependencies, merely annotate the risk.
+
+\subsubsection{Condition~5: State transfer [hard fracture]}
+
+\textbf{Root cause}: The closure result of checkpoint $N$ must be acquirable by checkpoint $N+1$. But ``state is acquirable'' (e.g., Git records file changes) is not equivalent to ``state is handoff-ready''---the new executor must understand why the file is in this state, what remains unfinished, and where to continue from next. Hence, state transfer inherently requires semantic annotation: where we have reached, why we have reached here, what is closed, what is unclosed, and where to pick up from next.
+
+\textbf{Consequence of absence}: The initial conditions of the successor checkpoint are missing, and the practice physically cannot be resumed. Every handoff is like reopening the topic from scratch; previous judgment bases, constraints, and unresolved items evaporate at the state-snapshot.
+
+\textbf{Interlocking with upstream and downstream}: State transfer presupposes checkpoint decomposition and deeply interlocks with open-state marking---the transferred state snapshot must contain unclosed information. Compensation~6 is its engineering supplementation in the human-to-machine direction.
+
+\textbf{Guidance for engineering practice}: The harness must mandatorily execute a state snapshot at each checkpoint closure, and the snapshot must contain semantic annotation rather than merely file content. Without state transfer, the next step is prohibited from starting.
+
+\subsubsection{Condition~6: Open-state marking [soft fracture]}
+
+\textbf{Root cause}: The system must be able to distinguish three states---``closed,'' ``unclosed,'' and ``currently indeterminable''---and must prohibit recording the latter two as ``closed.'' The core is not about demanding honesty from the executor---that is unreliable---but about requiring the system structure to independently produce unclosed signals. Test failures, type errors, and contract verification failures are such signals; ``I think it should be fine'' is not.
+
+\textbf{Consequence of absence}: Advancement can continue---``everything looks complete'' can go on indefinitely---but erroneous intermediate states are passed backward as completed premises, and the entire dependency chain is built on pseudo-closures.
+
+\textbf{Interlocking with upstream and downstream}: Open-state marking presupposes goal closure---``unclosed'' requires ``closed'' to be defined first in order to be judged. It is the logical prerequisite for Compensation~3 (independent evaluation)---independent evaluation is the engineering-enforced implementation of open-state marking.
+
+\textbf{Guidance for engineering practice}: The harness must mandatorily output a three-valued state annotation at each checkpoint node and prohibit replacing independent evidence with the executor's self-report.
+
+The above six conditions are not arranged as a flat list. Goal closure provides the definitional prerequisite for checkpoint decomposition and open-state marking; once checkpoint decomposition is established, ordering constraints and state transfer acquire their clear objects; value closure, as a higher-level judgment, runs through them, continuing to constrain ``whether it was done correctly'' beyond ``whether it was finished.''
+
+\input{figures/fig_six_conditions}
+
+These six conditions are not abstract classifications. In the controlled specimen of Appendix~A, each corresponds to a concrete object on the real task trajectory: goal closure corresponds to the non-downgradable GATE table for that problem; checkpoint decomposition corresponds to the multi-stage advancement from combinatorial decomposition to algebraic order reduction; state transfer corresponds to the bidirectional synchronization between spec and current-note and the maintenance of the obsolete index; open-state marking corresponds to the three-valued state annotation ``17/21 passed, 4 cases to be conquered''; value closure corresponds to the ``prohibited retry routes'' list as an externalized boundary for human adjudication. These objects are not best practices collated after the fact but structures that the task was forced to grow in order to survive across fracture zones.
+
+\subsection{Engineering Compensation Conditions: Placing the Skeleton into the Real World}
+\label{sec:engineering_compensations}
+
+Even when both the substrate prerequisite and the logical layer are established, real practice will still be disrupted by various high-probability noises: execution will drift off course, errors will spill over, evaluations will be replaced by the executor's self-report, and humans will lose awareness or miss intervention opportunities at key nodes. What the engineering compensation conditions address are precisely these parts that are ``logically doable but easily broken in engineering.'' They are not substitutes for the substrate prerequisite, nor substitutes for the logical necessary conditions, but rather the armor layer that makes the lower-bound system actually operable in a real environment.
+
+\subsubsection{Compensation~1: Recovery and rollback}
+
+When closure judgments are erroneous, execution drifts off course, or the environment changes, the system must be able to return to a known valid state. A single erroneous closure judgment should not permanently contaminate the entire practice chain. However, the rollback decision right must belong to the human---a rollback is itself an irreversible decision, and the rationality of this decision can only be judged by the value closure layer. It primarily reinforces state transfer and open-state marking: when errors are discovered, the system needs the ability to isolate the error within a recoverable boundary, rather than having no choice but to press on.
+
+\subsubsection{Compensation~2: Isolation and boundary}
+
+The system must limit the error propagation radius, preventing a single local mistake from contaminating the entire practice unit. Even if checkpoints have been decomposed, without boundary constraints, a single erroneous modification may contaminate multiple successor checkpoints together. Isolation does not replace checkpoint decomposition but limits the propagation radius of a single mistake, keeping errors localized, diagnosable, and within a rollback-able range.
+
+\subsubsection{Compensation~3: Independent evaluation}
+
+Acceptance must not depend on the executor's self-report. It must be borne by tests, checkers, type systems, manual acceptance, or other independent evidence chains. It is the engineering-enforced implementation of open-state marking---ensuring that open-state signals do not depend on the executor's self-report but come from a mechanism that can be independently falsified.
+
+\subsubsection{Compensation~4: Instruction following compensation}
+
+``Information arrival'' does not equal ``information executed as intended.'' When an executor (especially an LLM) has a natural tendency to override external intent with its own preferences, merely writing down rules and contracts is insufficient---mechanisms such as contract explicitation, checkpoint review, and deviation detection are needed to continuously calibrate the gap between ``instruction received'' and ``instruction followed.'' It forms a symmetry with substrate prerequisite E3: E3 addresses ``whether the base model has the capability to follow''; Compensation~4 addresses ``whether a capable base model deviates during execution.''
+
+\subsubsection{Compensation~5: Capability gap escalation}
+
+When the executor itself does not possess the capability required to complete a certain step---for instance, the LLM has complete knowledge gaps for a language, framework, or paradigm---the system must allow explicit handover, reassignment, or introduction of external capability, rather than encouraging the executor to fill the gap with hallucination. Distinction from open-state marking: open-state marking handles ``knowing that something is unfinished'' (known unknowns); capability gaps handle ``not knowing that something needs to be known''---the executor does not even understand what the task means. The effectiveness of the escalation mechanism depends on one premise: the existence within the system of a capability superior who can take over. If the knowledge gap is global (the LLM does not know, the human does not understand, and no external tool is available), the task exceeds the current system's carrying upper bound---AC can expose the gap and prevent pretending to advance, but cannot conjure knowledge out of thin air.
+
+\subsubsection{Compensation~6: Proactive machine-to-human explanation}
+
+The premise for the human to make a value judgment at a checkpoint is understanding the current state. But LLMs naturally tend to omit decision rationales, skip steps, or use reasoning paths that are hard for humans to trace---this creates a structural information asymmetry: at the checkpoint, the human faces a state that ``has already become like this'' without knowing ``why it became like this.'' The system must require the machine, at key nodes requiring human intervention, to proactively provide a minimum explanation package: the completion status of the current checkpoint, key decisions and their rationales, unclosed items, questions requiring judgment, and risk warnings. It is the engineering supplementation of state transfer in the human-to-machine direction: Condition~5 guarantees LLM $\to$ LLM state transfer; Compensation~6 guarantees LLM $\to$ human state transfer. Neither can be omitted.
+
+\subsubsection{Compensation~7: Proactive machine-to-human inquiry and alignment}
+
+LLM executors have a systematic tendency: when encountering value ambiguity, boundary conditions, or insufficient self-judgment, they tend to ``fill the gap with their own preferences'' rather than ``expose the gap for human decision.'' This causes value drift that can accumulate across multiple checkpoints without being detected. The system must require the machine to proactively pause and consult the human in the following situations: encountering non-technical value trade-offs, reaching the boundary of its own judgment capability, detecting silent drift between the execution path and the contract, or when the current decision may produce an irreversible path-locking effect on subsequent checkpoints. Compensation~7 together with Compensation~6 constitutes the engineering protocol layer of human-machine interaction---Compensation~6 addresses ``is the human informed when present''; Compensation~7 addresses ``does the human need to be present.'' Together they ensure that although value closure is definitionally the human's responsibility, there are also engineering mechanisms ensuring the human can actually fulfill this responsibility.
+
+\subsection{Fracture Type to Condition System Mapping}
+\label{sec:condition_mapping}
+
+Placing the four information cutoff sources of \secref{sec:sources} alongside the condition system yields a clearer conclusion: different fracture types do not compress the same set of conditions; they each push the system toward failure along different paths. Figure~\ref{fig:fracture_paths} presents the four main fracture paths.
+
+\input{figures/fig_fracture_paths}
+
+This mapping has two layers of meaning. First, different fracture sources correspond to different weak surfaces, so ``adding a few more patches to the system'' cannot uniformly solve the problem. Second, engineering compensation conditions can only reinforce the logical layer they correspond to but cannot leap across levels to replace it. Independent evaluation can help expose pseudo-closures but cannot replace the logical requirement of open-state marking; machine-to-human consultation can ensure that value nodes are not silently bypassed but cannot replace value judgment itself; recovery and rollback can contain deviations within known boundaries but cannot patch a system lacking carrying capacity into a viable one.
+
+\FloatBarrier

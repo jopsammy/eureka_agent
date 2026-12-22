@@ -1,0 +1,160 @@
+% Ch2 What It Takes to Build a Good Agent System
+% Conclusion-first chapter: Decision Zero (pre-filter) + seven core decision nodes + limitations
+% Writing constraint: address the reader as ``you,'' zero formal symbols, natural language, see Ch.X guidance
+
+\section{What It Takes to Build a Good Agent System}
+\label{sec:answers}
+
+The Introduction established the core judgment that ``the differences among Agent systems lie in governance.'' This chapter unfolds that judgment into a set of decision frameworks that can be landed in engineering---it answers not ``why governance matters,'' but ``what specifically needs to be done to build a good Agent system.''
+
+This chapter places the conclusion first. Before the subsequent chapters unfold their arguments layer by layer, this chapter first presents, in the language of a practitioner, the decision framework for building a good Agent system: one pre-filter question, plus seven core decision nodes, along with the honest boundaries of this framework---what it cannot do, under what conditions it does not apply, and what questions currently have no answers.
+
+\subsection{Decision Zero: Are You Building an Agent, or Something Else?}
+\label{sec:decision_zero}
+
+\noindent\textbf{Why.} Using the wrong tool for the wrong scenario is the most expensive mistake you can make. Before considering ``how to build an Agent,'' you need to first confirm: does your scenario genuinely need an Agent?
+
+\textbf{Must do.} Confirm that your system needs to execute irreversible external actions (modify files, call APIs, commit code changes), and that subsequent steps depend on the actual results of those actions. If the problem you need to solve can be accomplished by a deterministic function call, an if-else branch, or a fixed script sequence, you do not need an Agent. What you need is a faster function, not a smarter loop.
+
+\textbf{Should do.} Before deciding to deploy an Agent, spend half an hour confirming: does ``what to do next'' in your scenario genuinely depend on new information produced after the previous step executes---specifically, information that could not have been precomputed during the planning phase? If yes, you have entered the legitimate territory of Agents. If not, the complexity introduced by an Agent framework will not make your product better---it will only make your engineering messier.
+
+\textbf{Must not do.} Do not wrap deterministic dead code as an Agent. Not every system that ``calls an LLM'' automatically becomes an Agent. When you find that your Agent follows the same reasoning path and makes the same tool-call sequence 90\% of the time, what you need is not ``better Agent prompt engineering''---it is extracting that 90\% into a non-Agent function.
+
+\textbf{Positioning of this chapter.} Decision Zero is the framework's pre-filter condition and is not counted among the seven core decision nodes. The entire paper uniformly uses ``seven decision nodes'' as the count. If you pass this filter (your system genuinely needs to execute irreversible external actions, and subsequent steps depend on the actual results of those actions), then the following seven decision nodes are what you should consider, item by item.
+
+\subsection{Decision One: Establish State Governance}
+\label{sec:decision_one}
+
+\noindent\textbf{Why.} If your system, after executing step five, does not remember what happened at step four, it is structurally not a long-horizon system, but a series of mutually amnesiac short-horizon fragments.
+
+\textbf{Must do.} Persist structured state snapshots for your system. These must contain at least four fields: (1) what step has been reached; (2) why that step was taken at that moment (not merely ``what was done''); (3) what pending items remain unclosed; (4) where to resume from. All four fields are indispensable---a multi-field snapshot is what allows a successor to reconstruct the execution context, rather than merely knowing they ``saw the output of step N.''
+
+\textbf{Should do.} State snapshots should be automatically written to persistent storage after each key checkpoint, and should be reliably readable and recoverable after system crashes, restarts, or context window overflows. Ideally, state snapshots should use a human-readable format---if the successor is a human rather than a machine, they should be able to understand what happened before.
+
+\textbf{Must not do.} Do not confuse ``memory'' (RAG retrieval, vector stores, conversation history summaries) with ``state.'' Memory tells you ``what topics were discussed yesterday''---helpful for review, but no substitute for ``where we currently are, where we are stuck, and what to do next.'' Do not mistake fluent streaming output for cross-step continuity. Streaming output is fluency at the display layer, not continuity at the execution layer.
+
+\textbf{Full argument in \S\ref{sec:eukaryon}.}
+
+\subsection{Decision Two: Establish Power Governance}
+\label{sec:decision_two}
+
+\noindent\textbf{Why.} A system capable of executing irreversible operations, without operational boundaries, is not ``more powerful''---it is more dangerous. Not because the model ``might turn bad,'' but because information incompleteness is the norm in long-horizon practice. Under conditions of information incompleteness, pre-specifying all the ``things that should not be done'' is mathematically impossible.
+
+\textbf{Must do.} Establish an explicit permission pipeline for your system. At minimum, two layers: (1) the set of permitted operations (which tools, which resource scopes); (2) a mandatory approval gate before irreversible operations: before executing functions such as file deletion, external API write operations, or code merging, pre-set a human approval step. Your system should not execute irreversible operations without human confirmation.
+
+\textbf{Should do.} When the system faces a judgment of ``is it worth doing'' rather than ``can it be done,'' it should transform the question into a form where the human can choose---not throwing back ``what do you think,'' but presenting 2--4 structured options, each with verifiable consequence estimates. This is behavioral transformation: from making humans fill in blanks, to letting humans answer multiple-choice questions.
+
+\textbf{Must not do.} Do not use ``the model cannot see a certain tool'' as a substitute for ``the system will not execute that tool''---the model's tool visibility is not a security boundary. Do not substitute vague norms like ``the Agent should be safer'' or ``the Agent should align with human values'' for pre-operation approval gates---norms prevent no operations; approval gates do. Do not substitute ``we trust the model'' for ``we structurally distrust any single inference.''
+
+\textbf{Full argument in \S\ref{sec:eukaryon}.}
+
+\subsection{Decision Three: Checkpoint Decomposition and Independent Verification}
+\label{sec:decision_three}
+
+\noindent\textbf{Why.} The most dangerous failure mode of an Agent is not ``it did nothing''---it is ``it advanced efficiently in the wrong direction.'' When each step's output looks reasonable but the overall direction has already drifted, a system without independent verification will only discover the drift upon reaching the endpoint.
+
+\textbf{Must do.} Decompose tasks into independent checkpoints, each with an operationalizable closure criterion: ``all test suites pass'' rather than ``feels about right.'' Closure judgment must be borne by a verification mechanism independent of the executor (automated tests, compilation checks, checksums) and must not rely on the Agent saying ``I'm done.''
+
+\textbf{Should do.} The granularity of checkpoints should be designed to be ``coverable within a single span of human attention''---the output volume of one checkpoint should not exceed what you can review in one sitting. Checkpoint closure criteria should be defined in advance, not negotiated on the fly during execution.
+
+\textbf{Must not do.} Do not rely on the Agent's self-report ``I have completed the task.'' The gap between the Agent telling you ``it's done'' and you verifying ``it's done'' is the single largest risk exposure in nearly all long-horizon Agent systems.
+
+\textbf{Full argument in \S\ref{sec:long_horizon_governance}.}
+
+\subsection{Decision Four: Design Interruption Boundaries}
+\label{sec:decision_four}
+
+\noindent\textbf{Why.} The amount of human attention available to monitor Agent execution is finite. If your system has no pre-set interruption points, when human attention is exhausted, the system enters unsupervised execution---and no governance mechanism can function under unsupervised conditions.
+
+\textbf{Must do.} Explicitly create interruption surfaces at key decision nodes: after a subtask completes, when an anomalous signal is detected, when a value judgment is needed, when execution enters an uncovered region. These interruption surfaces are pre-set, not improvised. They are structural features of your system design paired with governance mechanisms.
+
+\textbf{Should do.} The positions of interruption surfaces should be defined by ``under what circumstances must execution stop and wait for a human response,'' not by a mechanical frequency of ``interrupt every N steps.'' Key interruption surfaces include: before irreversible operations (paired with Decision Two's approval gate), and at subtask closure judgment (paired with Decision Three's independent verification).
+
+\textbf{Must not do.} Do not assume ``I'll interrupt when I need to.'' Human operators will not continuously monitor Agent execution while maintaining focused attention. This is a structural feature of human attention, not a self-discipline problem. Do not treat ``uninterrupted fluent conversation'' as an architectural goal: fluency is a property of the user interface, not a reliability guarantee for the Agent system.
+
+\textbf{Full argument in \S\ref{sec:discrete} and \S\ref{sec:presentation}.}
+
+\subsection{Decision Five: Separate Capability from Governance}
+\label{sec:decision_five}
+
+\noindent\textbf{Why.} If you restrict a sub-Agent's capabilities and tools because you do not trust it, you are using ``making it dumber'' to deal with ``not knowing whether it will do something wrong.'' This is not governance---it is self-neutering. In a multi-Agent system, the correct answer to insufficient trust is not to restrict capabilities, but to make the governance layer independent of the capability layer.
+
+\textbf{Must do.} Divide your system's architecture into two layers: the governance layer (verification, approval, boundary enforcement) and the capability layer (tool invocation, reasoning, code generation). The governance layer constrains ``what is received, what is verified, and under what conditions it is released,'' not ``what tools the sub-Agent can invoke or what model it can use for reasoning.'' The sub-Agent should possess all the computational power and tools needed to complete its task. The governance layer's responsibility is to judge whether its output meets release conditions, not to restrict the capabilities of its productive process.
+
+\textbf{Should do.} Pre-set explicit verification rules in the governance layer---code must pass compilation checks before merging, configuration changes must pass diff review before deployment, data migrations must be verified in a sandbox before execution. These rules are operational for the governance layer and transparent to the execution layer: the sub-Agent does not need to know the verification rules exist; it only needs to produce results that can be verified.
+
+\textbf{Must not do.} Do not use restricting the sub-Agent's tool set to cope with insufficient trust. When you say ``I dare not let the sub-Agent access the file system,'' you are actually saying two things: (1) you need to add a file-system operation approval gate in the governance layer; (2) you should not delete the file-system tool in the capability layer. Collapsing these two operations into a single action---deleting the tool---means your system has permanently lost the opportunity to exercise this capability once governance is in place.
+
+\textbf{Full argument in \S\ref{sec:cortex} and \S\ref{sec:system_agent}.}
+
+\subsection{Decision Six: Acknowledge That Governance Cannot Be Automatically Optimized}
+\label{sec:decision_six}
+
+\noindent\textbf{Why.} You cannot design an Agent governance system that can automatically optimize itself. Not because the algorithms are not good enough, but because the signal for evaluating whether a governance decision is good cannot be automatically obtained at the moment execution completes. Governance quality can only be judged after the fact, by humans, based on actual consequences.
+
+\textbf{Must do.} Accept ``manual gradient descent'' as the only governance iteration paradigm: observe your system's failure modes in actual operation $\to$ diagnose failure signals $\to$ modify governance rules or architecture $\to$ verify that the modification prevents the same class of failure. Every step of this loop requires human judgment and cannot be automated.
+
+\textbf{Should do.} Design observability for your governance system: record the context each time an approval gate is triggered, the execution trajectory each time a task drift is discovered, and the change in system behavior after each human intervention. These records are your training data for executing manual gradient descent.
+
+\textbf{Must not do.} Do not wait for ``an algorithm that automatically optimizes Agent governance'' to appear. It will not appear. Not because 2026 technology is insufficiently mature, but because the optimization target of ``governance quality'' is itself semantically non-closed. You cannot define an automatically computable loss function to measure ``whether this governance decision prevented future unforeseen deviations.''
+
+\textbf{Full argument in \S\ref{sec:feedback}.}
+
+\subsection{Decision Seven: Know What Is Impossible}
+\label{sec:decision_seven}
+
+\noindent\textbf{Why.} An Agent system capable of autonomously completing a value loop is structurally untenable. The so-called ``value loop'' refers to: the Agent independently completes the entire process from execution to value judgment, without human judgment as the terminal of the verification chain. This is not a question of technical maturity---it is that the preconditions required by this loop (complete information, determinate value, automatable verification) are structurally mutually exclusive with the real conditions under which Agents operate.
+
+\textbf{Must do.} Acknowledge that your Agent system's design goal is to defend the lower bound, not to raise the upper bound. Defending the lower bound means: ensuring the system does not collapse when information is incomplete, does not unilaterally adjudicate when value is uncertain, and can stop when execution boundaries drift. Raising the upper bound---making the optimal decision under given conditions---is the responsibility of the operator (the human), not the system.
+
+\textbf{Should do.} When designing each governance mechanism, ask yourself two questions: (1) What failure mode does this mechanism prevent---specifically, the mode where the system ``completes the task in a self-consistent but deviant way''? (2) If no one monitors this mechanism, under what conditions would it be bypassed?
+
+\textbf{Must not do.} Do not pretend that an Agent can make value decisions on behalf of humans. When your system says ``based on the analysis, I recommend adopting Option A,'' it is giving advice. This is a legitimate operation. When your system says ``Option A has been executed'' without human approval, it is making a value decision. This is unacceptable agentic overreach.
+
+\textbf{Full argument in \S\ref{sec:discussion} (\S\ref{sec:h2_dilemma}).}
+
+\subsection{Decision Framework Summary}
+\label{sec:decision_summary}
+
+Table~\ref{tab:decision_framework} summarizes all eight decision points, including the pre-filter condition (Decision Zero) and the seven core decision nodes (Decisions One through Seven).
+
+\begin{table}[htbp]
+\centering
+\caption{Decision Framework for Building a Good Agent System}
+\label{tab:decision_framework}
+\small
+\begin{tabular}{p{0.12\textwidth}p{0.28\textwidth}p{0.28\textwidth}p{0.28\textwidth}}
+\toprule
+\textbf{Decision Node} & \textbf{Must Do} & \textbf{Should Do} & \textbf{Must Not Do} \\
+\midrule
+\textbf{Zero: Is this an Agent?} & Confirm the system executes irreversible external actions and subsequent steps depend on actual execution results & Spend half an hour first confirming whether the scenario genuinely needs an Agent before starting work & Wrap deterministic dead code as an Agent \\
+\midrule
+\textbf{One: State Governance} & Persist four-field structured state snapshots (where we are, why, unclosed items, resume entry point) & Use human-readable format for state snapshots; auto-write after checkpoints & Confuse ``memory'' with ``state''; mistake fluent streaming output for system continuity \\
+\midrule
+\textbf{Two: Power Governance} & At least the first two layers of the three-layer permission pipeline; mandatory approval gate before irreversible operations & When value is uncertain, present 2--4 structured options and let the human choose & Substitute ``model cannot see a tool'' for ``system will not execute that tool''; substitute vague safety norms for pre-operation gates \\
+\midrule
+\textbf{Three: Checkpoints \& Verification} & Each subtask has an operationalizable closure criterion; closure judgment borne by an independent verification mechanism & Design checkpoint granularity to be coverable within a single span of human attention & Rely on the Agent saying ``I'm done'' \\
+\midrule
+\textbf{Four: Interruption Boundaries} & Explicitly create interruption surfaces at key nodes; pre-set human intervention insertion points & Define interruption surface positions by ``under what circumstances execution must stop'' & Assume ``I'll interrupt when needed''; treat ``never interrupt'' as an architectural goal \\
+\midrule
+\textbf{Five: Capability--Governance Separation} & Constrain the governance layer's reception and verification, not the sub-Agent's reasoning depth and tools & Pre-set explicit, operationalizable verification rules in the governance layer & Use restricting the sub-Agent's tools and depth to cope with insufficient trust \\
+\midrule
+\textbf{Six: Feedback Loop} & Accept manual gradient descent as the only iteration paradigm; design ``observe $\to$ diagnose $\to$ modify $\to$ verify'' loop & Design observability for the governance system: record approval contexts, deviation trajectories, post-intervention changes & Wait for ``an algorithm that automatically optimizes Agent governance'' to appear \\
+\midrule
+\textbf{Seven: Insurmountable Boundary} & Acknowledge human judgment as the terminal of the verification chain---defend the lower bound, not raise the upper bound & When designing each governance mechanism, ask yourself: what failure mode does it prevent? What happens without monitoring? & Pretend the Agent can make value decisions on behalf of humans \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Boundaries of the Framework: An Honesty Statement}
+\label{sec:limitations}
+
+Every framework has its own implicit premises and inapplicable scope. Long-Horizon Practice Theory is an inductive framework, not an axiomatic system---its conclusions are inductively derived from empirical observation of seven open-source coding Agent systems, and cannot be demanded to be deductively derived from a set of axioms. What follows are three pre-adoption notices you should understand before adopting the seven decision nodes of this chapter.
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt,topsep=4pt]
+\item \textbf{Empirical basis.} All empirical evidence on which the seven decision nodes are based comes from source-code-level analysis of seven open-source coding Agent systems ($n=7$), not a general empirical foundation. If you deploy Agents in non-coding domains, the applicability of the decision nodes requires independent domain validation.
+\item \textbf{Scope of applicability.} Decision Two (Power Governance) requires human approval gates, Decision Four (Interruption Boundaries) requires human intervenability, and Decision Six (Feedback Loop) requires human observation and diagnosis. These all implicitly assume that the deployment team has sufficient organizational scale to bear governance costs. If you are a single person working on a personal project, the full seven nodes may be over-engineered.
+\item \textbf{Necessary but not sufficient.} The seven decision nodes are necessary conditions for building a good Agent system, not sufficient conditions. Satisfying all seven nodes does not make your system ``successful''---it only prevents the system from structurally fracturing due to a lack of governance. Governance is the engineering of defending the lower bound, not the magic of raising the upper bound.
+\end{enumerate}
+
+The complete boundary discussion of the framework (including the systematic unfolding of evaluation boundaries, cognitive boundaries, and engineering boundaries, as well as four open problems) is in \S\ref{sec:discussion}.

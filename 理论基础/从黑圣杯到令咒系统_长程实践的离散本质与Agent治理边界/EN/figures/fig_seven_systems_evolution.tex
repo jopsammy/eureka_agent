@@ -1,0 +1,90 @@
+% Seven-System Evolution Panorama: Timeline + Ecological Niches
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    every node/.style={align=center},
+    system/.style={circle, fill=white, line width=1.15pt, minimum size=11pt, inner sep=0pt},
+    competition/.style={->, >=Stealth, line width=.85pt},
+    influence/.style={->, >=Stealth, dashed, line width=.75pt},
+]
+
+\definecolor{nicheIDE}{RGB}{59,130,246}
+\definecolor{nicheDesktop}{RGB}{168,85,247}
+\definecolor{nicheCLI}{RGB}{234,88,12}
+\definecolor{nicheResearch}{RGB}{22,163,74}
+\definecolor{nicheTrain}{RGB}{217,70,115}
+\definecolor{grayText}{RGB}{71,85,105}
+\definecolor{grayLine}{RGB}{148,163,184}
+\definecolor{convergeLine}{RGB}{74,180,112}
+
+% Five ecological niche bands: maintaining uniform 0.50 coordinate-unit spacing between bands
+\fill[nicheIDE!6]      (-0.15,9.15) rectangle (15.65,10.45);
+\fill[nicheDesktop!6]  (-0.15,7.35) rectangle (15.65,8.65);
+\fill[nicheCLI!6]      (-0.15,4.65) rectangle (15.65,7.05);
+\fill[nicheResearch!6] (-0.15,2.85) rectangle (15.65,4.15);
+\fill[nicheTrain!6]    (-0.15,1.05) rectangle (15.65,2.35);
+
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheIDE]      at (-0.35,9.80) {IDE Embedded};
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheDesktop]  at (-0.35,8.00) {Desktop Client};
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheCLI]      at (-0.35,5.85) {Terminal CLI};
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheResearch] at (-0.35,3.50) {Research Platform};
+\node[anchor=east, font=\footnotesize\bfseries, text=nicheTrain]    at (-0.35,1.70) {Training Data Gen.};
+
+% Timeline: all systems' initial time points aligned to a unified time scale
+\draw[grayLine, line width=.7pt] (0,0.35) -- (15.65,0.35);
+\foreach \x/\date in {0/2024.06, 5.85/2024.H2, 7.75/2025.02, 9.00/03, 10.25/04, 13.00/06, 14.25/07} {
+    \draw[grayLine, line width=.6pt] (\x,0.20) -- (\x,0.50);
+    \node[font=\scriptsize, text=grayText, anchor=north] at (\x,0.10) {\date};
+}
+\node[font=\footnotesize, text=grayText, anchor=west] at (15.78,0.35) {Time};
+
+% Cline: 2024.06, IDE Embedded
+\node[system, draw=nicheIDE, fill=nicheIDE] (cline) at (0,9.80) {};
+\node[font=\small\bfseries, text=nicheIDE, anchor=south] at (cline.north) {Cline};
+\node[font=\scriptsize, text=grayText, anchor=north] at (cline.south) {VS Code Extension};
+
+% Cherry Studio: 2024.H2, Desktop Client
+\node[system, draw=nicheDesktop, fill=nicheDesktop] (cherry) at (5.85,8.00) {};
+\node[font=\small\bfseries, text=nicheDesktop, anchor=south] at (cherry.north) {Cherry Studio};
+\node[font=\scriptsize, text=grayText, anchor=north] at (cherry.south) {Electron Desktop};
+
+% Terminal category differentiation: upper rail = Claude Code \& Codex CLI; OpenCode on separate lower rail
+% Only system names retained; birth-form and influence semantics explained by body text and figure caption,
+% avoiding Chinese annotations obscuring nodes.
+\node[system, draw=nicheCLI, fill=nicheCLI, minimum size=13pt] (claudecode) at (7.35,6.35) {};
+\node[font=\footnotesize\bfseries, text=nicheCLI, anchor=south] at (claudecode.north) {Claude Code};
+
+\node[system, draw=nicheCLI, fill=nicheCLI] (codex) at (11.15,6.35) {};
+\node[font=\footnotesize\bfseries, text=nicheCLI, anchor=south] at (codex.north) {Codex CLI};
+
+\node[system, draw=nicheCLI, fill=nicheCLI] (opencode) at (9.25,5.15) {};
+\node[font=\footnotesize\bfseries, text=nicheCLI, anchor=south] at (opencode.north) {OpenCode};
+
+% trae-agent: 2025.06, Research Platform
+\node[system, draw=nicheResearch, fill=nicheResearch] (trae) at (13.00,3.50) {};
+\node[font=\small\bfseries, text=nicheResearch, anchor=south] at (trae.north) {trae-agent};
+\node[font=\scriptsize, text=grayText, anchor=north] at (trae.south) {Open-Source Research Core};
+
+% Hermes: 2025.07, Training Data Generation
+\node[system, draw=nicheTrain, fill=nicheTrain] (hermes) at (14.25,1.70) {};
+\node[font=\small\bfseries, text=nicheTrain, anchor=south] at (hermes.north) {Hermes};
+\node[font=\scriptsize, text=grayText, anchor=north] at (hermes.south) {Training Data Generator};
+
+% Claude Code's impact on later entrants in the same terminal niche: solid line = competition, dashed = influence
+\draw[competition, draw=nicheCLI!85] (claudecode.east) --
+    node[midway, above=2pt, font=\scriptsize, text=grayText] {Competition} (codex.west);
+\draw[influence, draw=nicheCLI!75] (claudecode.south east) to[out=-62,in=162]
+    node[pos=.55, below=3pt, font=\scriptsize, text=grayText] {Influence} (opencode.west);
+
+% Prokaryon convergence: separated from the timeline, avoiding acting as a sixth niche band
+\draw[convergeLine!70, densely dashdotted, line width=1.05pt] (0, -0.95) -- (15.65,-0.95);
+\node[font=\footnotesize\bfseries, text=convergeLine, anchor=north] at (7.82,-1.15)
+    {Seven independent origins converging to the same Prokaryon cycle: Call Model $\to$ Use Tool $\to$ Re-inject Result $\to$ Repeat};
+
+\end{tikzpicture}%
+}
+\caption{Seven-System Evolution Panorama: independent origins in distinct ecological niches, collective convergence on the same Prokaryon cycle. The horizontal axis marks birth time (2024.06--2025.07); the vertical axis marks each system's initial ecological niche. Within the Terminal CLI band, solid arrows indicate competition between Claude Code and Codex CLI; dashed arrows indicate Claude Code's category influence on OpenCode.}
+\label{fig:seven_systems_evolution}
+\end{figure}

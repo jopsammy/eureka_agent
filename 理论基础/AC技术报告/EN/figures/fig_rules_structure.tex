@@ -1,0 +1,58 @@
+\begin{tikzpicture}[
+    node distance=1.5cm and 0.5cm,
+    font=\sffamily\small,
+    theory/.style={rectangle, draw=black!70, fill=black!5, rounded corners, minimum height=0.8cm, text centered, font=\sffamily\bfseries, align=center},
+    meta/.style={rectangle, draw=red!70, fill=red!8, thick, rounded corners, minimum height=1.2cm, minimum width=11cm, text centered, align=center},
+    domainbox/.style={rectangle, draw=blue!60, fill=blue!6, rounded corners, minimum height=1.2cm, minimum width=1.95cm, text centered, align=center},
+    arrow/.style={-{Stealth[scale=1.2]}, thick, draw=gray!80},
+    group box/.style={rectangle, draw=gray!40, fill=gray!5, rounded corners, dashed, inner sep=0.4cm}
+]
+
+% Theory Nodes
+\node[theory] (hc) {HC-1$\sim$3 \\ Hard Break Conditions};
+\node[theory, right=1.2cm of hc] (sc) {SC-1$\sim$3 \\ Soft Break Conditions};
+\node[theory, right=1.2cm of sc] (ec) {EC-1$\sim$7 \\ Engineering Compensation Conditions};
+
+% Theory Group
+\begin{scope}[on background layer]
+    \node[group box, fill=black!2, fit=(hc) (sc) (ec)] (theory_group) {};
+\end{scope}
+\node[above=0.1cm of theory_group.north, font=\sffamily\bfseries] {Long-Horizon Practice Theory};
+
+% Meta Node
+\node[meta, below=2cm of sc] (rules0) {\textbf{rules-0 (Core Behavioral Rules)} \\ Carrying all 13 conditions as meta-constraints};
+
+% Arrows Theory -> Meta
+\draw[arrow] (hc.south) -- ([xshift=-3.2cm]rules0.north);
+\draw[arrow] (sc.south) -- ([xshift=0cm]rules0.north);
+\draw[arrow] (ec.south) -- ([xshift=3.2cm]rules0.north);
+
+% Domain Nodes
+\node[domainbox, below=2.5cm of rules0] (r4) {\textbf{rules-4} \\ \scriptsize AGENTS.md Template \\[1ex] \textcolor{blue!80!black}{\scriptsize [HC-2]}};
+\node[domainbox, left=0.15cm of r4] (r3) {\textbf{rules-3} \\ \scriptsize Three-Layer Contracts \\[1ex] \textcolor{blue!80!black}{\scriptsize [SC-1, SC-2]}};
+\node[domainbox, left=0.15cm of r3] (r2) {\textbf{rules-2} \\ \scriptsize Directory Architecture \\[1ex] \textcolor{blue!80!black}{\scriptsize [EC-1]}};
+\node[domainbox, left=0.15cm of r2] (r1) {\textbf{rules-1} \\ \scriptsize Stage Identification \\[1ex] \textcolor{blue!80!black}{\scriptsize [EC-1, EC-2]}};
+
+\node[domainbox, right=0.15cm of r4] (r5) {\textbf{rules-5} \\ \scriptsize Anchor System \\[1ex] \textcolor{blue!80!black}{\scriptsize [HC-3, EC-5]}};
+\node[domainbox, right=0.15cm of r5] (r6) {\textbf{rules-6} \\ \scriptsize Change Tracking \\[1ex] \textcolor{blue!80!black}{\scriptsize [HC-3, EC-4]}};
+\node[domainbox, right=0.15cm of r6] (r7) {\textbf{rules-7} \\ \scriptsize Subagent Scheduling \\[1ex] \textcolor{blue!80!black}{\scriptsize [EC-3, EC-5]}};
+
+% Domain Group
+\begin{scope}[on background layer]
+    \node[group box, fill=blue!2, draw=blue!30, fit=(r1) (r2) (r3) (r4) (r5) (r6) (r7)] (domain_group) {};
+\end{scope}
+
+% Side labels
+\node[left=0.5cm of rules0, font=\sffamily\bfseries, color=red!80!black] {Meta-Constraint Layer};
+\node[left=0.5cm of domain_group, font=\sffamily\bfseries, color=blue!80!black] {Domain Constraint Layer};
+
+% Arrows Meta -> Domain
+\draw[arrow] (rules0.south) -- +(0,-0.6) -| (r1.north);
+\draw[arrow] (rules0.south) -- +(0,-0.6) -| (r2.north);
+\draw[arrow] (rules0.south) -- +(0,-0.6) -| (r3.north);
+\draw[arrow] (rules0.south) -- (r4.north);
+\draw[arrow] (rules0.south) -- +(0,-0.6) -| (r5.north);
+\draw[arrow] (rules0.south) -- +(0,-0.6) -| (r6.north);
+\draw[arrow] (rules0.south) -- +(0,-0.6) -| (r7.north);
+
+\end{tikzpicture}

@@ -1,0 +1,177 @@
+% Ch4 Evolutionary Perspective: The Divergence of Seven Systems
+% Data sources: seven source-code architecture analysis reports + evidence_cards.tex + source-code investigation summary
+% Style anchor: 06_validation.tex (empirical style)
+% Prerequisite reading: evidence_cards.tex (evidence cards)
+
+\section{An Evolutionary Perspective: The Divergence of Seven Systems}
+\label{sec:evolution}
+
+% === Navigation ===
+% Positioning sentence: which sub-question of [building good Agents] does this chapter answer
+% Prerequisite sentence: why this sub-question must be answered at this point
+% Conclusion sentence: after reading this chapter, what practices should the reader change, what misconceptions abandon, what judgments adopt
+
+\medskip
+\noindent\textbf{Chapter positioning.} The source-code evolution history of the seven systems provides the evolutionary explanation for Decision One (State Governance) and Decision Two (Power Governance). Before delving into the three-layer model of \Prokaryon{}/\Eukaryon{}/\Cortex{}, it is necessary to first see the patterns of convergence and divergence that seven real systems produced under different environmental pressures---they are not products of theoretical deduction, but structural fossils left in engineering history. The core thesis of this chapter: governance is not designed; it is forced out by evolutionary pressure.
+\medskip
+
+\S\ref{sec:definition} established the definitional framework of the narrow Agent and the Three-Layer Concentric Model. The value of this framework lies not in conceptual tidiness, but in its ability to explain a fact that puzzles engineering practitioners: why have seven independently developed Agent systems---sharing the same core loop skeleton and the same tool protocol language---diverged in architecture toward radically different directions? What drove these divergences?
+
+\textbf{Sample selection limitation statement.} This paper discusses Agent systems that have actually appeared as of July 2026, use LLMs as their primary non-deterministic reasoning node, are capable of invoking tools, and are oriented toward external practical outputs. The selection criteria for the seven systems (Codex CLI, Claude Code, OpenCode, Hermes, Cline, Cherry Studio, trae-agent) are: having a real user base, accessible source code, and coverage of different initial scenarios (terminal / IDE / standalone service / desktop / research). This boundary is for selecting comparative samples and is not a sufficient or necessary definition of a general Agent.
+
+To express it in the inductive language of source-code investigation: no team began their project by first writing a ``Manifesto of Agent Design Philosophy'' and then deriving their permission pipelines and sandbox strategies from it. The real process is Darwinian adaptive radiation---different initial scenarios and resistances forced teams to continuously solve specific failures, costs, and user frictions, forcing them to grow particular structures for state, permission, recovery, tools, hosts, and interaction. After long-term sedimentation, the architecture in turn presents itself as a de facto system philosophy.
+
+Permission pipelines were not drawn on a whiteboard---they were iterated out after users complained too many times ``don't make me click confirm every time''; state persistence was not derived from first principles---it was upgraded from in-memory to SQLite after ``the system crashed and the user lost three hours of work''; capability extension mechanisms were not foreseen by architects---they were forced into existence upon discovering that ``every new tool bloats the core's schema.''
+
+Different environmental soils caused these systems to evolve into species almost unrecognizable to each other at the architectural level: a system running on a \$5 VPS that uses \texttt{check\_fn} to prevent Docker daemon jitter from causing entire tool groups to silently disappear (Hermes), and a system whose Electron Renderer would crash mid-streaming-output, leading to the design of resume tokens and state machines (Cherry Studio)---these two face entirely different engineering problems at the state governance layer.
+
+Table~\ref{tab:seven_systems_detail} summarizes the birth scenarios of the seven systems, the core pressures encountered during iteration, and the key architectural structures that evolved to address those pressures.
+
+\input{tables/seven_systems_detail.tex}
+
+\subsection{Initial Conditions and Evolutionary Trajectories of Each System}
+\label{sec:evolution_per_system}
+
+The above evolutionary framework needs an empirical foundation: from what starting points did these seven systems originate, and driven by what forces did they grow into their present forms? Figure~\ref{fig:seven_systems_evolution} provides a panoramic view---the seven systems independently originated in completely different ecological niches, yet collectively converged on the same Prokaryon loop. The specific source-code anchors and implementation details for each system are collected in Appendix~\ref{sec:app_evolution_evidence}; this section focuses on the evolutionary dynamics themselves---who appeared first, who was a response to whom, and who diverged along which path at what point in time.
+
+\input{figures/fig_seven_systems_evolution.tex}
+
+\subsubsection*{Cline (2024.06): A Weekend Hackathon Prototype}
+
+June 2024, roughly ten days after the release of Claude 3.5 Sonnet. Saoud Rizwan read about the agentic coding capabilities described in the model card at Anthropic's Hackathon---cross-file reasoning, multi-step tasks, large context windows---but there were no tools enabling VS Code users to use Claude in this way. He spent a weekend building a prototype, called ``Claude Dev,'' and published it to the VS Code Marketplace.
+
+This prototype had no rigid design constraints. One interesting result: early users spontaneously formed a two-stage habit of ``first let the agent produce a plan, review it, then execute''---later solidified into Cline's signature Plan/Act pattern. It proved that valuable architectural features can originate from usage patterns rather than initial design.
+
+The real architectural explosion occurred in 2025---\$32M in funding, the team expanding from 1 to 20+ people. The core structures forced out included: a four-layer SDK separation that completely decouples state persistence from the Agent loop; a RuntimeHost abstraction that allows the same Agent logic to run unmodified across VS Code extensions, CLI, and JetBrains plugins; a Hub daemon that allows multiple clients to share the same session, continue execution after disconnection, and restore upon reconnection; and a Cron Reconciler pattern that completely eliminates false negatives and false positives in file watching. Cline's trajectory is the clearest ``from monolith to platform'' case among the seven---born as a one-person weekend prototype, one year later a complete Agent runtime platform.
+
+\smallskip\noindent\textit{Cline's evolution from monolith to platform reveals a pattern: continuous sessions across multiple host processes are not a concurrency optimization problem, but a core requirement of State Governance.}
+
+\subsubsection*{Cherry Studio (2024.H2): A Multi-Model Chat Client}
+
+Second half of 2024, a personal project by a former ByteDance product manager. An Electron desktop client whose core value proposition was simple: ``no need to switch between multiple AI websites.'' Came bundled with 300+ preset AI assistants, knowledge-base RAG, and Mermaid diagram rendering.
+
+Key fact: the Agent was not a birth feature. After Cherry Studio incorporated in early 2025, Agent mode was only added as a new feature in the v1.6.x/v1.7.x series (around late 2025). This means its Agent architecture was not designed on a blank canvas---it was squeezed into an already-existing large Electron chat client.
+
+This produced its most distinctive set of designs. The Main process is the sole entry point for LLM calls and the file system; the Renderer process is responsible only for UI. The Agent engine had no choice but to run in the Main process, with all output the user sees relayed through an IPC bridge. This in turn forced out three key capabilities: closing the window without interrupting Agent execution, replaying buffered events upon reopening; automatically marking{\cjkfont 遗留} pending messages as errors during crash recovery; and a deterministic composition strategy for Hooks contributed by three different sources---execute sequentially, receive the previous hook's return value, and retry the entire chain if any hook requests ``retry.''
+
+Cherry Studio's evolution reveals an important pattern: its distinctive structures were not derived from Agent requirements but forced out by constraints imposed by the Electron process architecture. Had the Agent been a birth feature, these designs might have been entirely different.
+
+\smallskip\noindent\textit{The Cherry Studio case exposes the structural consequences of platform choice---Electron's multi-process architecture locks the Agent engine into the Main process; the three capabilities of non-interrupted execution after window close, crash state recovery, and deterministic multi-source Hook composition were all forced into existence under the factual constraint that ``the Agent was not a birth feature.''}
+
+\subsubsection*{Claude Code (2025.02): The Catalyst Defining the ``Terminal AI Coding Agent'' Category}
+
+February 24, 2025, Anthropic released Claude Code Research Preview---the first terminal-native coding Agent from a mainstream AI lab. The initial version was a lightweight CLI with a core loop of a few thousand lines. But its significance far exceeds its code volume: it proved that an agent could, without relying on an IDE, drive the file system and shell directly through natural language in the terminal. 25,000+ GitHub stars in one week. Six weeks later, two direct responses appeared---OpenCode and Codex CLI.
+
+Iteration pushed it to another order of magnitude. The core query engine swelled to roughly 46,000 lines---six categories of logic (LLM streaming calls, tool-call detection, permission interception, result injection, token budget checking, context compression triggering) gradually merged into a single file across multiple major version iterations. The four-layer context degradation forced out by long-session pressure---tool result substitution $\to$ history truncation $\to$ compression $\to$ overflow retry---is a progressive degradation sequence that only escalates when the previous layer genuinely fails.
+
+Claude Code holds a special position in this paper's core argument: it is the only one of the seven born without any ``deformed structures forced by the environment.'' But even with the cleanest birth, iteration still grew a 46,000-line God class and a four-layer degradation path. Environmental constraints are not the only evolutionary driver---internal complexity accumulation is itself one.
+
+\smallskip\noindent\textit{Even with the cleanest birth environment, internal complexity accumulation is itself an evolutionary driver no less potent than environmental constraints---the 46,000-line God class and four-layer degradation path are not products of any external pressure, but the inevitable result of a system freely expanding under unconstrained conditions.}
+
+\subsubsection*{OpenCode (2025.03): A One-Person Go Terminal Project}
+
+March 21, 2025, a personal project by Kujtim Hoxha. Go language + Bubble Tea TUI. Four commits in two days, a basically working agent in one week, LSP support added in the second week.
+
+OpenCode was never a VS Code extension. Its initial environmental conditions were pure terminal---one person, a few days, a Go TUI agent. Dax Raad, founder of SST/Anomaly, joined in April and from May onward led a full rewrite of the backend from Go to TypeScript+Bun---motivated by connecting to hundreds of providers on models.dev. The TUI was not rewritten from Go Bubble Tea to the self-built OpenTUI until October.
+
+The backend rewrite unexpectedly produced a client-server architecture---the new backend (TypeScript+Bun) and the old TUI (Go) needed a communication protocol. Once the engine and frontend were separated, state consistency and recoverability became hard problems. This forced out a distinctive algebraic system: each context source contains a stable identifier, JSON codec, failure-free loader, and pure renderer, with four operations covering the full lifecycle from initial generation to post-compression reconstruction. Another forced-out structure was opaque tools---tool behavior is hidden, and the contract only exposes I/O types. The purpose is not security, but guaranteeing ``tool declaration consistency'' after process separation: the frontend can render correct UI without ever asking about tool implementation.
+
+\smallskip\noindent\textit{The client-server architecture accidentally carved out by the backend rewrite upgraded context persistence from an ``optional optimization'' to a ``structural necessity''---the algebraic context system and opaque tool protocol are both engineering answers to maintaining state consistency between processes that do not share memory.}
+
+\subsubsection*{Codex CLI (2025.04): A Competitive Response to Claude Code}
+
+April 16, 2025, OpenAI released Codex CLI. Same day as o3/o4-mini. TypeScript/Node.js + React Ink TUI, Apache 2.0 open source. Simultaneously released the codex-1 model---a code-specialized version of o4-mini.
+
+The timeline says everything: Claude Code release (Feb 24) to Codex CLI release---an interval of less than 8 weeks. This is not a time window for independent conception from scratch. Open source (Apache 2.0) itself was also a strategic differentiator---Claude Code's source code is not freely usable.
+
+Codex CLI's most impressive architectural feature (OS-level security sandbox covering Linux/macOS/Windows) was not present at birth. It was only established as a competitive moat after the full Rust rewrite launched in June 2025. Beyond this, two design choices have special structural value. The first is tiered approval: four tiers of approval intensity, where the approver can be a human or an independent automated review Agent---the only design among the seven that introduces a non-human reviewer into the approval chain. The second is full event persistence: Codex's state is not a ``snapshot'' but a complete, replayable, reconstructable event stream. This forms a clear philosophical contrast with Claude Code's multi-layer compression. Codex pursues complete reconstructability (driven by security audit requirements), while Claude Code pursues sufficiency-for-reasoning after compression (driven by context window budget).
+
+\smallskip\noindent\textit{The philosophical contrast between full event persistence (Codex CLI) and multi-layer context compression (Claude Code) exposes the irreconcilability of two evolutionary pressures---security audit demands complete reconstructability, while context budget demands sufficiency-for-reasoning after compression.}
+
+\subsubsection*{trae-agent (2025.06): A Research Core Distilled from a Closed-Source Product}
+
+A system easily misread. trae-agent is not TRAE IDE. TRAE IDE is ByteDance's closed-source VS Code fork released in January 2025, with 6M+ registered users in 12 months and free model inference. trae-agent is the open-source Agent research core (MIT license) distilled from it 5 months after product release. It contains the core Agent loop, tool system, LLM client abstraction, and evaluation framework, but is completely stripped of VS Code/Electron integration.
+
+This determines its unique value: it is the only one of the seven that takes ``researchability'' rather than ``robustness'' as its first principle. No need for complex recovery (tasks are short-horizon and repeatable), no need for approval pipelines (lab environment with full observation), no need for multi-Agent delegation (ablation experiments require variable control).
+
+The most interesting structure forced out by this positioning is the Lakeview metacognitive layer---a separate LLM call specifically analyzing each step of the main Agent's trajectory, classifying steps into predefined behavior labels. Essentially an ``agent that observes the agent,'' not to help the main Agent do better, but to allow researchers to understand afterward why it did what it did. Another structure is the full-trajectory JSON audit trail---similar in form to Codex CLI's JSONL but with a completely different purpose: Codex's JSONL is runtime recovery infrastructure; trae-agent's trajectories are post-hoc analysis tools.
+
+Here, a note important for subsequent chapters: the ``six platform constraints'' discussed in Chapter 10 (prohibition of sub-sub-agent nesting, uneven agent capabilities, invisible meta-information, missing rollback/resume, local machine performance bottlenecks, hard tool quota caps) originate from TRAE IDE's closed-source ``embedded'' architecture. The open-source trae-agent core is not subject to these constraints. The difference between the two reminds us: an Agent system's governance capability boundary depends not only on the core loop design, but even more on the runtime host architecture.
+
+\smallskip\noindent\textit{trae-agent's choice reveals a dimension overlooked by other systems: when ``researchability'' rather than ``robustness'' becomes the first principle, the system needs no complex recovery or approval pipelines, but must enable researchers to understand, after the fact, the causal chain of every decision the Agent made at each step.}
+
+\subsubsection*{Hermes (2025.07): A Model Training Data Generator}
+
+July 22, 2025, Nous Research, known for open-weight models, created the Hermes repository. After 8 months of internal development, the first public tag appeared in March 2026. It differs fundamentally from the previous six systems: it was born with a dual purpose---it is both an Agent and a training data generator. The RL training environment and parallel trajectory generator in the source code expose its closed-loop logic: Agent executes task $\to$ generates trajectory $\to$ trajectory trains next-generation model $\to$ stronger model drives stronger Agent.
+
+After going public, Hermes experienced a community explosion---within two weeks of the v0.2.0 release, 63 contributors merged 216 PRs. The structure most forced out by community pressure was the multi-platform messaging gateway---Telegram, Discord, Slack, WhatsApp, and 20+ other platforms. But Hermes's three most valuable structures come from its 8 months of internal development.
+
+First, the prompt cache inviolability principle. Hermes is the only one of the seven that treats Anthropic prompt caching stability as an explicit design constraint: the system prompt is built only once per session, and tool changes are injected through user messages. This shaped a distinctive tool registration system---each module self-registers upon loading, and the discovery phase first statically scans to confirm registration behavior before deciding on imports.
+
+Second, transient fault tolerance (\texttt{check\_fn}). In a multi-platform environment, a Docker daemon response latency of 2 seconds should not cause an entire group of tools to silently disappear. Hermes's \texttt{check\_fn} has dual-layer protection: caching avoids frequent probing, and failures within the recent-success time window are treated as glitches---failure results are not cached. This is not common fault-tolerance practice, but a defense layer specifically designed for the scenario ``tools should not disappear due to short-term jitter.''
+
+Third, the Skills-Curator knowledge closed loop---the most complete cross-session learning system among the seven. After the Agent completes a task, it automatically creates or updates reusable skill files; the Curator manages the skill library lifecycle; the Memory Provider maintains cross-session factual memory. This makes Hermes the only one of the seven that treats ``accumulating experience'' as a core runtime behavior---in other systems, Skills and Memory are add-on features; in Hermes, Skills are one of the purposes for which the Agent exists.
+
+\smallskip\noindent\textit{Hermes's dual purpose---both Agent and training data generator---forces the system to simultaneously erect defense layers across three dimensions: prompt cache stability, transient fault tolerance, and cross-session knowledge accumulation. This makes its governance demands naturally higher than any single-purpose system.}
+
+\subsection{Convergence Beneath the Divergence: Why the Prokaryon Never Changes, and Why the Cortex Is Unpredictable}
+\label{sec:evolution_convergence}
+
+\S\ref{sec:evolution_per_system} walked through the independent evolutionary paths of the seven systems in birth chronological order. Placing the seven paths side by side, one fact is inescapable: they have diverged in the Eukaryon and Cortex toward almost mutually unrecognizable directions---yet the core loop has never changed. The seven, without any coordination and without sharing programming languages, independently converged on the same core form: \textbf{call model $\to$ use tool $\to$ inject result $\to$ repeat}. Cherry Studio's Electron process architecture, Codex CLI's OS-level sandbox, Hermes's \texttt{check\_fn}---all merely added control layers around this loop, never changing the loop itself.
+
+The reason lies in underlying API constraints, not in design philosophy. Mainstream LLM APIs in 2026 impose three rigid boundaries that constitute an inescapable potential well:
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt,topsep=3pt]
+\item \textbf{Discrete round interaction.} The model API is stateless---each call requires the full input context and disconnects after returning. The core loop is necessarily a discrete step-by-step advance.
+\item \textbf{Blocking tool-call protocol.} The model emits a tool call, the Agent executes the tool, collects the result, and injects it into the next round's prompt. The ``call $\to$ execute $\to$ wait for result $\to$ inject'' blocking loop is an API-enforced interaction protocol, not a choice of Agent architecture.
+\item \textbf{Finite context window.} Each round has a limited token budget, forcing compression and degradation in long sessions---but this only adds management strategies at the periphery, without changing the loop structure itself.
+\end{enumerate}
+
+The seven did not choose the same core loop---the same core loop chose them.
+
+The flip side of this convergence story is the essential unpredictability of the Cortex. \S\ref{sec:definition} gave the operational definition of the Cortex: any external system that can be driven through a language sequence can be connected to the \Cortex{}, with language as the universal bus. This means the Cortex's form is determined not by the API but by the ``language control demands'' of its birth scenario. Codex CLI issues OS sandbox instructions, Hermes issues messaging gateway instructions, Cherry Studio issues IPC bridge instructions---their Cortex layers look completely different. This is not an accident of evolution, but a direct consequence of the Cortex's design principle: it is, by definition, open.
+
+Sandwiched between the locked Prokaryon and the open Cortex is the Eukaryon---the only layer among the three constrained in both directions simultaneously. Downward, it is constrained by the Prokaryon's discrete round structure (governance operations can only be inserted at step boundaries); outward, it is constrained by the Cortex's openness (any Cortex extension can introduce new security boundaries and state dependencies). Codex's sandbox, Cherry's process-separation state machine, Hermes's \texttt{check\_fn}, Cline's Hub/Spoke---the divergence of the seven Eukarya is, at bottom, seven different answers to the same question: between a locked core loop and an unpredictable Cortex, what should governance look like?
+
+This three-layer structure is not only a faithful description of evolutionary history---each layer can be derived from first principles. The next chapter sets out to do exactly this: starting from the discrete round structure of the API, elevate the convergence of the Prokaryon from an empirical observation to a formal proposition.
+
+\subsection{The Collective Blind Spot in Evolutionary History: L4 Cross-Execution-Surface Handoff Governance}
+\label{sec:evolution_l4_blind_spot}
+
+The above three-layer structure also explains why L4 (cross-execution-surface handoff governance) became a collective blind spot in evolutionary history: the Prokaryon offers nothing to optimize, the Cortex is not determined by governance, and the Eukaryon's priorities are set by the birth environment---the seven birth environments imposed survival-level pressures at L1--L3, yet none required ``after execution completes, hand over a structured list of unclosed items and verified conclusions to the next executor.'' L4 is not unimportant---it simply has not yet reached a survival-level threshold on any system's environmental pressure spectrum. This section uses a four-level continuity scale to quantify this gap:
+
+\begin{itemize}[leftmargin=*,itemsep=3pt,topsep=3pt]
+\item \textbf{L1 (Intra-long-session continuity)}: A single session spans multiple model calls and tool executions, maintaining continuous progress. Typical mechanisms: context compression, token budget management.
+\item \textbf{L2 (Cross-process recovery)}: After a process crash or session termination, recover to a state from which execution can continue. Typical mechanisms: resume tokens, checkpoint recovery, event stream replay.
+\item \textbf{L3 (Cross-task accumulation)}: Experience, skills, or knowledge from a previous task carried into the next task. Typical mechanisms: Skills, Memory, tool library accumulation.
+\item \textbf{L4 (Cross-execution-surface handoff governance)}: After one execution completes, hand over to the next executor structured, independently verifiable handoff information---closed items, unclosed items, key decision justifications, verified conclusions, current responsibility status, and resume entry point.
+\end{itemize}
+
+Table~\ref{tab:l1_l4_gap} uses these four levels as a yardstick to examine the continuity capabilities currently engineered in the seven systems.
+
+\begin{table}[htbp]
+\centering
+\caption{L1--L4 Continuity Capabilities of the Seven Systems}
+\label{tab:l1_l4_gap}
+\small
+\begin{tabular}{p{2.2cm}cccp{2.2cm}}
+\toprule
+\textbf{System} & \textbf{L1 Long-Session} & \textbf{L2 Cross-Process} & \textbf{L3 Cross-Task} & \textbf{L4 Handoff Governance} \\
+\midrule
+trae-agent & max\_steps & --- & --- & --- \\
+OpenCode & compaction & Epoch recovery & --- & --- \\
+Claude Code & multi-layer compression & resume & MEMORY.md & --- \\
+Codex CLI & compaction & rollback recovery & Skills, Hooks & --- \\
+Cline & compaction & Hub restore & Rules, Skills & Cron report \\
+Hermes & compression & SessionDB & Memory, Curator & Kanban recent \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This table reveals the most consistent finding in evolutionary history: \textbf{L4 is the weakest link across all seven.} L1--L3 already have coverage in various systems---compaction and resume are standard equipment, Skills/Memory already have multiple implementations---but L4 has not reached an engineered level in any of the seven. Cline's Cron report and Hermes's Kanban are the designs closest to L4, but what they record is ``what tasks were completed'' or ``what tasks are in the queue,'' not L4's core information structure: which judgments on the current surface are verified, which are tentative, which are based only on the previous executor's local information, and at which node the next executor must re-verify.
+
+No blame attaches to them---their birth scenarios never required cross-surface handoff. But if one accepts that long-horizon practice as defined in \S\ref{sec:three_step} requires non-precomputable sequential dependency chains where $K_{i+1} \notin \operatorname{Fold}(I_i)$, then in a long-horizon task interleaved across multiple execution surfaces, L4 is not an optional feature---it is the only structural defense against an executor substituting local memory for global state at checkpoints where information is not closed.
+
+This brings us to the core argumentative gap of this paper. The seven systems diverged toward radically different architectures, yet are strikingly unanimous in their L4 blank. That is what the next chapter discusses.
+
+\FloatBarrier

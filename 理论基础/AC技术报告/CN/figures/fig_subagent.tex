@@ -1,0 +1,30 @@
+% 图4：Subagent注意力浓缩示意图（插入§6 Subagent与媒介强制）
+\begin{tikzpicture}[
+    box/.style={rectangle, draw, minimum width=5cm, minimum height=2.5cm, align=center, rounded corners, font=\sffamily},
+    arrow/.style={->, >=Stealth, thick, draw=black!30}
+]
+
+\node[box, draw=black!25, fill=black!3, minimum width=6.5cm, minimum height=3.2cm, text=black!80] (main) {
+    \textbf{主线程上下文}\\[3pt]
+    \normalfont\small\textcolor{black!60}{spec + rules + 当前进度}\\
+    \normalfont\small\textcolor{black!60}{+ 多任务混杂 $\to$ \textbf{注意力稀释}}
+};
+
+\node[box, draw=teal!40!gray!40, fill=teal!8!gray!3, text=black!80] (sub1) at (7.5, 1.5) {
+    \textbf{Subagent A}\\[3pt]
+    \normalfont\small\textcolor{black!60}{任务 + 隔离约束}\\
+    \normalfont\small\textcolor{black!60}{$\to$ \textbf{高注意力浓度}}
+};
+
+\node[box, draw=cyan!40!gray!40, fill=cyan!8!gray!3, text=black!80] (sub2) at (7.5, -1.5) {
+    \textbf{Subagent B}\\[3pt]
+    \normalfont\small\textcolor{black!60}{任务 + 隔离约束}\\
+    \normalfont\small\textcolor{black!60}{$\to$ \textbf{高注意力浓度}}
+};
+
+\draw[arrow] (main.north east) -- (sub1.west) node[midway, above, text=black!60, font=\sffamily\small] {隔离分发};
+\draw[arrow] (main.south east) -- (sub2.west) node[midway, below, text=black!60, font=\sffamily\small] {隔离分发};
+
+\node[align=center, below=0.4cm of main, font=\sffamily\small, text=black!60] {局部压缩 $\;=\;$ 高质量执行压缩 $\;\to\;$ 主线程保留调度空间};
+
+\end{tikzpicture}

@@ -1,0 +1,145 @@
+% Ch8 Cortex（皮层）：Progressive Disclosure as a Capability Supply Chain
+% Follows from Ch5 ending——Eukaryon（真核） manages "remembering" and "boundaries," Cortex（皮层） manages "what it can do"
+
+\section{\Cortex: Progressive Disclosure as a Capability Supply Chain}
+\label{sec:cortex}
+
+% === Navigation ===
+% Positioning sentence: which sub-question of [doing Agent well] does this chapter answer
+% Preceding sentence: why must this sub-question be answered at this point
+% Concluding sentence: after reading this chapter, what practice should the reader change, what misconception abandon, what judgment adopt
+
+\medskip
+\noindent\textbf{Chapter Positioning.} This chapter is the capability-layer supplement to Decision Five (Separation of Capability and Governance). Having established the infrastructure of state governance and power governance, one must decide "what tools to give the Agent"---this decision cannot rest on the assumption of "the more the better," but must find the engineering optimum between capability and cognitive load. The design goal of the Cortex{\cjkfont（皮层）} layer is "correctness"---letting the model see the right capability at the right time.
+\medskip
+
+§\ref{sec:prokaryon} showed that the seven systems share the same invocation skeleton at the bottommost layer, and §\ref{sec:eukaryon} revealed the deep divergence among the seven systems on state governance and power governance. But at the outermost layer---the tool sets, skill libraries, and extension capabilities that systems provide to models---the differences among the seven systems reach their maximum. This chapter argues: this layer of divergence is correct architectural layering.
+
+\subsection{The Semipermeable Membrane: The Selective Boundary Between the Model's Attention Space and the External World}
+\label{sec:cortex_commonality}
+
+The fundamental problem of the \Cortex{} is \textbf{selective permeability}. The model's attention space is a fixed-capacity token budget---the effectively usable interval of the context window is locked by the objective constraint of the attention budget. Meanwhile, the external capabilities that can be connected---tools, knowledge sources, Skill libraries, services---are theoretically unbounded. This tension forces a layer of selection mechanism: at each step, the system must decide in a principled manner which capabilities are allowed to pass through the boundary into the model's attention space and which are blocked outside. The \Cortex{} is this boundary---a \textbf{semipermeable membrane}.
+
+\medskip
+\noindent\textbf{The Pipe Structure of the Membrane.} Two types of pipes are distributed across the membrane:
+
+\begin{itemize}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item \textbf{Penetrating Pipes (Model-Side Visible)}: The model perceives their existence or effects---Skills descriptors, MCP tool declarations, RAG retrieval results, Memory recall. These pipes expand the model's information or action boundaries and directly participate in the model's attention allocation.
+\item \textbf{Non-Penetrating Pipes (Pure System-Side)}: The model does not perceive their existence---heartbeats, audit logs, automatic snapshots, Hooks/Guards (intercept without notifying the model). These pipes maintain the system's survivability, security, and observability but do not enter the model's attention space.
+\end{itemize}
+
+A key asymmetry exists between these two types of pipes: \textbf{pure system-side pipes can exist independently; pure model-side pipes cannot.} Any model-visible capability (a Skill descriptor, a tool declaration) must have a system-side infrastructure that enables it to be "seen" and "executed." Formally, let system-side existence be $1$ and model-side perception be $1$; pipes on the membrane can only take
+\[
+(1,0) \text{ or } (1,1), \quad (0,1) = \emptyset.
+\]
+$(0,1)=\emptyset$ is a structural constraint, not a fillable state. If someone claims to have designed a "pure model-side Cortex capability," it has either already been internalized into Eukaryon (become resident context, no longer belonging to Cortex) or it necessarily depends on some stateless API on the system side.
+
+This asymmetry precisely distinguishes \cortex{} from \prokaryon{} and \eukaryon{}.
+
+\prokaryon{} is responsible for parsing tool calls in model outputs into actual execution. \eukaryon{} is responsible for defining the permeability rules of the membrane: state governance governs inbound permeability conditions (what information may penetrate the membrane to enter the model under what conditions), and power governance governs outbound permeability conditions (what actions of the model may penetrate the membrane to reach the external world under what conditions). \cortex{} is responsible for executing the permeability rules: pipe registration, scheduling, and toggling on the membrane.
+
+The division of labor among the three layers on the tool invocation path is as follows: \cortex{} executes membrane permeability (pipe toggles control what the model sees), \eukaryon{} defines permeability rules (under what conditions penetration is allowed), and \prokaryon{} executes the calls that have already penetrated (the protocol engine).
+
+\subsection{Two Dimensions of Penetrating Pipes and Mechanism Positioning}
+\label{sec:cortex_pipe_taxonomy}
+
+In current Agent engineering practice, the capability mechanisms of \cortex{} appear in many forms: MCP (Model Context Protocol) provides a standardized tool discovery and invocation protocol; Skills provide programmatic knowledge units that can be loaded on demand; Hooks insert custom behavioral interception points before or after model reasoning or tool invocation; Plugins introduce external capabilities through generic extension interfaces. These names are conventions in engineering practice---they describe "what people currently call things," but they do not answer "what architectural problem the \Cortex{} is actually solving." To answer this question, one must first establish an analytical coordinate system for Cortex capabilities.
+
+\noindent\textbf{Two Dimensions of Penetrating Pipes.} For pipes that penetrate the membrane (capabilities perceivable by the model), two essential dimensions determine their governance attribution:
+
+\textbf{Dimension One: Direction.}
+\begin{itemize}[leftmargin=*,itemsep=3pt,topsep=3pt]
+\item \textbf{Inbound} (External $\to$ Model Context): External information injected into the model's attention space. Governance attribution $\to$ State Governance (relevance, timeliness, context budget). Failure mode $\to$ attention dilution or silent omission.
+\item \textbf{Outbound} (Model $\to$ External World): Model intent reaching the external world. Governance attribution $\to$ Power Governance (permissions, sandboxing, rollback). Failure mode $\to$ irreversible damage or transgression.
+\end{itemize}
+
+\textbf{Dimension Two: Activation Condition} (three discrete positions on a spectrum):
+\begin{itemize}[leftmargin=*,itemsep=3pt,topsep=3pt]
+\item \textbf{Resident}: Always present, does not vary with context (system prompt, project rules). Highest attention cost, trigger precision is 1.
+\item \textbf{Conditionally Available}: Whether to penetrate is dynamically determined based on task state, permission mode, or checkpoint type (permission mode switching changes the visible tool set, loading relevant Skill descriptors based on the current checkpoint).
+\item \textbf{On-Demand Triggered}: Triggered by semantic matching or explicit model request (RAG retrieval, Memory recall, model requesting to load full Skill content, result reinjection after tool invocation). Lowest attention cost, trigger precision depends on match/retrieval quality.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Positioning of Existing Mechanisms on the Membrane.} With the two dimensions of direction and activation condition, MCP / Skills / Hooks / Plugins cease to be classification frameworks---they are conventional names for specific positions on the membrane. The full lifecycle of a single name may encompass multiple penetration events:
+
+\begin{itemize}[leftmargin=*,itemsep=3pt,topsep=3pt]
+\item \textbf{Skill Descriptor Injection} $\to$ Inbound $\times$ Resident or Conditionally Available (descriptor pushed into context by the framework).
+\item \textbf{Skill Full Content Loading} $\to$ Inbound $\times$ On-Demand Triggered (framework auto-match or model explicit request).
+\item \textbf{MCP Tool Declaration} $\to$ Outbound $\times$ Conditionally Available (tool visible in the list).
+\item \textbf{MCP Tool Invocation} $\to$ Outbound $\times$ On-Demand Triggered (model initiates the call) + Inbound $\times$ On-Demand Triggered (result reinjected).
+\item \textbf{Hook} $\to$ Non-Penetrating Pipe (pure system-side outbound interception---belongs to the execution arm of power governance, whose governance logic has been fully discussed in §\ref{sec:eukaryon}).
+\end{itemize}
+
+Names are contingent; membrane positions are essential. The predictive power of the framework derives from this: any future new protocol or standard need only answer three questions to be precisely positioned and have its governance requirements derived: inbound or outbound? When activated? What is the per-penetration cost?
+
+Based on the above membrane positioning, a general architectural principle can be refined.
+
+\begin{proposition}[Capability--Governance Separation Principle]
+\label{prop:capability_governance_separation}
+The architecture of an Agent system should separate "what the capability is" (belongs to \cortex{}, pipe registration on the membrane) and "when and how the capability is activated" (belongs to \eukaryon{}, permeability rules of the membrane) into two independent design dimensions. \cortex{} is responsible for organizing the pipes on the membrane: defining tool interfaces, managing skill lifecycles, registering interception points; \eukaryon{} is responsible for governing membrane permeability: deciding which pipes penetrate under the current permission mode, which skills should be activated at the current checkpoint, which interception points should trigger in the current context. The two are decoupled through a unified registration interface, so that capability providers need not know the permeability rules, and permeability rules need not understand capability details.
+\end{proposition}
+
+\subsection{Progressive Disclosure as a Membrane Scheduling Problem}
+\label{sec:cortex_progressive}
+
+In the design discussions of Agent systems, "Progressive Disclosure" is often categorized as a UI/UX strategy---"don't dump all menu items on the user at once; unfold gradually as needed." But when this intuition is transplanted to the \cortex{} layer, the subject shifts from "user" to "model": it is no longer "don't dazzle the user" but "don't inject all capabilities into the model's attention space at once." This shift is not rhetorical but structural: it is not a friendly design to "keep the model from being confused," but a resource allocation decision forced by the objective constraint of the attention budget. Under fixed throughput and facing an unbounded capability space, the membrane scheduling problem is unavoidable.
+
+Recall the three types of scarce resources introduced in §\ref{sec:eukaryon}: context window (attention resource), token budget (compute resource), and human attention (judgment resource). Among these three, the first two bear direct pressure at the \cortex{} layer. A typical Agent system may have 50+ registered MCP tools, 20+ Skills, and 10+ Hook interception points. If each tool declaration's JSON Schema consumes 500--2000 tokens on average, fully exposing a medium-scale \cortex{} capability library would consume 25000--100000 tokens for tool declarations alone. The problem is not "it won't fit"---modern large models' context windows run to millions of tokens, and accommodating these declarations is not infeasible in capacity terms. The real problem is the proportion inversion: when the token overhead of tool declarations approaches or even exceeds the tokens of actual task content, we face a situation where "the soy sauce costs more than the chicken." The metadata describing capabilities itself becomes the main consumer of the attention budget, squeezing out the content that truly carries task semantics. The bottleneck of the attention budget is not the capacity ceiling but the fact that metadata should not eat up the bulk of the cognitive budget.
+
+Thus, \cortex{}'s progressive disclosure is a structural necessity, not an optimization.
+
+Its engineering meaning is not controlling the pace of information presentation at the UI level, but rather \textbf{implementing independent on-demand projection mechanisms at three levels---the tool registration layer, the skill loading layer, and the interception-point activation layer}---ensuring that the model sees only the capability subset most relevant to its current context in each round.
+
+This judgment elevates \cortex{}'s progressive disclosure from a presentation-layer topic to a membrane scheduling strategy.
+
+Progressive disclosure at the presentation layer---an IDE highlighting only the current diff rather than displaying the full change history, a terminal showing only the most recent $N$ lines of output rather than the full log---is the same principle manifested at the outermost layer (§\ref{sec:presentation} will unfold the presentation layer's own convergence logic). But it is not an "application" of the \cortex{} layer's progressive disclosure; rather, both are independent realizations of the same principle at three different stack layers. The three layers are not mutually substitutable: capability filtering at the \cortex{} layer cannot substitute for information compression at the presentation layer, and vice versa.
+
+It is worth noting that projection is not a phenomenon exclusive to \cortex{}. Even at the bottommost \prokaryon{} layer, a passive form of projection exists: the conversation history the model sees at invocation round $t$ only contains the tool results actually invoked in previous rounds---tools not invoked, capabilities filtered out, and Skills not activated never appeared in the context. This is not an actively designed filtering mechanism of \prokaryon{} but rather a byproduct of the protocol itself: only calls actually executed leave traces in the history. The significance of this observation is: \textbf{projection is an inherent property of every layer of an Agent system; the difference lies only in whether it is actively designed or passively produced, coarse-grained or fine-grained.}
+
+\subsection{Hermes Tool Registry: An Engineering Exemplar of the \cortex{} Layer}
+\label{sec:cortex_hermes}
+
+Hermes's Tool Registry is designed around one core problem: how to let the model see only the capability subset relevant to the current context in each round, while making capability registration, discovery, and lifecycle management as automated as possible. Among the seven systems examined, it is the clearest on this problem. Three complementary mechanisms together form the complete answer.
+
+\smallskip
+\noindent\textbf{(1) AST Scanning---Zero Manual Registration.}
+At startup, Hermes scans Python source code in specified directories, uses AST static analysis to identify all functions marked with the \texttt{@tool} decorator, automatically extracts signatures, parameter types, and docstrings, and generates standard tool declaration JSON. No code is executed during this process. Engineering implication: adding a new tool requires only writing a Python function with the decorator. The registry auto-syncs on the next startup; no independent registration manifest needs to be maintained.
+
+\smallskip
+\noindent\textbf{(2) check\_fn + TTL---Conditional Projection.}
+Each tool can be bound to a \texttt{check\_fn} (boolean predicate) and a TTL. The system executes \texttt{check\_fn} before each round of calls, dynamically determining whether the tool should be visible to the model in the current context: check conditions cover permission mode, session state, and external environment. TTL provides a time-dimension expiration mechanism: after a specified number of rounds, the tool automatically becomes invisible, forcing re-evaluation.
+
+A refined implementation detail: check\_fn results are cached for 30 seconds, but if a tool recently returned as available and then briefly became unavailable, the system grants a 60-second grace window (preventing transient fluctuations such as Docker daemon load spikes from silently stripping the entire toolset), during which the most recent available result is used; failure results are not cached, ensuring the next call re-probes.
+
+\smallskip
+\noindent\textbf{(3) Transient Fault Tolerance---Graceful Degradation.}
+When check\_fn execution fails or scanning encounters anomalies, the registry does not crash. Faulty tools are marked "temporarily unavailable," and the system continues running with a reduced capability set. This embodies the correct engineering posture of \cortex{}: \textbf{unavailability of a capability does not equal unavailability of the system.} This forms a structural contrast with \prokaryon{}. The model API is a hard dependency (\prokaryon{} layer, disconnection means system halt); tool registration is a soft dependency (\cortex{} layer, disconnection means degraded operation).
+
+\medskip
+\noindent These three mechanisms---discovery (AST scanning), projection (check\_fn + TTL), degradation (transient fault tolerance)---verify the engineering feasibility of Proposition~\ref{prop:capability_governance_separation}: \cortex{} organizes the capability repository, \eukaryon{}'s check\_fn decides when to project, and the two are decoupled through a unified registry interface.
+
+\subsection{Architectural Properties of the Cortex: Pluggability and Division of Labor with Eukaryon}
+
+\medskip
+\noindent Beyond the Tool Registry, Hermes has also built a complete memory and skill management system: the Memory Provider handles cross-session knowledge retrieval and writing, and Curator manages the skill lifecycle (creation $\to$ activation $\to$ archiving $\to$ retirement). This system possesses a structural feature worth noting in engineering terms: memory retrieval and writing are automatically triggered each round, without depending on model requests; memory tool schemas are injected into the tool list at agent initialization; Curator runs continuously as a resident background system. These features mean that Hermes's memory system has in fact crossed the boundary between "optional Cortex plugin" and "quasi-Eukaryon infrastructure" as defined in §\ref{sec:state_governance}---it is not detachable, but deeply embedded in the agent's respiration cycle.
+
+\medskip
+\noindent This points to an empirical judgment with corrective significance for the three-layer model: \textbf{the boundary between Cortex and Eukaryon is not a static wall but a spectrum.} When a Cortex capability---whether tool registration or memory management---is made sufficiently heavy, sufficiently infrastructuralized, it naturally acquires Eukaryon properties. "Should it be placed in Eukaryon" is not a question answerable by a priori principles---it depends on what weight that capability has reached under the specific evolutionary pressures of the specific system. Hermes's empirical value lies precisely in simultaneously demonstrating the successful side of \cortex{} progressive disclosure (the Tool Registry) and the boundary side (the memory system). Both point together to the same conclusion: the separation of \cortex{} and \eukaryon{} is necessary architectural layering, but the specific dividing line between the two is not a constant---it is an engineering decision that requires ongoing judgment. When a memory system is made sufficiently infrastructuralized, it may acquire Eukaryon properties; this threshold varies by system and cannot be drawn a priori.
+
+\medskip
+\noindent From this spectrum judgment, one can naturally ask: what is the most fundamental architectural property of \cortex{} as an architectural layer? The answer has two dimensions---\textbf{pluggability} (what it itself is) and\textbf{ the division-of-labor interface with \eukaryon{}} (with whom and how it collaborates).
+
+\medskip
+\noindent\textbf{Pluggability.} \cortex{} is the layer with the greatest divergence among the seven systems: tool ecosystems, Skill organization approaches, host integration strategies---no two adopt the same approach. This is precisely correct architectural layering. Its core meaning is: different Agent instances can have different \cortex{} (tool sets, Skill libraries, host integrations) while sharing the same \prokaryon{} + \eukaryon{} foundation. The core loop and governance structure are architecturally fully consistent. Forcing the diversity of the capability layer into a unified standard harms domain adaptation precision; meanwhile, the convergence of \prokaryon{} and \eukaryon{} allows \cortex{} to fully differentiate without compromising governance consistency.
+
+\medskip
+\noindent\textbf{Recommendation and Clearance: The Interface Between \cortex{} and \eukaryon{}.} The division of labor between the two on tool visibility can be precisely delineated. \cortex{}'s progressive disclosure governs \textbf{relevance filtering}---within the current task domain and context, which tools are worth recommending to the model. \eukaryon{}'s tool visibility (first layer of the permission pipeline, §\ref{sec:power_governance}) governs \textbf{permission filtering}---within the candidate set produced by \cortex{}, which tools are allowed to be visible to the model. In one sentence: \cortex{} governs "should it be recommended," \eukaryon{} governs "should it be cleared." Conflating the two leads to misdiagnosing permission insufficiency as capability mismatch and making adjustments at an irrelevant registration layer---this is a direct corollary of Proposition~\ref{prop:capability_governance_separation} at the engineering diagnosis level.
+
+\medskip
+\noindent\textbf{Governance Boundary Judgment.} The expansion of the \cortex{} capability library does not translate uniformly into governance pressure on \eukaryon{}---the problems introduced by new tools are distributed across multiple layers. Idempotence and observability belong to tool design, whether a task is suitable for toolization belongs to task design, output visualization belongs to presentation-layer adaptation, and only permission boundaries and execution isolation belong to \eukaryon{}'s governance burden. Knowing what not to put into governance is itself part of governance capability. Pushing all non-governance problems into \eukaryon{} not only increases the governance burden but also blurs precise diagnosis---just as Proposition~\ref{prop:state_power_irreducibility} requires distinguishing "amnesia" from "transgression," governance capability likewise requires distinguishing "missing governance mechanisms" from "design defects in non-governance layers."
+
+\medskip
+\noindent The two dimensions ultimately converge on a single judgment: \cortex{}'s rich capabilities are the precondition for the existence of \eukaryon{} governance (with no capabilities to govern, governance runs idle); \eukaryon{}'s governance gates are the precondition for \cortex{}'s safe release. The two are not an opposition of expansion versus restriction, but two faces of the same architectural problem.
+
+\FloatBarrier

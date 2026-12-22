@@ -1,0 +1,156 @@
+% Ch12 The Structural Incompleteness of Feedback Signals
+% Source: 融合定稿大纲 §Ch10, 思考ds.md §VI, g3.md §IV (Feedback Bottleneck), 思考terra.md §VII (four dimensions of semantic non-closure), 工程框架的理解.md
+% Cross-references: Ch4 (evolution theory), Ch6 (Eukaryon governance), Ch11 (presentation-layer convergence)
+% Style anchor: 07_conclusion.tex
+
+\section{The Structural Incompleteness of Feedback Signals}
+\label{sec:feedback}
+
+% === Navigation ===
+
+\medskip
+\noindent\textbf{Chapter positioning.} Decision Six (acknowledging that governance cannot be automatically optimized) states: ``you cannot wait for an algorithm to automatically optimize Agent Governance.'' After the preceding two chapters discussed the engineering of governance from the perspectives of discrete structure and the presentation layer, we must confront a deeper difficulty: even if the presentation layer perfectly fulfills the Engineering Compensation conditions, the feedback produced by human rulings still cannot be automatically optimized. This chapter provides the root cause---fourfold semantic non-closure makes feedback signals structurally incapable of being automatically attributed and accumulated in the manner of gradient descent in model training.
+\medskip
+
+Chapter 11 discussed how the presentation layer, through an IDE-/workbench-like form, carries the EC-6/EC-7 requirements of human-machine collaboration. But how does Agent Governance itself improve? Why are Agent frameworks all ``evolved'' rather than ``designed''? This chapter argues: the root cause is that the feedback signals facing Agent Governance exhibit structural incompleteness---unlike the automatic gradients of LLM training, Agent Governance cannot obtain stable, differentiable, batchable feedback signals.
+
+This structural incompleteness explains why Agent frameworks are all ``evolved'' rather than ``designed''---as demonstrated by the seven-system environmental evolution history in \S\ref{sec:evolution}. It also explains why every step of progress in governance mechanisms within \Eukaryon{} (from L0's no persistence to L3's event sourcing, from no approval to multi-layer permission pipelines) was forced out by real failures, not derived from more elegant theory (the full development in \S\ref{sec:eukaryon}).
+
+\textbf{But this raises a deeper question:} if the improvement of these governance mechanisms cannot rely on automated feedback loops, what does the iteration of Agent Governance fundamentally depend on?
+
+\textbf{This chapter's answer} proceeds from the information structure of feedback signals to provide a structural explanation. The core insight is: the feedback signals facing Agent Governance exhibit fourfold semantic non-closure, making them structurally incapable of being automatically attributed and utilized in the manner of gradient descent in LLM training.
+
+Agent Governance is not entirely devoid of feedback signals. But these signals---from human judgments, independent review evaluations, test pass/fail outcomes---are information-structurally incapable of being automatically attributed, accumulated, and optimized in the manner of gradient descent. This is why this paper uses ``incomplete'' rather than ``absent'' to describe this limitation.
+
+\subsection{Contrasting Two Optimization Paradigms}
+\label{sec:feedback_comparison}
+
+Placing the feedback loop of LLM training alongside that of Agent systems side by side makes the chasm between them clearly visible.
+
+The feedback loop of LLM training:
+
+\begin{equation}
+x \to f(x) \to y \to L(y, y^*) \to \nabla \to \Delta f
+\label{eq:llm_feedback}
+\end{equation}
+
+In this loop, the loss function $L$ is differentiable---the gradient $\nabla$ can be back-propagated from the output layer to all parameters. $L$ is batch-computable---one batch contains thousands or tens of thousands of samples, with each sample independently contributing a scalar loss. $L$ does not require a human in the loop---$y^*$ is a pre-given label or an automatically verified result (the correct solution to a math problem, pass/fail of code tests), requiring no real-time human judgment.
+
+The feedback loop of Agent systems:
+
+\begin{equation}
+g \to \tau \to \Delta W \to \text{human judges ``is it good?''} \to \; ?
+\label{eq:agent_feedback}
+\end{equation}
+
+Here, $g$ is the task goal (``refactor this module's architecture,'' ``optimize the maintainability of this code''), $\tau$ is the Agent's execution trajectory (a series of tool calls, model inferences, and intermediate outputs), $\Delta W$ is the state change the Agent causes in the external world (file modifications, configuration changes, database writes). Then, the human makes a judgment---``is this change good?''---but after this judgment, the loop breaks. The `?' in Equation~\eqref{eq:agent_feedback} cannot be filled by automatic differentiation.
+
+The root of the break is not ``human judgment is too slow'' or ``human judgment is not abundant enough''---even if a human were willing to give a scalar score (1--5) for every Agent execution, that scalar itself cannot be decomposed into a gradient signal for governance rules (Rules/Skills/approval pipelines/checkpoint frequency). A ``3'' tells you ``not satisfied,'' but it does not tell you \textit{where} the dissatisfaction lies---is the state-handover format wrong, is the permission pipeline too loose, is the checkpoint frequency too low, or did the model's attention decay at that specific moment? Credit assignment over a long trajectory $\tau$ is non-trivial: from goal $g$ to the final human judgment, the path passes through multiple rounds of model inference, execution results of tool calls, state changes in the external world, and multiple interventions by \Eukaryon{} governance mechanisms. Every step could be part of the reason for ``good'' or ``bad,'' but no one can read each step's contribution directly from the score.
+
+\subsection{The Four-Dimensional Framework of Semantic Non-Closure}
+\label{sec:semantic_nonclosure}
+
+The unfillability of `?' in Equation~\eqref{eq:agent_feedback} is rooted in the fourfold semantic non-closure facing Agent practice. These four dimensions of non-closure constitute the complete diagnostic matrix of the structural incompleteness of feedback signals.
+
+\begin{enumerate}[leftmargin=*,itemsep=6pt,topsep=6pt]
+
+\item \textbf{Goal semantics are not closed.} ``Do it well,'' ``reliable,'' ``appropriate,'' ``don't break existing usage''---these goal descriptions, which appear frequently in real engineering, do not equate to any single computable objective. LLM training can define $L(y, y^*) = \mathbf{1}[y \neq y^*]$ on math problems because $y^*$ is the unique, mechanically verifiable correct answer. But ``refactor this module well'' has no unique correct answer---the direction of the refactoring (performance-first or readability-first), its boundaries (how large a scope counts as ``refactoring'' vs.\ ``rewriting''), and the success criteria (existing tests passing counts as good, or new tests must also be added to cover edge cases) are none of them closed at task launch. The semantics of the goal are progressively clarified during task execution, and are sometimes redefined only after seeing intermediate outputs.
+
+\item \textbf{Evaluation dimensions are not closed.} Even if the goal can be temporarily fixed, the dimensions along which an Agent's output is evaluated are not natively given. Correctness, execution cost (token consumption), execution speed (end-to-end latency), safety (whether new fragility points were introduced), maintainability (whether subsequent developers can understand it), user experience (whether the operation is smooth)---there is no unified weighting function among these dimensions. The loss in LLM training is a scalar that compresses the trade-offs across all dimensions into a single numerical value. Agent Governance cannot do this---because the weights among different dimensions are themselves value trade-offs requiring human judgment. The balance between ``faster but more expensive'' and ``safer but slower'' is a context-sensitive judgment that humans make under different tasks and different risk profiles, not something that can be replaced by statistical regularities in training data.
+
+\item \textbf{The consequence space is not closed.} Once an Agent's actions enter the open world, they generate new side effects and constraints not enumerated by the original task. A seemingly local code modification may trigger compilation errors in a distant module; a configuration change may affect undeclared downstream services; a data write may introduce new boundary conditions inconsistent with existing data. In LLM training, the consequence space of the model's output is closed---output token sequence, compute loss, end. The consequence space of an Agent is open---the external ripples of an action may be temporally delayed, spatially diffused, and a considerable portion of those consequences cannot be foreseen at the moment the action occurs. This non-closure means: you cannot, immediately after an Agent execution completes, write a loss function to evaluate ``all consequences''---because ``all consequences'' have not yet fully manifested at that moment.
+
+\item \textbf{Feedback attribution is not closed.} The result of a long trajectory $\tau$ is difficult to attribute to a specific action. If an Agent, after 37 steps, produces a result that is ``generally good but with a few small issues,'' is the problem the inappropriate tool choice at step 3, the reasoning deviation at step 12, insufficient \Eukaryon{} checkpoint frequency at step 25, or the base model's attention decay in long contexts? These factors are highly entangled in $\tau$---an early minor deviation may be amplified by subsequent steps or may be neutralized by later self-correction; a governance-mechanism design flaw may only surface at specific context lengths. If results cannot be stably attributed to a specific action, stable, differentiable, automatable learning signals cannot be obtained. And the reason the credit assignment problem in RL is tractable is precisely that the environment provides an immediate reward at each step---Agent Governance has no such immediate reward.
+
+\end{enumerate}
+
+These four dimensions of non-closure are not isolated but mutually reinforcing. Goal-semantic non-closure leads to evaluation-dimension non-closure (not knowing by what standard to evaluate); evaluation-dimension non-closure leads to consequence-space non-closure (not knowing which consequences to track); the three together lead to feedback-attribution non-closure (not knowing which actions are responsible for which consequences at what weight). The four dimensions jointly constitute the feedback fracture zone facing Agent Governance. They explain why the `?' in Equation~\eqref{eq:agent_feedback} is not ``we haven't yet found a good automatic filling method'' but ``under the current information structure, there exists no fully automatic optimization path comparable to gradient descent in model training.''
+
+\subsection{``Manual Gradient Descent''}
+\label{sec:manual_gradient_descent}
+
+If Agent Governance cannot rely on automatic gradients, how does it iterate in practice?
+
+The answer is an optimization paradigm that is formally parallel to automatic gradient descent but fundamentally different in nature. The iteration of Agent Governance is essentially \textbf{Manual Gradient Descent}: domain experts and Agent engineers together observe the Agent's behavioral trajectory $\tau$, identify failure modes, modify governance rules (e.g., one sentence in a Rules file, one trigger condition in a Skills description, one layer of filtering in the \Eukaryon{} permission pipeline, or one adjustment of checkpoint frequency), then rerun and observe again. This process repeats, with each iteration being: observe trajectory $\to$ diagnose failure mode $\to$ modify governance rules $\to$ verify effect.
+
+The essential differences between manual gradient descent and automatic gradient descent can be precisely located in the following three points.
+
+Formally, let the governance rule set be $\Theta = (\theta_1, \theta_2, \dots, \theta_m)$, where each $\theta_j$ is a discrete governance parameter (permission mode, checkpoint frequency, approval tier, etc.). The update of automatic gradient descent is:
+\[
+\theta_{t+1} = \theta_t - \eta \cdot \nabla_\theta L,
+\]
+where $\nabla_\theta L$ is analytically given by the loss function, and $\eta \in \mathbb{R}^+$ is a continuous learning rate. The update of manual gradient descent is:
+\[
+\theta_{t+1} = \theta_t \oplus \Delta\theta_t,
+\quad \Delta\theta_t = \operatorname{Diagnose}(\tau_t, \text{failure}_t),
+\]
+where $\tau_t$ is the Agent execution trajectory observed in the $t$-th iteration, $\operatorname{Diagnose}$ is a \textbf{non-differentiable function} by which human experts extract causal diagnosis from failure modes, and $\oplus$ denotes mapping the diagnosis result to a directed modification of discrete governance rules (e.g., switching the approval mode from
+\[
+\mathtt{OnRequest} \;\to\; \mathtt{Always}
+\]
+). The three essential differences are:
+
+\begin{enumerate}[leftmargin=*,itemsep=6pt,topsep=6pt]
+
+\item \textbf{Different gradient sources.} The gradient $\nabla_\theta L$ of automatic gradient descent is analytically given by the loss function---it is mathematically defined, reproducible, and independent of human judgment. The $\Delta\theta_t$ of manual gradient descent comes from the human's \textbf{diagnostic understanding} of failure modes---it is not automatically extracted from data but produced from human causal reasoning about ``why did it fail?'' The quality of the diagnosis directly determines the effectiveness of the update direction---if the human misreads the failure cause (thinking the problem is permissions being too loose, when actually the state handover broke), then $\Delta\theta_t$ points to the wrong dimension, and subsequent iterations will not produce the expected effect.
+
+\item \textbf{Different update granularity.} Automatic gradient descent updates the model's continuous parameters---each weight receives a floating-point increment $\Delta w \in \mathbb{R}$. Manual gradient descent updates \textbf{discrete segments} of governance rules---a natural-language-described constraint, an if-else condition, a checkpoint trigger frequency. The design space of $\Theta$ is discrete: there is no ``half-step adjustment'' of $\theta_j$---you cannot ``tighten the approval pipeline by 0.37''---you can only switch from \texttt{OnRequest} to \texttt{Always}, or from \texttt{Always} to \texttt{OnRequest}. Every step of the update can produce a nonlinear behavioral jump.
+
+\item \textbf{Different feedback-loop lengths.} The feedback loop of automatic gradient descent is the computation time of one batch---typically on the order of seconds to minutes ($T_{\text{auto}} \sim 10^0 \text{--} 10^2$ seconds). The feedback loop of manual gradient descent is the execution time of one complete long-horizon task---from tens of minutes to tens of hours ($T_{\text{manual}} \sim 10^3 \text{--} 10^5$ seconds, as implied by the 102-hour stress-test scenario in \S\ref{sec:evolution}).
+
+This means $T_{\text{manual}} / T_{\text{auto}} \approx 10^3 \text{--} 10^4$---the iteration speed of manual gradient descent is locked to the execution time of real tasks: you cannot iterate governance rules 100 times in one day, because each iteration requires waiting for the Agent to complete a real task before seeing the effect.
+
+\end{enumerate}
+
+These three differences point to a common conclusion: manual gradient descent is the only viable iteration paradigm for Agent Governance under the current information structure. It is not an ``imperfect substitute'' for automatic gradient descent. It is an entirely different type of optimization process, subject to entirely different work efficiency and iteration cycles. Saying that Agent Governance ``cannot yet be automatically optimized'' is equivalent to saying that LLM training ``cannot yet rely on humans correcting each layer's weights sentence by sentence.'' The two face fundamentally different information structures and should not be measured with the same yardstick.
+
+To clarify: ``manual'' refers not to the process by which feedback signals are produced, but to the process of converting those signals into causal diagnosis and directed modification of governance rules. Automated tests, lint tools, type checking, and other deterministic verification means provide valuable feedback signals---they are precisely the engineering foundation of EC-3 (independent evaluation) and EC-1 (recovery and rollback)---and can deterministically, automatically judge ``whether the output's correctness satisfies preset standards.'' But they cannot answer ``did the failure occur because the checkpoint frequency is too low, or because the permission pipeline is too loose, or because the state-handover format is wrong''---this credit-assignment process is the core referent of ``manual,'' and no comparable automatic mechanism currently exists.
+
+\subsection{A Structural Explanation of ``Evolution vs.\ Design''}
+\label{sec:evolution_explanation}
+
+The nature of manual gradient descent can explain a phenomenon that was described but not explained in \S\ref{sec:evolution}: why are all current mainstream Agent systems ``evolved'' rather than ``designed''?
+
+\S\ref{sec:evolution} gave a descriptive judgment---each system was ``forced'' by the environmental pressures of its initial conditions to grow specific architectures; no a priori design blueprint existed. We can now give this judgment its structural cause: \textbf{the structural incompleteness of feedback signals means that all knowledge about ``better Agent architectures'' can only come from failure observations in real deployment, not from offline reasoning or small-scale experiments.}
+
+Let us unfold this causal chain. If a system's improvement can rely on automatic feedback (like loss in LLM training), then designers can experiment at scale in offline environments---train 100 variants, pick the one with the lowest loss. But this approach does not hold for Agent Governance, for four reasons:
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item \textbf{Semantic non-closure (\S\ref{sec:semantic_nonclosure})} makes it impossible to define an automatically computable loss.
+\item \textbf{Consequence-space non-closure} makes the conclusions of small-scale experiments unreliable---the propagation scope of consequences is truncated in small environments.
+\item \textbf{Feedback-attribution non-closure} means that even if you repeat an Agent on the exact same task 100 times, you cannot automatically distinguish whether ``this time is better'' is due to the governance rule modification, the model's stochastic fluctuation, or incidental differences in the external environment (network speed, API latency, file-system state).
+\item \textbf{The discrete update granularity of manual gradient descent} means you cannot perform continuous, differentiable search in the parameter space---governance rules are discrete, and you cannot use gradient information to tell you ``which direction to fine-tune by half a step.''
+\end{enumerate}
+
+These four reasons jointly point to the same engineering reality: knowledge of Agent Governance can only be acquired ``in the wild.'' Codex's OS-level sandbox was not built because it first proved ``sandboxing is better than no sandboxing'' and then implemented it---it was forced to grow the sandbox organ after repeatedly encountering ``the Agent deleted files it shouldn't have'' in untrusted execution environments. Claude Code's eight-layer permission pipeline is not the product of an a priori architecture paper---it was layered on, one layer at a time, after repeatedly encountering ``operations that shouldn't have been approved were let through / operations that should have been approved were excessively blocked'' in high-value human-attention scenarios. Hermes's SessionDB and Memory Provider were not designed from the start---they were forced into existence after users repeatedly complained that ``every new session, the Agent doesn't remember where it left off last time.''
+
+This is not to say the designers of these systems were not excellent. Quite the contrary---they made the optimal engineering choices under their respective constraints when facing structurally incomplete information. The real insight is: \textbf{under conditions of absent automatic feedback signals, evolution---i.e., the repeated cycle of ``encounter failure → diagnose → modify → observe again''---is the only way to progressively approximate better governance architectures under incomplete information.} This is not a deficiency of engineering capability but a limitation of the information structure itself.
+
+The seven-system environmental evolution history presented in \S\ref{sec:evolution} acquires, under this explanatory framework, a stronger theoretical status: it is not only a faithful description of ``what happened'' but also a structural argument for ``why it could only have happened this way.'' Evolution is not a choice of design philosophy (``we chose evolutionary development''), but an inevitability under absent feedback signals---when there is no automatic gradient telling you which way to go, you can only learn where the walls are by hitting them each time.
+
+From this we can derive a more general proposition:
+
+\begin{proposition}[The Closure of Feedback Signals Determines the Engineering-Upper-Bound of a Task]
+\label{prop:feedback_closure}
+Whether a task's feedback signals can be automated determines whether it can be fully engineered into a deterministic system. Tasks with automatable feedback signals → can be pushed to the extreme and made into an engineering framework; tasks whose feedback signals depend on human judgment → must retain an Agent practice loop. This is the precise formulation, at the feedback level, of the principle that ``systems engineering sediments already-closed practices; Agent engineering carries not-yet-closed practices.''
+\end{proposition}
+
+The significance of this proposition is: it transforms the boundary between ``systems engineering vs.\ Agent engineering'' from a static classification into a dynamic spectrum with feedback-closure as its axis---the same task, when its feedback signals are not yet automated, belongs to Agent engineering; when its feedback signals are automated, it belongs to systems engineering. The next chapter will fully unfold the relationship between systems engineering and Agent engineering around this proposition.
+
+\subsection{Chapter Consolidation}
+
+From Equation~\eqref{eq:llm_feedback} to Equation~\eqref{eq:agent_feedback}, from fourfold semantic non-closure to manual gradient descent, from evolutionary inevitability to feedback closure's determination of the engineering-upper-bound of a task---this chapter's chain of argument can be consolidated into the following four progressive propositions:
+
+\begin{enumerate}[leftmargin=*,itemsep=6pt,topsep=6pt]
+\item \textbf{The feedback signals of Agent Governance exhibit structural incompleteness.} The root cause is not ``insufficient data'' or ``human judgment not fast enough,'' but the fourfold non-closure of goal semantics, evaluation dimensions, consequence space, and feedback attribution---these four dimensions of non-closure mean that there exists no automatic optimization path comparable to gradient descent in LLM training.
+
+\item \textbf{Manual gradient descent is the only viable iteration paradigm for Agent Governance under the current information structure.} It is not an ``imperfect substitute'' for automatic gradient descent but an entirely different type of optimization process---gradients come from human diagnostic understanding rather than mathematical formulas, update granularity is discrete rules rather than continuous parameters, and feedback-loop lengths differ by 3--4 orders of magnitude.
+
+\item \textbf{The structural incompleteness of feedback signals is the structural reason Agent frameworks are ``evolved rather than designed.''} The seven-system environmental evolution history described in \S\ref{sec:evolution} is not a choice of design philosophy but an inevitability under information-structural constraints---in the absence of automatic gradients, any knowledge about ``better Agent architectures'' can only come from failure observations in real deployment.
+
+\item \textbf{The closure of feedback signals determines the upper bound of a task's engineering potential.} Tasks that can be automatically verified can move toward systems engineering; tasks that must rely on human judgment must retain an Agent practice loop. This is the theme that the next chapter will fully unfold.
+\end{enumerate}
+
+The structural incompleteness of feedback signals means that Agent Governance cannot be automatically optimized in the manner of LLM training. Facing this limitation, the core strategy of a mature Agent system is: identify already-closed practices and sediment them into deterministic systems engineering, leaving the Agent only at the not-yet-closed frontier. This is what the next chapter unfolds.
+
+\FloatBarrier

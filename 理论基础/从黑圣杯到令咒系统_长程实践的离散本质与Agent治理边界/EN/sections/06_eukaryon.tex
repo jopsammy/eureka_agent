@@ -1,0 +1,217 @@
+% Ch6 Eukaryon（真核）：The Real Battlefield
+% Scope: §6.1 Dichotomy + §6.2 State Governance + §6.3 Power Governance
+% Extensions (Multi-Agent + Governance Cost Economics) → 06b_eukaryon_extensions.tex
+% Follows from Ch4 ending——Prokaryon（原核） has converged, the real differences lie in Eukaryon（真核）
+
+\section{\Eukaryon: The Real Battlefield}
+\label{sec:eukaryon}
+
+% === Navigation ===
+% Positioning sentence: which sub-question of [doing Agent well] does this chapter answer
+% Preceding sentence: why must this sub-question be answered at this point
+% Concluding sentence: after reading this chapter, what practice should the reader change, what misconception abandon, what judgment adopt
+
+\medskip
+\noindent\textbf{Chapter Positioning.} This chapter provides the complete exposition of Decision One (State Governance) and Decision Two (Power Governance). Having established that "establishing state governance" and "establishing power governance" are things that must be done, one needs to see how they are realized in actual systems, where they fail, and why the three-layer permission pipeline is a convergent result of evolution rather than a design preference. The Eukaryon layer is the engineering carrier of the Agent system's governance infrastructure.
+\medskip
+
+As Chapter~\ref{sec:prokaryon} showed, \prokaryon{} has already highly converged; the real differences lie in the governance layer. This chapter unfolds the engineering carrier of this governance layer---\textbf{Eukaryon{\cjkfont（真核）}}---into a complete theoretical analysis.
+
+Before formally proceeding, the precise position of \eukaryon{} within the overall Three-Layer Concentric Model must be clarified. In the Three-Layer Concentric Model introduced in §\ref{sec:definition}, \eukaryon{} is defined as the "runtime governance infrastructure," answering two questions: "how the system remembers" and "what the system is allowed to do." The definition in Ch2 emphasized functional description; this chapter's task is to unfold these two questions into a complete theoretical analysis, demonstrating why they are not the same question, and why conflating them leads to diametrically opposite repair paths.
+
+\subsection{The Core Insight of the Dichotomy: State Governance and Power Governance}
+\label{sec:eukaryon_dichotomy}
+
+In engineering practice, Agent systems share a common failure mode: a task veers off course midway, or does something it should not. Faced with such failure, the engineer's instinctive reaction is often "add more rules" or "add more constraints." But this instinct obscures a critical distinction: going off course has two entirely different causes---the system does not remember where it was (state fracture), or the system crossed an action boundary it should not have crossed (power transgression). The two types of causes require entirely different repair paths, and conflating them makes governance investment splash harmlessly against water.
+
+This is precisely the core insight of the internal dichotomy of \eukaryon{}:
+
+\begin{definition}[State Governance]
+State governance answers how a system maintains internal continuity across time. Its objects are: context management, persistence strategies, compression and recovery, and cross-session handoff. The consequence of its absence is system "amnesia"---not remembering where it was, why it got there, or where to continue from next. Engineering carriers include SQLite session databases, event logs, Context Epoch, resume tokens, and anchor documents.
+\end{definition}
+
+\begin{definition}[Power Governance]
+Power governance answers where the system's action boundaries with the external world lie. Its objects are: permission pipelines, approval mechanisms, sandbox isolation, value closure, machine-to-human escalation, and rollback strategies. The consequence of its absence is system "transgression"---performing operations it should not, or failing to consult humans at nodes requiring human judgment. Engineering carriers include permission patterns, \texttt{check\_fn} functions, approval workflows, OS-level sandboxes, and \texttt{ec7\_action\_gate}.
+\end{definition}
+
+These two definitions are not a conceptual classification exercise; they possess direct \textbf{diagnostic and predictive power}. Confronted with the failure of an Agent long-horizon task, if one diagnoses that the system cannot correctly resume after interruption---losing track of ``where it was,'' ``why it made the choices it did,'' ``which branches were ruled out''---then the problem is a state governance deficiency, and the repair direction is strengthening persistence and handoff mechanisms.
+
+If one diagnoses that the system performed irreversible operations without authorization---deleted files it should not have, crossed sandbox boundaries, silently determined direction at nodes requiring human value judgment---then the problem is a power governance deficiency, and the repair direction is strengthening permission pipelines and escalation mechanisms. Adding permission rules to the former or adding persistence to the latter is investing governance cost in the wrong place and will not produce the expected effect.
+
+\begin{proposition}[State--Power Irreducibility]
+\label{prop:state_power_irreducibility}
+State governance mechanisms cannot substitute for power governance mechanisms, and vice versa. State fractures cannot be repaired by permission rules (the system still won't remember where it was), and power transgressions cannot be repaired by persistence (the system will still act when it shouldn't). Both types of governance must exist simultaneously and must operate independently.
+\end{proposition}
+
+Between state governance and power governance lies a critical intersection zone: "the write authority over state"---who may modify state snapshots, who may mark a checkpoint as "closed," who may delete or overwrite historical state records---is itself the highest-level power. Tampering with or selectively submitting state is, in essence, the executor exercising unauthorized epistemic power, whose consequences manifest on the power governance side as false closure propagation and on the state governance side as state contamination. This intersection zone does not break the dichotomy---the write authority over state remains within the jurisdiction of power governance, and the semantic annotation of state remains within the jurisdiction of state governance---but it reminds us: the engineering realization of state governance must accept the constraints of power governance (write permissions, modification auditing, overwrite traceability), otherwise state itself becomes a vehicle for power transgression. The principle of "state sovereignty" discussed in §\ref{sec:multi_agent}---that sub-agents may not autonomously write conclusions into the master state---is precisely a concrete instance of this intersection zone in the multi-agent scenario.
+
+\subsection{State Governance}
+\label{sec:state_governance}
+
+State governance is the half of \eukaryon{} that answers "how the system maintains internal continuity across time." It is not a synonym for "memory augmentation"---this distinction will be unfolded in the core argument of this subsection---but rather the set of mechanisms that determine at which continuable, recoverable, and verifiable position the system stands at any given moment.
+
+\subsubsection{Persistence Strategy Spectrum: Where Seven Systems Draw the Line}
+
+The seven systems share the same skeleton at the \prokaryon{} layer, but on the decision of "what goes into persistent storage," they draw a full spectrum from radical to conservative. Table~\ref{tab:persistence_spectrum} presents them in ascending order of persistence depth.
+
+\begin{table}[htbp]
+\centering
+\caption{Persistence Strategy Spectrum of the Seven Systems}
+\label{tab:persistence_spectrum}
+\small
+\begin{tabular}{p{2.0cm}p{2.5cm}p{4.5cm}p{1.8cm}}
+\hline
+\textbf{System} & \textbf{Persistence Layer} & \textbf{Core Characteristic} & \textbf{Level} \\
+\hline
+trae-agent & Memory-dominant & No independent persistence layer; state resides in process memory, evaporates when process ends & L0 \\
+Cline & File system & Hub/Spoke architecture passes state snapshots via file system; no dedicated database & L1 \\
+Cherry Studio & In-process state machine & AgentSessionRuntimeService maintains session state; resume token enables recovery but not full persistence & L1 \\
+Claude Code & Four-tier compression, non-persistent & Conversation history in memory; compaction trims old and preserves new but does not persist cross-process state; MEMORY.md is an optional user file & L1 \\
+Codex CLI & SQLite + JSONL & StateDB (SQLite) structured storage; RolloutRecorder (JSONL) full event stream; ScanAndRepair rebuilds corrupted indices from JSONL & L2 \\
+Hermes & SQLite SessionDB & SessionDB persists session metadata and messages; Memory Provider independently manages cross-session memory & L2 \\
+OpenCode & Event Sourcing + Projection & Immutable event table + session message projection + Context Epoch baseline; admit/promote separates input visibility & L3 \\
+\hline
+\end{tabular}
+\end{table}
+
+The two endpoints of this spectrum represent two different understandings of what "state" essentially is. Systems at the L0--L1 end treat state as "a byproduct of the current execution process"---once the session ends, there is no need to retain state. Systems at the L2--L3 end treat state as a "first-class citizen"---the life cycle of state is independent of the life cycle of a single session.
+
+OpenCode is the most radical representative of the L3 end and deserves separate elaboration. Its state architecture is not "storing conversations in SQLite" but rather a complete Event Sourcing system: the \textbf{immutable event table} records all facts that have occurred (user messages, model calls, tool executions), and once written they cannot be modified; \textbf{session messages} are the current projection of these events---not independently stored, but views computed in real time from the event table; the \textbf{Context Epoch} serves as a baseline marker for the model context, enabling the system to reconstruct the complete context the model saw at any arbitrary Epoch point; \textbf{admit/promote dual-phase input management} separates "message arrival at the system" and "message visibility to the model" into two independent steps, allowing the system to filter, delay, or reorder messages before they enter the model's field of view. The engineering implication of this entire design is: \textbf{An Agent is not equivalent to a single LLM loop currently running in context; it is a persistent system possessing externalized, committable, recoverable, and governable state.}
+
+\subsubsection{Multi-Level Degradation Path for Context Governance}
+
+State governance involves not only "whether to persist" but also a more urgent runtime problem: the context window is a fixed-capacity scarce resource, and the cumulative context of long-horizon tasks will inevitably breach the window ceiling. Every system must answer "what to do when the window is full"---this is not an optional optimization, but a hard constraint that must be handled in engineering.
+
+The strategies of the seven systems on this problem exhibit a highly consistent layered degradation structure. Claude Code's four-tier compression mechanism serves as the most representative instance:
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item \textbf{Tool Result Replacement.} For oversized tool outputs (e.g., reading an entire log file), replace the raw output with a summary or truncated version, preserving the tool call signature but discarding redundant content. This is the cheapest degradation---only the details of tool results are lost, not the conversational structure.
+\item \textbf{History Snip.} When tool result replacement is still insufficient, remove the earliest turns from the conversation history. Retain the most recent several turns and the system prompt. The cost is the loss of decision rationale from early context.
+\item \textbf{Compaction.} Feed a contiguous segment of conversation history into the model, request a structured summary from the model, then replace the original segment with the summary. This preserves semantic information but loses exact wording and reasoning details. Whether the compacted state remains usable depends on whether the summary retains the key information required for the three-part handoff (where it was, why, what remains open).
+\item \textbf{Overflow Collapse.} When the preceding three tiers all fail---the window has been compressed to its limit and the model still cannot continue effective reasoning in the current context---the system either forcibly interrupts and prompts the user to restart, or continues advancing in unreliable context. The former is a controllable failure; the latter is silent drift.
+\end{enumerate}
+
+This four-tier degradation path reveals a deeper fact: each tier of degradation in context governance is \textbf{trading information fidelity for execution continuity}. Tool result replacement loses detail, history snipping loses early decision context, compaction loses precise wording. And overflow collapse means that even continuity itself cannot be maintained. The engineering task of state governance is to ensure, at each step of this degradation path, that the system still holds "the minimum information sufficient to continue advancing"---and what constitutes this "minimum information" is precisely the core question of the next subsection.
+
+\subsubsection{Memory vs.\ State: A Question of Position}
+
+The Agent community holds a widely propagated view: Agents need "Memory," including cross-session conversation history, vectorized experience retrieval, and episodic memory. Hermes's Memory Provider and Curator mechanism, and Cline's cross-session Rules and Skills loading, all embed memory as a first-class citizen within the core architecture.
+
+\medskip
+\noindent\textbf{The core judgment of this subsection is: what Long-Horizon Practice needs is structured, semantically annotated state, not chronological conversation logs.} Memory is an optional plugin of \cortex{}, provided in forms such as RAG, vector databases, and Skills, enabled by the user on demand, and subject to the governance constraints of \eukaryon{} (permissions, scope, timeliness, activation conditions, revocability). State is a mandatory component of \eukaryon{}; all Agent systems must possess at least a minimum level of state transfer capability. The following unfolds this judgment from three dimensions: information structure, engineering consequences, and long-term risk.
+
+The information structures of the two are entirely different:
+
+\begin{center}
+\small
+\begin{tabular}{p{3.2cm}p{4.2cm}p{4.2cm}}
+\hline
+\textbf{Dimension} & \textbf{Memory} & \textbf{State} \\
+\hline
+Information form & Chronological conversation records, experience fragments & Structured semantic annotations \\
+Question answered & "What happened before" & "Where are we, why, what remains open, where to continue from" \\
+Organization & Timeline or vector similarity & Indexed by checkpoint / closure status \\
+Verifiability & Content may be correct but irrelevant & Each entry has independent closure criteria \\
+Governance needs & Requires relevance filtering, debiasing, timeliness management & Requires three-valued status annotation, independent evaluation \\
+\hline
+\end{tabular}
+\end{center}
+
+This means: leaving the next executor several thousand conversation records is inferior to leaving a few dozen lines of three-part handoff documentation. This is precisely the core requirement of \textbf{HC-3 (State Transfer)}\footnote{HC-3 is one of the six logically necessary conditions of Long-Horizon Practice theory (Zeng, 2025). HC = Hard Condition (hard fracture condition); the absence of HC-3 causes information evaporation between execution sessions, making subsequent checkpoints structurally unresumable. See §\ref{sec:governance_consequences} and the original Long-Horizon Practice theory text for details.}---state transfer is not "passing historical records to the next agent," but passing semantically annotated structured state. The specific format of the three-part handoff is detailed in the "Three-Part Handoff for State Transfer" subsection below.
+
+Embedding memory into the \eukaryon{} layer carries an even more insidious long-term risk. The essence of Agent use is discrete\cite{zeng2026longhorizon}: each session has an independent intent boundary, and preferences and judgments from old sessions should not be automatically injected into new sessions without explicit verification. The "tendencies" accumulated by cross-session memory appear as convenience in the short term (3--5 sessions) but pile up into systematic bias over the long term (50+ sessions)---and the user may not even be aware of when these biases seeped in. Curator's automatic archiving answers "can we remember this" but does not answer "should we use this memory": the former is storage management, the latter is cognitive management.
+
+\subsubsection{Three-Part Handoff for State Transfer}
+
+This is precisely the engineering answer to the L4 collective blind spot diagnosed in Chapter~\ref{sec:evolution}---cross-session handoff governance. The state transfer required by HC-3 is not an abstract principle but an operational procedure with explicit engineering format. Cross-session state handoff must include three parts of explicit information; the absence of any one part constitutes an incomplete handoff:
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item \textbf{Engineering Process.} Which checkpoints have been completed, in what order. This is the "map" for continued execution---subsequent executors use it to determine what work has been done and what remains, avoiding duplicate effort or skipped prerequisites.
+\item \textbf{Handoff Status.} What status the current checkpoint is in---closed / open / blocked / currently undecidable. Among these, "currently undecidable" is a critical three-valued state: it acknowledges that the closure determination of certain checkpoints cannot be made under current information conditions, while preventing the system from silently marking this uncertainty as "completed." If the same checkpoint remains marked "currently undecidable" across two consecutive checkpoints, the system must trigger \textbf{EC-7 (Machine-to-Human Proactive Escalation)}\footnote{EC-7 is one of the seven engineering compensation conditions of Long-Horizon Practice theory. EC = Engineering Compensation (engineering compensation condition). EC-7 requires the system to proactively escalate to humans when encountering decisions beyond its own judgment capacity, rather than filling gaps on its own. See §\ref{sec:empirical_projection} for details.}, submitting the reason for undecidability, attempted resolution paths, and the impact of this blockage on the downstream dependency chain for human adjudication.
+\item \textbf{Final Result.} The verification conclusions of completed checkpoints (verification method, verification evidence, verification outcome) and deliverable inventory (file paths, versions, content fingerprints). This is the key to preventing false closure---"completed" cannot rest solely on the executor's self-report; there must be an evidence chain that can be independently verified.
+\end{enumerate}
+
+These three parts constitute an execution closure loop: Process tells the next executor "what was done," Status tells them "where we are," Result tells them "whether it was done right." When all three are present, the subsequent executor need not re-read the conversation history, need not guess the predecessor's judgment basis, need not discover open items from scratch---this is precisely the core engineering value that distinguishes state from memory.
+
+\subsection{Power Governance}
+\label{sec:power_governance}
+
+Power governance is the half of \eukaryon{} that answers "where the system's action boundaries with the external world lie." If state governance determines whether the system can "remember," power governance determines whether the system can "not act recklessly." Power governance not only constrains system actions; it also has a commonly overlooked extension on the cognitive side---the design of the presentation layer determines what information the human adjudicator sees, in what form, and at what granularity they understand the system's action proposals. This extension will be unfolded in Ch11.
+
+\subsubsection{The Three Layers of the Permission Pipeline Are Not Mutually Substitutable}
+
+A common misconception is equating "tool visibility control" with "power governance." In reality, a complete power pipeline contains at least three layers that can be independently designed and are not mutually substitutable:
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item \textbf{Tool Visibility.} Which tool schemas can the model see? This is the outermost layer of the pipeline---controlling "what tools the model knows exist." MCP server toggles, Skill on-demand loading, and \cortex{}'s progressive disclosure all operate at this layer.
+\item \textbf{Permission Approval.} After a tool call is generated, who decides whether it is allowed to execute? This is the middle layer of the pipeline---controlling "who has the authority to say yes." The approver may be a human user, an independent review subagent (such as Codex's auto-review subagent), or a rule-based automatic policy engine.
+\item \textbf{Execution Isolation.} When the tool actually runs, what system resources can it touch? This is the innermost layer of the pipeline---controlling "what the tool can actually do." OS-level sandboxes, filesystem read-only mounts, network policies, and process isolation all operate at this layer.
+\end{enumerate}
+
+The design spaces of these three layers are mutually independent. One system could show the model a complete tool list, yet require human approval for every tool call, while running all tools within a full sandbox. Another system could show only a trimmed tool set, yet allow the model to freely call tools without approval, while tools run directly on the host filesystem. Conflating these three layers leaves invisible gaps in the architecture---for example, assuming that "the model can't see a tool" equals "the system won't execute that tool."
+
+Mapping the three layers onto the actual implementations of the seven systems yields a complete permission spectrum comparison table (Table~\ref{tab:permission_spectrum}).
+
+\begin{table}[htbp]
+\centering
+\caption{Three-Layer Permission Pipeline Comparison of the Seven Systems}
+\label{tab:permission_spectrum}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{1.6cm}p{2.0cm}p{2.9cm}p{2.9cm}}
+\hline
+\textbf{System} & \textbf{Tool Visibility} & \textbf{Permission Approval} & \textbf{Execution Isolation} \\
+\hline
+Claude Code & Eight-layer permission pipeline filtering layer by layer, on-demand exposure & \texttt{canUseTool} callback + user interactive approval; per-session/project/command granularity & Filesystem read/write separation markers; no OS-level sandbox \\
+Codex CLI & Unified sandbox policy filtering & Four-level approval policy + auto-review subagent & bwrap/Landlock/Seatbelt OS-level sandbox; filesystem + network dual Policy \\
+OpenCode & \texttt{allow/ask/deny} three-state permission & Interactive per-call approval; permission policy persisted as TOML configuration file & No OS-level sandbox; relies on host permissions \\
+Hermes & Dynamic tool registration and deregistration & \texttt{check\_fn} functional permission validation; transient fault tolerance & No OS-level isolation \\
+Cline & MCP + built-in tools dual-layer & Hub bears approval routing in Hub/Spoke architecture & No OS-level isolation; relies on IDE host permission boundaries \\
+Cherry Studio & Main process manages tool flow & After model output parsing, Main flow manager decides whether to execute & No OS-level isolation \\
+trae-agent & Modular replaceable tool set & Research/evaluation only; no independent approval pipeline & No isolation \\
+\hline
+\end{tabular}}%
+\end{table}
+
+Table~\ref{tab:permission_spectrum} reveals a pattern: the depth of a system's power governance is positively correlated with the "trust deficit" of its initial environmental conditions. Codex CLI was born into an "untrusted execution environment"---users need to let LLMs safely execute AI-generated code in third-party code repositories, so it goes deepest on all three layers: sandbox policy unified filtering (first layer), four-level approval plus auto-review subagent (second layer), OS-level sandbox (third layer). trae-agent was born into research evaluation scenarios, where it does not need to handle real user data or production environments, so it remains at the shallowest depth on all three layers. This is not a case of trae-agent's design being inferior to Codex's, but rather their initial environmental conditions endowing them with different power governance requirements. A system born into a trustless environment that fails to establish deep power pipelines cannot structurally survive.
+
+\subsubsection{Value Closure and Machine-to-Human Proactive Escalation}
+
+The most critical node of power governance is not "preventing the model from doing bad things," but rather \textbf{ensuring that when the model cannot independently judge right from wrong, humans can make informed adjudications}. This points to the intersection zone of two concepts: SC-1 (Value Closure) and EC-7 (Machine-to-Human Proactive Escalation).
+
+SC-1 points out: goal closure is local. "This function passes all tests" is a fact that can be independently verified. But "this function does the right thing" is a value judgment---whether its design is consistent with the overall architecture, whether its behavior aligns with user intent, whether its side effects fall within an acceptable range---none of these can be substituted by local testing.\footnote{SC-1 is one of the six logically necessary conditions of Long-Horizon Practice theory. SC = Soft Condition (soft fracture condition); the absence of SC-1 causes the system to be "done" but "not done right." Value closure acts upon goal closure in a hierarchical governance relationship. See §\ref{sec:governance_consequences} for details.}
+
+LLMs, as closed information-processing systems, are insensate to external drift and decision forks. When the user's real needs undergo subtle changes during execution, the base model will continue perfectly executing an already-obsolete goal.
+
+This is the engineering foothold of EC-7. EC-7 requires the system to proactively pause and escalate to humans under the following conditions: encountering non-technical value trade-offs, reaching the boundary of its own judgment capacity, detecting silent drift between the execution path and preset contracts, or when the current decision may produce irreversible path-locking effects on subsequent checkpoints.
+
+The engineering carrier of EC-7 is \textbf{behavioral transformation}: when an LLM encounters an open judgment, it must transform a ``fill-in-the-blank question'' into a ``multiple-choice question'' or ``true/false question.'' Not throwing back a ``what do you think we should do?'' and shifting the cognitive load onto the human, but providing 2--4 concrete options, each accompanied by impact scope and risk assessment, so that what the human does is ``pick one'' rather than ``invent one''\cite{zeng2026acv6}.
+
+The AC Paradigm's \texttt{ec7\_action\_gate} mechanism hardens this principle into the tool invocation path: when any destructive file operation (DeleteFile, Write overwriting an existing file) acts upon a protected path (public/, .trae/rules/), the operation is intercepted at the tool invocation level, and the system must first obtain explicit human authorization via AskUserQuestion. This is not a soft convention of "it's recommended to ask first," but an \textbf{operational pre-gate}---code substantively blocks unauthorized destructive operations on the execution path.
+
+\subsubsection{Rollback and Isolation: Limiting the Propagation Radius of Errors}
+
+Power governance must control not only "what can be done" but also "how far the impact spreads after something is done wrong." This points to two engineering compensation conditions: EC-1 (Recovery and Rollback) and EC-2 (Isolation and Boundaries).
+
+The engineering meaning of EC-1 requires distinguishing two levels: \textbf{hard rollback} and \textbf{soft rollback}.
+
+Hard rollback is the most direct understanding from engineering intuition: state between checkpoints must not only be "transferable" but also "reversible." If the closure determination of checkpoint $c_i$ is later found to be erroneous (tests passed but the direction was wrong), the system cannot have only the path of "forge ahead." It must be able to return to $c_{i-1}$ or an earlier known-valid state and re-fork from there. Git revert in version control, restoration of filesystem snapshots, rollback of database transactions---these all fall within the domain of hard rollback. The precondition for hard rollback is that the object being rolled back possesses a clear operational boundary: a line of code, a file, a database record, with a definite inverse mapping between the rollback action and the operational object.
+
+But in Long-Horizon Practice there is another class of errors, more insidious and more fatal, that lies outside the range of hard rollback. It is not "this one line of code was wrong" but rather "this one round of decision-making was wrong." In research-type tasks, a hypothesis choice made in the fourth round may only be discovered as erroneous in the final round. This hypothesis drove all subsequent reasoning, forks, and outputs from the fourth round to the final round---these outputs are locally self-consistent, complete, and formally correct, but all rest upon an erroneous premise. This is not an error that git revert can fix: no single "file" carries this hypothesis, no single "commit" marks this decision node, and no mechanical inverse operation can rewind the system to the state before the hypothesis choice.
+
+This is the domain of soft rollback. What soft rollback reverses is not operations but \textbf{cognitive trajectories}---returning to a decision node, re-examining the information conditions, alternatives, and selection basis at that time, and then re-forking from that node. Soft rollback cannot rely on mechanical means, because the objects it reverses (hypotheses, judgments, preferences, value trade-offs) were never explicitly recorded as addressable state units. They hide in some turn of the conversation history, are embedded in some paragraph of the reasoning trajectory, and are distributed across the outputs of multiple sub-agents.
+
+The feasibility of soft rollback thus depends on a precondition: \textbf{traceability}. If the system cannot answer "at which checkpoint, based on what information, ruling out which alternatives was this conclusion reached," then when this conclusion is later falsified, the executor faces not a multiple-choice question of "where to go back to" but the mandatory question of "start over from scratch." The cost of starting over grows nonlinearly with task scale: when a task contains 50 checkpoints, 30 sub-agent outputs, and thousands of conversation messages, traversing all information units to locate the error source is operationally infeasible from the observer's standpoint (whether human or LLM). It simultaneously exceeds human attention bandwidth and the LLM context window. Rollback in an untraceable system at large-scale long-horizon tasks is approximately equivalent to redoing everything.
+
+This is precisely where state governance (§\ref{sec:state_governance}) and power governance intersect. The "Handoff Status" in the three-part handoff (closed / open / blocked / currently undecidable) is not only an anchor for continuation but also a signpost for soft rollback. Every checkpoint marked "closed" becomes suspect when soft rollback occurs: do the premises on which its closure determination depended still hold? Checkpoints marked "currently undecidable" are even higher-risk zones for soft rollback---they mean the executor at that time had already recognized uncertainty but chose to defer rather than resolve. Soft rollback requires that the system retain at each checkpoint not only "what was done" (Engineering Process) and "whether it was done right" (Final Result), but also "why it was done this way" (decision basis and ruled-out alternatives). Missing this third item, soft rollback degenerates into hard rollback---returning to the previous checkpoint but unable to determine whether that checkpoint's direction was itself already wrong.
+
+The decision authority for rollback---whether hard or soft---belongs to the human. Rollback means abandoning completed outputs and re-forking. The rationality of this decision can only be judged at the value closure layer: does the expected benefit of the new path after rollback exceed the cost of abandoning existing outputs? The model cannot judge this.\footnote{EC-1 is one of the seven engineering compensation conditions of Long-Horizon Practice theory, requiring the system to return to a known-valid state when closure determinations are erroneous, execution drifts off course, or the environment changes. A single erroneous closure determination should not permanently contaminate the entire practice chain.}
+
+The engineering meaning of EC-2 is: module isolation in parallel development, boundary constraints between sub-tasks, differential granting of permissions across different contexts---these are not questions of "architectural cleanliness" but of \textbf{error containment}. In a system without isolation, a single sub-module's transgressive operation can contaminate global state: deleting a shared file, modifying a shared configuration, writing an erroneous data record. Once such contamination occurs, the cost of locating and repairing it grows nonlinearly with system scale.
+
+EC-2 elevates isolation from "good engineering practice" to "necessary governance condition." A system without isolation in long-horizon tasks is not "possibly" going to have problems---it is "inevitably" going to have problems. Because the probability of error accumulates with the number of checkpoints, and the loss of isolation amplifies the propagation radius of each error.\footnote{EC-2 requires the system to limit the error propagation radius, preventing a single local error from contaminating the entire practice unit. Isolation is not a substitute for checkpoint decomposition but rather limits the impact scope of a single error, keeping errors within local, diagnosable, and rollback-able ranges.}
+
+\medskip
+\noindent The above §§\ref{sec:eukaryon_dichotomy}--\ref{sec:power_governance} complete the full exposition of the \eukaryon{} core framework: state governance (four-tier persistence spectrum, context degradation path, three-part handoff, memory vs.\ state boundary) and power governance (three-layer permission pipeline, value closure and EC-7 hardening, hard/soft rollback distinction and the traceability precondition). These two dimensions are not mutually substitutable and must exist simultaneously---state fractures cannot be repaired by permission rules, and power transgressions cannot be repaired by persistence. This is the meaning of this chapter's title "The Real Battlefield": the convergence of \prokaryon{} is merely the starting point; the true structural differences between Agent systems lie at the governance infrastructure layer. The next chapter pushes this framework toward two directions of extension---multi-agent scenarios and governance cost economics---as a stress test of the core framework.
+
+\FloatBarrier

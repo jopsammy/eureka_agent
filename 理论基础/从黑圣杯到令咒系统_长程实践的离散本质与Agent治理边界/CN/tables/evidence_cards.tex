@@ -1,0 +1,109 @@
+% ============================================
+% 七系统证据卡片 —— Ch3 写作前置
+% 生成日期: 2026-07-17
+% 数据来源: 七份源码架构分析报告
+% ============================================
+
+\subsection*{1. Codex CLI —— 不可信执行环境}
+
+\begin{itemize}
+    \item \textbf{初始场景}: 需要在不信任的第三方代码仓库中安全执行AI生成的代码
+    \item \textbf{核心阻力}: 代码注入、文件系统破坏、网络滥用
+    \item \textbf{演化出的结构}: OS级沙箱（Linux seccomp+bwrap / Windows ACL+WFP / macOS Seatbelt）、审批双层机制（user + auto-review subagent）、thread/turn/item全量JSONL持久化+SQLite索引
+    \item \textbf{源码证据}:
+    \begin{itemize}
+        \item 沙箱实现: \texttt{codex-sandboxing} crate——三层平台抽象：macOS \texttt{/usr/bin/sandbox-exec} (Seatbelt profile)；Linux \texttt{bwrap} (bubblewrap) 优先，\texttt{Landlock} 降级回退；Windows Elevated Sandbox / Restricted Token。策略层由 \texttt{codex-core} 中的 \texttt{FileSystemSandboxPolicy}、\texttt{NetworkSandboxPolicy} 统一生成，\texttt{PermissionProfile} 控制模式（Disabled/External/Managed）。见分析报告§6.1--§6.2。
+        \item 审批机制: \texttt{ExecPolicyManager}（codex-core内）——规则文件驱动的命令审批引擎：\texttt{approved\_command\_prefix} 白名单、\texttt{AskForApproval} 四级策略（Never/OnRequest/UnlessTrusted/Always）、\texttt{ApprovalsReviewer} 双层审批（Human需人类审批 / AutoReview自动审批）。见分析报告§6.4。
+        \item 持久化: 双重存储——\texttt{RolloutRecorder} 将Session事件流写入 \texttt{.jsonl} 文件（人类可读、逐事件追加）；\texttt{StateDB}（SQLite）提供结构化查询与分页；\texttt{ScanAndRepair} 模式支持从JSONL重建损坏的SQLite。见分析报告§5.3、§9.3。
+    \end{itemize}
+\end{itemize}
+
+\subsection*{2. Claude Code —— 上帝类的工程代价}
+
+\begin{itemize}
+    \item \textbf{初始场景}: 为Anthropic的Claude模型构建终端原生编程代理，需平衡LLM能力与工程可控性
+    \item \textbf{核心阻力}: 单文件膨胀至46K行（QueryEngine.ts）、工具权限粒度与用户体验的张力、长会话上下文窗口耗尽
+    \item \textbf{演化出的结构}: AsyncGenerator管道式查询循环、工具三元组自包含模块（实现+UI+Prompt）、多层上下文压缩（自动/微/API级）、编译期特性门控死代码消除
+    \item \textbf{源码证据}:
+    \begin{itemize}
+        \item 查询引擎: \texttt{src/QueryEngine.ts}（$\sim$46K行）——AsyncGenerator驱动的\texttt{submitMessage()}核心循环：\texttt{processUserInput} $\rightarrow$ \texttt{buildSystemPrompt} $\rightarrow$ \texttt{query()} 内部循环（LLM API流式调用 $\rightarrow$ 工具调用检测 $\rightarrow$ \texttt{canUseTool} 权限拦截 $\rightarrow$ 结果注入 $\rightarrow$ token预算检查 $\rightarrow$ compaction触发）。见分析报告§2.2、§4.2。
+        \item 工具系统: \texttt{src/Tool.ts}（$\sim$29K行）——抽象接口定义：\texttt{inputSchema: ZodSchema}（Zod v4运行时校验）、\texttt{isReadOnly} / \texttt{isConcurrencySafe}（读写分离并发调度）、\texttt{renderToolUseProgress}（Ink终端渲染）、\texttt{prompt}（注入系统提示）。每个工具为三元组：\texttt{BashTool.ts}（核心）+ \texttt{UI.tsx}（渲染）+ \texttt{prompt.ts}（提示）。20+内置工具。见分析报告§2.1、§5.1。
+        \item 上下文压缩: \texttt{src/services/compact/compact.ts}——核心压缩算法（消息分组+优先级排序+摘要生成）。\texttt{autoCompact.ts}——token预算监控自动触发。\texttt{microCompact.ts}——轻量增量压缩。\texttt{apiMicrocompact.ts}——API级请求前微压缩。压缩保留system prompt、权限决策、工具契约；摘要已完成工具调用的文件变更；截断旧消息并注入摘要。见分析报告§5.3。
+        \item 安全写入: \texttt{safeWriteFile}（bundledSkills.ts内）——\texttt{open(p, O\_WRONLY | O\_CREAT | O\_EXCL | O\_NOFOLLOW, 0o600)}：不跟随符号链接+排他创建+仅所有者读写，防止符号链接攻击和竞态覆盖。Task ID生成：\texttt{randomBytes(8)} $\rightarrow$ 36进制编码（$36^8 \approx 2.8\times10^{12}$组合空间），前缀按任务类型区分。见分析报告§7.3--§7.4。
+    \end{itemize}
+\end{itemize}
+
+\subsection*{3. OpenCode —— 自己就是平台}
+
+\begin{itemize}
+    \item \textbf{初始场景}: Agent引擎需要摆脱IDE宿主进程的约束，实现独立进程运行和任意表现层接入
+    \item \textbf{核心阻力}: VS Code进程内Agent的冻屏、平台限制子Agent深度、上下文变更的时序不确定性
+    \item \textbf{演化出的结构}: 引擎-表现层解耦（独立Bun进程+HTTP/SSE）、System Context代数（make/combine/reconcile/replace）、Context Epoch不可变基线、七层防冻屏渲染管线、不透明工具（WeakMap隐藏行为）
+    \item \textbf{源码证据}:
+    \begin{itemize}
+        \item System Context代数: \texttt{packages/core/src/system-context/index.ts}——独立可观测的多源上下文组合系统。每个Context Source含稳定Key + JSON Codec + Infallible Loader + Pure Renderers。操作：\texttt{make()}定义源、\texttt{combine()}组合（保留顺序，重复key失败）、\texttt{initialize()}首次观测生成Baseline、\texttt{reconcile()}再次观测返回\{unchanged | updated | replaceReady | replaceBlocked\}、\texttt{replace()}在compaction/session move后渲染全新baseline。懒加载——上下文变更仅在Safe Provider-Turn Boundary被观测。见分析报告§3.4。
+        \item Context Epoch: \texttt{packages/core/src/session/context-epoch.ts}——持久化Baseline System Context + 不可变Context Snapshot。Baseline跨进程重启逐字复用。Snapshot在Mid-Conversation System Message中原子推进。Safe Provider-Turn Boundary是上下文变更的唯一纳入点。见分析报告§3.2。
+        \item 不透明工具: \texttt{packages/core/src/tool/}（specs/v2/tools.md定义）——\texttt{Definition<Input, Output>}不透明载体。行为通过\texttt{WeakMap}隐藏executor，外部不可观测。契约仅暴露I/O类型（Schema.Codec边界）。Scope注册——关闭Scope精确移除并揭示上层overlay。七条法则：单执行器、编解码边界、持久化身份、Scope注册、捕获执行、Stale拒绝、存储封装。见分析报告§3.3。
+        \item 七层防冻屏: \texttt{packages/tui/src/app.tsx}——L1: SSE 16ms批量合并（$\sim$62次/秒降至帧对齐）；L2: \texttt{createPacedValue} $\sim$42fps单词边界截断；L3: \texttt{@tanstack/solid-virtual overscan=50}（DOM = O(70)非O(n)）；L4: \texttt{reuseTimelineRows}结构共享（旧行不改引用→SolidJS跳过DOM更新）；L5: 增量Markdown（仅扩展最后一个未闭合代码块，$\sim$10x减少parsing）；L6: \texttt{morphdom}最小patch；L7: Web Worker Shiki语法高亮（零主线程阻塞）。见分析报告§6。
+    \end{itemize}
+\end{itemize}
+
+\subsection*{4. Hermes —— 窄腰宽边缘的Agent操作系统}
+
+\begin{itemize}
+    \item \textbf{初始场景}: 打造自我进化的通用AI Agent，需在$5 VPS到GPU集群的任何环境中运行
+    \item \textbf{核心阻力}: 核心工具膨胀导致prompt缓存失效、外部状态抖动引发工具静默消失、多平台适配的碎片化
+    \item \textbf{演化出的结构}: 足迹阶梯六层能力引入决策框架、自注册+AST静态扫描的工具发现、check\_fn瞬态故障容忍（30s TTL+60s容错窗）、20+消息平台Gateway、Skills+Memory+Curator学习闭环
+    \item \textbf{源码证据}:
+    \begin{itemize}
+        \item 工具注册中心: \texttt{tools/registry.py}——\texttt{ToolRegistry}单例。自注册模式：每个\texttt{tools/*.py}在模块级调用\texttt{registry.register(name, toolset, schema, handler, check\_fn, requires\_env)}。自动发现链：\texttt{tools/registry.py}（零依赖）$\leftarrow$ \texttt{tools/*.py}（import时注册）$\leftarrow$ \texttt{model\_tools.py}（触发\texttt{discover\_builtin\_tools()}）$\leftarrow$ \texttt{run\_agent.py}。发现使用AST静态扫描\texttt{\_module\_registers\_tools}在import前判断文件是否含顶层\texttt{registry.register()}调用，避免不必要的模块导入。Toolset组合系统（\texttt{toolsets.py}）：30+预定义toolset支持\texttt{includes}层级组合。见分析报告§3.1。
+        \item 瞬态故障容忍: \texttt{tools/registry.py}中check\_fn机制——双层保护：(1) 30秒TTL缓存避免频繁探测外部状态；(2) 60秒瞬态故障容忍：一次True→False翻转如果在最近成功60秒内，视为毛刺，返回上次True且不缓存失败结果——下次重新探测。防止"Docker daemon响应慢2秒 $\rightarrow$ 整个terminal+file toolset静默消失 $\rightarrow$ 子Agent报告'Tool read\_file does not exist'"的级联故障。见分析报告§4.2。
+        \item 事件循环持久化: \texttt{model\_tools.py}——异步桥接不采用\texttt{asyncio.run()}（创建→运行→关闭循环），而是维护主线程全局持久循环\texttt{\_tool\_loop}和Worker线程局部持久循环\texttt{\_worker\_thread\_local.loop}。防止缓存的httpx/AsyncOpenAI客户端在GC时绑定到已关闭循环触发"Event loop is closed"错误。见分析报告§4.3。
+        \item 足迹阶梯: AGENTS.md定义六层能力引入决策框架（最低足迹→最高）：L1扩展现有代码（零新表面）$\rightarrow$ L2 CLI命令+Skill（零模型工具足迹）$\rightarrow$ L3服务门控工具check\_fn（仅配置时可见）$\rightarrow$ L4插件（用户自定义）$\rightarrow$ L5 MCP服务器（零核心schema足迹）$\rightarrow$ L6新核心工具（最后手段，永久schema占用）。见分析报告§1（原则2）。
+    \end{itemize}
+\end{itemize}
+
+\subsection*{5. Cline —— SDK化的Agent运行时}
+
+\begin{itemize}
+    \item \textbf{初始场景}: 将AI编码助手引擎从IDE插件内部逻辑中剥离，成为可嵌入任意宿主应用的独立SDK
+    \item \textbf{核心阻力}: Agent循环与状态管理耦合导致无法独立测试、多客户端共享Agent状态、文件系统监听漏报导致自动化任务丢失
+    \item \textbf{演化出的结构}: 四层正交SDK（shared→llms→agents→core）、无状态Agent+有状态Core分工、RuntimeHost多态（Local/Hub/Remote）、Hub守护进程跨进程Agent共享、Cron Reconciler真相源模式
+    \item \textbf{源码证据}:
+    \begin{itemize}
+        \item AgentRuntime循环: \texttt{@cline/agents}包——\texttt{AgentRuntime.execute()}实现while循环状态机：\texttt{throwIfAborted()} $\rightarrow$ \texttt{generateAssistantMessage()}（LLM流式调用，含beforeModel/afterModel hooks）$\rightarrow$ 存储assistant message $\rightarrow$ 若无tool\_calls则检查待注入提醒后\texttt{finishRun("completed")} $\rightarrow$ 否则\texttt{executeToolCalls()}（含beforeTool/afterTool hooks，支持parallel/sequential模式）$\rightarrow$ 若completion tool成功则\texttt{finishRun} $\rightarrow$ 回到循环起点。异常路径catch后调用afterRun hooks返回结构化\texttt{AgentRunResult}。见分析报告§2.1。
+        \item RuntimeHost多态: \texttt{@cline/core}包——\texttt{RuntimeHost}接口抽象agent执行载体：\texttt{LocalRuntimeHost}（本地进程内执行）、\texttt{HubRuntimeHost}（共享Hub守护进程执行）、\texttt{RemoteRuntimeHost}（远程Hub实例执行）。\texttt{ClineCore}统一委派到\texttt{RuntimeHost}，不做本地/Hub分支判断——传输层差异封闭在具体Host实现中。见分析报告§1.3。
+        \item Hub守护进程: WebSocket Server（\texttt{:<port>/hub}）——命令路由（session start/send/stop/history）、事件转发（text delta/tool status/done）、审批代理（tool approval跨客户端对话框）、定时调度（cron runs）。安全：每进程生成随机auth token写入\texttt{\textasciitilde/.cline/hub/discovery.json}（600权限）；客户端通过\texttt{Sec-WebSocket-Protocol}头传递token；服务端constant-time comparison防时序攻击。会话持久——客户端attach/detach不停止agent执行。见分析报告§2.4。
+        \item Cron Reconciler模式: 文件驱动自动化引擎——Spec Parser（YAML frontmatter→CronSpec）$\rightarrow$ Reconciler（全量扫描文件→更新cron.db）$\rightarrow$ Watcher（\texttt{node:fs watch}，$\sim$250ms debounce，仅作"可能有变化"信号）$\rightarrow$ Materializer（spec→cron\_runs队列条目）$\rightarrow$ Runner（原子认领→执行→报告）。Reconciler始终是真相源，Watcher不是状态来源——彻底消除文件系统watcher漏报/误报。见分析报告§2.5。
+    \end{itemize}
+\end{itemize}
+
+\subsection*{6. Cherry Studio —— 多运行时可插拔的Agent宿主}
+
+\begin{itemize}
+    \item \textbf{初始场景}: 作为Electron桌面应用，需在Main Process统一管理所有LLM调用，同时支持多种Agent运行时（AI SDK原生、Claude Code子进程）
+    \item \textbf{核心阻力}: Agent会话的长生命周期管理（跨Renderer崩溃持久化）、中轮用户输入注入不打断子进程、多源Hook片段确定性组合
+    \item \textbf{演化出的结构}: Agent单次流式管道封装、composeHooks三策略组合器（chainVoid/chained/any-of）、AgentSessionRuntimeService状态机（IDLE/ACTIVE含steer/compaction）、RuntimeDriverRegistry可插拔运行时驱动
+    \item \textbf{源码证据}:
+    \begin{itemize}
+        \item Agent流式管道: \texttt{src/main/ai/runtime/aiSdk/Agent.ts}——\texttt{Agent}类封装单次AI SDK调用流式管道。构造参数：providerId、providerSettings、modelId、messageId（稳定首条消息ID）、plugins、tools、system、options、hookParts。核心方法\texttt{stream(messages, signal) → ReadableStream<UIMessageChunk>}——单次\texttt{AI SDK stream()}调用，不做中流消息注入。稳定messageId保证Renderer重连时消息去重。见分析报告§3.1。
+        \item composeHooks组合器: \texttt{src/main/ai/runtime/aiSdk/params/composeHooks.ts}——三策略Hook组合：(1) \texttt{chainVoid}：顺序await，单个hook异常被吞掉链继续，用于onStart/onFinish/onStepFinish/onToolExecutionStart/End；(2) \texttt{chained}：每次调用接收前一次返回值作为输入，messages跨hook传递，用于prepareStep；(3) \texttt{any-of}：所有handler依次调用，任一个返回'retry'则结果为'retry'，用于onError。Hook来源三路：Internal Observers（Agent.on()）+ Feature Contributions（hookParts参数）+ Caller Hooks（AiService）。见分析报告§3.2。
+        \item AgentSessionRuntimeService: \texttt{src/main/ai/agentSession/AgentSessionRuntimeService.ts}——长生命周期agent会话管理。状态机：IDLE（空闲，5min TTL自动回收）$\leftrightarrow$ ACTIVE（活跃）。核心流程：\texttt{beginTurn()}启动轮次 $\rightarrow$ \texttt{ensureConnection()}建立/复用运行时不每轮重连 $\rightarrow$ \texttt{enqueueUserMessage()}处理消息（若支持redirect则中轮注入，否则入队pendingTurns）$\rightarrow$ compaction由驱动触发（compaction-start/complete/error事件）。崩溃恢复：启动时\texttt{reconcileStalePendingMessages()}将上次崩溃遗留pending消息标记error；resumeToken由驱动发出持久化到消息行。见分析报告§5。
+        \item Steer转向: Chat场景——abort-and-restart：检测活跃流→持久化新消息→\texttt{enqueuePendingSteer()}→运行中流在step boundary处yield→\texttt{onExecutionDone}检测\texttt{hasPendingSteer}→链式开启下一轮。Agent Session场景——redirect()注入：驱动通过Claude PreToolUse hook注入中轮消息；若注入成功→驱动发出steer-boundary事件→行分裂（关闭A1a，开启A2续行）；续行chunks缓冲在rollBuffer直至A2 stream就绪。见分析报告§5.3、§6.3。
+    \end{itemize}
+\end{itemize}
+
+\subsection*{7. Trae Agent —— 为研究而生的透明Agent框架}
+
+\begin{itemize}
+    \item \textbf{初始场景}: 构建面向学术研究的模块化Agent框架，需支持大规模消融实验和测试时计算扩展研究
+    \item \textbf{核心阻力}: Agent行为不透明难以审计、LLM提供商API差异导致工具Schema碎片化、Docker容器内路径与宿主机不一致
+    \item \textbf{演化出的结构}: 模板方法模式Agent基类（四态步级状态机）、Lakeview元认知层（独立LLM观察并标记Agent行为）、全量Trajectory JSON审计追踪、Docker工具代理路径透明翻译、多Provider统一LLMResponse格式
+    \item \textbf{源码证据}:
+    \begin{itemize}
+        \item Agent执行循环: \texttt{trae\_agent/agent/base\_agent.py}——\texttt{BaseAgent.execute\_task()}模板方法：while step\_number $\leq$ max\_steps循环。步级状态机\texttt{AgentStepState}: THINKING $\rightarrow$ CALLING\_TOOL $\rightarrow$ REFLECTING $\rightarrow$ COMPLETED | ERROR。\texttt{\_run\_llm\_step()}调用\texttt{llm\_client.chat(messages)}获取LLMResponse；检测任务完成信号；提取tool\_calls进入\texttt{\_tool\_call\_handler()}（parallel\_tool\_call或sequential\_tool\_call）；可选\texttt{reflect\_on\_result()}错误反思。可覆盖扩展点：\texttt{new\_task()}、\texttt{llm\_indicates\_task\_completed()}、\texttt{\_is\_task\_completed()}、\texttt{reflect\_on\_result()}、\texttt{task\_incomplete\_message()}。见分析报告§3.2.2--§3.2.3。
+        \item Lakeview元认知: \texttt{trae\_agent/utils/lake\_view.py}——使用独立LLM调用分析agent每一步行为。Extractor从原始轨迹提取"agent在这一步做了什么"（任务描述+细节）；Tagger将步骤分类为预定义标签（WRITE\_TEST、EXAMINE\_CODE、WRITE\_FIX等）；输出带emoji的可读步骤摘要显示在Rich TUI侧边栏。本质上是一个"观察agent的agent"——元认知回路的工程实现。见分析报告§3.6.2。
+        \item Trajectory审计: \texttt{trae\_agent/utils/trajectory\_recorder.py}——完整JSON执行轨迹记录：task、start\_time、provider、model、max\_steps、llm\_interactions（每次LLM调用的messages+response）、agent\_steps（每步的step\_number、state、thought、tool\_calls、tool\_results、llm\_usage）、success、final\_result、execution\_time。每个LLM客户端在调用前后自动记录交互；每个Agent步骤在完成后自动记录状态。见分析报告§3.6.1。
+        \item Docker工具代理: \texttt{trae\_agent/tools/docker\_tool\_executor.py}——代理模式实现。\texttt{DockerToolExecutor}将特定工具（bash、edit、json\_edit）路由到Docker容器执行。核心：\texttt{\_translate\_path()}将主机绝对路径透明映射为容器内路径——LLM无需感知自己是否在Docker环境中运行。非Docker工具仍由宿主ToolExecutor直接执行。见分析报告§3.3.3。
+    \end{itemize}
+\end{itemize}

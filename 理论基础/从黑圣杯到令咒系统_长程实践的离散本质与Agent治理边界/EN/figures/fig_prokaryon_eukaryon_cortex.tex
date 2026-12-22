@@ -1,0 +1,92 @@
+% Three-layer Agent Nucleus, Cortex semi-permeable membrane, and its pipes to the external world
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=stealth,
+    every node/.style={align=center},
+    pipe/.style={line width=1pt},
+    flow/.style={->, >=stealth, line width=.9pt},
+    bidiflow/.style={<->, >=stealth, line width=.9pt}
+]
+
+\definecolor{cortexBg}{RGB}{241,245,249}
+\definecolor{cortexLine}{RGB}{100,116,139}
+\definecolor{cortexText}{RGB}{30,41,59}
+\definecolor{modelPipe}{RGB}{37,99,235}
+\definecolor{systemPipe}{RGB}{100,116,139}
+\definecolor{eukaryonBg}{RGB}{255,247,237}
+\definecolor{eukaryonLine}{RGB}{234,136,53}
+\definecolor{eukaryonText}{RGB}{154,52,18}
+\definecolor{prokaryonBg}{RGB}{240,253,244}
+\definecolor{prokaryonLine}{RGB}{74,180,112}
+\definecolor{prokaryonText}{RGB}{22,101,52}
+\definecolor{violetBg}{RGB}{245,243,255}
+\definecolor{violetLine}{RGB}{124,104,183}
+\definecolor{violetText}{RGB}{76,57,125}
+\definecolor{worldBg}{RGB}{248,250,252}
+\definecolor{worldLine}{RGB}{148,163,184}
+
+% Three-layer Agent Nucleus: Cortex as the outermost semi-permeable membrane annulus.
+\filldraw[fill=cortexBg, draw=cortexLine, line width=1.2pt] (0,0) circle (2.42cm);
+\filldraw[fill=eukaryonBg, draw=eukaryonLine, line width=1.1pt] (0,0) circle (1.34cm);
+\filldraw[fill=prokaryonBg, draw=prokaryonLine, line width=1.1pt] (0,0) circle (.55cm);
+\node[cortexText, font=\small\bfseries] at (-.43,1.88) {Semi-permeable};
+\node[cortexText, font=\scriptsize] at (-.43,1.55) {dual-segment pipe layer};
+\node[eukaryonText, font=\small\bfseries] at (0,.78) {Governance};
+\node[eukaryonText, font=\small] at (0,.50) {boundary};
+\node[prokaryonText, font=\scriptsize\bfseries] at (0,0) {Execution};
+\node[prokaryonText, font=\scriptsize] at (0,-.18) {closed loop};
+\node[cortexText!75, font=\scriptsize] at (0,-2.79) {Agent Nucleus};
+
+% Outer layer names with corresponding annulus connections.
+\node[anchor=east, cortexText, font=\small\bfseries] at (-3.36,1.73) {Cortex{\cjkfont（皮层）}};
+\draw[flow, cortexLine] (-3.19,1.73) -- (-1.71,1.73);
+\node[anchor=east, eukaryonText, font=\small\bfseries] at (-3.36,.78) {Eukaryon{\cjkfont（真核）}};
+\draw[flow, eukaryonLine] (-3.19,.78) -- (-1.09,.78);
+\node[anchor=east, prokaryonText, font=\small\bfseries] at (-3.36,0) {Prokaryon{\cjkfont（原核）}};
+\draw[flow, prokaryonLine] (-3.19,0) -- (-.56,0);
+
+% Draw the external world bounding box first, so subsequent pipes and internal objects are not obscured.
+\node[rounded corners=5pt, draw=worldLine, dashed, fill=worldBg, line width=.9pt,
+      minimum width=4.10cm, minimum height=4.55cm] (world) at (5.95,.02) {};
+
+% Paired pipes on the membrane: the blue model-side segment must connect continuously with the grey system-side segment.
+% Inbound: external information and capabilities traverse the system side before entering the model side.
+\draw[flow, systemPipe] (5.45,1.55) -- (2.48,1.55);
+\draw[flow, modelPipe] (2.48,1.55) -- (1.55,1.55);
+\fill[systemPipe] (2.48,1.55) circle (1.5pt);
+\node[anchor=south, modelPipe, font=\scriptsize\bfseries] at (1.95,1.62) {Model side};
+\node[anchor=south, systemPipe, font=\scriptsize\bfseries] at (3.78,1.62) {System side};
+% The presentation layer is a bidirectional collaborative external contact surface.
+\draw[bidiflow, modelPipe] (1.55,.25) -- (2.48,.25);
+\draw[bidiflow, systemPipe] (2.48,.25) -- (4.50,.25);
+\fill[systemPipe] (2.48,.25) circle (1.5pt);
+
+% Outbound: model intent traverses the system side to reach the execution environment.
+\draw[flow, modelPipe] (1.55,-1.10) -- (2.48,-1.10);
+\draw[flow, systemPipe] (2.48,-1.10) -- (5.45,-1.10);
+\fill[systemPipe] (2.48,-1.10) circle (1.5pt);
+
+% Pure system-side pipe: independent of the model side, maintaining system operation behind the membrane.
+\draw[->, >=stealth, dashed, systemPipe, line width=1pt] (.85,-1.92) to[bend right=12] (2.30,-2.16);
+\node[anchor=west, systemPipe, font=\scriptsize\bfseries] at (2.38,-2.52) {Pure system side: Audit $\cdot$ Hook $\cdot$ Snapshot};
+
+% The external world's title and internal objects all fall within the bounding box.
+\node[cortexText, font=\small\bfseries] at (5.95,2.08) {External World};
+\node[rounded corners=3pt, draw=violetLine, fill=violetBg, line width=1pt,
+      minimum width=3.70cm, minimum height=1.65cm] (presentation) at (5.95,.38) {};
+\node[violetText, font=\small\bfseries] at (5.95,.79) {Presentation Layer};
+\node[violetText, font=\scriptsize] at (5.95,.38) {Human--machine collaborative};
+\node[violetText, font=\scriptsize] at (5.95,.08) {workbench};
+\node[violetText, font=\scriptsize] at (5.95,-.22) {Explain $\cdot$ Consult $\cdot$ Arbitrate $\cdot$ Rollback};
+\node[rounded corners=3pt, draw=worldLine, fill=white, line width=.85pt,
+      minimum width=3.70cm, minimum height=1.35cm] (environment) at (5.95,-1.42) {};
+\node[cortexText, font=\scriptsize\bfseries] at (5.95,-1.15) {Execution Environment};
+\node[cortexText, font=\scriptsize] at (5.95,-1.61) {Files $\cdot$ Terminal $\cdot$ Services $\cdot$ Devices};
+
+\end{tikzpicture}%
+}
+\caption{The Prokaryon--Eukaryon--Cortex three-layer Agent Nucleus and its extra-nuclear world}
+\label{fig:three_layers}
+\end{figure}

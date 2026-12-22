@@ -1,0 +1,45 @@
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    hard/.style={draw=red!60, fill=red!5, rounded corners, text width=2.8cm, minimum height=1.2cm, align=center, font=\small, line width=1pt},
+    soft/.style={draw=orange!70!black, fill=orange!5, rounded corners, text width=2.8cm, minimum height=1.2cm, align=center, font=\small, line width=1pt},
+    top/.style={draw=blue!60, fill=blue!5, rounded corners, text width=3.0cm, minimum height=1.0cm, align=center, font=\small\bfseries, line width=1.2pt},
+    anchor_node/.style={draw=black!70, fill=black!3, rounded corners, text width=3.2cm, minimum height=1.0cm, align=center, font=\small\bfseries, line width=1.2pt},
+    arrow/.style={->, >=stealth, thick, color=black!60},
+    dep_arrow/.style={->, >=stealth, thick, color=blue!50!black, densely dashed},
+    interlock/.style={<->, >=stealth, thick, color=red!50!black},
+]
+    % Row 0: Value Closure (top, spanning judgment)
+    \node[top] (value) at (0, 0) {价值闭合 [软]\\\footnotesize 做得对不对};
+
+    % Row 1: Purpose Closure (foundation anchor)
+    \node[anchor_node] (purpose) at (0, -2.2) {目的闭合 [硬]\\\footnotesize 什么算完成};
+
+    \draw[arrow] (value.south) -- node[right, font=\footnotesize, text=black!60] {层级管控} (purpose.north);
+
+    % Row 2: Checkpoint Decomposition (left) and Unclosed Markers (right)
+    \node[hard] (decomp) at (-3.2, -4.5) {检查点分解 [硬]\\\footnotesize 能不能拆};
+    \node[soft] (unclosed) at (3.2, -4.5) {未闭合标记 [软]\\\footnotesize 拆完是否闭合};
+
+    \draw[arrow] (purpose.south) -- ++(-0.5,0) -- ++(0,-0.6) -| node[pos=0.6, left, font=\footnotesize, text=black!60] {定义前提} (decomp.north);
+    \draw[arrow] (purpose.south) -- ++(0.5,0) -- ++(0,-0.6) -| node[pos=0.6, right, font=\footnotesize, text=black!60] {定义前提} (unclosed.north);
+
+    % Row 3: Order Constraints (left) and State Transfer (middle), both under Decomp
+    \node[soft] (order) at (-4.5, -7.2) {顺序约束 [软]\\\footnotesize 如何排序};
+    \node[hard] (state) at (-1.0, -7.2) {状态传递 [硬]\\\footnotesize 如何接棒};
+
+    \draw[arrow] (decomp.south) -- ++(-0.5,0) -- ++(0,-0.6) -| node[pos=0.5, left, font=\footnotesize, text=black!60] {明确对象} (order.north);
+    \draw[arrow] (decomp.south) -- ++(0.5,0) -- ++(0,-0.6) -| node[pos=0.5, right, font=\footnotesize, text=black!60] {明确对象} (state.north);
+
+    % Interlock: state transfer <-> unclosed markers
+    \draw[interlock] (state.east) -- node[above, xshift=18pt, font=\footnotesize, text=red!50!black] {语义标注咬合} (unclosed.south west);
+
+    % Legend
+    \node[hard, minimum height=0.55cm, text width=1.6cm, font=\footnotesize] at (-4.0, -8.8) {硬断裂};
+    \node[soft, minimum height=0.55cm, text width=1.6cm, font=\footnotesize] at (-1.5, -8.8) {软断裂};
+    \node[anchor_node, minimum height=0.55cm, text width=1.6cm, font=\footnotesize] at (1.2, -8.8) {锚点};
+    \node[top, minimum height=0.55cm, text width=1.6cm, font=\footnotesize] at (3.7, -8.8) {管控层};
+\end{tikzpicture}
+\caption{六条逻辑必要条件的结构化依赖关系。目的闭合为检查点分解和未闭合标记提供定义锚点；检查点分解一旦成立，顺序约束和状态传递才有了明确操作对象；价值闭合以层级管控关系贯穿其上，约束"做得对不对"；状态传递与未闭合标记通过语义标注深度咬合，确保交接处信息不蒸发。硬断裂与软断裂的标注指示缺失后的结构后果。}
+\label{fig:six_conditions}
+\end{figure}

@@ -1,0 +1,175 @@
+% Ch4 演化论视角：七系统的分歧
+% 数据来源：七份源码架构分析报告 + evidence_cards.tex + 源码刺探总结
+% 风格锚点：06_validation.tex（实证风格）
+% 前置阅读：evidence_cards.tex（证据卡片）
+
+\section{演化论视角：七系统的分歧}
+\label{sec:evolution}
+
+% === 导航 ===
+% 定位句：本章回答[做好Agent]的哪个子问题
+% 前置句：为什么这个子问题必须在此时回答
+% 结论句：读完本章，读者应该改变什么做法、放弃什么误解、采纳什么判断
+
+\medskip
+\noindent\textbf{本章定位。} 七个系统的源码演化史是决策一（状态治理）和决策二（权力治理）的演化论解释。在深入原核/真核/皮层的三层模型之前，需要先看到七个真实系统在不同环境压力下产生的收敛与分化模式——它们不是理论推演的产物，而是工程史上留下的结构化石。本章的核心论点是：治理不是被设计出来的，是被演化压力逼出来的。
+\medskip
+
+\secref{sec:definition} 建立了狭义 Agent 的定义框架和三层同心模型。这个框架的价值不在于概念上的整洁，而在于它能够解释一个令工程实践者困惑的事实：为什么七个独立开发的 Agent 系统——它们共享同一个核循环骨架，共享同一套工具协议语言——在架构上却走向了截然不同的方向？是什么驱动了这些分歧？
+
+\textbf{样本选择限定声明。} 本文讨论截至 2026 年 7 月已实际出现的、以 LLM 为主要非确定性推理节点、能够调用工具并面向外部实践产物的 Agent 系统。七系统（Codex CLI、Claude Code、OpenCode、Hermes、Cline、Cherry Studio、trae-agent）的选择标准是：拥有真实用户群体、源码可访问、覆盖不同初始场景（终端/IDE/独立服务/桌面/研究）。该边界用于选择比较样本，不是关于广义 Agent 的充分或必要定义。
+
+用源码刺探的归纳来表述：没有一支团队在立项时先写了《Agent 设计哲学宣言》，再据此推导出权限管线和沙箱策略。真实的过程是达尔文式的物种辐射——不同初始场景与阻力迫使团队不断解决具体故障、成本与用户摩擦，被迫长出特定的状态、权限、恢复、工具、宿主与交互结构，长期沉淀后，架构反过来呈现为一种事实上的系统哲学。
+
+权限管线不是画出来的，是用户抱怨了太多次"别让我每次都点确认"之后迭代出的；状态持久化不是白板推导的，是"系统崩了，用户丢了三小时的工作"之后从内存升级到 SQLite 的；能力扩展机制不是架构师预见的，是发现"每加一个工具就增加核的 schema 膨胀"之后被迫发明的。不同的环境土壤让这些系统进化成了在架构层几乎无法互认的物种：一个在 \$5 VPS 上通过 check\_fn 防止 Docker daemon 抖动导致整组工具消失的系统（Hermes），和一个因为 Electron Renderer 会在流式输出中途崩溃而设计了 resume token 和状态机的系统（Cherry Studio），在状态治理层需要解决的是完全不同的工程问题。
+
+表~\ref{tab:seven_systems_detail} 汇总了七个系统的出生场景、迭代中遭遇的核心压力、以及为解决这些压力而演化出的关键架构结构。
+
+\input{tables/seven_systems_detail.tex}
+
+\subsection{各系统的初始条件与演化路径}
+\label{sec:evolution_per_system}
+
+上述演化框架需要一个实证基础：这七个系统到底是从什么起点出发、在什么驱动下长成了现在的形态？图~\ref{fig:seven_systems_evolution} 提供了一个全景视角——七个系统在完全不同的生态位上独立起源，在相同的原核循环上集体收敛。每个系统的具体源码锚点和实现细节收录于附录~\ref{sec:app_evolution_evidence}，本节聚焦于演化动力本身——谁先出现、谁是对谁的回应、谁在什么时候分化出了哪条路径。
+
+\input{figures/fig_seven_systems_evolution.tex}
+
+\subsubsection*{Cline（2024.06）：一个周末的 Hackathon 原型}
+
+2024 年 6 月，Claude 3.5 Sonnet 发布后约十天。Saoud Rizwan 在 Anthropic 的 Hackathon 上读到 model card 中描述的 agentic 编码能力——跨文件推理、多步骤任务、大上下文窗口——但没有任何工具让 VS Code 用户以这种方式使用 Claude。他花一个周末写出了原型，叫"Claude Dev"，发布到 VS Code Marketplace。
+
+这个原型没有固执的设计约束。一个有意思的结果是：早期用户自发形成了"先让 agent 出计划、审阅、再执行"的两阶段习惯——后来被固化为 Cline 标志性的 Plan/Act 模式。它证明了有价值的架构特征可以来源于使用模式，而非初始设计。
+
+真正的架构爆炸发生在 2025 年——\$32M 融资、团队从 1 人扩到 20+人。被逼出的核心结构包括：将状态持久化与 Agent 循环完全解耦的四层 SDK 分离；让同一套 Agent 逻辑不加修改地运行于 VS Code 扩展、CLI 和 JetBrains 插件的 RuntimeHost 抽象；允许多客户端共享同一会话、断开后继续执行、重连后恢复的 Hub 守护进程；以及一个彻底消除文件监听漏报/误报的 Cron Reconciler 模式。Cline 的轨迹是七家中最清晰的"从单体到平台"案例——出生时是 1 人周末原型，一年后是完整的 Agent 运行时平台。
+
+\smallskip\noindent\textit{Cline 从单体到平台的演化揭示了一个模式：多宿主进程间的连续会话不是并发优化问题，而是状态治理的核心需求。}
+
+\subsubsection*{Cherry Studio（2024.H2）：一个多模型聊天客户端}
+
+2024 年下半年，一位前字节跳动产品经理的个人项目。一个 Electron 桌面客户端，核心价值主张很简单："不需要在多个 AI 网站之间切换"。附带 300+ 预置 AI 助手、知识库 RAG、Mermaid 图表渲染。
+
+关键事实：Agent 不是出生功能。Cherry Studio 在 2025 年初公司化后，Agent 模式才在 v1.6.x/v1.7.x 系列（约 2025 年末）作为新增功能加入。这意味着它的 Agent 架构不是在一个空白画布上设计的——是被塞进一个已经存在的大型 Electron 聊天客户端里的。
+
+这造就了它最独特的一组设计。Main 进程是 LLM 调用和文件系统的唯一入口，Renderer 进程只负责 UI。Agent 引擎别无选择，只能在 Main 进程中运行，用户看到的所有输出通过 IPC 桥中转。这反过来逼出了三项关键能力：关闭窗口不中断 Agent 执行，重开时重放缓冲事件；崩溃恢复时自动标记遗留待处理消息为错误；以及一个来自三种贡献者的 Hook 需要一个确定性组合策略——按序执行、接收前次返回值、任一要求"重试"即整体重试。
+
+Cherry Studio 的演化揭示了一个重要模式：它的独特结构不是从 Agent 需求推导出来的，而是被 Electron 进程架构强行施加的约束逼出来的。如果 Agent 是出生功能，这些设计可能完全不同。
+
+\smallskip\noindent\textit{Cherry Studio 的案例暴露了平台选择的结构性后果——Electron 的多进程架构将 Agent 引擎锁定在 Main 进程，关闭窗口不中断执行、崩溃状态恢复、多来源 Hook 确定性组合这三项能力，都是在"Agent 不是出生功能"这一事实约束下被迫演化出的。}
+
+\subsubsection*{Claude Code（2025.02）：定义"终端 AI 编码 Agent"品类的催化剂}
+
+2025 年 2 月 24 日，Anthropic 发布 Claude Code Research Preview——第一个来自主流 AI 实验室的终端原生编码 Agent。初版是轻量 CLI，核心循环几千行。但它的意义远不止代码量：它证明了一个 agent 可以不依赖 IDE、直接在终端中通过自然语言驱动文件系统和 Shell。25,000+ GitHub stars 在一周内。六周后，两个直接回应出现了——OpenCode 和 Codex CLI。
+
+迭代把它推到了另一个量级。核心查询引擎膨胀到约 46,000 行——六类逻辑（LLM 流式调用、工具调用检测、权限拦截、结果注入、token 预算检查、上下文压缩触发）在多次大版本迭代中逐步汇入同一个文件。被长会话压力逼出的四层上下文降级——工具结果替换 $\to$ 历史截断 $\to$ 压缩 $\to$ 溢出重试——是渐进的降级顺序，只有在前一层真正失效时才升级。
+
+Claude Code 对本文的核心论证有特殊位置：它是七家中唯一一个出生时没有任何"被环境逼出的畸形结构"的系统。但即使是最干净的出生，迭代仍然长出了 46,000 行的上帝类和四层降级路径。环境约束不是唯一的演化驱动力——内部复杂度积累本身就是。
+
+\smallskip\noindent\textit{即使是最干净的出生环境，内部复杂度积累本身也是一种不亚于环境约束的演化驱动力——46,000 行的上帝类和四层降级路径不是任何外部压力的产物，而是系统在无约束条件下自由膨胀的必然结果。}
+
+\subsubsection*{OpenCode（2025.03）：一个人的 Go 终端项目}
+
+2025 年 3 月 21 日，Kujtim Hoxha 的个人项目。Go 语言 + Bubble Tea TUI。两天内四个 commit，一周搭出基本可工作的 agent，第二周加 LSP 支持。
+
+OpenCode 从来不是 VS Code 扩展。它的初始环境条件是纯终端——一个人、几天、Go 写的 TUI agent。SST/Anomaly 创始人 Dax Raad 在 4 月加入，5 月起主导 backend 从 Go 到 TypeScript+Bun 的全量重写——动机是接入 models.dev 上百个 Provider。TUI 直到 10 月才从 Go Bubble Tea 重写为自研 OpenTUI。
+
+Backend 重写意外地产生了 client-server 架构——新 backend（TypeScript+Bun）和老 TUI（Go）需要通信协议。引擎和前端一旦分离，状态的一致性和可恢复性就成了硬问题。这逼出了一套独特的代数系统：每个上下文源包含稳定标识、JSON 编解码、无失败加载器和纯渲染器，四种操作覆盖从初始生成到压缩后重建的全生命周期。另一个被逼出的结构是不透明工具——工具的行为被隐藏，契约只暴露 I/O 类型。目的不是安全，而是保证进程分离后的"工具声明一致性"：前端从不过问工具实现即可渲染正确 UI。
+
+\smallskip\noindent\textit{Backend 重写意外切出的 client-server 架构将上下文持久化从"可选优化"升级为"结构必需"——代数上下文系统和不透明工具协议都是在不共享内存的进程间维持状态一致性的工程回答。}
+
+\subsubsection*{Codex CLI（2025.04）：对 Claude Code 的竞争回应}
+
+2025 年 4 月 16 日，OpenAI 发布 Codex CLI。与 o3/o4-mini 同一天。TypeScript/Node.js + React Ink TUI，Apache 2.0 开源。同时发布了 codex-1 模型——o4-mini 的代码特化版。
+
+时间线说明一切：Claude Code 发布（2月24日）到 Codex CLI 发布——间隔不到 8 周。这不是从零独立构思的时间窗口。开源（Apache 2.0）本身也是战略性差异化——Claude Code 的源码不可自由使用。
+
+Codex CLI 最令人印象深刻的架构特征（覆盖 Linux/macOS/Windows 三种操作系统的 OS 级安全沙箱）不是出生时就有的。它是在 2025 年 6 月启动 Rust 全量重写后才建立的竞争壁垒。除此之外，两项设计有特殊的结构价值。一是分级审批：四档审批强度，审批者可以是人类也可以是独立的自动审查 Agent，是七家中唯一在审批链中引入非人类审查者的设计。二是全量事件持久化：Codex 的状态不是"快照"，而是一条可回放、可重建的完整事件流。这与 Claude Code 的多层压缩形成明确的哲学对照。Codex 追求完整可重建（来自安全审计需求），Claude Code 追求压缩后足以推理（来自上下文窗口预算）。
+
+\smallskip\noindent\textit{全量事件持久化（Codex CLI）与多层上下文压缩（Claude Code）的哲学对照，暴露了安全审计与上下文预算两种演化压力的不可调和——Codex 追求完整可重建，Claude 追求压缩后足以推理。}
+
+\subsubsection*{trae-agent（2025.06）：从闭源产品中蒸馏的研究核}
+
+一个容易被误读的系统。trae-agent 不是 TRAE IDE。TRAE IDE 是 ByteDance 2025 年 1 月发布的闭源 VS Code fork，12 个月获 600 万+ 注册用户，免费提供模型推理。trae-agent 是产品发布 5 个月后从中蒸馏出的开源 Agent 研究核（MIT 许可）。它包含核心 Agent 循环、工具系统、LLM 客户端抽象和评估体系，但完全剥离了 VS Code/Electron 集成。
+
+这决定了它的独特价值：它是七家中唯一将"可研究性"而非"鲁棒性"作为第一性原理的系统。不需要复杂的恢复（任务短程可重复），不需要审批管线（实验室环境全程观察），不需要多 Agent 委托（消融实验需要变量控制）。
+
+被这个定位逼出的最有意思的结构是 Lakeview 元认知层——一个独立的 LLM 调用专门分析主 Agent 的每一步轨迹，将步骤分类为预定义行为标签。本质上是一个"观察 agent 的 agent"，不是为了帮助主 Agent 做得更好，而是为了让研究者事后能理解它为什么这样做。另一个结构是全量轨迹 JSON 审计追踪——与 Codex CLI 的 JSONL 形式相似，但目的完全不同：Codex 的 JSONL 是运行时恢复基础设施，trae-agent 的轨迹是事后分析工具。
+
+这里有一个对后续章节重要的注记：第 10 章讨论的"六条平台约束"（禁止 subsubagent 嵌套、agent 能力不均、元信息不可见、回滚/续接缺失、本地机性能瓶颈、工具配额硬上限）来源于 TRAE IDE 的闭源"嵌"架构。开源的 trae-agent 核不受这些约束。两者差异提醒我们：一个 Agent 系统的治理能力边界不仅取决于核心循环设计，更取决于运行时宿主架构。
+
+\smallskip\noindent\textit{trae-agent 的选择揭示了一个被其他系统忽视的维度：当"可研究性"而非"鲁棒性"成为第一性原理时，系统不需要复杂恢复和审批管线，但必须让研究者事后理解 Agent 每一步决策的因果链。}
+
+\subsubsection*{Hermes（2025.07）：模型训练数据生成器}
+
+2025 年 7 月 22 日，以开放权重模型闻名的 Nous Research 创建了 Hermes 仓库。8 个月内部开发后，2026 年 3 月首个公开 tag。它与前六个系统有一个根本差异：它出生时就是双重用途——既是 Agent，也是训练数据生成器。源码中的 RL 训练环境和并行轨迹生成器暴露了它的闭环逻辑：Agent 执行任务 $\to$ 生成 trajectory $\to$ trajectory 训练下一代模型 $\to$ 更强的模型驱动更强的 Agent。
+
+公开后，Hermes 经历了一场社区爆炸——v0.2.0 发布两周内，63 位贡献者合入 216 个 PR。最被社区压力逼出的结构是多平台消息网关——Telegram、Discord、Slack、WhatsApp 等 20+ 平台。但 Hermes 最有价值的三个结构来自其内部开发的 8 个月。
+
+第一，prompt 缓存不可侵犯原则。Hermes 是七家中唯一将 Anthropic prompt caching 稳定性作为显式设计约束的系统：系统提示词在一个 session 中只构建一次，工具变更通过用户消息注入。这塑造了独特的工具注册体系——每个模块加载时自行登记，发现阶段先静态扫描确认登记行为再决定导入。
+
+第二，瞬态故障容忍（check\_fn）。多平台环境中，Docker daemon 响应延迟 2 秒不应导致整组工具静默消失。Hermes 的 check\_fn 有双层保护：缓存避免频繁探测，在最近成功时间窗口内的失败翻转视为毛刺、不缓存失败结果。这不是常见容错实践，而是一个专门为"工具不应因短时抖动而消失"场景设计的防御层。
+
+第三，Skills-Curator 知识闭环——七家中最完整的跨会话学习系统。Agent 完成任务后自动创建或更新可复用的 skill 文件，Curator 管理技能库生命周期，Memory Provider 维护跨会话事实记忆。这使 Hermes 成为七家中唯一将"积累经验"作为核心运行时行为的系统——其他系统的 Skills 和 Memory 是附加功能，Hermes 的 Skills 是 Agent 存在的目的之一。
+
+\smallskip\noindent\textit{Hermes 的双重用途——既是 Agent 又是训练数据生成器——迫使系统在 prompt 缓存稳定性、瞬态故障容忍和跨会话知识积累三个维度上同时建立防御层，这使它的治理需求天然高于任何单一用途系统。}
+
+\subsection{分歧之下的收敛：原核为何不变，皮层为何不可预测}
+\label{sec:evolution_convergence}
+
+\ref{sec:evolution_per_system} 节按出生时序走完了七个系统的独立演化路径。把七条路径并排放在一起，一个事实无法回避：它们在真核和皮层走向了几乎无法互认的方向——但核心循环从未改变。七家在没有任何协调、不共享编程语言的情况下，独立收敛到了同一个核形式：\textbf{调模型 $\to$ 用工具 $\to$ 结果回注 $\to$ 重复}。Cherry Studio 的 Electron 进程架构、Codex CLI 的 OS 级沙箱、Hermes 的 \texttt{check\_fn}——都只在这个循环外围添加了控制层，从未改变循环本身。
+
+原因在底层 API 约束，不在设计哲学。2026 年的主流 LLM API 施加了三条构成不可逃脱势阱的刚性边界：
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt,topsep=3pt]
+\item \textbf{离散回合交互。} 模型 API 无状态——每次调用需完整输入上下文，返回后断开。核心循环必然是离散的逐步推进。
+\item \textbf{阻塞式工具调用协议。} 模型发出工具调用，Agent 执行工具、收集结果、回注到下一轮 prompt。"调用 $\to$ 执行 $\to$ 等待结果 $\to$ 注入"的阻塞循环是 API 强制的交互协议，不是 Agent 架构的选择。
+\item \textbf{有限上下文窗口。} 每轮 token 预算有限，迫使长会话中做压缩和降级——但这只在外围增加管理策略，不改变循环结构本身。
+\end{enumerate}
+
+七家没有选择相同的核循环——是相同的核循环选择了它们。
+
+这个收敛故事的反面，是皮层的本质不可预测性。\secref{sec:definition} 给出了皮层的操作性定义：任何能够通过语言序列被驱动的外部系统均可接入 \cortex{}，语言是通用总线。这意味着皮层形态不由 API 决定，而由出生场景的"语言控制需求"决定。Codex CLI 发 OS 沙箱指令，Hermes 发消息网关指令，Cherry Studio 发 IPC 桥指令——它们的皮层长得完全不同。这不是演化中的意外，而是皮层设计原则的直接后果：它定义上就是开放的。
+
+夹在原核的锁定和皮层的开放之间的，是真核——三层中唯一同时受两个方向约束的层。向下被原核的离散回合结构约束（治理操作只能在 step 边界插入），向外被皮层的开放性约束（任何皮层扩展都可能引入新的安全边界和状态依赖）。Codex 的沙箱、Cherry 的进程分离状态机、Hermes 的 \texttt{check\_fn}、Cline 的 Hub/Spoke——七家真核的分歧，本质上是对同一个问题的七种不同回答：在一个被锁定的核循环和一个不可预测的皮层之间，治理应该长什么样？
+
+这个三层结构不仅是对演化史的如实描述——每一层都可以从第一性原理推导。下一章要做的正是这件事：从 API 的离散回合结构出发，将原核的收敛从一个经验观察提炼为一个形式命题。
+
+\subsection{演化史上的集体盲区：L4 跨执行断面的交接治理}
+\label{sec:evolution_l4_blind_spot}
+
+上述三层结构也解释了为什么 L4（跨执行断面的交接治理）成为演化史上的集体盲区：原核无可优化，皮层不由治理决定，真核的优先级由出生环境决定——七个出生环境施加了 L1--L3 的生存级压力，却没有一个要求"执行完成后向下一任交出结构化的未闭合项清单和已验证结论"。L4 不是不重要——它只是尚未在任何一家的环境压力谱上达到生存级阈值。本节用四级连续性标尺量化这个差距：
+
+\begin{itemize}[leftmargin=*,itemsep=3pt,topsep=3pt]
+\item \textbf{L1（长会话内连续）}：单次会话跨越多次模型调用和工具执行，维持连续推进。典型机制：上下文压缩、token 预算管理。
+\item \textbf{L2（跨进程恢复）}：进程崩溃或会话终止后恢复到可继续执行的状态。典型机制：resume token、checkpoint 恢复、事件流回放。
+\item \textbf{L3（跨任务积累）}：前次任务的经验、技能或知识带入下一次任务。典型机制：Skills、Memory、工具库积累。
+\item \textbf{L4（跨执行断面交接治理）}：一次执行完成后，向下一任执行者交出结构化的、可独立验证的交接信息——已闭合项、未闭合项、关键决策理由、已验证结论、当前责任状态和接续入口。
+\end{itemize}
+
+表~\ref{tab:l1_l4_gap} 以这四个层级为标尺，审视七个系统当前已工程化的连续性能力。
+
+\begin{table}[htbp]
+\centering
+\caption{七系统的 L1--L4 连续性能力}
+\label{tab:l1_l4_gap}
+\small
+\begin{tabular}{p{2.2cm}cccp{2.2cm}}
+\toprule
+\textbf{系统} & \textbf{L1 长会话} & \textbf{L2 跨进程} & \textbf{L3 跨任务} & \textbf{L4 交接治理} \\
+\midrule
+trae-agent & max\_steps & — & — & — \\
+OpenCode & compaction & Epoch 恢复 & — & — \\
+Claude Code & 多层压缩 & resume & MEMORY.md & — \\
+Codex CLI & compaction & rollback 恢复 & Skills, Hooks & — \\
+Cline & compaction & Hub restore & Rules, Skills & Cron 报告 \\
+Hermes & 压缩 & SessionDB & Memory, Curator & Kanban 最近 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+这张表揭示了演化史上最一致的发现：\textbf{L4 是全部七家最弱的一环。} L1--L3 已各有覆盖——compaction 和 resume 是标准配置，Skills/Memory 已有多家实现——但 L4 在所有七家中均未达到工程化水平。Cline 的 Cron 报告和 Hermes 的 Kanban 是最接近 L4 的设计，但它们记录的是"什么任务跑完了"或"什么任务在队列中"，而非 L4 的核心信息结构：当前断面上哪些判断是已验证的、哪些是暂定的、哪些仅基于上一执行者的局部信息、下一任必须在哪个节点重新验证。
+
+这不怪它们——它们的出生场景从来不要求跨断面交接。但如果承认 \secref{sec:three_step} 定义的长程实践要求 $K_{i+1} \notin \operatorname{Fold}(I_i)$ 的不可预计算顺序依赖链，那么在一个多执行断面交织的长程任务中，L4 不是可选功能——它是防止执行者在信息不封闭的检查点上用局部记忆替代全局状态的唯一结构性防线。
+
+这把我们引向本篇论文的核心论证缺口。七个系统走向了截然不同的架构，但在 L4 的空白上惊人地一致。这就是下一章要讨论的。
+
+\FloatBarrier

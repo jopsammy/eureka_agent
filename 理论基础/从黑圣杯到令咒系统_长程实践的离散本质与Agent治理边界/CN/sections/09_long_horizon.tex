@@ -1,0 +1,120 @@
+% Ch9 长程实践对Agent治理的结构要求
+% 核心来源：长程实践理论（Zeng, 2025）全量引用
+% 风格锚点：04_conditions.tex（层次化条件体系）
+
+\section{长程实践对 Agent 治理的结构要求}
+\label{sec:long_horizon_governance}
+
+\medskip
+\noindent 第七章确立了Agent治理发生在\eukaryon{}层。本章从信息结构层面论证：为什么这些治理机制在长程实践中是结构必需品而非工程可选项：当关键输入无法在当前检查点被静态折叠时，治理是系统不崩的前提，不是锦上添花。
+\medskip
+
+\secref{sec:definition} 到 \secref{sec:eukaryon} 完成了三项预备工作：定义了狭义 Agent 的边界与三层同心模型，展示了七个系统在\eukaryon{}层的分歧，并确立了 \prokaryon{} 已收敛而真正的战场在\eukaryon{}。但有一个关键问题尚未被正面回答：\eukaryon{} 的治理机制为什么是\textbf{结构必需品}而非工程可选项？本章的任务是给出这一问题的结构答案。
+
+\subsection{不可预计算顺序依赖链的形式定义}
+\label{sec:formal_dependency}
+
+讨论长程实践对 Agent 治理的约束之前，必须先精确回答一个前置问题：什么情况下一个任务\textbf{在结构上}要求治理机制？不是所有任务都需要检查点分解、状态传递和独立审查。短对话、单次查询、确定性工作流，用\prokaryon{}的裸循环就足够。治理机制只在特定的信息结构条件下被激活。本节的任务是给出这个激活条件的精确形式。
+
+\subsubsection{静态可折叠与关键输入}
+
+长程实践理论的形式起点是一个区分：哪些信息可以通过纯内部计算获得，哪些必须以状态转移为代价才能被生成或导入\cite{zeng2026longhorizon}。
+
+\begin{definition}[静态可折叠]
+\label{def:foldable_governance}
+对任意检查点 $c_i$，设 $\infoset_i$ 为 $c_i$ 时刻可被稳定调用的当前信息集。若某信息对象 $X$ 无需改变外部世界状态、无需执行新的探测动作、无需承诺某条尚未选定的分支，仅凭 $\infoset_i$ 中已掌握的材料通过有限内部计算即可获得，则称 $X$ 对 $\infoset_i$ \textbf{静态可折叠}，记为
+\[
+X \in \operatorname{Fold}(\infoset_i).
+\]
+\end{definition}
+
+\defref{def:foldable_governance} 排除了三类常被误认为"当前已知"的东西：必须先做实验或刺探才能生成的反馈（认知缺口），必须先选定某条分支后才知道要取哪一类信息（决策分叉），必须等待外部世界进一步演化后才成立的真值（外部漂移）。它们都不能被算作当前局部闭环中可直接折叠的输入。
+
+\begin{definition}[关键输入与顺序依赖]
+\label{def:dep_key_governance}
+对从 $c_i$ 到 $c_{i+1}$ 的推进，若存在一个最小信息对象 $K_{i+1}$，使得执行或验证 $c_{i+1}$ 的动作必须以它为前提，则称 $K_{i+1}$ 为该转移的\textbf{关键输入}。若
+\[
+K_{i+1} \notin \operatorname{Fold}(\infoset_i),
+\]
+则称 $c_{i+1}$ 对 $c_i$ 存在\textbf{顺序依赖}，记为 $c_i \dep c_{i+1}$。
+\end{definition}
+
+\defref{def:dep_key_governance} 的工程含义是：不是所有"后一步需要前一步"的情况都构成长程依赖。前一步作为简单铺垫（如"先读完文件 A，再读文件 B"——两份文件在起点都存在，读取顺序只是执行安排而非信息生成）不触发长程结构。只有当后一步所需的关键输入\textbf{不能}在当前检查点被静态折叠时，即前一步不仅仅是执行铺垫，而是一个真正的信息生成或信息定形事件，顺序依赖才成为一个结构性约束。
+
+\begin{definition}[长程实践区间]
+\label{def:long_horizon_governance}
+若对某个检查点转移 $c_i \to c_{i+1}$，其关键输入 $K_{i+1}$ 满足
+\[
+K_{i+1} \notin \operatorname{Fold}(\infoset_i),
+\]
+则称该转移进入一个\textbf{长程实践区间}。若一个实践实例的执行路径中至少存在一个长程实践区间，则称该实例为\textbf{长程实践}。
+\end{definition}
+
+\defref{def:long_horizon_governance} 给出了治理机制的激活条件。不是所有 Agent 任务都属于长程实践——那些所需信息在起点已齐备、子问题边界可一次性给定、整条路径可预先折叠的任务，属于单次闭合的工程放大，\prokaryon{} 的裸循环就足够。治理机制在且仅在 $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ 的条件被满足时，才从"可有可无的工程优化"升级为"结构必需品"。
+
+\subsubsection{长程不是时间长——是不能预计算}
+
+本章开头提出的质疑——"一个足够聪明的基座模型能不能绕过治理机制"——现在可以给出精确的结构回答。设基座模型在检查点 $c_i$ 处拥有任意大的上下文窗口和任意强的推理能力，但它能做的是对 $\infoset_i$ 的任意复杂的内部运算。\defref{def:foldable_governance} 明确划出了 $\operatorname{Fold}(\infoset_i)$ 的闭包边界：静态折叠的产物只能是 $\infoset_i$ 中已有信息的组合、变换和推导。当 $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ 时，$K_{i+1}$ 尚未被世界产生。它可以是一个代码运行后的报错输出，一个甲方看到方案后的真实反馈，一个下一次实验的测量结果。这些真值不在 $\infoset_i$ 中。任意强的推理能力也只能在已有信息的基础上推演，不能凭空生成尚未存在的真值。
+
+这不是"模型不够聪明"的问题，是\textbf{信息不在当前集合中}的结构事实。正如翻译一部 1000 页的小说不是长程实践（每页译文的关键输入——原文——在起点已齐备），而诊断"按下开关后电脑不亮"的故障必然是长程实践（每一步探测的关键输入必须在上一步探测执行后才生成）。长程不是工作量大，不是步骤多，不是时间长——而是\textbf{下一步的关键输入在当前检查点不可被静态折叠}。
+
+\begin{proposition}[长程与治理的结构对应]
+\label{prop:long_horizon_governance_necessity}
+设一个 Agent 系统 $\mathcal{A}$ 被部署到实践实例 $\Pi$ 上。若 $\Pi$ 包含一个长程实践区间（即存在 $c_i$ 使得 $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$），则 $\mathcal{A}$ 必须在架构上为以下操作提供工程承载，否则实践将在该区间处结构性断裂：
+\begin{enumerate}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item 将当前检查点的闭合状态以结构化形式持久化（而非仅保留对话历史）；
+\item 在跨检查点交接时为后续执行者提供语义标注的状态快照（而非仅传递原始输出）；
+\item 在价值不确定的节点引入独立于执行者的判断机制（而非依赖执行者自述）。
+\end{enumerate}
+\end{proposition}
+
+\propref{prop:long_horizon_governance_necessity} 的三条要求直接映射到 \eukaryon{} 的三个核心组件：状态传递（HC-3，§\ref{sec:state_governance}）、未闭合标记（SC-3，§\ref{sec:state_governance}）和价值闭合（SC-1，§\ref{sec:power_governance}）。这不是"AC 范式恰好选择了这些机制"。$K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ 的信息结构在逻辑上强制要求对应的治理组件，任何不提供这些组件的 Agent 系统在该区间处必然经历结构性断裂。\secref{sec:evolution} 中七系统在 L4（交接治理）上的集体空白，正是这一结构约束在演化史上的实证投影。
+
+\subsection{形式定义的治理后果}
+\label{sec:governance_consequences}
+
+\propref{prop:long_horizon_governance_necessity} 的三条结构要求——状态传递、未闭合标记、价值闭合——分别对应 HC-3、SC-3 和 SC-1。本节从形式定义出发直接推导这三条在长程实践中的必要性；完整的条件体系和工程补偿条件详见 Zeng (2025)。\label{sec:carrier_premise}
+
+\textbf{HC-3（状态传递）}源于 $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ 的直接后果：检查点 $c_i$ 闭合时的信息集 $\infoset_i$ 中不包含 $K_{i+1}$，仅凭 $\infoset_i$ 的原始输出，后续执行者无法获知"为什么当前是这个状态、哪里还没做完、下一步从哪开始"。状态传递不是"把文件传下去"。它是传递一份带语义标注的结构化快照。这正是三段交接（工程过程 + 交接状态 + 最终结果，详见 \secref{sec:state_governance}）的形式根源。
+
+\textbf{SC-3（未闭合标记）}源于同一个结构事实的推论：既然 $K_{i+1}$ 不可被 $c_i$ 折叠，则 $c_i$ 无法自行判定自己是否"真的完成了"——它只能在 $\infoset_i$ 的闭包内检验局部目的闭合，无法检验该闭合在 $K_{i+1}$ 被纳入后是否仍然成立。因此系统必须区分"已闭合""未闭合""当前不可判定"三种状态，且不能依赖执行者自述。必须引入独立于执行者的验证机制（如 GN-004 独立审查，详见 \secref{sec:state_governance}）。
+
+\textbf{SC-1（价值闭合）}源于更深层的推论：HC-3 和 SC-3 只能保证"局部不走错"，不能保证"全局方向对"。当任务路径上存在决策分叉时，局部闭合无法回答"选哪条分支才对"——这是价值判断，不属于技术求解范畴。SC-1 强制要求在每个不可逆分叉处引入外部判断，这正是 EC-7（机向人主动请示，详见 Zeng, 2025）的结构起源。
+
+$K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ 的根本原因是四种信息截断来源：语义不封闭（Agent 不知道下一步该问什么），反馈延迟（Agent 必须先执行才能获知正确方向），上下文衰减（历史信息随步数增加而退化），边界漂移（"完成"的定义在执行过程中可能改变）。四种来源共享同一个根因：前馈计算无法替代状态转移。\label{sec:four_sources_governance}
+
+这四种来源分别对应四类信息结构断裂与四种治理机制的激活条件。语义不封闭是认知缺口，要求检查点分解和顺序约束；反馈延迟是媒介强制，要求 Subagent 和信息降级；上下文衰减是决策分叉，要求价值闭合和人类请示；边界漂移是外部漂移，要求独立评测和回滚。系统诊断框架详见 Zeng (2025)。
+
+\subsection{在七系统中的实证投影}
+\label{sec:empirical_projection}
+
+将 §\ref{sec:governance_consequences} 推导的 HC-3（状态传递）、SC-3（未闭合标记）、SC-1（价值闭合）三条约束映射到 \secref{sec:evolution} 的七系统分析，可以精确诊断各系统在 L4（交接治理）上的集体空白。\secref{sec:evolution} 的 L1--L4 连续性能力表（表~\ref{tab:l1_l4_gap}）已记录了全部七个系统在 L4 上的实证状态：trae-agent、OpenCode、Claude Code、Codex CLI 四家在 L4 列为空白；Cline 的 Cron 报告和 Hermes 的 Kanban 是最接近 L4 的设计，但记录的是"什么任务跑完了"或"什么任务在队列中"，而非跨断面的结构化交接。以下将三条约束逐项展开。
+
+\textbf{HC-3（状态传递）方面。} HC-3 要求检查点闭合时生成包含结构化状态快照、语义标注的未闭合项清单和可操作接续入口的交接输出。七系统中没有任何一个达到这一标准：Cline 的 Cron 报告仅生成任务级摘要，不包含检查点级的闭合状态判定；Hermes 的 Kanban 维护任务队列，不区分"已闭合""未闭合""当前不可判定"三种状态；其余五家在跨会话中断后，状态信息完全寄托于执行历史（对话日志、cell 序列、commit 链），它们是时序记录，不是结构化交接快照。下一任执行者必须阅读全部历史并自行推断当前状态，这正是 $\infoset_i$ 不包含 $K_{i+1}$ 时长程实践的结构性断裂点。
+
+\textbf{SC-3（未闭合标记）方面。} SC-3 要求在 $K_{i+1}$ 不可被 $c_i$ 折叠的条件下，系统必须引入独立于执行者的验证机制，区分"已闭合""未闭合""当前不可判定"三种状态。七系统无一提供此类机制：它们全部依赖人类开发者自行判断"做完了没有"。这在单次闭合的工程放大中风险可控（验证标准在起点已齐备），但在 $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ 的长程区间中，执行者无法在 $\infoset_i$ 的闭包内判定自身是否真正闭合，依赖执行者自述等于放弃验证。
+
+\textbf{SC-1（价值闭合）方面。} SC-1 要求在每个不可逆分叉处引入独立于执行者的价值判断。七系统在工具调用路径上均未设置强制截停机制，所有系统依赖"人类会自己盯着"这一隐含假设。当人类注意力耗散（详见 Zeng, 2025 中 H1 约束）时，该假设在结构上失效。EC-7（机向人主动请示）是对这一空白的工程补偿方案（详见 Zeng, 2025）。
+
+七系统在 L4 上的集体空白不是偶然的工程遗漏。它们的出生场景（\secref{sec:evolution} 的详细展开）从来不要求跨执行断面交接：每个系统的初始环境压力（终端单会话、IDE 单窗口、桌面单用户）使 L1--L3 成为生存必需品，而 L4 不在任何一家的初始演化路径上。但一旦承认长程实践要求 $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ 的不可预计算顺序依赖链，L4 就从"暂未实现的增强功能"变为"不实现即结构性断裂的必需组件"。
+
+\subsection{三段非蕴含}
+\label{sec:three_non_implications}
+
+\secref{sec:formal_dependency} 的定义体系直接导出三组非蕴含关系，这三组关系暴露了当前Agent评测体系与长程实践之间的结构性错位：
+
+\begin{proposition}[单次能力非蕴含]\label{prop:non_imp_1}
+单检查点内的模型推理能力提升，不蕴含跨检查点的治理能力提升。前者只证明"单步更好"，不代表在 $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ 的长程区间中系统不会结构性断裂。
+\end{proposition}
+
+\begin{proposition}[跨检查点非蕴含]\label{prop:non_imp_3}
+跨检查点的治理完备性提升，不蕴含通用Benchmark分数的提升。Benchmark假设任务信息在起点已齐备（$K_{i+1} \in \operatorname{Fold}(\infoset_i)$ 对全部检查点转移成立），而长程任务的核心特征恰好是这一假设不成立。评测长程能力需要长程尺子。
+\end{proposition}
+
+\noindent 三组非蕴含的完整形式化展开及中间命题详见 \secref{sec:long_horizon_benchmark}。
+
+\subsection{收束}
+
+本章的核心结论是：$K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ 这一判据为 \secref{sec:answers} 的决策框架提供了形式化根基：决策一（状态治理）对应 HC-3 的工程承载，决策二（权力治理）对应 SC-1 的工程承载，决策三（检查点验证）对应 SC-3 的工程承载。长程实践理论不是外挂的复杂度，而是对 Ch2 框架"为什么这三条决策不可删减"的形式回答。
+
+\FloatBarrier

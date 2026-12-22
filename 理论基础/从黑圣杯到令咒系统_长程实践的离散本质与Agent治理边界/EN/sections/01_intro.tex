@@ -1,0 +1,81 @@
+% Ch1 Introduction (written last)
+% Cross-references: Ch2--Ch15 all labels
+% Style anchor: Long-Horizon Practice Theory 01_intro.tex
+
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{The Current State of the Agent Ecosystem and Its Pressing Question}
+
+All this research, all this first-principles thinking---what is it for? It is for building better Agent systems.
+
+As of July 2026, Agent systems with LLMs as their core reasoning node have entered an unprecedented period of flourishing. Seven independently evolved Agent coding systems, each with tens of thousands of real users and thousands of person-years of engineering investment, exhibit radically different architectural choices on a similar technical substrate.
+
+Yet this flourishing is accompanied by profound fragmentation. The seven systems differ by only $\pm 20$ lines of code in their core loop, yet have diverged in sharply different directions on dimensions such as state persistence, permission pipelines, tool governance, context compression, and cross-session experience accumulation. These differences are not ``preferences''---they are mutually irreducible structural fossils left in engineering history by each system's initial environmental conditions (untrusted execution environments, high-value human attention, state unreliability, and cross-session knowledge evaporation).
+
+This fragmentation poses a sharp question: \textbf{Where exactly do the real differences among Agent systems lie?} Is it model reasoning capability? The richness of the tool ecosystem? The sophistication of prompt engineering? Or some deeper architectural dimension that has yet to be fully articulated?
+
+\subsection{The Evolution and Blind Spots of Existing Surveys}
+
+Before answering the above question, it is necessary to acknowledge the contributions and boundaries of existing survey literature on this topic. Over the past three years, three landmark surveys have systematized Agent research from different perspectives, but each has left a structural blind spot on the question of ``where the differences lie.''
+
+The first is the Foundation Agents survey proposed by Bang Liu et al.\ (2504.01990)~\cite{liu2025foundationagents}. Taking the functional architecture of the human brain as a blueprint, this survey decomposes an Agent into seven modules---cognition, memory, world model, reward, emotion, perception, and action---and provides formal definitions and current technical status for each module. This is the most comprehensive neuroscience-guided framework to date for ``what components an Agent ought to have.'' However, its discussion stops at the functional component layer---it answers ``what an Agent ought to have,'' but does not answer ``how these components should be organized into a runtime system that is persistent, recoverable, and governable.'' All seven systems possess some implementation of all seven modules---yet their engineering reliability varies dramatically. A functional checklist cannot explain this gap.
+
+The second is the LLM-based Autonomous Agent survey proposed by Wang et al.\ (2308.11432)~\cite{wang2023survey}, which first proposed the Profile--Memory--Planning--Action four-component unified architecture, establishing a shared functional classification language for the Agent field. Nearly all subsequent Agent papers describe their architectures within its terminological framework. However, this survey's classification belongs to the \textbf{cognitive functional layer}---it concerns what cognitive activities an Agent \textit{performs} during a task (remembering, planning, acting), not the \textbf{runtime organizational layer}---how these activities are governed (persistence, recovery, approval, isolation, handoff). An Agent can perfectly ``plan'' its next step while simultaneously executing an irreversible operation without authorization due to the absence of a permission approval mechanism. Cognitive function classification cannot diagnose this failure.
+
+The third is the Agent Harness survey proposed by Meng et al.\ (2605.29682)~\cite{meng2026agentharness}, which for the first time formalizes the Agent's runtime infrastructure as a six-tuple $H = (E, T, C, S, L, V)$ and explicitly advances the core thesis of ``harness-as-infrastructure problem'': the reliability of Agent deployment depends increasingly not on the underlying model, but on the runtime infrastructure layer that encapsulates the model. Taking functional completeness as its analytical axis, this survey systematically compares 23 representative systems across six components. However, its analytical framework does not derive \textit{which} governance mechanisms are structural necessities from the information structure of long-horizon practice, or \textit{why} their absence causes structural fractures and where. Functional completeness tells you ``what components a system has,'' but cannot tell you ``which components transition from enhancement to necessity under what conditions.''
+
+Placing the contributions and blind spots of the three surveys side by side reveals a clear evolutionary trajectory: Liu et al.\ established a component checklist of ``what there ought to be,'' Wang et al.\ established a functional classification of ``what cognitive activities are being performed,'' and Meng et al.\ established a completeness matrix of ``what infrastructure it runs on.'' Yet they share the same blind spot---none derives, from the information structure of long-horizon practice, \textit{why} a set of runtime governance constraints are \textbf{structural necessities} rather than \textbf{engineering options}. This is precisely the gap this paper seeks to fill.
+
+\medskip
+\noindent\textbf{Relationship to neighboring fields.} The governance framework of this paper conceptually intersects with checkpoint/recovery in distributed systems, the principle of least privilege in capability security, and human-in-the-loop research in HCI. However, the core assumptions of these fields differ structurally from the conditions of Agent long-horizon practice---Agent outputs are non-deterministic, failure modes cannot be exhaustively pre-enumerated, permission boundaries only gradually emerge during execution, and operators facing the H2 Dilemma often cannot independently evaluate system outputs. This paper's contribution is to derive, from these structural differences, a set of governance constraints that hold under the information-incomplete conditions unique to Agents, rather than to deny the value of neighboring fields.
+
+\subsection{The Starting Point: Source-Level Investigation of Seven Systems}
+
+The empirical foundation of this paper is not a secondary aggregation of existing papers, but a source-code-level investigation of seven mainstream open-source Agent systems. The seven systems are Claude Code, Codex CLI, OpenCode, Hermes, Cline, Cherry Studio, and trae-agent. The source-code investigation covers each system's core loop, state persistence, permission pipeline, tool governance, context compression, capability extension, and internal communication mechanisms, with every system's description supported by evidence at the level of specific file paths, function signatures, and configuration items. The selection criteria for the seven systems are: having a real user base, accessible source code, and coverage of different initial scenarios (terminal / IDE / standalone service / desktop / research).
+
+A key finding of the source-level investigation is that the core architectures of existing Agent systems are all evolutionary products---\S\ref{sec:evolution} will unfold the full argument for this judgment.
+
+\subsection{The Positioning of This Paper}
+
+Based on the above analysis, this paper proposes a Three-Layer Concentric Model---\Prokaryon{} (the invocation protocol skeleton, \S\ref{sec:prokaryon}), \Eukaryon{} (the governance infrastructure, \S\ref{sec:eukaryon}), and \Cortex{} (the progressive capability disclosure layer, \S\ref{sec:cortex})---to dissect the runtime architecture of Agent systems. This is not a repudiation of existing surveys, but a complementary analytical dimension from an angle they have not yet addressed.
+
+One layer deeper, this paper argues: Agent governance is essentially about \textbf{defending the lower bound, not raising the upper bound}---ensuring that the system does not fracture when information is incomplete and value is uncertain. But it cannot substitute for human judgment, value trade-offs, and external reality anchoring (\S\ref{sec:carrier_premise}).
+
+\subsection{What Is a Good Agent}
+
+The starting point of this paper is a plain aspiration: to build better Agent systems.
+
+What does ``better'' mean? The yardstick for answering this question is not benchmark scores, not user counts, but whether it better unleashes the potential of LLMs---enabling LLMs to exert more effective causal intervention on the real world, and ensuring that these interventions do not deviate from human intent and values. This is this paper's definition of a good Agent.
+
+But once this goal lands in engineering, it immediately becomes sharp. A model is smart enough in single-step inference---it can comprehend a complex codebase, it can generate precise manipulation instructions. But when it needs to execute a task continuously over hundreds of steps, and the outcome of each step cannot be precomputed, the question is no longer ``can the model figure it out,'' but ``can the system avoid losing control over the long horizon''---no matter how strong the model, it cannot conjure from thin air truth values that have not yet been produced by the world; no matter how deep the reasoning, it cannot automatically recover task direction after context overflow.
+
+This is where the core judgment of this paper lies: when the base model is already good enough, the real differences among Agent systems lie not in the model itself, but in the governance structure. The source-code investigation of seven mainstream open-source systems repeatedly confirms this---they differ by only $\pm 20$ lines of code in their invocation protocol, yet diverge sharply on state persistence, permission pipelines, and cross-session knowledge. The Discrete Nature of long-horizon practice determines that mechanisms such as discrete checkpoints, permission gates, structured state handoff, and machine-to-human requests are structural constraints for maintaining continuity under non-precomputable sequential dependencies.
+
+Thus, this paper's answer is: \textbf{A good Agent system is one with a complete governance structure.} Governance is not a shackle on capability---on the contrary, it is the structural prerequisite for unleashing the intelligent potential of LLMs. Capability lets you go faster; governance determines whether you can go the full distance. The argument of the following fourteen chapters proceeds from the Three-Layer Concentric Model, through the formal definition of long-horizon practice, the analysis of its Discrete Nature, to the revelation of structural incompleteness in feedback signals, converging layer by layer toward a single core judgment. Each step answers that most plain question: how do we build Agent systems that truly unleash the potential of LLMs?
+
+It should be noted: this paper provides a complete engineering framework and formal argument on the dimension of governance as lower-bound defense. How to make an Agent's single-step intervention capability itself stronger---better model reasoning, richer tool ecosystems---lies outside the scope of this paper's argument. This paper answers ``where reliability comes from,'' and leaves ``how to make capability stronger'' to future work.
+
+\subsection{Main Contributions}
+
+The main contributions of this paper are as follows:
+
+\begin{enumerate}
+    \item \textbf{Source-code verification of \prokaryon{} convergence across seven systems}: Through source-code-level comparison of seven systems---Codex CLI, Claude Code, OpenCode, Hermes, Cline, Cherry Studio, and trae-agent---with evidence at the level of specific file paths and line counts, this paper establishes the empirical fact that ``\prokaryon{} has converged across all systems within $\pm 20$ lines of code,'' and points out that under the current API invocation paradigm, the design space of the Prokaryon is approaching saturation---seven systems independently evolving to nearly identical structures strongly suggests that this layer has no remaining room for substantive architectural innovation (\S\ref{sec:prokaryon}).
+
+    \item \textbf{The \eukaryon{} dichotomy framework (State Governance and Power Governance)}: Proposes a State Governance / Power Governance dichotomy within \eukaryon{}, and argues for their mutual irreplaceability in diagnosis, prediction, and remediation paths (state fractures cannot be repaired by permission rules; power violations cannot be repaired by persistence), supported by empirical evidence from the three-layer structure of permission pipelines (tool visibility / permission approval / execution isolation) and the persistence strategy spectrum (L0--L3) across the seven systems (\S\ref{sec:eukaryon}).
+
+    \item \textbf{Long-Horizon Practice Theory explains the structural necessity of \eukaryon{}}: Systematically maps the core conclusions of Long-Horizon Practice Theory (the formal definition of non-precomputable sequential dependency chains, four sources of information truncation, three-layer structural lower bounds) into the context of Agent governance, demonstrating that \eukaryon{}'s core governance mechanisms (HC-3 state handoff, SC-1 value closure, SC-3 unclosed-item marking, EC-7 machine-to-human requests) are upgraded from engineering options to structural necessities under the condition $K_{i+1} \notin \operatorname{Fold}(I_i)$ (\S\ref{sec:long_horizon_governance}).
+
+    \item \textbf{EC-6/EC-7 derivation of presentation layer convergence}: Starting from the information structure of the two engineering compensation conditions EC-6 (proactive machine-to-human explanation) and EC-7 (proactive machine-to-human request), derives that any presentation layer satisfying both conditions must simultaneously meet three engineering conditions---high information density, low operation latency, and state traceability---and argues that under 2026 technological conditions, the functional form simultaneously satisfying these three conditions converges with high probability toward an IDE-/workbench-like form. What converges is the functional form, not the product form (\S\ref{sec:presentation}).
+
+    \item \textbf{Systematic revelation of structural incompleteness in feedback signals}: Reveals the structural chasm between Agent governance feedback and LLM training feedback, proposes a complete framework with four-fold non-closure---objective semantics, evaluation dimensions, consequence space, and feedback attribution---as root causes, and argues that this structural incompleteness is the fundamental reason why all seven Agent systems' frameworks follow an ``evolutionary'' rather than ``designed'' path (\S\ref{sec:feedback}).
+\end{enumerate}
+
+Furthermore, in the Discussion chapter (\S\ref{sec:discussion}), this paper presents five design principles and three operationalizable metrics for long-horizon benchmarks, a structural analysis of the H2 Dilemma, and an honest exposure and directional discussion of subsequent open problems (decidability of practice closure, standardization of tool action semantics, general pluggability vs.\ platform-deep specialization, and the transformation from semantic non-closure to stable feedback).
+
+
+
+\medskip
+
+\FloatBarrier

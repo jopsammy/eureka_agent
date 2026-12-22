@@ -1,0 +1,171 @@
+% Ch13 Systems Engineering and Agent Engineering: Boundaries and Integration
+% Core material: 工程框架的理解.md (full text), 思考terra.md §VIII, g3.md §IV.2
+% Cross-references: Ch12 (absent feedback signals), Ch3 (evolutionary history), Ch6 (Eukaryon governance cost), Ch9 (definition of Long-Horizon Practice)
+% Style anchor: 06_validation.tex (concise and forceful, clear structure)
+
+\section{Systems Engineering and Agent Engineering: Boundaries and Integration}
+\label{sec:system_agent}
+
+% === Navigation ===
+
+\medskip
+\noindent\textbf{Chapter positioning.} Decision Six (feedback loop) and Decision Seven (insurmountable boundaries) receive operational development in this chapter. Having established that ``governance cannot be automatically optimized'' and that ``the verification-chain endpoint cannot be automated,'' we need an operational framework for deciding: which parts are worth making deterministic engineering, and which parts must retain the Agent practice loop. Already-closed practices should be sedimented into systems engineering; the not-yet-closed frontier is left to the Agent---this determines whether manual gradient descent can be economically sustained.
+\medskip
+
+Facing the structural incompleteness of feedback signals (Chapter~\ref{sec:feedback}), the core strategy of mature Agent systems is not to try to repair the feedback signals---but to adjust the boundary between systems engineering and Agent engineering. This chapter starts from the essence of engineering frameworks to argue that systems engineering and Agent engineering are not mutually exclusive but complementary---``sediment the already-closed, carry the not-yet-closed.''
+
+\subsection{The Core Insight: The Upper Limit of Engineerability for Zero-Intervention Tasks}
+\label{sec:zero_intervention_insight}
+
+A complete engineering framework does not refer to a specific type of technical component (such as Spring or React) but to an execution system that shifts a task from ``relying on human supervision'' to ``running on the system's own.'' It has four core characteristics:
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item \textbf{Standardized input and output}: data formats and instructions are fully fixed, and outputs have explicit specifications: interface contracts and data specifications land directly here.
+\item \textbf{Orchestratable, reusable processes}: complex tasks are decomposed into fixed-step modules that can be combined like building blocks; the same process is used repeatedly, a direct embodiment of workflow engines and modular design.
+\item \textbf{Automated execution}: the system is driven by preset logic, with no need for human judgment, approval, or handoff in between, i.e., the full realization of unattended automation.
+\item \textbf{Monitorable, fault-tolerant}: possesses logging, alerting, and exception-handling branches; when errors occur, it can automatically degrade or retry rather than simply crash, satisfying the engineering requirements of resilient design and observability.
+\end{enumerate}
+
+Now consider a hypothetical question: if a task genuinely permits zero human intervention---requiring no human judgment, clarification, or choice from start to finish---does it still have any reason to run in a manual or semi-manual manner? The answer is no. A careful examination of the ``zero intervention'' premise reveals that it is equivalent to a set of extreme conditions:
+
+\begin{itemize}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item \textbf{Clear input}: no ambiguity, no need for human clarification.
+\item \textbf{Closed decision rules}: intermediate steps require no experience, intuition, or value judgment; all branches are exhaustively enumerable.
+\item \textbf{Fixed boundaries}: no unexpected situations the system has never seen will arise.
+\item \textbf{Quantifiable success criteria}: results can be automatically verified for correctness.
+\end{itemize}
+
+These conditions are precisely the full unfolding of ``statically foldable'' ($X \in \operatorname{Fold}(\infoset_i)$) as defined in \S\ref{sec:formal_dependency}: all key inputs lie within the computable closure of the current information set, and there exists no fracture point of the form $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$. When these four conditions are simultaneously satisfied, the task is information-structurally closed. It requires no ``state transfer'' to generate new key inputs, because all needed information is already complete, and all needed decisions have been exhaustively enumerated before departure.
+
+From this follows a logical chain of core insight:
+
+\begin{quote}
+\textbf{Zero intervention $\to$ extreme determinism $\to$ unobstructed automation $\to$ can be thoroughly compressed into an engineering framework $\to$ the machine takes over entirely.}
+\end{quote}
+
+The ``push to the extreme'' in this chain is a crucial engineering move: because there is no fuzzy zone, all steps can be 100\% abstracted into fixed rules. No need to reserve ``human-judgment interfaces.'' Because the boundaries are fixed, all error modes can be covered in advance by precise rules; exhaustive fault tolerance is possible. Because no human judgment is needed, the system can achieve 24/7, high-concurrency, zero-latency execution efficiency. Once this state is reached, the human's role shifts entirely from ``operator'' to ``framework designer''---the human no longer participates in any execution operation within the task, but is only responsible for defining rules, designing processes, and monitoring system health.
+
+This insight leads to a sharp conclusion that is often evaded in Agent discussions:
+
+\begin{proposition}[The Structural Legitimacy of Agent Existence]
+\label{prop:agent_legitimacy}
+If a task can achieve zero human intervention, it will ultimately be sedimented into a piece of dead code, not an Agent. The legitimacy of an Agent's existence comes from its ability to advance responsibly when information is incomplete, value is uncertain, and boundaries drift during execution.
+\end{proposition}
+
+Proposition~\ref{prop:agent_legitimacy} establishes two distinct structural domains of applicability. The seven-system evolutionary history in \S\ref{sec:evolution} has already demonstrated the engineering projection of this distinction: the reason each system grew morphologically distinct governance organs at the \Eukaryon{} layer is precisely that the core tasks they face---modifying the file system, calling external APIs, making engineering decisions under incomplete information---structurally do not satisfy the ``zero intervention'' premise. If the tasks they faced were deterministic and closed, they would not have needed to evolve state governance and power governance at all. A script would have sufficed.
+
+\subsection{The Complementary Positioning of Agent Engineering}
+\label{sec:agent_complementary}
+
+Continuing from the structural dichotomy of Proposition~\ref{prop:agent_legitimacy}, the boundary between systems engineering and Agent engineering precisely corresponds to the judgment line $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ in \S\ref{sec:formal_dependency}:
+
+\begin{itemize}[leftmargin=*,itemsep=6pt,topsep=6pt]
+\item \textbf{When inputs, rules, branches, acceptance criteria, and exceptions are sufficiently closed---i.e.,
+\[
+K_{i+1} \in \operatorname{Fold}(\infoset_i)
+\]
+holds for all checkpoint transitions---}they should be directly fixed through programs, Schemas, tests, state machines, workflows, and scripts. The common feature of these tools is: they are deterministic, automatically verifiable, and require no human in the loop. The argument of Proposition~\ref{prop:feedback_closure} in \S\ref{sec:feedback} has already established: tasks whose feedback signals can be automated are naturally suited for systems engineering.
+
+\item \textbf{When key inputs have not yet been generated, branches have not yet been determined, the external world will drift, and evaluation semantics are not closed---i.e., there exists at least one $c_i$ such that
+\[
+K_{i+1} \notin \operatorname{Fold}(\infoset_i)
+\]
+---}the Agent practice loop must be retained. Under these conditions, the system cannot exhaustively enumerate all paths in advance, because each step only generates the key inputs needed by the next step after execution (\S\ref{sec:four_sources_governance} details the four categories of sources), the system must reassess its state after each step, introduce external judgment at value-uncertain nodes (the trigger conditions of EC-7 in \S\ref{sec:power_governance}), and transfer structured state snapshots across checkpoint handovers (the full implementation of HC-3 in \S\ref{sec:state_governance}).
+\end{itemize}
+
+The core value of a mature Agent system lies precisely in identifying the boundary between these two types of tasks and continuously stripping the former out of the Agent's scope of responsibility.
+
+The evolutionary history of the seven systems in \S\ref{sec:evolution} provides rich empirical evidence for this: Claude Code's multi-layer compression and resume mechanism (stripping the automatable portion of context management from model inference), OpenCode's Context Epoch and admit/promote separation (shifting the decision of ``what information should enter the context'' from the model to deterministic rules), Hermes's Curator (elevating the lifecycle management of Skills from one-off experience to auditable, archivable system capability)---the evolution of each layer of governance mechanism is, in essence, ``saving the Agent from worrying about deterministic matters'': migrating verified-stable practices from the soft governance layer to the automatable engineering carrier layer.
+
+From this we can crystallize a core principle that constitutes the argumentative backbone of this chapter:
+
+\begin{quote}
+\textbf{Systems engineering sediments already-closed practices; Agent engineering carries not-yet-closed practices.}
+\end{quote}
+
+The engineering import of this principle is dynamic: every concrete practice, when the degree of closure of its boundaries changes, can migrate between these two engineering forms. The next section unfolds this dynamism.
+
+\subsection{Not Mutually Exclusive but Complementary: The Dynamic Cycle}
+\label{sec:dynamic_cycle}
+
+The sedimentation principle of the previous section must not be understood as a static classification---tasks in the world are not naturally divided into two piles labeled ``already-closed'' and ``not-yet-closed,'' with the former handed to systems engineering and the latter to Agent engineering, boundaries clear, immutable for life. But this inference contradicts reality.
+
+Real engineering practice exists in the following dynamic cycle:
+
+\textbf{First direction: already-closed practices can be reopened.} External drift (the fourth category in \S\ref{sec:four_sources_governance}) and exceptional cases can cause previously fixed systems to face not-yet-closed problems once again. A CI/CD pipeline that was already hard-coded---when the upstream dependency's API changes its authentication method, when a compiler flag changes semantics in a new version, when the code repository's directory structure is refactored---the originally ``determinate'' rules will fail at the new boundaries. At that point, mere mechanical retry and degradation are insufficient: the system needs Agent-level diagnostic capability to judge ``is this failure normal behavior in the new environment or a genuine problem,'' and Agent-level adaptive capability to ``attempt repair and verification under incomplete information.'' The design history of Claude Code being repeatedly augmented with an eight-layer permission pipeline in \S\ref{sec:evolution} is precisely empirical evidence of this direction: each layer of permission rules is a re-patch of an existing deterministic mechanism, triggered after a category of ``exception'' that had not been adequately estimated was encountered---and those ``exceptions'' themselves, at the moment of first occurrence, belonged to the not-yet-closed interval of Agent Governance.
+
+\textbf{Second direction: repeatedly verified Agent trajectories can be sedimented into systems engineering.} The successful trajectories---diagnostic patterns, repair paths, verification sequences---produced by Agents when handling not-yet-closed tasks, if repeatedly verified as effective, can be captured, abstracted, and transformed into deterministic workflows, Schemas, inspection rules, or automation scripts. This is precisely the structural value of the \Cortex{}-layer Skills in \S\ref{sec:cortex} and Hermes's Curator in \S\ref{sec:evolution}: they provide a sedimentation channel from ``one-off experience'' to ``reusable capability.'' Skills transform Agent-level experience of the form ``for this task, usually check A first then B; if A returns X, take path C'' into procedural knowledge that \Eukaryon{} can schedule. Curator goes further: it not only sediments Skills but also tracks their usage frequency, archives rather than deletes deprecated capabilities, and protects built-in assets from contamination---thereby bringing the sedimentation process itself into the governance framework, rather than letting every ``seemingly useful experience'' of the Agent enter the shared capability library unverified.
+
+These are not two independent arrows but two half-arcs of the same process:
+
+\begin{center}
+\begin{tikzpicture}[node distance=2.8cm, thick, >=Stealth, scale=0.85, transform shape]
+\node[draw, rectangle, rounded corners, minimum width=3.6cm, minimum height=0.9cm, fill=black!5, font=\small, align=center] (sys) {\textbf{Systems Engineering}\\ Already-closed practices};
+\node[draw, rectangle, rounded corners, minimum width=3.6cm, minimum height=0.9cm, fill=black!5, font=\small, align=center, below=3.0cm of sys] (agent) {\textbf{Agent Engineering}\\ Not-yet-closed practices};
+\draw[->, bend left=25] (sys.east) to node[right, align=left, font=\footnotesize] {External drift, exceptions,\\value changes\\ reopen closed boundaries} (agent.east);
+\draw[->, bend left=25] (agent.west) to node[left, align=left, font=\footnotesize] {Repeatedly verified trajectories\\ sediment into deterministic mechanisms} (sys.west);
+\end{tikzpicture}
+\end{center}
+
+The core of this cycle is a sustained engineering judgment: at what moment has a practice become sufficiently closed to be safely mechanized? Is this external ``drift'' a known variant that can be covered by a newly added rule, or a new uncertainty opening that requires sustained Agent diagnosis?
+
+Proposition~\ref{prop:feedback_closure} in \S\ref{sec:feedback} provides an operational criterion from the perspective of feedback signals: when the evaluation of that practice can be written as an automatically executable rule (tests pass/fail, compilation succeeds/fails, performance metrics meet/fail to meet targets), it already possesses the conditions for being transferred to systems engineering. When the evaluation must rely on human judgment at checkpoints or the structured assessment of an independent review subagent, it still needs to remain in the Agent engineering domain.
+
+The analysis of \Eukaryon{} governance costs in \S\ref{sec:eukaryon_dichotomy} acquires new significance here. Eukaryon's ``heaviness''---the extra token consumption of anchor handovers, the computational cost of independent reviews, the attentional occupation of human escalation---is precisely the high-quality hedge against ``not-yet-closed practices.'' When a practice has already closed and feedback signals are automatable, transferring it to systems engineering means these governance costs can be shed: no need to do three-segment handovers at every step, no need to run independent reviews at every turn, no need to pull up machine-to-human escalation at every branching point.
+
+\textbf{The shedding of governance costs is the economic driver of the ``sedimentation'' action.} It is done to concentrate scarce governance resources (context windows, token budgets, human attention---the three scarce resources detailed in \S\ref{sec:eukaryon}) onto the places that truly need them---the not-yet-closed frontier.
+
+\subsection{Two Symmetric Failure Modes}
+\label{sec:two_extremes}
+
+If the arguments of \S\ref{sec:zero_intervention_insight} and \S\ref{sec:agent_complementary} are correct, then in a mature engineering practice, the boundary between systems engineering and Agent engineering should roughly align with the judgment line of ``whether the practice interval is closed.'' When this boundary is severely misaligned, two symmetric failure modes emerge:
+
+\textbf{First extreme: engineering rigidity.} Not-yet-closed tasks that should be handled by Agents are mistakenly attempted to be ``hard-coded.'' The typical symptom of this approach is: an engineer, facing a task whose requirements are progressively generated during interaction and whose boundaries are rewritten by external drift during execution, tries from the outset to fully cover it with a deterministic Schema, workflow, and test suite.
+
+The result is usually: the framework collapses at the third exceptional branch, or becomes a pile of dead rules requiring manual line-by-line patching after the first unpredicted external change. The root cause is
+\[
+K_{i+1} \notin \operatorname{Fold}(\infoset_i)
+\]
+---no matter how comprehensive the Schema is written, it cannot predict a key input that has not yet been generated at checkpoint $c_i$. The conclusion of \S\ref{sec:formal_dependency}---``arbitrarily strong reasoning capability cannot conjure a truth value that does not yet exist''---applies equally to ``writing an absolutely complete rule set'': an arbitrarily complete rule set cannot pre-cover all state transitions that have not yet occurred. The cost of engineering rigidity is incurred at runtime: constantly being punctured by unpredicted exceptions, with the marginal cost of patching rules increasing after each puncture.
+
+\textbf{Second extreme: governance hollowing-out.} Deterministic tasks that should be hard-coded are blindly handed to Agents---introducing unnecessary nondeterminism, increasing governance costs and latency. \S\ref{sec:eukaryon} calculated in detail the costs of \Eukaryon{} governance: reading and writing anchor documents, launching independent review subagents, human wait time for EC-7 escalation---each is an ``insurance premium paid for governing uncertainty.''
+
+When a task is already information-structurally closed, feedback signals are already automatable, and
+\[
+K_{i+1} \in \operatorname{Fold}(\infoset_i)
+\]
+holds for all checkpoint transitions, these insurance premiums become pure waste. Worse: the Agent's nondeterminism---model stochasticity, attention decay, reasoning degradation in long contexts---on these tasks that do not need ``uncertainty governance'' to begin with, can actually introduce uncertainty that was not originally present. A piece of code that could be written as a deterministic script, when handed to an Agent for execution, may, due to the model's minor drift in a long context, produce a result that is ``correct 99\% of the time but introduces a latent bug 1\% of the time''---and that 1\% error rate does not exist in deterministic systems engineering.
+
+These two extremes are not hypothetical risks but real tendencies simultaneously visible in current Agent engineering practice. One common tendency is to forcibly hard-code in the face of not-yet-closed tasks: the framework collapses at the third exceptional branch, or becomes a pile of dead rules requiring manual line-by-line patching after the first unpredicted external change. Another common tendency is to blindly hand already-closed deterministic tasks to Agents: paying unnecessary governance taxes, with the Agent's nondeterminism actually introducing risks that were not originally present.
+
+The shared blind spot of both is: \textbf{failing to treat ``whether this task is closed under the current information structure'' as an independent engineering judgment to be executed.}
+
+The correct approach is to perform, for every task, every checkpoint, every practice, the following three judgments:
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item Judge whether this practice interval contains a fracture point of the form $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ (according to the criteria of \S\ref{sec:formal_dependency}).
+\item If a fracture point exists, judge the specific type of{\cjkfont 压迫} it exerts on governance mechanisms: a cognitive gap (requiring checkpoint decomposition and ordering constraints), medium enforcement (requiring Subagents and information degradation), a decision fork (requiring value closure and human escalation), or external drift (requiring independent evaluation and rollback). The diagnostic framework of \S\ref{sec:four_sources_governance} provides a complete basis for this classification.
+\item If no fracture point exists, judge whether its feedback signals have been automated---whether test scripts are in place, whether acceptance criteria have been written into the Schema, whether exceptional branches have been exhaustively enumerated---and then transfer it to systems engineering, shedding governance costs.
+\end{enumerate}
+
+This is not a one-time classification but a continuously executed engineering discipline. A practice interval may have been closed yesterday (yesterday's CI pipeline worked perfectly), be reopened by external drift today (today's compiler update changed the semantics of a flag), and be re-closed tomorrow through Agent-level fault diagnosis and repair sedimented into a new inspection rule. The sustained operation of the dynamic cycle (\S\ref{sec:dynamic_cycle}) depends on precisely this sustained, per-practice, per-checkpoint judgment.
+
+\subsection{Chapter Consolidation}
+
+This chapter's argument can be consolidated into three progressive propositions:
+
+\begin{enumerate}[leftmargin=*,itemsep=6pt,topsep=6pt]
+
+\item \textbf{The extreme determinism of zero-intervention tasks determines the structural conditions for Agent existence.} When all key inputs of a task lie within the computable closure of the current information set, it can be thoroughly engineered into a deterministic system---this is not two independent insights; the boundary judgment line $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ is precisely the operational criterion of the zero-intervention formal condition in practice. The legitimacy of an Agent's existence comes from its ability to advance responsibly when information is incomplete, value is uncertain, and boundaries drift.
+
+\item \textbf{The boundary between systems engineering and Agent engineering is not a static classification but a dynamic cycle driven by the economics of governance costs.} External drift and exceptions continuously reopen already-closed practices, while repeatedly verified Agent trajectories can be sedimented into deterministic mechanisms. What drives this cycle is not theoretical aesthetic pursuit---the shedding of governance costs is the economic driver of ``sedimentation'': liberating scarce context windows, token budgets, and human attention from already-closed intervals and concentrating them onto the not-yet-closed frontier.
+
+\item \textbf{Engineering rigidity and governance hollowing-out are symmetric manifestations of the same blind spot.} Confronting not-yet-closed tasks with dead code (engineering rigidity) and handling already-closed tasks with Agents (governance hollowing-out) are simultaneously visible in current Agent engineering practice. The symmetry of the two reveals an insight deeper than each argument alone: when the judgment of ``has this practice become sufficiently closed?'' itself lacks rigorous standards, the two symmetric errors are, in engineering, almost certain to appear simultaneously in the same system---using the wrong tool to carry the wrong uncertainty level.
+
+\end{enumerate}
+
+The argument of \S\ref{sec:feedback}---that the structural incompleteness of feedback signals forces Agent Governance to rely on manual gradient descent---and the argument of this chapter are structurally symmetric: \textbf{manual gradient descent is viable precisely because each iteration processes only a short segment of not-yet-closed practice. If one attempts to cover all tasks (including already-closed ones) with Agents, the iteration cost of manual gradient descent would explode to unacceptable levels; if one attempts to forcibly push automated systems into the not-yet-closed interval, the feedback loop of manual gradient descent (``hit a wall in real deployment → diagnose → modify rules → redeploy'') becomes the only maintenance method---this is the essence of engineering rigidity.}
+
+The next chapter discusses, in a broader context, the falsifiability conditions, current limitations, and open problems of this paper's framework.
+
+\FloatBarrier

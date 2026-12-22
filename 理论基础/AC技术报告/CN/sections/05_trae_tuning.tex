@@ -1,0 +1,42 @@
+\section{TRAE特调}
+\label{sec:trae_tuning}
+
+本节讨论的不是“AC范式等于TRAE”，而是AC范式V6在TRAE上的特调实现。AC范式作为抽象组织原理，回答的是长程实践需要哪些连续性结构；而一旦这些结构落入具体的agent IDE，它们就必须围绕该平台的工具协议、交互载体与调度边界做独立实现。V6的能力锁命名（\texttt{vTRAE\_v6}）、部署路径（\texttt{.trae/}）和工具调用协议都因此内嵌了TRAE的平台假设。这不是对AC一般性的收回，而是对“抽象原理如何落地”为何必须特调的一次正面展开。
+
+\subsection{为什么需要针对性特调}
+
+不同agent IDE与基座模型的组合，在最低指令遵循、注意力预算衰减、工具调用行为等基本参数上存在显著差异。SWE-agent的研究已从Agent-Computer Interface（ACI）的角度独立论证了工具接口设计对agent表现的显著影响\cite{yang2024sweagent}——为特定平台精心调校的接口可以大幅提升agent的可靠性，而抽象的通用接口在实践中表现不稳定。在V5.3$\to$V6的建设过程中，同一个rules集合在TRAE的不同基座（GPT-5.2、GPT-5.4等）上的行为一致性存在可测量的差异——这表明确实存在"未被调优的组合在实践中会受阻"的现象。这不是"版本高一点就好"的量变，而是直接决定了该组合是否满足运载前提的质变。
+
+不过，需要澄清一个要点：非特调并不意味着完全不可用。在现有LLM的性能前提下，AC范式的抽象原则即使不做平台适配，agent在语义层面仍可能完成部分任务——语言理解能力并未消失。但"能用"不等于"可以这样用"——真正的问题是跨平台迁移时丢掉了什么。平台特有的工具和机制——例如Claude Code的\texttt{claude -p}命令、TRAE的\texttt{AskUserQuestion}结构化框架、不同IDE的subagent类型集——在非特调环境中完全无法被利用。而优质Skill的本质，正是将这些平台特有机制硬化到行为中：显式写入工具调用方式、固化行为路径、消除模型自行判断的空间。一旦跨平台，这些硬化全部失效，能迁移的只剩下高度抽象的概念层——模型由此重新被迫去"悟"该怎么做。实践反复验证了：仅靠模型自行推断（而非显式程序化引导）会导致行为不可预测。
+
+这个问题在两个层面直接暴露。
+
+首先是触发层面。高度抽象的Skill描述迫使基座自己去理解"这个Skill是用来做什么的"。实践中的典型失败模式是——Skill用设计者词汇（如"拓扑化拆分""稳定替身"）描述行为，但用户在自然语言中几乎不使用这些词汇，LLM也匹配不上这些词。实证来自acp-skill-creator-6-1压测中的四因子对照分析：s0402在语义匹配中全部通过，而s0202/s0203/s0301/s0602全部失败，根因是描述词汇与用户的自然语言脱节（用户说"Mock/假数据"而非"稳定替身"，说"模块划分"而非"拓扑化拆分"）。当LLM无法识别"这个Skill是用来做什么的"时，它就不会触发该Skill。
+
+其次是执行层面。即使Skill被成功触发，如果其行为描述是高度抽象的原则而非可执行的步骤，基座模型会自行填补行为空白——跳过显式路由、跳过前置条件检查，由此产生锚点偏移和契约漂移。实践反复验证了一个结论：Skill越抽象，agent行为越不可预测。
+
+因此，针对具体IDE做特调不是锦上添花的优化，而是确保agent行为可预测、可审计的前提条件。这里被特调的是\textbf{实现工艺}，不是AC范式本身所回答的问题；问题的一般性与实现的可迁移性并不是同一层级。
+
+\subsection{从skill-creator到acp-skill-creator-6-1}
+
+原装skill-creator来自Claude Code生态，其设计核心假定Claude系列模型和Claude Code的工具链——Claude Code环境无需任何配置即可使用，因为后端假设、subagent类型假设、行为模式假设全部指向Claude系列模型。
+
+但将原装skill-creator迁移到TRAE时，问题立即暴露。TRAE的Skill触发机制仅依赖\texttt{description}字段做语义匹配，TRAE只提供两种subagent类型，TRAE的\texttt{AskUserQuestion}工具实现也与Claude Code完全不同——这些差异在Claude Code生态中根本不存在对应物。
+
+原装skill-creator对这些平台差异的处理方式很直接——抽象到足够通用的原则层面。结果就是：除了极其抽象的原则之外几乎没办法用，基座需要大量"悟"才能执行，行为极不稳定。
+
+acp-skill-creator-6-1的设计哲学与此相反：它将TRAE的平台约束直接固化到Skill行为中，不依赖基座去"悟"。三个关键差异足以说明问题：
+\begin{itemize}
+    \item 原装skill-creator依赖自然语言沟通推进关键决策——acp-6-1强制使用\texttt{AskUserQuestion}的结构化选项框架，消除开放式问题导致的信息歧义；
+    \item 原装skill-creator的Skill触发描述是给设计者看的——acp-6-1的Description四因子模型专门针对TRAE的LLM语义匹配机制优化，尤其是F2因子（描述词汇必须与用户自然语言重叠），因为这是区分语义匹配成功与失败的关键变量；
+    \item 原装skill-creator的subagent类型集包含TRAE不存在的类型——acp-6-1硬编码禁止\texttt{search} subagent，只允许TRAE实际提供的两种类型。
+\end{itemize}
+这不是在原装skill-creator上加配置文件，而是基于TRAE的平台现实重新设计。这个对比直接说明了：不做针对性特调，即使概念上相同的工具也会在跨平台迁移中失效。它证明的是“平台适配是必要条件”，而不是“AC只能存在于TRAE之中”。
+
+\subsection{部署工具的同源证据}
+
+deploy-ac-v6-components\footnote{AC 范式一键部署 Skill 开源地址：\url{https://github.com/jopsammy/AC-skill-deploy-ac-v6-components}}是另一个特调佐证：它硬编码了TRAE Agent的专属加载URL（区分CN版和国际版），使用TRAE项目级约定的\texttt{.trae/}路径，并内置四级降级路径以应对TRAE的RunCommand路径在特定基座或网络条件下可能失效的问题。部署工具本身遵守它要部署的规则——每步留痕到\texttt{.trae/documents/部署进度-note.md}——这恰好是AC范式锚点留痕原则在TRAE平台上的自我使用。
+
+\subsection{非通用性声明}
+
+AC范式V6当前版本是TRAE特调版。现有组件直接迁移到其他agent工具（如Claude Code、Cursor、Windsurf）上无法确保相同的体验与有效性。这种非通用性指向的是\textbf{当前实现工艺的边界}，而不是AC范式作为组织原理的问题意识失效。明确定义适用边界，比模糊宣告"已经通用"更有工程价值；跨平台泛化将作为V7方向在第\ref{sec:limitations}节讨论。

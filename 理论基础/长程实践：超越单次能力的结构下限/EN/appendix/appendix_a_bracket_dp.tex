@@ -1,0 +1,279 @@
+\section{Controlled Dissection: A Structural Specimen of Long-Horizon Practice}
+\label{sec:appendix_specimen}
+
+This appendix does not discuss the mathematical interest or competitive significance of the bracket-string counting problem below.
+We treat it as a controlled dissection specimen:
+the input and output are mechanically decidable, the closure criteria are strict (all test cases passed + time/space constraints + no degradation),
+and the exploration trajectory has complete anchor-point documentation.
+What concerns us is not how the solver ultimately cracked the problem,
+but rather how to reconstruct the process along the actual record:
+which key inputs could only emerge during the process,
+which locally correct steps could not naturally accumulate into global closure,
+and what structure the task ultimately depended on to cross the successive fractures.
+
+\subsection{Problem Statement}
+\label{app:problem_statement}
+
+The following is the complete original description of the problem. Bracket-string DP is a well-known combinatorial optimization problem, but in this appendix we are not concerned with its competitive background---we treat it only as a controlled specimen whose information structure can be precisely reconstructed.
+
+\medskip
+\noindent\fbox{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+\footnotesize
+\textbf{Time limit:} 10 s \hspace{2em} \textbf{Memory limit:} 1024 MB
+
+\medskip
+\textbf{Problem Description}
+
+Alice and Bob like to study bracket strings.
+
+A string $s = s_1 s_2 \cdots s_{2n}$ of length $2n$, consisting only of the characters \texttt{( } and \texttt{ )}, is called \textbf{valid} if and only if:
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+\item for any prefix, the number of left brackets is no fewer than the number of right brackets;
+\item the whole string contains exactly $n$ left brackets and $n$ right brackets.
+\end{itemize}
+
+For a valid bracket string $s$ of length $2n$, define $\mathrm{alice}(s)$ as the number of subsequences of $s$ equal to the string \texttt{"()"}. In other words, $\mathrm{alice}(s)$ equals the number of pairs $(i, j)$ satisfying $1 \le i < j \le 2n$ with $s_i = \texttt{(}$ and $s_j = \texttt{)}$.
+
+For a given integer $a$, Alice defines $\mathrm{SA}(s) = a^{\,\mathrm{alice}(s)}$.
+
+Bob devised a different counting method for the same string $s$. Initially set $l = 0$ and $\mathrm{bob}(s) = 0$. While $l < n$, repeat the following process:
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+\item Let $x$ be the maximum positive integer such that in the $2 \times l + x$-th prefix, the number of left brackets \texttt{(} is exactly $l + x$;
+\item Update $l \leftarrow l + x$;
+\item Update $\mathrm{bob}(s) \leftarrow \mathrm{bob}(s) + (n - l)$ (note the execution order: update $l$ first).
+\end{enumerate}
+It can be proved that this process always proceeds to completion, eventually reaching $l = n$, and at every step $x \ge 1$ holds.
+
+For a given constant $b$, Bob defines $\mathrm{SB}(s) = b^{\,\mathrm{bob}(s)}$.
+
+Given an integer $n$, for each integer $i \; (1 \le i \le n)$, let $\mathcal{D}_i$ be the set of all valid bracket strings of length $2i$. Compute:
+\[
+F_i = \sum_{s \in \mathcal{D}_i} \mathrm{SA}(s) \times \mathrm{SB}(s)
+= \sum_{s \in \mathcal{D}_i} a^{\,\mathrm{alice}(s)} \times b^{\,\mathrm{bob}(s)}.
+\]
+Since the answer may be very large, output $F_i \bmod 998\,244\,353$.
+
+\medskip
+\textbf{Input}
+
+One line containing three integers $n, a, b \; (1 \le n \le 5000; \; 1 \le a, b < 998\,244\,353)$.
+
+\medskip
+\textbf{Output}
+
+One line containing $n$ integers, where the $i$-th integer is $F_i \bmod 998\,244\,353$.
+
+\medskip
+\textbf{Examples}
+
+\begin{minipage}[t]{0.48\textwidth}
+\footnotesize
+\textbf{Input \#1}\\[2pt]
+\texttt{3 1 1}\\[4pt]
+\textbf{Output \#1}\\[2pt]
+\texttt{1 2 5}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\footnotesize
+\textbf{Input \#2}\\[2pt]
+\texttt{4 2 3}\\[4pt]
+\textbf{Output \#2}\\[2pt]
+\texttt{2 40 4544 2624512}
+\end{minipage}
+\end{minipage}%
+}
+\medskip
+
+\textbf{Correct solution trajectory.} The final solution to this problem went through the following key stages:
+\begin{enumerate}[nosep]
+\item After exhausting multiple candidate routes (A$\sim$K), full-scale numerical verification at $n=8$ confirmed that the problem is equivalent to the $(q,t)$-Catalan numbers known in combinatorics~\cite{garsia1996qtcatalan,haglund2008qtcatalan};
+\item The Garsia-Haglund recurrence~\cite{garsia2002qtcatalanpositivity} was used to transform the problem into a $O(N^3/6)$ dynamic programming formulation;
+\item Under the judge's time limit pressure, the complexity was reduced to $O(N^2)$ through q-factorial separation and NTT (Number Theoretic Transform) convolution;
+\item After handling boundary conditions such as the existence of modular inverses, all test cases were passed.
+\end{enumerate}
+
+Every step of this solution depended on new information generated after the previous step was executed---the equivalence could not be derived by ``thinking,'' the complexity could not be predicted by ``analysis,'' and the boundary conditions could not be known at the outset. It is, by nature, a structural specimen of long-horizon practice.
+
+\subsection{Specimen Selection: Why This Problem is Suitable for Dissection}
+\label{app:specimen_selection}
+
+First, the problem is a closed formal system. Given $n \le 5000$, modulus $998244353$, time limit $10$ s, memory limit $1$ GB, compute the sum of $a^{\,alice(s)} b^{\,bob(s)}$ over all valid bracket strings of length $2i$---the input and output are completely formalized, with no natural language ambiguity. This rules out the ``the real world is too messy'' excuse: no failure can be attributed to misunderstanding of requirements or specification drift.
+
+Second, the closure criteria are fully mechanically decidable. The judge system returns a single AC/WA/TLE verdict, with no fuzzy intermediate states such as ``correct direction'' or ``roughly correct.'' All 21 test cases passed, time $\le 10$s, memory $\le 1$ GB, single-file implementation, no non-standard degradation strategies---these five conditions together constitute an automatically executable closure criterion. This rules out the ``evaluation criteria are vague'' excuse.
+
+Third, the recurrence scale of this problem directly triggers the medium constraint defined in \secref{sec:sources}. The combinatorial explosion of Catalan numbers and the $O(N^2)$ DP ($N=5000$) produce a state space that far exceeds any human working memory or LLM context window---the equivalence conclusions, falsified directions, and boundary condition criteria that each step depends on can no longer be stably loaded into the current information set at the start of the next step. This means: it is not that ``good records enable replay,'' but that ``without records, progress is impossible.'' The structural records generated during the task---the verified-true / verified-false table in the spec file, the deprecation index, the list of prohibited retry routes, the judge feedback history, the GATE closure table---are not an engineering convenience, but a structural compensation for medium constraint. This rules out the alternative explanation of ``the model just isn't strong enough or has a bad memory'': the long-horizon nature comes from objective constraints on information structure, not from the executor's cognitive limitations.
+
+Fourth, external drift is virtually absent in this problem. The problem constraints, test data, and judge behavior remained stable throughout the task. Precisely because of this, if it still exhibits significant long-horizon character, it means the long-horizon nature is not a byproduct of real-world noise, but a result of the internal information structure of the task---the fact that key inputs are progressively generated along the time axis holds even in the absence of external world changes.
+
+\medskip
+\noindent\textbf{Data availability note.} The complete original research materials of this specimen---including all checkpoint execution trajectories, falsification history, anchor files (spec.md, current-note.md, etc.), and judge feedback records---have been open-sourced at \url{https://github.com/jopsammy/task1_raw_repo}, for readers to independently verify against the analysis in this paper.
+
+\subsection{Checkpoint Reconstruction: State Snapshots of Cognitive Progress}
+\label{app:checkpoint_reconstruction}
+
+The following reconstructs the task trajectory according to the structural framework of long-horizon practice. Each entry in the table corresponds to one information-generation stage. Each stage answers three questions: what information is currently available, what key input is still missing for the next step, and why that key input is not yet in the current information set.
+
+\begin{table}[H]
+\centering
+\caption{Checkpoint sequence (C1--C3): the point-by-point emergence of information growth and epistemic gaps}
+\label{tab:checkpoints}
+\small
+\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{ID} & \textbf{Currently Available Information} & \textbf{Missing Key Input} & \textbf{Why Unavailable} \\
+\hline
+C1 &
+Problem constraints ($N \le 5000$, $10$s, $1$GB, MOD$=998244353$), alice is tractable along the standard Catalan decomposition, the per-prefix batch-scan definition of bob &
+Which decomposition paradigm can simultaneously accommodate the tree structure of alice and the $x$-sequence structure of bob &
+This truth value cannot be determined by thinking alone---it must be fixed by actually writing the DP, running exhaustive verification, and comparing against real wrapping data. Before these actions are executed, the world has not yet generated this information \\
+\hline
+C2 &
+Multiple candidate routes (A$\sim$K) have been explored and recorded, some have been partially verified &
+Whether these routes achieve global closure under real wrapping &
+Wrapping is equivalent to the full height function, whose behavior cannot be losslessly predicted by any low-dimensional DP state. In other words, there is no method cheaper than ``execute verification scripts route by route'' to obtain this truth value---it must be executed route by route \\
+\hline
+C3 &
+Many routes have been falsified and blocked &
+Whether the problem is equivalent to a known combinatorial object ($(q,t)$-Catalan) &
+The equivalence cannot be ``seen''---it requires mapping alice/bob to the area/bounce statistics of Dyck paths, then performing full-scale numerical verification at $n=8$ (a total of $1430$ Dyck words). Before the full-scale verification is complete, the equivalence is only a hypothesis, not a fact \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Checkpoint sequence (C4--C7, continued)}
+\label{tab:checkpoints_cont}
+\footnotesize
+\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{ID} & \textbf{Currently Available Information} & \textbf{Missing Key Input} & \textbf{Why Unavailable} \\
+\hline
+C4 &
+Equivalence to $(q,t)$-Catalan confirmed, Garsia-Haglund recurrence available~\cite{garsia2002qtcatalanpositivity}, complexity $O(N^3/6)$ &
+Whether $O(N^3/6)$ can pass the judge within $10$s &
+The judge's microarchitecture (CPU model, cache hierarchy, compiler optimization strategy) is unknown; a local $8.89$s does not imply the judge will also pass. This truth value does not exist before submitting to the judge---the verdict must actually be triggered \\
+\hline
+C5 &
+v11 judge verdict $17/21$, $4$ cases timed out; $208$ billion dot products confirmed as the algebraic lower bound &
+Whether there exists a path to reduce the order at the algebraic level without changing the loop structure: q-factorial separation + NTT convolution &
+Whether q-factorial separation is valid must be determined after completing formal derivation and $n \le 8$ full-scale verification. Before the derivation is complete, this information does not yet exist---it is not ``known but inconvenient to compute'' \\
+\hline
+C6 &
+v14 NTT path passes full-scale $n \le 8$, $N=5000$ runs in $7.66$s &
+Whether modular inverses exist for all possible $a$ &
+A zero divisor in the q-factorial appears only when the multiplicative order of some $a$ is $\le N+2$. Before the pre-detection is complete, this truth value cannot be predicted---it must be fixed by computation before the world can settle it \\
+\hline
+C7 &
+v15 judge verdict $19/21$, $2$ cases WA &
+Whether the error originates from algorithm design or implementation details (integer overflow, modular arithmetic boundaries) &
+The error category can only be determined after pinpointing the specific test case and analyzing the multiplicative order of the corresponding $a$. Before the localization is complete, the category of the error is itself an undetermined piece of information \\
+\hline
+\end{tabularx}
+\end{table}
+
+Table \ref{tab:checkpoints} and Table \ref{tab:checkpoints_cont} list the seven information-generation stages where epistemic gaps are most salient. Each stage contains numerous sub-level snapshots (the elimination of falsified routes one by one, the sequential response to judge feedback, etc.), but the structural feature---``key inputs do not exist as determinate facts before the triggering action is executed''---recurs consistently across all seven stages. This is precisely the pure form of epistemic gap described in \secref{sec:sources} of the main text.
+
+\subsection{Fracture Localization: Concrete Manifestations of the Four Sources in a Closed System}
+\label{app:fracture_localization}
+
+The following maps the four source categories from \secref{sec:sources} of the main text onto the actual trajectory of the specimen. We do not repeat definitions here; we only provide structural slices.
+
+\textbf{Epistemic gap (the strongest source in the specimen).}
+Three decisive truth values did not exist before the triggering actions were executed:
+(1) whether wrapping can be determined by local parameters---this truth value did not exist before the exhaustive comparison at $n=4$ (14 Dyck words) and $n=8$ (1430 Dyck words) was executed;
+(2) whether the Garsia-Haglund recurrence is equivalent to the original problem---this truth value did not exist before the $n \le 8$ full-scale numerical verification was completed;
+(3) whether the judge can run $O(N^3/6)$ within $10$s---this truth value did not exist before submitting to the judge.
+These three truth values are not ``hidden facts waiting to be discovered,'' but ``facts that must be generated by the world through executing specific actions.'' This is precisely the defining characteristic of the epistemic gap: the truth values themselves are progressively generated along the time axis, rather than progressively discovered along the spatial axis.
+
+\textbf{Decision fork (the second-strongest source in the specimen).}
+The successive forks from route A through L constitute a typical decision-fork chain: after the tree-decomposition-based wrapping localization approach (routes A$\sim$D) was falsified, the effort turned to the $x$-sequence-based batch merging approach (routes E$\sim$H), then to the $L(i)$ sequence representation (routes I$\sim$K). Each eliminated route consumed real exploration and verification costs (exhaustive script runtime, formal derivation time), and the elimination conclusions themselves had to be stably preserved as permanent boundaries for the subsequent search space---i.e., the ``prohibited retry routes'' list. The paths not selected were not ``not attempted,'' but ``attempted and falsified,'' and their falsification conclusions serve as common premises for all subsequent steps.
+
+\textbf{Medium constraint (weaker but genuinely present in the specimen).}
+Across $102$ hours of multi-day progress, the entire failure history, deprecated conclusions, exception conditions, current best version, and unclosed-item list could not be stably compressed into a single-round context or a single session. The externalized anchor-point system of spec.md and current-note.md---maintaining cross-day state via the three-segment handoff structure (engineering process / handoff status / final result)---is precisely the engineering response to medium constraint. The medium constraint is not the most dramatic fracture source here, but it is the precondition for continuity to be maintained: without externalized anchors, cross-day progress would degrade to restarting from scratch each time, completely disconnected from the previous day's accumulated reasoning.
+
+\textbf{External drift (virtually absent in the specimen---this is a strength).}
+This problem is a closed formal system; the external world state remained essentially unchanged during the task. The task constraints, test data, and judge behavior all remained stable. The specimen's coverage of ``external drift'' is weak, but this is precisely its value as a controlled specimen: after excluding external drift, the task still exhibits significant long-horizon character across the entire C1$\to$C7 trajectory. This shows that the long-horizon nature does not arise from ``the world changes,'' but from the more fundamental structural fact that ``key information is progressively generated along the time axis.''
+
+\subsection{Continuity Repair: How the Carrying Structure Emerges Naturally}
+\label{app:continuity_repair}
+
+The following presents the structural objects that the specimen actually depended on during its progress, and maps them to the three-layer lower bound of \secref{sec:conditions} in the main text.
+The core claim here is: these objects were not institutions designed in advance by the solver, but structures that were forced to grow under fracture pressure.
+
+\begin{table}[H]
+\centering
+\caption{Structural objects $\to$ main-text conditions $\to$ mechanisms of forced emergence}
+\label{tab:continuity_mapping}
+\small
+\begin{tabular}{|p{3.2cm}|p{2.5cm}|p{7.2cm}|}
+\hline
+\textbf{Structural Objects Present in the Task} & \textbf{Corresponding Main-Text Condition} & \textbf{How They Were Forced to Emerge in the Specimen} \\
+\hline
+GATE table ($21/21$ AC + time + memory + single-file + non-degraded) &
+Goal closure &
+Not a design preference---without it, $17/21$ passed would be merely a vague sense of progress rather than an operable closure criterion; the executor could not determine ``when is it considered done'' \\
+\hline
+``Prohibited retry routes'' list &
+Value closure &
+Not a management requirement---without it, subsequent executors would repeatedly fall into previously falsified old routes (the blocked items among routes A$\sim$K), with each retry consuming real exploration cost \\
+\hline
+Multi-stage progression from combinatorial decomposition to algebraic order reduction &
+Checkpoint decomposition &
+Not pre-planned---stage boundaries formed gradually only after each old paradigm (tree decomposition, $x$-sequence, $L(i)$ representation) was falsified. The boundaries of checkpoint division are determined by fracture positions, not by a roadmap drawn in advance \\
+\hline
+Bidirectional synchronization between spec.md and current-note.md &
+State transfer &
+Not a documentation norm---without it, upon cross-day recovery, the previous day's judgment basis and blocked-route list would evaporate at the state-snapshot, and the new session would not know which routes had been eliminated, which version was the current best, or which counterexamples had been discovered \\
+\hline
+The three-state marking of verified-true / verified-false / deprecated &
+Open-state marking &
+Not a classification fetish---without it, overturned conclusions (such as the early hypothesis that ``$(A)B$ decomposition holds for bob'') would be mistakenly reused as premises in subsequent steps, causing derivation waste built on a wrong foundation \\
+\hline
+Deprecation index (permanent traces of overturned conclusions) &
+Ordering constraint + state transfer &
+Not an archival fetish---without it, the knowledge boundary after successive forks cannot be maintained. Abandoned routes need to be ``remembered for why they were abandoned,'' otherwise the system would oscillate back and forth between old pits and new pits \\
+\hline
+\end{tabular}
+\end{table}
+
+The six-row mapping in Table \ref{tab:continuity_mapping} collectively reveals a pattern: every structural object was not designed because ``it ought to be done this way,'' but was demanded by the task itself because ``if it weren't done this way, the task would destabilize on the fracture zone.'' These objects are the load-bearing skeleton of long-horizon practice, not embellishments of best practice.
+
+\subsection{Why the Bare Model Consistently Fails}
+\label{app:why_bare_model_fails}
+
+The following argument does not provide a conclusion about ``whether the model is strong enough.'' Instead, it lets the structural reasons emerge on their own along the chain of evidence from the preceding four subsections.
+
+\textbf{The bare model does not lack local reasoning capability.}
+A large number of local steps in the specimen---the recognition of Catalan structures, the equivalence judgment of $(q,t)$-Catalan, the algebraic derivation of q-factorial separation, the design of NTT convolution---are all genuine mathematical insights at the single-step reasoning level. In the early stages C1$\to$C3, single-step reasoning capability was sufficient to complete exhaustive verification, equivalence confirmation, and initial recurrence design.
+
+\textbf{What the bare model lacks are the continuity objects that make local correctness accumulable.}
+The following six categories of objects are the necessary carriers for transforming local correctness into global closure---they are not stably held by default within a single-round conversation:
+\begin{enumerate}[nosep]
+\item Replayable falsification history: knowing which routes have been eliminated and why;
+\item Stable prohibited-retry boundaries: falsified routes will not be retried in new sessions;
+\item A single source of truth (spec.md): all executors share the same list of ``currently known to be true'';
+\item Resumable state-snapshot after interruption (the three-segment handoff of current-note.md): upon cross-day recovery, the previous day's judgment basis is not lost;
+\item Closure evidence independent of the executor's self-report: judge feedback, full-scale verification script output, not ``I think it's correct'';
+\item The ability to rewrite the entire roadmap when new counterexamples appear: the path upgrade from v14 to v15 (changing q-factorial from a factor structure to NTT convolution), which requires the executor to return to the more upstream hypothesis layer and re-judge, rather than merely appending a patch.
+\end{enumerate}
+These six categories of objects are the load-bearing skeleton of long-horizon practice. Their common feature is that none of them lies within the input-output space of single-step reasoning; they all belong to the meta-structure necessary for ``maintaining continuity across checkpoints.''
+
+\textbf{The reason for failure is structural, not intellectual.}
+The bare model's failure on the specimen is not because some particular step was miscalculated, but because the above six categories of objects are not stably held in the default single-round conversation. Going further---even if we assume the existence of an infinitely intelligent single-step reasoner, it could not, within a single session, foresee the globality of wrapping (C2), the equivalence of Garsia-Haglund (C3), the judge's microarchitecture (C4), or the zero divisors of bad $a$ (C6)---because these truth values simply do not exist in the world before they are actually executed and verified. The problem does not lie inside the solver, but in the gap between the solver and the continuity objects. As long as this gap is not separately identified and compensated for, the intensity of local reasoning will not automatically translate into cross-checkpoint closure.
+
+\subsection{Specimen Boundaries: What It Covers and What It Does Not}
+\label{app:specimen_boundaries}
+
+\textbf{Strong coverage.}
+Epistemic gap (throughout C1$\to$C7), medium constraint (the combinatorial explosion of Catalan numbers and the $O(N^2)$ DP state space far exceeding the upper bound of the context window; the anchor-point system is a structural compensation for this), decision fork (routes A$\sim$L), goal closure (GATE table), checkpoint decomposition (from combinatorial decomposition to algebraic order reduction), state transfer (bidirectional spec/note synchronization), open-state marking (three-state marking). These are the structural dimensions most fully demonstrated by the specimen.
+
+\textbf{Moderate coverage.}
+Value closure (the ``prohibited retry routes'' list as an externalized boundary of human arbitration). The specimen provides real but limited evidence on this dimension.
+
+\textbf{Weak coverage.}
+External drift (a closed problem; the task environment remained essentially unchanged), and most of the engineering compensation conditions (real-world noise---personnel turnover, requirement changes, toolchain upgrades---is substantially reduced in a closed system).
+
+These ``weak coverages'' are not defects of the specimen. Precisely because external drift is excluded, the specimen proves that the root of long-horizon character lies not in environmental noise, but in the more fundamental structural fact that information is generated along the time axis. The weak coverage of engineering compensation conditions, in turn, illustrates that long-horizon practice in a closed world is primarily constrained by the logical layer (the 6 necessary conditions of \secref{sec:conditions} in the main text), while long-horizon practice in the real world additionally requires the noise-buffering of the compensation layer (the 7 compensation conditions). The two are not contradictory, but a reasonable difference between the specimen and reality---by reducing real-world noise, the specimen renders the structural necessity of the logical layer visible.

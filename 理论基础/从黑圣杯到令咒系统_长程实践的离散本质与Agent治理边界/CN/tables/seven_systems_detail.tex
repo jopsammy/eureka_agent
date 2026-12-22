@@ -1,0 +1,34 @@
+% ============================================
+% 七系统详细对比表 —— Ch3 支撑表
+% 引用自: evidence_cards.tex + 七份源码分析报告
+% 初始环境条件来源: 各系统 Git 历史 + GitHub releases + 公开资料
+% ============================================
+
+\begin{table}[H]
+\centering
+\caption{七系统的真实出生场景与迭代中演化出的核心结构}
+\label{tab:seven_systems_detail}
+\small
+\begin{tabularx}{\textwidth}{P{1.4cm}P{3.6cm}L}
+\toprule
+\textbf{系统（出生时间）} & \textbf{真实出生场景} & \textbf{迭代中演化出的核心结构} \\
+\midrule
+Cline（2024.06） & Anthropic Hackathon 周末原型：让 VS Code 用户使用 Claude 3.5 Sonnet 的 agentic 能力 & RuntimeHost 宿主解耦、四层 SDK（shared/llms/agents/core）、Hub 守护进程、Cron Reconciler 真相源 \\[4pt]
+Cherry Studio（2024.H2） & 多模型聚合桌面聊天客户端（Electron），统一访问各 LLM 提供商 & Agent 作为后来功能加入：Main 控制面 + Renderer 订阅窗口、会话状态机与恢复令牌、多源 Hook 组合 \\[4pt]
+Claude Code（2025.02） & Anthropic 首个终端 Agent，为 Claude 的 agentic 编码能力提供第一方载体 & 单核异步查询管线、工具三元组模块化、多层上下文降级 \\[4pt]
+OpenCode（2025.03） & 一人用 Go 写的终端 Agent；后由 SST/Anomaly 团队接手并全栈重写 & 独立 Bun 引擎 + client-server 架构、System Context Epoch、不透明工具 \\[4pt]
+Codex CLI（2025.04） & OpenAI 对 Claude Code 的开源竞争回应（TypeScript/Node.js）；Rust 重写始于 2025.06 & OS 级沙箱（迭代中加入）、分级审批、JSONL+SQLite 可回放持久化 \\[4pt]
+trae-agent（2025.06） & ByteDance TRAE IDE（闭源 VS Code fork）的 Agent 核心研究蒸馏 & Lakeview 元认知层、全量 Trajectory JSON 审计追踪 \\[4pt]
+Hermes（2025.07） & Nous Research 内部项目：模型训练轨迹生成器 + Agent 平台双用途 & 自注册工具发现、\texttt{check\_fn} 瞬态故障容忍、Skills--Memory--Curator 知识闭环 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\begin{minipage}{\textwidth}
+\footnotesize
+\textit{代表源码锚点：}Cline--\texttt{@cline/core}；Cherry Studio--\texttt{AgentSessionRuntimeService}；Claude Code--\texttt{QueryEngine.ts}；OpenCode--\texttt{system-context/}；Codex CLI--\texttt{RolloutRecorder}；trae-agent--\texttt{agent/base\_agent.py}；Hermes--\texttt{tools/registry.py}。
+
+\vspace{2pt}
+\textit{注意：}trae-agent（bytedance/trae-agent，MIT 许可，289 commits）是 TRAE IDE 闭源产品的开源研究核。TRAE IDE 本身是 VS Code 的闭源 fork（2025.01 发布），其 Agent 引擎嵌入 Electron 进程内——本文第 9 章中讨论的"六条平台约束"来源于 TRAE IDE 的闭源架构，与开源 trae-agent 核具有不同的约束条件。
+\end{minipage}
+\end{table}

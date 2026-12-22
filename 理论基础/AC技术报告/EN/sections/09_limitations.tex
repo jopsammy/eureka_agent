@@ -1,0 +1,174 @@
+\section{Limitations and V7 Direction}
+\label{sec:limitations}
+
+AC Paradigm V6 is not the endpoint. What this section enumerates are not all "theoretical limitations" of the AC Paradigm as an abstract organizing principle, but rather 7 engineering boundaries exposed by its current implementation within the TRAE reference frame. Among them, Item~1 (TRAE specialization) is an engineering task AC itself has yet to complete, and can be advanced in V7 via a platform adaptation layer; the remaining 6 items---subsubagent nesting, agent id traceability, system meta-information observability, state snapshot rollback, performance isolation, and tool call quotas---expose the capability boundaries of the current TRAE platform on these dimensions. The direction of these limitations is clear, but the path to breaking through them involves capability evolution at the platform level, which exceeds AC's engineering scope as a higher-level organizing paradigm. In other words, V7 is not a self-negation of V6, but the next step from ``single-platform implementation'' toward ``implementation family expansion.''
+
+\subsection{Limitations $\to$ V7 Direction Mapping}
+
+\begin{figure}[H]
+    \centering
+    \input{figures/fig_v7_mapping}
+    \caption{TRAE Constraints $\to$ V7 Direction Mapping}
+    \label{fig:v7-mapping}
+\end{figure}
+
+Figure~\ref{fig:v7-mapping} lists the 7 limitations and their corresponding directions. Item~1 (TRAE specialization) corresponds to the as-yet-unfinished cross-platform adaptation problem of AC itself; the 6 items marked with dashed lines expose the capability boundaries of the current platform on dimensions such as subagent scheduling, meta-information observability, state management, performance isolation, and resource quotas---the directions are clear, and breakthroughs require capability provisioning from the platform side. What they constrain is the current implementation capability of AC on TRAE, and they do not constitute a refutation of the organizational problem that AC itself proposes.
+The following expands each limitation item by item: current status, root cause, and corresponding resolution direction.
+
+\subsubsection{TRAE Specialization $\to$ Cross-Platform Generalization}
+
+\textbf{Current Status}: All components of AC Paradigm V6---the two core files, 7 Rules, 11 Skills, GN-004,
+deploy-ac-v6-components, acp-skill-creator-6-1---are all tailored specifically to TRAE's agent tooling.
+Hard-coded path conventions (\.trae/), TRAE-specific Agent URLs, the four-factor description model,
+parallelism caps (2/3), and TRAE CLI calls within the four-level degradation path---these design choices make V6 ``install-and-go'' on TRAE,
+but prevent direct migration to other agent platforms (e.g., Cursor, Cline, Copilot Chat, etc.).
+
+TRAE specialization is a design choice of V6: Section~5 has already argued that, based on AC paradigm thinking and long-horizon practice theory, independent testing and tuning must be carried out around each ``agent tooling + base model'' combination. Untuned combinations will encounter practical obstacles, and there are corresponding theoretical reasons for this.
+
+\textbf{V7 Direction}: Cross-platform generalization. Abstract the TRAE-coupled parts of V6 into a platform adapter,
+decoupling AC's core organizational logic (capability lock, Rules hierarchy, GN-004 review protocol, anchor system)
+from the tool names, path conventions, and agent scheduling mechanisms of specific platforms.
+Generalization is not ``removing TRAE-specific tuning''---it is ``doing equally deep tuning for each platform, while sharing the same organizational logic.''
+
+\subsubsection{No Subsubagent $\to$ Subsubagent Nesting Support}
+
+\textbf{Current Status}: TRAE does not allow launching subsubagents within a subagent.
+This is a platform-side guard mechanism to prevent runaway nesting from causing token explosion.
+However, from the AC paradigm's perspective, this constraint directly obstructs the organizational ceiling of ``maximally exploiting subagents.''
+
+The specific impact is most pronounced in two scenarios:
+(1) GN-004 review chain---in the current review$\to$fix$\to$re-review loop,
+the fix step is executed on the main thread rather than in the isolated context of independent review, reducing the sustained intensity of the ``veil of ignorance.''
+(2) Blind-spot analysis chain---if a problem discovered by a subagent requires further decomposition into sub-analyses,
+the current approach can only pass intermediate results back to the main thread, which then assigns new subagents, increasing context contamination and scheduling overhead.
+
+\textbf{Resolution Direction}: The platform side needs to provide limited-depth subsubagent nesting scheduling capability.
+Nesting isolation falls within the scope of the platform's scheduling mechanism---setting a nesting depth cap (e.g., 2 levels), with nested subagents inheriting the parent's core rules and tasks constraints
+but not inheriting the current execution state. The degree of openness of the nesting mechanism and the granularity of token consumption control belong to the platform side's design domain.
+
+\subsubsection{Uneven Agent ID Support $\to$ Unified Agent ID Traceability}
+
+\textbf{Current Status}: In the TRAE environment, only the built-in GPT models (5.2, 5.4) consistently expose agent ids.
+Other base models (e.g., DeepSeek-v4-pro) cannot reliably obtain agent ids.
+The root cause attribution is currently undecidable---it may be a TRAE platform constraint (only exposing system meta-information for specific base models),
+or it may be a capability unique to GPT models (the model side can perceive and relay this meta-information).
+
+In the 102-hour case, blind-spot analysis existed as independent note files,
+not through the formal subagent scheduling framework, making agent ids untraceable---
+so the judgment that ``this analysis was completed in an independent subagent context'' cannot be independently verified.
+The completeness of the subagent scheduling ledger (rules-0 \S~IV-11) is also constrained by the uneven availability of agent ids.
+
+\textbf{Resolution Direction}: The platform side should provide unified observable output of agent ids.
+Agent ids are produced by the platform scheduling layer and belong to the platform's information provisioning scope---regardless of which base model is used, they should be standardized and output as a stable observable signal, making them a standard meta-information field for subagent scheduling. Once the platform uniformly outputs this signal, AC can incorporate it as a standard field in the subagent scheduling ledger.
+
+\subsubsection{Invisible System Meta-Information $\to$ Observable System Meta-Information}
+
+\textbf{Current Status}: Apart from GPT models, the main thread cannot reliably observe system information, including:
+whether Skills have been loaded, the list of currently loaded Rules, the list of available tool types,
+and the scheduling status of current subagents.
+This problem is coupled with the uneven agent id support: invisible system meta-information means the main thread has insufficient observability into the system state machine,
+which affects scheduling precision and anomaly recovery capability.
+
+In the subagent scheduling strategy discussed in Section~6 (attention concentration + local compression),
+scheduling decisions presuppose the main thread's real-time awareness of ``which subagents are currently running, which Skills are loaded.''
+When this premise is unreliable, scheduling decisions can only rely on ``estimation'' rather than ``observation''---this accumulates as systematic drift in long-horizon tasks.
+
+\textbf{Resolution Direction}: The platform side should open system meta-information query interfaces.
+AC needs a set of platform-agnostic query interfaces to obtain: the list of currently active Rules, the list of loaded Skills,
+available tool types and current tool call quotas, and the list and status of active subagents.
+Currently, this information is managed internally by the platform. When the platform opens corresponding query interfaces, AC can build more precise scheduling logic on top of them.
+
+\subsubsection{Missing Rollback/Continuation Capability $\to$ State Machine Snapshots + Flexible Rollback}
+
+\textbf{Current Status}: TRAE currently does not support sub-task-level state machine snapshots and flexible rollback.
+Once infrastructure noise occurs during subagent execution (terminal timeout, output truncation, tool call failure),
+the subagent's context state is unrecoverable and can only be restarted from scratch.
+It is also impossible to perform a local rollback to a specific completed checkpoint---under the current platform, rollback operations require re-executing the entire task segment.
+
+In the 102-hour case, the 5-round failure of the evaluation environment caused a large amount of engineering time to be consumed in ``re-submitting to the evaluation environment''
+rather than in ``algorithm design.'' If sub-task-level state snapshots existed,
+the executor could have created a snapshot at v11 (pure scalar limit) and, upon failure of the v14 (NTT) approach, quickly rolled back to v11's engineering baseline,
+without needing to re-align the entire context from spec.md.
+
+AC's own anchor system (the triplicate handoff structure of spec/note/\.trae/documents)
+has already compensated for this problem at the design level:
+they provide state recovery capability at the ``cross-session'' level (enabling continuity when reopening a project the next day).
+But they cannot compensate for real-time rollback ``within the same session''---
+the current recovery granularity of the anchor system is at the ``task checkpoint'' level,
+not at the ``subagent internal execution state'' level.
+
+\textbf{Resolution Direction}: The platform side should provide sub-task-level state snapshot and rollback capability.
+AC's anchor system has already partially compensated for state recovery needs at the ``cross-session'' level. Platform-level real-time rollback involves storage, context serialization, and scheduling state recovery, which belongs to the platform architecture domain---in the tradition of distributed systems, state snapshots and globally consistent state recovery already have a mature theoretical foundation~\cite{chandy1985distributed}. Migrating this framework into agent execution contexts, creating recoverable state snapshots at task checkpoints (including anchor state, Task closure checklist, subagent execution records),
+would allow the executor to roll back to the nearest snapshot point when subsequent steps fail. Once the platform provides snapshot capability, AC's anchor system can form a complementary relationship with it.
+
+\subsubsection{Local Machine Performance $\to$ Consumer Hardware Optimization}
+
+\textbf{Current Status}: Local machine CPU and GPU performance directly affects the overall actual performance of the agent.
+This is not a marginal factor where ``environmental noise is negligible''---Section~7 has already demonstrated the structural impact of infrastructure noise from both theoretical and empirical perspectives.
+In the 102-hour case, the $\sim$15\% performance difference between the local Zen4 and the judge machine directly determined whether an optimization path was viable.
+
+The more critical issue is that the current TRAE platform's performance on consumer hardware is far below the hardware ceiling.
+Empirical measurements have exposed this problem~\footnote{See ``Analysis of CPU/GPU Resource Consumption in Trae IDE Parallel SubAgent Scenarios and the WeChat Exit Acceleration Effect'' (May~2026), Sammy Zeng.}:
+with 3 parallel SubAgents running (no local inference, API linked to remote models), CPU average is only $\sim$30\% but peaks can reach 99\%,
+GPU occupies 327\,MB but utilization is only 4\%. Sustained CPU average usage is dominated by \verb|trae-helper| and \verb|ai-agent| daemon processes (15--25\%),
+CPU peaks are dominated by a Recalculate Style bottleneck caused by the lack of DOM virtualization in the Chat Panel (30--60\% peak contribution);
+GPU memory occupation stems from texture accumulation in the Electron rendering pipeline under UMA architecture.
+Even more counterintuitive is that the ``Trae accelerates after exiting WeChat'' phenomenon is attributed to two mechanisms---reduced V8 GC frequency and the cessation of Windows Working Set trimming---
+indicating that the platform's own operational mechanisms (rather than hardware compute power) are the dominant factor in the current consumer hardware performance bottleneck.
+
+In other words, it is not that consumer hardware is insufficiently powerful, but that the platform has not yet fully exploited the CPU, GPU, and memory resources that consumer hardware already provides.
+
+\textbf{Resolution Direction}: The platform side should carry out consumer hardware performance optimization at the operational mechanism level.
+Specifically: introducing DOM virtualization in the Chat Panel to eliminate the Recalculate Style bottleneck,
+optimizing the CPU usage of \verb|trae-helper| and \verb|ai-agent| daemon processes,
+optimizing GPU memory management in the Electron rendering pipeline,
+and proactive avoidance strategies for cross-process resource contention (e.g., Working Set competition between WeChat and Trae).
+Once the platform fully harnesses the CPU, GPU, and memory performance of consumer hardware, AC Paradigm's scheduling strategies and degradation paths can operate on a more stable execution baseline,
+without needing to rely on cloud migration or hardware upgrades to solve performance problems.
+
+\subsubsection{Hard Tool Call Quota Cap $\to$ Elastic Tool Call Quota Expansion}
+
+\textbf{Current Status}: TRAE imposes a hard cap on the number of tool calls per single conversation---defaulting to 200, with a maximum of only 500 after manual adjustment.
+In the context of AC Paradigm long-horizon practice, even a single simple long-horizon task routinely exceeds a thousand tool calls;
+the 102-hour case involved far more than that.
+After the quota is exhausted, agent performance degrades significantly---attention is forced to shift from the task itself to a survival strategy of ``how to complete the remaining steps with fewer tools,''
+and execution quality decays as the quota approaches its limit.
+More seriously, when the base model's quota is exhausted, it is forced to use CLI commands or scripts
+to forcibly bypass TRAE's tool call channel---this not only reduces the agent's organizational controllability,
+but also causes the systematic tool-based scheduling that AC depends on (subagent launching, GN-004 review, Skill invocation, etc.)
+to degrade at the quota boundary into primitive command-line operations that are difficult to trace.
+
+The quota boundary also prevents the ``attention concentration + local compression'' scheduling strategy
+from covering the full task cycle---the scheduler must prematurely close decisions near the quota limit,
+unable to schedule subsequent subagents at the optimal rhythm. This couples with the scheduling precision problem discussed in Section~6:
+scheduling precision is already constrained by invisible system meta-information, and the hard quota cap further compresses the scheduler's available decision space.
+
+\textbf{Resolution Direction}: The platform side should provide elastic tool call quota expansion.
+Raise the tool call cap per single conversation to a level suitable for long-horizon tasks, or provide an automatic quota renewal mechanism.
+Quota expansion involves the platform's resource allocation policy and cost control, and belongs to the platform side's design domain. AC can clearly specify the demand boundary for tool call volume in long-horizon tasks, and optimize scheduling strategies on top of it once the platform provides elastic quotas.
+
+\subsection{Attribution and Boundaries}
+
+Table~\ref{tab:v7-status} summarizes the attribution and direction status of the 7 limitations. Apart from Item~1, which falls within AC's own engineering scope, the remaining 6 items expose the capability boundaries of the platform on corresponding dimensions.
+
+\begin{table}[H]
+\small
+\centering
+\caption{Summary of Limitation Attribution and Direction Status}
+\label{tab:v7-status}
+\begin{tabular}{p{4cm}p{3cm}p{6.5cm}}
+\toprule
+\textbf{Direction} & \textbf{Attribution} & \textbf{Status Description} \\
+\midrule
+Cross-platform generalization & AC engineering scope & Platform adapter architecture is discussable; specific platforms await one-by-one validation \\
+Subsubagent nesting & Platform constraint & Nesting depth and token management strategy belong to platform scheduling mechanism domain \\
+Unified agent id traceability & Platform constraint & Agent ids are produced by the platform scheduling layer; belongs to platform information provisioning domain \\
+System meta-information observability & Platform constraint & Meta-information is internally managed by the platform; belongs to platform observability domain \\
+State machine snapshots + flexible rollback & Platform constraint & Involves platform storage and scheduling state recovery; belongs to platform architecture domain \\
+Consumer hardware optimization & Platform constraint & Agent operational mechanisms need deep optimization for consumer CPU/GPU/memory \\
+Elastic tool call quota expansion & Platform constraint & Quota policy and resource management belong to platform resource allocation domain \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Among these 7 directions, Item~1 is an engineering task that V7 can actually advance; breakthroughs for the remaining 6 require capability provisioning from the platform side. AC's current strategy is: maximize organizational efficacy under existing constraints through the anchor system (\S~4), scheduling strategy (\S~6), and fallback paths (\S~7), while recording clear demand signals for each platform constraint---so that when corresponding capabilities become available on the platform side, AC can rapidly adapt based on the existing demand signals and design accumulation.

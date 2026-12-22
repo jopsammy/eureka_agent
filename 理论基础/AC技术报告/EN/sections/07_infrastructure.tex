@@ -1,0 +1,44 @@
+\section{Infrastructure Noise and Platform Constraints}
+\label{sec:infrastructure}
+
+\subsection{Structural Influence of Infrastructure Noise}
+
+This section does not discuss the definitional components of the AC Paradigm proper, but rather the environmental noise and implementation constraints encountered when the AC Paradigm is deployed on concrete platforms. In long-horizon practice, infrastructure noise exerts a massive influence on task performance. The infrastructure noise discussed here falls into four categories:
+
+\begin{enumerate}
+    \item \textbf{Local machine performance}: CPU and GPU performance directly affect the agent's actual behavior. In long-horizon tasks, a 30\% slower single-response time, accumulated over hundreds of tool calls, significantly alters the executor's attention window and the human's tolerance for waiting.
+    \item \textbf{Agent-to-terminal link reliability}: TRAE's agent executes commands and reads output via the terminal. Instability in the terminal link (command execution timeouts, output truncation, encoding issues) is not an occasional event in long-horizon tasks but a recurring source of interference. Every terminal link failure consumes one context recovery---when the failure frequency reaches a certain threshold, the execution rhythm is continuously disrupted.
+    \item \textbf{Base model and toolchain stability}: Different base models (GPT-5.2/GPT-5.4/DeepSeek-V4, etc.) exhibit differing levels of adherence to the same tool-calling protocol. During the V5.3$\to$V6 construction period, it was observed that the same Skill's Action Flow executed completely on one base model but skipped two steps on another---and the skipping behavior was not reproducible. This is not necessarily a ``bug'' in the base model, but rather a degraded behavior of the tool-calling chain under long-horizon pressure.
+    \item \textbf{Base model API connection stability}: Uncontrollable factors such as API timeouts, rate limiting, and service degradation have limited impact in a single call, but are continuously amplified across hundreds of calls in long-horizon tasks lasting hours to days. Although AC Paradigm V6's anchor-contract mechanism (current-note, spec triptych) guarantees state resumption after an API interruption at the mechanistic level, the frequent interrupt-recovery cycle still continuously erodes the agent's overall performance---each recovery requires extra context window consumption to reload state files, and each interruption breaks the executor's attentional continuity. This ``resumable but persistently wearing'' effect is a distinctive hidden cost of long-horizon engineering.
+\end{enumerate}
+
+The first three types of infrastructure noise admit a unified theoretical interpretation: the carrying premise of long-horizon practice requires the LLM engine to satisfy two hard constraints---minimum instruction following (E3) and non-monotonic decay of the attention budget (H1)\cite{zeng2025longhorizon}. The cumulative effect of infrastructure noise transforms these two constraints in real environments from a binary judgment of ``satisfied or not'' into a continuous degradation of ``still satisfiable at what noise level.''
+
+\subsection{Empirical Evidence of Infrastructure Noise in the 102-Hour Case}
+
+The 102-hour case in Section~8 provides precise empirical evidence of infrastructure noise affecting long-horizon practice. The evaluation environment, as an external execution environment, introduced four types of noise not reproducible locally:
+
+\begin{itemize}
+    \item \textbf{Evaluation environment single-core}: v7 OpenMP multi-core parallelism (local 4-core 3.56s) was completely ineffective on the evaluation environment---the evaluation environment executes on a single core, rendering all multi-threaded optimization wasted.
+    \item \textbf{Evaluation environment lacks AVX support}: v8 AVX2 compilation failed (no \texttt{-mavx2} support); v8b used \texttt{\_\_attribute\_\_((target("avx2")))} for isolation, but the evaluation environment's older compiler generated incorrect code---0/19 all wrong.
+    \item \textbf{Evaluation environment microarchitectural efficiency approximately 15\% lower}: for the same 41.8 billion operations, local Zen4 8.89s vs the evaluation environment $>$10s. This 15\% difference determined whether v11 (already at the pure scalar limit) could pass---ultimately the answer was no.
+    \item \textbf{Evaluation environment target attribute incompatibility}: compiler differences in support for specific target attributes led to local pass but environment-wide failure---a classic case of ``implicit contract inconsistency between different execution environments.''
+\end{itemize}
+
+The common characteristic of these four noise types is: not reproducible locally, only knowable after submitting to the evaluation environment. Each evaluation round consumed $\sim$15 minutes (code modification $+$ compilation $+$ submission $+$ waiting for judging)---5 failed evaluation rounds cumulatively consumed $\sim$75 minutes of engineering time. Within the 102-hour total time span, 75 minutes may seem insignificant, but its impact lies not in the time itself but in the erosion of the executor's judgment caused by ``4 consecutive submission failures''---after v7$\to$v8$\to$v8b three rounds all wrong, the executor was already inclined to ``abandon the hardware optimization route'' (in fact, v11 ultimately proved that pure scalar optimization was on the right track---only the judge's environment disallowed it).
+
+\subsection{Infrastructure Noise Is Not an Episodic Problem}
+
+Infrastructure noise does not naturally disappear with version iteration. Under the framework of long-horizon practice, the parameter space of the execution environment is, in engineering terms, difficult to exhaust before step $i$ is executed---and external drift is defined as ``the external world changes independently, and the change is unknowable before step $i$ is executed.''
+
+As long as the full parameter space of an external execution environment (judge machine, CI/CD pipeline, third-party API) is not exhaustible before task execution, infrastructure noise remains a structural factor of long-horizon practice---not something that ``disappears by doing more,'' but something that ``requires redundancy to be reserved before every task.''
+
+AC Paradigm V6's engineering response to infrastructure noise operates at two levels. Crucially, AC's role is not to eliminate the noise itself, but to keep state resumption, degradation paths, and error isolation organizable when noise is unavoidable:
+\begin{itemize}
+    \item \textbf{Design level}: multi-level fallback paths (the four-level fallback of deploy, the unavailability fallback of GN-004)---not assuming everything is normal, but pre-provisioning ``if a certain level fails, how to fall back one level and continue.''
+    \item \textbf{Mechanism level}: the current-note explicitly records route changes caused by infrastructure noise and ``falsified'' conclusions---so that the executor, upon cross-day recovery, does not retrace dead ends already falsified by infrastructure noise.
+\end{itemize}
+
+Within this framework, base model API connection stability is a subcategory that requires separate examination: the anchor-contract mechanism guarantees that state can be resumed after an API interruption---the task does not lose all progress due to a single interruption. But it cannot eliminate the continuous drain on the attention budget from the interrupt-recovery cycle: every recovery means additionally loading state files and rebuilding context anchors. In tasks exceeding ten hours, these ``recoverable but non-negligible wear costs'' substantively reduce the proportion of effective working time. This underscores the necessity of classifying API stability as an independent infrastructure noise source and cannot be classified as ``an episodic problem already resolved by the anchor-contract mechanism.''
+
+Section~9 will take ``local machine performance'' and ``platform constraints'' as the starting point for the V7 direction, discussing the necessity of performance isolation and cross-platform generalization.

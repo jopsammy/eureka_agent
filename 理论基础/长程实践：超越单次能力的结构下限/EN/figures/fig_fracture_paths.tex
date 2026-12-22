@@ -1,0 +1,60 @@
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    frac_node/.style={draw=red!70, fill=red!8, rounded corners, text width=2.2cm, minimum height=1.3cm, align=center, font=\small\bfseries},
+    cond_node/.style={draw=orange!80!black, fill=orange!8, rounded corners, text width=2.5cm, minimum height=1.3cm, align=center, font=\small},
+    comp_node/.style={draw=blue!60, fill=blue!6, rounded corners, text width=2.4cm, minimum height=1.3cm, align=center, font=\small},
+    fail_node/.style={draw=black!50, fill=black!4, rounded corners, text width=3.3cm, minimum height=1.3cm, align=left, font=\small},
+    arrow/.style={->, >=stealth, thick, color=black!55},
+    header/.style={font=\footnotesize\bfseries, text=black!60},
+]
+    % Column headers
+    \node[header] at (0, 1.85) {\small Fracture Source};
+    \node[header] at (3.0, 1.85) {\small Primary Stress};
+    \node[header] at (6.1, 1.85) {\small Priority Remedy};
+    \node[header] at (9.75, 1.85) {\small Failure Pattern};
+
+    % Row 1: Epistemic Gap
+    \node[frac_node] (g1) at (0, 0) {Epistemic\\Gap};
+    \node[cond_node] (g2) at (3.0, 0) {Open-state marking\\State transfer};
+    \node[comp_node] (g3) at (6.1, 0) {Independent eval.\\M-to-H explanation};
+    \node[fail_node] (g4) at (9.75, 0) {\footnotesize Pseudo-closure propagation: unfinished items misrecorded as done; later steps proceed on rubble};
+    \draw[arrow] (g1) -- (g2);
+    \draw[arrow] (g2) -- (g3);
+    \draw[arrow] (g3) -- (g4);
+
+    % Row 2: Medium Constraint
+    \node[frac_node] (m1) at (0, -2.8) {Medium\\Constraint};
+    \node[cond_node] (m2) at (3.0, -2.8) {Checkpoint decomp.\\State transfer};
+    \node[comp_node] (m3) at (6.1, -2.8) {Recovery \& rollback\\Isolation \& boundaries};
+    \node[fail_node] (m4) at (9.75, -2.8) {\footnotesize Capacity collapse: restart from scratch after overload, or local errors rapidly contaminate the entire chain};
+    \draw[arrow] (m1) -- (m2);
+    \draw[arrow] (m2) -- (m3);
+    \draw[arrow] (m3) -- (m4);
+
+    % Row 3: Decision Fork
+    \node[frac_node] (d1) at (0, -5.6) {Decision\\Fork};
+    \node[cond_node] (d2) at (3.0, -5.6) {Ordering constraint\\Value closure};
+    \node[comp_node] (d3) at (6.1, -5.6) {Instruction-following\\compensation\\M-to-H request};
+    \node[fail_node] (d4) at (9.75, -5.6) {\footnotesize Path drift: wrong branch chosen without human arbitration; sustained investment in the wrong direction};
+    \draw[arrow] (d1) -- (d2);
+    \draw[arrow] (d2) -- (d3);
+    \draw[arrow] (d3) -- (d4);
+
+    % Row 4: External Drift
+    \node[frac_node] (e1) at (0, -8.4) {External\\Drift};
+    \node[cond_node] (e2) at (3.0, -8.4) {Value closure\\Open-state marking};
+    \node[comp_node] (e3) at (6.1, -8.4) {Independent eval.\\M-to-H request};
+    \node[fail_node] (e4) at (9.75, -8.4) {\footnotesize Premise invalidation: old premises have expired, yet the system persists along outdated directions};
+    \draw[arrow] (e1) -- (e2);
+    \draw[arrow] (e2) -- (e3);
+    \draw[arrow] (e3) -- (e4);
+
+    % Thin separators between rows
+    \draw[gray!30, thin] (-1.5, -1.4) -- (11.5, -1.4);
+    \draw[gray!30, thin] (-1.5, -4.2) -- (11.5, -4.2);
+    \draw[gray!30, thin] (-1.5, -7.0) -- (11.5, -7.0);
+\end{tikzpicture}
+\caption{The four fracture types each penetrate the condition system along distinct paths. Epistemic gap and external drift share open-state marking but invade from different directions---the former prematurely closes when the truth value has not yet been generated, while the latter refuses to reopen when the truth value has already expired. Medium constraint and decision fork respectively attack the granularity constraints and ordering constraints of checkpoints. The four paths do not overlap; there is no universal patch that can handle all fractures uniformly.}
+\label{fig:fracture_paths}
+\end{figure}

@@ -1,0 +1,177 @@
+\section{The 102-Hour Case: Long-Horizon Practice under the AC Paradigm}
+\label{sec:case-study}
+
+AC Paradigm V6 has now entered routine operation in real commercial engineering (e.g., cross-cycle system refactoring, multi-module parallel rewriting). However, the actual business codebase cannot be disclosed owing to strict commercial confidentiality obligations, and the divergent nature of business logic tends to obscure the skeleton of the collaboration mechanism itself. Compared to many long-horizon agent schemes in the industry that remain at the demo stage and rapidly degrade once connected to real high-noise engineering, the AC Paradigm, within the implementation environment discussed in this paper, exists as low-level infrastructure that has withstood the test of daily high-frequency combat.
+
+To provide, within compliance constraints, a logically closed, variable-controlled, and fully reproducible evidentiary specimen, this section deliberately strips away the complexities of the business domain and selects a combinatorial mathematics problem that DeepSeek-v4-pro solved over 102 continuous hours under AC Paradigm V6's TRAE implementation.\footnote{Original research repository (including complete solution records, anchor documents, judge logs, and 35+ artifacts): \url{https://github.com/jopsammy/task1_raw_repo}} This is not a coincidental isolated case, but rather an extreme-pressure cross-section of the AC Paradigm's daily operational effectiveness. This section explains not only ``why this problem constitutes a rigorous long-horizon practice'' but also ``why the AC Paradigm's anchor--contract--review structure was able to sustain this cross-6-day continuous problem-solving within the current implementation environment and ultimately succeed.'' The evidentiary function of this case lies in demonstrating how structural mechanisms work, not in constituting standalone cross-platform statistical proof of universality.
+
+\subsection{Case Overview}
+
+The problem is an $N=5000$ combinatorial mathematics / number-theoretic transform (NTT) algorithm problem, with a time limit of 10s and modulus 998244353 (NTT-friendly).
+
+\smallskip
+\noindent\textbf{Problem Definition.}
+A bracket string $s$ of length $2n$ composed solely of \texttt{( } and \texttt{ )} is called \textit{legal} if and only if for every prefix the number of left brackets is no fewer than the number of right brackets, and the entire string has exactly $n$ left and $n$ right brackets.
+For a legal bracket string $s$, the problem defines two groups of weighting functions:
+\begin{itemize}
+\item $\mathrm{alice}(s)$ is the number of subsequences in $s$ equal to \texttt{()}---that is, the number of ordered pairs $(i,j)$ such that $1\le i<j\le 2n$, $s_i=\texttt{(}$, $s_j=\texttt{)}$; $\mathrm{SA}(s)=a^{\mathrm{alice}(s)}$.
+\item $\mathrm{bob}(s)$ is defined through an iterative prefix-batch scanning process; $\mathrm{SB}(s)=b^{\mathrm{bob}(s)}$.
+\end{itemize}
+For each $i\;(1\le i\le n)$, let $\mathcal{D}_i$ be the set of all legal bracket strings of length $2i$; the objective is to compute:
+\[
+F_i = \sum_{s\in\mathcal{D}_i} \mathrm{SA}(s)\times\mathrm{SB}(s)
+= \sum_{s\in\mathcal{D}_i} a^{\mathrm{alice}(s)}\times b^{\mathrm{bob}(s)} \pmod{998244353}.
+\]
+
+The input is one line of three integers $n,a,b\;(n\le5000,\;1\le a,b<998244353)$; the output is one line of $n$ integers $F_1,\ldots,F_n$.
+The closure criterion is fully mechanically decidable: all 21 test cases passed, runtime $\le10$s, memory $\le1$GB, single-file implementation, no non-standard degradation strategies---there is no fuzzy intermediate state such as ``the direction is correct.''
+
+The structural crux of this problem is that Alice's counting (subsequence pairing) and Bob's counting (prefix-batch scanning) are two combinatorially distinct statistics of fundamentally different nature.
+Unifying them within a single recurrence framework requires a decomposition paradigm capable of simultaneously accommodating tree structure (Alice along Catalan decomposition) and $x$-sequence structure (Bob along prefix scanning)---
+and this paradigm could not be anticipated at task launch; it could only be fixed after exhausting multiple candidate routes and verifying them one by one.
+
+DeepSeek-v4-pro solved continuously from May 20 to May 25, 2026, under the AC Paradigm, completing 16+ rounds of judge iterations,
+proceeding from O($N^3$) Python OOM to final full 21/21 pass with the v15-b two-dimensional adaptive NTT implementation.
+
+These 6 days are not ``a very hard algorithm problem that happened to take a long time''---its solution path contains a typical non-precomputable sequential dependency chain.
+The two key breakthrough points occurred at the 76th hour and the 86th hour respectively (not at the 1st hour), because they depended on cognitive accumulation that could not have been obtained in advance without executing to that point.
+13 failed mathematical routes, 5 completely different decomposition paradigms---the final breakthrough came not from stronger single-shot reasoning, but from state accumulation and blind-spot discovery across checkpoints.
+The following subsections address the key questions required for design self-justification in turn.
+
+\subsection{Why It Is a Long-Horizon Practice}
+
+We first establish the conceptual framework, then unfold the case timeline.
+
+\subsubsection{Non-Precomputable Sequential Dependency Chain: The Structural Barrier of Wrapping}
+
+Among the 13 failed routes (Routes A$\sim$K + L-DP order-reduction A/B/C), 5 completely different decomposition paradigms---tree decomposition, x-seq decomposition, c-based recurrence, L(i) sequence DP, generating functions---all encountered a common structural obstacle at the wrapping step.
+The wrapping operation $A\to (A)$ requires a complete height function: computing all height values of the current Dyck word.
+The key input for step $N+1$ (the complete evaluation of the height function on the given word) can only be obtained after step $N$ has been executed,
+and the dimension of this input is O($2^k$), incompressible to low dimensions.
+Any attempt to precompute the wrapping result using DP states of O(1) or O($k^c$) dimension fails due to information-dimensional mismatch.
+
+This is a precise instance of the ``non-precomputable sequential dependency chain'' typical of long-horizon practice: the input for step $N+1$ cannot be statically folded before step $N$ is executed.
+Wrapping is not a computation-volume problem---expanding the context window cannot fold information that has not yet been generated.
+The common cause of death for 13 routes and 5 paradigms was not insufficient intelligence, but a structural information gap: the global nature of wrapping means that local information is structurally insufficient to close the next step---increasing computation volume cannot fill this information gap.
+
+\subsubsection{Both Key Breakthroughs Occurred at Execution-Dependent Epistemic Gap Positions}
+
+\textbf{(q,t)-Catalan equivalence discovery (Hour 76)}: By item-by-item comparison of the bracket-string weights defined in the problem with standard geometric quantities of Dyck paths,
+the equivalence of the problem to a specific instance of (q,t)-Catalan numbers was discovered at Hour 76~\cite{garsia1996qtcatalan,haglund2008qtcatalan}.
+This equivalence relation was not ``written into the problem statement from the start''---it depended on the wrapping-structure cognition accumulated during the first 75 hours of route attempts.
+Without executing those prior routes, this equivalence was structurally unknowable prior to actual execution.
+
+\textbf{NTT blind-spot discovery (Hour 86)}: After pushing the pure-scalar optimization version v1$\to$v11 to the limit (O($N^3$/6) reduced from 77s to 8.89s),
+a quantitative calculation established that under the single-core 10s constraint of the evaluation environment, the pure-scalar route could not complete all 20.8 billion dot products.
+This ``physically infeasible'' quantitative evidence triggered critical blind-spot awareness---the executor realized that the pure-scalar route must be abandoned
+in favor of algebraic dimension reduction. Subsequent blind-spot analysis discovered the q-factorial separation + NTT convolution path, converting the O($N^3$) bottleneck to NTT convolution.
+
+The temporal positions of the two breakthroughs: the (q,t)-Catalan equivalence depended on the failure-experience accumulation of the first 75 hours; the NTT blind spot depended on the engineering-limit squeezing of Hours 60--86.
+Both are epistemic gaps of the execution-dependent type---at task launch, it was impossible to predict at which hour what would be discovered.
+
+\subsection{Case Timeline}
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \input{figures/fig_case_timeline}%
+    }
+    \caption{Progression chain of the 102-hour case}
+    \label{fig:case-timeline}
+\end{figure}
+
+Figure~\ref{fig:case-timeline} displays the key nodes of the 102 hours on a timeline.
+The following supplements the structural background of each phase in chronological order.
+
+\subsubsection{Phase 1 (0--60h): Exhaustive Route Enumeration}
+
+Under the anchoring of \texttt{spec.md}, the executor attempted 13 mathematical routes.
+The closure criterion for each route was predefined in \texttt{tasks.md},
+and the failure root cause of each route was recorded in \texttt{current-note.md}.
+13 routes collectively pointed to the structural infeasibility of wrapping---
+this conclusion was written into \texttt{spec.md}'s ``falsified facts'' at Hour 60 and marked as ``forbidden retry routes.''
+
+\subsubsection{Phase 2 (60--86h): Engineering-Limit Squeezing}
+
+After confirming the mathematical routes were blocked, the executor pivoted to engineering optimization routes: v1 (na\"ive $\sim N^3/6$ Python OOM) $\to$ v2 (C++ port, 77s) $\to$ v3/v4 (triangular matrix + diagonal optimization) $\to$ v5/v6 (4-way/8-way ILP unrolling) $\to$ v7 (OpenMP multi-core parallelism---but evaluation environment single-core, ineffective) $\to$ v8/v8b (AVX2---but evaluation environment unsupported, 0/19 all wrong) $\to$ v9/v10 (loop interchange + register optimization) $\to$ v11 (32-way ILP, 8.89s, pure-scalar limit reached).
+
+v11's 8.89s passed locally, but exceeded the 10s limit on the evaluation environment (microarchitecture efficiency roughly 15\% lower).
+This cross-platform discrepancy directly triggered the blind-spot breakthrough at Hour 86: the executor quantitatively confirmed that the pure-scalar route was physically infeasible.
+
+\subsubsection{Phase 3 (86--102h): Algebraic Dimension Reduction and Final Convergence}
+
+At Hour 86, blind-spot analysis discovered the q-factorial separation + NTT convolution path (v14), converting the O($N^3$) bottleneck to NTT convolution.
+v14 achieved 7/21 correct, 14/21 WA on first judge submission---root cause: q-factorial zero-divisor bug (Fact[i]=0 when $a$ has small multiplicative order, leading to 0/0 division).
+Fixed to a dual path: NTT + v11 fallback.
+
+At Hour 94, GN-004 conducted two rounds of independent mathematical review of v15's q-Lucas decomposition formula:
+Round 1 discovered an index shift; Round 2 discovered a borrow omission---both errors were corrected before C++ implementation.
+v15 judged 19/21, 2/21 WA---signed int64 overflow. v15-b fixed to unsigned \_\_int128, 290/290 cross-validation all pass, 21/21 judge all pass.
+
+\subsection{Why the AC Structure Can Sustain It in This Implementation}
+
+Within our experimental scope, no base model was observed to successfully solve this problem under bare-connection API conditions---the problem's own non-precomputable sequential dependency chain means that any base model, stripped of structural constraints, would irreversibly deviate from the correct direction within 10 rounds due to cross-checkpoint context fracture. Yet once the AC Paradigm's anchor--contract--review three-layer structure is loaded in the TRAE implementation discussed in this paper, DeepSeek-v4-pro completed 16+ rounds of judge iterations within 102 hours and ultimately achieved closure. This result supports the judgment that ``structural constraints are necessary,'' but does not independently prove that AC is the only feasible path; it more accurately illustrates that the three-layer structure identified by the AC Paradigm can indeed form effective support on a real agent platform.
+
+More specifically, a distinction must be drawn here between two categories of factors: the first is the organizational structure provided by the AC Paradigm, such as anchors, forbidden retry routes, independent review, and isolated dispatch; the second is the execution carrier and noise background provided by the current implementation environment, such as TRAE's toolchain, the DeepSeek-v4-pro base model, judge-machine constraints, and platform interaction boundaries. The case's validity depends on the co-occurrence of both, but what truly constitutes the core argument of this paper is how the former sustains long-horizon continuity amid the real-world noise of the latter.
+
+\textbf{Anchor documents sustain cross-checkpoint state continuity}: Four anchor documents---
+\texttt{spec.md} (proven/falsified facts + forbidden retry routes + GATE table),
+\texttt{tasks.md} (dependency DAG + closure criteria),
+\texttt{checklist.md} (three-layer verification),
+\texttt{current-note.md} (1550+ lines of research log + obsoletion index)---
+enable the executor (and human observers) to avoid re-reading all code each time context is restored across the 6-day span.
+The obsoletion index (9 overturned conclusions + overturn reasons + overturn dates) prevents new executors from referencing already-falsified intermediate conclusions.
+
+\textbf{Forbidden retry routes prevent resource waste}: \texttt{spec.md} \S\,III explicitly lists 9 forbidden retry routes,
+each accompanied by its failure root cause.
+This ensures that the executor, upon resumption across days, does not re-attempt already-falsified paths---
+``the structured sedimentation of negative knowledge'' is a key differentiator of the AC Paradigm from ordinary prompt engineering.
+
+\textbf{GN-004 independent review prevented mathematical errors from entering implementation}: v15's q-Lucas decomposition formula underwent two rounds of independent mathematical review by GN-004---
+Round 1 discovered an index shift ($\binom{r_0+k_0}{r_0}_a$ should be $\binom{r_0+k_0-1}{r_0}_a$),
+Round 2 discovered a borrow omission (when $k_0=0$, $r_0=0$, a borrow $\binom{r_1+k_1-1}{r_1}$ is generated and must not be omitted).
+Both errors discovered are boundary conditions easily overlooked in derivation;
+had they directly entered C++ code, they would have wasted at least 2 judge rounds ($\sim$30 minutes of engineering time).
+
+\textbf{Subagent-isolated blind-spot analysis discovered breakthrough directions missed by the main executor}:
+The 0524 blind-spot analysis corrected the misjudgment that ``Direction B (NTT) is a dead end''---
+the key insight was that the same technique (NTT) has different applicability at different positions (L(i) DP vs.\ Garsia-Haglund inner layer),
+but this distinction was suppressed in the main executor's context by the ``Direction B is dead'' label.
+The 0525 blind-spot analysis falsified the conclusion that ``q-Lucas inevitably leads to constant explosion''---
+discovering that residue-layer summation is also cross-correlation and NTT-reducible.
+
+The value of the two blind-spot analyses lies in their independence:
+unconstrained by the main executor's existing cognitive framework, they re-examined the problem with a clean context.
+
+\subsection{Which Mechanisms Are at Work}
+
+\begin{table}[H]
+\centering
+\caption{Evidence of AC mechanisms at work in the 102-hour case}
+\label{tab:ac-mechanisms-in-case}
+\begin{tabular}{p{3cm}p{6cm}p{5cm}}
+\toprule
+\textbf{AC Mechanism} & \textbf{Specific Use in the Case} & \textbf{Evidence Location} \\
+\midrule
+\texttt{spec.md} & 22 proven facts (all executors must observe), 13 falsified routes (with common cause of death), 9 forbidden retry routes (prevent backtracking), GATE reference table, 17-round judge feedback summary & \texttt{spec.md} \S\,I\,\textasciitilde\,\S\,VI \\
+\addlinespace
+\texttt{tasks.md} & Subtask dependency DAG, per-task closure criteria, version evolution record (v1$\to$v15-b), closed-route table & \texttt{tasks.md} S0-1\,\textasciitilde\,S0-7 \\
+\addlinespace
+\texttt{checklist.md} & Global exit gates (GATE-1\,\textasciitilde\,5), mathematical correctness 67-item checklist, performance benchmarks (v11/v14/v15 comparison), compliance C1--C6 & \texttt{checklist.md} all sections \\
+\addlinespace
+\texttt{current-note.md} & 1550+ lines of research log: obsoletion index (9 items), GATE reference table, judge feedback history, proven/falsified facts, complete records of 13 routes, version evolution, artifact inventory (35+ files) & \texttt{current-note.md} \S\,I\,\textasciitilde\,\S\,XIX \\
+\addlinespace
+GN-004 & Two rounds of mathematical review (q-Lucas index shift + borrow omission), both completed before C++ implementation & \texttt{current-note.md} L1476--L1491 \\
+\addlinespace
+Subagent (blind-spot analysis) & 0524 analysis corrected ``Direction B dead end'' misjudgment $\to$ v14 breakthrough; 0525 analysis falsified ``q-Lucas constant explosion'' $\to$ v15 breakthrough & \texttt{blind-spot-analysis-note0524/0525.md} \\
+\addlinespace
+Three-segment handoff structure & \texttt{current-note.md} \S\,XVII explicitly annotates the three segments of engineering process / handoff status / final result; closure notes include operation-count measurements + physical feasibility analysis & \texttt{current-note.md} L1294--L1355 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ac-mechanisms-in-case} lists the AC mechanisms that actually functioned in the case and their evidence of use.
+The blind-spot analyses were completed in the form of independent note files in this practice, without using a formal subagent dispatch framework---
+but this does not diminish the critical role played by blind-spot analysis as an independent review mechanism:
+both blind-spot analyses were completed in clean contexts, unconstrained by the main executor's existing cognitive framework,
+and respectively discovered the NTT breakthrough direction and the q-Lucas dimension-reduction path that the main executor had missed.

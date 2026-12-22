@@ -1,0 +1,47 @@
+% 原核的调模型→用工具→再回注三步循环
+\begin{figure}[H]
+\centering
+\resizebox{0.72\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=stealth,
+    every node/.style={align=center},
+    flow/.style={->, >=stealth, line width=1.1pt}
+]
+
+\definecolor{pkLine}{RGB}{74,180,112}
+\definecolor{pkFill}{RGB}{240,253,244}
+\definecolor{pkText}{RGB}{22,101,52}
+
+% 三个节点：调模型 / 用工具 / 再回注
+\node[draw=pkLine, fill=pkFill, line width=1.2pt, rounded corners=5pt,
+      minimum width=2.8cm, minimum height=1.2cm] (call) at (0,2.6) {};
+\node[pkText, font=\large\bfseries] at (0,2.9) {调模型};
+\node[pkText, font=\footnotesize] at (0,2.3) {\texttt{model} $\to$ $(r_i, \tau_i)$};
+
+\node[draw=pkLine, fill=pkFill, line width=1.2pt, rounded corners=5pt,
+      minimum width=2.8cm, minimum height=1.2cm] (exec) at (2.6,-0.8) {};
+\node[pkText, font=\large\bfseries] at (2.6,-0.5) {用工具};
+\node[pkText, font=\footnotesize] at (2.6,-1.1) {\texttt{exec}$(\tau_i) \to o_i$};
+
+\node[draw=pkLine, fill=pkFill, line width=1.2pt, rounded corners=5pt,
+      minimum width=2.8cm, minimum height=1.2cm] (ret) at (-2.6,-0.8) {};
+\node[pkText, font=\large\bfseries] at (-2.6,-0.5) {再回注};
+\node[pkText, font=\footnotesize] at (-2.6,-1.1) {$s_i \oplus (r_i, o_i)$};
+
+% 主循环箭头
+\draw[flow, pkLine] (call) to[bend left=18] (exec);
+\draw[flow, pkLine] (exec) to[bend left=18] (ret);
+\draw[flow, pkLine] (ret) to[bend left=18] (call);
+
+% 终止出口：从"再回注→调模型"弧上分支抛出
+\draw[flow, pkLine!60, densely dashed]
+    (-1.35,1.05) to[out=160, in=0]
+    node[pos=0.5, above=1pt, font=\footnotesize, text=black!60] {$\tau_i = \emptyset$}
+    (-4.8,2.3);
+
+\node[pkText!70, font=\small] at (0,-2.0) {三步循环，直至 $\tau_i = \emptyset$ 或外部中断};
+
+\end{tikzpicture}%
+}
+\caption{\prokaryon 的调模型--用工具--再回注三步循环：每步执行模型推理 $\to$ 工具调用 $\to$ 结果回写，如此往复直至终止\label{fig:prokaryon_cycle}}
+\end{figure}

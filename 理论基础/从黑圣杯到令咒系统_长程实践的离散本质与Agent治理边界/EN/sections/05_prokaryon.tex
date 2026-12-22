@@ -1,0 +1,48 @@
+% Ch5 Prokaryon（原核）：The Highly Converged Invocation Protocol
+\section{\Prokaryon: The Highly Converged Invocation Protocol}
+\label{sec:prokaryon}
+
+% === Navigation ===
+% Positioning sentence: which sub-question of [doing Agent well] does this chapter answer
+% Preceding sentence: why must this sub-question be answered at this point
+% Concluding sentence: after reading this chapter, what practice should the reader change, what misconception abandon, what judgment adopt
+
+\medskip
+\noindent\textbf{Chapter Positioning.} This chapter provides the complete argument for Decision Zero ("Is this an Agent?"). Before discussing "how to do it better," one must first recognize "what can no longer be done differently"---seven independently evolved systems converge on nearly identical structures at the \Prokaryon{\cjkfont（原核）} layer, and this is a strong signal. The work of doing Agent well does not lie at this layer: the design space of the invocation protocol loop is near saturation, with no room for competition.
+\medskip
+
+As defined in Chapter~\ref{sec:definition}, \prokaryon{} is the Minimal Closure of Model Invocation Protocol. Its form is a while loop of approximately $\pm 20$ lines:
+
+\begin{quote}
+\texttt{while (budget not exceeded and not interrupted):}
+
+\texttt{\quad response = model(system\_prompt + tool\_declarations + conversation\_history)}
+
+\texttt{\quad if response.has\_tool\_calls:}
+
+\texttt{\quad\quad execute tools $\to$ append results back into conversation history}
+
+\texttt{\quad else:}
+
+\texttt{\quad\quad exit loop $\to$ return final answer}
+\end{quote}
+
+This $\pm 20$-line skeleton is not anyone's design---it is the endpoint of independent evolution (see Chapter~\ref{sec:intro} for details): under the information structure of the current LLM API invocation paradigm, the form of \prokaryon{} has reached high stability.
+
+Compressed into a single line of notation, this loop is:
+
+\[
+\begin{aligned}
+\text{Call model:}&\; \text{model}(s_i) \to (r_i, \tau_i) \\
+\longrightarrow\;&\text{Use tools:}\; \text{exec}(\tau_i) \to o_i \\
+\longrightarrow\;&\text{Reinject:}\; s_{i+1} = s_i \oplus (r_i, o_i)
+\end{aligned}
+\]
+
+Three steps cycling without pause, until $\tau_i = \emptyset$ (the model no longer requests tool calls) or external interruption. This is the entirety of \prokaryon{}.
+
+\input{figures/fig_prokaryon_cycle}
+
+Precisely because it is so simple, the payoff of deepening \prokaryon{} is extremely low. Nearly all the hard techniques of the Agent layer reside within this $\pm 20$-line loop---there are no secret doors, no hidden layers, no "architectural innovations" worth additional elaboration. The real battlefield is in \eukaryon{} (§\ref{sec:eukaryon}): when monotonic appendage collides with a finite context window, and when tool calls require approval and isolation. It is at this point that governance becomes a structural necessity.
+
+Finally, a cautious qualification must be added, originating from the sample boundaries of this study: \textbf{Within the mainstream LLM Agent practices of 2026 examined in this paper, \prokaryon{} has already highly converged.} This paper does not unconditionally claim that all future Agents must take only this form. If the model invocation protocol undergoes structural changes in the future---for example, continuous rather than discrete-turn interaction paradigms, or tools no longer following the blocking "call--wait--result" protocol---the form of \prokaryon{} may change accordingly. But for the Agent systems discussed in this paper, built upon mainstream LLM APIs of 2026, the convergence of \prokaryon{} is an observed, independently verifiable engineering fact, not a philosophical assertion.

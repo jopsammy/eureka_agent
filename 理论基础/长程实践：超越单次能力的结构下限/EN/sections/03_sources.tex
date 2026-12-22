@@ -1,0 +1,131 @@
+\section{Four Sources of Current Unavailability of Information}
+\label{sec:sources}
+
+\defref{def:long_horizon_practice} writes long-horizon practice as a decidable condition: at some checkpoint $c_i$, the key input $K_{i+1}$ needed for the next step does not belong to $\operatorname{Fold}(\infoset_i)$. But this definition does not yet answer another question: why would a key input fall outside the current folding closure? The core approach of this section is to interrogate a more fundamental condition: \textbf{whether the truth value that the next step truly needs to be satisfied has already been stably determined at the current checkpoint.}
+
+\subsection{Exhaustive Derivation: First Ask Whether the Truth Value Has Been Determined}
+
+For the advancement from $c_i$ to $c_{i+1}$, merely saying ``a certain key input $K_{i+1}$ is needed'' is still insufficient, because the same truth value can have different concrete carriers. To this end, we first define the object that the next step genuinely needs to be fixed.
+
+\begin{definition}[Next-step truth value requirement]
+\label{def:truth_requirement}
+For any checkpoint transition $c_i \to c_{i+1}$, let $R_{i+1}$ denote the minimal truth value that must be fixed before $c_{i+1}$ can be executed or verified. Any concrete data, record, feedback, or environmental reading that can stably witness $R_{i+1}$ counts as a realization of the key input $K_{i+1}$ for this transition.
+\end{definition}
+
+The role of \defref{def:truth_requirement} is to separate ``what information is needed'' from ``what carrier bears this information.'' Consequently, the reason for $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ can only originate from two root nodes:
+\begin{enumerate}
+    \item \textbf{The truth value has not yet been stably determined}: at time $c_i$, $R_{i+1}$ itself has not been fixed.
+    \item \textbf{The truth value has been determined, but cannot be stably imported under current conditions}: $R_{i+1}$ has been fixed, but its witness cannot stably enter $\infoset_i$ under current media conditions.
+\end{enumerate}
+
+The first category further forks according to ``what determines the final form of $R_{i+1}$,'' yielding three mutually distinct mechanisms: the feedback of the current action determines it---this is the epistemic gap; the yet-unselected branch determines it---this is the decision fork; the subsequent evolution of the external world determines it---this is external drift. The second category corresponds to medium constraint. This yields the following proposition.
+
+\begin{proposition}[Four sources of current unavailability of information]
+\label{prop:four_sources}
+Under the principle of minimal primary-cause classification, any instance of $K_{i+1} \notin \operatorname{Fold}(\infoset_i)$ must fall into one of the following four categories:
+\begin{enumerate}
+    \item \textbf{Epistemic gap}: $R_{i+1}$ is determined by the feedback produced after the current step is executed; until execution, the truth value is undetermined.
+    \item \textbf{Decision fork}: $R_{i+1}$ is determined by a yet-uncommitted intermediate branch; until the branch is selected, the identity of the required information is undetermined.
+    \item \textbf{External drift}: $R_{i+1}$ depends on the actual state of the external world at a subsequent moment, and is therefore not yet stably collapsed at time $c_i$.
+    \item \textbf{Medium constraint}: $R_{i+1}$ has been determined, but its witness cannot be stably imported into $\infoset_i$ under current medium, bandwidth, attention, or window budget.
+\end{enumerate}
+\end{proposition}
+
+\propref{prop:four_sources} explicitly places external drift on the ``truth value not yet stable'' side, rather than the ``already exists but unreachable'' side. If the true requirement of the next step is the real-world state at $t_{i+1}$, then a snapshot from $t_i$, however accurate and accessible, is not the required truth value itself---it is merely a historical sample that will expire. The drift problem is therefore first and foremost about truth value undetermined, not about limited access.
+
+To avoid superficial overlap in compound tasks, this paper adopts minimal primary-cause classification: if multiple mechanisms are simultaneously present, the classification follows the earliest layer that prevents $R_{i+1}$ from being fixed or imported. After this treatment, the four categories are mutually exclusive in analytical scope and exhaustive in mechanism space.
+
+\input{figures/fig_four_sources}
+
+\subsection{Epistemic Gap: Unexecuted Means Truth Value Undetermined}
+\label{sec:cognitive_gap}
+
+The epistemic gap corresponds to the case where $R_{i+1}$ must be decided by the result produced after the current action collides with the environment. Formally,
+\[
+R_{i+1} = \phi(Y_i),
+\]
+where $Y_i$ is a result that is only generated through probing, experimentation, execution, or interaction when advancing from $c_i$; before the action occurs, $Y_i$ does not belong to the current information set, and hence $R_{i+1}$ cannot be fixed either.
+
+The ``diagnosing a computer that does not light up'' example in \defref{def:long_horizon_practice} is precisely such a case: whether power is flowing, whether the display lights up, and whether the host performs self-test are not answers already hidden in some working set before the check; they are the results of the checking action itself. Unexecuted means unknown outcome, and this ``unknown'' is not subjective ignorance but the objective absence of the corresponding truth value having been formed.
+
+In the controlled specimen of Appendix~A, this mechanism appears repeatedly: whether a candidate route is viable---its truth value is not given at the starting point---it can only be fixed after the exhaustive verification script has run and been compared against the actual data. Unexecuted means truth value undetermined: this is the pure form of the epistemic gap.
+
+The crux of the epistemic gap is that unpredictability does not arise from the practitioner's insufficient intelligence, but from the generative timing of the information itself. So long as the truth value has not yet been produced by the world, no executor, however strong, can fold it in advance into the current working set.
+
+\subsection{Medium Constraint: Truth Value Determined, But Cannot Enter the Current Working Set}
+\label{sec:media_constraint}
+
+Medium constraint describes a different situation: $R_{i+1}$ has been fixed, and its witness truly exists in the world, but this witness cannot be stably loaded into $\infoset_i$ under current medium conditions. Formally, there exists some witness $K^\star_{i+1}$ such that $K^\star_{i+1} \models R_{i+1}$, but under the current transport operator $\tau_i$,
+\[
+\tau_i(K^\star_{i+1}) \not\subseteq \infoset_i.
+\]
+The failure here may arise from bandwidth, window size, noise, attention decay, retrieval cost, or carrier-switching cost.
+
+The medium constraint is by no means unique to LLMs. Human working memory is likewise bounded by attentional ceilings and memory capacity; databases, notebooks, and email archives may all preserve the correct clue, but ``being saved'' does not equal ``having entered the current working set.'' The moment retrieval, loading, and re-comprehension themselves require additional steps, medium constraint has already appeared. A more foundational treatment of this constraint comes from Liu et al.~\cite{liu2024observeragent}, whose agent-level analysis shows that an Omega-agent---an agent capable of accessing all existing information with zero cost, zero delay, and zero loss---cannot exist at the level of physical reality. Medium constraints are objective physical limits, not transient shortcomings of a particular technology.
+
+The context-window limit of LLMs is the most direct instance of this mechanism. Controlled experiments by Liu et al.~\cite{liu2023lostmiddle} on multi-document question answering and key-value retrieval tasks have confirmed the systematic nature of this ``exists but unavailable'' phenomenon: even for explicitly long-context models, the retrieval accuracy for critical information located in the middle of the context drops from over 70\% at the beginning and end to below 50\%, and this U-shaped decay intensifies as the window grows---window size is not equivalent to information accessibility. A certain definition is plainly written at the very front of the input, yet cannot be stably invoked in a long context; the information objectively exists, but cannot enter the current decision position with sufficient fidelity.
+
+Thus, the medium constraint is not ``information does not exist,'' but ``truth value is fixed, yet access is limited.'' This differs from epistemic gap, decision fork, and external drift: the latter three involve problems occurring before the truth value has been fixed, whereas medium constraint involves problems occurring after the truth value has been fixed.
+
+\subsection{Decision Fork: Branch Uncommitted Means Required Information Identity Undetermined}
+\label{sec:decision_fork}
+
+The distinctiveness of the decision fork lies in this: the problem is not that some known piece of information cannot be obtained, but that it is not yet known which type of information will be needed next. Let $B_i$ be an intermediate branch variable at $c_i$ that has not yet been committed, and
+\[
+R_{i+1} = R^{(B_i)}_{i+1}.
+\]
+So long as $B_i$ remains undetermined, the truth condition that needs to be fixed next does not itself have a unique identity, and therefore no concrete $K_{i+1}$ can be fully specified at the current checkpoint.
+
+For example, when the decision between ``rewrite the module'' and ``patch along the old architecture'' has not yet been made, the risks to verify, the data to supplement, and the dependencies to scan after choosing A are entirely different from those after choosing B. Similarly, during debugging, if the logs already contain clues then path A is taken, whereas if the logs are blank then path B is taken; before checking the logs, the executor does not even know for which path to gather subsequent materials.
+
+The decision fork is also not a matter of ``not smart enough to think through everything in advance.'' Even if a system could enumerate all candidate branches and pre-collect and verify subsequent information for every branch, the total cost would rapidly explode with the number of consecutive fork points---$k$ consecutive binary decision points produce $2^k$ candidate paths, the vast majority of which will never actually be executed. The difficulty of forking lies not in the enumeration itself, but in the fact that unselected paths also demand real costs of information acquisition and verification.
+
+In the records of Appendix~A, the consecutive forks and prohibitions along routes A through L are a direct manifestation of this mechanism: each excluded route consumed real exploration and verification cost, and the exclusion conclusion itself must be stably preserved as a permanent boundary for subsequent search space.
+
+\subsection{External Drift: The Required Truth Value Belongs to a Future State}
+\label{sec:external_drift}
+
+The key to external drift is not that ``old information went bad,'' but that the truth the next step truly needs corresponds to the external state at a future moment. Let $W(t)$ denote the state of the external world. If
+\[
+R_{i+1} = \psi(W(t_{i+1})),
+\]
+and $W(t)$ continues to evolve independently of the executor over the interval $[t_i, t_{i+1}]$, then even if $\psi(W(t_i))$ is fully available at present, it cannot substitute for $\psi(W(t_{i+1}))$. What is missing here is not a retrieval action, but the fact that the future real state has not yet stabilized.
+
+This is why third-party library version changes, open web content updates, collaborative documents being modified by others, market price fluctuations, and newly added papers in literature databases all drag the system back into a long-horizon chain. The information you hold at time $c_i$ may be correct, but it is not necessarily still correct for $c_{i+1}$, because what the next step truly needs is a truth that still holds at that time, not a correct snapshot from some past moment.
+
+Hence, external drift and medium constraint must be strictly distinguished. Under medium constraint, the required truth has been fixed, only the carrier cannot come in; under external drift, the required truth itself has not yet stabilized at the current moment. The former is an access problem; the latter is a temporal problem.
+
+\subsection{State Transfer: The Cost of Acquiring Key Information}
+\label{sec:inevitability}
+
+The four sources above appear to belong to distinct causal mechanisms, but they share a deeper structural fact. Recall the criterion of \defref{def:foldable}: can a given information object be obtained through internal computation based solely on existing materials? This definition essentially draws a boundary between ``static computation'' and ``state transfer.'' Inside the boundary, information can be obtained through feedforward computation; outside the boundary, information can only be generated or imported at the cost of a state transfer.
+
+The four sources of current unavailability of information correspond precisely to four kinds of state transfer that must occur:
+
+\begin{center}
+\begin{tabular}{p{2.5cm} p{4.5cm} p{5cm}}
+\toprule
+\textbf{Source Type} & \textbf{Required State Transfer} & \textbf{Essence} \\
+\midrule
+Epistemic gap & Action state transfer &
+Execute probing, collide with the environment to generate feedback; only then is the truth value generated \\
+\addlinespace
+Decision fork & Internal state transfer &
+Abandon other branches, collapse to a unique path; only then is the required information identity established \\
+\addlinespace
+External drift & Temporal state transfer &
+Wait for the world to evolve to the corresponding moment; only then does the truth stably collapse \\
+\addlinespace
+Medium constraint & Physical/channel state transfer &
+Expend energy or action to transport the already-fixed truth value from cold storage into the current working set \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The irreplaceability of these four kinds of state transfer arises from the same root cause: the underlying assumption of the single-step closure paradigm is that ``information is given and only needs computational power to be mined.'' The contrary fact revealed by long-horizon practice is that information is not an a priori given. It is a byproduct of state transfer. If the corresponding type of state transfer does not occur, the information logically does not exist or is undefined in the current context, rather than merely ``exists but cannot be reached.''
+
+This is why strong single-step capability cannot bridge the gap of long-horizon practice: feedforward computation cannot substitute for state transfer. This is not a matter of capability, but a category error---one attempts to replace a necessary causal event with a static operator.
+
+This conclusion also explains why long-horizon practice invariably imposes additional demands on the substrate system. Since state transfer is irreplaceable, a system cannot sustain full-course progression by relying solely on one-shot inferential capability, but must architecturally provide engineering support for these four kinds of state transfer: action state transfer demands continuous probing and verification loops; internal state transfer demands explicit branch commitment and boundary preservation; temporal state transfer demands resampling of external states and temporal validity judgments; channel state transfer demands cross-medium information transport and fidelity verification. These demands are not the icing on the cake of ``best practices,'' but the structural skeleton that a task is forced to grow when information is not closed---they form the logical starting point of the three-tier structural lower bound to be unfolded in the next chapter.
+
+\FloatBarrier

@@ -1,0 +1,45 @@
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    hard/.style={draw=red!60, fill=red!5, rounded corners, text width=2.8cm, minimum height=1.2cm, align=center, font=\small, line width=1pt},
+    soft/.style={draw=orange!70!black, fill=orange!5, rounded corners, text width=2.8cm, minimum height=1.2cm, align=center, font=\small, line width=1pt},
+    top/.style={draw=blue!60, fill=blue!5, rounded corners, text width=3.0cm, minimum height=1.0cm, align=center, font=\small\bfseries, line width=1.2pt},
+    anchor_node/.style={draw=black!70, fill=black!3, rounded corners, text width=3.2cm, minimum height=1.0cm, align=center, font=\small\bfseries, line width=1.2pt},
+    arrow/.style={->, >=stealth, thick, color=black!60},
+    dep_arrow/.style={->, >=stealth, thick, color=blue!50!black, densely dashed},
+    interlock/.style={<->, >=stealth, thick, color=red!50!black},
+]
+    % Row 0: Value Closure (top, spanning judgment)
+    \node[top] (value) at (0, 0) {Value Closure [Soft]\\\footnotesize is it done right};
+
+    % Row 1: Goal Closure (foundation anchor)
+    \node[anchor_node] (purpose) at (0, -2.2) {Goal Closure [Hard]\\\footnotesize what counts as done};
+
+    \draw[arrow] (value.south) -- node[right, font=\footnotesize, text=black!60] {Hierarchical governance} (purpose.north);
+
+    % Row 2: Checkpoint Decomposition (left) and Unclosed Markers (right)
+    \node[hard] (decomp) at (-3.2, -5.0) {Checkpoint Decomposition [Hard]\\\footnotesize can it be split};
+    \node[soft] (unclosed) at (3.2, -5.0) {Open-state Marking [Soft]\\\footnotesize after splitting, is it closed};
+
+    \draw[arrow] (purpose.south) -- ++(-0.5,0) -- ++(0,-0.6) -| node[pos=0.35, left, font=\footnotesize, text=black!60] {Define preconditions} (decomp.north);
+    \draw[arrow] (purpose.south) -- ++(0.5,0) -- ++(0,-0.6) -| node[pos=0.35, right, font=\footnotesize, text=black!60] {Define preconditions} (unclosed.north);
+
+    % Row 3: Order Constraints (left) and State Transfer (middle), both under Decomp
+    \node[soft] (order) at (-4.5, -8.0) {Ordering Constraint [Soft]\\\footnotesize how to order};
+    \node[hard] (state) at (-1.0, -8.0) {State Transfer [Hard]\\\footnotesize how to hand off};
+
+    \draw[arrow] (decomp.south) -- ++(-0.5,0) -- ++(0,-0.6) -| node[pos=0.5, left, font=\footnotesize, text=black!60] {Concretize objects} (order.north);
+    \draw[arrow] (decomp.south) -- ++(0.5,0) -- ++(0,-0.6) -| node[pos=0.55, right, font=\footnotesize, text=black!60] {Concretize objects} (state.north);
+
+    % Interlock: state transfer <-> unclosed markers
+    \draw[interlock] (state.east) -- node[pos=0.52, above, xshift=18pt, yshift=6pt, font=\footnotesize, text=red!50!black] {Semantic marking interlock} (unclosed.south west);
+
+    % Legend
+    \node[hard, minimum height=0.55cm, text width=1.6cm, font=\footnotesize] at (-4.0, -9.6) {Hard fracture};
+    \node[soft, minimum height=0.55cm, text width=1.6cm, font=\footnotesize] at (-1.5, -9.6) {Soft fracture};
+    \node[anchor_node, minimum height=0.55cm, text width=1.6cm, font=\footnotesize] at (1.2, -9.6) {Anchor};
+    \node[top, minimum height=0.55cm, text width=1.6cm, font=\footnotesize] at (3.7, -9.6) {Governance layer};
+\end{tikzpicture}
+\caption{Structured dependency relations among the six logical necessary conditions. Goal closure provides the definitional anchor for checkpoint decomposition and open-state marking. Once checkpoint decomposition is established, ordering constraint and state transfer acquire concrete operational objects. Value closure spans above through a hierarchical governance relation, constraining ``is it done right.'' State transfer and open-state marking interlock deeply through semantic marking, ensuring information does not evaporate at handoff points. The hard fracture and soft fracture labels indicate the structural consequences of missing each condition.}
+\label{fig:six_conditions}
+\end{figure}

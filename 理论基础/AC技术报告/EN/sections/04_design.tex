@@ -1,0 +1,227 @@
+\section{Design Philosophy}
+\label{sec:design}
+
+Section~3 defined what the AC Paradigm is. This section presents the design decisions of each organizational component: structural rationales, reasons for excluding alternatives, and the derivational relationship with the theoretical foundations of Section~2.
+
+\subsection{From Three Layers to Two: Architectural Convergence of Core Files}
+
+The core files previously employed a three-layer structure, but continuous engineering exposed the insufficiency of the rules-repository layer as an independent layer: once the capability lock (mechanism layer) was established, the entire content of the rules repository was already absorbed by the capability lock's three-layer structure (meta-constraints / rules-domain constraints / Skill execution). V6 therefore converges it into two layers: \texttt{AC\_Paradigm\_Thought\_v6.md} (criterion layer: what AC is) and \texttt{AC\_Paradigm\_CapabilityLock\_vTRAE\_v6.md} (mechanism layer: how to organize criteria into a sustained practice mechanism). This is not ``simplification'' but ``identifying redundancy and dismantling it.''
+
+\subsection{The Four Tiers of the Capability Lock}
+
+The capability lock is internally organized into four tiers by abstraction level:
+
+\begin{enumerate}
+    \item \textbf{Meta-Constraint Tier (rules-0)}: Invariant behavioral rules that remain stably present across projects. This tier carries the direct constraint anchoring points for all 13 conditions (HC-1$\sim$3 / SC-1$\sim$3 / EC-1$\sim$7). Meta-constraints are not ``the most detailed rules'' but ``the rules least dependent on specific scenarios''---they hold regardless of the project's content.
+    \item \textbf{Domain-Constraint Tier (rules-1$\sim$7)}: Instantiates meta-constraints within concrete scenarios. For instance, rules-1 (stage identification) maps SC-2 (ordering constraint) into the 8-stage pipeline, and rules-5 (anchor system) maps HC-3 (state transmission) into specific maintenance rules for the seven anchor types.
+    \item \textbf{Execution Tier (11 Skills)}: Uses Skills as the carrier to define ``what tools, in what order, under what trigger conditions'' to carry out concrete operations. Skills do not carry rule-based judgments---rules are carried by the Rules layer; Skills only carry ``given that the rules are known, how to execute.''
+    \item \textbf{Independent Review Tier (GN-004)}: A verification mechanism independent of the preceding three tiers. GN-004 is not an upgraded version of the executor---it does not execute tasks, correct code, or replace the three tiers above. It does exactly one thing: independently verify, against a predefined rubric, whether the outputs of the three tiers are compliant.
+\end{enumerate}
+
+The design of these four tiers follows a single principle: each tier performs only verification---not modification---on the outputs of the tier above, and provides only constraints---not substitute execution---on the outputs of the tier below.
+
+\subsection{The 13-Condition Encoding Contract: The HC/SC/EC System}
+
+Within the above four-tier architecture, the ``six logical necessary conditions'' and ``seven engineering compensation conditions'' proposed by Long-Horizon Practice theory are systematically encoded as 13 abbreviated identifiers (HC-1$\sim$3, SC-1$\sim$3, EC-1$\sim$7). This encoding system is a key language that runs through the core design of V6.
+
+\subsubsection{Definition of the Encoding and Fracture Types}
+
+This encoding system applies a rigorous hard/soft partitioning to the logical necessary conditions based on the ``fracture type'' induced by their absence, and classifies engineering compensations as a separate category:
+
+\begin{itemize}
+    \item \textbf{HC (Hard Conditions, hard-fracture conditions)}: Includes HC-1 (goal closure), HC-2 (checkpoint decomposition), HC-3 (state transmission). These three constitute the physical and logical lower bound of Long-Horizon Practice. When absent, execution undergoes ``hard fracture''---the system does not know what to do, does not know how to decompose it, or information completely evaporates at handoff, rendering the practice physically or logically impossible to continue.
+    \item \textbf{SC (Soft Conditions, soft-fracture conditions)}: Includes SC-1 (value closure), SC-2 (ordering constraint), SC-3 (unclosed marking). These three constrain the validity of the practice. When absent, execution undergoes ``soft fracture''---the system appears superficially busy and progressing (e.g.,~marking a wrong branch as completed and continuing), but the entire dependency chain has been built on pseudo-closure, rendering the final result structurally unreliable.
+    \item \textbf{EC (Engineering Compensations, engineering compensation conditions)}: Includes EC-1$\sim$7 (e.g., recovery rollback, isolation boundaries, independent evaluation, machine-to-human explanation and consultation). This is the armor layer established to handle high-probability noise such as execution drift, capability deficits, and intention fractures in real-world environments, ensuring that the preceding two categories of logical conditions can actually land in a foundation-model environment replete with such noise.
+\end{itemize}
+
+\subsubsection{Why This Encoding Was Established}
+
+The design of this encoding contract is by no means merely for abbreviation convenience; it establishes a cross-component ``typological language'' for the entire AC Paradigm.
+
+The complexity of Long-Horizon Practice demands that mechanisms across multiple dimensions coordinate with one another. Without a unified encoding, the failure of a single stage is difficult to characterize accurately, and the linkages among components would degenerate into vague natural-language descriptions. By introducing the HC/SC/EC prefixes, each condition carries its own declaration of failure-consequence severity and response strategy: once an HC failure is triggered, it indicates a fundamental physical or logical blockage; once an SC failure is triggered, the system must introduce human value judgment or independent evaluation to falsify pseudo-closure; once an EC failure is triggered, compensation mechanisms such as error isolation or consultation with the human must be initiated.
+
+\subsubsection{Cross-Component Structural Linkages}
+
+This encoding contract becomes the connective tissue running through the entire V6 component matrix; each subsequent core component is structurally linked around it:
+
+\begin{itemize}
+    \item \textbf{Delimiting boundaries in the Rules layer}: The meta-constraints (rules-0) are no longer flat, linear provisions but organize constraint entries directly indexed by these 13 encodings. This makes it clear to the executor which are absolutely non-negotiable hard baselines (HC) and which are soft judgments requiring human--machine alignment (SC/EC).
+    \item \textbf{Explicit declarations in the Skill matrix}: The first mandatory field of every \texttt{SKILL.md} file is \texttt{hc\_sc\_ec\_mapping}. At the design stage, a Skill must explicitly declare which specific conditions its operational flow carries, thereby ensuring no structural omission in the mapping from theory to practice.
+    \item \textbf{Quantified review in GN-004}: The rubric scoring criteria of the independent review mechanism (GN-004) are directly linked to these encodings. GN-004 does not rely on vague impressions of ``looking good or not''; it precisely measures whether the current output has breached HC-3 (has state been reliably transmitted?) or SC-3 (has the unclosed marker been truthfully applied?). Condition mapping transforms review from subjective opinion into reproducible structural measurement.
+\end{itemize}
+
+\subsection{The Hierarchical Structure of Rules}
+
+\subsubsection{Component-Based Decomposition}
+
+The eight rules files of V6 (rules-0$\sim$7) are not a simple port of the old rules repository. In past practice, the rules repository existed independently as a long-form instructional document, and there were even attempts to compress large amounts of content into a single rules file, which not only violated the maintainability principle of Long-Horizon Practice but also imposed a heavy contextual burden. V6 implements the AC Paradigm's componentization philosophy by decomposing it into domain-constraint components within the capability lock---each rules file acts as an independent functional constraint that can be independently injected by TRAE's \texttt{alwaysApply} mechanism without cross-contamination, thereby making the components maintainable.
+
+\subsubsection{Hybrid Strategy for Expressive Carriers}
+
+Regarding the expressive carrier of rules, multiple rounds of practice have demonstrated that both pure natural language and pure formal syntax (i.e., machine-executable, structured code) have irreconcilable limitations. V6 ultimately adopts a hybrid strategy of ``Chinese as primary, Chinese-English mixed, Python syntax for logical deduction, and other procedural syntax as auxiliary''---a strategy validated across our multiple rounds of engineering practice as the most effective:
+
+\begin{itemize}
+    \item \textbf{Trade-offs in the Chinese-English mixed strategy}: Chinese is adopted as the primary language because its information density is high, enabling a 30\%$\sim$45\% reduction in character count while preserving accuracy of intent, thereby effectively lowering the contextual burden. However, the root reason that a purely Chinese design cannot be adopted is that coding, action, and function calls inevitably involve English code; under the high-pressure attentional environment of long contexts, forcibly translating or detaching from the English linguistic context would cause a significant degradation in the execution performance of all three.
+    \item \textbf{Boundary between formal syntax and natural language}: Using formal syntax such as Python to deduce core logic (e.g.,~\texttt{ec7\_action\_gate}) effectively eliminates natural-language ambiguity, improves the accuracy of key descriptions, and substantially reduces character count for complex logic. Nevertheless, the core consideration for avoiding purely formal syntax is that certain semantic-level problems (such as value judgments) would become overly rigid if excessively formalized, causing the executor to lose ``intelligent flexibility.'' V6 therefore retains natural language within clearly defined constraint boundaries, granting the Agent the necessary inferential space.
+\end{itemize}
+
+\figref{fig:rules_structure} illustrates the responsibility division, cross-reference relationships, and the condition-carrying relationships with Long-Horizon Practice theory across the eight rules files:
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\input{figures/fig_rules_structure}
+}
+\caption{Rules-layer structure: meta-constraints and domain constraints carrying the theoretical conditions of Long-Horizon Practice}
+\label{fig:rules_structure}
+\end{figure}
+
+\subsubsection{Cross-File Mechanism Linkages}
+
+EC-3 (independent evaluation) has cross-cutting anchoring points across six rules files---rules-0 (GN-004 trigger mechanism), rules-2 (public/ contract protection), rules-3 (contract test suites), rules-5 (anchor closure verification), rules-6 (document completeness review), and rules-7 (subagent isolation review)---with the widest coverage, reflecting that independent evaluation is the most central organizational constraint of the AC Paradigm. This is not merely repeating the same sentence across different files, but translating the abstract condition of ``independent evaluation'' into concrete execution checkpoints in each domain. For example, in rules-2, the evaluation anchoring point is ``has the public contract area been tampered with in violation of rules''; in rules-5, the evaluation anchoring point is ``do upstream and downstream anchors form a logical closure loop.''
+
+The cross-file protection mechanism employs a triple firewall: rules-0 \S~4.10 (public/ directory protection) + rules-4 \S~4.3 (prohibition on operating in public/) + rules-0 \S~4.7.2 (ec7\_action\_gate tool-call interception). Multi-layer defense prevents any single layer from being bypassed. This design originates from the single-point failure risk discovered during stress testing: relying solely on a single textual rule (rules-4) declaring ``modification prohibited'' may be ignored when the executor faces explicit instructions (such as ``clean up useless files''). V6 therefore introduces dual textual coverage (rules-0 and rules-4 reinforce each other to increase weight) and places a mandatory Python-pseudocode interception layer (ec7\_action\_gate) on the tool-call path (DeleteFile/Write), upgrading a ``rule declaration'' into a ``pre-operation gate.''
+
+\subsection{Skill On-Demand Loading Strategy and Progressive Disclosure}
+
+\subsubsection{Progressive Disclosure and Fractal Isomorphism}
+
+In early designs, Skills adopted an always-resident strategy---when the behavioral space is closed and known, exhaustive enumeration is equivalent to completeness. After V6 extended the behavioral space to ``Long-Horizon Practice'' (an open space), the exhaustive-enumeration strategy failed: the space of possible Long-Horizon Practice forms is infinite, while the context budget is fixed.
+
+V6's Skill system therefore adopts a ``progressive disclosure'' design, whose core is not ``frontmatter always resident $\to$ body loaded on demand'' (name and description are already always visible in TRAE's Skill system), but rather the modular decomposition of Skills into the dual role of ``gate + capability.''
+
+The underlying logic of this design comes from a core corollary of Long-Horizon Practice theory: construction and execution are fractally isomorphic. The structural design of a practice phase (construction) and the execution operations of that phase (execution) share the same set of abstractions---if independent systems were designed for construction and execution respectively, inevitable semantic drift and contract inconsistency would arise at their boundary. V6 therefore unifies both into a single Skill system: a Skill defines both ``what structure this phase is to complete'' (construction) and ``through what operational sequence to complete it'' (execution).
+
+\subsubsection{Hardening Criteria and Boundary Refinement}
+
+Regarding hardening criteria, the 11 Skills converge to the minimal set of behavioral abstractions in Long-Horizon Practice that have been validated across multiple rounds and are worth hardening. Excess design would impose contextual burden; insufficient design would fail to cover the structural lower bound of Long-Horizon Practice theory. More importantly, the boundary between each Skill and the rules layer has undergone fine-grained refinement---if a Skill and a rule give structurally contradictory instructions on the same behavior, the Agent's execution performance under high-pressure attention would degrade significantly. Skills therefore do not repeat the declarative constraints already covered by rules, hardening only the ``operational procedures'' that rules cannot effectively constrain. Furthermore, because construction and execution are fractally isomorphic, the abstractions chosen by a Skill must effectively map both the ``construction'' and ``execution'' dimensions at the abstraction level---if an abstraction is adequate on one side but weak on the other, behavior will fracture on the weak side: for instance, a Skill that produces a well-formed structural design but lacks corresponding execution guidance would cause the executor to fill in the operational gaps on its own, thereby deviating from the design intent.
+
+\subsubsection{Expressive Carrier: Explicit Code and Explicit Routing}
+
+Regarding expressive carriers, practice has shown that Skills should not rely on semantic descriptions for the Agent's base model to ``infer'' what to do---the action code for tool calls (such as the specific usage of TRAE-specific tools like \texttt{AskUserQuestion}, \texttt{NotifyUser}, \texttt{TodoWrite}) must be explicitly written into the Skill body. Furthermore, when significant sequential relationships exist between flows or behaviors (e.g.,~s0101$\to$s0102$\to$s0103), Skills should explicitly route to the downstream Skill rather than letting the Agent judge ``what to do next'' on its own. Practice has validated the risk of missing explicit routing: when a ``smart'' model, after completing one stage, proactively executes ``what it thinks should be done next,'' procedural justice fails immediately---the Agent skips the routing logic, thereby skipping pre-condition checks and trigger-condition matching, producing anchor displacement and contract drift. From the multi-node perspective of Long-Horizon Practice, drift is not an occasional bug---under conditions of missing explicit routing, it is a systemic pattern that recurs across multi-node Long-Horizon Practice.
+
+\subsubsection{Correspondence with Long-Horizon Practice Theory Conditions}
+
+This design directly corresponds to the condition system of Long-Horizon Practice theory: HC-3 (state transmission and handoff) lands in the Skill pipeline as each Skill's closure signal and handoff protocol, making every node an explicit state-transition boundary---blocking the propagation of drift at the state layer; SC-2 (ordering constraint) naturally implements phase orchestration through trigger conditions and pre-conditions, with the explicit routing mechanism further ensuring that even if the Agent possesses inferential capability, it must not skip or reverse the execution order; HC-1 (goal closure) and HC-2 (checkpoint decomposition) require that the output of each step conforms to predefined closure criteria---each Skill's closure criteria define the minimum lower bound for ``permissible claim of closure,'' while the fractal isomorphism of construction and execution ensures the self-consistency of closure criteria across both the structural and operational dimensions: what should be completed structurally will not be omitted operationally, and vice versa.
+
+\subsubsection{Linkage Design between Skill Fields and the Rules Layer}
+
+The linkage between Skills and the rules layer is reflected in the field design of each \texttt{SKILL.md}. Each field is not an isolated functional description but the concrete execution-level anchoring point of a constraint within the capability lock:
+
+\begin{itemize}
+    \item \texttt{hc\_sc\_ec\_mapping}: Declares which conditions the current Skill specifically covers (e.g., HC-3/SC-2/SC-3), enabling GN-004 to independently verify whether ``the conditions a Skill claims to cover are indeed executed in its Action Flow''---this is the serial pathway for EC-3 (independent evaluation) from rules-0 to Skill.
+    \item \texttt{State Protocol}: Translates the abstract constraint of ``state synchronization and generation specification'' in rules-0 into tri-state values (closed / unclosed / currently undecidable), making the executor's progress externally and independently readable at any moment.
+    \item \texttt{ec7\_trigger\_gate} and \texttt{ec6\_minimum\_explanation}: Translates the behavioral transformation mechanisms of EC-7 (open-judgment transformation) and EC-6 (intent communication) from rules-0 into Skill-specific implementations of ``under what conditions must human--machine interaction be triggered'' and ``what minimum information must be provided to the human during interaction.''
+    \item \texttt{gn004\_touchpoints}: Presets review touchpoints at the Skill design stage---what GN-004 should inspect at different phases (three-document set / core segments / during execution / pre-delivery). This ensures that independent review is not a retrospective remedy but a structural component embedded at the Skill design stage.
+\end{itemize}
+
+This field design translates the declarative constraints of the rules layer (``must do X'') into the operational constraints of the Skill layer (``when doing X, in what format, at what timing, to whom to report''). rules-0 declares legitimacy conditions; Skills define the landing procedures for legitimacy conditions---the two are divided in responsibility but not duplicated.
+
+\subsection{The GN-004 Veil-of-Ignorance Principle}
+
+GN-004 is the engineering carrier of EC-3 (independent evaluation) within the AC Paradigm. Its design revolves around a core principle---the ``veil of ignorance''---validated in engineering practice as a key mechanism for ensuring the baseline fairness of independent review.
+
+\subsubsection{Origin and Engineering of the Veil of Ignorance}
+
+The ``veil of ignorance'' originates from the thought experiment proposed by political philosopher John Rawls in \textit{A Theory of Justice}~\cite{rawls1999theory}: when people design the basic rules of a society, they must imagine themselves situated behind a ``veil''---the veil conceals each individual's concrete social identity, class position, and natural endowments, so that decision-makers have no idea what position they would occupy in the social structure being designed. Precisely because they cannot foresee their own identity, decision-makers are inclined to design a set of rules that is fair to everyone, leaving no one disadvantaged regardless of where they land.
+
+Migrating this principle from social contracts to engineering review yields effectiveness through the exact same mechanism: stripped of the reviewed party's identity, the reviewer is structurally prevented from applying differential standards. Empirical validation confirms this: when GN-004 possesses a priori knowledge of the executor's identity, review quality exhibits bidirectional degradation---if it knows ``this is the main thread executing,'' review standards may be relaxed (an implicit presupposition that ``same context, won't be too far off''); if it knows ``this is a particular subagent executing,'' it may presuppose that subagent's output is unreliable and over-review it, causing unnecessary rework. Once identity information is removed, every output is judged solely on its content---the review conclusion is no longer a preset response to ``who did it'' but a structural measurement of ``what was done and how well.''
+
+\subsubsection{Three Layers of Ignorance: De-Identification from Rules to Skills to GN-004 Itself}
+
+The veil of ignorance does not take effect only at the moment GN-004 is launched; it is a systematic ``ignorance'' design operating across three layers.
+
+Layer One---Internal ignorance of GN-004 by the rules layer and the Skill layer. The rules only describe GN-004's external behavioral interface (launch method, signal types, response rules) and do not expose GN-004's internal review methodology. The same holds for Skills: each Skill's \texttt{gn004\_touchpoints} field only declares ``at what timing GN-004 should be launched to review what content,'' but must not contain any details about ``how GN-004 will conduct the review.'' This ensures that the executor cannot, through rules or Skills, predict ``what standard the output should be reviewed against'' and thus cannot preemptively circumvent the review perspective in its output; the reviewer cannot, through the rules layer, predict ``how to review'' and its review behavior is driven solely by its own rubric. The design outcome of this layer is: even if the executor explicitly knows that GN-004's review basis comes from the 13-condition system of Long-Horizon Practice theory, the executor finds no explicit statement in rules or Skills exposing GN-004's internal review methodology---the executor only knows ``what will be reviewed,'' not ``how it will be reviewed.''
+
+Layer Two---GN-004's ignorance of its own name. Internally, GN-004 does not know that its external identifier is called ``GN-004.'' This identifier is an external reference label for the rules layer and humans, but GN-004 itself is invoked only by its functional role: it knows its own review methodology (five diagnostic dimensions, rubric scoring criteria, 13-condition fracture verification), and knows that it assumes the role responsibility of ``independent verification'' within the Long-Horizon Practice workflow, but there exists no self-identifier of ``I am GN-004.'' This design prevents the solidification of reviewer identity: review behavior will not systematically drift because ``I am GN-004 so I must be strict'' or ``I am GN-004 so I must find problems''---it merely faithfully executes the review methodology, without behavioral distortion induced by role labels.
+
+Layer Three---GN-004's ignorance of the reviewed party's identity. When GN-004 is launched, it does not know the executor's identity in advance, understanding responsibilities only through functional descriptions. This prevents the aforementioned bidirectional degradation of review standards.
+
+Together, the three layers of ``ignorance'' constitute a complete de-identification barrier: the executor does not know how GN-004 reviews (Layer One), GN-004 does not know its own name (Layer Two), and GN-004 does not know who the executor is (Layer Three). Each party is confined within its own cognitive boundary, able only to make or accept judgments based on output content rather than the identity of the output producer.
+
+\subsubsection{Three Categories of Mandatory Triggers and Review Density}
+
+GN-004's three categories of mandatory triggers (T1/T2/T3) correspond to three structural weak points of Long-Horizon Practice theory---these weak points are precisely the nodes where HC/SC hard and soft fractures among the 13 conditions are most likely to occur:
+
+\begin{itemize}
+    \item T1---Plan Review: Before code output, verify whether the spec/plan/tasks are self-consistent. Blocks directional deviation from entering implementation. Its primary diagnostic targets are HC-1 (is goal closure genuine?) and SC-2 (are there missing or skipped ordering constraints?).
+    \item T2---Key Checkpoint Review: At decision-fork / value-judgment / drift-detection nodes, verify whether the current path deviates from the spec/plan. Its primary diagnostic targets are HC-3 (is state transmission complete?) and SC-3 (are unclosed nodes truthfully marked?).
+    \item T3---Pre-Delivery Closure Review: Before merge, verify whether all outputs satisfy the predefined closure signals. This is a full-scale final inspection of all HC/SC conditions---any fracture not captured in preceding stages will be exposed at T3.
+\end{itemize}
+
+In terms of review density, even a standard, relatively simple Long-Horizon Practice involves at least three GN-004 launches (one each for T1/T2/T3). In genuinely complex tasks---for example, Long-Horizon Practice involving multi-Skill pipelines, multi-subagent parallelism, or cross-decision forks---the actual number of GN-004 launches far exceeds three: in the T2 stage alone, every critical decision fork encountered and every suspicious signal of pseudo-closure may trigger an independent GN-004 review. Although T1 and T3 are nominally one each, if T1 discovers a HARD\_BLOCK-level issue, a re-review after correction is mandatory; if T3 discovers residual fractures, it will also retroactively trigger segmented re-reviews. Double-digit or even several dozen GN-004 launches are the norm rather than the exception in complex Long-Horizon Practice.
+
+\subsubsection{Default Review Logic: Fracture Inference}
+
+GN-004's review logic in its default state is not a generalized ``compliance review'' but is precisely aligned with the fracture inference of Long-Horizon Practice theory: GN-004's core task is to systematically inspect, one by one, whether the current output triggers the fracture condition of any single HC or SC condition. If HC-1 (goal closure) is not satisfied---i.e., the current output lacks a clear, verifiable closure signal---GN-004 does not issue a ``vague'' comment and then pass; it directly returns HARD\_BLOCK. Similarly, if SC-3 (unclosed marking) is not truthfully declared---i.e., the executor has an uncompleted subtask that is not marked as ``unclosed''---GN-004 also returns HARD\_BLOCK rather than an ``observation item.''
+
+This is the essential difference between GN-004 and general linters or static analysis tools: it does not check compliance in formatting, syntax, or style, but checks ``whether this practice will collapse at the next step.'' Fracture inference means that review conclusions are directly bound to the failure consequences of the 13 conditions---HARD\_BLOCK corresponds to hard-fracture conditions (HC failure) or evidence of pseudo-closure (SC failure that cannot be bypassed), SOFT\_BLOCK corresponds to soft-fracture boundaries requiring human judgment (significant directional deviation that the human may already be aware of and accept), and Pass means no detectable fracture risk exists on the current cross-section.
+
+\subsubsection{HARD\_BLOCK and SOFT\_BLOCK: The Engineering Semantics of Review Conclusions}
+
+GN-004's three-level review conclusions map directly to two explicit engineering blocking signals---HARD\_BLOCK and SOFT\_BLOCK---together with ``Pass'' forming a complete tri-state conclusion:
+
+\begin{itemize}
+    \item \textbf{HARD\_BLOCK (hard block)}: Triggered when HC-level fracture or clear evidence of pseudo-closure is detected. The executor must correct at the blocking location, and after correction the output must undergo a complete independent re-review (not merely ``that one point from last time''). HARD\_BLOCK is the highest-level block---it means that without correction, subsequent execution will be built upon an already-fractured dependency chain, and the entire body of output will ultimately be untrustworthy.
+    \item \textbf{SOFT\_BLOCK (soft block)}: Triggered when significant directional deviation, evidence of pseudo-closure, or batch templated confirmation is detected. This category of block must not be bypassed by the executor on its own---it must be delivered to the human for adjudication. Proceed only after the human selects ``acknowledged, continue.'' The design intent of SOFT\_BLOCK is to establish a human arbitration channel between ``known soft-fracture risk'' and ``keeping the process moving''---the block does not substitute human judgment but ensures that the human is informed.
+    \item \textbf{Warning Pass}: No fracture evidence is currently present, but noteworthy observation items exist. Execution continues after recording the observation items. Observation items are cumulatively tracked at subsequent checkpoints---if these items remain unresolved or worsen at later T2 or T3 stages, they may escalate to SOFT\_BLOCK.
+    \item \textbf{Pass}: No blocking or warning items whatsoever. All HC/SC conditions on the current cross-section show no fracture signal.
+\end{itemize}
+
+\subsubsection{Human-Initiated Review: Extension to the Quality Dimension}
+
+The T1/T2/T3 triggers described above are all system-automatic reviews---GN-004 is automatically launched by trigger conditions in the rules layer (such as stage-completion signals, decision-fork events) and executes fracture inference. However, practice has revealed that automatic review alone is insufficient: there exists a class of quality issues in Long-Horizon Practice---not ``will it collapse?'' but ``is it good enough?''---that the structural measurement of automatic review cannot cover. For instance: the output indeed satisfies all HC/SC conditions (it will not fracture), but the abstraction choices, naming strategies, or architectural style may impose additional maintenance costs downstream; the natural-language quality, terminological consistency, or argumentative rigor of Chinese expressions likewise lies beyond the coverage of structural measurement.
+
+The AC Paradigm therefore supports the human explicitly launching GN-004 at any moment and explicitly requesting review of a specific quality dimension. The human may directly instruct in TRAE ``have GN-004 specifically review the Chinese expression quality of the current output'' or ``have GN-004 review whether the current architectural abstraction is over-designed''---at this point, GN-004 superimposes its conventional fracture-inference review with the human-specified quality dimension. The human's explicit quality directive does not replace fracture inference (fracture inference is always GN-004's default baseline) but adds a specific dimension of human concern on top of that baseline.
+
+The five diagnostic dimensions (Contract / State / Execution / Evaluation / Recovery) serve both categories of review simultaneously. In automatic review mode, they are the cognitive framework through which the reviewer inspects fracture inference---the 13 conditions are ``what the reviewed subject should satisfy,'' while the five diagnostic dimensions are ``from which angles the reviewer examines the reviewed subject.'' In human-initiated review mode, the human can anchor quality directives to one or several of these five dimensions, achieving higher-precision targeted review.
+
+\subsection{Division of Labor and Elastic Extension of the Anchor System}
+
+Anchors are not subsidiary documents; they are externalized constraints that bounded agents rely on to maintain continuity across execution segments. From a cognitive-science perspective, anchor files substantively assume the function of ``material anchors''~\cite{hutchins2005material}---binding variable reasoning states to stable external representations, so that cognitive continuity across checkpoints does not depend on the executor's internal memory. V6 defines seven core anchor types, but what they construct is merely the lower bound for sustaining Long-Horizon Practice, not a rigid upper bound.
+
+\subsubsection{Seven Foundational Anchors and Engineering Handoff}
+
+In the default state, the AC Paradigm relies on seven foundational anchor types for state management and cognitive alignment:
+
+\begin{table}[htbp]
+    \centering
+    \caption{Division of labor across the seven anchor types}
+    \label{tab:anchors}
+    \begin{tabular}{p{2.8cm} p{3cm} p{2.5cm} p{3.4cm}}
+        \toprule
+        \textbf{Anchor} & \textbf{Positioning} & \textbf{Eng. Handoff} & \textbf{Update Timing} \\
+        \midrule
+        README & User-facing entry & No & Project structure/purpose changes \\
+        report\_* & Judgment sedimentation & No & Phase convergence \\
+        AGENTS.md & AI highest-priority rules & No & Capability lock upgrade \\
+        Spec three-document set & Task-level constraints & \textbf{Yes} & Before task start / before phase switch \\
+        note & Cross-segment state transmission & \textbf{Yes} & Every Task / phase advancement \\
+        .trae/documents/ & Change traceability & \textbf{Yes} & Every change \\
+        Three-layer contract & Public ground-truth source & No & Contract change \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The three anchors that assume the engineering handoff function (spec three-document set, note, \texttt{.trae/documents/}) are the core carriers for transmitting context between executor and GN-004. They must explicitly contain three segments of information: (1)~Engineering process---which tasks/checks have been completed; (2)~Handoff status---which task/check is currently in progress (tri-state: closed / unclosed / currently undecidable); (3)~Final result---verification conclusions and output inventory for the completed portion.
+
+Among these three handoff anchors, note and \texttt{.trae/documents/} have a strict division of labor: the former is responsible for cross-segment state relay, the latter for per-change traceability and correction archiving. The two may cross-reference each other but must absolutely not substitute for each other. The writing meta-principle of note is a functional constraint rather than a format constraint: every write to note must include the four fields of ``where we are / why / unclosed items / continuation entry point.'' The cognitive-layer partitioning (reading record / diagnostic draft / review record / terminal processing) effectively prevents content from different layers from being intermixed.
+
+\subsubsection{Anchor Closure and GN-004 Review Linkage}
+
+Anchors are not merely notes that an executor writes for the next executor; they are the legal basis on which GN-004 conducts independent review. At key checkpoints and before delivery, GN-004 is mandatorily required to independently read the currently active spec three-document set, all change records under \texttt{.trae/documents/}, and the current note.
+
+GN-004 relies on the three-segment handoff information within these anchor documents to verify the closure status of the Long-Horizon Practice: whether the process is self-consistent, whether the status has been marked with tri-state values, and whether the results have an independently verifiable evidence chain. If the executor attempts to narrow the reading scope (e.g., concealing historical records from GN-004 through conversation summaries), GN-004 will directly flag ``attempted restriction of independent reading scope'' and trigger a human intervention at the AskUserQuestion level. The pre-delivery closure verification must ensure that all unclosed items have been explicitly marked, rather than silently forgotten in the course of long-horizon execution.
+
+\subsubsection{Lower-Bound Design: Anchor Derivation in Real-World Business Contexts}
+
+Crucially, the seven anchor types fixed by the AC Paradigm are in fact the \textbf{structural lower bound} of Long-Horizon Practice, not the \textbf{best-practice upper bound} in real-world business contexts. The AC Paradigm in V6 has not rigidly dictated that ``anchor files can only be these''; on the contrary, the paradigm provides ample flexibility, allowing reasonable additional anchor files to be introduced at the practical business level to enhance Agent capability.
+
+In highly complex tasks, depending on the nature of the task, the executor may derive additional specific anchor files during the planning stage (T1). For example:
+
+\begin{itemize}
+    \item \textbf{Investigation and decomposition anchors}: When an extremely large SOP system needs to be decomposed into $N$ streamlined audit pathways, a single note file cannot bear the extremely high cognitive load. In such cases, a large number of pre-investigation notes may need to be hierarchically established to fix the conclusions of the first stage, and these additional notes are naturally solidified as new business anchor files during the planning stage.
+    \item \textbf{Review-behavior anchors}: In extremely complex system refactoring, GN-004's own high-frequency reviews (dozens of blocks and passes) also generate a large volume of decision context. In such cases, it may be necessary to independently establish a dedicated review anchor file (e.g.,~\texttt{GN004\_audit\_trail.md}) for GN-004's historical behavioral conclusions, serving as the ground-truth source for tracing ``how the system arrived at its current state.''
+\end{itemize}
+
+This elastic extension design demonstrates that the anchor system is not a closed dogma. As long as new anchor files can follow the three-segment handoff principle of ``process, status, result'' and can be effectively read by subsequent executors and GN-004, they should be boldly introduced into Long-Horizon Practice to resist the risk of state collapse brought by complex tasks.

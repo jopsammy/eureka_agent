@@ -1,0 +1,89 @@
+% 三层 Agent 核、Cortex 半透膜及其面向外部世界的管道
+\begin{figure}[H]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=stealth,
+    every node/.style={align=center},
+    pipe/.style={line width=1pt},
+    flow/.style={->, >=stealth, line width=.9pt},
+    bidiflow/.style={<->, >=stealth, line width=.9pt}
+]
+
+\definecolor{cortexBg}{RGB}{241,245,249}
+\definecolor{cortexLine}{RGB}{100,116,139}
+\definecolor{cortexText}{RGB}{30,41,59}
+\definecolor{modelPipe}{RGB}{37,99,235}
+\definecolor{systemPipe}{RGB}{100,116,139}
+\definecolor{eukaryonBg}{RGB}{255,247,237}
+\definecolor{eukaryonLine}{RGB}{234,136,53}
+\definecolor{eukaryonText}{RGB}{154,52,18}
+\definecolor{prokaryonBg}{RGB}{240,253,244}
+\definecolor{prokaryonLine}{RGB}{74,180,112}
+\definecolor{prokaryonText}{RGB}{22,101,52}
+\definecolor{violetBg}{RGB}{245,243,255}
+\definecolor{violetLine}{RGB}{124,104,183}
+\definecolor{violetText}{RGB}{76,57,125}
+\definecolor{worldBg}{RGB}{248,250,252}
+\definecolor{worldLine}{RGB}{148,163,184}
+
+% 三层 Agent 核：Cortex 为最外的半透膜环带。
+\filldraw[fill=cortexBg, draw=cortexLine, line width=1.2pt] (0,0) circle (2.42cm);
+\filldraw[fill=eukaryonBg, draw=eukaryonLine, line width=1.1pt] (0,0) circle (1.34cm);
+\filldraw[fill=prokaryonBg, draw=prokaryonLine, line width=1.1pt] (0,0) circle (.55cm);
+\node[cortexText, font=\small\bfseries] at (-.43,1.88) {半透膜};
+\node[cortexText, font=\scriptsize] at (-.43,1.55) {双段管道层};
+\node[eukaryonText, font=\small\bfseries] at (0,.78) {治理边界};
+\node[prokaryonText, font=\scriptsize\bfseries] at (0,0) {执行闭环};
+\node[cortexText!75, font=\scriptsize] at (0,-2.79) {Agent 核};
+
+% 图外层级名称与对应环带连接。
+\node[anchor=east, cortexText, font=\small\bfseries] at (-3.36,1.73) {皮层（Cortex）};
+\draw[flow, cortexLine] (-3.19,1.73) -- (-1.71,1.73);
+\node[anchor=east, eukaryonText, font=\small\bfseries] at (-3.36,.78) {真核（Eukaryon）};
+\draw[flow, eukaryonLine] (-3.19,.78) -- (-1.09,.78);
+\node[anchor=east, prokaryonText, font=\small\bfseries] at (-3.36,0) {原核（Prokaryon）};
+\draw[flow, prokaryonLine] (-3.19,0) -- (-.56,0);
+
+% 先绘制外部世界底框，使后续管道与内部对象不被遮挡。
+\node[rounded corners=5pt, draw=worldLine, dashed, fill=worldBg, line width=.9pt,
+      minimum width=3.75cm, minimum height=4.55cm] (world) at (5.95,.02) {};
+
+% 膜上的成对管道：蓝色模型侧段必须与灰色系统侧段连续相接。
+% 入站：外部信息和能力经系统侧承载后进入模型侧。
+\draw[flow, systemPipe] (5.45,1.55) -- (2.48,1.55);
+\draw[flow, modelPipe] (2.48,1.55) -- (1.55,1.55);
+\fill[systemPipe] (2.48,1.55) circle (1.5pt);
+\node[anchor=south, modelPipe, font=\scriptsize\bfseries] at (1.95,1.62) {模型侧};
+\node[anchor=south, systemPipe, font=\scriptsize\bfseries] at (3.78,1.62) {系统侧};
+% 表现层是双向协同的外部接触面。
+\draw[bidiflow, modelPipe] (1.55,.25) -- (2.48,.25);
+\draw[bidiflow, systemPipe] (2.48,.25) -- (4.50,.25);
+\fill[systemPipe] (2.48,.25) circle (1.5pt);
+
+% 出站：模型意图通过系统侧承载触及执行环境。
+\draw[flow, modelPipe] (1.55,-1.10) -- (2.48,-1.10);
+\draw[flow, systemPipe] (2.48,-1.10) -- (5.45,-1.10);
+\fill[systemPipe] (2.48,-1.10) circle (1.5pt);
+
+% 纯系统侧管道：独立于模型侧，在膜后维持系统运行。
+\draw[->, >=stealth, dashed, systemPipe, line width=1pt] (.85,-1.92) to[bend right=12] (2.30,-2.16);
+\node[anchor=west, systemPipe, font=\scriptsize\bfseries] at (2.38,-2.52) {纯系统侧：审计 · Hook · 快照};
+
+% 外部世界的标题和内部对象均落在底框内。
+\node[cortexText, font=\small\bfseries] at (5.95,2.08) {外部世界};
+\node[rounded corners=3pt, draw=violetLine, fill=violetBg, line width=1pt,
+      minimum width=3.18cm, minimum height=1.48cm] (presentation) at (5.95,.38) {};
+\node[violetText, font=\small\bfseries] at (5.95,.79) {表现层};
+\node[violetText, font=\scriptsize] at (5.95,.38) {人机协同工作台};
+\node[violetText, font=\scriptsize] at (5.95,-.03) {解释 · 请示 · 裁决 · 回退};
+\node[rounded corners=3pt, draw=worldLine, fill=white, line width=.85pt,
+      minimum width=3.18cm, minimum height=1.28cm] (environment) at (5.95,-1.42) {};
+\node[cortexText, font=\scriptsize\bfseries] at (5.95,-1.15) {执行环境};
+\node[cortexText, font=\scriptsize] at (5.95,-1.61) {文件 · 终端 · 服务 · 设备};
+
+\end{tikzpicture}%
+}
+\caption{Prokaryon--Eukaryon--Cortex 三层 Agent 核与其核外世界}
+\label{fig:three_layers}
+\end{figure}

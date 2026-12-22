@@ -1,0 +1,44 @@
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    layerbox/.style={draw, rounded corners, text width=11cm, minimum height=1.2cm, align=center, font=\small},
+    dedarrow/.style={->, >=stealth, thick, gray!60},
+]
+    % 第一层：轨道拓扑极限
+    \node[layerbox, fill=gray!10, draw=gray!60] (track) at (0, 3.5) {
+        \textbf{轨道的拓扑极限}\\
+        T1 断面可重入 \quad$\to$\quad T2 上下文内自检验 \quad$\to$\quad T3 因果链透明
+    };
+    \node[font=\small\bfseries, anchor=east] at (-6.1, 3.5) {第一层};
+
+    % 第二层：引擎物理极限
+    \node[layerbox, fill=yellow!8, draw=yellow!60!black] (engine) at (0, 1.0) {
+        \textbf{引擎的物理极限}\\
+        E3 最低指令遵循 \quad$\to$\quad E1 窗口性能 $\ge$ 最小步长 \quad$\to$\quad E2 无信息丢失
+    };
+    \node[font=\small\bfseries, anchor=east] at (-6.1, 1.0) {第二层};
+
+    % 第三层：驾驶员认知极限
+    \node[layerbox, fill=blue!8, draw=blue!50] (driver) at (0, -1.5) {
+        \textbf{驾驶员的认知极限}\\
+        H3 决策制动阈值 \quad$\to$\quad H1 非对称验证带宽 \quad$\to$\quad H2 外部现实锚定力
+    };
+    \node[font=\small\bfseries, anchor=east] at (-6.1, -1.5) {第三层};
+
+    % 层间推导箭头
+    \draw[dedarrow] (track.south) -- (engine.north)
+        node[pos=0.5, right, xshift=6.0cm, font=\footnotesize, align=center] {轨道要求\\$\Downarrow$\\引擎约束};
+    \draw[dedarrow] (engine.south) -- (driver.north)
+        node[pos=0.5, right, xshift=6.0cm, font=\footnotesize, align=center] {引擎约束\\$\Downarrow$\\认知边界};
+
+    % 底部注释
+    \node[font=\small\itshape, fill=white, text width=14cm, align=center] at (0, -3.3) {
+        三层逐级推导：轨道要求定义结构必然 $\to$ 引擎极限定义物理前提 $\to$ 驾驶员极限定义认知边界；
+        任一层低于阈限，长程实践不可承载
+    };
+\end{tikzpicture}%
+}
+\caption{运载前提的三层演绎结构。第一层轨道拓扑极限定义任何长程实践都必须满足的结构要求（T1/T2/T3）；第二层从轨道要求推导 LLM 作为计算节点的物理极限（E1/E2/E3）；第三层从轨道和引擎约束推导人作为价值判断者的认知极限（H1/H2/H3）。三层逐级推导，缺一不可。}
+\label{fig:transport_prereqs}
+\end{figure}

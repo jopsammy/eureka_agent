@@ -1,0 +1,101 @@
+% Ch7 Extensions of the Eukaryon（真核） Framework: Multi-Agent Scenarios and Governance Cost Economics
+% Follows from Ch6 ending——the Eukaryon（真核） core framework has been established; this chapter demonstrates its horizontal and vertical extensions
+
+\section{Extensions of the \eukaryon{} Framework: Multi-Agent Scenarios and Governance Cost Economics}
+\label{sec:eukaryon_extensions}
+
+% === Navigation ===
+% Positioning sentence: which sub-question of [doing Agent well] does this chapter answer
+% Preceding sentence: why must this sub-question be answered at this point
+% Concluding sentence: after reading this chapter, what practice should the reader change, what misconception abandon, what judgment adopt
+
+\medskip
+\noindent\textbf{Chapter Positioning.} Chapter~\ref{sec:eukaryon} established the core framework of \eukaryon{}---the dichotomy of state governance and power governance, the three-layer permission pipeline, and the structured three-part handoff. This chapter demonstrates the extension of this framework in two directions: multi-agent scenarios (horizontal---one framework governing multiple agents) and governance cost economics (vertical---the engineering legitimacy of the framework itself). Together they verify the explanatory power and predictive power of the \eukaryon{} framework.
+\medskip
+
+§\ref{sec:eukaryon} established the \eukaryon{} core framework for a single Agent instance---the state governance vs.\ power governance dichotomy, the three-layer permission pipeline, and the structured three-part handoff. This chapter pushes this framework toward extensions in two directions: multi-agent scenarios (horizontal extension---when multiple Agents exist in a system, how power is attributed and how state is isolated) and governance cost economics (vertical argument---whether the "heaviness" of \eukaryon{} is worth it in engineering terms). The two are not optional appendices to the core framework but rather a \textbf{stress test} of it: a truly self-consistent governance framework must maintain explanatory power and predictive power across both dimensions of multi-agent and cost constraints; otherwise, its core claims are incomplete.
+
+\subsection{Multi-Agent Scenarios: Attention Allocation, Power Attribution, and Planning Layer Guidance}
+\label{sec:multi_agent}
+
+\subsubsection{Core Principle: Sub-Agent Reasoning Depth and Information Acquisition Should Not Be Constrained}
+
+A common design impulse in multi-agent systems is to impose capability limits on sub-agents---"sub-agents may only read files, not write," "sub-agents may not invoke certain tools," "sub-agent reasoning depth must not exceed $N$ rounds." The intuitive source of this impulse is reasonable---if the master agent can already make mistakes, the dispatched "subordinates" are even less trustworthy.
+
+But this intuition conflates the \textbf{governance layer} with the \textbf{capability layer}. The reliability of a sub-agent does not depend on constraining its tools and reasoning depth, but rather on three things: (1) the behavioral reliability of the base model itself (model-level behavior, not controllable by the framework); (2) the reception and verification of sub-agent outputs by the \eukaryon{} governance layer (state sovereignty---who may write sub-agent conclusions into the master state); (3) the correct decomposition of sub-agent tasks by the planning layer (whether tasks are sufficiently clean, whether context is sufficiently independent, whether closure criteria are sufficiently explicit).
+
+\begin{proposition}[Principle of Non-Diminishing Sub-Agent Reasoning Depth]
+\label{prop:subagent_no_constrain}
+A sub-agent's capabilities and depth should not be constrained. Constraints should be applied at three positions: model-level behavior, the \eukaryon{} governance layer's reception and verification of sub-agent outputs, and the planning layer's abstraction and closure criteria for sub-tasks. The more abstract and higher-level the task, the greater the nesting depth it may require---because decomposing high-level tasks demands understanding more complex semantic topologies, which in turn requires more reasoning rounds.
+\end{proposition}
+
+The practical guidance value of this principle is: when sub-agent outputs are limited or of insufficient quality, the first thing to check should not be "is the sub-agent too free," but rather "is the master agent's task assignment to the sub-agent sufficiently clean, are closure criteria sufficiently explicit, and are sub-agent outputs independently verified upon reception." Constraining sub-agent tools and depth treats symptoms---it degrades sub-agent output quality (insufficient information leads to inadequate reasoning) while not addressing the root cause.
+
+\subsubsection{Performance Side: Subagent as a Structural Response to Medium Imposition}
+
+The raison d'\^{e}tre of multi-agent architectures cannot be explained solely by "division of labor"---if division of labor were merely an engineering preference, it would not be an architectural necessity. The true necessity of the subagent arises from \textbf{medium imposition}: the context window has a ceiling, attention attenuates with context length, and the cumulative context of long-horizon tasks inevitably breaches these hard limits. The subagent does not bypass medium imposition, but rather shifts the pressure of medium imposition from the main thread into smaller, closed contexts---leveraging the informational advantage that "the smaller the problem, the cleaner the context."
+
+The optimal performance projection ($\mathcal{P}_{\text{opt}}$) concept from the AC technical report provides a formal explanatory framework\cite{zeng2026acv6}. The same base model exhibits markedly different reliability under long sequences (main thread) and short sequences (subagent): the main thread, as a long-sequence model, even with small per-round context increments $c_{\text{main}}(t)$, has cumulative performance projection $\mathcal{P}_{\text{main}} = \int c_{\text{main}}(t) dt$ that increases monotonically with $t$ and easily breaches the $\mathcal{P}_{\text{opt}}$ threshold; the subagent, as a short-sequence model, even when fed relatively large context per round, has an extremely short integration interval, making its cumulative projection $\mathcal{P}_{\text{sub}}$ far smaller than the main thread's and extremely unlikely to trigger threshold breach. This means---given sufficient context concatenation---the subagent's performance on local execution tasks is, in the vast majority of cases, \textbf{greater than or equal to} that of the main thread. This is not because the subagent is "smarter," but because it effectively resets the integration starting point ($t = 0$), pulling the performance projection back to a safe waterline.
+
+This insight explains why \textbf{EC-3 (Independent Evaluation)}\footnote{EC-3 requires that acceptance not rely on executor self-reporting, but must be borne by tests, checkers, type systems, human acceptance, or other independent evidence chains. It is the engineering mandatory realization of SC-3 (Open-Item Marking)---ensuring that open-closure signals do not depend on the executor's self-report.} is highly effective: using the same base model to launch an independent review subagent (such as GN-004) works not because it is "better at reviewing," but because it executes the review task in a clean context with its performance projection within the safe waterline---whereas when the main thread self-reviews in a long context, its performance projection may already be approaching or even breaching the $\mathcal{P}_{\text{opt}}$ red line.
+
+\subsubsection{Governance Side: State Sovereignty, Commit Authority, and Responsibility Attribution}
+
+Multi-agent scenarios push the governance problems of \eukaryon{} to a new level of complexity: who may write sub-agent conclusions into the master state? Under what conditions are sub-agent outputs considered "verified"? When a sub-agent's error causes the main thread to drift, how is responsibility attributed?
+
+\textbf{State Sovereignty.} Sub-agents may not autonomously write conclusions into the master state. The main thread's state store is the ultimate guardian of global consistency---sub-agents may only submit outputs, which the main thread's governance layer verifies upon reception (contract validation, independent evaluation, human confirmation) before they may be written into the master state. The engineering implication of this constraint is: the main thread must retain final veto power over "what enters the global state."
+
+\textbf{Commit Authority.} Tool execution results may be directly reinjected into the conversation history (this is a protocol requirement of \prokaryon{}), but structured conclusions of sub-agents (analysis reports, code changes, architectural decisions) must pass through an explicit "submit--verify--accept" three-step process before entering the main thread's decision basis. The verification step in these three steps is independent of both the sub-agent and the main thread---it is borne by an independent review subagent or a human.
+
+\textbf{Responsibility Attribution.} In multi-agent systems, when an error is discovered, it must be traceable to which agent at which checkpoint introduced the error. This is the extension of EC-3 (Independent Evaluation) to distributed scenarios: not only must each output be independently verified, but a traceable chain between outputs and their executors must be maintained. Without this chain, error localization degenerates into "finding a needle in the haystack of all sub-agent outputs."
+
+\subsubsection{Presentation Side: User Supervision of Ultra-Deep Sub-Agents}
+
+When sub-agents have both large nesting depth and large reasoning depth, how can the user supervise system state without overload? This belongs to the general problem of presentation layer design (Ch11 will derive general constraints on the presentation layer from EC-6/EC-7). Here we only note the \eukaryon{} framework's framing of this problem: the feasibility of supervision depends on whether state governance provides convergent handoff anchors at each level of nesting---if a sub-agent, upon completing its task, condenses its results into a structured report containing the three-part handoff information, the user can supervise at the checkpoint granularity without needing to trace the sub-agent's internal reasoning trajectory.
+
+The progressive disclosure of the Cortex layer (§\ref{sec:cortex}) will also provide a partial answer at the capability filtering level---reducing the cognitive load of human supervision through selective exposure rather than full push.
+
+\subsection{Governance Cost Economics}
+\label{sec:governance_economics}
+
+After reading the core argument of Chapter~\ref{sec:eukaryon}, the reader may harbor a perfectly reasonable objection: the governance mechanisms of \eukaryon{}---three-part handoff of anchor documents, frequent launches of independent review subagents, EC-7 human escalations, EC-1 rollback mechanisms---appear "heavy." In a single task, do the extra token consumption and latency of these governance mechanisms outweigh their benefits?
+
+This is a question that must be answered head-on, because it touches the core of \eukaryon{}'s engineering legitimacy.
+
+\subsubsection{\eukaryon{} Governs Not Morality, but Three Scarce Resources}
+
+The governance mechanisms of \eukaryon{} do not answer "what an Agent ought to do to be moral"---that is a question beyond the scope of engineering. \eukaryon{} manages three types of \textbf{scarce resources}, whose scarcity originates from objective constraints rather than design preferences:
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item \textbf{Context Window (Attention Resource).} Window capacity is a fixed hard ceiling. Every unfiltered historical message, every uncompressed tool output, every lengthy reasoning trajectory consumes this finite resource. The governance layer's compression, filtering, and summarization strategies are, in essence, allocation mechanisms for attention resources---distributing the limited window capacity to the currently most critical information.
+\item \textbf{Token Budget (Compute Resource).} Every model call incurs real computational and time cost. In long-horizon tasks, an ungoverned system may consume massive tokens on erroneous paths before the problem surfaces---and wasted tokens cannot be recovered. The governance layer's independent review, while adding token overhead at each checkpoint, prevents the catastrophic waste of "running the entire task on an erroneous path."
+\item \textbf{Human Attention (Judgment Resource).} In Long-Horizon Practice theory, H1 (Asymmetric Verification Bandwidth) points out that the human attention budget $B(t)$ is monotonically non-increasing with cumulative time. The governance layer's information compression and structured presentation (EC-6: Machine-to-Human Proactive Explanation; EC-7: Machine-to-Human Proactive Escalation) aim not to make humans make more judgments, but to ensure that every human judgment has a sufficient information basis, so that the limited attention budget is spent on the most valuable decision nodes.
+\end{enumerate}
+
+From this perspective, safety and cost are not two independent design dimensions. They are \textbf{two faces of the same structure}. A single long-horizon advance in the wrong direction is simultaneously a safety risk (unusable output) and a cost risk (wasted tokens). "Fully automatic" and "human-machine collaborative" are also not a binary opposition. They are different configurations under different resource constraints. When a task's information completeness is sufficiently high, closure criteria are sufficiently explicit, and the risk of external drift is sufficiently low, the system can slide toward the automation side, reducing the frequency of human intervention; when the task's semantic openness rises, the system must slide toward the collaboration side, pulling in human judgment at key nodes.
+
+\subsubsection{The "Heaviness" of \eukaryon{} Is a High-Quality Hedge Against Irreversible Drift Risk}
+
+Now we can directly answer that objection. Yes, \eukaryon{} is "heavy"---anchor handoffs, independent reviews, human escalations, each incurring additional token and latency costs. But this "heaviness" is not design redundancy; it is a \textbf{high-quality hedge against the risk of irreversible drift in long-horizon tasks}.
+
+Consider the following comparison. An ungoverned "lightweight" Agent, in a 30-round long-horizon task, might advance continuously without any checkpoint verification. The first 15 rounds appear normal. At round 16, the model makes a silent drift---it believes it understands the user's intent, when in fact by round 10 the user's needs had already subtly drifted due to external environmental changes, but this drift was never perceived by the system. From round 16 to round 30, the system efficiently consumes massive tokens in the wrong direction, producing a complete result that "looks done but is in fact directionally wrong." These 15 rounds (or more) of token consumption are pure waste. And more fatally, this error is not "the system crashed." The system did not crash; what it produced is self-consistent, complete, and formally correct---it is just "wrong." Such false closure may be hard to discover within a single session and may only surface in downstream tasks.
+
+Contrast this with a system governed by \eukaryon{}. At the round-10 checkpoint, it conducts an independent review (consuming an extra 2000 tokens), and the review discovers ambiguity in the open-item markings. The system escalates to the human once via EC-7 (consuming an extra 30 seconds of human attention), the human confirms the need drift and corrects the direction. From round 11 onward, the system advances in the new correct direction, and by round 30 produces a genuinely usable result. Total governance overhead accounts for 10\%--20\% of task tokens, but it avoids over 50\% of ineffective consumption---not to mention the cascading waste that false closure would cause in downstream tasks.
+
+\begin{quote}
+\textbf{Better to spend tokens on independent review than to let the base model produce false closure in long contexts and propagate it backward. Governance cost is a hedge against drift risk, not a net loss of efficiency.}
+\end{quote}
+
+\subsubsection{Directions for Optimizing Governance Cost}
+
+Acknowledging that \eukaryon{}'s governance cost is a necessary hedge does not mean that current governance cost is already optimal. The following three optimization directions act on different stages of the governance cycle: adaptive regulation reduces the total number of review triggers, caching and reuse reduce the token overhead of individual reviews, and structured sedimentation transforms human judgments from one-off adjudications into reusable rules. The three advance in parallel, with no sequential dependency.
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt,topsep=4pt]
+\item \textbf{Adaptive Regulation of Review Frequency.} Current independent review trigger frequency is rule-based (triple mandatory trigger of T1/T2/T3), not risk-based. If the system could dynamically adjust review density based on the current task's semantic openness, historical drift frequency, and executor reliability signals---densifying reviews on high-risk paths, relaxing intervals on low-risk paths---governance cost could be significantly reduced without sacrificing safety.
+\item \textbf{Caching and Reuse of Governance Overhead.} Repeated reviews of the same checkpoint---for instance, re-review after correction---are, in current implementations, complete re-reviews that do not leverage conclusions already verified in the previous review. If the independent review subagent could produce structured review caches (which parts passed, which parts were blocked), corrected re-reviews could target only the blocked parts, substantially reducing repeated token consumption.
+\item \textbf{Structured Sedimentation of Human Judgments.} Currently, human adjudication results in EC-7 are recorded in anchor documents but are not systematically encoded as automatically reusable governance rules. If every human adjudication---"in this situation, choose option B over option A"---could be sedimented as a machine-readable governance rule, subsequent encounters with similar scenarios could directly reference the sedimented rule without needing another escalation. This is the key step from "manual gradient descent" toward "automation of governance rules," and also a foreshadowing of the theme to be unfolded in Ch13: "Boundaries and Fusion of Systems Engineering and Agent Engineering."
+\end{enumerate}
+
+These three directions together point to a single engineering judgment: the governance cost of \eukaryon{} is not a constant---it decreases with engineering maturity.
+
+\FloatBarrier

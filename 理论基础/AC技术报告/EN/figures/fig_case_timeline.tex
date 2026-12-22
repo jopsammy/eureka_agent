@@ -1,0 +1,69 @@
+% Figure 5: 102-hour case progression chain (inserted in §8 Case Study)
+\begin{tikzpicture}[
+    node/.style={align=left, font=\small\sffamily},
+    ac/.style={fill=teal!8!gray!3, rounded corners, draw=teal!40!gray!40, text width=2.9cm, text=black!80, inner sep=4pt},
+    break/.style={fill=blue!6, rounded corners, draw=blue!60, text width=2.9cm, text=black!80, inner sep=4pt},
+    failure/.style={fill=red!8, rounded corners, draw=red!70, text width=2.9cm, text=black!80, inner sep=4pt},
+    baseline_line/.style={->, >=Stealth, thick, draw=black!40},
+    link/.style={-, thick, draw=black!30, dashed}
+]
+
+% Timeline
+\draw[baseline_line] (0,0) -- (16.8,0) node[right, text=black!80] {Time (hours)};
+
+% Tick marks and labels
+\foreach \x/\label in {0/0h, 3/60h, 6.4/76h, 9.8/86h, 13.2/94h, 16/102h} {
+    \draw[thick, black!60] (\x, 0.15) -- (\x, -0.15) node[below, text=black!80, font=\small\sffamily\bfseries] {\label};
+    \fill[black!60] (\x, 0) circle (2pt);
+}
+
+% Key failure feedback ticks
+\foreach \x in {8.0, 9.0, 11.4, 14.6} {
+    \draw[thick, red!50] (\x, 0.1) -- (\x, -0.1);
+    \fill[red!50] (\x, 0) circle (1.5pt);
+}
+
+% Upper nodes: AC mechanisms and key breakthroughs
+% 60h: spec lock
+\draw[link] (3, 0) -- (3, 1.7);
+\node[ac, anchor=south] at (3, 1.7) {\textbf{spec lock, retry prohibited}\\ \textcolor{black!60}{13 routes blocked}};
+
+% 76h: (q,t)-Catalan equivalence
+\draw[link] (6.4, 0) -- (6.4, 3.55);
+\node[break, anchor=south] at (6.4, 3.55) {\textbf{Discovered (q,t)-Catalan}\\ \textcolor{black!60}{Phase-1 exploration accumulated}};
+
+% 86h: subagent blind-spot analysis (NTT)
+\draw[link] (9.8, 0) -- (9.8, 1.7);
+\node[ac, anchor=south] at (9.8, 1.7) {\textbf{Subagent blind-spot analysis}\\ \textcolor{black!60}{Corrected direction-B misjudgment}};
+
+% 94h: GN-004 review
+\draw[link] (13.2, 0) -- (13.2, 3.55);
+\node[ac, anchor=south] at (13.2, 3.55) {\textbf{GN-004 mathematical review}\\ \textcolor{black!60}{Fixed q-Lucas bound}};
+
+% 102h: three-section handoff
+\draw[link] (16, 0) -- (16, 1.7);
+\node[ac, anchor=south] at (16, 1.7) {\textbf{Note three-section handoff}\\ \textcolor{black!60}{21/21 all-pass closure}};
+
+% Lower nodes: key failure feedback
+% 82h
+\draw[link] (8.0, 0) -- (8.0, -1.4);
+\node[failure, anchor=north] at (8.0, -1.4) {\textbf{v7 OMP ineffective}\\ \textcolor{black!60}{Judge single-core limit}};
+
+% 85h
+\draw[link] (9.0, 0) -- (9.0, -4.3);
+\node[failure, anchor=north] at (9.0, -4.3) {\textbf{v8 AVX compilation failed}\\ \textcolor{black!60}{Environment lacks instruction set}};
+
+% 92h
+\draw[link] (11.4, 0) -- (11.4, -1.4);
+\node[failure, anchor=north] at (11.4, -1.4) {\textbf{v11 micro-arch 15\% slower}\\ \textcolor{black!60}{Pure scalar optimization at limit}};
+
+% 98h
+\draw[link] (14.6, 0) -- (14.6, -3.35);
+\node[failure, anchor=north] at (14.6, -3.35) {\textbf{v15-b int64 overflow}\\ \textcolor{black!60}{64-bit integer implicit overflow}};
+
+% Legend
+\node[ac, text width=2.2cm, align=center, inner sep=3pt, font=\scriptsize\sffamily] at (1.4, -1.75) {AC mechanism};
+\node[break, text width=2.2cm, align=center, inner sep=3pt, font=\scriptsize\sffamily] at (1.4, -2.65) {Key breakthrough};
+\node[failure, text width=2.2cm, align=center, inner sep=3pt, font=\scriptsize\sffamily] at (1.4, -3.55) {Key failure feedback};
+
+\end{tikzpicture}

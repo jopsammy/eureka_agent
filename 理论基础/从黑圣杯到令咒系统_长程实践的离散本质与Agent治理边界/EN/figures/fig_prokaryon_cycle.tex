@@ -1,0 +1,47 @@
+% The Prokaryon call-model -> use-tool -> re-inject three-step cycle
+\begin{figure}[H]
+\centering
+\resizebox{0.72\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=stealth,
+    every node/.style={align=center},
+    flow/.style={->, >=stealth, line width=1.1pt}
+]
+
+\definecolor{pkLine}{RGB}{74,180,112}
+\definecolor{pkFill}{RGB}{240,253,244}
+\definecolor{pkText}{RGB}{22,101,52}
+
+% Three nodes: Call Model / Use Tool / Re-inject
+\node[draw=pkLine, fill=pkFill, line width=1.2pt, rounded corners=5pt,
+      minimum width=2.8cm, minimum height=1.2cm] (call) at (0,2.6) {};
+\node[pkText, font=\large\bfseries] at (0,2.9) {Call Model};
+\node[pkText, font=\footnotesize] at (0,2.3) {\texttt{model} $\to$ $(r_i, \tau_i)$};
+
+\node[draw=pkLine, fill=pkFill, line width=1.2pt, rounded corners=5pt,
+      minimum width=2.8cm, minimum height=1.2cm] (exec) at (2.6,-0.8) {};
+\node[pkText, font=\large\bfseries] at (2.6,-0.5) {Use Tool};
+\node[pkText, font=\footnotesize] at (2.6,-1.1) {\texttt{exec}$(\tau_i) \to o_i$};
+
+\node[draw=pkLine, fill=pkFill, line width=1.2pt, rounded corners=5pt,
+      minimum width=2.8cm, minimum height=1.2cm] (ret) at (-2.6,-0.8) {};
+\node[pkText, font=\large\bfseries] at (-2.6,-0.5) {Re-inject};
+\node[pkText, font=\footnotesize] at (-2.6,-1.1) {$s_i \oplus (r_i, o_i)$};
+
+% Main cycle arrows
+\draw[flow, pkLine] (call) to[bend left=18] (exec);
+\draw[flow, pkLine] (exec) to[bend left=18] (ret);
+\draw[flow, pkLine] (ret) to[bend left=18] (call);
+
+% Termination exit: branching off the ``re-inject $\to$ call model'' arc
+\draw[flow, pkLine!60, densely dashed]
+    (-1.35,1.05) to[out=160, in=0]
+    node[pos=0.5, above=1pt, font=\footnotesize, text=black!60] {$\tau_i = \emptyset$}
+    (-4.8,2.3);
+
+\node[pkText!70, font=\small] at (0,-2.0) {Three-step cycle, repeating until $\tau_i = \emptyset$ or external interruption};
+
+\end{tikzpicture}%
+}
+\caption{The Prokaryon call-model--use-tool--re-inject three-step cycle: each step performs model inference $\to$ tool invocation $\to$ result writeback, repeating until termination\label{fig:prokaryon_cycle}}
+\end{figure}

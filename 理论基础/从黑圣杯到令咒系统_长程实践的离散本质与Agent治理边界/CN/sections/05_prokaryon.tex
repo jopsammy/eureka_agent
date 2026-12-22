@@ -1,0 +1,48 @@
+% Ch5 原核（Prokaryon）：已高度收敛的调用协议
+\section{\prokaryon{}（\Prokaryon）：已高度收敛的调用协议}
+\label{sec:prokaryon}
+
+% === 导航 ===
+% 定位句：本章回答[做好Agent]的哪个子问题
+% 前置句：为什么这个子问题必须在此时回答
+% 结论句：读完本章，读者应该改变什么做法、放弃什么误解、采纳什么判断
+
+\medskip
+\noindent\textbf{本章定位。} 本章是决策零（"这是Agent吗？"）的完整论证。在讨论"怎么做得更好"之前，需要先认清"什么已经不能做得不同"——七个独立演化的系统在原核层收敛于几乎相同的结构，这是一个强烈的信号。做好Agent的功夫不在这一层：调用协议循环的设计空间已接近饱和，没有竞争空间。
+\medskip
+
+如第\ref{sec:definition}章所定义，\prokaryon 是模型调用协议的最小闭包（Minimal Closure of Model Invocation Protocol）。其形态是一个$\pm 20$行的 while 循环：
+
+\begin{quote}
+\texttt{while（没超预算 且 没被中断）：}
+
+\texttt{\quad response = 模型（系统提示 + 工具声明 + 对话历史）}
+
+\texttt{\quad if response.有工具调用：}
+
+\texttt{\quad\quad 执行工具 $\to$ 把结果塞回对话历史}
+
+\texttt{\quad else：}
+
+\texttt{\quad\quad 退出循环 $\to$ 返回最终回答}
+\end{quote}
+
+这个$\pm 20$行的骨架不是任何人的设计——它是独立演化的终点（详见第\ref{sec:intro}章）：在当前 LLM API 调用范式的信息结构下，\prokaryon 的形态已高度稳定。
+
+用符号压到一行，这个循环就是：
+
+\[
+\text{调模型：}\; \text{model}(s_i) \to (r_i, \tau_i)
+\quad\longrightarrow\quad
+\text{用工具：}\; \text{exec}(\tau_i) \to o_i
+\quad\longrightarrow\quad
+\text{再回注：}\; s_{i+1} = s_i \oplus (r_i, o_i)
+\]
+
+三步不停循环，直到 $\tau_i = \emptyset$（模型不再要求调用工具）或外部中断。这就是 \prokaryon 的全部。
+
+\input{figures/fig_prokaryon_cycle}
+
+正因为它如此简单，\prokaryon 的深化价值极低。Agent 层的几乎所有硬技术都在这个$\pm 20$行的循环里——没有密门，没有暗层，没有任何值得额外展开的"架构创新"。真正的战场在 \eukaryon（\secref{sec:eukaryon}）：当单调追加撞上有限的上下文窗口，当工具调用需要审批和隔离。此时治理才成为结构必需品。
+
+最后，必须加上一个审慎的限定，它来自本研究的样本边界：\textbf{在本文考察的 2026 年主流 LLM Agent 实践中，\prokaryon{} 已高度收敛。} 本文不无条件宣称所有未来 Agent 都只能是这一形式。如果未来的模型调用协议发生了结构性变化——例如连续的而非离散回合的交互范式、或工具不再遵循"调用-等待-结果"的阻塞式协议——\prokaryon{} 的形态可能随之改变。但对于本文讨论的、以 2026 年主流 LLM API 为底层的 Agent 系统而言，\prokaryon{} 的收敛是一个已观察到的、可独立验证的工程事实，不是一个哲学断言。

@@ -31,6 +31,7 @@ import { workspaceKeyFromPaths, workspaceKeyOf } from './workspaceKey'
 import {
   type RootSessionRow,
   findLiveRootSessionByKernelId,
+  findRootSessionByKernelIdIncludingDeleted,
   getRootSessionById,
   getRootSessionByIdIncludingDeleted,
   kernelMirrorCherryId,
@@ -211,6 +212,80 @@ function isEmptyFieldValue(value: unknown): boolean {
   return value === undefined || value === null || (typeof value === 'string' && value.trim() === '')
 }
 
+/** 2026-12-22 root 根治：fork 标题判定（核 `_fork_title` 形态：`fork #N` / `父标题 (fork #N)`）。 */
+function isForkSessionTitle(title: unknown): boolean {
+  const trimmed = typeof title === 'string' ? title.trim() : ''
+  if (trimmed === '') return false
+  return /^fork #\d+$/i.test(trimmed) || /\(fork #\d+\)$/i.test(trimmed)
+}
+
+function isForkMirrorSignal(input: {
+  sessionKind?: string | null
+  forkParentSessionId?: string | null
+  title?: string | null
+}): boolean {
+  const kind = typeof input.sessionKind === 'string' ? input.sessionKind.trim().toLowerCase() : ''
+  const forkParent =
+    typeof input.forkParentSessionId === 'string' ? input.forkParentSessionId.trim() : ''
+  return kind === 'fork' || forkParent !== '' || isForkSessionTitle(input.title)
+}
+
+/** 2026-12-22 P2-1：mirror configuration 内的 fork 信号（sessionKind / forkParentSessionId 持久化）。 */
+function isForkConfigurationSignal(configuration: unknown): boolean {
+  const config = parseSessionConfiguration(configuration)
+  if (!config) return false
+  const kindRaw = config.sessionKind ?? config.session_kind
+  const kind = typeof kindRaw === 'string' ? kindRaw.trim().toLowerCase() : ''
+  if (kind === 'fork') return true
+  const forkParentRaw = config.forkParentSessionId ?? config.fork_parent_session_id
+  return typeof forkParentRaw === 'string' && forkParentRaw.trim() !== ''
+}
+
+/** P2-3：克隆到真实 UI keeper id 时剥离 mirror 结构性配置（不把旧镜像身份带到真实行）。 */
+function stripMirrorStructureFromConfiguration(raw: unknown): string | null {
+  const config = parseSessionConfiguration(raw)
+  if (!config) {
+    return typeof raw === 'string' && raw.trim() !== '' ? raw : null
+  }
+  const structural = config.mirror === true || config.kind === 'kernel-mirror' || config.kind === 'directory-shadow'
+  if (!structural) {
+    return typeof raw === 'string' ? raw : JSON.stringify(config)
+  }
+  const next = { ...config }
+  delete next.mirror
+  if (next.kind === 'kernel-mirror' || next.kind === 'directory-shadow') delete next.kind
+  return Object.keys(next).length > 0 ? JSON.stringify(next) : null
+}
+
+/** 本地 root kernel-mirror ghost 判定（mirror 配置 + 根 + 占位名；fork 配置/标题均不属 ghost）。 */
+function isGhostRootMirrorLocalRow(row: {
+  parent_session_id?: string | null
+  source?: string | null
+  configuration?: unknown
+  name?: string | null
+}): boolean {
+  if (!isMirrorConfiguration(row.configuration)) return false
+  if (isNonRootLocalSessionRow(row)) return false
+  if (isForkConfigurationSignal(row.configuration)) return false
+  return isPlaceholderSessionName(row.name)
+}
+
+/** 目录 ghost root mirror 行判定（deterministic mirror id + agent_id 非空 + 占位名；TUI agent_id 空不算）。 */
+function isGhostDirectoryMirrorRow(row: {
+  id: string
+  agent_id?: string | null
+  name?: string | null
+  agent_session_id?: string | null
+}): boolean {
+  const kernelId =
+    typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
+  if (!kernelId) return false
+  if (!isPlaceholderSessionName(row.name)) return false
+  if (row.id !== kernelMirrorCherryId(kernelId)) return false
+  const agentId = typeof row.agent_id === 'string' ? row.agent_id.trim() : ''
+  return agentId !== ''
+}
+
 /**
  * SQL 谓词（NULL 安全）：根 kernel-mirror 行。
  * `json_extract` 对缺省键返回 SQL NULL —— `IS NULL` 分支覆盖 kind/父锚缺省形态。
@@ -225,14 +300,44 @@ function rootKernelMirrorSql(): SQL {
 }
 
 /**
- * SQL 谓词（NULL 安全）：保留「非镜像行」+「根 kernel-mirror 行」，排除治理/委派子镜像。
+ * 2026-12-22 P2-1：root mirror 的 fork 配置 SQL 保护（sessionKind='fork' 或 forkParentSessionId 非空）。
+ * fork 无标题时先落占位 `未命名`，不得被 ghost 谓词隐藏/误删。
+ */
+function forkMirrorConfigSql(): SQL {
+  return sql`(
+    LOWER(COALESCE(json_extract(${sessionsTable.configuration}, '$.sessionKind'), '')) = 'fork'
+    OR COALESCE(json_extract(${sessionsTable.configuration}, '$.forkParentSessionId'), '') <> ''
+  )`
+}
+
+/** root kernel-mirror ghost SQL 谓词（mirror 根 + 占位名 + 非 fork 配置）。 */
+function ghostRootMirrorSql(): SQL {
+  return sql`(
+    ${rootKernelMirrorSql()}
+    AND COALESCE(TRIM(${sessionsTable.name}), '') IN ('', 'eureka', '未命名')
+    AND NOT ${forkMirrorConfigSql()}
+  )`
+}
+
+/**
+ * SQL 谓词（NULL 安全）：保留「非镜像行」+「非 ghost 根 kernel-mirror 行」，排除治理/委派子镜像
+ * 与「root mirror + 占位名（空/eureka/未命名）」ghost（2026-12-22 root 根治：本地逃生门亦不可见；
+ * P2-1 fork 配置保护不属 ghost）。
  * `json_extract(...) IS NOT 1` 对 NULL（无 mirror 键）判真 → 真用户行保留。
  */
 function keepUserOrRootMirrorSql(): SQL {
   return sql`(
     json_extract(${sessionsTable.configuration}, '$.mirror') IS NOT 1
-    OR ${rootKernelMirrorSql()}
+    OR (
+      ${rootKernelMirrorSql()}
+      AND NOT ${ghostRootMirrorSql()}
+    )
   )`
+}
+
+/** 2026-12-22 root 根治：无条件排除 root mirror + 占位名 ghost（含 includeAllSources 逃生门；fork 配置除外）。 */
+function excludeGhostRootMirrorSql(): SQL {
+  return sql`NOT ${ghostRootMirrorSql()}`
 }
 
 function parseAccessiblePathsList(raw: unknown): string[] {
@@ -380,6 +485,10 @@ export interface KernelMirrorRegistration {
   channelBound?: boolean
   /** 2026-12-18 全量统一：内核 workspace_root（新会话归属依据；优先于最近活动会话仓/agent 默认）。 */
   workspaceRoot?: string
+  /** 2026-12-22 root 根治：核 session_kind（fork / branch / compact / spawn；仅 fork 允许 root mirror 出生）。 */
+  sessionKind?: string
+  /** 2026-12-22 root 根治：核 fork 父会话 id（fork 是根分支，parentID 为空，仅作 lineage 信号）。 */
+  forkParentSessionId?: string
 }
 
 export class SessionService extends BaseService {
@@ -407,8 +516,8 @@ export class SessionService extends BaseService {
   /** 2026-12-17：每进程每 workspace 只做一次目录错仓行自愈（backfill 后触发）。 */
   private readonly directoryWrongWorkspaceHealedWorkspaces = new Set<string>()
 
-  /** 2026-12-22：每进程每 workspace 只做一次历史占位镜像名自愈。 */
-  private readonly directoryPlaceholderHealedWorkspaces = new Set<string>()
+  /** 2026-12-22 root 根治：每进程每 workspace 只做一次 ghost mirror 目录行清理。 */
+  private readonly directoryGhostMirrorHealedWorkspaces = new Set<string>()
 
   /**
    * 会话行 → 目录行。仅根 user 非 mirror 准入；source NULL 按 user 兜底
@@ -780,6 +889,7 @@ export class SessionService extends BaseService {
         }
       }
 
+      const keeperIsRealUiNeutral = keeperId !== kernelMirrorCherryId(kernelId) && metaName === '未命名'
       if (keeperRow) {
         const keeperName = typeof keeperRow.name === 'string' ? keeperRow.name.trim() : ''
         const oldName = typeof oldRow.name === 'string' ? oldRow.name.trim() : ''
@@ -787,9 +897,11 @@ export class SessionService extends BaseService {
           ? metaName
           : !isPlaceholderNameForKernel(keeperName, kernelId)
             ? keeperName
-            : !isPlaceholderNameForKernel(oldName, kernelId)
-              ? oldName
-              : '未命名'
+            : keeperIsRealUiNeutral
+              ? '未命名'
+              : !isPlaceholderNameForKernel(oldName, kernelId)
+                ? oldName
+                : '未命名'
         const keeperPaths = parseAccessiblePathsList(keeperRow.accessible_paths)
         // 2026-12-22 P3：protect local extra IDE roots——metaPaths 仅在本地 paths 为空时补齐，
         // 本地已有 paths 保留并合并去重（目录空泛/meta 只含首 root 不得丢掉额外 root）。
@@ -860,9 +972,11 @@ export class SessionService extends BaseService {
       const oldName = typeof oldRow.name === 'string' ? oldRow.name.trim() : ''
       const cloneName = metaRealName
         ? metaName
-        : !isPlaceholderNameForKernel(oldName, kernelId)
-          ? oldName
-          : '未命名'
+        : keeperIsRealUiNeutral
+          ? '未命名'
+          : !isPlaceholderNameForKernel(oldName, kernelId)
+            ? oldName
+            : '未命名'
       const clonePaths = oldPaths.length > 0 ? oldPaths : metaPaths
       const clone: Record<string, unknown> = {
         ...(oldRow as unknown as Record<string, unknown>),
@@ -870,6 +984,11 @@ export class SessionService extends BaseService {
         name: cloneName,
         agent_session_id: null,
         updated_at: now
+      }
+      // 2026-12-22 第四轮 P1-A/P1-B：收敛到真实 UI keeper id（非 deterministic mirror id）时
+      // 剥离旧 mirror 结构性配置，避免收敛后的真实行仍被 ghost 谓词隐藏/误判。
+      if (keeperId !== kernelMirrorCherryId(kernelId)) {
+        clone.configuration = stripMirrorStructureFromConfiguration(oldRow.configuration)
       }
       if (clonePaths.length > 0) clone.accessible_paths = JSON.stringify(clonePaths)
       const cloneWsKey = workspaceKeyFromPaths(clonePaths) ?? metaWorkspaceKey ?? oldWsKey
@@ -1107,6 +1226,7 @@ export class SessionService extends BaseService {
 
       const stale = new Set<string>()
       const unresolvedIds: string[] = []
+      const legacyEurekaIds: string[] = []
       for (const row of rows) {
         // 2026-12-22 收尾：legacy 默认幽灵清理——无 kernel 映射（空/空白）且 name='eureka'
         // 的目录 root 行 = 旧 ensureDefaultSession 幽灵，无法打开 → tombstone 目录行即可
@@ -1114,7 +1234,7 @@ export class SessionService extends BaseService {
         const name = typeof row.name === 'string' ? row.name.trim() : ''
         const kernel = typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
         if (name === 'eureka' && kernel === '') {
-          stale.add(row.id)
+          legacyEurekaIds.push(row.id)
           continue
         }
         const derived = workspaceKeyFromPaths(row.accessible_paths)
@@ -1123,6 +1243,34 @@ export class SessionService extends BaseService {
           continue
         }
         unresolvedIds.push(row.id)
+      }
+
+      if (legacyEurekaIds.length > 0) {
+        // 2026-12-22 P2-2：仅当本地无同 id 非 mirror 行或本地无 messages 才 tombstone；
+        // 本地非 mirror 且有 messages = 真实用户会话，保留（不因名字误删）；旧 archived 空会话仍清理。
+        const database = await this.getDatabase()
+        const localById = new Map<string, SessionRow>()
+        const hasLocalMessages = new Set<string>()
+        const batchSize = 500
+        for (let index = 0; index < legacyEurekaIds.length; index += batchSize) {
+          const ids = legacyEurekaIds.slice(index, index + batchSize)
+          const localRows = await database.select().from(sessionsTable).where(inArray(sessionsTable.id, ids))
+          for (const local of localRows) localById.set(local.id, local)
+          const messageRows = await database
+            .select({ session_id: sessionMessagesTable.session_id })
+            .from(sessionMessagesTable)
+            .where(inArray(sessionMessagesTable.session_id, ids))
+          for (const messageRow of messageRows) {
+            const sid = typeof messageRow.session_id === 'string' ? messageRow.session_id : ''
+            if (sid !== '') hasLocalMessages.add(sid)
+          }
+        }
+        for (const id of legacyEurekaIds) {
+          const local = localById.get(id)
+          const localNonMirror = !!local && !isMirrorConfiguration(local.configuration)
+          if (localNonMirror && hasLocalMessages.has(id)) continue
+          stale.add(id)
+        }
       }
 
       if (unresolvedIds.length > 0) {
@@ -1169,83 +1317,158 @@ export class SessionService extends BaseService {
   }
 
   /**
-   * 2026-12-22：历史占位镜像名自愈（每进程每 workspace 一次）。
-   * 仅对「root mirror 配置（mirror=true 且无父锚）」且 name ∈ {空, 未命名, eureka} 的行，
-   * 在本地 + 目录同步改为 `未命名`；目录侧仅依据 deterministic mirror id / 本地 mirror 映射
-   * 认可镜像身份，绝不盲目改真实用户自定义名 `eureka`。
+   * 2026-12-22 root 根治（第四轮回修）：ghost root mirror 清理（heal 阶段）。
+   *
+   * ghost 目录行判定（root user + 有 kernel id + 占位名 + 非 fork）：
+   *  a) 本地**同 id** 存在 root mirror（非 fork）且该 mirror 名仍占位 → ghost；
+   *     （禁止用 localMirrorAtKernel 跨 id 作为证据——否则真实 UI `未命名` 随机 id 行会被误删）
+   *  b) deterministic mirror id && agent_id 非空 && 本地无同 kernel 非 mirror 合法根行；
+   *     （TUI/桥 agent_id 空 deterministic 行保留）
+   *  c) name='eureka' && agent_id 非空 && 本地无同 id/同 kernel 非 mirror 合法根行
+   *     （P2-4 远端随机 id 无本地映射的旧 eureka ghost）。
+   * 本地 mirror 有真实非占位 title 而目录仍是占位名 → 不 tombstone，把真实 title 同步到目录（P2-3）。
+   * fork 配置/标题保护不删（P2-1）。ghost 目录行 → tombstone（不是改名）；本地 ghost 行不删 DB。
    */
-  private async healPlaceholderMirrorNamesOnce(workspaceKey: string): Promise<void> {
-    if (this.directoryPlaceholderHealedWorkspaces.has(workspaceKey)) return
-    this.directoryPlaceholderHealedWorkspaces.add(workspaceKey)
+  private async healGhostMirrorSessionsOnce(workspaceKey: string): Promise<void> {
+    if (this.directoryGhostMirrorHealedWorkspaces.has(workspaceKey)) return
+    this.directoryGhostMirrorHealedWorkspaces.add(workspaceKey)
     try {
       const directoryRows = (await listAllLiveRootSessions(workspaceKey)).filter((row) => {
         const derived = workspaceKeyFromPaths(row.accessible_paths)
         return derived === null || derived === workspaceKey
       })
       if (directoryRows.length === 0) {
-        this.directoryPlaceholderHealedWorkspaces.delete(workspaceKey)
+        this.directoryGhostMirrorHealedWorkspaces.delete(workspaceKey)
         return
       }
       const database = await this.getDatabase()
       const localRows = await database.select().from(sessionsTable).where(sql`1 = 1`)
       const localAllById = new Map<string, SessionRow>()
-      const localMirrorById = new Map<string, SessionRow>()
+      const localMirrorRootById = new Map<string, SessionRow>()
+      const localMirrorRootByKernel = new Map<string, SessionRow[]>()
+      const localNonMirrorRootById = new Set<string>()
+      const localNonMirrorRootByKernel = new Set<string>()
+      const localForkRootById = new Set<string>()
+      const localForkRootByKernel = new Set<string>()
       for (const row of localRows) {
         localAllById.set(row.id, row)
-        const isMirror = isMirrorConfiguration(row.configuration)
-        const nonRoot = isNonRootLocalSessionRow(row)
-        if (!isMirror || nonRoot) continue
-        localMirrorById.set(row.id, row)
-      }
-
-      let localRenamed = 0
-      const now = new Date().toISOString()
-      for (const row of localMirrorById.values()) {
-        if (!isPlaceholderSessionName(row.name)) continue
-        if (typeof row.name === 'string' && row.name.trim() === '未命名') {
-          // 已收敛为占位中性名；仅需目录侧同步检查
+        if (isNonRootLocalSessionRow(row)) continue
+        const ks = typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
+        const forkSignal =
+          isForkSessionTitle(row.name) ||
+          isForkConfigurationSignal(row.configuration)
+        if (forkSignal) {
+          localForkRootById.add(row.id)
+          if (ks) localForkRootByKernel.add(ks)
           continue
         }
-        await database
-          .update(sessionsTable)
-          .set({ name: '未命名', updated_at: now })
-          .where(eq(sessionsTable.id, row.id))
-        row.name = '未命名'
-        localRenamed++
+        if (isMirrorConfiguration(row.configuration)) {
+          localMirrorRootById.set(row.id, row)
+          if (ks) {
+            const list = localMirrorRootByKernel.get(ks) ?? []
+            list.push(row)
+            localMirrorRootByKernel.set(ks, list)
+          }
+        } else {
+          localNonMirrorRootById.add(row.id)
+          if (ks) localNonMirrorRootByKernel.add(ks)
+        }
       }
 
-      let directoryRenamed = 0
+      const ghostIds = new Set<string>()
+      let tuiRenamed = 0
+      let mirrorTitleSynced = 0
       for (const row of directoryRows) {
-        if (!isPlaceholderSessionName(row.name)) continue
-        const localAtId = localAllById.get(row.id)
-        // 本地同 id 为非镜像真实行 → 可能是用户自定义名 eureka，跳过不误改
-        if (localAtId && !localMirrorById.has(row.id)) continue
         const ks = typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
-        const mirrorId = ks ? kernelMirrorCherryId(ks) : ''
-        const localMirrorAtId = localMirrorById.get(row.id)
-        const deterministicMirror = ks !== '' && row.id === mirrorId
-        // P3：仅 deterministic mirror id 或本地同 id mirror 行可改名；不得因同 kernel
-        // 另一 mirror 行误改随机 id 真实 UI 行。
-        if (!localMirrorAtId && !deterministicMirror) continue
-        const localKnownName = localMirrorAtId?.name
-        const targetName =
-          typeof localKnownName === 'string' && !isPlaceholderSessionName(localKnownName)
-            ? localKnownName.trim()
-            : '未命名'
-        if (row.name === targetName) continue
-        const ok = await renameRootSession(workspaceKey, row.id, targetName)
-        if (ok) directoryRenamed++
+        if (!ks) continue // legacy no-kernel 行由 healWrongWorkspaceDirectoryRowsOnce 处理
+        if (!isPlaceholderSessionName(row.name)) continue // fork 标题/真实标题保留
+        const trimmedName = typeof row.name === 'string' ? row.name.trim() : ''
+        const agentId = typeof row.agent_id === 'string' ? row.agent_id.trim() : ''
+        const deterministicId = row.id === kernelMirrorCherryId(ks)
+        const localAtId = localAllById.get(row.id)
+        const localMirrorAtId = localMirrorRootById.get(row.id)
+        const localMirrorsAtKernel = localMirrorRootByKernel.get(ks) ?? []
+        // P2-1：fork 配置/标题的本机 mirror 保护目录行（无标题 fork 先落 未命名 不删）
+        if (
+          localForkRootById.has(row.id) ||
+          (localForkRootByKernel.has(ks) && trimmedName === '未命名')
+        ) {
+          continue
+        }
+        // P3：随机 id + 未命名 + agent_id 非空 + 无同 id 本地 mirror = 真实 UI 中性占位证据：
+        // 不得被跨 id 本地 mirror 真实 title 改名覆盖，也不得按 ghost tombstone。
+        const realUiNeutralDirectoryRow =
+          trimmedName === '未命名' && !deterministicId && !localMirrorAtId && agentId !== ''
+        // P2-3：本地 mirror 有真实 title（非占位）而目录仍是占位名 → 同步 title，不 tombstone
+        const realTitleAtId =
+          localMirrorAtId && !isPlaceholderNameForKernel(localMirrorAtId.name, ks)
+            ? typeof localMirrorAtId.name === 'string'
+              ? localMirrorAtId.name.trim()
+              : ''
+            : ''
+        const realTitleAtKernel = realUiNeutralDirectoryRow
+          ? ''
+          : realTitleAtId !== ''
+            ? realTitleAtId
+            : (() => {
+                const hit = localMirrorsAtKernel.find(
+                  (mirror) => !isPlaceholderNameForKernel(mirror.name, ks)
+                )
+                return hit && typeof hit.name === 'string' ? hit.name.trim() : ''
+              })()
+        if (realTitleAtKernel !== '') {
+          if (trimmedName !== realTitleAtKernel) {
+            const ok = await renameRootSession(workspaceKey, row.id, realTitleAtKernel)
+            if (ok) mirrorTitleSynced++
+          }
+          continue
+        }
+        if (realUiNeutralDirectoryRow) continue
+        const localNonMirrorAtId =
+          localNonMirrorRootById.has(row.id) ||
+          (!!localAtId && !isMirrorConfiguration(localAtId.configuration))
+        const localNonMirrorSameKernel = localNonMirrorRootByKernel.has(ks)
+        // P1-A：只认同 id local mirror；禁止 localMirrorAtKernel 跨 id 证据
+        const localMirrorEvidence = !!localMirrorAtId
+        const deterministicCherryMirror =
+          deterministicId && agentId !== '' && !localNonMirrorSameKernel && !localNonMirrorAtId
+        // P2-A：远端随机 id eureka 仅在有同 kernel 本地 mirror 映射（ghost 证据）时清；
+        // 无本地 mirror 映射的远端 eureka 行保守保留（不 tombstone / 不拒 materialize）。
+        const localMirrorSameKernelEvidence = localMirrorsAtKernel.length > 0
+        const remoteEurekaGhost =
+          trimmedName === 'eureka' &&
+          agentId !== '' &&
+          !localNonMirrorAtId &&
+          !localNonMirrorSameKernel &&
+          localMirrorSameKernelEvidence
+        if (localMirrorEvidence || deterministicCherryMirror || remoteEurekaGhost) {
+          ghostIds.add(row.id)
+          continue
+        }
+        // TUI/桥合法行（deterministic id + agent_id 为空）保留；仅把 eureka 占位改善为未命名
+        if (deterministicId && agentId === '' && trimmedName === 'eureka') {
+          const ok = await renameRootSession(workspaceKey, row.id, '未命名')
+          if (ok) tuiRenamed++
+        }
       }
 
-      logger.info('workspace directory placeholder mirror names healed', {
+      let tombstoned = 0
+      if (ghostIds.size > 0) {
+        const ok = await tombstoneRootSessions(workspaceKey, [...ghostIds])
+        if (ok) tombstoned = ghostIds.size
+        else this.directoryGhostMirrorHealedWorkspaces.delete(workspaceKey)
+      }
+      logger.info('workspace directory ghost mirror root rows healed', {
         workspaceKey,
         scanned: directoryRows.length,
-        localRenamed,
-        directoryRenamed
+        ghostDetected: ghostIds.size,
+        tombstoned,
+        tuiRenamed,
+        mirrorTitleSynced
       })
     } catch (error) {
-      this.directoryPlaceholderHealedWorkspaces.delete(workspaceKey)
-      logger.warn('workspace directory placeholder mirror name heal failed (non-fatal)', {
+      this.directoryGhostMirrorHealedWorkspaces.delete(workspaceKey)
+      logger.warn('workspace directory ghost mirror heal failed (non-fatal)', {
         workspaceKey,
         error: error instanceof Error ? error.message : String(error)
       })
@@ -1290,9 +1513,9 @@ export class SessionService extends BaseService {
   ): Promise<{ sessions: AgentSessionEntity[]; total: number } | null> {
     try {
       await this.backfillWorkspaceDirectoryOnce(workspaceKey)
-      // 2026-12-22：固定顺序 heal（错仓行）→ placeholder 自愈 → repair（重复收敛）→ 分页。
+      // 2026-12-22：固定顺序 heal（错仓/legacy 幽灵）→ ghost mirror 清理 → repair（重复收敛）→ 分页。
       await this.healWrongWorkspaceDirectoryRowsOnce(workspaceKey)
-      await this.healPlaceholderMirrorNamesOnce(workspaceKey)
+      await this.healGhostMirrorSessionsOnce(workspaceKey)
       await this.repairWorkspaceDirectoryDuplicatesOnce(workspaceKey)
       // 人类验收（2026-11-16 追加）：默认 workspace 视图 = **workspace 级根会话列表**。
       // 目录查询不按 agentId 过滤（total = 该 workspace 全部根数）；agentId 只用于
@@ -1315,6 +1538,7 @@ export class SessionService extends BaseService {
             ? listed
             : await listRootSessions(workspaceKey, { limit: options.limit, offset: options.offset })
         const rows0 = current.rows
+        // 2026-12-22 第四轮：错仓行先行；目录 ghost mirror / 远端 eureka ghost 在下方带本地证据判定。
         const wrongDirIds = rows0
           .filter((row) => {
             const derived = workspaceKeyFromPaths(row.accessible_paths)
@@ -1340,19 +1564,93 @@ export class SessionService extends BaseService {
         const nextHealWorkspace = new Set<string>()
         const nextVisible: RootSessionRow[] = []
         const hideIds: string[] = []
+        const eurekaCandidateKernels = new Set<string>()
+        for (const row of rows) {
+          if (nextLocalById.has(row.id)) continue
+          const rowName = typeof row.name === 'string' ? row.name.trim() : ''
+          const rowAgentId = typeof row.agent_id === 'string' ? row.agent_id.trim() : ''
+          const rowKernel = typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
+          if (rowName === 'eureka' && rowAgentId !== '' && rowKernel !== '') {
+            eurekaCandidateKernels.add(rowKernel)
+          }
+        }
+        const localMirrorKernelEvidence = new Set<string>()
+        if (eurekaCandidateKernels.size > 0) {
+          database = database ?? (await this.getDatabase())
+          const evidenceRows = await database
+            .select()
+            .from(sessionsTable)
+            .where(inArray(sessionsTable.agent_session_id, [...eurekaCandidateKernels]))
+          for (const evidence of evidenceRows) {
+            if (isNonRootLocalSessionRow(evidence)) continue
+            if (!isMirrorConfiguration(evidence.configuration)) continue
+            const evidenceKernel =
+              typeof evidence.agent_session_id === 'string' ? evidence.agent_session_id.trim() : ''
+            if (evidenceKernel !== '') localMirrorKernelEvidence.add(evidenceKernel)
+          }
+        }
         for (const row of rows) {
           const local = nextLocalById.get(row.id)
-          if (!local) {
+          const rowName = typeof row.name === 'string' ? row.name.trim() : ''
+          const rowAgentId = typeof row.agent_id === 'string' ? row.agent_id.trim() : ''
+          const rowKernel =
+            typeof row.agent_session_id === 'string' ? row.agent_session_id.trim() : ''
+          const localEntity = local as unknown as
+            | {
+                accessible_paths?: unknown
+                workspace_key?: unknown
+                parent_session_id?: string | null
+                source?: string | null
+                configuration?: unknown
+                name?: string | null
+              }
+            | undefined
+          const localForkAtId =
+            !!localEntity &&
+            (isForkConfigurationSignal(localEntity.configuration) || isForkSessionTitle(localEntity.name))
+          // 2026-12-22 root 根治（P2-1 保护）：目录 ghost mirror 行（deterministic + agent_id 非空
+          // + 占位名）除本地同 id 为 fork 配置/标题外 → tombstone 后重查同页。
+          if (isGhostDirectoryMirrorRow(row) && !localForkAtId) {
+            hideIds.push(row.id)
+            nextLocalById.delete(row.id)
+            continue
+          }
+          if (!localEntity) {
+            // P2-A：远端随机 id eureka 仅在有同 kernel 本地 mirror 证据（ghost 证据）时防御隐藏；
+            // 无证据的远端 eureka 行保守保留（heal 同步不 tombstone）。
+            if (
+              isPlaceholderSessionName(row.name) &&
+              rowName === 'eureka' &&
+              rowAgentId !== '' &&
+              rowKernel !== '' &&
+              localMirrorKernelEvidence.has(rowKernel)
+            ) {
+              hideIds.push(row.id)
+              continue
+            }
             nextVisible.push(row)
             continue
           }
-          const localEntity = local as unknown as { accessible_paths?: unknown; workspace_key?: unknown }
           const localPaths = parseAccessiblePathsList(localEntity.accessible_paths)
           const localDerived = workspaceKeyFromPaths(localPaths)
           const dirDerived = workspaceKeyFromPaths(row.accessible_paths)
           const dirAuthoritativePaths = dirDerived === workspaceKey && row.accessible_paths.length > 0
-          if (localDerived !== null && localDerived !== workspaceKey && !dirAuthoritativePaths) {
-            // 本地行归属别的仓且目录行无法确认当前仓 → 污染目录行，tombstone 后重查同页
+          const localGhostMirror =
+            isPlaceholderSessionName(row.name) &&
+            isGhostRootMirrorLocalRow({
+              parent_session_id: localEntity.parent_session_id,
+              source: localEntity.source,
+              configuration: localEntity.configuration,
+              name: localEntity.name
+            }) &&
+            // P1-A：真实 UI `未命名` 随机 id 行不被本地同 kernel mirror 连坐隐藏；仅 eureka 占位
+            // 或 deterministic ghost 目录行隐藏。
+            (rowName === 'eureka' || isGhostDirectoryMirrorRow(row))
+          if (
+            localGhostMirror ||
+            (localDerived !== null && localDerived !== workspaceKey && !dirAuthoritativePaths)
+          ) {
+            // 本地行归属别的仓且目录行无法确认当前仓 / 本地 ghost mirror → tombstone 后重查同页
             hideIds.push(row.id)
             nextLocalById.delete(row.id)
             continue
@@ -1709,6 +2007,26 @@ export class SessionService extends BaseService {
     return this.enrichSessionResponse(result[0], agentId)
   }
 
+  /**
+   * 2026-12-22 第四轮 P1-B：本地 ghost root mirror 对应的目录行是否合法（决定放行或 404）。
+   * 合法 = 真实非占位名（改名/fork 标题）| TUI deterministic + agent_id 空 | 真实 UI 中性
+   * `未命名`（随机/非 deterministic id + agent_id 非空）。其余占位（eureka / deterministic
+   * agent_id 非空）一律按 ghost 拒绝（不依赖 deterministic 判断）。
+   */
+  private isLegitDirectoryRowForGhostLocal(row: RootSessionRow, localKernel: string): boolean {
+    const name = typeof row.name === 'string' ? row.name.trim() : ''
+    const rowKernel =
+      typeof row.agent_session_id === 'string' && row.agent_session_id.trim() !== ''
+        ? row.agent_session_id.trim()
+        : localKernel
+    if (name !== '' && !isPlaceholderNameForKernel(name, rowKernel)) return true
+    const agentId = typeof row.agent_id === 'string' ? row.agent_id.trim() : ''
+    const deterministic = row.id === kernelMirrorCherryId(rowKernel)
+    if (deterministic && agentId === '') return true
+    if (name === '未命名' && !deterministic && agentId !== '') return true
+    return false
+  }
+
   async getSession(
     agentId: string,
     id: string,
@@ -1722,6 +2040,92 @@ export class SessionService extends BaseService {
       const localKernel =
         typeof localRow.agent_session_id === 'string' ? localRow.agent_session_id.trim() : ''
       if (localKernel !== '') {
+        // 2026-12-22 第四轮 P1-B：本地 ghost root mirror（mirror 配置 + root + 占位名且非 fork）
+        // 绝不直接返回。查目录 live 行（同 id；同 id 缺失/墓碑 → null；同 kernel/candidates 仅作
+        // 补充）；目录行是合法非占位名 / TUI 合法行 / 真实 UI 中性 未命名 → 同步本地显示名后返回；
+        // 目录行缺失或本身占位 ghost（不依赖 deterministic 判断）→ return null。
+        if (
+          isGhostRootMirrorLocalRow({
+            parent_session_id: localRow.parent_session_id,
+            source: localRow.source,
+            configuration: localRow.configuration,
+            name: localRow.name
+          })
+        ) {
+          try {
+            const candidates = await this.resolveDirectoryWorkspaceCandidates(agentId, {
+              explicitWorkspaceKey: options?.workspaceKey,
+              localRow: {
+                workspace_key: localRow.workspace_key ?? null,
+                accessible_paths: localRow.accessible_paths ?? null
+              }
+            })
+            let hit = await this.findDirectoryRootRow(candidates, id)
+            if (!hit) {
+              // 同 id 目录行已 tombstone → 永不返回旧本地 ghost
+              let sameIdTombstoned = false
+              for (const workspaceKey of candidates) {
+                try {
+                  const row = await getRootSessionByIdIncludingDeleted(workspaceKey, id)
+                  if (row?.deleted === true) {
+                    sameIdTombstoned = true
+                    break
+                  }
+                } catch {
+                  // 目录读取失败按未命中处理
+                }
+              }
+              if (sameIdTombstoned) {
+                logger.info('getSession: ghost root mirror hidden (directory row tombstoned)', {
+                  agentId,
+                  id,
+                  kernelSessionId: localKernel
+                })
+                return null
+              }
+              // 同 id 目录行缺失：尝试同 kernel 目录 live 行（候选仓顺序）
+              for (const workspaceKey of candidates) {
+                try {
+                  const row = await findLiveRootSessionByKernelId(workspaceKey, localKernel)
+                  if (row) {
+                    hit = { workspaceKey, row }
+                    break
+                  }
+                } catch {
+                  // 目录读取失败继续候选
+                }
+              }
+            }
+            if (!hit) {
+              logger.info('getSession: ghost root mirror hidden (no directory row)', {
+                agentId,
+                id,
+                kernelSessionId: localKernel
+              })
+              return null
+            }
+            if (!this.isLegitDirectoryRowForGhostLocal(hit.row, localKernel)) {
+              logger.info('getSession: ghost root mirror hidden (directory placeholder ghost)', {
+                agentId,
+                id,
+                kernelSessionId: localKernel,
+                directoryId: hit.row.id,
+                directoryName: hit.row.name
+              })
+              return null
+            }
+            const directoryName = typeof hit.row.name === 'string' ? hit.row.name : ''
+            if (directoryName !== '' && directoryName !== (localRow.name ?? '')) {
+              await database
+                .update(sessionsTable)
+                .set({ name: directoryName, updated_at: new Date().toISOString() })
+                .where(eq(sessionsTable.id, id))
+              localRow.name = directoryName
+            }
+          } catch {
+            return null
+          }
+        }
         return this.enrichSessionResponse(localRow, agentId)
       }
 
@@ -1939,6 +2343,77 @@ export class SessionService extends BaseService {
     kernelId: string
   ): Promise<string | null> {
     const database = await this.getDatabase()
+    const trimmedName = typeof row.name === 'string' ? row.name.trim() : ''
+    const dirAgentId = typeof row.agent_id === 'string' ? row.agent_id.trim() : ''
+    const deterministic = row.id === kernelMirrorCherryId(kernelId)
+    // 2026-12-22 第四轮 P1-B：目录行检查（ghost mirror / 随机 id 旧 eureka ghost / fork 保护）。
+    let localRowsForEvidence: SessionRow[] = []
+    if (isPlaceholderSessionName(row.name) || isGhostDirectoryMirrorRow(row)) {
+      const byIdEvidence = await database
+        .select()
+        .from(sessionsTable)
+        .where(eq(sessionsTable.id, row.id))
+        .limit(1)
+      const byKernelEvidence = await database
+        .select()
+        .from(sessionsTable)
+        .where(eq(sessionsTable.agent_session_id, kernelId))
+      localRowsForEvidence = [...byIdEvidence]
+      for (const candidate of byKernelEvidence) {
+        if (!localRowsForEvidence.some((item) => item.id === candidate.id)) {
+          localRowsForEvidence.push(candidate)
+        }
+      }
+    }
+    const localForkEvidence = localRowsForEvidence.some(
+      (candidate) =>
+        isForkConfigurationSignal(candidate.configuration) || isForkSessionTitle(candidate.name)
+    )
+    if (!localForkEvidence && isPlaceholderSessionName(row.name)) {
+      const tuiLegit = deterministic && dirAgentId === ''
+      const realUiNeutral = trimmedName === '未命名' && !deterministic && dirAgentId !== ''
+      if (!tuiLegit && !realUiNeutral) {
+        const localNonMirrorAtId = localRowsForEvidence.some(
+          (candidate) =>
+            candidate.id === row.id && !isMirrorConfiguration(candidate.configuration)
+        )
+        const localNonMirrorSameKernel = localRowsForEvidence.some(
+          (candidate) =>
+            !isMirrorConfiguration(candidate.configuration) &&
+            !isNonRootLocalSessionRow(candidate) &&
+            typeof candidate.agent_session_id === 'string' &&
+            candidate.agent_session_id.trim() === kernelId
+        )
+        const localMirrorEvidence = localRowsForEvidence.some(
+          (candidate) =>
+            isMirrorConfiguration(candidate.configuration) && !isNonRootLocalSessionRow(candidate)
+        )
+        const deterministicGhost =
+          deterministic && dirAgentId !== '' && !localNonMirrorAtId && !localNonMirrorSameKernel
+        // P2-A：远端随机 id eureka 仅在有本地 mirror 映射（ghost 证据）时拒；
+        // 无本地 ghost / 同 id ghost 的合法远端 eureka 保守放行。
+        const remoteEurekaGhost =
+          !deterministic &&
+          trimmedName === 'eureka' &&
+          !localNonMirrorAtId &&
+          !localNonMirrorSameKernel &&
+          localMirrorEvidence
+        const otherPlaceholderGhost =
+          !deterministic &&
+          trimmedName !== 'eureka' &&
+          !localNonMirrorAtId &&
+          !localNonMirrorSameKernel
+        if (deterministicGhost || remoteEurekaGhost || otherPlaceholderGhost) {
+          logger.warn('directory shadow: refusing to materialize placeholder directory ghost row', {
+            directoryId: row.id,
+            kernelId,
+            name: row.name,
+            agentId: dirAgentId
+          })
+          return null
+        }
+      }
+    }
     const byId = await database
       .select({ id: sessionsTable.id })
       .from(sessionsTable)
@@ -2253,6 +2728,9 @@ export class SessionService extends BaseService {
     // 其展示归属委派区/子会话视图。混入主列表造成「一大堆子会话、点开空白」噪音
     //（④-b 活测实证；GetHistory 对重启后无内核映射的子会话静默返回空历史）。
     whereConditions.push(isNull(sessionsTable.parent_session_id))
+    // 2026-12-22 root 根治：ghost root mirror（root mirror + 占位名）永不出现在默认列表
+    // （includeAllSources 逃生门同样排除；fork 标题/非占位名不受影响）。
+    whereConditions.push(excludeGhostRootMirrorSql())
     // D1 子件④（2026-09-25）：来源默认过滤——主列表仅用户面会话（桥接直建/测试/
     // 渠道会话防污染）。委派区/blackbox 环/门控为全谱消费面，不经本方法。
     // `source IS NULL` 兼容兜底：data_0004 教训——单行脏数据不得从列表消失；
@@ -2343,10 +2821,21 @@ export class SessionService extends BaseService {
         accessible_paths: sessionsTable.accessible_paths,
         updated_at: sessionsTable.updated_at,
         // D1 子件④：门控观测面带 source（全谱消费面，不加来源过滤）
-        source: sessionsTable.source
+        source: sessionsTable.source,
+        // 2026-12-22 第四轮 P3：全谱接口过滤本地 ghost root mirror（不把隐藏 ghost 当会话消费）。
+        configuration: sessionsTable.configuration
       })
       .from(sessionsTable)
-    return result.map((row) => {
+    const visibleRows = result.filter(
+      (row) =>
+        !isGhostRootMirrorLocalRow({
+          parent_session_id: row.parent_session_id,
+          source: row.source,
+          configuration: row.configuration,
+          name: row.name
+        })
+    )
+    return visibleRows.map((row) => {
       const deserialized = this.deserializeJsonFields(row) as {
         accessible_paths?: string[] | null
       }
@@ -2924,18 +3413,55 @@ export class SessionService extends BaseService {
           }
         }
       }
-      // 2026-12-22：幂等命中安全补名 + 占位名自愈——仅镜像行且当前名仍为占位（空/未命名/
-      // eureka/kernel id/agent 名）时用新 title 回填或落 `未命名`，绝不覆盖真实已改名；
-      // 改名后同步目录（目录仍为占位名时），修复 UI 列表以目录 name 为准需同步的问题。
+      // 2026-12-22 root 根治（第四轮 P2-1）：本地幂等命中若为 root mirror ghost（占位名）不得用
+      // title 补名或复活；但 incoming 明确携带 fork 信号时允许把旧占位 mirror 升级为 fork
+      // （持久化 sessionKind/forkParentSessionId + 补名同步目录），不永久残留 `未命名`。
+      const existingIsGhostRootMirror = isGhostRootMirrorLocalRow({
+        parent_session_id: existingRow.parent_session_id,
+        source: existingRow.source,
+        configuration: existingRow.configuration,
+        name: existingRow.name
+      })
       const incomingTitle = typeof info.title === 'string' ? info.title.trim() : ''
       const currentName = typeof existingRow.name === 'string' ? existingRow.name.trim() : ''
+      const incomingForkSignal = isForkMirrorSignal({
+        sessionKind: info.sessionKind,
+        forkParentSessionId: info.forkParentSessionId,
+        title: incomingTitle
+      })
+      if (existingIsGhostRootMirror && !incomingForkSignal) {
+        logger.debug('registerKernelMirrorSession: local root mirror ghost idempotent hit kept hidden', {
+          cherryId: existingRow.id,
+          kernelSessionId
+        })
+        return { cherryId: existing[0].id, created: false }
+      }
+      const mergedExistingConfiguration: Record<string, unknown> = { ...existingConfiguration }
+      let configurationChanged = false
+      if (incomingForkSignal) {
+        if (info.sessionKind && mergedExistingConfiguration.sessionKind !== info.sessionKind) {
+          mergedExistingConfiguration.sessionKind = info.sessionKind
+          configurationChanged = true
+        }
+        if (
+          info.forkParentSessionId &&
+          mergedExistingConfiguration.forkParentSessionId !== info.forkParentSessionId
+        ) {
+          mergedExistingConfiguration.forkParentSessionId = info.forkParentSessionId
+          configurationChanged = true
+        }
+      }
       const placeholderNames = new Set(['', '未命名', 'eureka', kernelSessionId, info.agent ?? ''])
       if (isMirror && placeholderNames.has(currentName)) {
         const targetName = incomingTitle !== '' ? incomingTitle : '未命名'
-        if (currentName !== targetName) {
+        const nextUpdate: Record<string, unknown> = {}
+        if (currentName !== targetName) nextUpdate.name = targetName
+        if (configurationChanged) nextUpdate.configuration = JSON.stringify(mergedExistingConfiguration)
+        if (Object.keys(nextUpdate).length > 0) {
+          nextUpdate.updated_at = new Date().toISOString()
           await database
             .update(sessionsTable)
-            .set({ name: targetName, updated_at: new Date().toISOString() })
+            .set(nextUpdate as Partial<SessionRow>)
             .where(eq(sessionsTable.id, existingRow.id))
         }
         await this.syncMirrorDisplayNameToDirectory(existingRow.id, targetName)
@@ -2946,6 +3472,14 @@ export class SessionService extends BaseService {
             targetName
           })
         }
+      } else if (configurationChanged) {
+        await database
+          .update(sessionsTable)
+          .set({
+            configuration: JSON.stringify(mergedExistingConfiguration),
+            updated_at: new Date().toISOString()
+          })
+          .where(eq(sessionsTable.id, existingRow.id))
       }
       return { cherryId: existing[0].id, created: false }
     }
@@ -3030,6 +3564,13 @@ export class SessionService extends BaseService {
     if (info.parentKernelSessionId) configuration.parentKernelId = info.parentKernelSessionId
     // FIX（2026-11-18）：留存 Cherry 父锚（父行暂缺时供后续自愈；SSE 丢弃场景主锚）。
     if (info.parentCherrySessionId) configuration.parentCherryId = info.parentCherrySessionId
+    // 2026-12-22 第四轮 P2-1：fork 信号持久化（ghost 判定识别 fork 不删；无标题 fork 补名可同步）。
+    if (typeof info.sessionKind === 'string' && info.sessionKind.trim() !== '') {
+      configuration.sessionKind = info.sessionKind.trim()
+    }
+    if (typeof info.forkParentSessionId === 'string' && info.forkParentSessionId.trim() !== '') {
+      configuration.forkParentSessionId = info.forkParentSessionId.trim()
+    }
 
     const now = new Date().toISOString()
     // 2026-12-10：出生镜像行建目录（左侧 useSessions 以 workspace 目录为真相源；
@@ -3056,11 +3597,24 @@ export class SessionService extends BaseService {
       if (liveDirectoryRow?.id) id = liveDirectoryRow.id
     }
 
+    const isRootUserCandidate =
+      source === 'user' &&
+      parent === null &&
+      !info.parentKernelSessionId &&
+      !info.parentCherrySessionId
     // 2026-12-22：本地无同 kernel 行、但共享工作区目录已有同 kernel live root 行 →
     // 不插本地 mirror 行、不重写目录，直接复用目录行（跨实例 canonical identity；
     // 仅在 root user 出生路径生效，避免干扰治理/委派子镜像的父锚点自愈）。
-    if (workspaceKey && source === 'user' && parent === null && liveDirectoryRow?.id) {
+    if (workspaceKey && isRootUserCandidate && liveDirectoryRow?.id) {
       const directoryId = liveDirectoryRow.id
+      if (isGhostDirectoryMirrorRow(liveDirectoryRow)) {
+        logger.info('registerKernelMirrorSession: live directory row is ghost mirror placeholder; skipped', {
+          cherryId: directoryId,
+          kernelSessionId,
+          workspaceKey
+        })
+        return { cherryId: directoryId, created: false }
+      }
       try {
         // P2-5：保持本地先到子行 parent 锚点（含旧确定性 mirror id / parentCherryId 重指）。
         await this.healChildParentAnchorsToRootId(directoryId, kernelSessionId)
@@ -3078,6 +3632,49 @@ export class SessionService extends BaseService {
         source
       })
       return { cherryId: directoryId, created: false }
+    }
+
+    if (isRootUserCandidate) {
+      const forkSignal = isForkMirrorSignal({
+        sessionKind: info.sessionKind,
+        forkParentSessionId: info.forkParentSessionId,
+        title: incomingTitle
+      })
+      if (workspaceKey) {
+        try {
+          const includingDeleted = await findRootSessionByKernelIdIncludingDeleted(workspaceKey, kernelSessionId)
+          if (includingDeleted?.deleted) {
+            logger.info('registerKernelMirrorSession: root kernel session previously tombstoned; never resurrect', {
+              kernelSessionId,
+              workspaceKey,
+              tombstoneId: includingDeleted.row.id,
+              forkSignal
+            })
+            return { cherryId: includingDeleted.row.id, created: false }
+          }
+          if (includingDeleted && !includingDeleted.deleted) {
+            // race: live row appeared after findLiveRootSessionByKernelId；只复用不插本地 mirror
+            logger.info('registerKernelMirrorSession: live root row observed on including-deleted recheck; reused', {
+              kernelSessionId,
+              workspaceKey,
+              directoryId: includingDeleted.row.id
+            })
+            return { cherryId: includingDeleted.row.id, created: false }
+          }
+        } catch {
+          // 目录查询失败按无 tombstone 处理，继续显式 fork/跳过决策
+        }
+      }
+      if (!forkSignal) {
+        // 2026-12-22 root 根治：非显式 fork 的 root kernel session（reconcile/gap heal 旧
+        // untitled kernel、raw/test/内部会话）一律不造本地 mirror / 不写目录 / 不 sync。
+        logger.debug('registerKernelMirrorSession: non-fork root kernel session skipped (no ghost mirror)', {
+          kernelSessionId,
+          workspaceKey,
+          title: incomingTitle
+        })
+        return { cherryId: id, created: false }
+      }
     }
 
     // 二次守卫：异步准备期间探针 id 可能刚被登记（create 响应先于事件完成登记）——仍不落库。

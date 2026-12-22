@@ -200,6 +200,18 @@ function makeRealSqliteHarness() {
         from:
           (table: unknown) =>
           ({
+            ...(() => {
+              const thenable = makeThenable(() =>
+                !!fields && 'count' in fields
+                  ? [{ count: rowsWhere(table, undefined).length }]
+                  : rowsWhere(table, undefined)
+              )
+              const obj: Record<string, unknown> = {}
+              for (const key of ['then', 'orderBy', 'limit', 'offset'] as const) {
+                obj[key] = thenable[key]
+              }
+              return obj
+            })(),
             where: (cond?: unknown) => {
               const isCount = !!fields && 'count' in fields
               return makeThenable(() => (isCount ? [{ count: rowsWhere(table, cond).length }] : rowsWhere(table, cond)))
@@ -734,8 +746,9 @@ describe('写面：create / update / delete / 子会话登记（12 / 13 / 14 / 1
 
     const mirror = await service.registerKernelMirrorSession({
       kernelSessionId: 'ses_mirror_1',
-      title: 'mirror-root',
-      sourceHint: 'user'
+      title: 'mirror-root (fork #1)',
+      sourceHint: 'user',
+      sessionKind: 'fork'
     })
     expect(mirror?.created).toBe(true)
 
@@ -758,8 +771,9 @@ describe('15b) 根 kernel-mirror 出生登记（fork child）写目录；带父�
 
     const mirror = await service.registerKernelMirrorSession({
       kernelSessionId: 'ses_fork_root_mirror',
-      title: 'fork-child',
-      sourceHint: 'user'
+      title: 'fork-child (fork #1)',
+      sourceHint: 'user',
+      sessionKind: 'fork'
     })
     expect(mirror?.created).toBe(true)
 
@@ -1304,8 +1318,11 @@ describe('会话二重投影：bind 立即收敛 + 双序竞态（A）', () => {
     })
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
+    // 2026-12-22 root 根治：非 fork 的 root kernel session 不再造本地 mirror（created=false）
     const mirror = await service.registerKernelMirrorSession({ kernelSessionId: 'ses_K' })
-    expect(mirror?.created).toBe(true)
+    expect(mirror?.created).toBe(false)
+    expect(mirror?.cherryId).toBe(kernelMirrorCherryId('ses_K'))
+    expect(getLocalRow(mirror!.cherryId)).toBeUndefined()
 
     const bound = await service.bindKernelSessionMapping('session_ui', 'ses_K')
     expect(bound).toBe(true)
@@ -1313,7 +1330,6 @@ describe('会话二重投影：bind 立即收敛 + 双序竞态（A）', () => {
     const count = Number((db.prepare('SELECT COUNT(*) AS c FROM sessions').get() as { c: number }).c)
     expect(count).toBe(1)
     expect(getLocalRow('session_ui')?.agent_session_id).toBe('ses_K')
-    expect(getLocalRow(mirror!.cherryId)).toBeUndefined()
 
     const { rows } = await listRootSessions(key, { limit: 200 })
     expect(rows.map((row) => row.id)).toEqual(['session_ui'])
@@ -1937,8 +1953,9 @@ describe('2026-12-18 全量统一：目录显示权威 / workspaceRoot 归属 / 
 
     const mirror = await service.registerKernelMirrorSession({
       kernelSessionId: 'ses_owner_b',
-      title: 'owner-b-session',
+      title: 'owner-b-session (fork #1)',
       sourceHint: 'user',
+      sessionKind: 'fork',
       workspaceRoot: wsB
     })
     expect(mirror?.created).toBe(true)
@@ -2036,8 +2053,9 @@ describe('2026-12-18 全量统一：目录显示权威 / workspaceRoot 归属 / 
 
     const mirror = await service.registerKernelMirrorSession({
       kernelSessionId: 'ses_det_1',
-      title: 'deterministic',
+      title: 'deterministic (fork #1)',
       sourceHint: 'user',
+      sessionKind: 'fork',
       workspaceRoot: ws
     })
     expect(mirror?.created).toBe(true)
@@ -2178,36 +2196,40 @@ describe('2026-12-18 跨实例一致性（backfill 不覆盖/不复活 · patch/
     expect(dir.rows.find((row) => row.id === 'session-patch-name')?.name).toBe('explicit-rename')
   })
 
-  it('h2) 2026-12-22: mirror 无 title 用中性占位名（非 eureka）；幂等命中用新 title 安全补名', async () => {
+  it('h2) 2026-12-22 root 根治: 非 fork root kernel session 不造 ghost；显式 fork 才创建', async () => {
     const ws = makeWorkspace('mirror-neutral-name')
     const key = workspaceKeyOf(ws)
     const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
     seedAgent('agent-a', [ws])
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
-    const mirror = await service.registerKernelMirrorSession({
-      kernelSessionId: 'ses_name_neutral',
-      sourceHint: 'user',
-      workspaceRoot: ws,
-      agent: 'eureka'
-    })
-    expect(mirror?.created).toBe(true)
-    expect(getLocalRow(mirror!.cherryId)?.name).toBe('未命名')
-    const dir = await listRootSessions(key)
-    expect(dir.rows.find((row) => row.id === mirror!.cherryId)?.name).toBe('未命名')
-
-    const again = await service.registerKernelMirrorSession({
+    // 非 fork root（即使带 title）→ skip：无本地 mirror / 无目录行
+    const skipped = await service.registerKernelMirrorSession({
       kernelSessionId: 'ses_name_neutral',
       sourceHint: 'user',
       workspaceRoot: ws,
       agent: 'eureka',
-      title: '真实标题'
+      title: 'raw-kernel-title'
     })
-    expect(again).toEqual({ cherryId: mirror!.cherryId, created: false })
-    expect(getLocalRow(mirror!.cherryId)?.name).toBe('真实标题')
-    // P1-1：幂等命中补名后同步目录（UI 列表以目录 name 为准）
-    const dirAfter = await listRootSessions(key)
-    expect(dirAfter.rows.find((row) => row.id === mirror!.cherryId)?.name).toBe('真实标题')
+    expect(skipped?.created).toBe(false)
+    expect(skipped?.cherryId).toBe(kernelMirrorCherryId('ses_name_neutral'))
+    expect(getLocalRow(skipped!.cherryId)).toBeUndefined()
+    expect((await listRootSessions(key)).total).toBe(0)
+
+    // 显式 fork → 允许创建本地 mirror + 写目录
+    const fork = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_fork_root_1',
+      sourceHint: 'user',
+      workspaceRoot: ws,
+      agent: 'eureka',
+      title: '父标题 (fork #1)',
+      sessionKind: 'fork',
+      forkParentSessionId: 'ses_parent_1'
+    })
+    expect(fork?.created).toBe(true)
+    expect(getLocalRow(fork!.cherryId)?.name).toBe('父标题 (fork #1)')
+    const dir = await listRootSessions(key)
+    expect(dir.rows.find((row) => row.id === fork!.cherryId)?.name).toBe('父标题 (fork #1)')
   })
 
   it('h3) 2026-12-22: 共享目录已有同 kernel live root 行 → 不插本地 mirror、不重复目录', async () => {
@@ -2572,7 +2594,7 @@ describe('2026-12-18 跨实例一致性（backfill 不覆盖/不复活 · patch/
         created_at: isoAt(3)
       })
     )
-    // 4) 远端随机 id、无本地 mirror 映射 name eureka → 无法确认镜像身份，谨慎保留
+    // 4) 远端随机 id、无本地 mirror 映射 name eureka → 第五轮 P2-A：无 ghost 证据保守保留
     await upsertRootSession(
       key,
       dirRow('session_remote_random', {
@@ -2585,16 +2607,25 @@ describe('2026-12-18 跨实例一致性（backfill 不覆盖/不复活 · patch/
     )
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
-    await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    const { sessions: ghostList, total: ghostTotal } = await service.listSessions('agent-a', {
+      workspaceKey: key,
+      limit: 50,
+      offset: 0
+    })
 
-    expect(getLocalRow('session_mirror_ghost')?.name).toBe('未命名')
+    // root 根治：ghost 目录行 tombstone（不是改名）；本地 mirror 行保留 DB 但被默认列表/getSession 隐藏
+    expect(getLocalRow('session_mirror_ghost')?.name).toBe('eureka')
     expect(getLocalRow('session_real_user')?.name).toBe('eureka')
     const dir = await listRootSessions(key, { limit: 200 })
-    const dirName = (id: string): string | undefined => dir.rows.find((row) => row.id === id)?.name
-    expect(dirName('session_mirror_ghost')).toBe('未命名')
-    expect(dirName(detMirrorId)).toBe('未命名')
-    expect(dirName('session_real_user')).toBe('eureka')
-    expect(dirName('session_remote_random')).toBe('eureka')
+    const dirIds = dir.rows.map((row) => row.id)
+    expect(dirIds).not.toContain('session_mirror_ghost')
+    expect(dirIds).not.toContain(detMirrorId)
+    expect(dirIds).toContain('session_remote_random')
+    expect(dirIds).toContain('session_real_user')
+    expect(ghostTotal).toBe(2)
+    expect(ghostList.map((row) => row.id).sort()).toEqual(['session_real_user', 'session_remote_random'])
+    // ghost 本地行不可打开（directory tombstone/无 live 合法行 → null）
+    await expect(service.getSession('agent-a', 'session_mirror_ghost', { workspaceKey: key })).resolves.toBeNull()
   })
 
   it('h10) 2026-12-22 P1-2: 目录泄漏 root 行与本地 child 同 kernel → tombstone 目录行，不把 child 收敛成 root keeper', async () => {
@@ -3028,11 +3059,22 @@ describe('2026-12-18 跨实例一致性（backfill 不覆盖/不复活 · patch/
     expect(dir.rows.map((row) => row.id)).not.toContain('session_wrong_page')
   })
 
-  it('h16) 2026-12-22 收尾: legacy 无 kernel eureka 目录幽灵 tombstone；有 kernel 真实 eureka / 非 eureka 保留', async () => {
+  it('h16) 2026-12-22 收尾: legacy 无 kernel eureka 目录幽灵 tombstone；有 kernel 真实 eureka（本地非 mirror 证据）/ 非 eureka 保留', async () => {
     const ws = makeWorkspace('legacy-ghost-cleanup')
     const key = workspaceKeyOf(ws)
-    const { database, seedAgent } = makeRealSqliteHarness()
+    const { database, seedAgent, insertSession } = makeRealSqliteHarness()
     seedAgent('agent-a', [ws])
+    insertSession({
+      id: 'session_real_eureka_kernel',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: 'deepseek-flash',
+      agent_session_id: 'ses_real_eureka_k',
+      created_at: isoAt(2)
+    })
     await upsertRootSession(
       key,
       dirRow('session_legacy_ghost', {
@@ -3080,12 +3122,35 @@ describe('2026-12-18 跨实例一致性（backfill 不覆盖/不复活 · patch/
     expect(ids).toContain('session_other_no_kernel')
   })
 
-  it('h17) 2026-12-22 P3#2: 仅有本地同 kernel 另一 mirror 行时，不把随机 id 真实 UI 行 eureka 改名', async () => {
+  it('h17) 2026-12-22 root 根治: 非 mirror 真实 UI eureka 保留；本地同 kernel mirror 证据下目录占位 ghost 仍 tombstone', async () => {
     const ws = makeWorkspace('cross-id-ui-eureka')
     const key = workspaceKeyOf(ws)
     const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
     seedAgent('agent-a', [ws])
-    const mirrorId = kernelMirrorCherryId('ses_cross_ui')
+    // 1) 非 mirror 真实 UI 会话 name=eureka（随机 id）→ 保留
+    insertSession({
+      id: 'session_real_ui_eureka',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: 'deepseek-flash',
+      agent_session_id: 'ses_real_ui_eureka',
+      created_at: isoAt(1)
+    })
+    await upsertRootSession(
+      key,
+      dirRow('session_real_ui_eureka', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_real_ui_eureka',
+        name: 'eureka',
+        created_at: isoAt(1)
+      })
+    )
+    // 2) 本地 root mirror（同 kernel）+ 目录随机 id 占位 eureka → ghost（条件 a）→ tombstone
+    const mirrorId = kernelMirrorCherryId('ses_cross_ghost')
     insertSession({
       id: mirrorId,
       agent_id: 'agent-a',
@@ -3094,28 +3159,31 @@ describe('2026-12-18 跨实例一致性（backfill 不覆盖/不复活 · patch/
       source: 'user',
       name: '未命名',
       model: '',
-      agent_session_id: 'ses_cross_ui',
+      agent_session_id: 'ses_cross_ghost',
       configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
-      created_at: isoAt(1)
+      created_at: isoAt(2)
     })
     await upsertRootSession(
       key,
-      dirRow('session_real_ui_cross', {
+      dirRow('session_cross_ghost_ui', {
         workspace_key: key,
         accessible_paths: [ws],
-        agent_session_id: 'ses_cross_ui',
+        agent_session_id: 'ses_cross_ghost',
         name: 'eureka',
-        created_at: isoAt(2)
+        created_at: isoAt(3)
       })
     )
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
-    await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    const { sessions } = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(sessions.map((session) => session.id)).toEqual(['session_real_ui_eureka'])
     const dir = await listRootSessions(key, { limit: 200 })
-    expect(dir.rows.find((row) => row.id === 'session_real_ui_cross')?.name).toBe('eureka')
-    // 本地 mirror 收敛到真实 UI id（但目录真实 UI 随机 id 名未被误改）
-    expect(getLocalRow(mirrorId)).toBeUndefined()
-    expect(getLocalRow('session_real_ui_cross')?.agent_session_id).toBe('ses_cross_ui')
+    expect(dir.rows.find((row) => row.id === 'session_real_ui_eureka')?.name).toBe('eureka')
+    expect(dir.rows.find((row) => row.id === 'session_cross_ghost_ui')).toBeUndefined()
+    // 本地 mirror ghost 保留 DB 但被隐藏；真实 UI 可打开
+    expect(getLocalRow(mirrorId)?.name).toBe('未命名')
+    expect((await service.getSession('agent-a', 'session_real_ui_eureka'))?.name).toBe('eureka')
+    await expect(service.getSession('agent-a', mirrorId)).resolves.toBeNull()
   })
 
   it('h18) 2026-12-22 收尾: converge 保留本地额外 IDE roots（metaPaths 仅在本地为空时补齐）', async () => {
@@ -3264,6 +3332,738 @@ describe('2026-12-18 跨实例一致性（backfill 不覆盖/不复活 · patch/
     } finally {
       client.close()
     }
+  })
+
+  it('n1) 2026-12-22 root 根治: 非 fork root 无目录 skip 不造本地/目录；已有 tombstone 永不复活', async () => {
+    const ws = makeWorkspace('root-skip-tombstone')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const skipped = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_root_plain',
+      title: 'plain root',
+      sourceHint: 'user',
+      workspaceRoot: ws
+    })
+    expect(skipped?.created).toBe(false)
+    expect(getLocalRow(kernelMirrorCherryId('ses_root_plain'))).toBeUndefined()
+    expect((await listRootSessions(key)).total).toBe(0)
+
+    await upsertRootSession(
+      key,
+      dirRow('session_tomb_ui', {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_tomb',
+        name: '已删会话',
+        created_at: isoAt(1)
+      })
+    )
+    await tombstoneRootSession(key, 'session_tomb_ui')
+    const afterTomb = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_tomb',
+      title: 'fork #1',
+      sessionKind: 'fork',
+      sourceHint: 'user',
+      workspaceRoot: ws
+    })
+    expect(afterTomb?.created).toBe(false)
+    expect(getLocalRow(kernelMirrorCherryId('ses_tomb'))).toBeUndefined()
+    expect(getLocalRow('session_tomb_ui')).toBeUndefined()
+    expect((await listRootSessions(key)).total).toBe(0)
+  })
+
+  it('n2) 2026-12-22 root 根治: 仅 fork 标题模式（无 sessionKind）也允许创建且正常可见', async () => {
+    const ws = makeWorkspace('root-fork-title-only')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const fork = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_fork_title_only',
+      title: '父标题 (fork #2)',
+      sourceHint: 'user',
+      workspaceRoot: ws
+    })
+    expect(fork?.created).toBe(true)
+    expect(getLocalRow(fork!.cherryId)?.name).toBe('父标题 (fork #2)')
+    const dir = await listRootSessions(key)
+    expect(dir.rows.find((row) => row.id === fork!.cherryId)?.name).toBe('父标题 (fork #2)')
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions[0]?.id).toBe(fork!.cherryId)
+    const got = await service.getSession('agent-a', fork!.cherryId, { workspaceKey: key })
+    expect(got?.id).toBe(fork!.cherryId)
+  })
+
+  it('n3) 2026-12-22 root 根治: TUI/桥合法行（deterministic id, agent_id 空）复用不插本地；eureka→未命名保留', async () => {
+    const ws = makeWorkspace('root-tui-legit')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    await upsertRootSession(
+      key,
+      dirRow('session_ses_tui_legit', {
+        agent_id: '',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_tui_legit',
+        name: 'eureka',
+        created_at: isoAt(1)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const reg = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_tui_legit',
+      title: 'incoming-title',
+      sourceHint: 'user',
+      workspaceRoot: ws
+    })
+    expect(reg).toEqual({ cherryId: 'session_ses_tui_legit', created: false })
+    expect(getLocalRow('session_ses_tui_legit')).toBeUndefined()
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions[0]?.id).toBe('session_ses_tui_legit')
+    const dir = await listRootSessions(key)
+    expect(dir.rows.find((row) => row.id === 'session_ses_tui_legit')?.name).toBe('未命名')
+  })
+
+  it('n4) 2026-12-22 root 根治: live 目录 ghost 占位行也不新建本地 mirror；heal 后 tombstone', async () => {
+    const ws = makeWorkspace('root-live-ghost')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const ghostId = kernelMirrorCherryId('ses_live_ghost')
+    await upsertRootSession(
+      key,
+      dirRow(ghostId, {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_live_ghost',
+        name: 'eureka',
+        created_at: isoAt(1)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const reg = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_live_ghost',
+      sourceHint: 'user',
+      workspaceRoot: ws,
+      sessionKind: 'fork',
+      title: 'fork #1'
+    })
+    expect(reg).toEqual({ cherryId: ghostId, created: false })
+    expect(getLocalRow(ghostId)).toBeUndefined()
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(0)
+    expect((await listRootSessions(key)).rows.find((row) => row.id === ghostId)).toBeUndefined()
+  })
+
+  it('n5) 2026-12-22 root 根治: 本地逃生门默认列表排除 root mirror ghost（keep 谓词同源）', async () => {
+    const ws = makeWorkspace('root-local-fallback-hide')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    insertSession({
+      id: 'session_ghost_local_fallback',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: '',
+      agent_session_id: 'ses_ghost_local_fallback',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    insertSession({
+      id: 'session_real_local_fallback',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '真实会话',
+      model: 'deepseek-flash',
+      agent_session_id: 'ses_real_local_fallback',
+      created_at: isoAt(2)
+    })
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const { sessions, total } = await service.listSessions('agent-a', {
+      workspaceKey: key,
+      includeAllSources: true,
+      limit: 20,
+      offset: 0
+    })
+    expect(total).toBe(1)
+    expect(sessions.map((session) => session.id)).toEqual(['session_real_local_fallback'])
+  })
+
+  it('n6) 2026-12-22 root 根治: materializeDirectoryShadow 拒绝 ghost 目录行（不造 shadow）', async () => {
+    const ws = makeWorkspace('root-materialize-ghost')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const ghostId = kernelMirrorCherryId('ses_ghost_materialize')
+    await upsertRootSession(
+      key,
+      dirRow(ghostId, {
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_ghost_materialize',
+        name: 'eureka',
+        created_at: isoAt(1)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const got = await service.getSession('agent-a', ghostId, { workspaceKey: key })
+    expect(got).toBeNull()
+    expect(getLocalRow(ghostId)).toBeUndefined()
+  })
+
+  it('n7) 2026-12-22 第四轮 P1-A: 真实 UI 未命名随机 id 与本地同 kernel mirror 共存 → 保留真实 UI、repair 收敛、不 tombstone', async () => {
+    const ws = makeWorkspace('p1a-real-ui-untitled')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const realUiId = 'session_1797914551923_t2xadjkt1'
+    const kernelId = 'ses_video_6k2'
+    const mirrorId = kernelMirrorCherryId(kernelId)
+    insertSession({
+      id: mirrorId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: '',
+      agent_session_id: kernelId,
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    await upsertRootSession(
+      key,
+      dirRow(realUiId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: '未命名',
+        created_at: isoAt(2)
+      })
+    )
+    await upsertRootSession(
+      key,
+      dirRow(mirrorId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: 'eureka',
+        created_at: isoAt(3)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions.map((session) => session.id)).toEqual([realUiId])
+    expect(listed.sessions[0]?.name).toBe('未命名')
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.map((row) => row.id)).toEqual([realUiId])
+    expect(dir.rows[0]?.name).toBe('未命名')
+    // 本地 mirror 收敛到真实 UI id，且剥离 mirror 结构性配置
+    expect(getLocalRow(mirrorId)).toBeUndefined()
+    const converged = getLocalRow(realUiId)
+    expect(converged).toBeDefined()
+    expect(converged?.agent_session_id).toBe(kernelId)
+    expect(String(converged?.configuration ?? '')).not.toContain('"mirror":true')
+    const got = await service.getSession('agent-a', realUiId, { workspaceKey: key })
+    expect(got?.id).toBe(realUiId)
+    expect(got?.name).toBe('未命名')
+    await expect(service.getSession('agent-a', mirrorId, { workspaceKey: key })).resolves.toBeNull()
+  })
+
+  it('n8) 2026-12-22 第四轮 P2-3: 本地 mirror 真实 title 而目录占位 → 同步 title、不得 tombstone', async () => {
+    const ws = makeWorkspace('p2-3-mirror-real-title')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const kernelId = 'ses_mirror_title'
+    const mirrorId = kernelMirrorCherryId(kernelId)
+    insertSession({
+      id: mirrorId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '真实标题',
+      model: '',
+      agent_session_id: kernelId,
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    await upsertRootSession(
+      key,
+      dirRow(mirrorId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions[0]?.id).toBe(mirrorId)
+    expect(listed.sessions[0]?.name).toBe('真实标题')
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.find((row) => row.id === mirrorId)?.name).toBe('真实标题')
+    expect(getLocalRow(mirrorId)).toBeDefined()
+  })
+
+  it('n9a) 2026-12-22 第四轮 P1-B: 旧随机 id 本地 ghost + 同 id 目录 eureka 行 → getSession null', async () => {
+    const ws = makeWorkspace('p1b-old-ghost-dir')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const ghostId = 'session_old_ghost_rand_1'
+    const kernelId = 'ses_old_ghost_rand_1'
+    insertSession({
+      id: ghostId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: '',
+      agent_session_id: kernelId,
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    await upsertRootSession(
+      key,
+      dirRow(ghostId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    await expect(service.getSession('agent-a', ghostId, { workspaceKey: key })).resolves.toBeNull()
+  })
+
+  it('n9b) 2026-12-22 第四轮 P1-B: 本地 mirror 占位但目录同名行已真实改名 → 返回合法名并同步本地', async () => {
+    const ws = makeWorkspace('p1b-old-ghost-renamed')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const ghostId = 'session_old_ghost_rand_2'
+    const kernelId = 'ses_old_ghost_rand_2'
+    insertSession({
+      id: ghostId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: '',
+      agent_session_id: kernelId,
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    await upsertRootSession(
+      key,
+      dirRow(ghostId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: '真实改名',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const got = await service.getSession('agent-a', ghostId, { workspaceKey: key })
+    expect(got?.id).toBe(ghostId)
+    expect(got?.name).toBe('真实改名')
+    expect(getLocalRow(ghostId)?.name).toBe('真实改名')
+  })
+
+  it('n9c) 2026-12-22 第四轮 P1-B/P2-4: 旧随机 id 目录 ghost（无合法非 mirror 证据）materialize 拒绝 + getSession null', async () => {
+    const ws = makeWorkspace('p1b-materialize-ghost')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const kernelId = 'ses_remote_ghost_rand'
+    insertSession({
+      id: kernelMirrorCherryId(kernelId),
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: '',
+      agent_session_id: kernelId,
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    const remoteGhostId = 'session_remote_ghost_rand'
+    await upsertRootSession(
+      key,
+      dirRow(remoteGhostId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    await expect(service.getSession('agent-a', remoteGhostId, { workspaceKey: key })).resolves.toBeNull()
+    expect(getLocalRow(remoteGhostId)).toBeUndefined()
+    expect(getLocalRow(kernelMirrorCherryId(kernelId))).toBeDefined()
+  })
+
+  it('n9d) 2026-12-22 第四轮 P2-5: TUI deterministic 未命名（agent_id 空）不可误拒、visible + getSession 可打开', async () => {
+    const ws = makeWorkspace('p2-5-tui-untitled')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const kernelId = 'ses_tui_untitled'
+    const tuiId = kernelMirrorCherryId(kernelId)
+    await upsertRootSession(
+      key,
+      dirRow(tuiId, {
+        agent_id: '',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: '未命名',
+        created_at: isoAt(1)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions[0]?.id).toBe(tuiId)
+    const got = await service.getSession('agent-a', tuiId, { workspaceKey: key })
+    expect(got?.id).toBe(tuiId)
+    expect(got?.name).toBe('未命名')
+    expect(getLocalRow(tuiId)).toBeDefined()
+  })
+
+  it('n10) 2026-12-22 第四轮 P2-1: fork 配置持久化 + 无标题 未命名 不删 + title 到达幂等补名同步目录', async () => {
+    const ws = makeWorkspace('p2-1-fork-untitled-then-title')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const first = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_fork_notitle',
+      sessionKind: 'fork',
+      forkParentSessionId: 'ses_parent_f',
+      sourceHint: 'user',
+      workspaceRoot: ws
+    })
+    expect(first?.created).toBe(true)
+    const forkId = first!.cherryId
+    expect(forkId).toBe(kernelMirrorCherryId('ses_fork_notitle'))
+    const local = getLocalRow(forkId)
+    expect(local?.name).toBe('未命名')
+    const cfg = JSON.parse(String(local?.configuration)) as Record<string, unknown>
+    expect(cfg.sessionKind).toBe('fork')
+    expect(cfg.forkParentSessionId).toBe('ses_parent_f')
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions[0]?.id).toBe(forkId)
+
+    const second = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_fork_notitle',
+      sessionKind: 'fork',
+      forkParentSessionId: 'ses_parent_f',
+      title: '父标题 (fork #1)',
+      sourceHint: 'user',
+      workspaceRoot: ws
+    })
+    expect(second).toEqual({ cherryId: forkId, created: false })
+    expect(getLocalRow(forkId)?.name).toBe('父标题 (fork #1)')
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.find((row) => row.id === forkId)?.name).toBe('父标题 (fork #1)')
+  })
+
+  it('n11) 2026-12-22 第四轮 P2-2: legacy 无 kernel eureka 仅在本地非 mirror 且有 messages 时保留；空 archived 仍清理', async () => {
+    const ws = makeWorkspace('p2-2-legacy-eureka')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, db } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const realId = 'session_real_user_eureka_legacy'
+    const emptyId = 'session_empty_user_eureka_legacy'
+    insertSession({
+      id: realId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: 'deepseek-flash',
+      agent_session_id: null,
+      created_at: isoAt(1)
+    })
+    insertSession({
+      id: emptyId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: 'deepseek-flash',
+      agent_session_id: null,
+      created_at: isoAt(2)
+    })
+    db.prepare('INSERT INTO session_messages (id, session_id) VALUES (?, ?)').run(1 as never, realId as never)
+    await upsertRootSession(key, dirRow(realId, { workspace_key: key, accessible_paths: [ws], agent_session_id: null, name: 'eureka', content_state: 'archived', created_at: isoAt(1) }))
+    await upsertRootSession(key, dirRow(emptyId, { workspace_key: key, accessible_paths: [ws], agent_session_id: null, name: 'eureka', content_state: 'archived', created_at: isoAt(2) }))
+    await upsertRootSession(key, dirRow('session_legacy_ghost_no_local', { workspace_key: key, accessible_paths: [ws], agent_session_id: null, name: 'eureka', content_state: 'archived', created_at: isoAt(3) }))
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions[0]?.id).toBe(realId)
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.map((row) => row.id)).toEqual([realId])
+  })
+
+  it('n12) 2026-12-22 第五轮 P2-A: 远端随机 id 真实用户 eureka（无本地 mirror 映射）保守保留 → 列表可见 + getSession/materialize 不拒', async () => {
+    const ws = makeWorkspace('p2-4-remote-random-eureka')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const remoteId = 'session_remote_random_eureka_real'
+    await upsertRootSession(
+      key,
+      dirRow(remoteId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: 'ses_remote_random_eureka_real',
+        name: 'eureka',
+        created_at: isoAt(1)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    // 目录回退 materialize 不得无证据拒绝合法远端 eureka
+    const got = await service.getSession('agent-a', remoteId, { workspaceKey: key })
+    expect(got?.id).toBe(remoteId)
+    expect(got?.name).toBe('eureka')
+    expect(getLocalRow(remoteId)).toBeDefined()
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions.map((session) => session.id)).toEqual([remoteId])
+    expect(listed.sessions[0]?.name).toBe('eureka')
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.find((row) => row.id === remoteId)?.name).toBe('eureka')
+  })
+
+  it('n12b) 2026-12-22 第五轮 P2-A: 远端随机 id eureka ghost 有本地同 kernel mirror 映射证据 → tombstone（本地行不删）', async () => {
+    const ws = makeWorkspace('p2-4-remote-random-eureka-ghost-evidence')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const kernelId = 'ses_remote_random_eureka_ghost_ev'
+    const mirrorId = kernelMirrorCherryId(kernelId)
+    insertSession({
+      id: mirrorId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: '',
+      agent_session_id: kernelId,
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    const ghostId = 'session_remote_random_eureka_ghost_ev'
+    await upsertRootSession(
+      key,
+      dirRow(ghostId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(0)
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.find((row) => row.id === ghostId)).toBeUndefined()
+    expect(getLocalRow(mirrorId)).toBeDefined()
+  })
+
+  it('n12c) 2026-12-22 第五轮 P3: 真实 UI 未命名 + 本地同 kernel mirror 有真实 title → 真实 UI 行保留 未命名、不被 realTitleAtKernel 改名/删除；同 id mirror 真实 title 仍同步（n8 保持）', async () => {
+    const ws = makeWorkspace('p3-real-ui-untitled-mirror-title')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession, getSession: getLocalRow } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const kernelId = 'ses_real_ui_untitled_with_mirror_title'
+    const mirrorId = kernelMirrorCherryId(kernelId)
+    insertSession({
+      id: mirrorId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '镜像真实标题',
+      model: '',
+      agent_session_id: kernelId,
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    const realUiId = 'session_1797914551999_real_ui_untitled'
+    await upsertRootSession(
+      key,
+      dirRow(realUiId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: '未命名',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions.map((session) => session.id)).toEqual([realUiId])
+    expect(listed.sessions[0]?.name).toBe('未命名')
+    const dir = await listRootSessions(key, { limit: 200 })
+    const realUiRow = dir.rows.find((row) => row.id === realUiId)
+    expect(realUiRow).toBeDefined()
+    expect(realUiRow?.name).toBe('未命名')
+    // 本地 mirror 收敛到真实 UI id，但真实 UI 未命名不得被镜像真实 title 覆盖
+    expect(getLocalRow(mirrorId)).toBeUndefined()
+    expect(getLocalRow(realUiId)?.name).toBe('未命名')
+    const got = await service.getSession('agent-a', realUiId, { workspaceKey: key })
+    expect(got?.id).toBe(realUiId)
+    expect(got?.name).toBe('未命名')
+  })
+
+  it('n12d) 2026-12-22 第五轮 P3: 同 id 本地 mirror 真实 title + 目录占位 → 仍同步 title（n8 语义保持）', async () => {
+    const ws = makeWorkspace('p3-same-id-mirror-title-sync')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    const kernelId = 'ses_same_id_mirror_title'
+    const mirrorId = kernelMirrorCherryId(kernelId)
+    insertSession({
+      id: mirrorId,
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '同 id 真实标题',
+      model: '',
+      agent_session_id: kernelId,
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    await upsertRootSession(
+      key,
+      dirRow(mirrorId, {
+        agent_id: 'agent-a',
+        workspace_key: key,
+        accessible_paths: [ws],
+        agent_session_id: kernelId,
+        name: 'eureka',
+        created_at: isoAt(2)
+      })
+    )
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const listed = await service.listSessions('agent-a', { workspaceKey: key, limit: 50, offset: 0 })
+    expect(listed.total).toBe(1)
+    expect(listed.sessions[0]?.name).toBe('同 id 真实标题')
+    const dir = await listRootSessions(key, { limit: 200 })
+    expect(dir.rows.find((row) => row.id === mirrorId)?.name).toBe('同 id 真实标题')
+  })
+
+  it('n13) 2026-12-22 第四轮 P3: listGateSessions 过滤本地 ghost root mirror，保留真实行与 fork 占位行', async () => {
+    const ws = makeWorkspace('p3-gate-filter')
+    const key = workspaceKeyOf(ws)
+    const { database, seedAgent, insertSession } = makeRealSqliteHarness()
+    seedAgent('agent-a', [ws])
+    insertSession({
+      id: 'session_gate_ghost',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: 'eureka',
+      model: '',
+      agent_session_id: 'ses_gate_ghost',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true }),
+      created_at: isoAt(1)
+    })
+    insertSession({
+      id: 'session_gate_real',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '真实会话',
+      model: 'deepseek-flash',
+      agent_session_id: 'ses_gate_real',
+      created_at: isoAt(2)
+    })
+    insertSession({
+      id: 'session_gate_fork_untitled',
+      agent_id: 'agent-a',
+      workspace_key: key,
+      accessible_paths: [ws],
+      source: 'user',
+      name: '未命名',
+      model: '',
+      agent_session_id: 'ses_gate_fork',
+      configuration: JSON.stringify({ kind: 'kernel-mirror', mirror: true, sessionKind: 'fork' }),
+      created_at: isoAt(3)
+    })
+    vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
+
+    const rows = await service.listGateSessions()
+    const ids = rows.map((row) => row.id)
+    expect(ids).toContain('session_gate_real')
+    expect(ids).toContain('session_gate_fork_untitled')
+    expect(ids).not.toContain('session_gate_ghost')
   })
 
   it('h) syncRootSessionToDirectory 不回滚目录已存在新名；目录缺失行仍写入本地 name', async () => {

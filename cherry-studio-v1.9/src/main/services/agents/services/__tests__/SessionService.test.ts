@@ -977,7 +977,10 @@ describe('D1 子件③ registerKernelMirrorSession 核镜像登记器', () => {
 
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
-    const result = await service.registerKernelMirrorSession({ kernelSessionId: 'ses_race' })
+    const result = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_race',
+      sessionKind: 'fork'
+    })
 
     expect(result).toEqual({ cherryId: 'session_winner', created: false })
   })
@@ -994,7 +997,10 @@ describe('D1 子件③ registerKernelMirrorSession 核镜像登记器', () => {
 
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
-    const result = await service.registerKernelMirrorSession({ kernelSessionId: 'ses_race' })
+    const result = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_race',
+      sessionKind: 'fork'
+    })
 
     expect(result).toEqual({ cherryId: 'session_winner', created: false })
   })
@@ -1009,7 +1015,9 @@ describe('D1 子件③ registerKernelMirrorSession 核镜像登记器', () => {
 
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
-    await expect(service.registerKernelMirrorSession({ kernelSessionId: 'ses_x' })).rejects.toThrow('database is locked')
+    await expect(
+      service.registerKernelMirrorSession({ kernelSessionId: 'ses_x', sessionKind: 'fork' })
+    ).rejects.toThrow('database is locked')
   })
 
   it('父锚点未解析（父核会话未登记）仍完成出生登记：parent_session_id NULL + parentKernelId 留存待愈合', async () => {
@@ -1044,7 +1052,10 @@ describe('D1 子件③ registerKernelMirrorSession 核镜像登记器', () => {
 
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
-    const result = await service.registerKernelMirrorSession({ kernelSessionId: 'ses_parent_kernel' })
+    const result = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_parent_kernel',
+      sessionKind: 'fork'
+    })
 
     expect(result?.created).toBe(true)
     // 红归因锚（未自愈时）：孤儿行永远缺锚（F5 委派区对 task 子会话零呈现）

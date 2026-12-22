@@ -737,6 +737,52 @@ export async function findLiveRootSessionByKernelId(
 }
 
 /**
+ * 2026-12-22 root 根治：按 (workspace_key, agent_session_id) 查含 deleted 的 root user 行。
+ * 优先 live（deleted=0）行，其次墓碑行；调用方据此实现「tombstone 永不复活」。
+ * 目录不可用/异常 → warn 返回 null（调用方按降级处理）。
+ */
+export async function findRootSessionByKernelIdIncludingDeleted(
+  workspaceKey: string,
+  kernelSessionId: string
+): Promise<{ row: RootSessionRow; deleted: boolean } | null> {
+  const wsKey = typeof workspaceKey === 'string' ? workspaceKey.trim() : ''
+  const kernelId = typeof kernelSessionId === 'string' ? kernelSessionId.trim() : ''
+  if (!wsKey || !kernelId) return null
+  try {
+    const ready = await ensureWorkspaceDirectory(wsKey)
+    if (!ready) {
+      logger.warn('workspace session directory unavailable for including-deleted root lookup', {
+        workspaceKey: wsKey,
+        kernelSessionId: kernelId
+      })
+      return null
+    }
+    const result = await getClient(wsKey).execute({
+      sql: `SELECT id, agent_id, agent_type, name, model, source, parent_session_id,
+                   accessible_paths, workspace_key, agent_session_id, content_state,
+                   deleted, sort_order, created_at, updated_at
+            FROM root_sessions
+            WHERE workspace_key = ? AND agent_session_id = ?
+              AND parent_session_id IS NULL AND source = 'user'
+            ORDER BY CASE WHEN deleted = 0 THEN 0 ELSE 1 END ASC, created_at ASC, id ASC
+            LIMIT 1`,
+      args: [wsKey, kernelId]
+    })
+    const row = result.rows[0]
+    if (!row) return null
+    const parsed = mapRow(row as unknown as Record<string, unknown>)
+    return { row: parsed, deleted: parsed.deleted === true }
+  } catch (error) {
+    logger.warn('workspace session directory including-deleted root lookup failed', {
+      workspaceKey: wsKey,
+      kernelSessionId: kernelId,
+      error: error instanceof Error ? error.message : String(error)
+    })
+    return null
+  }
+}
+
+/**
  * 单行目录查询（含已删除墓碑行）：物理硬删幂等复删用——本地 sessions 行已删后，
  * 仍可从墓碑行（保留 agent_session_id）解析核 id。目录不可用返回 null（调用方降级）。
  */

@@ -543,7 +543,8 @@ describe('WP-A · registerKernelMirrorSession 无父行时优先所属会话根�
 
     const mirror = await service.registerKernelMirrorSession({
       kernelSessionId: 'ses_wp_a_mirror',
-      title: 'mirror-owner-root'
+      title: 'mirror-owner-root (fork #1)',
+      sessionKind: 'fork'
     })
     expect(mirror?.created).toBe(true)
     const row = getSession(mirror!.cherryId)
@@ -565,7 +566,8 @@ describe('WP-A · registerKernelMirrorSession 无父行时优先所属会话根�
 
     const mirror = await service.registerKernelMirrorSession({
       kernelSessionId: 'ses_wp_a_mirror_empty',
-      title: 'mirror-empty-owner-root'
+      title: 'mirror-empty-owner-root (fork #1)',
+      sessionKind: 'fork'
     })
     expect(mirror?.created).toBe(true)
     const row = getSession(mirror!.cherryId)
@@ -782,7 +784,11 @@ describe('F-04 · 目录投影（改名 / 子会话 / 核镜像）', () => {
 
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
-    const res = await service.registerKernelMirrorSession({ kernelSessionId: 'ses_mirror_1', title: '子任务标题' })
+    const res = await service.registerKernelMirrorSession({
+      kernelSessionId: 'ses_mirror_1',
+      title: '子任务标题 (fork #1)',
+      sessionKind: 'fork'
+    })
     expect(res?.created).toBe(true)
 
     // 2026-12-16：fork child 即 root kernel-mirror（无父锚、source=user）→ 必须写目录，左侧才可见。

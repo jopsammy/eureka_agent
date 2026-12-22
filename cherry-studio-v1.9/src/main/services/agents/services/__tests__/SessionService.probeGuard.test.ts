@@ -203,7 +203,8 @@ describe('probe mirror guard', () => {
 
     const result = await service.registerKernelMirrorSession({
       kernelSessionId: probeId,
-      agent: 'eureka'
+      agent: 'eureka',
+      sessionKind: 'fork'
     })
     expect(result).toBeNull()
     expect(insertHookCalled).toBe(true)

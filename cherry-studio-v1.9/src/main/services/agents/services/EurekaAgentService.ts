@@ -11639,6 +11639,10 @@ export interface KernelMirrorSessionInfo {
   timeUpdated?: number
   /** 2026-12-18 全量统一：内核 workspace_root（会话归属依据；缺省由登记器按既有逻辑兜底）。 */
   workspaceRoot?: string
+  /** 2026-12-22 root 根治：核 session_kind（fork / branch / compact / spawn）。 */
+  sessionKind?: string
+  /** 2026-12-22 root 根治：核 fork 父会话 id（fork lineage 信号；非 parentID）。 */
+  forkParentSessionId?: string
 }
 
 export interface KernelMirrorRegistrationDeps {
@@ -11853,15 +11857,35 @@ function extractKernelMirrorPayload(
   const workspaceRoot = record
     ? asString(record.workspace_root ?? (metadata ? metadata.workspace_root : undefined) ?? '').trim()
     : ''
+  // 2026-12-22 root 根治：fork 信号（事件 data 顶层 / info / metadata 均可携带）。
+  const sessionKind = asString(
+    fieldOf(event, 'session_kind', record ? record.session_kind : undefined)
+  ).trim()
+  const forkParentSessionId = asString(
+    fieldOf(
+      event,
+      'fork_parent_session_id',
+      metadata?.fork_parent_session_id ?? (record ? record.fork_parent_session_id : undefined)
+    )
+  ).trim()
   const fields: Omit<KernelMirrorSessionInfo, 'kernelSessionId'> = {}
   if (parentKernelSessionId) fields.parentKernelSessionId = parentKernelSessionId
   if (parentCherrySessionId) fields.parentCherrySessionId = parentCherrySessionId
   if (agent) fields.agent = agent
   if (title) fields.title = title
   if (workspaceRoot) fields.workspaceRoot = workspaceRoot
+  if (sessionKind) fields.sessionKind = sessionKind
+  if (forkParentSessionId) fields.forkParentSessionId = forkParentSessionId
   // 稀疏判定：无 info 投影或投影零字段——需反查核补字段（勘察 §D8：载荷完整性未实证）
   const sparse =
-    !record || (!parentKernelSessionId && !parentCherrySessionId && !agent && !title && !workspaceRoot)
+    !record ||
+    (!parentKernelSessionId &&
+      !parentCherrySessionId &&
+      !agent &&
+      !title &&
+      !workspaceRoot &&
+      !sessionKind &&
+      !forkParentSessionId)
   return { kernelSessionId, fields, sparse }
 }
 
@@ -11894,6 +11918,8 @@ async function handleKernelMirrorBirthEvent(
         if (fetched.agent) fields.agent = fetched.agent
         if (fetched.title) fields.title = fetched.title
         if (fetched.workspaceRoot) fields.workspaceRoot = fetched.workspaceRoot
+        if (fetched.sessionKind) fields.sessionKind = fetched.sessionKind
+        if (fetched.forkParentSessionId) fields.forkParentSessionId = fetched.forkParentSessionId
       }
     } catch (error) {
       // 反查失败降级为载荷字段登记（幂等键仍在，父锚点待自愈）——不阻断出生登记
@@ -11998,7 +12024,9 @@ export async function reconcileKernelMirrorSessions(
         ...(info.parentCherrySessionId ? { parentCherrySessionId: info.parentCherrySessionId } : {}),
         ...(info.agent ? { agent: info.agent } : {}),
         ...(info.title ? { title: info.title } : {}),
-        ...(info.workspaceRoot ? { workspaceRoot: info.workspaceRoot } : {})
+        ...(info.workspaceRoot ? { workspaceRoot: info.workspaceRoot } : {}),
+        ...(info.sessionKind ? { sessionKind: info.sessionKind } : {}),
+        ...(info.forkParentSessionId ? { forkParentSessionId: info.forkParentSessionId } : {})
       })
       if (!result) {
         failed++ // fail-closed 拒绝（无归属 agent）——计数留痕，不上抛
@@ -12202,7 +12230,9 @@ export function runKernelMirrorGapHealOnce(
           ...(info.parentCherrySessionId ? { parentCherrySessionId: info.parentCherrySessionId } : {}),
           ...(info.agent ? { agent: info.agent } : {}),
           ...(info.title ? { title: info.title } : {}),
-          ...(info.workspaceRoot ? { workspaceRoot: info.workspaceRoot } : {})
+          ...(info.workspaceRoot ? { workspaceRoot: info.workspaceRoot } : {}),
+          ...(info.sessionKind ? { sessionKind: info.sessionKind } : {}),
+          ...(info.forkParentSessionId ? { forkParentSessionId: info.forkParentSessionId } : {})
         })
         if (!registered) {
           summary.failed++
@@ -13279,6 +13309,18 @@ function mapKernelSessionRecord(record: unknown): KernelMirrorSessionInfo | null
     r.workspace_root ?? (metadata ? metadata.workspace_root : undefined) ?? ''
   ).trim()
   if (workspaceRoot) info.workspaceRoot = workspaceRoot
+  // 2026-12-22 root 根治：fork 信号（顶层 / metadata 读面）。
+  const sessionKind = asString(
+    r.session_kind ?? r.sessionKind ?? (metadata ? metadata.session_kind : undefined) ?? ''
+  ).trim()
+  if (sessionKind) info.sessionKind = sessionKind
+  const forkParentSessionId = asString(
+    r.fork_parent_session_id ??
+      r.forkParentSessionId ??
+      (metadata ? metadata.fork_parent_session_id : undefined) ??
+      ''
+  ).trim()
+  if (forkParentSessionId) info.forkParentSessionId = forkParentSessionId
   // E51-c 二批：time.created 提取（毫秒；核 Session 对象 time 投影，缺省不设）。
   // R17-FIX R-PANEL：legacy 行以 `created_at_ms` 提供创建时刻（time.created 缺省时兜底）。
   const time = r.time as Record<string, unknown> | null | undefined

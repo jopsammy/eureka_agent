@@ -657,6 +657,94 @@ class TestCreateSessionRegistration(_BridgeCatalogCase):
         self.assertEqual(rows[0]["name"], "Existing Name")
         self.assertEqual(rows[0]["agent_session_id"], "ses_loaded_9")
 
+    def test_create_without_title_uses_neutral_placeholder_name(self) -> None:
+        ws = self._new_ws()
+        resp = self._post_create({
+            "agent": "eureka",
+            "location": {"directory": ws},
+        })
+        self.assertEqual(resp.status_code, 200, resp.text)
+        path = _db_path(ws)
+        rows = _db_rows(path)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["name"], "未命名")
+        self.assertNotEqual(rows[0]["name"], "eureka")
+        self.assertEqual(rows[0]["agent_id"], "")
+        self.assertEqual(rows[0]["agent_session_id"], "ses_created_1")
+
+    def test_tui_agent_catalog_payloads_keep_agent_id_empty(self) -> None:
+        # 2026-12-22 第四轮 P2-5：TUI 静态代理表 = eureka/Geass/Homura/GN-004（均非 agent_ 前缀）；
+        # 自定义代理如 my-agent 亦非 agent_ 前缀 —— 目录行 agent_id 恒空，不被 deterministic ghost 误判。
+        # 2026-12-22 第五轮 P2-B：TUI 自定义 `agent_*` / `agent_agent_x` 同样不得写入 agent_id。
+        for agent in (
+            "eureka", "Geass", "Homura", "GN-004", "my-agent",
+            "agent_agent_x", "agent_custom_1", "agent_custom_y",
+        ):
+            ws = self._new_ws()
+            resp = self._post_create({
+                "agent": agent,
+                "location": {"directory": ws},
+            })
+            self.assertEqual(resp.status_code, 200, resp.text)
+            rows = _db_rows(_db_path(ws))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["name"], "未命名")
+            self.assertEqual(rows[0]["agent_id"], "")
+            self.assertEqual(rows[0]["agent_type"], agent)
+            self.assertEqual(rows[0]["agent_session_id"], "ses_created_1")
+
+    def test_tui_agent_star_custom_agents_catalog_listed_and_isolated(self) -> None:
+        # 2026-12-22 第五轮 P2-B：多个自定义 `agent_*` 会话（无 title / title 空）
+        # 均以 agent_id='' 入目录行、agent_type 保留原 agent，且可被 catalog 列出/隔离。
+        ws = self._new_ws()
+        cases = [
+            ("agent_agent_x", "ses_tui_x", None),
+            ("agent_custom_1", "ses_tui_c1", ""),
+            ("agent_custom_2", "ses_tui_c2", "   "),
+        ]
+        for agent, sid, title in cases:
+            _MockKernelHandler.CREATE_ID = sid
+            body: dict = {"agent": agent, "location": {"directory": ws}}
+            if title is not None:
+                body["title"] = title
+            resp = self._post_create(body)
+            self.assertEqual(resp.status_code, 200, resp.text)
+        rows = {r["agent_session_id"]: r for r in _db_rows(_db_path(ws))}
+        self.assertEqual(set(rows), {"ses_tui_x", "ses_tui_c1", "ses_tui_c2"})
+        for agent, sid, _title in cases:
+            row = rows[sid]
+            self.assertEqual(row["agent_id"], "")
+            self.assertEqual(row["agent_type"], agent)
+            self.assertEqual(row["name"], "未命名")
+            self.assertEqual(row["id"], "session_" + sid)
+            self.assertEqual(row["source"], "user")
+
+        data = self._catalog(workspace_root=ws).json()["data"]
+        self.assertEqual(data["total"], 3)
+        listed = {r["agent_session_id"]: r for r in data["sessions"]}
+        self.assertEqual(set(listed), {"ses_tui_x", "ses_tui_c1", "ses_tui_c2"})
+        for agent, sid, _title in cases:
+            entry = listed[sid]
+            self.assertEqual(entry["agent_id"], "")
+            self.assertEqual(entry["agent_type"], agent)
+            self.assertEqual(entry["name"], "未命名")
+            self.assertTrue(entry["openable"])
+            self.assertEqual(entry["content_state"], "available")
+
+    def test_bridge_helper_agent_star_keeps_agent_id_empty(self) -> None:
+        # 桥 helper 直接调用：agent_agent_x 不写 agent_id；agent_type 保留原值。
+        ws = self._new_ws()
+        row_id = bridge._directory_register_created_session(
+            ws, "ses_helper_agent_x", agent="agent_agent_x", title=None
+        )
+        self.assertEqual(row_id, "session_ses_helper_agent_x")
+        rows = _db_rows(_db_path(ws))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["agent_id"], "")
+        self.assertEqual(rows[0]["agent_type"], "agent_agent_x")
+        self.assertEqual(rows[0]["name"], "未命名")
+        self.assertEqual(rows[0]["agent_session_id"], "ses_helper_agent_x")
+
     def test_create_without_directory_does_not_write_directory(self) -> None:
         resp = self._post_create({"agent": "eureka"})
         self.assertEqual(resp.status_code, 200, resp.text)

@@ -6093,10 +6093,15 @@ def _directory_register_created_session(
                 row_id = "%s_%s" % (base_id, uuid.uuid4().hex[:6])
             now = _directory_utc_now_iso()
             agent_name = agent if isinstance(agent, str) and agent else None
-            agent_id = agent_name if agent_name and agent_name.startswith("agent_") else ""
+            # 2026-12-22 第五轮 P2-B：桥写入的目录行 agent_id 一律为空（TUI 自定义
+            # `agent_*` 亦不写入），仅 agent_type 保留原 agent 名/id——Cherry 侧
+            # deterministic ghost 判定按「deterministic id + agent_id 空」保留 TUI 行。
+            agent_id = ""
             agent_type = agent_name or "eureka"
-            title_value = title if isinstance(title, str) and title else None
-            name = title_value or agent_name or "eureka"
+            title_value = title.strip() if isinstance(title, str) and title.strip() else None
+            # 2026-12-22 root 根治：无 title 的合法新建会话默认中性名 `未命名`
+            # （不得继承 agent_name/eureka 造成幽灵名）。
+            name = title_value or "未命名"
             model_value = model if isinstance(model, str) else ""
             conn.execute(
                 "INSERT OR IGNORE INTO root_sessions ("

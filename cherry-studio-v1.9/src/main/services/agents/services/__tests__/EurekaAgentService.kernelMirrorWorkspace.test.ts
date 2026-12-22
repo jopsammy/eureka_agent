@@ -230,6 +230,19 @@ describe('2026-12-18 核镜像 workspace_root 提取与传递', () => {
               agent: 'eureka',
               title: 'map-meta',
               metadata: JSON.stringify({ workspace_root: 'D:/ws-map-meta' })
+            },
+            {
+              id: 'ses_map_fork',
+              agent: 'eureka',
+              title: '父标题 (fork #1)',
+              session_kind: 'fork',
+              fork_parent_session_id: 'ses_map_parent'
+            },
+            {
+              id: 'ses_map_fork_meta',
+              agent: 'eureka',
+              title: '父标题 (fork #2)',
+              metadata: JSON.stringify({ session_kind: 'fork', fork_parent_session_id: 'ses_map_parent2' })
             }
           ],
           cursor: {}
@@ -244,5 +257,9 @@ describe('2026-12-18 核镜像 workspace_root 提取与传递', () => {
     const byId = new Map(rows.map((row) => [row.kernelSessionId, row]))
     expect(byId.get('ses_map_top')?.workspaceRoot).toBe('D:/ws-map-top')
     expect(byId.get('ses_map_meta')?.workspaceRoot).toBe('D:/ws-map-meta')
+    expect(byId.get('ses_map_fork')?.sessionKind).toBe('fork')
+    expect(byId.get('ses_map_fork')?.forkParentSessionId).toBe('ses_map_parent')
+    expect(byId.get('ses_map_fork_meta')?.sessionKind).toBe('fork')
+    expect(byId.get('ses_map_fork_meta')?.forkParentSessionId).toBe('ses_map_parent2')
   })
 })

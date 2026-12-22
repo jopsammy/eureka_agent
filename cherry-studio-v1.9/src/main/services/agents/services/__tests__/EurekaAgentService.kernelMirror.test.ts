@@ -85,6 +85,31 @@ describe('D1 子件③ 核镜像出生登记 tap 接线', () => {
     })
   })
 
+  it('2026-12-22 root 根治：session.created 的 fork 信号（data 顶层 session_kind/fork_parent_session_id）透传', async () => {
+    const mod = await loadModule()
+    mod.startKernelMirrorRegistration({ listKernelSessions: async () => [], reconcileDelayMs: 60_000 })
+
+    dispatchEvent(mod, {
+      type: 'session.created',
+      sessionID: 'ses_fork_evt',
+      data: {
+        session_id: 'ses_fork_evt',
+        session_kind: 'fork',
+        fork_parent_session_id: 'ses_parent_evt',
+        info: { id: 'ses_fork_evt', agent: 'eureka', title: '父标题 (fork #1)' }
+      }
+    })
+
+    expect(await waitFor(() => hoisted.registerKernelMirrorSession.mock.calls.length > 0)).toBe(true)
+    expect(hoisted.registerKernelMirrorSession).toHaveBeenCalledWith({
+      kernelSessionId: 'ses_fork_evt',
+      agent: 'eureka',
+      title: '父标题 (fork #1)',
+      sessionKind: 'fork',
+      forkParentSessionId: 'ses_parent_evt'
+    })
+  })
+
   it('载荷字段不全时反查核补字段（fetchKernelSession 注入）后再登记', async () => {
     const mod = await loadModule()
     const fetchKernelSession = vi.fn(async (kernelSessionId: string) => ({

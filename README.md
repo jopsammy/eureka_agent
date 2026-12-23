@@ -212,10 +212,6 @@ anyaforger 处理单点「呆住」不连坐全群；CUI 以 Hawkes 自回归 + 
 <p align="center"><img src="./assets/readme/hawkes_sparse.svg" alt="Sparse speculative prevention: Hawkes intensity and sparse retention" width="100%" /></p>
 <p align="center"><sub>稀疏投机防灾：Hawkes 强度与稀疏保留 · Sparse speculative prevention</sub></p>
 
-**我们同样如实标注边界**：child-stop 长尾未收敛（FAIL）、部分观感与签收未完成、部分设计仍处于「设计已成型、待验收」状态。README 只讲已做到的与已知还差的，不把「改善」写成「全绿」，不把「设计」写成「已交付」。
-
-*We also state our boundaries honestly: the child-stop tail is not yet converged (FAIL), some visual sign-offs are still pending, and some designs are "designed but not yet accepted". This README only claims what is done and names what is still missing—"improved" is not written as "all green", and "designed" is not written as "delivered".*
-
 ---
 
 <a id="quickstart"></a>

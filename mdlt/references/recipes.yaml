@@ -1,0 +1,1663 @@
+# MDLT recipes 注册表（G-B / WP-1.2）
+# 版本单点：mdlt/references/runbook.md 第一行 `# MDLT Runbook vX.Y.Z`
+# 规则：单写者（G-B lead）；run 期只读；未知 recipe_id / version 一律拒绝。
+# 每条 provenance 必须是盘上真实存在的证据文件（相对工程根）。
+
+- recipe_id: "gov_skill_visibility"
+  version: "1.0.0"
+  scenario: "验证 agent 经真实 UI 注入拉起治理子代理后，子会话内 skill 工具是否真实加载指定 skill（三层证据：注入 -> 委派 -> 工具面）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json"]
+  judge_face: "核 sqlite 子会话 part.data 中 tool==skill 的 state.input.name / state.status；不采信自述"
+  provenance:
+    - "evidence/mdlt_gov_skill_20261110/mdlt_real.py"
+    - "evidence/mdlt_gov_skill_20261110/preflight_dev49.py"
+    - "evidence/mdlt_gov_skill_20261110/preflight.json"
+    - "evidence/mdlt_gov_skill_20261110/mdlt_run.json"
+    - "evidence/mdlt_gov_skill_20261110/result.json"
+    - "evidence/mdlt_gov_skill_20261110/selfcheck.json"
+  manual_refs: ["B-107", "B-101", "B-103", "B-105", "B-106", "B-108"]
+  last_verified: "2026-11-10"
+
+- recipe_id: "render_correctness_three_layer"
+  version: "1.0.0"
+  scenario: "以核真值为标准尺，对会话渲染正确性做核 DB -> store -> DOM 三层对账（主会话视图与子会话下钻）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "red_first.json", "result.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "L0 核 sqlite（ORDER BY rowid + data.time.completed）/ L1 window.store.getState() / L2 #messages 作用域 DOM；六族断言 A1-A6"
+  provenance:
+    - "evidence/mdlt_v2_20261104/README.md"
+    - "evidence/mdlt_v2_20261104/f25f26_rerun/SUMMARY.md"
+    - "evidence/mdlt_v2_20261104/f25f26_rerun/preflight.json"
+    - "evidence/mdlt_v2_20261104/f25f26_rerun/selfcheck.json"
+    - "evidence/mdlt_v2_20261104/f25f26_rerun/redfirst_selfcheck_v2.json"
+    - "evidence/mdlt_v2_20261104/retro_audit.json"
+    - "evidence/f21/r15/m3/MECHANISM.md"
+  manual_refs: ["F21-B-77", "B-86", "B-89", "B-94"]
+  last_verified: "2026-11-04"
+
+- recipe_id: "eureka_toggle_live"
+  version: "1.0.0"
+  scenario: "验证 eureka（Madoka）开关经真实 UI 点击启用后状态与路由成立，且输入口可用（配置/状态前置门 + 动作读回）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "[data-madoka-switch] 点击后 settings.madokaEnabled==true 且 route 含 /agents；textarea/send/toast 机判"
+  provenance:
+    - "modules/模块14_崔判官系统/evidence/cui/live/preflight.json"
+    - "modules/模块14_崔判官系统/evidence/cui/live/summary.json"
+    - "evidence/mdlt_gov_skill_20261110/preflight_dev49.py"
+    - "evidence/mdlt_v2_20261104/f25f26_rerun/preflight.json"
+  manual_refs: ["B-85", "B-86", "B-88", "B-104"]
+  last_verified: "2026-11-04"
+
+- recipe_id: "parallel_pairing_full"
+  version: "1.0.0"
+  scenario: "两套 full 隔离实例并行跑同一 case 对，做配对非劣测量（按实例归因；shared 不得用于此目的）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "pairs.json", "noninf.json"]
+  judge_face: "配对差值 bootstrap 置信下界 >= -5pp；pairs_total < prereg_n -> UNDECIDABLE(insufficient_pairs)"
+  provenance:
+    - ".trae/documents/20261120_模块0_多开实例MDLT使用指南.md"
+    - "runtime/instances/OFFSET_REGISTRY.md"
+    - "tests/_harness/test_entry_adapter.py"
+    - "modules/模块0_核适配层/guardian_config.py"
+    - "start_dev.py"
+  manual_refs: ["B-85", "B-87", "B-89", "B-109"]
+  last_verified: "not_yet_executed"
+  status: "documented"
+  notes: "首版为文档+代码锚点配方；执行前须先完成 P0 的 12 口跨模式实测与 session 互不串自检。"
+
+- recipe_id: "r17_dtotal_child_stop"
+  version: "1.0.0"
+  scenario: "在真实 dev 栈上以集群子节点 terminate（节点点击->terminate->modal->confirm）测量 D_total = confirm 点击 -> 目标 child 终态 DOM 可见；串行采样 n>=21 并判 <300ms"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json"]
+  judge_face: "t_decide = confirm 点击时刻（performance.timeOrigin+now）；t_ui = 目标 child 终态 DOM flip；D_total = t_ui - t_decide；四步 live 可见（节点点击/terminate/modal/confirm）缺一即 BLOCKED；valid 需 target terminal count==1 + identity |D_total-(A_main+B_render)|<=2ms"
+  provenance:
+    - "evidence/r17/_harness/stop_pilot_r17.py"
+    - "evidence/r17/_harness/timing_decomp_r17.py"
+    - "evidence/r17_historical/REPORT.md"
+    - "evidence/r17_historical/GATE.json"
+    - "evidence/r17_historical21/**"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-95", "B-101", "B-103", "B-106", "B-107"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-21 由 R17-HISTORICAL-21（人类直接派发）注册；D_total 口径与 root-stop 严格分离，root-stop 样本不得混入 child-stop 分母。"
+
+# ---------------------------------------------------------------------------
+# F701-a 双路径取证（H-UI 裁决：真实指针 = 用户路径，DOM = 对照；同 run 分标签）
+# 组级共享库 = evidence/r17_add_r17/_harness/r17add_lib.py（dual_click 契约 v1）
+# 未注册 recipe 的 --mdlt-gate hard 一律 BLOCKED(recipe_unknown)；不得降档冒充正式证据。
+# ---------------------------------------------------------------------------
+
+- recipe_id: "r17add_dual_path_contract"
+  version: "1.0.0"
+  scenario: "离线契约自检：旧口径（DOM click 结果当作真实路径结论）必须 RED；新双路径分标签口径必须 GREEN（无需 dev 栈）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["result.json", "red_first.json", "selfcheck.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "red: legacy claim on basis!=real_pointer -> AssertionError；green: real PASS=PASS(basis=real_pointer) / dom PASS=OBSERVED_ONLY / 同控件双激活 BLOCKED"
+  provenance:
+    - "evidence/r17_add_r17/_harness/r17add_lib.py"
+    - "evidence/r17_add_r17/_harness/r17add_selftest.py"
+    - "evidence/r17_add_r17/_harness/README.md"
+  manual_refs: ["B-95", "B-106", "B-105", "B-84"]
+  last_verified: "2026-11-21"
+  status: "registered"
+  notes: "静态契约 case（无 CDP）；用于 F40 入口冒烟与红先证常驻回归。"
+
+- recipe_id: "r17add_p0_four_step_dual"
+  version: "1.0.0"
+  scenario: "集群子节点 terminate 四步（node->terminate->modal->confirm）在真实指针路径上成立，且核侧 terminal/interrupted 于 t_decide 后落账；DOM 对照独立 case"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "result.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "pointer_mode/real_pointer/dom_click 分字段；real_pointer.verdict=PASS 需 trusted 事件 + ownRect + hit.inAnchor；t_decide=confirm 页面时刻；目标 child 核 terminal.appended_at_ms>=t_decide-1500"
+  provenance:
+    - "evidence/r17_add_r17/_harness/r17add_case_p0.py"
+    - "evidence/r17_add_r17/_harness/r17add_lib.py"
+    - "evidence/r17_add_r17_01/README.md"
+    - "evidence/r17_ui_falsify/_harness/r17f_case.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-95", "B-101", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "真实指针为唯一用户路径；DOM 对照不得替代；root 终态不得替代 child 终态。"
+
+- recipe_id: "r17add_ui_normal_stop"
+  version: "1.0.0"
+  scenario: "普通 UI 停止（非集群树）：长任务流式期间由真实指针点击 composer pause，并以核侧终态/流停证据收口"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "result.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "pause-gone 单独不算停止（自然完成同样清 pause）；需流停/核终态第二证据；DOM 臂仅 OBSERVED_ONLY"
+  provenance:
+    - "evidence/r17_add_r17/_harness/r17add_case_normal_stop.py"
+    - "evidence/r17_add_r17_02/README.md"
+    - "evidence/r17_ui_falsify/_harness/r17f_case.py"
+  manual_refs: ["B-86", "B-89", "B-102", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+
+- recipe_id: "r17add_cluster_hit_area"
+  version: "1.1.0"
+  scenario: "集群树节点命中面积 + 终止四步（F701-a 前端修复后口径）：ownRect 为真实 box（非 0x0）+ 真实指针四步全 PASS + confirm 后核 session.terminal reason=interrupted；probe 模式保留作形态观测"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "result.json", "hit_area.json", "red_first.json", "selfcheck.json", "phases.jsonl", "time_wall.json", "orphans.json", "resources.json", "progress.txt"]
+  judge_face: "target ownRect w>0|h>0 + hit.inAnchor + 四步(real pointer) PASS + modal open + 核 terminal.reason=interrupted 且 interrupt_id 非空；DOM 臂不参与本 case"
+  provenance:
+    - "evidence/r17_add_r17/_harness/r17add_case_hit_area.py"
+    - "evidence/r17_add_r17_03/README.md"
+    - "evidence/r17_ui_falsify/_harness/r17f_lib.py"
+  manual_refs: ["B-89", "B-95", "B-105"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+
+- recipe_id: "r17add_root_read_four_layer"
+  version: "1.0.0"
+  scenario: "root 节点只读取证：核 truth DB / 桥 state / 渲染 DOM 节点属性 / detail 卡片四层对同一 root 的存在与状态归因"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "result.json", "root_read.json", "red_first.json", "selfcheck.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "四层逐层 verdict + 读失败归因层；只读（无点击/终止）；L3 未观测记 not_observed，不判产品读失败"
+  provenance:
+    - "evidence/r17_add_r17/_harness/r17add_case_root_read.py"
+    - "evidence/r17_add_r17_04/README.md"
+    - "evidence/r17_ui_falsify/_harness/r17f_case.py"
+  manual_refs: ["B-89", "B-101", "B-105"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+
+- recipe_id: "r17add_bridge_kernel_state"
+  version: "1.0.0"
+  scenario: "同一会话的桥 / 核 state 对照：核进程 state、桥 state、agents.db 登记行、渲染 DOM 标记四层一致性与缺层归因"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "result.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "四层存在/状态/标识逐层比对；缺层=layer_missing 不得容差掩盖；不一致=FAIL 带差分"
+  provenance:
+    - "evidence/r17_add_r17/_harness/r17add_case_state_compare.py"
+    - "evidence/r17_add_r17_05/README.md"
+    - "evidence/r17_ui_falsify/_harness/r17f_case.py"
+  manual_refs: ["B-89", "B-101", "B-103"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+
+- recipe_id: "r17add_dtotal_child_stop_n21"
+  version: "1.0.0"
+  scenario: "child-stop D_total 采样（n>=21）：真实指针四步 -> t_decide -> 目标 child DOM 终态 t_ui；p50/p95 均 <300ms；root-stop 不入分母"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "result.json", "samples.jsonl", "red_first.json", "selfcheck.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "valid=四步+real_pointer+trusted+目标核 terminal==1+t_decide/t_ui 有限+identity<=2ms；valid_n>=21 且 p50/p95<300ms=PASS；<21=UNDECIDABLE 不凑数"
+  provenance:
+    - "evidence/r17_add_r17/_harness/r17add_case_child_stop.py"
+    - "evidence/r17_add_r17_06/README.md"
+    - "mdlt/references/manifests/r17add_dtotal_child_stop_n21.md"
+    - "evidence/r17/_harness/stop_pilot_r17.py"
+  manual_refs: ["B-86", "B-89", "B-95", "B-106", "B-107"]
+  last_verified: "2026-11-22"
+  status: "registered"
+  notes: "2026-11-22 终局：valid_n=21（22 行，1 个非 child-stop 结构排除），D_total p50=207.3 / p95=258.6 / min=156.6 / max=488.3，identity 21/21 ok ⇒ KPI PASS。A_main 单点离群 381.8（对应 D=488.3），renderer B_render p50=119.3/p95=128.6 全部 <300。证据 evidence/f701a/p5_20261121_final/REPORT.md。建树用 --tree-children 3 + --force-fresh-tree；6 子会触发核只落 1 个 tool.call 的缺陷（另案）。历史：2026-11-21 首跑 FAIL(p50=385.9/p95=951.2)。"
+
+- recipe_id: "r17add_multi_task_parallel"
+  version: "1.1.0"
+  scenario: "N 个并行 task tool_calls（默认 3，F6 用 6）调度验收：tool.call 全出现且先于 tool.result、result 真实齐全、最终 session.terminal、DOM 无 stuck running、添加会话可用（核真值 + DOM 双证据）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "result.json", "selfcheck.json", "multi_task.json", "phases.jsonl", "time_wall.json", "orphans.json", "resources.json", "progress.txt"]
+  judge_face: "task_calls>=N 且 task_results>=N（N=--children，默认3/F6=6）且逐 tool_call_id 配对；max(call.seq)<min(result.seq)；session.terminal 存在；DOM 无 state=running；添加会话 enabled"
+  provenance:
+    - "evidence/r17_add_r17/_harness/r17add_case_multi_task.py"
+    - "mdlt/references/manifests/r17add_multi_task_parallel.md"
+    - "evidence/r17_add_r17/_harness/r17add_lib.py"
+    - "evidence/f701a/e2e_closeout_20261121/ANOMALY_STUCK_RUNNING.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-95", "B-106"]
+  last_verified: "2026-11-22"
+  status: "registered"
+  notes: "2026-11-22 最终回归：F（children=3）PASS（3 call→3 result→terminal seq15，DOM 全 succeeded）；F6（children=6）PASS（6 call seq5-10→6 result seq11-16→terminal seq22），此前‘6 子只落 1 个 call’未复现。证据 evidence/f701a/e2e_final_20261122/REPORT.md。用短 ping（子 8s + 根 5s）保证 root terminal 落在 110s 窗口内。"
+
+- recipe_id: "f38b_trace_acq"
+  version: "0.2.0"
+  scenario: "f38-b 生产规模真实 live trace 采集：私有 emit-only 栈（prokaryon 核 + standalone 桥，真 provider deepseek-flash，非 Cherry CUI），驱动 eureka 会话真实写，采 rd-trace-1.0.0 + GROUP_CONTRACT §4 记录，每窗高工具数（中位≥6）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "records_live_s0.jsonl", "driver_report.json", "trace.jsonl", "run_manifest.json", "selfcheck.json"]
+  judge_face: "P0 prokaryon /api/health ok + bridge /healthz 200 + provider deepseek-flash + avail>=6144；P2 每窗成功写>=1 + 单写1200-1500B + tools/窗中位>=6 + §4 15字段齐；三源 trace/磁盘stat/核DB；不产 G3/策略"
+  provenance:
+    - ".trae/specs/f38-b-cui-strategy-search/execution/E3/manifests/f38b-trace-acq.md"
+    - "evidence/f38/f38b_w6_trace_20261124T161218Z/run_manifest.json"
+    - "modules/模块i_EurekaProkaryon/session/server.py"
+    - "modules/模块0_核适配层/u0_bridge_standalone.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: []
+  last_verified: "2026-11-24"
+  status: "registered"
+  notes: "2026-11-24 由 f38-b W8-B 注册（人类授权）。recipe_id 用下划线（schema ^[a-z][a-z0-9_]{2,63}$ 禁连字符；原名 f38b-trace-acq 归一为 f38b_trace_acq，manifest 文件名可仍 f38b-trace-acq.md）。W5 v0.1.0 tools 中位3 → W6 v0.2.0 tools 中位6。"
+
+- recipe_id: "f38b_fault_inject"
+  version: "0.1.0"
+  scenario: "f38-b 私实例 6 类 must-protect 真故障注入（holdout 窗口）：含前后快照与器械证据；total_loss 单列 fail-closed 不进覆盖分子"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "injection_report.json", "cleanup_report.json", "selfcheck.json"]
+  judge_face: "每类>=5 次或 BLOCKED(reason)；注入确发生（pid死/半写sha/坏窗hash/同尺寸篡改sha/删行seq跳/目录损失）；total_loss fail-closed 不进覆盖分子；共享/Cherry 不变"
+  provenance:
+    - ".trae/specs/f38-b-cui-strategy-search/execution/E3/manifests/f38b_fault_inject.md"
+    - "evidence/f38/f38b_w7_faults_20261124T163455Z/run_manifest.json"
+  manual_refs: []
+  last_verified: "2026-11-25"
+  status: "registered"
+  notes: "2026-11-25 由 f38-b W9-C 注册（人类授权）；recipe_id 下划线（schema 禁连字符）。"
+
+# ---------------------------------------------------------------------------
+# F702 点级骨架 recipe 登记（2026-11-26，人类授权；仅追加，未改动上方既有条目）
+# 共 44 条 recipe_id，源 = tests/_harness/f702/manifests/*.md（SKELETON v0.0.0）
+# 骨架升版 1.0.0 = 结构登记；判据未虚构、正式证据仍待真实执行。
+# ---------------------------------------------------------------------------
+
+- recipe_id: "f702_a1"
+  version: "1.0.0"
+  scenario: "SSE 连接复用 + 订阅唤醒；端口速率→0、21/21 投递（G01）；验证面 = live（A1）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_a1.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/a1.md"
+    - "mdlt/references/manifests/f702_a1.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_a2"
+  version: "1.0.0"
+  scenario: "interrupt→TX4 14 字段事务终态；/state 200 ≤5ms（G03）；验证面 = live（A2）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_a2.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/a2.md"
+    - "mdlt/references/manifests/f702_a2.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_a3"
+  version: "1.0.0"
+  scenario: "part.text/message.assistant → session.next.text.* 生命周期（G20 桥）；验证面 = live（A3）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_a3.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/a3.md"
+    - "mdlt/references/manifests/f702_a3.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_a4"
+  version: "1.0.0"
+  scenario: "桥 delta 分类覆盖新核名（G16）；验证面 = live（A4）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_a4.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/a4.md"
+    - "mdlt/references/manifests/f702_a4.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_a5"
+  version: "1.0.0"
+  scenario: "全局订阅去扇出（G04）；验证面 = live（A5）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_a5.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/a5.md"
+    - "mdlt/references/manifests/f702_a5.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_a6"
+  version: "1.0.0"
+  scenario: "错误码 + 流内 error 帧（G15）；验证面 = live（A6）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_a6.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/a6.md"
+    - "mdlt/references/manifests/f702_a6.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_b1"
+  version: "1.0.0"
+  scenario: "解除轮次硬上限 + 非计数安全阀（G02）；验证面 = live（B1）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_b1.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/b1.md"
+    - "mdlt/references/manifests/f702_b1.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_b2"
+  version: "1.0.0"
+  scenario: "完整开放 shell（无审批门/沙箱）+ public/ OS 级只读（V3，G08）；验证面 = live（B2）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_b2.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/b2.md"
+    - "mdlt/references/manifests/f702_b2.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_b3"
+  version: "1.0.0"
+  scenario: "lease 终态释放（G09，依赖 B1/R15 E12）；验证面 = live（B3）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_b3.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/b3.md"
+    - "mdlt/references/manifests/f702_b3.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_b4"
+  version: "1.0.0"
+  scenario: "_safe_interrupt 补异常分支（G11）；验证面 = live（B4）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_b4.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/b4.md"
+    - "mdlt/references/manifests/f702_b4.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_b5"
+  version: "1.0.0"
+  scenario: "嵌套深度/maxDepth 契约对齐（G17）；验证面 = live（B5）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_b5.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/b5.md"
+    - "mdlt/references/manifests/f702_b5.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_b6"
+  version: "1.0.0"
+  scenario: "task 默认异步 + 同步兼容开关（W4-10，V4=B）；验证面 = live（B6）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_b6.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/b6.md"
+    - "mdlt/references/manifests/f702_b6.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_b7"
+  version: "1.0.0"
+  scenario: "parentID 结构化身份 + 四类入账（W4-08）；验证面 = live（B7）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_b7.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/b7.md"
+    - "mdlt/references/manifests/f702_b7.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_b8"
+  version: "1.0.0"
+  scenario: "tool_intent 策略落地（V5=A，G19）；验证面 = live（B8）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_b8.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/b8.md"
+    - "mdlt/references/manifests/f702_b8.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_b9"
+  version: "1.0.0"
+  scenario: "_sessions 有界淘汰（G10）；验证面 = live（B9）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_b9.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/b9.md"
+    - "mdlt/references/manifests/f702_b9.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_c1"
+  version: "1.0.0"
+  scenario: "busy 定向读（G13 核）；验证面 = live（C1）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_c1.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/c1.md"
+    - "mdlt/references/manifests/f702_c1.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_c2"
+  version: "1.0.0"
+  scenario: "catch_up 批事务 + readmodel 接入（G14）；验证面 = live（C2）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_c2.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/c2.md"
+    - "mdlt/references/manifests/f702_c2.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_c3"
+  version: "1.0.0"
+  scenario: "桥采信 run_start_seq；public additive（G12）；验证面 = live（C3）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_c3.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/c3.md"
+    - "mdlt/references/manifests/f702_c3.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_c4a"
+  version: "1.0.0"
+  scenario: "u0_capacity_params.py 单点出站端口/SSE 预算 + 容量哲学（V9 门前提早）；验证面 = static（C4a）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_c4a.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/c4a.md"
+    - "mdlt/references/manifests/f702_c4a.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_c4b"
+  version: "1.0.0"
+  scenario: "http_api SSE 入口护栏 503 + Retry-After，保留 A1 复用/游标（G05 入口）；验证面 = live（C4b）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_c4b.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/c4b.md"
+    - "mdlt/references/manifests/f702_c4b.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_c5"
+  version: "1.0.0"
+  scenario: "fresh 消费者显式（W4-05）；验证面 = live（C5）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_c5.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/c5.md"
+    - "mdlt/references/manifests/f702_c5.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_d1"
+  version: "1.0.0"
+  scenario: "mirror 去 4096 暗路 + fail-closed（W4-07）；验证面 = live（D1）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_d1.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/d1.md"
+    - "mdlt/references/manifests/f702_d1.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_d2"
+  version: "1.0.0"
+  scenario: "热扫改订阅/增量（W4-01）；验证面 = live（D2）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_d2.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/d2.md"
+    - "mdlt/references/manifests/f702_d2.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_d3"
+  version: "1.0.0"
+  scenario: "看门狗证据源改 /state/canonical（W4-02）；验证面 = live（D3）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_d3.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/d3.md"
+    - "mdlt/references/manifests/f702_d3.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_d4"
+  version: "1.0.0"
+  scenario: "1200ms 语义澄清，不改值（W4-04，仅文档）；验证面 = static（D4）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_d4.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/d4.md"
+    - "mdlt/references/manifests/f702_d4.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_d5"
+  version: "1.0.0"
+  scenario: "TYPE_MAPPERS + idle 后 GetHistory（G20 主）；验证面 = live（D5）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_d5.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/d5.md"
+    - "mdlt/references/manifests/f702_d5.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_d6"
+  version: "1.0.0"
+  scenario: "canonical terminal 生产消费 + runId 门（W4-06）；验证面 = live（D6）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "以 references/manifests/f702_d6.md 的 P0–P3 steps/evidence/pass_criteria 为准；2026-11-26 live 真测已执行（见 notes）。"
+  provenance:
+    - "tests/_harness/f702/manifests/d6.md"
+    - "mdlt/references/manifests/f702_d6.md"
+  manual_refs: []
+  last_verified: "2026-11-26"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0。2026-11-26 live 真测 PASS：evidence/f702/d/d6/live/run-20261126T141152Z__d6_live/（真实隔离 dev-30 + 真实子会话 → canonical terminal → renderer 终态非 settling / runId 门 / fast_terminal=4）。"
+
+- recipe_id: "f702_d7"
+  version: "1.0.0"
+  scenario: "集群树 BFS 批量化/增量；子树契约 s0601（W4-11）；验证面 = live（D7）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "以 references/manifests/f702_d7.md 的 P0–P3 steps/evidence/pass_criteria 为准；2026-11-26 live 真测已执行（见 notes）。"
+  provenance:
+    - "tests/_harness/f702/manifests/d7.md"
+    - "mdlt/references/manifests/f702_d7.md"
+  manual_refs: []
+  last_verified: "2026-11-26"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0。2026-11-26 live 真测 PASS：evidence/f702/d/d7/live/run-20261126T233348Z__d7_live/（真实 dev-30 full 隔离 renderer + 真实模型 root->child->grandchild depth2 → 真实 renderer 单例 collectChildSessionsToDepth 对 agents.db 真值：full 2/2 无截断、forced(limit=1) 自动续采 2/2、from-child 增量不查 root、DOM data-delegation-depth=2、红先证两跑）。"
+
+- recipe_id: "f702_d8"
+  version: "1.0.0"
+  scenario: "哨兵定向化（G13 渲）；验证面 = live（D8）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "以 references/manifests/f702_d8.md 的 P0–P3 steps/evidence/pass_criteria + §实跑判据 为准；2026-11-26 channel B live 真测已执行（见 notes）。"
+  provenance:
+    - "tests/_harness/f702/manifests/d8.md"
+    - "mdlt/references/manifests/f702_d8.md"
+    - "evidence/f702/d/d8/live/d8_live_probe.py"
+    - "evidence/f702/d/d8/live/run-20261126T154853Z__d8_live/CASE_RESULT.json"
+  manual_refs: []
+  last_verified: "2026-11-26"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0。2026-11-26 channel B live 真测（叶视角 PASS，待独立复核）：evidence/f702/d/d8/live/run-20261126T154853Z__d8_live/（真实隔离 dev-30 full + 真实 renderer 真回合 → 默认定向 /api/session/{sid}/state（directed=1/fullTable=0，真实 URL 捕获）、bridge V2 视图 1260B（U-2=A 消费层判据）、busy+静默不结算 / unreachable fail-closed / idle 收敛 D_div、核 truth event 链 reason=completed；adapter hard manifest ok / PASS:1 / orphans [] / wall 5.789s）。"
+
+- recipe_id: "f702_e1"
+  version: "1.0.0"
+  scenario: "契约解除「一条 part.text、无 delta」+ 契约测试同批（G07）；验证面 = static（E1）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_e1.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/e1.md"
+    - "mdlt/references/manifests/f702_e1.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_e2"
+  version: "1.0.0"
+  scenario: "delta_sink + 执行面 batching（G06）；验证面 = live（E2）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_e2.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/e2.md"
+    - "mdlt/references/manifests/f702_e2.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_f1"
+  version: "1.0.0"
+  scenario: "21 样本发送→首字/完成可见（S2 H1/H2）；验证面 = live（F1）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_f1.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/f1.md"
+    - "mdlt/references/manifests/f702_f1.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_f2"
+  version: "1.0.0"
+  scenario: "click→main→bridge→kernel→terminal→store→commit→DOM（H4 分解）；验证面 = live（F2）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_f2.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/f2.md"
+    - "mdlt/references/manifests/f702_f2.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_f3"
+  version: "1.0.0"
+  scenario: "Madoka OFF 同提示词集对照（S0，只记录不判缺陷）；验证面 = live（F3）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_f3.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/f3.md"
+    - "mdlt/references/manifests/f702_f3.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_f4"
+  version: "1.0.0"
+  scenario: "Baseline v1：n=31，BC1–BC4 + BC5 长任务/BC6 嵌套（V10）；验证面 = live（F4）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_f4.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/f4.md"
+    - "mdlt/references/manifests/f702_f4.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_f5"
+  version: "1.0.0"
+  scenario: "桥内排队测量设计 + 只读采样（W4-12）；验证面 = static（F5）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_f5.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/f5.md"
+    - "mdlt/references/manifests/f702_f5.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_q07"
+  version: "1.0.0"
+  scenario: "G02 per-run 预算经 API 暴露的契约影响 + 生产启动器 env 注入唯一权威落点；验证面 = 静态代码检索 + 契约面核对（Q-07 / face B）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_q07.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/q07.md"
+    - "mdlt/references/manifests/f702_q07.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_q09"
+  version: "1.0.0"
+  scenario: "桥对 part.text.delta 的落点（映射 / 丢帧 / 直通）未由 owner 裁决；验证面 = 静态链路走查 + 设计裁决记录（Q-09 / face B）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_q09.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/q09.md"
+    - "mdlt/references/manifests/f702_q09.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_q10"
+  version: "1.0.0"
+  scenario: "B8 中 6/44 无法与账本聚合配对（聚合口径未配）；验证面 = 离线复算（更宽时序窗口 / run 级配对）（Q-10 / face B）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_q10.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/q10.md"
+    - "mdlt/references/manifests/f702_q10.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_q11"
+  version: "1.0.0"
+  scenario: "canonical 终态在 UI 侧无生产消费者；ingestKernelEvent 生产接线点位置未定；验证面 = 静态代码检索（who-calls）+ 接线点清单（Q-11 / face D）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_q11.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/q11.md"
+    - "mdlt/references/manifests/f702_q11.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_q13"
+  version: "1.0.0"
+  scenario: "W4-01 热扫单拍载荷（200 行序列化字节数 / CPU）无实测；验证面 = 离线序列化测字节 + 测 CPU（Q-13 / face B）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_q13.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/q13.md"
+    - "mdlt/references/manifests/f702_q13.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_q15"
+  version: "1.0.0"
+  scenario: "aep/pool.py place() 的 file:line 与自动扩片策略未逐行核对；128 非终态会话是容量上界；验证面 = 静态逐行核对 + 既有 409 原文离线复算（Q-15 / face A）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_q15.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/q15.md"
+    - "mdlt/references/manifests/f702_q15.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_q17"
+  version: "1.0.0"
+  scenario: "error_code 与 public/schema/terminal 草案错配是否违规未定；验证面 = 静态 schema 对比（terminal 草案 vs error_code 常量）+ 结论记录（Q-17 / face B）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_q17.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/q17.md"
+    - "mdlt/references/manifests/f702_q17.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+- recipe_id: "f702_q18"
+  version: "1.0.0"
+  scenario: "R18 child p95 尾部（3 尾 392.3/2049.1/2814.1）+ B_bridge 残差（481.0 > 旧核 300.3）+ Delta 队头未量化；验证面 = 只读归因复算 R18 报告（分段 / 尾部分布 / 队头）（Q-18 / face E）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["orphans.json", "phases.jsonl", "preflight.json", "progress.txt", "red_first.json", "resources.json", "result.json", "selfcheck.json", "stderr.log", "stdout.log", "time_wall.json"]
+  judge_face: "骨架登记：以 references/manifests/f702_q18.md 的 P0–P3 steps/evidence/pass_criteria 为准；判据未虚构、未执行"
+  provenance:
+    - "tests/_harness/f702/manifests/q18.md"
+    - "mdlt/references/manifests/f702_q18.md"
+  manual_refs: []
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 F702 MDLT recipe 登记（人类授权）；源版本 0.0.0 骨架升版 1.0.0（仅结构登记，未虚构判据、未宣称正式证据成立）。"
+
+# ---------------------------------------------------------------------------
+# f42-tui-surface 点级 recipe 登记（2026-11-26，人类直接授权单批；仅追加，未改动上方既有条目）
+# 共 14 条 recipe_id（spec §十八 表 14 行：FC1 占 f42.p11/f42.p12 两条；FC9e=f42.p25）
+# recipe_id 归一：点号 -> 下划线（冻结 schema ^[a-z][a-z0-9_]{2,63}$ 禁点号，与 f38b/f702 先例一致）
+# 版本：p11–p19 已实践验证核心路径 -> 1.0.0（2026-11-26）；p21–p25 Phase2 gated 仍 0.1.0 草案（冻结 semver 禁 -practice 后缀）
+# 状态：p11–p19 = practiced（核心路径验证，未验证子项见各自 notes）；p21–p25 = registered / 未验证；登记 != 正式证据成立。
+# ---------------------------------------------------------------------------
+
+- recipe_id: "f42_p11"
+  version: "1.0.0"
+  scenario: "FC1 / P1.1：TUI BridgeClient 经真实桥连上后，prompt -> SSE 流式帧（对话/工具/thinking）在 transcript 可见（已实践验证核心路径 2026-11-26：真实桥+deepseek-flash+ConPTY，屏现 OK42）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "核 user needle + 屏幕缓冲 delta/tool/thinking 三类各>=1 + red_first 两跑；四值顺序 BLOCKED->UNDECIDABLE->PASS->FAIL"
+  provenance:
+    - "mdlt/references/manifests/f42_p11.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - "evidence/f42/phase1/p1_1/VERDICT.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-3", "B-86", "F21-B-72", "B-88", "B-101", "B-103"]
+  last_verified: "2026-11-26"
+  status: "practiced"
+  notes: "2026-11-26 回填/升版（人类授权）：已实践验证核心路径——真实桥 8770 + provider deepseek-flash，ConPTY TUI 自发 prompt→屏现 OK42（d6_prompt.json），外部回合消费 b1_tui_stream.json（lines_max=14）。未单独取证子项：P2 tool/thinking 帧环。version 0.1.0→1.0.0；非全绿。"
+
+- recipe_id: "f42_p12"
+  version: "1.0.0"
+  scenario: "FC1 / P1.2：TUI 渲染核心——长历史流式 transcript、虚拟滚动、CJK 显示宽度换行、follow 尾部（已实践验证 CJK 核心路径 2026-11-26）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "CJK 按显示宽度换行 + 长历史完整性 + 虚拟窗口/follow + 无整段每帧重排 + red_first 两跑"
+  provenance:
+    - "mdlt/references/manifests/f42_p12.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - "evidence/f42/phase1/p1_2/VERDICT.md"
+    - "evidence/f42/phase1/p1_2/OPENCODE_TUI_PIN.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-3", "B-86", "B-88", "B-101"]
+  last_verified: "2026-11-26"
+  status: "practiced"
+  notes: "2026-11-26 回填/升版（人类授权）：已实践验证 CJK 输入回显（你好，FFFD=0，b2_cjk_input.json）。未单独活测子项：长历史/虚拟滚动/follow。version 0.1.0→1.0.0；非全绿。"
+
+- recipe_id: "f42_p13_input"
+  version: "1.0.0"
+  scenario: "FC2 / P1.3：输入/命令面——composer 输入、IME 逻辑提交、斜杠命令、档位显示、权限显示（已实践验证 /help 与 /retarget 响应性 2026-11-26）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "输入/粘贴逐字回读 + IME 提交不丢字 + 斜杠已知命中/未知拒绝 + 档位显示 root!=spawned + 权限五态 + 提交落核 needle"
+  provenance:
+    - "mdlt/references/manifests/f42_p13_input.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - "evidence/f42/phase1/p1_3/VERDICT.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-3", "B-86", "F21-B-72", "B-88", "B-101"]
+  last_verified: "2026-11-26"
+  status: "practiced"
+  notes: "2026-11-26 回填/升版（人类授权）：已实践验证 /help 模态（含 /quit /retarget）、/retarget(28键)→模态 ≤3s（3次中位，d2fix_retarget_{1,2,3} 3/3 PASS，修复前~35s）、普通/CJK 输入成行。未单独活测子项：IME 组合输入、bracketed paste、档位/权限五态显示。P0 仍要求真实控制台/PTY，纯管道 stdin -> BLOCKED(input_not_console)。version 0.1.0→1.0.0；非全绿。"
+
+- recipe_id: "f42_p14_decision"
+  version: "1.0.0"
+  scenario: "FC3 / P1.4：root 可裁 / spawned 摘除；负向 argv 伪造、管道 stdin、后端口 decision 类均不可裁（已实践验证模式矩阵 6 行 + 三负向 2026-11-26；root 提交仍 BLOCKED）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "root 入口可达(可 E_PHASE1_GATED 记 gated 非 FAIL) + spawned can_decide=false 且等 root + argv/pipe/backport 三负向全 spawned 或拒绝"
+  provenance:
+    - "mdlt/references/manifests/f42_p14_decision.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - "evidence/f42/phase1/p1_4/VERDICT.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-86", "B-88", "B-101"]
+  last_verified: "2026-11-26"
+  status: "practiced"
+  notes: "2026-11-26 回填/升版（人类授权）：S4 模式矩阵 6 行全 PASS（无令牌 ROOT / human:gui ROOT(GUI) / --surface-parent SPAWNED / 两者同给 SPAWNED父胜 / 管道 SPAWNED / machine:tool SPAWNED）+ 三负向成立。仍 BLOCKED 子项：root 真实 permission→提交 = BLOCKED(上游无 permission 生产者，L4)。version 0.1.0→1.0.0；SurfaceMode 定稿属 [V6]。"
+
+- recipe_id: "f42_p15_surface"
+  version: "1.0.0"
+  scenario: "FC4 / P1.5：后端口双向（父注 navigate/observe、子发 state）+ 8 类 allowlist + 无 decision 类（发 decision 必拒）（已实践验证真实跨进程后端口 2026-11-26）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "真实跨进程双实例双向投递 + 8 类接受 + 未知/decision 类双层拒绝 + 隔离自检；同进程 loopback 仅代理不判绿"
+  provenance:
+    - "mdlt/references/manifests/f42_p15_surface.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - "evidence/f42/phase1/p1_5/VERDICT.md"
+    - "evidence/f42/phase1/p1_5/SUBMIT_PACKAGE.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-86", "B-88", "B-101"]
+  last_verified: "2026-11-26"
+  status: "practiced"
+  notes: "2026-11-26 回填/升版（人类授权）：已实践验证真实跨进程后端口——spawned TUI bind loopback(127.0.0.1:1577)，独立父进程 observe→surface.state{spawned}、navigate 无回帧、decision.allow→unknown class、decision.permission→forbidden decision class、payload permission→forbidden reserved（L1_backport.json / d3_probe.json）。后端口 public 契约落位待 s0601 + [V5]。version 0.1.0→1.0.0。"
+
+- recipe_id: "f42_p16_retarget"
+  version: "1.0.0"
+  scenario: "FC5 / P1.6：运行期切桥 retarget——指向重置 + 旧桥任务不终止；旧 SSE 流未断残差如实记录（已实践验证 2026-11-26）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "base_url 切 B 且 connected=false + 旧桥会话>=2 仍活 + 旧桥 0 关闭入连且仍 accept + 新桥 200 + observed_residual 记录"
+  provenance:
+    - "mdlt/references/manifests/f42_p16_retarget.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - "evidence/f42/phase1/p1_6/VERDICT.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-86", "B-88", "B-101"]
+  last_verified: "2026-11-26"
+  status: "practiced"
+  notes: "2026-11-26 回填/升版（人类授权）：已实践验证 /retarget http://127.0.0.1:9 → 模态「已切换桥目标（旧桥任务保留）」，旧会话事后 /api/session/{sid}/message 200（b5_retarget.json）。已知残差旧 SSE 流未断须如实记 observed_residual，不掩盖。完整新桥重连续流待补。version 0.1.0→1.0.0。"
+
+- recipe_id: "f42_p17"
+  version: "1.0.0"
+  scenario: "FC6 / P1.7：只读集群树——真实子会话结构投影为 TUI 文本树且正确（parent/depth），全程无写/无控制端点（已实践验证 2026-11-26）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "TUI 树节点集合==核会话集合且 parent/depth 一致 + 确定性顺序 + 桥请求无 terminate/close/kill/delete/spawn"
+  provenance:
+    - "mdlt/references/manifests/f42_p17.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - "evidence/f42/phase1/p1_7/VERDICT.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-86", "B-88", "B-101"]
+  last_verified: "2026-11-26"
+  status: "practiced"
+  notes: "2026-11-26 回填/升版（人类授权）：已实践验证——先起 TUI→桥建父→核建子(parentID)→后端口 surface.observe payload.cluster=2 + 屏含子 title f42-tree-child + /help 无 tree/write/control（R4_tree.json / S6_stdout.txt）。判据用数值 cluster。version 0.1.0→1.0.0。"
+
+- recipe_id: "f42_p18"
+  version: "1.0.0"
+  scenario: "FC7 / P1.8：TUI->IDE 深链 reveal 器械自检——state 载荷 -> protocol 送达 -> 模块8 requestJump + IPC 三态（已实践验证 OS ShellExecute 深链 2026-11-26）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "cherry token 门(BLOCKED if missing) + nonce 命中 + requestJump reveal.path/line 逐字一致 + IPC ok/clamped/missing + scheme 口径登记"
+  provenance:
+    - "mdlt/references/manifests/f42_p18.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - "evidence/f42/phase1/_GROUP/cherry_write_surface_proposal.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-86", "B-88", "B-101"]
+  last_verified: "2026-11-26"
+  status: "practiced"
+  notes: "2026-11-26 回填/升版（人类授权）：已实践验证——注册表 handler 含 app 路径 + --user-data-dir=<实例 userData>，os.startfile(eurekaagent://reveal?...) → protocol-data n=1 + DOM command.rs pre=false→final=true + monaco=1 + electron main=1（R3_os_shellexecute.json）。cmd /c start 本环境挂起不作判据。scheme 实测 eurekaagent://。cherry token 门仅在需写 cherry 时生效（本轮未写 cherry）。version 0.1.0→1.0.0。"
+
+- recipe_id: "f42_p19_multi"
+  version: "1.0.0"
+  scenario: "FC8 / P1.9：多实例连接 + GUI 一键拉起 TUI（已有实例）；拉起的 TUI 必须 spawned 且无裁决入口等 root（已实践验证 GUI 一键拉起 2026-11-26）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "cherry token 门 + 一键拉起成功 + 新 TUI decide()==Spawned + spawned 无裁决等 root + 旧实例仍可用；多标签口径 U3 记录"
+  provenance:
+    - "mdlt/references/manifests/f42_p19_multi.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - "evidence/f42/phase1/_GROUP/cherry_write_surface_proposal.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-86", "B-88", "B-101"]
+  last_verified: "2026-11-26"
+  status: "practiced"
+  notes: "2026-11-26 回填/升版（人类授权）：已实践验证——previewSpawn→spawn→存活≥5s(10/10)→cmdline 含 --surface-origin human:gui + --bridge 不含 --surface-parent→kill({pid}) pid 消失（S5_spawn_gui.json）。root_gui 不 bind 后端口记 N/A(by design)。未验证子项：多标签 U3 未定、spawned 无裁决按键级 UNDECIDABLE。cherry token 门仅在需写 cherry 时生效（本轮未写 cherry）。version 0.1.0→1.0.0。"
+
+- recipe_id: "f42_p21"
+  version: "0.1.0"
+  scenario: "FC9a / P2.1：TargetResolver——workspace->bridge_url、起栈/复用、过资源门；错误码 E_NOT_FOUND/E_RESOURCE/E_INIT_NEEDED（登记草案，未执行；Phase2 gated）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "Phase2 入口门(P0) + resolve 正确 + 起栈/复用 + 资源门不盲启 + 三错误码命中"
+  provenance:
+    - "mdlt/references/manifests/f42_p21.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/topology.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-85", "B-88", "B-101"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 f42-tui-surface MDLT recipe 登记（人类直接授权单批）；recipe_id 归一；version 0.1.0 草案；Phase2 入口门未开 -> BLOCKED(phase2_gate_closed)。"
+
+- recipe_id: "f42_p22"
+  version: "0.1.0"
+  scenario: "FC9b / P2.2：init 链路——未 init workspace -> root 人批 -> 无头 init（f29 3-09）-> madoka on；已 init 直开（登记草案，未执行；Phase2 gated）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "Phase2 入口门(P0) + 未 init 检测 + root 人批(非自动) + 无头 init 成功 + madoka on + 已 init 直开"
+  provenance:
+    - "mdlt/references/manifests/f42_p22.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/topology.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-85", "B-88", "B-101"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 f42-tui-surface MDLT recipe 登记（人类直接授权单批）；recipe_id 归一；version 0.1.0 草案；Phase2 入口门未开 -> BLOCKED(phase2_gate_closed)；3-09 seam 缺失 -> BLOCKED(f702_seam_missing)。"
+
+- recipe_id: "f42_p23"
+  version: "0.1.0"
+  scenario: "FC9c / P2.3：spawn_tui 库（F702 面-C 注册由 F702 执行）——agent 经工具拉起 TUI（spawned）并可观测其事件流；ledger 入账可见（登记草案，未执行；Phase2 gated）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "Phase2 入口门 + face_c 注册 + 拉起成功 + decide()==Spawned + agent 可观测 + capability_ledger 入账"
+  provenance:
+    - "mdlt/references/manifests/f42_p23.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/topology.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-85", "B-88", "B-101"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 f42-tui-surface MDLT recipe 登记（人类直接授权单批）；recipe_id 归一；version 0.1.0 草案；F702 面-C 注册由 F702 执行，f42 仅查；未注册 -> BLOCKED(face_c_unregistered)。"
+
+- recipe_id: "f42_p24"
+  version: "0.1.0"
+  scenario: "FC9d / P2.4：canonical 对齐——事件/终态/树对齐 public/schema canonical，不写第二真相（登记草案，未执行；Phase2 gated + T4 门）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "Phase2 入口门 + T4 冻结门 + 事件/终态 14 字段/树逐字段对齐 + 无第二真相；T4 未冻结 -> BLOCKED(t4_unfrozen)"
+  provenance:
+    - "mdlt/references/manifests/f42_p24.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/topology.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-85", "B-88", "B-101"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 f42-tui-surface MDLT recipe 登记（人类直接授权单批）；recipe_id 归一；version 0.1.0 草案；Phase2 入口门 + T4 双门，任一未开 -> BLOCKED。"
+
+- recipe_id: "f42_p25"
+  version: "0.1.0"
+  scenario: "FC9e / P2.5：跨目录审计（A4：谁/何时/目录/surface_id）+ root 可见；跨目录拉起开放但留痕（登记草案，未执行；Phase2 gated）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "Phase2 入口门 + 跨目录拉起 + audit.jsonl 四字段(who/when/dir/surface_id) + root 可见"
+  provenance:
+    - "mdlt/references/manifests/f42_p25.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/spec.md"
+    - ".eureka/.anchors/specs/f42-tui-surface/topology.md"
+    - "evidence/f42/phase1/_GROUP/recipe_registration.md"
+  manual_refs: ["B-85", "B-88", "B-101"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-26 f42-tui-surface MDLT recipe 登记（人类直接授权单批）；recipe_id 归一；version 0.1.0 草案；Phase2 入口门未开 -> BLOCKED(phase2_gate_closed)。"
+
+# f42 TUI 语义 MDLT recipe（2026-11-26 W0 验证基建中层登记，人类授权；仅追加）
+- recipe_id: "f42_tui_shell"
+  version: "1.0.0"
+  scenario: "f42 TUI shell / 路由 / 命令面板 / leader / help / 启动与退出 / 错误 toast：以 headless ConPTY + VT 网格断言驱动真实 eureka-tui，判功能/显示/反馈（cases: sh.home_shell, sh.startup_loading, sh.help_dialog, sh.new_returns_home, sh.command_palette, sh.leader_sequence, sh.slash_completion, sh.esc_safe, sh.exit_ctrlq, sh.error_toast）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "red_first.json", "phases.jsonl", "time_wall.json", "scenes.json"]
+  judge_face: "VT 网格断言：contains_at/region_bounds/attr_is/sampled_change/within_ms；BLOCKED(Phase2) 项不得判 PASS"
+  provenance:
+    - "evidence/f42/mdlt/harness/runner.py"
+    - "evidence/f42/mdlt/harness/pty_driver.py"
+    - "evidence/f42/mdlt/harness/vt.py"
+    - "evidence/f42/mdlt/recipes/shell.yaml"
+    - "mdlt/references/manifests/f42_tui_shell.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-106"]
+  last_verified: "2026-11-26"
+  status: "registered"
+  notes: "W0 验证基建基线执行；覆盖与缺口见 evidence/f42/mdlt/COVERAGE.md；缺陷见 DEFECT_TRIAGE.md。"
+
+# f42 TUI 语义 MDLT recipe（2026-11-26 W0 验证基建中层登记，人类授权；仅追加）
+- recipe_id: "f42_tui_session_view"
+  version: "1.0.0"
+  scenario: "f42 TUI 会话视图 / 转写 / 流式上屏 / 滚动跟随 / 用户消息 / diff：以 headless ConPTY + VT 网格断言驱动真实 eureka-tui，判功能/显示/反馈（cases: sv.empty_follow_default, sv.wheel_manual, sv.stream_round）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "red_first.json", "phases.jsonl", "time_wall.json", "scenes.json"]
+  judge_face: "VT 网格断言：contains_at/region_bounds/attr_is/sampled_change/within_ms；BLOCKED(Phase2) 项不得判 PASS"
+  provenance:
+    - "evidence/f42/mdlt/harness/runner.py"
+    - "evidence/f42/mdlt/harness/pty_driver.py"
+    - "evidence/f42/mdlt/harness/vt.py"
+    - "evidence/f42/mdlt/recipes/session_view.yaml"
+    - "mdlt/references/manifests/f42_tui_session_view.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-106"]
+  last_verified: "2026-11-26"
+  status: "registered"
+  notes: "W0 验证基建基线执行；覆盖与缺口见 evidence/f42/mdlt/COVERAGE.md；缺陷见 DEFECT_TRIAGE.md。"
+
+# f42 TUI 语义 MDLT recipe（2026-11-26 W0 验证基建中层登记，人类授权；仅追加）
+- recipe_id: "f42_tui_stream_sync"
+  version: "1.0.0"
+  scenario: "f42 TUI 事件流 / 连接态 / 增量流式 / 中断 / 错误 / Phase2 数据源：以 headless ConPTY + VT 网格断言驱动真实 eureka-tui，判功能/显示/反馈（cases: ss.connected, ss.stream_feedback, ss.phase2_permission_blocked）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "red_first.json", "phases.jsonl", "time_wall.json", "scenes.json"]
+  judge_face: "VT 网格断言：contains_at/region_bounds/attr_is/sampled_change/within_ms；BLOCKED(Phase2) 项不得判 PASS"
+  provenance:
+    - "evidence/f42/mdlt/harness/runner.py"
+    - "evidence/f42/mdlt/harness/pty_driver.py"
+    - "evidence/f42/mdlt/harness/vt.py"
+    - "evidence/f42/mdlt/recipes/stream_sync.yaml"
+    - "mdlt/references/manifests/f42_tui_stream_sync.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-106"]
+  last_verified: "2026-11-26"
+  status: "registered"
+  notes: "W0 验证基建基线执行；覆盖与缺口见 evidence/f42/mdlt/COVERAGE.md；缺陷见 DEFECT_TRIAGE.md。"
+
+# f42 TUI 语义 MDLT recipe（2026-11-26 W0 验证基建中层登记，人类授权；仅追加）
+- recipe_id: "f42_tui_prompt"
+  version: "1.0.0"
+  scenario: "f42 TUI 输入编辑器 / composer（插入/光标/删除/换行/历史/粘贴/IME/补全）：以 headless ConPTY + VT 网格断言驱动真实 eureka-tui，判功能/显示/反馈（cases: pr.type_insert, pr.cursor_edit, pr.backspace, pr.ctrl_c_clear, pr.ctrl_c_empty_safe, pr.blank_submit_noop, pr.newline_multiline, pr.bracketed_paste）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "red_first.json", "phases.jsonl", "time_wall.json", "scenes.json"]
+  judge_face: "VT 网格断言：contains_at/region_bounds/attr_is/sampled_change/within_ms；BLOCKED(Phase2) 项不得判 PASS"
+  provenance:
+    - "evidence/f42/mdlt/harness/runner.py"
+    - "evidence/f42/mdlt/harness/pty_driver.py"
+    - "evidence/f42/mdlt/harness/vt.py"
+    - "evidence/f42/mdlt/recipes/prompt.yaml"
+    - "mdlt/references/manifests/f42_tui_prompt.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-106"]
+  last_verified: "2026-11-26"
+  status: "registered"
+  notes: "W0 验证基建基线执行；覆盖与缺口见 evidence/f42/mdlt/COVERAGE.md；缺陷见 DEFECT_TRIAGE.md。"
+
+# f42 TUI 语义 MDLT recipe（2026-11-26 W0 验证基建中层登记，人类授权；仅追加）
+- recipe_id: "f42_tui_dialog"
+  version: "1.0.0"
+  scenario: "f42 TUI 对话框（权限/提问/会话列表/新建/模型）+ toast/通知：以 headless ConPTY + VT 网格断言驱动真实 eureka-tui，判功能/显示/反馈（cases: dg.err_toast, dg.new_session, dg.sessions_list, dg.permission_question_blocked）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "red_first.json", "phases.jsonl", "time_wall.json", "scenes.json"]
+  judge_face: "VT 网格断言：contains_at/region_bounds/attr_is/sampled_change/within_ms；BLOCKED(Phase2) 项不得判 PASS"
+  provenance:
+    - "evidence/f42/mdlt/harness/runner.py"
+    - "evidence/f42/mdlt/harness/pty_driver.py"
+    - "evidence/f42/mdlt/harness/vt.py"
+    - "evidence/f42/mdlt/recipes/dialog.yaml"
+    - "mdlt/references/manifests/f42_tui_dialog.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-106"]
+  last_verified: "2026-11-26"
+  status: "registered"
+  notes: "W0 验证基建基线执行；覆盖与缺口见 evidence/f42/mdlt/COVERAGE.md；缺陷见 DEFECT_TRIAGE.md。"
+
+# f42 TUI 语义 MDLT recipe（2026-11-26 W0 验证基建中层登记，人类授权；仅追加）
+- recipe_id: "f42_tui_chrome"
+  version: "1.0.0"
+  scenario: "f42 TUI 侧栏 / footer / 状态栏 / composer 状态 / resize / 遥测：以 headless ConPTY + VT 网格断言驱动真实 eureka-tui，判功能/显示/反馈（cases: ch.sidebar_present, ch.spinner_motion, ch.footer_status, ch.sidebar_toggle, ch.resize_reflow, ch.busy_status）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "red_first.json", "phases.jsonl", "time_wall.json", "scenes.json"]
+  judge_face: "VT 网格断言：contains_at/region_bounds/attr_is/sampled_change/within_ms；BLOCKED(Phase2) 项不得判 PASS"
+  provenance:
+    - "evidence/f42/mdlt/harness/runner.py"
+    - "evidence/f42/mdlt/harness/pty_driver.py"
+    - "evidence/f42/mdlt/harness/vt.py"
+    - "evidence/f42/mdlt/recipes/chrome.yaml"
+    - "mdlt/references/manifests/f42_tui_chrome.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-106"]
+  last_verified: "2026-11-26"
+  status: "registered"
+  notes: "W0 验证基建基线执行；覆盖与缺口见 evidence/f42/mdlt/COVERAGE.md；缺陷见 DEFECT_TRIAGE.md。"
+
+# f42 TUI ?? MDLT recipe?2026-11-27 W6 ??????????????????
+- recipe_id: "f42_tui_crosscut"
+  version: "1.0.0"
+  scenario: "f42 TUI ???resize???/??/modal/??????CJK ??????/?????????????/??????????????????????220 ????/???/???????????40 ?/NO_COLOR ?????????/??????+????????????????? P0 SV-050 ?????? headless ConPTY + VT ???????? eureka-tui"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "red_first.json", "phases.jsonl", "time_wall.json", "scenes.json"]
+  judge_face: "VT ?????contains_at/not_contains/line_regex/sampled_change/within_ms/nonblank_rows??????????????????????"
+  provenance:
+    - "evidence/f42/mdlt/harness/runner.py"
+    - "evidence/f42/mdlt/harness/pty_driver.py"
+    - "evidence/f42/mdlt/harness/vt.py"
+    - "evidence/f42/mdlt/recipes/crosscut.yaml"
+    - "evidence/f42/mdlt/manifests/f42_tui_crosscut.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-106"]
+  last_verified: "2026-11-27"
+  status: "registered"
+  notes: "W6 ????????????? FINAL_REPORT.md??????? pid ???? dev ? offset?"
+
+# ---------------------------------------------------------------------------
+# Stage0 裁决中心按 session 隔离修复（2026-11-28）
+# ---------------------------------------------------------------------------
+- recipe_id: "u6_adjudication_session_isolation"
+  version: "1.0.0"
+  scenario: "真实 dev renderer 上验证 u6 裁决中心按 channel_session_id 会话隔离：A/B 各只见本会话条目，无戳条目进显式「未归属」桶且不被当作全会话可见"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "red_first.json", "store_view.json", "result.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "真实 store 注入三条 question_card（stamp A / stamp B / 无戳）→ 真实侧栏切换 A/B → 真实 DOM：A 队列仅 ISO-MARK-A（1）、B 队列仅 ISO-MARK-B（1）、orphan 桶两会话各 1；red_first.legacy_filter_counts >= 2 而 fixed DOM == 1"
+  provenance:
+    - "evidence/f702/f/_stage0/adjudication_iso_20261128/adjudication_isolation_case.py"
+    - "mdlt/references/manifests/u6_adjudication_session_isolation.md"
+  manual_refs: ["B-85", "B-89", "B-101", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-28 Stage0 注册；真实 dev offset 151 clean-env；主路径打戳由主进程单测覆盖，本 case 只判 store→filter→DOM 不变量，不宣称模型行为。"
+
+# ---------------------------------------------------------------------------
+# 新核 rules/skill 通道 B 活测 recipe（2026-11-29 叶任务注册；真实 prokaryon + fake 上游）
+# ---------------------------------------------------------------------------
+- recipe_id: "eureka_kernel_rules_skill_live"
+  version: "1.0.0"
+  scenario: "真实运行新核 prokaryon（WriteGateway + managed shard + RouterService + HTTP，隔离临时端口）机械驱动一次真实回合，捕获核发往 provider 的请求体，逐环验证 J1 system rules/available_skills 注入、J2 skill 工具对模型可见、J3 skill 工具真实执行与 role=tool 回传（provider=确定性 fake 上游）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "capture.json", "red_first.json", "result.json", "phases.jsonl", "time_wall.json", "resources.json", "orphans.json", "progress.txt"]
+  judge_face: "J1 system 含 'Instructions from:' 指向 .eureka/rules + <available_skills> 含探针/真实 skill；J2 tools 含 name==skill；J3 role==tool 结果含 <skill_content>+marker；红先证对真实捕获体变异能 RED"
+  provenance:
+    - "evidence/mdlt_kernel_rules_skill_20261129/probe_kernel_rules_skill.py"
+    - "mdlt/references/manifests/eureka_kernel_rules_skill_live.md"
+    - "modules/模块i_EurekaProkaryon/session/prompt_assembly.py"
+    - "modules/模块i_EurekaProkaryon/session/skills.py"
+    - "modules/模块i_EurekaProkaryon/session/builtin_tools.py"
+  manual_refs: ["B-85", "B-101", "B-103", "B-105", "B-106", "B-107"]
+  last_verified: "2026-11-29"
+  status: "registered"
+  notes: "2026-11-29 注册（叶任务）。provider=fake 上游（平台），本测验证核装配与工具执行真实路径，非真实 provider 规则遵守；真实 deepseek-flash 不配合调用 skill 应判 UNDECIDABLE（模型行为），不判核 FAIL。"
+
+# ---------------------------------------------------------------------------
+# 新核搜索/文件能力通道 B 活测 recipe（2026-11-30 叶任务注册；真实 prokaryon + U0 桥 + 真实 provider deepseek-flash）
+# 仅追加，未改动上方既有条目。
+# ---------------------------------------------------------------------------
+- recipe_id: "eureka_search_live"
+  version: "1.0.0"
+  scenario: "真实运行新核 prokaryon + 真实 U0 桥 + 真实 provider（deepseek-flash）上，经桥 HTTP API 机械驱动真实回合，逐环验证 grep/glob(list)/webfetch/websearch/attach_file 工具真实调用与结果（核 tool.call/tool.result + 桥 session.next.tool.called 带 input），通道 B / MDLT"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "time_wall.json", "result.json", "case_result.json", "judge.json", "progress.txt", "stdout.log", "stderr.log", "phases.jsonl", "raw_frames"]
+  judge_face: "核 durable tool.call.name / tool.result.ok+content + 桥 session.next.tool.called(tool,input 非空)/session.next.tool.success；终态核 GET /session/:sid/state；模型行为(工具未调用)=UNDECIDABLE，provider 无 key=BLOCKED，不误判产品红"
+  provenance:
+    - "mdlt/references/manifests/eureka_search_live.md"
+    - "evidence/search_capability/mdlt/_probe/search_live_probe.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-101", "B-103", "B-105", "B-106"]
+  last_verified: "2026-11-30"
+  status: "registered"
+  notes: "2026-11-30 叶任务注册（人类授权，委派可写面内追加）；真实 provider deepseek-flash，实例 full 隔离。applies_to=真实运行新核 prokaryon + U0 桥 + 真实 provider 上 grep/glob(list)/webfetch/websearch/attach_file 工具真实调用与结果。"
+
+# ---------------------------------------------------------------------------
+# 新核→GUI 显示链路修复验收 recipe（2026-11-30 叶任务注册；真实 prokaryon gateway+真分片+active ModelRunner，
+# provider 侧确定性 fake 上游；捕获核 durable 事实后经真实桥 mapper 产出 cherry 帧，逐环 J1-J4）
+# 仅追加，未改动上方既有条目。
+# ---------------------------------------------------------------------------
+- recipe_id: "eureka_kernel_reasoning_token_live"
+  version: "1.0.0"
+  scenario: "真实新核（Prokaryon gateway + 真分片子进程 + active ModelRunner）以确定性 fake 上游产出 reasoning/tool/assistant durable 事实，经真实桥 mapper（_DurableReasoningMapper/_DurableToolMapper/_DurableTextMapper + _map_v1_event）产出 cherry 帧，逐环验证 J1 思考链 / J2 token / J3 时间戳 / J4 工具入参"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "time_wall.json", "result.json", "case_result.json", "selfcheck.json", "red_first.json", "j1_j4_checks.json", "frames_capture.json", "raw_events.json", "progress.txt", "stdout.log", "stderr.log", "phases.jsonl", "orphans.json", "resources.json"]
+  judge_face: "真实 gateway fetch_events 捕获 durable 行 -> _opencode_event_payload -> _normalize_event/_map_v1_event -> 真实 _stream_events -> cherry 帧；J1 reasoning.started/delta/ended 文本非空；J2 step.ended tokens(input/output)+time.completed 对应 message.assistant.usage；J3 text/tool 帧 time 来自 appended_at_ms；J4 tool.called input=解析 arguments、success 带 input+time。模型=fake（平台声明），不判真实模型行为；起不来真栈=BLOCKED 不伪绿"
+  provenance:
+    - "mdlt/references/manifests/eureka_kernel_reasoning_token_live.md"
+    - "evidence/f702/reasoning_token_live/_harness/kernel_reasoning_token_case.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-89", "B-95", "B-105", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-11-30 叶任务注册（人类授权，委派可写面内追加）。provider=fake 上游（平台），本测验证核发射+桥映射+帧形状真实路径；真实模型行为交人类实测。"
+
+# ---------------------------------------------------------------------------
+# W83：B4（独立进程学习）+ F1-v2 产品默认臂 headless producer 真实栈 MDLT（通道 B）
+# 2026-12-02 由 W83 中层注册（人类授权：跑 MDLT + 端到端性能）。
+# 复用 w81_b4_e2e.py 的真实驱动/红先证，外加增强 P0（身份/agent API/provider）+ 打点一致环。
+# ---------------------------------------------------------------------------
+
+- recipe_id: "f38b_b4_f1v2_mdlt"
+  version: "1.0.0"
+  scenario: "B4 独立进程学习 + F1-v2 产品默认臂在真实共享核/桥上的 headless producer 端到端机器活测：真实 bridge 提示词注入 -> u0_cui_producer --f1-arch b4 消费真实 SSE 帧 -> 逐环机判 step: 打点 / 学习进程活动 / 固定点不减"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "red_first.json", "result.json", "summary.json", "phases.jsonl", "time_wall.json", "orphans.json", "resources.json"]
+  judge_face: "P0 身份/agent API/provider/resource；P2 arm==F1-v2 且 arch==b4 且 decisions>0 且 step_points>0 且 learner published/errors=0/snapshot_version>=2/dropped=0 且 fixed_points_preserved 且 red_first all_ok"
+  provenance:
+    - "mdlt/references/manifests/f38b_b4_f1v2_mdlt.md"
+    - ".trae/specs/f38-b-cui-strategy-search/execution/E15/w81_b4_e2e.py"
+    - ".trae/specs/f38-b-cui-strategy-search/execution/E15/w83_mdlt.py"
+    - "evidence/f38/f38b_w81_b4/20261201T182110Z/SUMMARY.md"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-89", "B-95", "B-101", "B-103", "B-105", "B-106", "B-107"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-12-02 W83 注册。评审口径：headless 变体（route_agents 记 headless_producer，不冒名 UI PASS）；dense v2 快照仅提升 step 可观测性，臂/架构仍为产品默认 F1-v2/b4；model deepseek-v4-flash（= 任务 deepseek-flash）。"
+
+# ---------------------------------------------------------------------------
+# F34 产品接线端到端装置 recipe（2026-12-02 f34-product-wiring W1-G5 叶注册；仅追加）
+# W1 只做结构注册（recipe/manifest/probe 骨架），未执行 live、不产出正式 PASS。
+# 消费者 = W3 G6 独立验证；判据语义以 references/manifests/f34_hang_guard_live.md 为准。
+# ---------------------------------------------------------------------------
+- recipe_id: "f34_hang_guard_live"
+  version: "1.0.0"
+  scenario: "隔离 full dev 栈上端到端验证 f34 会话级挂起仲裁：真实注入 600s 静默 bash 命令 -> 守卫在窗口内 terminate（只 abort 会话）-> 核 bash part interrupted / terminal arbitrated / cancelReason arbiter / 父根 delta=0 / heartbeat 新鲜；并覆盖命令进程树收割（root/child/grandchild PID 消失 + orphans + kill_method）、审批 approve/deny 两臂、守卫 kill->watch 重启臂"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "progress.txt", "stdout.log", "stderr.log", "phases.jsonl", "resources.json", "pids.json", "selfcheck.json", "result.json", "red_first.json", "approve_deny.json", "guard_restart.json", "heartbeat.json", "orphans.json", "kill_method.json", "time_wall.json"]
+  judge_face: "P0 实例归属/端口三源/agent API/eureka 状态/provider-model=deepseek-flash/资源门；P2 核 truth DB bash part state==interrupted + session terminal cause==arbitrated + cancelReason.source==arbiter + 父与根 delta==0 + heartbeat 新鲜；进程树 root/child/grandchild PID before/after 消失 + orphans==[] + kill_method∈{job_object,taskkill_tree,direct}；四值不压扁，BLOCKED/UNDECIDABLE 不写产品红绿"
+  provenance:
+    - "mdlt/references/manifests/f34_hang_guard_live.md"
+    - "evidence/f34_product_wiring/probe/f34_hang_guard_live_probe.py"
+    - "tests/_harness/test_entry_adapter.py"
+    - ".trae/specs/f34-product-wiring/spec.md"
+    - "evidence/f34_product_wiring/DESIGN_RECON.md"
+  manual_refs: ["B-85", "B-86", "B-87", "B-89", "B-95", "B-101", "B-103", "B-105", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-12-02 W1-G5 叶注册（f34-product-wiring WP-F1/F2；人类全面授权）。仅结构登记：recipe_id 可解析、manifest 结构闸门可过；probe 接口/证据字段已定、live 体待 W3 落地。默认 15min 窗口复跑须单独人类授权（单案>120s/整轮>300s 须 --human-approved）。"
+
+
+# ---------------------------------------------------------------------------
+# f45-custom-agent 7 recipe canonical registry promotion (2026-12-03 B7b/FC12;
+# append-only structural registration; manifests stay under
+# evidence/f45_custom_agent/mdlt/manifests/; drivers = mdlt/scripts/*.py)
+# ---------------------------------------------------------------------------
+- recipe_id: "f45_gui_settings_fields"
+  version: "1.0.0"
+  scenario: "GUI /settings/agents 自定义代理设置页逐栏/逐选项/逐按钮可用性：新建/编辑/删除、name/description/prompt、锁模型(模型+variant 下拉)、限制工具(多选)、mode、空态/错误/确认/i18n/aria；oracle = save_status + GET 回读 + 文件内容 + 重进持久化"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "settings_fields.json"]
+  judge_face: "每控件四值独立判定；器械自检=真实指针事件 trusted + elementFromPoint 遮挡 self + 读回变化；oracle 四联：save_status/GET 回读/磁盘 md 内容/重进持久化；UNDECIDABLE 不写产品红绿"
+  provenance:
+    - "evidence/f45_custom_agent/mdlt/manifests/f45_gui_settings_fields.md"
+    - "evidence/f45_custom_agent/mdlt/scripts/gui_settings_fields.py"
+    - "evidence/f45_custom_agent/mdlt/gh_lib_f45.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-95", "B-101", "B-105", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。P0 需真实 dev offset 实例 + CDP 端口参数化（F45_CDP_PORT/F45_VITE_PORT 或 EUREKA_SPECTRUM_OFFSET）。"
+
+- recipe_id: "f45_gui_inputbar_agent"
+  version: "1.0.0"
+  scenario: "GUI 输入栏「自定义代理」按钮套皮链路：点按钮->选择弹层选 agent->左上角标识块->发送时 body 精确携带 agent->再次点击退出->切会话重置为 eureka；回合进行中按钮冻结（V3）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "inputbar_agent.json"]
+  judge_face: "状态机逐环：按钮可见/可点->弹层选项->badge 文本==agent id->发送网络 body.agent 精确->退出后 badge 消失且 body.agent 回 eureka->切会话重置；回合中按钮 disabled + bind 409；真实指针+读回"
+  provenance:
+    - "evidence/f45_custom_agent/mdlt/manifests/f45_gui_inputbar_agent.md"
+    - "evidence/f45_custom_agent/mdlt/scripts/gui_inputbar_agent.py"
+    - "evidence/f45_custom_agent/mdlt/gh_lib_f45.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-95", "B-102", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。发送 body 证据以 CDP Network 域或核 part 记录为准，不采信 UI 自述。"
+
+- recipe_id: "f45_tui_agent_cmd"
+  version: "1.0.0"
+  scenario: "TUI /agent 命令族（info/list/set/off）+ 输入栏右侧 badge + 发送 body 携带 agent + 回合进行中命令冻结（V3）；ConPTY 真机 pt​y_driver，每 case 功能+显示+反馈三断言"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "tui_agent.json"]
+  judge_face: "ConPTY 真控制台（winpty.Background.ConPTY）；/agent list 列出可运行 agent；set <id> 后右侧 badge 文本==id；发送后桥/核侧 session agent==id；off 后 badge 消失且回 eureka；回合中命令返回冻结提示且不切换；屏锚点+后端口证据双判"
+  provenance:
+    - "evidence/f45_custom_agent/mdlt/manifests/f45_tui_agent_cmd.md"
+    - "evidence/f45_custom_agent/mdlt/scripts/tui_agent_cmd.py"
+    - "evidence/f42/mdlt/harness/pty_driver.py"
+    - "evidence/f42/mdlt/harness/runner.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-87", "B-89", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。PTY 需 pywinpty + 模块16 release exe；管道 stdin 不可用（须 ConPTY）。"
+
+- recipe_id: "f45_prompt_assembly_e2e"
+  version: "1.0.0"
+  scenario: "端到端 prompt 装配：进入套皮模式后 system 提示词末尾追加自定义 agent prompt（marker 计数==1、位于末尾、幂等）；退出后不再追加；治理三族前缀语义不变（回归）"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "prompt_assembly.json"]
+  judge_face: "行为/捕获二选一：核持久化的完整 system（若可读）或注入唯一 marker 的行为探针；判据=marker 出现次数==1 且位于末尾且内容==agent prompt；激活/退出两态对照；治理三族前缀回归不变；精确去重（同 prompt 二次进入不重复）"
+  provenance:
+    - "evidence/f45_custom_agent/mdlt/manifests/f45_prompt_assembly_e2e.md"
+    - "evidence/f45_custom_agent/mdlt/scripts/prompt_assembly_e2e.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-101", "B-102", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。若核不持久化完整 system prompt，退化为行为 marker 探针（见 spec §十一 回退点）。"
+
+- recipe_id: "f45_model_lock_live"
+  version: "1.0.0"
+  scenario: "模型锁定 live：agent 定义锁模型 M1 时套皮会话实际使用 M1 而非继承 M2；variant 映射生效；provider/model 缺件返回 typed 错误可见、不回落；按会话保持、切会话重置"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "model_lock.json"]
+  judge_face: "核记录/桥请求的 provider+model+variant 与 agent 定义一致；对照：未锁会话继承 M2；缺件=>typed 错误（非静默回落）；variant 空=provider 默认；未知 variant fail-loud；切会话重置为 eureka"
+  provenance:
+    - "evidence/f45_custom_agent/mdlt/manifests/f45_model_lock_live.md"
+    - "evidence/f45_custom_agent/mdlt/scripts/model_lock_live.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-103", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。真实 provider 固定 deepseek-flash（AGENTS §4.13）；密钥只读注入不落盘。"
+
+- recipe_id: "f45_tool_restrict_live"
+  version: "1.0.0"
+  scenario: "工具限制 live：agent allowed_tools 精确子集生效（列出的可用、未列出的 fail-closed / 未知工具 4xx）；0 工具 agent 无法写；写工具受限时写面限于会话工作区根（禁 public/.anchors）；未知 agent 不静默获得全量工具"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "tool_restrict.json"]
+  judge_face: "工具面按核侧 tool 调用记录判：允许集命中⇔成功；未允许工具调用被拒且反馈带理由；未知工具 4xx；0 工具 agent 写操作被拒且文件 MD5 不变；写前缀越界（public/.anchors）被拒"
+  provenance:
+    - "evidence/f45_custom_agent/mdlt/manifests/f45_tool_restrict_live.md"
+    - "evidence/f45_custom_agent/mdlt/scripts/tool_restrict_live.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-102", "B-105", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。写面越界证据=目标文件 MD5 前后对比 + 核 permission 记录。"
+
+- recipe_id: "f45_task_exposure_live"
+  version: "1.0.0"
+  scenario: "task 暴露 live：mode:subagent 的自定义 agent 出现在 task 工具动态清单并可作为 subagent_type 调用；child 使用其自身 prompt/model/variant/工具限制；四治理族（Geass/Homura/GN-004/eureka）兼容回归"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "result.json", "phases.jsonl", "time_wall.json", "red_first.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "task_exposure.json"]
+  judge_face: "task 工具 schema 的 enum 含自定义 subagent id；child 会话 parent_id==父；child system 含该 agent prompt marker；child model/variant==其定义；child 工具面==其限制；未暴露 agent 作 subagent_type 被拒；四治理族仍可调用（回归）"
+  provenance:
+    - "evidence/f45_custom_agent/mdlt/manifests/f45_task_exposure_live.md"
+    - "evidence/f45_custom_agent/mdlt/scripts/task_exposure_live.py"
+    - "tests/_harness/test_entry_adapter.py"
+  manual_refs: ["B-85", "B-86", "B-89", "B-101", "B-102", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "B7a 真实 driver 已实现（未执行）。CHILD 自配置按核侧 part 记录判，不采信自述；动态 enum 以运行时 tool schema 为准。"
+
+
+# ---------------------------------------------------------------------------
+# prewarm 计时（2026-12-04 第四波，人类批准「补 MDLT」；仅追加，未改动上方既有条目）
+# 变更档 = .trae/documents/20261204_模块0_prewarm暖机加速.md §六/§七
+# 脚本 = evidence/prewarm_opt/mdlt/measure_prewarm_mdlt.py
+# manifest = mdlt/references/manifests/prewarm_timing.md
+# ---------------------------------------------------------------------------
+
+- recipe_id: "prewarm_timing"
+  version: "1.0.0"
+  scenario: "真实冷/暖启动的 prewarm 计时与并发结构核验：起隔离实例 → 读本实例 runtime JSONL → 判 prewarm 总时长 / kernel 段 / bridge 段 / kernel-bridge 区间是否重叠（并发结构）/ 无 resource_gate-degraded-skipped"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "progress.txt", "stdout.log", "stderr.log", "rows.jsonl", "result.json", "selfcheck.json", "red_first.json", "resources.json", "orphans.json", "phases.jsonl", "time_wall.json"]
+  judge_face: "runtime JSONL：seq 连续 + run_id 恒定 + prewarm_done.status==ok + kernel/bridge 均 ok 且 [startedAt,endedAt] 区间重叠（并发结构）+ 无 resource_gate/prewarm_degraded/prewarm_skipped；不采信父进程 rc 与 needle"
+  provenance:
+    - "evidence/prewarm_opt/mdlt/measure_prewarm_mdlt.py"
+    - "evidence/f43/speed/measure_startup.py"
+    - "mdlt/references/manifests/prewarm_timing.md"
+    - "evidence/prewarm_opt/GROUP_REPORT_wave3.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-101", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "registered"
+  notes: "2026-12-04 第四波由组级中层登记（人类批准补 MDLT）。未执行 live；独立验证叶在静默窗经 mdlt_runner.py --recipe prewarm_timing 跑。冷机 offset 避开 1~10；不碰共享核 23336/桥 8770。"
+
+# ---------------------------------------------------------------------------
+# ide-panel-fullscreen（fs1）2026-12-04 由叶 C（MDLT 装置）追加（人类授权；只追加，未改动上方既有条目）
+# 变更档 = .trae/documents/20261204_模块8_编辑器终端全屏按钮.md；MDLT 档 = .trae/documents/20261204_模块8_全屏按钮MDLT.md
+# driver = evidence/ide_panel_fullscreen/mdlt/scripts/ide_panel_fullscreen_driver.py
+# manifest = mdlt/references/manifests/ide_panel_fullscreen.md
+# 状态 = driver_ready_not_executed（装置完成、未跑 live；等叶 A dist 基线后由叶 D 独立执行）
+# ---------------------------------------------------------------------------
+
+- recipe_id: "ide_panel_fullscreen"
+  version: "1.0.0"
+  scenario: "IDE 面板编辑器/终端全屏按钮：真实 CDP 指针点击后 IDE 面板覆盖整个 Electron 内容区（fixed/inset/size/z-index + rect 覆盖视口），退出回侧栏；五轴互斥与脏组合零容忍"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "selfcheck.json", "result.json", "red_first.json", "phases.jsonl", "time_wall.json", "progress.txt", "stdout.log", "stderr.log", "resources.json", "orphans.json", "screenshots/"]
+  judge_face: "真实 CDP 指针事件（Input.dispatchMouseEvent，trusted）点击复核：全屏后 [data-testid=ide-panel] 的 data-fullscreen=editor/terminal、computed position=fixed、z-index>=1000、getBoundingClientRect 覆盖 window.innerWidth/innerHeight（容差 ±2 CSS px，记录 deviceScaleFactor）、退出回侧栏宽度；终端全屏还需终端体可见 height>0 + tabs 数量保留 + 编辑器仍在 DOM（data-hidden=true）；五轴互斥与脏组合（fullscreen=true 且 maximized=false）零容忍；器械自检（trusted 点击 + DOM 锚点命中 + rect 读回 + screenshot）任一不成立即 UNDECIDABLE"
+  provenance:
+    - "evidence/ide_panel_fullscreen/mdlt/scripts/ide_panel_fullscreen_driver.py"
+    - "evidence/ide_panel_fullscreen/mdlt/scripts/fs1_cdp_lib.py"
+    - "mdlt/references/manifests/ide_panel_fullscreen.md"
+    - "tests/_harness/test_entry_adapter.py"
+    - ".trae/specs/ide-panel-fullscreen/spec.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-101", "B-102", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "driver_ready_not_executed"
+  notes: "2026-12-04 叶 C 装置：真实 CDP 指针 driver + 红对照 --red-control + 代码级时间墙（step<=30s/case<=120s/stall=30s），未跑 live（等叶 A 的 dist 基线，由叶 D 独立执行）。判据以 spec §三/§四 冻结基线为准；D 须经 mdlt_runner.py --recipe ide_panel_fullscreen（hard gate）执行。"
+
+- recipe_id: "prokaryon_question_live"
+  version: "1.0.0"
+  scenario: "Prokaryon 原生 question：模型调用 question -> question.v2.asked（含 tool.callID）-> Cherry 选择题卡呈现 -> 人类回复 -> 桥转发 -> 核 /question/:rid/reply -> question_runtime 唤醒 -> 模型继续；含 reject/超时臂 typed 结果"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "cmd.json", "resources.json", "progress.txt", "stdout.log", "stderr.log", "question_events.json", "reply_breakdown.json", "selfcheck.json", "result.json", "red_first.json", "time_wall.json", "phases.jsonl"]
+  judge_face: "SSE question.v2.asked 的 id/sessionID/questions/tool.callID 非空；reply 后核 tool.result.ok 且 question.v2.replied.requestID 一致；reject/timeout 臂 question.v2.rejected.reason 与工具 error_code；不采信 UI 自述"
+  provenance:
+    - "modules/模块i_EurekaProkaryon/session/question_runtime.py"
+    - "modules/模块i_EurekaProkaryon/session/test_question_runtime.py"
+    - "modules/模块0_核适配层/u0_kernel_adapter.py"
+    - "mdlt/references/manifests/prokaryon_question_live.md"
+  manual_refs: ["B-85", "B-86", "B-89", "B-101", "B-103"]
+  last_verified: "draft_not_executed"
+  status: "draft_not_executed"
+  notes: "2026-12-07 W3 草案：核/桥/运行时链路与聚焦单测已交付；live 臂需隔离 full dev 栈 + 人类资源窗口，尚未执行。正式执行经适配器 --mdlt-gate hard + --manifest 指向本 recipe 的 manifest。"
+
+# ---------------------------------------------------------------------------
+# 终止按钮幂等修复（2026-12-08）由叶 T 追加（人类授权：仅写 references/{recipes.yaml,manifests/}；
+# 只追加，未改动上方既有条目）。方案 = .trae/documents/20261208_模块0_终止按钮幂等修复方案.md §4.3。
+# 状态 = documented_not_executed（真实 dev UI 前置未满足：cdp 9333/vite 5173 free，见 P0 证据）。
+# ---------------------------------------------------------------------------
+
+- recipe_id: "ui_stop_idempotent_double"
+  version: "0.0.0"
+  scenario: "症状①④：真实 dev UI 注入长跑任务 -> composer pause（svg.lucide-circle-pause）出现 -> 连点 pause 2 次 -> 硬判据：核 session.terminal(该 run) 恰 1 + root TerminalRecord(该 run) 恰 1 + DOM pause->send 终态 flip 恰一次"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "red_first.json", "result.json", "phases.jsonl", "time_wall.json", "progress.txt", "stdout.log", "stderr.log"]
+  judge_face: "硬判据=L0 核 sqlite session.terminal(run)==1 + L1 主进程 root TerminalRecord(stopKey/run)==1 + L2 DOM 终态 flip 恰一次；观测值=/interrupt HTTP 次数(1 或 2，核幂等吸收，不作产品红绿)；器械自检（pause 命中/注入核侧可检索/record 可查）任一不成立即 UNDECIDABLE"
+  provenance:
+    - ".trae/documents/20261208_模块0_终止按钮幂等修复方案.md"
+    - "mdlt/references/manifests/ui_stop_idempotent_double.md"
+    - "tests/_harness/test_entry_adapter.py"
+    - "mdlt/references/manifests/r17add_ui_normal_stop.md"
+  manual_refs: ["B-85", "B-86", "B-101", "B-102", "B-106"]
+  last_verified: "not_yet_executed"
+  status: "documented_not_executed"
+  notes: "2026-12-08 叶 T 注册。真实实例前置未满足（cdp 9333 / vite 5173 free、仅 23336 核与 23333 桥在听）⇒ BLOCKED(no_live_dev_ui)。执行须经 mdlt_runner.py --recipe ui_stop_idempotent_double（hard gate）在隔离 full dev 栈上跑。"
+
+- recipe_id: "ui_stop_button_toggle"
+  version: "0.0.0"
+  scenario: "症状③：真实 dev UI 发送后按钮即时出现（send->pause），点击 stop 进入 stopping，终态后收回（stopping->send）三态翻转；DOM 锚 svg.lucide-circle-pause / svg.lucide-send 命中"
+  phases: ["P0", "P1", "P2", "P3"]
+  verdict_fields: ["PASS", "FAIL", "BLOCKED", "UNDECIDABLE"]
+  evidence_set: ["preflight.json", "selfcheck.json", "red_first.json", "result.json", "phases.jsonl", "time_wall.json", "progress.txt", "stdout.log", "stderr.log"]
+  judge_face: "硬判据=发送后 pause 控件出现（svg.lucide-circle-pause present）、点击后 buttonMode=stopping 保持、终态 fact 到达后翻回 send（svg.lucide-send present）；历史快照 loading 打开但无真实 run ⇒ 不得出现 pause；器械自检（DOM 锚命中数>0 + 三态读回）任一不成立即 UNDECIDABLE"
+  provenance:
+    - ".trae/documents/20261208_模块0_终止按钮幂等修复方案.md"
+    - "mdlt/references/manifests/ui_stop_button_toggle.md"
+    - "tests/_harness/test_entry_adapter.py"
+    - "mdlt/references/manifests/r17add_ui_normal_stop.md"
+  manual_refs: ["B-85", "B-86", "B-101", "B-104"]
+  last_verified: "not_yet_executed"
+  status: "documented_not_executed"
+  notes: "2026-12-08 叶 T 注册。真实实例前置未满足（cdp 9333 / vite 5173 free）⇒ BLOCKED(no_live_dev_ui)。执行须经 mdlt_runner.py --recipe ui_stop_button_toggle（hard gate）。"

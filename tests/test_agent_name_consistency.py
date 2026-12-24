@@ -27,7 +27,7 @@ _CONSUMER_PY = os.path.join(_MODULES, "模块0_核适配层", "u0_governance_con
 # E30（2026-09-29 工具层分发解耦·路径B）：第五腿从「钉仓外物理路径」升级为
 # 「钉版本控制内仓内真源」——设计档 20260929_模块3_工具层分发解耦设计.md §2.2-B。
 _GOVERNANCE_SUBMIT_TS = os.path.join(
-    _ROOT, ".opencode", "tool", "governance_submit.ts"
+    _ROOT, "tools", "governance-tool", "governance_submit.ts"
 )
 
 STANDARD_NAMES = ("GN-004", "Homura", "Geass")

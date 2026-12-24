@@ -1,6 +1,6 @@
 # AGENTS.md——Eureka Agent 工程协作规则入口
 
-> **路径迁移说明（2026-12-22 开仓卫生）**：`.trae/*` 已迁入 `archive/epoch-1-trae/`（不再作为活性加载面）；`.eureka/specs|documents|archive|HISTORY.md` 已迁入 `archive/epoch-3-eureka/`（活性面 `rules/skills/agents/config/.anchors` 保留 `.eureka/`）；`.opencode/` 为活性加载面；`test_reports/` 已腾空（运行态 `runtime/`，最小证据 `evidence/`）；`promo/` 主仓 `.gitignore` 排除；`理论基础/` 已外置不随仓。详见 `README.md`「2026-12-22 开仓卫生路径迁移说明」与 `archive/HYGIENE_20261222.md`。其余规则正文不变。
+> **路径迁移说明（2026-12-22 开仓卫生）**：`.trae/*` 已迁入 `archive/epoch-1-trae/`（不再作为活性加载面）；`.eureka/specs|documents|archive|HISTORY.md` 已迁入 `archive/epoch-3-eureka/`（活性面 `rules/skills/agents/config/.anchors` 保留 `.eureka/`）；`.opencode/` 为活性加载面；`test_reports/` 已腾空（运行态 `runtime/`，最小证据 `evidence/`）；`promo/` 主仓 `.gitignore` 排除；`理论基础/` 随仓（MITNC-1.0）。详见 `README.md`「2026-12-22 开仓卫生路径迁移说明」与 `archive/HYGIENE_20261222.md`。其余规则正文不变。〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 
 > **规则版本 `v48`（2026-11-20；2026-11-24 锚点净化=现状段重写，无规则语义变更）**；修订记录 / 历史留痕 / 旧版本 → [ANCHORSHISTORY.md](file:///d:/eureka_agent/ANCHORSHISTORY.md) §二。**current-note 为全局关键机制；任务 spec 必须含主线程 G2；子代理只读；note 不替代。**
 
@@ -51,7 +51,7 @@ Eureka 的每一个架构决策都锚定在三篇论文的可验证论据上，�
 
 ### 3.1 规则权威来源（引用，不复制全文）
 
-本工程遵守 **`.opencode/rules/`（开发侧实际加载面）+ `.eureka/rules/`（产品侧）** 的 AC 范式规则体系；**`archive/epoch-1-trae/rules/` 为原始 Trae 时代副本（历史对照，不再作为活性加载面）**。下列 `rules-0`~`rules-8` 为规则域索引，**活性条文以 `.opencode/rules/` 与 `.eureka/rules/` 为准**，**不复制已有规则全文，以引用为准**：
+本工程遵守 **`.opencode/rules/`（开发侧实际加载面）+ `.eureka/rules/`（产品侧）** 的 AC 范式规则体系；**`archive/epoch-1-trae/rules/` 为原始 Trae 时代副本（历史对照，不再作为活性加载面）**。下列 `rules-0`~`rules-8` 为规则域索引，**活性条文以 `.opencode/rules/` 与 `.eureka/rules/` 为准**，**不复制已有规则全文，以引用为准**：〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 
 | 规则文件 | 管辖域 |
 |---------|-------|
@@ -102,7 +102,7 @@ binding_rules:
 
 #### 4.1.1 `.eureka/**` 受控写白名单（2026-11-01 人类授权，S5 起生效）
 
-> `.eureka/` = eureka 产品侧体系根，**不是**开发侧加载面（开发侧仍是 `.opencode/` + `.trae/`）。本授权**逐子路径列名**，不做整树泛化；下列未列出的子路径一律**只读**。
+> `.eureka/` = eureka 产品侧体系根，**不是**开发侧加载面（开发侧仍是 `.opencode/` + `.trae/`）。本授权**逐子路径列名**，不做整树泛化；下列未列出的子路径一律**只读**。〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 
 | 允许写入的子路径 | 允许写者 | 用途 | 边界 |
 |---|---|---|---|
@@ -110,29 +110,29 @@ binding_rules:
 | `.eureka/documents/**` | f25 | 产品侧变更留痕 | 只追加；不得写 `archive/epoch-1-trae/documents/**` |
 | `.eureka/skills/X4-kongming-spec-forge/**`、`.eureka/skills/G3-gn004-eurekaspec-review/**` | f25 | 规划 skill K1 / T1 复核 skill K5 | 仅这两个 skill 目录；其余 `.eureka/skills/**` 只读 |
 | `.eureka/skills/eureka-migration/**` | f29 | 迁移 skill（由 `trae-to-opencode-migration` 改造） | 仅该目录；迁移源不得回写 `.eureka/skills/**` 他处 |
-| `.eureka/skills/G0-zero-mask-meta-discipline-ritual/**` | 元纪律/仪式 owner（S5 W1） | 元纪律仪式 skill（`G0-zero-mask-meta-discipline-ritual`；拓扑前提/信息集 + 契约/净收益门槛） | 仅该目录；双侧同文（与 `.opencode/skills/G0-zero-mask-meta-discipline-ritual/**`），正文变更须留痕 |
+| `.eureka/skills/G0-zero-mask-meta-discipline-ritual/**` | 元纪律/仪式 owner（S5 W1） | 元纪律仪式 skill（`G0-zero-mask-meta-discipline-ritual`；拓扑前提/信息集 + 契约/净收益门槛） | 仅该目录；双侧同文（与 `.opencode/skills/G0-zero-mask-meta-discipline-ritual/**`），正文变更须留痕〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕 |
 | `.eureka/skills/G2-homura-agentsmd-forge/**` | f25 / 治理工艺（2026-11-07 单次授权） | G2 四锚指针段与三查清单的 draft/fixed 口径同步 | 仅该目录；本批单次，不泛化；变更档 = `20261107_模块0_kongming去T1与锚点固定口径统一.md` |
-| `.eureka/skills/X5-zhongda-control-surface/**` | X5 锻造中层（人类 2026-11-24 授权） | 人类控制面二次切分 skill（X5 / 别名 zhongda；上游四锚 → 3–5 面锚点包 + 人类钥匙 md；P0–P14 方法论） | 仅该目录；双侧同文（与 `.opencode/skills/X5-zhongda-control-surface/**` 逐字一致），正文变更须留痕 |
+| `.eureka/skills/X5-zhongda-control-surface/**` | X5 锻造中层（人类 2026-11-24 授权） | 人类控制面二次切分 skill（X5 / 别名 zhongda；上游四锚 → 3–5 面锚点包 + 人类钥匙 md；P0–P14 方法论） | 仅该目录；双侧同文（与 `.opencode/skills/X5-zhongda-control-surface/**` 逐字一致），正文变更须留痕〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕 |
 | `.eureka/config/**` | f29 | 运行时配置（`settings.json` / `migration.json` / `load-list.json` 等） | 单写；f26/f28 只读 |
 | `.eureka/config/mode_switch.jsonl` | **F3-A / f26（2026-11-08 单次授权）** | UI 唯一模式通道最简审计（append-only，`{"ts","from","to","actor":"ui"}`） | **仅该文件**；写者为桥侧 `u0_mode_control.append_mode_switch_audit`（`EUREKA_MODE_AUDIT_PATH` 可覆盖），**不泛化**为 `.eureka/config/**` 全树；f29 仍为该目录默认写者，f26/f28 其余仍只读 |
 | `.eureka/schema/**`、`.eureka/interface_stub/**`、`.eureka/config_template/**`、`.eureka/pre_generated_mock/**`、`.eureka/global_mock/**`、`.eureka/dependencies/**`、`.eureka/test_cases/**` | f29 | init 骨架 + 产品侧契约投影/模板 | **权威定义仍落 `public/schema/`**（§4.12）；此处仅为产品侧投影，新增"公共契约"须走 s0601 |
 | `.eureka/sessions.index.jsonl` | f29 | 会话名回填（WP8） | 定点更新/追加；不得整表重建 |
 | `.eureka/README.md`、`.eureka/HISTORY.md` | f25 / f29 | 体系说明与历史中枢 | **append-only**；结构性重写须人类确认 |
-| `.eureka/rules/**`、`.eureka/agents/**` | **只读**（f23 遗产） | 产品侧 AC 正本 / 治理三族形态 | 任何修改 = **单独人类授权 + 留痕**，不在本授权内。**例外（逐条登记，不泛化）**：①（2026-11-01 人类批#2 单次授权）f25 H1 可在 `.eureka/rules/rules-1.md` 追加「三问钩子 + 一行结论 + 再入指路牌 + 写边界 J8」段（与 `.opencode/rules/rules-1.md` 双本同批）；②（2026-11-04 人类显式授权）`.eureka/rules/rules-7-a.md` / `rules-7-b.md` 的维护（含追加/替换；与 `.opencode/rules/` 双本同批；索引文件已删除）；③（2026-11-07 人类指令「四仓全修」单次授权）`.eureka/rules/rules-0.md` / `rules-1.md` / `rules-2.md` / `rules-5.md` 的锚点定位口径统一（draft/fixed/Homura）；**该等例外不泛化为 `.eureka/rules/**` 全树可写**，其余 rules 文件仍只读 |
+| `.eureka/rules/**`、`.eureka/agents/**` | **只读**（f23 遗产） | 产品侧 AC 正本 / 治理三族形态 | 任何修改 = **单独人类授权 + 留痕**，不在本授权内。**例外（逐条登记，不泛化）**：①（2026-11-01 人类批#2 单次授权）f25 H1 可在 `.eureka/rules/rules-1.md` 追加「三问钩子 + 一行结论 + 再入指路牌 + 写边界 J8」段（与 `.opencode/rules/rules-1.md` 双本同批）；②（2026-11-04 人类显式授权）`.eureka/rules/rules-7-a.md` / `rules-7-b.md` 的维护（含追加/替换；与 `.opencode/rules/` 双本同批；索引文件已删除）；③（2026-11-07 人类指令「四仓全修」单次授权）`.eureka/rules/rules-0.md` / `rules-1.md` / `rules-2.md` / `rules-5.md` 的锚点定位口径统一（draft/fixed/Homura）；**该等例外不泛化为 `.eureka/rules/**` 全树可写**，其余 rules 文件仍只读〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕 |
 | `.eureka/archive/**` | **只读** | 归档区 | 不删、不改、不覆盖 |
 | `.eureka/.anchors/**` | **只读** | 产品侧锚点主收纳 | 写入归 Homura（治理面），**不随本授权**。**例外（2026-11-07 单次授权）**：`.eureka/.anchors/README.md` 可写，仅限锚点 draft/fixed 说明同步；`.anchors/state/**` 与正式固定区仍归 Homura |
 
 **禁止项（任一即越界）**：
 
 1. f26 / f28 / f37 **不写** `.eureka/**`（只读消费）。
-2. `.eureka/**` **不得**替代 `.trae/**` / `.opencode/**` 的开发侧写面；开发侧产物不得以「eureka 形态」为名迁入。
+2. `.eureka/**` **不得**替代 `.trae/**` / `.opencode/**` 的开发侧写面；开发侧产物不得以「eureka 形态」为名迁入。〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 3. `.eureka/**` 内的 schema 不得被当作**公共契约权威**；权威在 `public/schema/`（§4.12），变更须 s0601。
 4. 不得跨支线写他人文件（文件级隔离）；同一文件不同区段须先取得令牌。
-5. 不得在 `.eureka/**` 内新建「与 `.opencode/rules` 平行的第二活性规则正本」——规则正本归属由 f23 已划定，S5 不重开。
+5. 不得在 `.eureka/**` 内新建「与 `.opencode/rules` 平行的第二活性规则正本」——规则正本归属由 f23 已划定，S5 不重开。〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 
 **与 `.opencode/` / `.trae/` 的边界**：
 
-- `.opencode/**` = 开发侧**实际加载面**；`.eureka/**` = 产品侧**形态与运行时资产**。两者**不得双写同一语义文件**，也不得互相镜像回写。
+- `.opencode/**` = 开发侧**实际加载面**；`.eureka/**` = 产品侧**形态与运行时资产**。两者**不得双写同一语义文件**，也不得互相镜像回写。〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 - `archive/epoch-1-trae/specs/**`、`archive/epoch-1-trae/documents/**` = 开发侧四锚/变更档，只承载**开发侧**过程；f25/f29 的**产品侧**四锚与留痕只落 `.eureka/**`。
 - `archive/epoch-1-trae/rules/**` 与 `.eureka/rules/**` 是两份形态；本授权**不改任何一份 rule 正本**。
 
@@ -213,7 +213,7 @@ binding_rules:
 
 **本类族收纳点（唯一）**：`archive/epoch-1-trae/documents/工艺锚点族/`——族实例 `NN_<域名>手册.md`（按域分册）；本项目首件 = `10_机器活测与对账手册.md`。**与理论存档点分置，不得混置。**
 
-**与 `rules-8` 的关系**：收纳 / 写入 / 路由的**规范约束正本** = `.opencode/rules/rules-8.md`（AC 范式下一代规则能力初版，本项目启用；归档副本 `archive/epoch-1-trae/rules/rules-8.md`）；`AGENTS.md` 只承载**本项目特殊性内容与显式路由**。
+**与 `rules-8` 的关系**：收纳 / 写入 / 路由的**规范约束正本** = `.opencode/rules/rules-8.md`（AC 范式下一代规则能力初版，本项目启用；归档副本 `archive/epoch-1-trae/rules/rules-8.md`）；`AGENTS.md` 只承载**本项目特殊性内容与显式路由**。〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 
 **本项目特殊性内容 = `AGENTS.md` 撰写规范补充**（承接自 `rules-8` 移出内容）：
 
@@ -375,7 +375,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 
 ### 4.13 机器活测方法论（MDLT：Machine-Driven Live Test，CDP 9333；2026-09-21 实证固化；**2026-11-20 收敛为语义指针**，v13→v48）
 
-> **2026-11-20 收敛（人类 D-5 授权，与 `.opencode/rules/rules-MDLT.md` 同批）**：本条**只保留语义与闸门**。操作细则——执行阶段、判据与证据契约、前置门 / 回读 / 止损、并行与资源预算、适配器用法、预制件注册表——**唯一正本 = `.opencode/rules/rules-MDLT.md` + skill `mdlt-machinery`**（`.opencode/skills/mdlt-machinery/`：`SKILL.md` 负责路由、`references/runbook.md` 是操作步骤、`references/recipes.yaml` 与 `references/manifests/<recipe_id>.md` 是注册表、`scripts/` 是预制件）。**执行 MDLT 必须显式加载该 skill**。**本段与规则正本不得同时含细则**（单一真相源）。收敛前全文逐字归档于 `archive/epoch-1-trae/documents/20261120_模块0_MDLT体系升级.md §附录一`。
+> **2026-11-20 收敛（人类 D-5 授权，与 `mdlt/rules-MDLT.md` 同批）**：本条**只保留语义与闸门**。操作细则——执行阶段、判据与证据契约、前置门 / 回读 / 止损、并行与资源预算、适配器用法、预制件注册表——**唯一正本 = `mdlt/rules-MDLT.md` + skill `mdlt-machinery`**（`mdlt/`：`SKILL.md` 负责路由、`references/runbook.md` 是操作步骤、`references/recipes.yaml` 与 `references/manifests/<recipe_id>.md` 是注册表、`scripts/` 是预制件）。**执行 MDLT 必须显式加载该 skill**。**本段与规则正本不得同时含细则**（单一真相源）。收敛前全文逐字归档于 `archive/epoch-1-trae/documents/20261120_模块0_MDLT体系升级.md §附录一`。
 
 **双通道机测闸门（语义不变；2026-09-21 人类裁决立「机测先行」；2026-09-22 升级为双通道闸门）**：
 
@@ -403,8 +403,8 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 
 **指针（一跳可达）**
 
-- 执行阶段 / 判定值细则 / 证据契约 / manifest 与预制件注册表 → `.opencode/rules/rules-MDLT.md`
-- 作业卡与可执行预制件（步骤 / 产物路径 / 判据模板）→ `.opencode/skills/mdlt-machinery/`
+- 执行阶段 / 判定值细则 / 证据契约 / manifest 与预制件注册表 → `mdlt/rules-MDLT.md`
+- 作业卡与可执行预制件（步骤 / 产物路径 / 判据模板）→ `mdlt/`
 - 过饱和机械化策略与分层 → §4.10；渲染层 / 主进程测试方法论 → §4.8 / §4.9
 - 资源护栏 / 时间墙 / 停手条件 → §4.16；offset 领用与多开并行 → §4.15
 - 第二证据源对账（cherry ↔ 核）→ §4.14
@@ -476,7 +476,7 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 **协调触发（跨支线协同 → cross-branch-coordination skill）**：
 
 - 出现以下情形，**不得单方强推、也不得停手空等**：① 资源预算不足（`avail` 持续低于硬门，或并行需求使 `avail` 持续逼近 / 低于硬门）；② offset/端口撞号；③ 共享核/桥故障或需重启/替换共享面；④ 其他跨支线共用面冲突。
-- 一律按 **`cross-branch-coordination` skill**（`.opencode/skills/cross-branch-coordination/`）执行跨线协同：**落协同锚点 → 逐级请示 → 涉争面冻结 → 共识或呈人类**；未决不得私了。
+- 一律按 **`cross-branch-coordination` skill**（`.opencode/skills/cross-branch-coordination/`）执行跨线协同：**落协同锚点 → 逐级请示 → 涉争面冻结 → 共识或呈人类**；未决不得私了。〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 
 > **引用链**：操作明细 → [10_机器活测与对账手册.md](file:///d:/eureka_agent/archive/epoch-1-trae/documents/工艺锚点族/10_机器活测与对账手册.md) §B-增补12；证据 / 协同 / 立案 / 崩溃取证 → `test_reports/f21/r10/**` 与 `ANCHORSHISTORY.md` §三；规范正本 → `rules-8`。
 
@@ -517,9 +517,9 @@ Case 通过 = 「deny 落账（source=规则引擎）+ 文件 MD5 不变 + 无 a
 4. **资源充足时最大化进度**：资源门通过时，尽最大可能选择恰当闭包 / 深度 / 宽度 / 中层集群；这是**主线程的核心命题与不可推卸义务**。**最大化不豁免 `[V]` / GN-004 / 资源门 / ≤5min / 停止上报**；资源紧张时减宽度 / 串行化 / 缩分片，不得删除语义层。
 5. **中层自主再分拆**：中层语义层（非叶）获得抽象委派后，若增加下级中层抽象能提升进度或闭包质量，**有权主动向下创建 / 拆分中层或扩张叶**；这是该中层的**不可推卸责任**。再分拆须过三问、登记 `task_id` 与组级包，不得越级宣称闭合；**遇 K4/K7 闸门返回闸门包，不得以责任为由自行裁决**；涉他支线/共享面按 §4.15 与 TSL 协同。
 
-> **一跳指针**：正文与判据 → `.opencode/rules/rules-7-b.md` §三 / `.eureka/rules/rules-7-b.md` §三（两侧逐字一致）；派发伪代码 → `rules-0` §四-4；本次漏判复盘 → `archive/epoch-1-trae/documents/20261020_模块0_委派语义层漏判复盘.md`。
+> **一跳指针**：正文与判据 → `.opencode/rules/rules-7-b.md` §三 / `.eureka/rules/rules-7-b.md` §三（两侧逐字一致）；派发伪代码 → `rules-0` §四-4；本次漏判复盘 → `archive/epoch-1-trae/documents/20261020_模块0_委派语义层漏判复盘.md`。〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 >
-> **元纪律一跳指针（2026-11-04）**：每层自省的元纪律 → `rules-7-b §四`（双侧逐字）；拓扑前提仪式 → `G0-zero-mask-meta-discipline-ritual` skill（`.opencode/skills/` 与 `.eureka/skills/`；测试工程 `D:\机械化内存整理` 与 `D:\opencode与deepseek原生输出测试` 同版）。本节只给指针，不复制正文。
+> **元纪律一跳指针（2026-11-04）**：每层自省的元纪律 → `rules-7-b §四`（双侧逐字）；拓扑前提仪式 → `G0-zero-mask-meta-discipline-ritual` skill（`.opencode/skills/` 与 `.eureka/skills/`；测试工程 `D:\机械化内存整理` 与 `D:\opencode与deepseek原生输出测试` 同版）。本节只给指针，不复制正文。〔注：`.opencode/` 为开发机本地脚手架，不入公开仓；公开仓规则正本 = `.eureka/rules/`（+ MDLT = `mdlt/`）。〕
 
 ---
 

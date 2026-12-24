@@ -9,6 +9,7 @@
  * - 打包态设置 `EUREKA_IS_PACKAGED=1`、`EUREKA_RUNTIME_ROOT=<resourcesPath>/runtime`；
  * - 缓存目录：`EUREKA_CACHE_DIR` > `<dirname(execPath)>/eureka-cache-dir.txt` > Electron 默认 userData；
  * - 默认工程根：`EUREKA_PROJECT_ROOT` > `<documents>/EurekaProjects`（fallback `<homedir>/Documents/EurekaProjects`）；
+ *   `documents` 取自 `app.getPath('documents')`（Windows `~\Documents` / macOS `~/Documents` / Linux XDG user-dirs，缺省 `~/Documents`）；
  * - 运行期可写数据统一到 `<EUREKA_USER_DATA_DIR>/eureka`，注入 env（为空才写）并创建全部目录；
  * - dev 不改变现有语义（apply 直接返回 packaged:false）。
  */

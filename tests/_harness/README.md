@@ -261,7 +261,7 @@ python tests/_harness/heavy_case_lock.py run --owner GL-B-WP03 --timeout 300 -- 
 
 ### 9.1 字段（只增不改）
 
-每案 `result.json` 新增：`phases` / `run_id` / `runbook_version` / `runbook_version_source` / `adapter_status` / `case_verdict` / `verdict_conflict`。`runbook_version` **运行期读** `.opencode/skills/mdlt-machinery/references/runbook.md` 首行 `# MDLT Runbook vX.Y.Z`（版本单点）：读到 → `runbook_version_source=runbook_head`；读不到/不匹配 → 回退常量并记 `fallback_const`（stderr 同时告警，不静默）；显式 `--runbook-version` → `cli`。旧案（无这些键）仍按原 schema 合法，适配器行为不变。
+每案 `result.json` 新增：`phases` / `run_id` / `runbook_version` / `runbook_version_source` / `adapter_status` / `case_verdict` / `verdict_conflict`。`runbook_version` **运行期读** `mdlt/references/runbook.md` 首行 `# MDLT Runbook vX.Y.Z`（版本单点）：读到 → `runbook_version_source=runbook_head`；读不到/不匹配 → 回退常量并记 `fallback_const`（stderr 同时告警，不静默）；显式 `--runbook-version` → `cli`。旧案（无这些键）仍按原 schema 合法，适配器行为不变。
 `case_verdict` 为 `null` 表示**脚本未声明**，**`null ≠ PASS`**。
 
 `phases.jsonl`：每行 `{"stage","ts","status","detail"}`；`stage` 逐字为 `preflight` / `drive` / `judge` / `closeout`（另附 `stage_id` = `P0..P3`、`stage_label` = `P0=preflight`）。
@@ -295,7 +295,7 @@ python tests/_harness/heavy_case_lock.py run --owner GL-B-WP03 --timeout 300 -- 
 | `warn` | 校验并落 `manifest_validation.json` + `summary.manifest_validations`；只记录不阻断 |
 | `hard` | 校验失败 → preflight `BLOCKED(manifest_missing\|recipe_unknown\|manifest_invalid)`，**不 spawn**，exit 2（不写产品 FAIL） |
 
-**校验项（冻结，只验结构不判语义）**：manifest 存在且可解析（`.json` / `.yaml` / `.md` fenced yaml，取 `manifest` 块）；`recipe_id` 匹配 `^[a-z][a-z0-9_]{2,63}$` 且在 `.opencode/skills/mdlt-machinery/references/recipes.yaml` 命中；`version` 与注册版本逐字一致；`applies_to` 非空；`phases` 必须且仅含 `P0/P1/P2/P3`，每阶段 `steps` / `evidence` / `pass_criteria` 三数组非空；`evidence` 非空且 `phases.*.evidence[]` 每个文件名均在 `evidence` 定义。
+**校验项（冻结，只验结构不判语义）**：manifest 存在且可解析（`.json` / `.yaml` / `.md` fenced yaml，取 `manifest` 块）；`recipe_id` 匹配 `^[a-z][a-z0-9_]{2,63}$` 且在 `mdlt/references/recipes.yaml` 命中；`version` 与注册版本逐字一致；`applies_to` 非空；`phases` 必须且仅含 `P0/P1/P2/P3`，每阶段 `steps` / `evidence` / `pass_criteria` 三数组非空；`evidence` 非空且 `phases.*.evidence[]` 每个文件名均在 `evidence` 定义。
 
 **非目标**：不判阶段是否真实发生、不判判据内容、不判 PASS/FAIL 语义——那是脚本 + 独立复核的责任（适配器不是 oracle）。manifest 契约来源：`test_reports/f41/lib/manifest_contract.md`。
 

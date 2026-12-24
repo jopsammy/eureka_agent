@@ -47,7 +47,7 @@ import httpx  # noqa: E402
 import 模块0_核适配层.u0_http_bridge as bridge  # noqa: E402
 import 模块0_核适配层.u0_kernel_adapter as kernel  # noqa: E402
 
-_CREATE_NO_WINDOW = 0x08000000  # 硬约束：subprocess 必带 CREATE_NO_WINDOW
+_CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # 硬约束：subprocess 必带 CREATE_NO_WINDOW
 
 
 # ---- C1：容量缺省值（红主断言） -----------------------------------------------------

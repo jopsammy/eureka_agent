@@ -66,7 +66,7 @@ python tests/_harness/test_entry_adapter.py `
 `<entry> --recipe` 形态（`mdlt_runner.py` 包装器，缺省 `hard` 并自动解析 `--manifest`）：
 
 ```powershell
-python .opencode/skills/mdlt-machinery/scripts/mdlt_runner.py --recipe f702_<point> --script tests/_harness/f702/probes/<point>.py
+python mdlt/scripts/mdlt_runner.py --recipe f702_<point> --script tests/_harness/f702/probes/<point>.py
 ```
 
 > 该形态**须 recipe 已登记后**方可用；authoring 期不适用。

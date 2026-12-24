@@ -37,6 +37,7 @@
 - [五、界面掠影 / A glimpse of the interface](#interface)
 - [六、工程与验证 / Engineering & verification](#engineering)
 - [七、快速开始 / Quick start](#quickstart)
+  - [三平台适配（进行中）/ Cross-platform porting](#porting)
 - [八、关于这个原始仓 / About this original repository](#original)
 - [九、仓库地图 / Repository map](#repo-map)
 - [十、许可 / License](#license)
@@ -232,6 +233,13 @@ python start_dev.py
 
 *By default this starts or reuses the Eureka Prokaryon kernel (port 23336, health check `GET /healthz`). The legacy kernel (`opencode serve`) is used only with explicit `--kernel-backend opencode` / `--legacy-kernel`. See STARTUP.md for the shortest path for start, restart, ports and log verification.*
 
+<a id="porting"></a>
+### 三平台适配（进行中）/ Cross-platform porting
+
+当前内测版本 **1.0.0-o** 仅提供 Windows 安装包；macOS 与 Linux 的适配正在由协作者进行中，尚无对应安装包。适配入口文档：[`PORTING-macOS.md`](./PORTING-macOS.md)、[`PORTING-Linux.md`](./PORTING-Linux.md)——两份文档各含起点命令、三条架构卡点、还缺哪些运行时资产、以及验收口径。
+
+*The current beta build **1.0.0-o** ships a Windows installer only; macOS and Linux porting is in progress by collaborators and no installers are published for them yet. Entry documents: [`PORTING-macOS.md`](./PORTING-macOS.md) and [`PORTING-Linux.md`](./PORTING-Linux.md)—each covers the starting commands, the three architectural blockers, which runtime assets are still missing, and the acceptance criteria.*
+
 ---
 
 <a id="original"></a>
@@ -268,6 +276,8 @@ python start_dev.py
 ├── 📂 assets/readme/           # 本 README 引用的图片资产
 ├── 📂 工程预思考/              # 架构纲领（最小可行形态计划·六稿，MITNC-1.0）
 ├── 📂 eureka规划前置思考与资料/ # 规划前置思考与方法论研究（MITNC-1.0）
+├── 📂 mdlt/                    # MDLT 机器活测方法论与预制件（公开正本）
+├── 📄 PORTING-*.md             # 三平台适配入口：PORTING-Linux.md / PORTING-macOS.md（进行中）
 ├── 📄 AGENTS.md                # 工程协作规则入口
 ├── 📄 current-note.md          # 当前状态唯一权威源
 ├── 📄 ANCHORSHISTORY.md        # 锚点历史与留痕路由中枢
@@ -284,6 +294,9 @@ python start_dev.py
 | [current-note.md](./current-note.md) | 当前状态唯一权威源（首屏三字段）<br><sub>Single authoritative source of current status</sub> |
 | [ANCHORSHISTORY.md](./ANCHORSHISTORY.md) | 锚点历史与留痕路由中枢<br><sub>Anchor history and traceability hub</sub> |
 | [STARTUP.md](./STARTUP.md) | 启动与重启最短路径<br><sub>Shortest path for start / restart</sub> |
+| [PORTING-macOS.md](./PORTING-macOS.md) | macOS 适配入口：起点命令 / 三条架构卡点 / 缺失资产 / 验收口径（进行中）<br><sub>macOS porting entry: starting commands, three architectural blockers, missing assets, acceptance criteria (in progress)</sub> |
+| [PORTING-Linux.md](./PORTING-Linux.md) | Linux 适配入口：起点命令 / 三条架构卡点 / 缺失资产 / 验收口径（进行中）<br><sub>Linux porting entry: starting commands, three architectural blockers, missing assets, acceptance criteria (in progress)</sub> |
+| [mdlt/README.md](./mdlt/README.md) | MDLT 机器活测方法论与预制件（公开正本）<br><sub>MDLT machine-driven live test methodology and prefabs (public canonical copy)</sub> |
 | [EVALUATION.md](./EVALUATION.md) | 评估说明<br><sub>Evaluation notes</sub> |
 | [archive/README.md](./archive/README.md) | 三时代过程档案总入口<br><sub>Entry to the three-era process archives</sub> |
 | [public/](./public) | 三层契约：`schema/` / `interface_stub/` / `config_template/`<br><sub>Three-layer contracts</sub> |
@@ -302,7 +315,7 @@ python start_dev.py
 | 层 | 路径 | 许可 |
 |---|---|---|
 | 代码层（默认） | `modules/**`、`cherry-studio-v1.9/**`、`tools/**`、`tests/**`、`release/**`、`evidence/**`、`assets/**`、`promo_plan/00_宣发基线.md` 等 | **AGPL-3.0**（[`LICENSE`](./LICENSE)） |
-| 方法论层 | `.eureka/rules/**`、`.eureka/skills/**`、`.eureka/agents/**`、`AGENTS.md` | **AGPL-3.0** |
+| 方法论层 | `.eureka/rules/**`、`.eureka/skills/**`、`.eureka/agents/**`、`AGENTS.md`、`mdlt/**` | **AGPL-3.0** |
 | 契约层 | `public/**` | **MIT**（[`public/LICENSE`](./public/LICENSE)） |
 | 论文 / 文本层 | `理论基础/**`、`工程预思考/**`、`eureka规划前置思考与资料/**`、`archive/**` | **MITNC-1.0**（[`理论基础/LICENSE`](./理论基础/LICENSE) / [`工程预思考/LICENSE`](./工程预思考/LICENSE) / [`eureka规划前置思考与资料/LICENSE`](./eureka规划前置思考与资料/LICENSE) / [`archive/LICENSE`](./archive/LICENSE)） |
 | 第三方 | 内嵌 / 依赖 / 复用资产 | 各自原许可（[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)） |

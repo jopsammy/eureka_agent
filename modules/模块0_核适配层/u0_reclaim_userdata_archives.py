@@ -46,7 +46,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 FILE_ATTRIBUTE_REPARSE_POINT = 0x400
-CREATE_NO_WINDOW = 0x08000000
+CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

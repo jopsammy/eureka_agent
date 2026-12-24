@@ -3,13 +3,16 @@
  * G-3a 真身；G-2 = StubEngine 占位）。
  *
  * 硬要求落点（V1 三项裁决 + 增强B 机制级修正）：
- * - N-10 backend 钉死：subscribe 配置 backend 消费 backendPin.WATCHER_BACKEND，
- *   禁止字面量直写；
+ * - N-10 backend 单点（按平台）：subscribe 配置 backend 消费
+ *   backendPin.resolveWatcherBackend()（win32=windows / darwin=fs-events /
+ *   linux=inotify；未知回落 inotify），禁止字面量直写；
  * - V1① no-glob：subscribe 配置零 glob 字段——ignore 只放绝对路径（wrapper.js
  *   isGlob 分类下绝对路径走 ignorePaths 精确前缀分支，不进 std::regex，#250
  *   崩溃面整体不触达）；过滤语义由 shared/ignoreRules.ts JS 早退 matcher 承担；
- * - V1② `\\?\` 前缀：订阅 root 入引擎前 toExtendedPathPrefixed；事件出引擎前
- *   stripExtendedPathPrefix + normalizePath——「入引擎前缀 / 出引擎无前缀」；
+ * - V1② 路径形态接缝（watcherPlatform.ts）：订阅 root 入引擎走 toEngineRootPath；
+ *   事件出引擎走 stripEngineRootPath；ignorePaths 条目走 joinEnginePath——
+ *   win32 下与改前逐字同形（`\\?\` 前缀 + 反斜杠 + 出引擎剥前缀归一化），
+ *   posix 下自动切换为正斜杠无前缀（「入引擎形态 / 出引擎无前缀·归一」）；
  * - V1③ 混合过滤：IGNORE_DIR_NAMES 七个位置固定目录以「prefixedRoot\目录名」
  *   绝对路径走引擎级 ignorePaths（同形前缀是硬约束——G-3a 前置实证
  *   ignorepaths_longpath_report.json：条目不带前缀则 C++ 前缀比较永不命中，
@@ -25,16 +28,13 @@ import { createRequire } from 'node:module'
 import * as parcelWatcher from '@parcel/watcher'
 
 import { IGNORE_DIR_NAMES, shouldIgnoreEarlyExit } from '../../shared/ignoreRules'
-import {
-  normalizePath,
-  stripExtendedPathPrefix,
-  toExtendedPathPrefixed
-} from '../../shared/pathNorm'
+import { normalizePath } from '../../shared/pathNorm'
 import { noOpProbe, type PerfProbe } from '../../shared/perfProbe'
 import type { ConfigPayload, FsEventFrame } from '../../shared/protocol'
-import { WATCHER_BACKEND } from './backendPin'
+import { resolveWatcherBackend } from './backendPin'
 import type { EngineAdapter, EngineFault, EngineSelfCheckResult } from './engineAdapter'
 import { runEngineSelfCheck } from './engineSelfCheck'
+import { joinEnginePath, stripEngineRootPath, toEngineRootPath } from './watcherPlatform'
 
 export interface ParcelEngineAdapterOptions {
   /** 注入式探针（t0_engine 打点 = 事件回调首行；生产缺省 noOp）。 */
@@ -83,7 +83,7 @@ export function isInsideAsar(p: string): boolean {
 }
 
 interface SubscriptionRecord {
-  /** 入引擎形态（`\\?\` 前缀 + 反斜杠）。 */
+  /** 入引擎形态（watcherPlatform.toEngineRootPath：win32=`\\?\` 前缀+反斜杠；posix=正斜杠无前缀）。 */
   dir: string
   sub: parcelWatcher.AsyncSubscription
 }
@@ -198,27 +198,27 @@ export class ParcelEngineAdapter implements EngineAdapter {
     return run
   }
 
-  /** 引擎级 ignorePaths：固定目录以「prefixedRoot\目录名」绝对路径下发（同形前缀硬约束）。 */
-  private engineIgnorePaths(prefixedDir: string): string[] {
-    return [...IGNORE_DIR_NAMES].map((name) => `${prefixedDir}\\${name}`)
+  /** 引擎级 ignorePaths：固定目录以「引擎形态 root+分隔符+目录名」绝对路径下发（同形前缀硬约束；分隔符按平台）。 */
+  private engineIgnorePaths(engineDir: string): string[] {
+    return [...IGNORE_DIR_NAMES].map((name) => joinEnginePath(engineDir, name))
   }
 
   /** 真实订阅（生产唯一路径；自检回路同路径复用）。 */
   private async subscribeRoot(key: string): Promise<SubscriptionRecord> {
-    const dir = toExtendedPathPrefixed(key)
+    const dir = toEngineRootPath(key) // 入引擎形态（平台接缝；win32=`\\?\` 前缀）
     const sub = await parcelWatcher.subscribe(
       dir,
       (err, events) => this.onParcelEvents(key, err, events),
-      { backend: WATCHER_BACKEND, ignore: this.engineIgnorePaths(dir) }
+      { backend: resolveWatcherBackend(), ignore: this.engineIgnorePaths(dir) }
     )
     return { dir, sub }
   }
 
-  /** 自检回路入口：与生产同形（前缀 + ignorePaths + backend 钉死 + no-glob）。 */
+  /** 自检回路入口：与生产同形（入引擎形态 + ignorePaths + backend 单点 + no-glob）。 */
   private async subscribeRaw(dir: string, onFirstEvent: () => void): Promise<() => Promise<void>> {
-    const prefixed = toExtendedPathPrefixed(dir)
+    const prefixed = toEngineRootPath(dir) // 入引擎形态（平台接缝；win32=`\\?\` 前缀）
     const sub = await parcelWatcher.subscribe(prefixed, () => onFirstEvent(), {
-      backend: WATCHER_BACKEND,
+      backend: resolveWatcherBackend(),
       ignore: this.engineIgnorePaths(prefixed)
     })
     return () => sub.unsubscribe()
@@ -237,8 +237,8 @@ export class ParcelEngineAdapter implements EngineAdapter {
       }
       const frames: FsEventFrame[] = []
       for (const e of events) {
-        // 出引擎剥前缀（V1② 出引擎无前缀）
-        const path = normalizePath(stripExtendedPathPrefix(String(e.path)))
+        // 出引擎剥前缀 + 归一（V1② 出引擎无前缀；平台接缝：win32=剥前缀+normalizePath，posix=normalizePath）
+        const path = stripEngineRootPath(String(e.path))
         // V1① no-glob：JS 早退 matcher 承担过滤（文件模式 + 嵌套目录）
         if (shouldIgnoreEarlyExit(path)) continue
         frames.push({ root, path, kind: toFrameKind(e.type) })

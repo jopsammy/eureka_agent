@@ -192,7 +192,7 @@ _TASKS: list = [
             os.path.join(_M0, "test_u0_governance_submission.py"),
             os.path.join(_M3, "test_s3a_e2e_submission.py"),
             # E30（2026-09-29 工具层分发解耦·路径B）：交付物清单改钉仓内真源
-            os.path.join(_ROOT, ".opencode", "tool", "governance_submit.ts"),
+            os.path.join(_ROOT, "tools", "governance-tool", "governance_submit.ts"),
         ],
         "symbols": [
             (os.path.join(_M3, "madoka_orchestrator.py"), "def validate_submission"),

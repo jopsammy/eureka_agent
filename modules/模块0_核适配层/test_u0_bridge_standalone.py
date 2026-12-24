@@ -50,7 +50,7 @@ try:
 except ImportError:  # pragma: no cover
     psutil = None
 
-_CREATE_NO_WINDOW = 0x08000000  # 硬约束：subprocess 必带 CREATE_NO_WINDOW
+_CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # 硬约束：subprocess 必带 CREATE_NO_WINDOW
 _B7_GUARD_BEFORE: dict = {}
 
 

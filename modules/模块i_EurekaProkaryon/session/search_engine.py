@@ -28,33 +28,43 @@ from typing import Any
 
 __all__ = ["detect_rg", "rg_search"]
 
-# 已知捆绑 rg 候选（仅作候选，存在才返回；不硬编码为唯一依赖）。
-_RG_CANDIDATE_PATHS: tuple[str, ...] = (
-    os.path.join(
-        os.environ.get("LOCALAPPDATA", r"C:\Users\Default\AppData\Local"),
-        "Programs",
-        "Trae CN",
-        "resources",
-        "app",
-        "node_modules",
-        "@vscode",
-        "ripgrep",
-        "bin",
-        "rg.exe",
-    ),
-    os.path.join(
-        os.environ.get("LOCALAPPDATA", r"C:\Users\Default\AppData\Local"),
-        "Programs",
-        "Microsoft VS Code",
-        "resources",
-        "app",
-        "node_modules",
-        "@vscode",
-        "ripgrep",
-        "bin",
-        "rg.exe",
-    ),
-)
+# Windows 捆绑 rg 候选的 LOCALAPPDATA 缺省回退（仅在 os.name == "nt" 下使用）。
+_WIN_LOCALAPPDATA_FALLBACK = r"C:\Users\Default\AppData\Local"
+
+# Windows 捆绑 rg 候选的产品目录名（Trae CN / Microsoft VS Code）。
+_WIN_RG_PRODUCT_DIRS: tuple[str, ...] = ("Trae CN", "Microsoft VS Code")
+
+
+def _win_candidates() -> tuple[str, ...]:
+    """返回 Windows 专属的捆绑 rg 候选路径（存在才用；不硬编码为唯一依赖）。
+
+    平台感知单点：仅在 ``os.name == "nt"`` 下拼装 LOCALAPPDATA 下的
+    Trae CN / VS Code 路径；非 Windows 返回空元组——不制造 Windows-only
+    路径，交由 ``detect_rg`` 的 ``EUREKA_RG_PATH`` / ``shutil.which('rg')``
+    （PATH）探测。
+    """
+    if os.name != "nt":
+        return ()
+    local_app_data = os.environ.get("LOCALAPPDATA") or _WIN_LOCALAPPDATA_FALLBACK
+    return tuple(
+        os.path.join(
+            local_app_data,
+            "Programs",
+            product,
+            "resources",
+            "app",
+            "node_modules",
+            "@vscode",
+            "ripgrep",
+            "bin",
+            "rg.exe",
+        )
+        for product in _WIN_RG_PRODUCT_DIRS
+    )
+
+
+# 已知捆绑 rg 候选（平台感知取值，仅作候选，存在才返回）。
+_RG_CANDIDATE_PATHS: tuple[str, ...] = _win_candidates()
 
 # stdout 累计读取上限（命中即早停的第二道闸，防止巨量输出撑爆内存）。
 _MAX_STDOUT_BYTES = 200 * 1024

@@ -4,6 +4,8 @@ const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')
 const { parse, stringify } = require('yaml')
+const platformAdapters = require('./platforms')
+const platformShared = require('./platforms/shared')
 
 const workspaceConfigPath = path.join(__dirname, '..', 'pnpm-workspace.yaml')
 
@@ -1292,6 +1294,39 @@ function componentFromDir(relDir, meta = {}, mainRel = null) {
   return component
 }
 
+// ── 平台 profile 辅助（打包分支 platform profile 化；契约正本 scripts/platforms/README.md）──
+// profile = scripts/platforms/<os>.js 的 module.exports（id/supported/missing/manifestPlatform/runtime/required/stage）。
+function resolvePlatformProfile(platformName = 'windows') {
+  const adapter = platformAdapters.get(platformName)
+  if (adapter && adapter.runtime && Array.isArray(adapter.required)) return adapter
+  // 未知 / 半成品 profile：写 manifest 时退回 Windows 布局兜底（staging 与断言仍由 supported 把关）
+  return platformAdapters.get('windows')
+}
+
+function manifestPlatformOf(platformName, profile) {
+  if (profile && typeof profile.manifestPlatform === 'string' && profile.manifestPlatform) {
+    return profile.manifestPlatform
+  }
+  return platformName === 'windows' ? 'win32-x64' : `${platformName}-x64`
+}
+
+/** 组件主文件相对「组件目录」的路径（profile.bin 形如 'python/bin/python.exe' → 'python.exe'） */
+function mainBinRel(dirRel, binRel) {
+  const prefix = `${String(dirRel).replace(/\/+$/, '')}/`
+  const bin = String(binRel)
+  return bin.startsWith(prefix) ? bin.slice(prefix.length) : bin
+}
+
+function toRuntimeAbs(rel) {
+  return path.join(RUNTIME_ROOT, String(rel).split('/').join(path.sep))
+}
+
+function buildLegacyBackends(backends) {
+  const out = {}
+  for (const backend of backends) out[backend] = { dir: `llama/${backend}`, staged: true }
+  return out
+}
+
 function writeRuntimeManifest(platformName = 'windows') {
   const manifestPath = path.join(RUNTIME_ROOT, 'manifest.json')
   let existing = {}
@@ -1315,29 +1350,39 @@ function writeRuntimeManifest(platformName = 'windows') {
     return vendorZip ? parseMinGitVersion(vendorZip) : 'staged'
   })()
 
+  const profile = resolvePlatformProfile(platformName)
+  const rt = profile.runtime
+  const llamaBackendNames =
+    rt.llama && Array.isArray(rt.llama.backends) && rt.llama.backends.length > 0 ? rt.llama.backends : ['cpu', 'cuda', 'vulkan']
+  const llamaBin = (rt.llama && rt.llama.bin) || 'llama-server.exe'
   const llamaBackends = {}
-  for (const backend of ['cpu', 'cuda', 'vulkan']) {
-    const backendInfo = componentFromDir(`llama/${backend}`, { version: llamaRelease, license: 'MIT (llama.cpp) + LLVM-OpenMP' }, 'llama-server.exe')
+  for (const backend of llamaBackendNames) {
+    const backendInfo = componentFromDir(`llama/${backend}`, { version: llamaRelease, license: 'MIT (llama.cpp) + LLVM-OpenMP' }, llamaBin)
     if (backendInfo) llamaBackends[backend] = backendInfo
   }
+  const pyMainRel = mainBinRel(rt.python.dir, rt.python.bin)
+  const nodeMainRel = mainBinRel(rt.node.dir, rt.node.bin)
+  const gitMainRel = mainBinRel(rt.git.dir, rt.git.bin)
+  const vcRedistCfg = rt.installer && rt.installer.vcRedist ? rt.installer.vcRedist : null
+  const tuiBin = (rt.tui && rt.tui.bin) || 'eureka-tui.exe'
 
   const components = {
-    python: componentFromDir('python', {
+    python: componentFromDir(rt.python.dir, {
       version: '3.13 embeddable (F702 1-01c payload)',
       license: 'PSF-2.0 (see python/LICENSE.txt)'
-    }, 'python.exe'),
+    }, pyMainRel),
     bridge_guardian: componentFromFile('bridge_guardian.py', {
       version: appVersion,
       license: 'project-internal (Eureka Agent)'
     }),
-    node: componentFromDir('node', {
+    node: componentFromDir(rt.node.dir, {
       version: '24.11.1',
       license: 'MIT (see node/LICENSE)'
-    }, 'node.exe'),
-    git: componentFromDir('git', {
+    }, nodeMainRel),
+    git: componentFromDir(rt.git.dir, {
       version: gitVersion,
       license: 'GPL-2.0 (see git/LICENSE.txt and git/*/share/licenses/**)'
-    }, 'cmd/git.exe'),
+    }, gitMainRel),
     llama: {
       version: llamaRelease,
       license: 'MIT (llama.cpp) + LLVM-OpenMP (see llama/<backend>/LICENSE-LLVM-OpenMP)',
@@ -1375,22 +1420,26 @@ function writeRuntimeManifest(platformName = 'windows') {
     public: componentFromDir('public', {
       version: appVersion,
       license: 'project-internal (Eureka Agent)'
-    }),
-    vc_redist: componentFromFile('bin/vc_redist.x64.exe', {
+    })
+  }
+
+  // vc_redist：仅当 profile 声明 runtime.installer.vcRedist 时登记（非 Windows 可省略 installer 内容）
+  if (vcRedistCfg) {
+    components.vc_redist = componentFromFile(vcRedistCfg.path, {
       version: 'VS 2015-2022 x64 (14.x)',
       license: 'Microsoft Visual C++ Redistributable EULA',
       sourceUrl: 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
     })
   }
 
-  const tuiExe = path.join(__dirname, '..', 'resources', 'eureka-tui', 'eureka-tui.exe')
+  const tuiExe = path.join(__dirname, '..', 'resources', 'eureka-tui', tuiBin)
   if (fs.existsSync(tuiExe)) {
     components.tui = {
       version: 'release',
       license: 'project-internal (Eureka Agent)',
       sha256: cachedSha256(tuiExe),
       size: fs.statSync(tuiExe).size,
-      paths: ['eureka-tui/eureka-tui.exe'],
+      paths: [`eureka-tui/${tuiBin}`],
       pathBase: 'resources'
     }
   }
@@ -1399,7 +1448,7 @@ function writeRuntimeManifest(platformName = 'windows') {
     ...existing,
     schemaVersion: '1.0.0',
     generatedAt: new Date().toISOString(),
-    platform: platformName === 'windows' ? 'win32-x64' : `${platformName}-x64`,
+    platform: manifestPlatformOf(platformName, profile),
     model: {
       ...(existing.model || {}),
       file: modelName,
@@ -1407,11 +1456,7 @@ function writeRuntimeManifest(platformName = 'windows') {
       license: existing.model?.license || 'Apache-2.0',
       bytes: modelStat ? modelStat.size : existing.model?.bytes || null
     },
-    backends: existing.backends || {
-      cpu: { dir: 'llama/cpu', staged: true },
-      cuda: { dir: 'llama/cuda', staged: true },
-      vulkan: { dir: 'llama/vulkan', staged: true }
-    },
+    backends: existing.backends || buildLegacyBackends(llamaBackendNames),
     llamaCppRelease: llamaRelease,
     components,
     modulesMirror: buildModulesMirrorManifest()
@@ -1421,67 +1466,22 @@ function writeRuntimeManifest(platformName = 'windows') {
   return manifest
 }
 
-function assertRuntimeBundle() {
-  const required = [
-    ['python', 'python/python.exe'],
-    ['runtime root bridge_guardian', 'bridge_guardian.py'],
-    ['node', 'node/node.exe'],
-    ['modules/模块0', 'modules/模块0_核适配层/u0_http_bridge.py'],
-    ['modules/模块i', 'modules/模块i_EurekaProkaryon/__init__.py'],
-    ['modules/模块i server', 'modules/模块i_EurekaProkaryon/session/server.py'],
-    ['modules/模块i provider_contract', 'modules/模块i_EurekaProkaryon/contracts/provider_contract.json'],
-    ['modules/模块17 anyaforger_public', 'modules/模块17_anyaforger-system/anyaforger_public.py'],
-    ['modules/模块17 state_envelope', 'modules/模块17_anyaforger-system/state_envelope.py'],
-    ['python yaml', 'python/Lib/site-packages/yaml/__init__.py'],
-    ['python yaml native', 'python/Lib/site-packages/yaml/_yaml.cp313-win_amd64.pyd'],
-    ['python _yaml', 'python/Lib/site-packages/_yaml/__init__.py'],
-    ['python pydantic', 'python/Lib/site-packages/pydantic/__init__.py'],
-    ['python pydantic_core', 'python/Lib/site-packages/pydantic_core/__init__.py'],
-    ['python pydantic_core native', 'python/Lib/site-packages/pydantic_core/_pydantic_core.cp313-win_amd64.pyd'],
-    ['python typing_inspection', 'python/Lib/site-packages/typing_inspection/__init__.py'],
-    ['python annotated_types', 'python/Lib/site-packages/annotated_types/__init__.py'],
-    ['python typing_extensions', 'python/Lib/site-packages/typing_extensions.py'],
-    ['modules/模块3 projection', 'modules/模块3_控制面闸门/data/capability_semantics.projection.json'],
-    ['modules/模块13 ui dist', 'modules/模块13_Homura-s-gun锚点契约/ui/dist/index.js'],
-    ['modules/模块14 native pyd', 'modules/模块14_崔判官系统/cui/native/_cui_native.cp313-win_amd64.pyd'],
-    ['modules/模块14 cold_start_v2', 'modules/模块14_崔判官系统/cui/f1/snapshots/cold_start_v2.json'],
-    ['public/schema', 'public/schema'],
-    ['llama/cpu', 'llama/cpu/llama-server.exe'],
-    ['llama/vulkan', 'llama/vulkan/llama-server.exe'],
-    ['llama/cuda', 'llama/cuda/llama-server.exe'],
-    ['model', 'models/qwen2.5-0.5b-instruct-q3_k_m.gguf'],
-    ['vc_redist', 'bin/vc_redist.x64.exe'],
-    // P-28 选 D：MinGit 自带 GNU bash（sh.exe 实为 bash）+ usr/bin + msys + tmp 必检
-    ['git cmd', 'git/cmd/git.exe'],
-    ['git sh', 'git/usr/bin/sh.exe'],
-    ['git bash', 'git/usr/bin/bash.exe'],
-    ['git msys', 'git/usr/bin/msys-2.0.dll'],
-    ['git tmp', 'git/tmp'],
-    ['manifest', 'manifest.json']
-  ]
+function assertRuntimeBundle(platformName = 'windows') {
+  const profile = resolvePlatformProfile(platformName)
+  // 必检清单 = 跨平台共享（scripts/platforms/shared.js）+ 平台 profile.required，按 rel 去重。
+  // Windows = shared 13 条 + windows.js 21 条 = 34 条（与迁移前内联清单逐条等价，scripts/platforms/selftest.js 钉死）。
+  const required = platformShared.mergeRequired(platformShared.required, profile.required)
   const missing = required
-    .map(([label, rel]) => [label, path.join(RUNTIME_ROOT, rel.split('/').join(path.sep))])
+    .map(([label, rel]) => [label, toRuntimeAbs(rel)])
     .filter(([, abs]) => !fs.existsSync(abs))
   // P-31 B：模块镜像树必检（全部模块目录 + 关键最小文件；缺任一 fail-loud）
-  const mirrorMissing = []
-  const mirrorModulesRoot = path.join(RUNTIME_ROOT, 'modules')
-  for (const name of MIRROR_MODULE_NAMES) {
-    const modDir = path.join(mirrorModulesRoot, name)
-    if (!fs.existsSync(modDir)) {
-      mirrorMissing.push([`mirror/${name}`, modDir])
-      continue
-    }
-    const stats = runtimeSizeStats(modDir)
-    if (stats.files === 0) mirrorMissing.push([`mirror/${name} (non-empty)`, modDir])
-    for (const rel of MIRROR_MIN_FILES[name] || []) {
-      const abs = path.join(modDir, rel.split('/').join(path.sep))
-      if (!fs.existsSync(abs)) mirrorMissing.push([`mirror/${name}/${rel}`, abs])
-    }
-  }
-  const mirroredHostDir = path.join(mirrorModulesRoot, '模块9_IDE监视宿主', 'dist', 'host')
-  if (!fs.existsSync(mirroredHostDir) || runtimeSizeStats(mirroredHostDir).files === 0) {
-    mirrorMissing.push(['mirror/模块9_IDE监视宿主/dist/host (non-empty)', mirroredHostDir])
-  }
+  // 逐条判定与标签格式收在 shared.collectMirrorMissing（单点），此处只注入 runtimeSizeStats。
+  const mirrorMissing = platformShared.collectMirrorMissing({
+    runtimeRoot: RUNTIME_ROOT,
+    moduleNames: MIRROR_MODULE_NAMES,
+    minFiles: MIRROR_MIN_FILES,
+    sizeStats: runtimeSizeStats
+  })
   if (mirrorMissing.length > 0) missing.push(...mirrorMissing)
   if (missing.length > 0) {
     const mirrorMissingFlag = missing.some(([label]) => label.startsWith('mirror/'))
@@ -1524,25 +1524,33 @@ function assertRuntimeBundle() {
     throw new Error(`runtime stage：模型大小不符（期望 432041824，实际 ${modelBytes}）：${model}`)
   }
   // Git：Windows 需 MinGit 随包；专业用户 hybrid/system 可用系统 git（仅显式绕过）。
-  const gitExe = path.join(RUNTIME_ROOT, 'git', 'cmd', 'git.exe')
-  if (!fs.existsSync(gitExe) && process.env.EUREKA_ALLOW_SYSTEM_GIT !== '1') {
+  // 非 Windows 若 profile.runtime.git.required === false ⇒ 不要求随包 git，跳过本断言。
+  const gitCfg = profile.runtime && profile.runtime.git ? profile.runtime.git : null
+  const gitBundledRequired = !(gitCfg && gitCfg.required === false)
+  const gitExe = toRuntimeAbs((gitCfg && gitCfg.bin) || 'git/cmd/git.exe')
+  if (gitBundledRequired && !fs.existsSync(gitExe) && process.env.EUREKA_ALLOW_SYSTEM_GIT !== '1') {
     throw new Error(
       'runtime stage：缺少 bundled Git（resources/runtime/git/cmd/git.exe）。' +
         '请放置 MinGit 离线包到 resources/vendor/MinGit-*-64-bit.zip（或设 EUREKA_MIN_GIT_ZIP），' +
         '或显式设 EUREKA_ALLOW_SYSTEM_GIT=1 走 system/hybrid（engage 链 F1 需 Git）。'
     )
   }
-  // VC++ 随包离线安装器：安装器从 $INSTDIR\\resources\\runtime\\bin\\vc_redist.x64.exe 静默安装
-  const vcRedist = path.join(RUNTIME_ROOT, 'bin', 'vc_redist.x64.exe')
-  if (!fs.existsSync(vcRedist)) {
-    throw new Error(
-      'runtime stage：缺少随包 VC++ 离线安装器（resources/runtime/bin/vc_redist.x64.exe）。' +
-        '请放置 resources/vendor/vc_redist.x64.exe（或设 EUREKA_VC_REDIST_PATH）后重新打包。'
-    )
-  }
-  const vcRedistSize = fs.statSync(vcRedist).size
-  if (vcRedistSize < 1024 * 1024) {
-    throw new Error(`runtime stage：vc_redist.x64.exe 体积异常（${vcRedistSize} bytes）`)
+  // VC++ 随包离线安装器：仅当 profile 声明 runtime.installer.vcRedist 时断言
+  // （安装器从 $INSTDIR\\resources\\runtime\\bin\\vc_redist.x64.exe 静默安装；非 Windows 无此件）。
+  const vcRedistCfgForAssert = profile.runtime && profile.runtime.installer && profile.runtime.installer.vcRedist
+  if (vcRedistCfgForAssert) {
+    const vcRedist = toRuntimeAbs(vcRedistCfgForAssert.path)
+    if (!fs.existsSync(vcRedist)) {
+      throw new Error(
+        'runtime stage：缺少随包 VC++ 离线安装器（resources/runtime/bin/vc_redist.x64.exe）。' +
+          '请放置 resources/vendor/vc_redist.x64.exe（或设 EUREKA_VC_REDIST_PATH）后重新打包。'
+      )
+    }
+    const vcRedistSize = fs.statSync(vcRedist).size
+    const vcRedistMinBytes = vcRedistCfgForAssert.minBytes || 1024 * 1024
+    if (vcRedistSize < vcRedistMinBytes) {
+      throw new Error(`runtime stage：vc_redist.x64.exe 体积异常（${vcRedistSize} bytes）`)
+    }
   }
   // 模板：首启初始化来源
   const tpl = path.join(RUNTIME_ROOT, 'templates', 'eureka')
@@ -1566,9 +1574,56 @@ function assertRuntimeBundle() {
         '\n请确认 .eureka/agents 含 Geass/Homura/GN-004 的 prompt.md 与 lelouch-a.md/schneizel-b.md 后再打包。'
     )
   }
-  console.log('runtime bundle 校验通过: python/node/modules/public/llama/models/manifest/git/templates/vc_redist')
+  const okComponents =
+    profile.id === 'windows'
+      ? 'python/node/modules/public/llama/models/manifest/git/templates/vc_redist'
+      : ['python', 'node', 'modules', 'public', 'llama', 'models', 'manifest', 'templates'].join('/') +
+        (gitBundledRequired ? '/git' : '') +
+        (vcRedistCfgForAssert ? '/vc_redist' : '')
+  console.log(`runtime bundle 校验通过: ${okComponents}`)
   const total = runtimeSizeStats(RUNTIME_ROOT)
   console.log(`runtime bundle 总体积（暂存态）: ${total.files} files / ${(total.bytes / 1e6).toFixed(1)}MB`)
+}
+
+// ── stage(api) 契约（给平台适配者 / 其 Agent 用；契约正本 scripts/platforms/README.md）──────
+// profile.stage 由 before-pack 以 stage(api) 调用；api 提供所有可复用 helper（无需适配者重复造轮子）。
+// 键集合固定（selftest 断言 __stageApiKeys 与 createStageApi() 实返键一致）：
+//   platformName          string           当前平台名
+//   profile               object           本平台 profile（= platforms/<os>.js module.exports）
+//   RUNTIME_ROOT          string           cherry-studio-v1.9/resources/runtime
+//   REPO_ROOT             string           仓库根（eureka_agent）
+//   ensureDir(dir)        void             mkdir -p
+//   copyTree(src,dest,filter) void         递归复制（保留 node_modules 等符号链接语义）
+//   rmrf(p)               void             递归删除（不存在即 no-op）
+//   writeRuntimeManifest(platformName?)    生成 resources/runtime/manifest.json（profile 驱动）
+//   assertRuntimeBundle(platformName?)     fail-loud 断言（shared.required + profile.required + 专门断言）
+//   log(...args)          void             console.log 包装（统一日志出口）
+const STAGE_API_KEYS = [
+  'platformName',
+  'profile',
+  'RUNTIME_ROOT',
+  'REPO_ROOT',
+  'ensureDir',
+  'copyTree',
+  'rmrf',
+  'writeRuntimeManifest',
+  'assertRuntimeBundle',
+  'log'
+]
+
+function createStageApi(platformName) {
+  return {
+    platformName,
+    profile: resolvePlatformProfile(platformName),
+    RUNTIME_ROOT,
+    REPO_ROOT,
+    ensureDir: runtimeEnsureDir,
+    copyTree: runtimeCopyTree,
+    rmrf: runtimeRmrf,
+    writeRuntimeManifest: (name = platformName) => writeRuntimeManifest(name),
+    assertRuntimeBundle: (name = platformName) => assertRuntimeBundle(name),
+    log: (...args) => console.log(...args)
+  }
 }
 
 function stageRuntimeBundle(platformName) {
@@ -1578,12 +1633,17 @@ function stageRuntimeBundle(platformName) {
     )
     return
   }
-  if (platformName !== 'windows') {
+  const adapter = platformAdapters.get(platformName)
+  if (!adapter || !adapter.supported) {
     throw new Error(
-      `runtime stage：P0 脚手架仅支持 windows（当前 ${platformName}）。` +
-        'macOS/Linux 运行时（python-build-standalone / metal 等）后置，不得产出缺运行时的包；' +
-        '如需临时调试请显式 EUREKA_SKIP_RUNTIME_STAGE=1。'
+      `runtime stage：${platformName} 尚未适配。缺：\n - ` + (adapter?.missing || ['未知平台']).join('\n - ') +
+      '\n（可在 cherry-studio-v1.9/scripts/platforms/' + platformName + '.js 内实现 stage() 并置 supported:true；' +
+      '仅调试时可 EUREKA_SKIP_RUNTIME_STAGE=1）'
     )
+  }
+  if (typeof adapter.stage === 'function') {
+    adapter.stage(createStageApi(platformName))
+    return
   }
   console.log('runtime stage：开始暂存 resources/runtime/**')
   // 可选/条件件目录先建空位，避免 extraResources 因目录缺失而报错；
@@ -1603,10 +1663,14 @@ function stageRuntimeBundle(platformName) {
   stageRuntimeVcRedist()
   // 顺序：先 staged 全部素材 → 生成完整 manifest → 再断言（干净 checkout 无 manifest.json 也不 fail）
   writeRuntimeManifest(platformName)
-  assertRuntimeBundle()
+  assertRuntimeBundle(platformName)
 }
 
 exports.stageRuntimeBundle = stageRuntimeBundle
+exports.createStageApi = createStageApi
+exports.__stageApiKeys = STAGE_API_KEYS
+exports.writeRuntimeManifest = writeRuntimeManifest
+exports.assertRuntimeBundle = assertRuntimeBundle
 exports.stageRuntimeRootDeps = stageRuntimeRootDeps
 exports.RUNTIME_ROOT_DEP_FILES = RUNTIME_ROOT_DEP_FILES
 exports.runtimeModuleFilter = runtimeModuleFilter

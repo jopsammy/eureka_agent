@@ -1988,7 +1988,7 @@ def run_w8_fault_align(out_dir: str | None = None) -> dict[str, Any]:
 
     Status: BLOCKED.  ``f38b_trace_acq`` is an *acquisition* recipe (not an
     injection recipe) and is not registered under
-    ``.opencode/skills/mdlt-machinery/references/manifests/``; there is no
+    ``mdlt/references/manifests/``; there is no
     registered injection recipe/manifest, so a real private-instance file-tearing
     injection cannot be run through the MDLT hard path.  Not off-冒充-hard; not
     fabricated.
@@ -2001,7 +2001,7 @@ def run_w8_fault_align(out_dir: str | None = None) -> dict[str, Any]:
     classes = ("crash", "write_interrupt", "storage_window",
                "silent_corruption", "event_loss", "total_loss")
     reason = ("BLOCKED(no_registered_injection_recipe): f38b_trace_acq is "
-              "acquisition-only and not registered under .opencode mdlt manifests; "
+              "acquisition-only and not registered under mdlt manifests; "
               "no real file-tearing injection recipe/manifest exists; real "
               "private-instance injection via MDLT hard cannot be run without a "
               "registered recipe (不 off 冒充 hard; 不伪造)")
@@ -2043,7 +2043,7 @@ def run_w8_fault_align(out_dir: str | None = None) -> dict[str, Any]:
         "# W8-D · 对齐 holdout 故障注入（真路径）报告",
         "",
         "> product_conclusion=**%s** · **BLOCKED**" % PRODUCT_CONCLUSION,
-        "> 请求 recipe `f38b_trace_acq` = **采集配方（非注入）**，且未注册于 `.opencode` manifests ⇒ 无可用注入 recipe/manifest。",
+        "> 请求 recipe `f38b_trace_acq` = **采集配方（非注入）**，且未注册于 `mdlt/` manifests ⇒ 无可用注入 recipe/manifest。",
         "",
         "| 类 | 对齐注入次数 | 器械证据 | 四值 | 原因 |",
         "|---|---:|---|---|---|",

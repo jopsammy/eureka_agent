@@ -35,7 +35,7 @@ for _p in (_PACKAGE_ROOT, _MODULE_ROOT):
 
 import 模块0_核适配层.u0_bridge_standalone as standalone  # noqa: E402
 
-_CREATE_NO_WINDOW = 0x08000000
+_CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 
 def _status(**overrides) -> dict:

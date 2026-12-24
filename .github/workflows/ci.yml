@@ -1,0 +1,214 @@
+# =============================================================================
+# Eureka Agent — 根级 CI / Root-level CI
+#
+# 定位：本 CI 是「基线保护 + 交接口」——只做在**无本地运行时资产**前提下
+# 三个 OS 上都能真实跑通的几道最小门（基础语法门 + 仓面卫生门），
+# **不是**完整构建验证。它不打包、不做 electron-builder 构建、不跑测试套件
+# （这些都需要本机 node_modules / electron / 运行时二进制与实例，仓内没有）。
+#
+# 上游 `cherry-studio-v1.9/.github/workflows/*` 是 Cherry Studio 残留
+# （Cherry 1.9.13 基底自带），被仓库门禁跳过，**不作本仓 CI**；
+# 本文件是公开仓唯一的 CI 入口。
+#
+# 打包可用性见 PORTING-Linux.md / PORTING-macOS.md 与 release/1.0.0-o/PACK_REPORT.md。
+# =============================================================================
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 基线保护门：语法 + 仓面卫生，三平台矩阵
+  # ---------------------------------------------------------------------------
+  sanity:
+    name: sanity (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: 检出代码 · Checkout
+        uses: actions/checkout@v4
+
+      - name: 安装 Python · Setup Python
+        uses: actions/setup-python@v5
+        with:
+          # 与随包运行时一致（assets/build-assets python 3.13.x）；语法门按 3.13 编译
+          python-version: '3.13'
+
+      - name: 安装 Node · Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 跨 shell 一致：用 python 直接驱动 node --check 与 compileall，
+      # 避免 pwsh / bash 差异与中文路径的引号问题。
+      - name: 基础语法门 · Syntax gate
+        shell: python
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          import compileall
+          import pathlib
+          import subprocess
+
+          failures = []
+
+          def node_check(paths):
+              for p in paths:
+                  r = subprocess.run(["node", "--check", str(p)], capture_output=True, text=True)
+                  if r.returncode != 0:
+                      failures.append("node --check failed: %s\n%s%s" % (p, r.stdout, r.stderr))
+                  else:
+                      print("ok    node --check %s" % p)
+
+          # 1) Cherry 打包脚本（语法检查，不执行、不需要本地资产）
+          before_pack = pathlib.Path("cherry-studio-v1.9/scripts/before-pack.js")
+          if before_pack.is_file():
+              node_check([before_pack])
+          else:
+              failures.append("missing cherry-studio-v1.9/scripts/before-pack.js")
+
+          platform_js = sorted(pathlib.Path("cherry-studio-v1.9/scripts").glob("platforms/*.js"))
+          if platform_js:
+              node_check(platform_js)
+          else:
+              print("skip  cherry-studio-v1.9/scripts/platforms/*.js -- not landed yet, skipped (not a failure)")
+
+          # 2) Python 字节码编译门（不导入模块、不跑测试）
+          required_py_dirs = [
+              "modules/模块i_EurekaProkaryon/session",
+              "modules/模块0_核适配层",
+          ]
+          optional_py_dirs = ["mdlt/scripts"]
+
+          for d in required_py_dirs:
+              if not pathlib.Path(d).is_dir():
+                  failures.append("missing python package dir: %s" % d)
+                  continue
+              if compileall.compile_dir(d, quiet=1):
+                  print("ok    compileall %s" % d)
+              else:
+                  failures.append("python compileall failed: %s" % d)
+
+          for d in optional_py_dirs:
+              if not pathlib.Path(d).is_dir():
+                  print("skip  compileall %s -- not landed yet, skipped (not a failure)" % d)
+                  continue
+              if compileall.compile_dir(d, quiet=1):
+                  print("ok    compileall %s" % d)
+              else:
+                  failures.append("python compileall failed: %s" % d)
+
+          if failures:
+              print("SYNTAX GATE FAILURES:")
+              for f in failures:
+                  print("  - %s" % f)
+              raise SystemExit(1)
+          print("syntax gate OK")
+
+      - name: 仓面卫生门 · Repo hygiene gate
+        shell: python
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          import pathlib
+          import subprocess
+
+          failures = []
+
+          # 1) 关键文件必须在场
+          required = [
+              "README.md",
+              "PORTING-Linux.md",
+              "PORTING-macOS.md",
+              "LICENSE",
+              "LICENSES.md",
+              "AGENTS.md",
+              "public",
+          ]
+          for p in required:
+              if pathlib.Path(p).exists():
+                  print("ok    present %s" % p)
+              else:
+                  failures.append("missing required path: %s" % p)
+
+          # 2) .opencode 必须仍被 .gitignore 排除，且不得有已跟踪文件
+          gitignore = pathlib.Path(".gitignore").read_text(encoding="utf-8")
+          patterns = set()
+          for line in gitignore.splitlines():
+              s = line.strip()
+              if s and not s.startswith("#"):
+                  patterns.add(s)
+          exclusion_forms = {"/.opencode/", ".opencode/", "/.opencode", ".opencode"}
+          if patterns & exclusion_forms:
+              print("ok    .gitignore still excludes .opencode")
+          else:
+              failures.append(".gitignore no longer excludes .opencode (local scaffolding must stay untracked)")
+
+          ls = subprocess.run(["git", "ls-files"], capture_output=True, text=True)
+          if ls.returncode != 0:
+              failures.append("git ls-files failed: %s" % ls.stderr.strip())
+          else:
+              tracked = ls.stdout.splitlines()
+              leaked = [f for f in tracked if f == ".opencode" or f.startswith(".opencode/")]
+              if leaked:
+                  failures.append("tracked files under .opencode/: %d (first: %s)" % (len(leaked), leaked[0]))
+              else:
+                  print("ok    git ls-files: no .opencode entries (tracked files total: %d)" % len(tracked))
+
+          if failures:
+              print("HYGIENE GATE FAILURES:")
+              for f in failures:
+                  print("  - %s" % f)
+              raise SystemExit(1)
+          print("hygiene gate OK")
+
+  # ---------------------------------------------------------------------------
+  # 打包可用性探测（非阻塞）：只列出现有 build:* / pack:* 脚本清单，
+  # 不做任何真实打包（真实打包需要本地运行时资产）。
+  # ---------------------------------------------------------------------------
+  pack:
+    name: pack availability probe (non-blocking)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: 检出代码 · Checkout
+        uses: actions/checkout@v4
+
+      - name: 安装 Node · Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 打包可用性探测 · Packaging availability probe
+        shell: python
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          import json
+          import pathlib
+
+          pj = pathlib.Path("cherry-studio-v1.9/package.json")
+          if not pj.is_file():
+              print("cherry-studio-v1.9/package.json not found -- nothing to probe")
+              raise SystemExit(0)
+
+          scripts = json.loads(pj.read_text(encoding="utf-8")).get("scripts", {})
+          keys = sorted(k for k in scripts if k.startswith("build") or k.startswith("pack"))
+          print("existing build/pack scripts in cherry-studio-v1.9/package.json:")
+          for k in keys:
+              print("  %s: %s" % (k, scripts[k]))
+          print("")
+          print("NOTE: real packaging needs local runtime assets (node_modules, electron binaries,")
+          print("      bundled runtime payloads) that are not in this repository.")
+          print("      See PORTING-Linux.md / PORTING-macOS.md;")
+          print("      Windows pack record: release/1.0.0-o/PACK_REPORT.md")
+          print("      This job is a probe only -- it does NOT build or package anything.")

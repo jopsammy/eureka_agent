@@ -56,7 +56,7 @@ try:
 except ImportError:  # pragma: no cover —— 环境无 psutil 时护栏降级为不记录
     psutil = None
 
-_CREATE_NO_WINDOW = 0x08000000  # 硬约束：subprocess 必带 CREATE_NO_WINDOW
+_CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # 硬约束：subprocess 必带 CREATE_NO_WINDOW
 _N_CLIENTS = 40                # 资源护栏：饱和并发 ≤ 256
 _HOLD_S = 4.0                  # holder 占槽窗口（> 客户端连接超时；防 SYN 重试窗口内偷渡）
 _CONNECT_TIMEOUT_S = 1.5       # 连接超时（窗口 < hold：溢出连接在窗口内必败——RST 或 SYN 丢弃超时）

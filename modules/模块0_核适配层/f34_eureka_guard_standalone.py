@@ -60,7 +60,13 @@ DEFAULT_SHARED_LOCK_PATH = os.path.join(DEFAULT_EVIDENCE_DIR, "f34_shared.lock")
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 CREATE_NO_WINDOW = 0x08000000
-DETACHED_FLAGS = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
+# POSIX 下 subprocess.Popen(creationflags=非 0) 会抛 ValueError
+# （creationflags is only supported on Windows platforms），故非 Windows 置 0；
+# Windows 行为逐字不变（常量定义保留，便于读到取值来源）。
+DETACHED_FLAGS = (
+    (DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW)
+    if os.name == "nt" else 0
+)
 
 ALREADY_RUNNING_EXIT = 3
 SUPERVISOR_PIDFILE_SUFFIX = ".supervisor.pid"

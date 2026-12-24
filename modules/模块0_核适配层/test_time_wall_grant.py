@@ -32,7 +32,7 @@ if _MODULE_DIR not in sys.path:
 
 import time_wall_grant as twg  # noqa: E402
 
-CREATE_NO_WINDOW = 0x08000000
+CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 _CHILD_CONSUME = (
     "import sys\n"

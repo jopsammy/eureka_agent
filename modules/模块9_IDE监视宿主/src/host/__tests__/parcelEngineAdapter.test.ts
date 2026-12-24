@@ -10,6 +10,7 @@ vi.mock('@parcel/watcher', () => ({
 }))
 
 import * as parcelWatcher from '@parcel/watcher'
+import { resolveWatcherBackend } from '../engine/backendPin'
 import { isInsideAsar, ParcelEngineAdapter } from '../engine/parcelEngineAdapter'
 
 type EventCb = (err: Error | null, events: Array<{ type: string; path: string }>) => void
@@ -62,12 +63,47 @@ describe('parcelEngineAdapter 配置断言（V1 三项裁决 + N-10）', () => {
     })
   })
 
-  it('N-10：backend 钉死 windows（消费 backendPin 单点，非字面量）', async () => {
+  it('N-10：backend 消费 backendPin 单点（win32=windows / 当前平台解析值；非字面量）', async () => {
     const eng = new ParcelEngineAdapter()
     eng.watchRoots(['d:/ws/a'])
     await eng.settled()
-    expect(lastSub().opts.backend).toBe('windows')
+    expect(lastSub().opts.backend).toBe(resolveWatcherBackend())
+    if (process.platform === 'win32') {
+      expect(lastSub().opts.backend).toBe('windows')
+    }
   })
+
+  // 平台维（process.platform 桩）：不依赖宿主平台，直接验证 adapter 经接缝切到 posix 形态。
+  for (const [plat, expectedBackend] of [
+    ['linux', 'inotify'],
+    ['darwin', 'fs-events']
+  ] as const) {
+    it(`平台维（process.platform 桩=${plat}）：backend=${expectedBackend}、root 正斜杠无前缀、ignore 以 / 拼接`, async () => {
+      const desc = Object.getOwnPropertyDescriptor(process, 'platform')
+      Object.defineProperty(process, 'platform', { value: plat, configurable: true })
+      try {
+        const eng = new ParcelEngineAdapter()
+        const frames: Array<{ path: string }> = []
+        eng.onFrames((f) => frames.push(...f))
+        eng.watchRoots(['/home/me/ws/a'])
+        await eng.settled()
+        const s = lastSub()
+        expect(s.opts.backend).toBe(expectedBackend)
+        expect(s.dir).toBe('/home/me/ws/a')
+        expect(s.dir.startsWith('\\\\?\\')).toBe(false)
+        const ignore = s.opts.ignore as string[]
+        expect(ignore).toHaveLength(IGNORE_DIR_NAMES.size)
+        for (const entry of ignore) {
+          expect(entry.startsWith(s.dir + '/')).toBe(true)
+        }
+        // 出引擎：posix 无前缀，直接归一（小写化 = watcherPlatform 文件头登记的已知偏差）
+        fireEvents(s, ['/home/me/ws/a/sub/File.TXT'])
+        expect(frames.map((f) => f.path)).toEqual(['/home/me/ws/a/sub/file.txt'])
+      } finally {
+        if (desc) Object.defineProperty(process, 'platform', desc)
+      }
+    })
+  }
 
   it('V1① no-glob：引擎配置零 glob 字段（ignore 条目全为绝对路径，无 glob 字符）', async () => {
     const eng = new ParcelEngineAdapter()
@@ -84,24 +120,28 @@ describe('parcelEngineAdapter 配置断言（V1 三项裁决 + N-10）', () => {
     }
   })
 
-  it('V1② 入引擎前缀：订阅 root 与 ignorePaths 条目同形带 \\\\?\\ 前缀（前置实证口径）', async () => {
-    const eng = new ParcelEngineAdapter()
-    eng.watchRoots(['d:/ws/a'])
-    await eng.settled()
-    const s = lastSub()
-    expect(s.dir.startsWith('\\\\?\\')).toBe(true)
-    expect(s.dir).toContain('d:\\ws\\a')
-    const ignore = s.opts.ignore as string[]
-    expect(ignore).toHaveLength(IGNORE_DIR_NAMES.size)
-    for (const entry of ignore) {
-      // 前置实证：条目必须与订阅 root 同形带前缀，否则 C++ 前缀比较永不命中
-      expect(entry.startsWith(s.dir + '\\')).toBe(true)
+  // 以下 win32 路径形态断言（`\\?\` 前缀 / C:\ 盘符路径）以 win32 守卫——平台维单测见 watcherPlatform.test.ts
+  it.skipIf(process.platform !== 'win32')(
+    'V1② 入引擎前缀：订阅 root 与 ignorePaths 条目同形带 \\\\?\\ 前缀（前置实证口径）',
+    async () => {
+      const eng = new ParcelEngineAdapter()
+      eng.watchRoots(['d:/ws/a'])
+      await eng.settled()
+      const s = lastSub()
+      expect(s.dir.startsWith('\\\\?\\')).toBe(true)
+      expect(s.dir).toContain('d:\\ws\\a')
+      const ignore = s.opts.ignore as string[]
+      expect(ignore).toHaveLength(IGNORE_DIR_NAMES.size)
+      for (const entry of ignore) {
+        // 前置实证：条目必须与订阅 root 同形带前缀，否则 C++ 前缀比较永不命中
+        expect(entry.startsWith(s.dir + '\\')).toBe(true)
+      }
+      const names = ignore.map((e) => e.slice(s.dir.length + 1))
+      expect(new Set(names)).toEqual(new Set(IGNORE_DIR_NAMES))
     }
-    const names = ignore.map((e) => e.slice(s.dir.length + 1))
-    expect(new Set(names)).toEqual(new Set(IGNORE_DIR_NAMES))
-  })
+  )
 
-  it('V1② 出引擎无前缀：带前缀事件路径经剥前缀 + 归一化出帧', async () => {
+  it.skipIf(process.platform !== 'win32')('V1② 出引擎无前缀：带前缀事件路径经剥前缀 + 归一化出帧', async () => {
     const eng = new ParcelEngineAdapter()
     const frames: Array<{ root: string; path: string; kind: string }> = []
     eng.onFrames((f) => frames.push(...f))
@@ -111,7 +151,7 @@ describe('parcelEngineAdapter 配置断言（V1 三项裁决 + N-10）', () => {
     expect(frames).toEqual([{ root: 'd:/ws/a', path: 'd:/ws/a/sub/file.txt', kind: 'change' }])
   })
 
-  it('V1③ 混合过滤：嵌套 node_modules 与 *.asar 由 JS 早退 matcher 吸收（引擎级只覆盖 root 层固定目录）', async () => {
+  it.skipIf(process.platform !== 'win32')('V1③ 混合过滤：嵌套 node_modules 与 *.asar 由 JS 早退 matcher 吸收（引擎级只覆盖 root 层固定目录）', async () => {
     const eng = new ParcelEngineAdapter()
     const frames: Array<{ path: string }> = []
     eng.onFrames((f) => frames.push(...f))
@@ -125,7 +165,7 @@ describe('parcelEngineAdapter 配置断言（V1 三项裁决 + N-10）', () => {
     expect(frames.map((f) => f.path)).toEqual(['d:/ws/a/src/ok.ts'])
   })
 
-  it('kind 映射：create/update/delete → add/change/unlink', async () => {
+  it.skipIf(process.platform !== 'win32')('kind 映射：create/update/delete → add/change/unlink', async () => {
     const eng = new ParcelEngineAdapter()
     const frames: Array<{ kind: string }> = []
     eng.onFrames((f) => frames.push(...f))

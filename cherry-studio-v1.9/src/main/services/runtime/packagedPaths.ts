@@ -160,6 +160,12 @@ export interface DefaultProjectRootInput {
 /**
  * 打包态默认用户工程根：
  * `<documentsPath>/EurekaProjects`；documentsPath 缺失时回退 `<homedir>/Documents/EurekaProjects`。
+ *
+ * 平台说明（调用方 `packagedBootstrap` 传 `app.getPath('documents')`）：
+ * - Windows：documents 通常为 `C:\Users\<user>\Documents`（行为不变）；
+ * - macOS：Electron 的 `documents` 解析为 `~/Documents`；若为空回退同为 `~/Documents`；
+ * - Linux：`documents` 取决于 XDG user-dirs（`$XDG_CONFIG_HOME/user-dirs.dirs` 的 `XDG_DOCUMENTS_DIR`），
+ *   未配置时多为 `~/Documents`；回退值与 Linux 桌面惯例一致，故保持现状不分支。
  */
 export function resolveDefaultPackagedProjectRoot(input: DefaultProjectRootInput = {}): string {
   const p = input.pathImpl ?? path

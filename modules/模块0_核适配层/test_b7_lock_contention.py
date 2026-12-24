@@ -41,7 +41,7 @@ except ImportError:  # pragma: no cover
     psutil = None
 
 WORKER = os.path.join(_MODULE_ROOT, "b7_worker.py")
-CREATE_NO_WINDOW = 0x08000000
+CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 RED_FIRST: dict = {}
 SELF_CHECKS: dict = {}

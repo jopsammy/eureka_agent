@@ -236,7 +236,7 @@ python tests/_harness/test_entry_adapter.py `
 - **run 期晋升**（下游任务，非本波）：G-B lead 在 `recipes.yaml` 登记 `f702_<point>` v1.0.0 → manifest version 对齐 → `--mdlt-gate hard` 方可放行结构闸门。
 - **`<entry> --recipe` 形态（mdlt_runner 包装器，run 期）**：
   ```powershell
-  python .opencode/skills/mdlt-machinery/scripts/mdlt_runner.py --recipe f702_<point> --script tests/_harness/f702/probes/<point>.py
+  python mdlt/scripts/mdlt_runner.py --recipe f702_<point> --script tests/_harness/f702/probes/<point>.py
   ```
   `mdlt_runner.py` 缺省 `--mdlt-gate hard` 并自动解析 `--manifest references/manifests/<recipe_id>.md`——**须 recipe 已登记后**方可用；authoring 期不适用。
 - **超墙**：`>120s 单案` 须 `--approved-overrun --approval-ref`；`>300s 整轮` 须 `--human-approved`；`>5min 单轮` 另需人类跑前授权。

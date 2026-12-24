@@ -1103,7 +1103,10 @@ _BASH_KILL_REAP_WAIT_S = 0.05
 _BASH_KILL_PID_WAIT_S = 0.2
 _BASH_TREE_SCAN_INTERVAL_S = 0.1
 _BASH_READER_JOIN_S = 0.05
-_CREATE_NO_WINDOW = 0x08000000  # AGENTS §4.15：测试/装置子进程不得弹窗
+# POSIX 下 subprocess.Popen(creationflags=非 0) 会抛 ValueError
+# （creationflags is only supported on Windows platforms），故非 Windows 置 0；
+# Windows 行为逐字不变。
+_CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # AGENTS §4.15：测试/装置子进程不得弹窗
 # P0 bash 硬化（2026-12-07）：cwd 默认会话根 / 输出上限 / Windows 命令长度预检。
 # cwd：默认 = 会话工作根；=process/0/false/off/no 回退旧行为（不设 cwd，继承父进程）。
 ENV_BASH_CWD_DEFAULT = "EUREKA_BASH_CWD_DEFAULT"
@@ -1181,7 +1184,7 @@ _INFLIGHT_CHILDREN: dict[str, set[str]] = {}
 _INFLIGHT_WATCHERS: dict[str, threading.Thread] = {}
 
 # ------------------------------------------------------- 治理上交（governance_submit）
-# 按实例桥址寻址（与 .opencode/tool/governance_submit.ts 同口径）：
+# 按实例桥址寻址（与 tools/governance-tool/governance_submit.ts 同口径）：
 # EUREKA_BRIDGE_BASE_URL 优先；否则 host + EUREKA_BRIDGE_PORT（缺省 8770）。
 ENV_BRIDGE_BASE_URL = "EUREKA_BRIDGE_BASE_URL"
 ENV_BRIDGE_PORT = "EUREKA_BRIDGE_PORT"
@@ -2347,7 +2350,8 @@ def _kill_process(proc: subprocess.Popen, wait_timeout: float = 5.0) -> None:
 
 
 # --------------------------------------------- WP-C：Windows JobObject 进程树
-_CREATE_SUSPENDED = 0x00000004
+# POSIX 下 creationflags 非 0 会 ValueError，故非 Windows 置 0。
+_CREATE_SUSPENDED = 0x00000004 if os.name == "nt" else 0
 _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
 _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS = 9
 _PROCESS_TERMINATE = 0x0001

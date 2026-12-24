@@ -68,7 +68,10 @@ def _default_data_dir(workspace: str) -> str:
             os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "eureka", "cui"
         )
     else:
-        base = os.path.join(os.path.expanduser("~"), ".local", "share", "eureka", "cui")
+        # posix：$XDG_DATA_HOME > ~/.local/share（XDG 基础目录规范回退）
+        xdg_data = (os.environ.get("XDG_DATA_HOME") or "").strip()
+        data_root = xdg_data or os.path.join(os.path.expanduser("~"), ".local", "share")
+        base = os.path.join(data_root, "eureka", "cui")
     return os.path.join(base, _project_hash(workspace))
 
 

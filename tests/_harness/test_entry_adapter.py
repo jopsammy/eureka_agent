@@ -69,7 +69,7 @@ CORE_EVIDENCE_NAMES = ("preflight.json", "time_wall.json", "result.json")
 CASE_RESULT_ENV = "TEST_WALL_CASE_RESULT_FILE"
 CASE_RESULT_DEFAULT_NAME = "case_result.json"
 ADAPTER_RUNBOOK_VERSION = "1.0.0"
-RUNBOOK_REL_PATH = Path(".opencode") / "skills" / "mdlt-machinery" / "references" / "runbook.md"
+RUNBOOK_REL_PATH = Path("mdlt") / "references" / "runbook.md"
 RUNBOOK_HEAD_RE = re.compile(r"^#\s*MDLT\s+Runbook\s+v([0-9]+\.[0-9]+\.[0-9]+)\s*$")
 RUNBOOK_VERSION_SOURCES = ("runbook_head", "fallback_const", "cli")
 
@@ -80,7 +80,7 @@ MDLT_PHASES = ("P0", "P1", "P2", "P3")
 MDLT_RECIPE_ID_RE = re.compile(r"^[a-z][a-z0-9_]{2,63}$")
 MDLT_SEMVER_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 MDLT_GATE_REASONS = ("manifest_missing", "recipe_unknown", "manifest_invalid")
-RECIPES_REL_PATH = Path(".opencode") / "skills" / "mdlt-machinery" / "references" / "recipes.yaml"
+RECIPES_REL_PATH = Path("mdlt") / "references" / "recipes.yaml"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ADAPTER_PATH = Path(__file__).resolve()

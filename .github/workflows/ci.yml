@@ -34,6 +34,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
+      # Windows runner 默认关闭长路径：本仓含超 260 字符的中文截图文件名（__screenshots__/**），
+      # 不开 core.longpaths 会在 checkout 阶段报 "Filename too long"。先开开关再检出。
+      - name: Windows 长路径开关 · core.longpaths
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --global core.longpaths true
+
       # 注意：本仓是 SHA-256 对象格式仓库（git rev-parse --show-object-format = sha256）。
       # actions/checkout@v4 在 SHA-256 仓上会 fetch 提交 SHA 作为 ref 而失败
       # （couldn't find remote ref <64 位 sha>）；需 ≥ v6.0.3（PR #2439 修 sha256 init）。

@@ -108,6 +108,15 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 2. 只在 Windows 开发者机器上的依赖仓：`cherry-studio-v1.9/resources/vendor/`（MinGit zip、`vc_redist.x64.exe`、Windows 轮子的 `python-deps`）、`.nodejs/node-v24.11.1-win-x64.zip`（均不入库：`.gitignore:29` / `.gitignore:47`）。
 3. 运行时资产：Python 运行时、Node 运行时、llama.cpp 二进制、模型 `qwen2.5-0.5b-instruct-q3_k_m.gguf`（本机 `resources/runtime/` 有 Windows 版，但不入库：`.gitignore:46`）。
 
+### 3.1 仓库与工具链前提（先看这个，否则第一步就可能卡）
+
+- **本仓是 SHA-256 对象格式的 git 仓库**（`git rev-parse --show-object-format` → `sha256`；提交号是 **64 位**，不是 40 位）。
+  - **git 需 ≥ 2.29**；太老的 git 连 clone/fetch 都会报 `mismatched algorithms: client sha1; server sha256`。
+  - `git clone` 会自动按仓库格式初始化，无需特殊参数。
+  - **凡是「按提交 SHA 去 fetch」的工具/脚本会失败**（报 `couldn't find remote ref <64位 sha>`）：最典型是 `actions/checkout@v4`——本仓 CI 已改用 `actions/checkout@v7`（`≥ v6.0.3` 才支持 SHA-256，upstream 见 actions/checkout#1843 / PR #2439）。自己写 CI/脚本（例如给 macOS 打包跑 GitHub Actions matrix）时，请按 **ref（分支/标签）** fetch，不要按 SHA fetch 当 ref。
+- **Windows 侧（若矩阵里带 windows job）**：仓库含超 260 字符的中文截图文件名（`cherry-studio-v1.9/**/__screenshots__/**.png`），Windows 需先 `git config --global core.longpaths true` 再 checkout，否则报 `Filename too long`。本仓 CI 的 windows job 已在最前面加了这一步（`.github/workflows/ci.yml`）。
+- 已核实的 CI 现状（2026-12-25）：根 `.github/workflows/ci.yml` 三 OS `sanity`（语法门 + 仓面卫生门）与 `pack` 探测 **全绿**（run `51648747306` / `51649067047`）。
+
 ## 4. 平台契约（已就绪）+ 你还需要实现的
 
 > **契约正本 = `cherry-studio-v1.9/scripts/platforms/README.md`**（随手打开、随改随读）：profile 字段、`runtime` 子字段、`stage(api)` 键集合与调用顺序、6 步 checklist、`supported:false → true` 判据都在那一页。本节只做「在这个仓里要看的行」的导览。
@@ -312,6 +321,7 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
   supported:true 须满足 platforms/README.md §六 三条判据（真机跑通之前保持 false）。
 - 不许伪造签名/公证结论；缺 Apple 凭据就如实标「未签名未公证」并向 owner 要。
 - 不提交 dist/ target/ resources/runtime/ 等忽略产物；不引用开发机本地脚手架路径（那份不入公开仓）。
+- 本仓是 SHA-256 对象格式仓库（提交号 64 位）：git 需 ≥ 2.29；CI/脚本按 ref fetch，别按提交 SHA fetch（`actions/checkout@v4` 会失败，需 ≥ v6.0.3；本仓已用 `@v7`）。Windows 上先 `git config --global core.longpaths true` 再 checkout（`__screenshots__` 长文件名）。详见 §3.1。
 
 可算判据（逐条给命令与输出，缺一不可）：
 1) 平台 profile 自检：node cherry-studio-v1.9/scripts/platforms/selftest.js → 退出码 0；

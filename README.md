@@ -238,7 +238,11 @@ python start_dev.py
 
 当前内测版本 **1.0.0-o** 仅提供 Windows 安装包；macOS 与 Linux 的适配正在由协作者进行中，尚无对应安装包。适配入口文档：[`PORTING-macOS.md`](./PORTING-macOS.md)、[`PORTING-Linux.md`](./PORTING-Linux.md)——两份文档各含起点命令、三条架构卡点、还缺哪些运行时资产、以及验收口径。
 
+**仓库与工具链前提**：本仓是 **SHA-256 对象格式**的 git 仓库（提交号 64 位），需 git ≥ 2.29；脚本/CI 请按 ref（分支/标签）fetch，不要按提交 SHA fetch（`actions/checkout@v4` 在本仓会失败，需 ≥ v6.0.3，本仓 CI 用 `@v7`）；Windows 上先 `git config --global core.longpaths true` 再 checkout（含超长截图文件名）。详见两份 PORTING 文档 §3.1。
+
 *The current beta build **1.0.0-o** ships a Windows installer only; macOS and Linux porting is in progress by collaborators and no installers are published for them yet. Entry documents: [`PORTING-macOS.md`](./PORTING-macOS.md) and [`PORTING-Linux.md`](./PORTING-Linux.md)—each covers the starting commands, the three architectural blockers, which runtime assets are still missing, and the acceptance criteria.*
+
+*Prerequisite: this is a **SHA-256 object-format** git repository (64-hex commit ids; git ≥ 2.29). Fetch by ref (branch/tag), not by commit SHA — `actions/checkout@v4` fails here (needs ≥ v6.0.3; CI uses `@v7`); on Windows run `git config --global core.longpaths true` before checkout (long screenshot filenames). See §3.1 of both PORTING documents.*
 
 ---
 

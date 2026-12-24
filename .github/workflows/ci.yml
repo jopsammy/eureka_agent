@@ -34,8 +34,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - name: 检出代码 · Checkout
-        uses: actions/checkout@v4
+      # 注意：本仓是 SHA-256 对象格式仓库（git rev-parse --show-object-format = sha256）。
+      # actions/checkout@v4 在 SHA-256 仓上会 fetch 提交 SHA 作为 ref 而失败
+      # （couldn't find remote ref <64 位 sha>）；需 ≥ v6.0.3（PR #2439 修 sha256 init）。
+      - name: 检出代码 · Checkout (SHA-256 repo → checkout ≥ v6.0.3)
+        uses: actions/checkout@v7
 
       - name: 安装 Python · Setup Python
         uses: actions/setup-python@v5
@@ -180,8 +183,8 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - name: 检出代码 · Checkout
-        uses: actions/checkout@v4
+      - name: 检出代码 · Checkout (SHA-256 repo → checkout ≥ v6.0.3)
+        uses: actions/checkout@v7
 
       - name: 安装 Node · Setup Node
         uses: actions/setup-node@v4

@@ -273,6 +273,38 @@ try {
   check('collectMirrorMissing 行为自检执行', false, error.stack || error.message)
 }
 
+// ── 6. 模块镜像最小文件清单平台化（MIRROR_MIN_FILES → profile 推导）──────────────
+if (typeof beforePack.mirrorMinFilesFor === 'function') {
+  const winMirror = beforePack.mirrorMinFilesFor(profiles.windows)
+  check(
+    'mirrorMinFilesFor(windows) 与 MIRROR_MIN_FILES 逐条一致（Windows 行为零变更）',
+    JSON.stringify(winMirror) === JSON.stringify(beforePack.MIRROR_MIN_FILES),
+    `keys=${Object.keys(winMirror).length}`
+  )
+  for (const name of ['darwin', 'linux']) {
+    const derived = beforePack.mirrorMinFilesFor(profiles[name])
+    const want14 = `cui/native/_cui_native${profiles[name].runtime.python.nativeSuffix}`
+    const want16 = `target/release/${profiles[name].runtime.tui.bin}`
+    check(
+      `mirrorMinFilesFor(${name}) 模块14 用 nativeSuffix / 模块16 用 tui.bin（不再带 Windows 后缀）`,
+      JSON.stringify(derived['模块14_崔判官系统'] || null) === JSON.stringify([want14]) &&
+        JSON.stringify(derived['模块16_TUI终端面'] || null) === JSON.stringify([want16]),
+      `模块14=${JSON.stringify(derived['模块14_崔判官系统'])} 模块16=${JSON.stringify(derived['模块16_TUI终端面'])}`
+    )
+  }
+  const noNative = beforePack.mirrorMinFilesFor({
+    runtime: { python: { nativeSuffix: '' }, tui: { bin: 'eureka-tui' } }
+  })
+  check(
+    'mirrorMinFilesFor(nativeSuffix="") 删除模块14 条目（纯 Python fallback）且模块16 用 tui.bin',
+    !('模块14_崔判官系统' in noNative) &&
+      JSON.stringify(noNative['模块16_TUI终端面']) === JSON.stringify(['target/release/eureka-tui']),
+    `模块14=${JSON.stringify(noNative['模块14_崔判官系统'])}`
+  )
+} else {
+  check('before-pack 导出 mirrorMinFilesFor（模块镜像最小文件清单按 profile 推导）', false, 'missing export')
+}
+
 // ── 输出 ──────────────────────────────────────────────────────────────────────
 console.log('[platforms selftest]')
 for (const item of results) {

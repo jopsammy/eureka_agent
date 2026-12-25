@@ -1,9 +1,9 @@
 # PORTING-macOS.md —— 把 Eureka Agent 1.0.0-o 适配到 macOS
 
 > 读者：接手适配的朋友，以及你们自己的 Agent。初写 2026-12-23；平台契约（`cherry-studio-v1.9/scripts/platforms/`）落地后按最新工作区复核更新（§1 / §4 等）。
-> 本文自洽，不需要看别的移植文档。所有 `path:line` 证据以本仓当前工作区代码为准，动手前请再核一遍。
+> 本文自洽，不需要看别的移植文档。所有 `path:line` 证据以本仓当前工作区代码为准，动手前请再核一遍。（2026-12-25 补丁在 `before-pack.js` 加了 `mirrorMinFilesFor`：`>306` 的 before-pack 行号较 2026-12-23 版约 +14~16，以函数名为准。）
 > ⚠️ 工具链提示：开发机上的 `python` / `node` 可能指向已安装的 Eureka Agent runtime，不是开发用解释器。
-> 命令里请显式用 `python3`、`corepack pnpm` / `pnpm`、`cargo`，不要依赖裸 `python` / `node`。
+> 命令里请显式用 `python3`、`pnpm`（未装先 `npm i -g pnpm@10.27.0`）、`cargo`，不要依赖裸 `python` / `node`。
 > 另需 Xcode Command Line Tools（`xcode-select --install`）：提供 `clang`、系统 `git`、`python3`，Rust/cargo 构建也依赖它。
 
 ## 0. 一句话 + 30 分钟起手路径
@@ -16,7 +16,7 @@
 ```bash
 xcode-select --install   # 若未装；装完再继续
 git clone <repo-url> eureka_agent && cd eureka_agent
-cd cherry-studio-v1.9 && corepack enable && pnpm install && cd ..
+cd cherry-studio-v1.9 && pnpm install && cd ..   # 若 pnpm 未装：npm i -g pnpm@10.27.0（Node 24 也可 corepack enable；Node ≥25 无内置 corepack）
 cd modules/模块8_IDE协同面        && pnpm install && pnpm build && cd ../..
 cd modules/模块9_IDE监视宿主      && pnpm install && pnpm build && cd ../..
 cd modules/模块12_集群树可视化    && pnpm install && pnpm build && cd ../..
@@ -26,7 +26,8 @@ cd cherry-studio-v1.9 && pnpm build
 ```
 
 - 预期结果：前 7 步能走通；`pnpm build` 之后若去出包（`pnpm pack:mac:arm64`，或 `pnpm build:mac:arm64`），会在 `before-pack` 的 `stageRuntimeBundle` 被 fail-loud 拦住——这是设计如此（`scripts/platforms/darwin.js` 仍是 `supported:false`，不产半包），照 §4(b) 处理。
-- `cherry-studio-v1.9/package.json:10` 要求 Node `>=24.11.1`；`cherry-studio-v1.9/package.json:530` 锁定 `pnpm@10.27.0`；electron 版本 `41.2.1`（`cherry-studio-v1.9/package.json:319`）。
+- **Node 口径**：`cherry-studio-v1.9/.node-version` = `24.11.1`（已知可行版本：cherry CI 用它、`package.json:10` engines 声明 `>=24.11.1`、Windows 打包机随包 node 也是 v24.11.1）；`>=24.11.1` 是声明下限，更高版本属未验证区（不是已知不可行）。⚠️ Node ≥25 已移除内置 corepack，别再依赖 `corepack enable`；用 `npm i -g pnpm@10.27.0`（`cherry-studio-v1.9/package.json:530` 锁定 `pnpm@10.27.0`）。electron 版本 `41.2.1`（`cherry-studio-v1.9/package.json:319`）。
+- **Python 口径**：三种 Python 别混——① 系统 `python3`（Xcode CLT 自带，通常 3.9.x）只用于跑本仓脚本（`start_dev.py` 等），本仓未钉 Python 版本，任意 3.x 可用；② 随包 Python 运行时（3.13，由你的 `stage(api)` 从 python-build-standalone 解到 `resources/runtime/python/`，运行期 `python/bin/python3`）——它必须是 3.13，因为随包 `yaml` / `pydantic_core` 轮子是 cp313；③ 本机 CPython 3.13（仅构建 模块14 native 扩展时需要，可选；纯 Python fallback 是默认路径）。
 
 ## 1. 当前状态（2026-12 断面）
 
@@ -61,7 +62,7 @@ cd cherry-studio-v1.9 && pnpm build
 |---|---|---|
 | `cherry-studio-v1.9/` | Electron + React 表现层 + electron-builder 打包（Cherry 1.9.13 定向改造） | 打包主战场。版本 `package.json:3`；包名 `EurekaAgent`（`package.json:2`）；electron `41.2.1`（`package.json:319`）、electron-builder `26.8.1`（`package.json:320`）；hook 入口 `electron-builder.yml:239-242`（beforePack / afterPack / afterSign / artifactBuildCompleted） |
 | `cherry-studio-v1.9/scripts/platforms/` | 平台 profile 契约（**先读 `README.md`**）：`index.js` / `shared.js` / `windows.js`（参考实现）/ `darwin.js`（你的独占写面，文件名就是 `darwin.js`）/ `linux.js` / `selftest.js` / `__baseline_windows_required.json` | 运行时暂存与校验的平台入口；见 §4 |
-| `modules/` | 20 个模块（模块0–17、模块5p、模块i_EurekaProkaryon） | 其中若干要先 build：模块8 `@eureka/ide-panel`、模块9 `@eureka/watcher-host`（vite alias 指向 `dist/`，`electron.vite.config.ts:61` / `:64` / `:150-151`）；模块12 `@eureka/cluster-tree`（alias 指向 `src/index.ts`，`electron.vite.config.ts:157`）；模块13 UI `@eureka/hsg-ui` 的 `ui/dist/index.js`（跨平台必检 `platforms/shared.js:23`）；模块16 是 Rust TUI（`modules/模块16_TUI终端面/Cargo.toml:2` name = `eureka-tui`）；模块14 `cui/native` 是 PyO3 扩展（`Cargo.toml:2-9`，Windows profile 条目 `platforms/windows.js:54`；镜像最小文件 `before-pack.js:301` 也仍是 `.pyd`） |
+| `modules/` | 20 个模块（模块0–17、模块5p、模块i_EurekaProkaryon） | 其中若干要先 build：模块8 `@eureka/ide-panel`、模块9 `@eureka/watcher-host`（vite alias 指向 `dist/`，`electron.vite.config.ts:61` / `:64` / `:150-151`）；模块12 `@eureka/cluster-tree`（alias 指向 `src/index.ts`，`electron.vite.config.ts:157`）；模块13 UI `@eureka/hsg-ui` 的 `ui/dist/index.js`（跨平台必检 `platforms/shared.js:23`）；模块16 是 Rust TUI（`modules/模块16_TUI终端面/Cargo.toml:2` name = `eureka-tui`）；模块14 `cui/native` 是 PyO3 扩展（`Cargo.toml:2-9`，Windows profile 条目 `platforms/windows.js:54`；镜像最小文件按 `python.nativeSuffix` 推导） |
 | `public/` | 三层契约（`schema` / `interface_stub` / `config_template`），**受保护只读** | 不要写；见 §7 |
 | `.eureka/` | 产品侧规则（`rules-0`~`rules-8`）、`skills/`、`agents/`（Geass / Homura / GN-004 + `lelouch-a.md` / `schneizel-b.md`） | 打包时生成 `runtime/templates/eureka`，断言 `before-pack.js:1556-1576` |
 | `tests/_harness/` | 测试唯一入口适配器 `test_entry_adapter.py`（时间墙 / 资源门 / 证据契约） | 入口层带 `IS_WINDOWS` / `CREATE_NO_WINDOW`（`test_entry_adapter.py:55-57`，无窗旗标已按 `os.name == "nt"` 门控 `:56`），README 写明「Python 3 / Windows」（`tests/_harness/README.md:3`） |
@@ -72,12 +73,14 @@ cd cherry-studio-v1.9 && pnpm build
 ## 3. 起手命令序列
 
 ```bash
-# 0) 前置：Xcode CLT、Node >=24.11.1、pnpm 10.27.0、Rust/cargo、Python 3.13（系统 python3 即可）
-xcode-select -p && node --version && corepack --version && cargo --version && python3 --version
+# 0) 前置：Xcode CLT、Node 24.11.1（已知可行版本，见上）、pnpm 10.27.0、Rust/cargo、任意 Python 3（系统 python3）
+#    三种 Python 别混（详见 §0 的 Python 口径）：系统 python3（跑本仓脚本，任意 3.x）／随包 Python 运行时（3.13，由 stage() 放入
+#    resources/runtime/python，因为随包 yaml/pydantic 轮子是 cp313）／本机 CPython 3.13（仅构建 模块14 native 扩展，可选）。
+xcode-select -p && node --version && pnpm --version && cargo --version && python3 --version
 
 # 1) clone + 安装表现层依赖
 git clone <repo-url> eureka_agent && cd eureka_agent
-cd cherry-studio-v1.9 && corepack enable && pnpm install && cd ..
+cd cherry-studio-v1.9 && pnpm install && cd ..   # 若 pnpm 未装：npm i -g pnpm@10.27.0（Node 24 也可 corepack enable；Node ≥25 无内置 corepack）
 
 # 2) 先 build 各模块（dist 不入库：.gitignore:63；缺 dist → cherry 构建失败）
 (cd modules/模块8_IDE协同面 && pnpm install && pnpm build)
@@ -121,7 +124,7 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 
 > **契约正本 = `cherry-studio-v1.9/scripts/platforms/README.md`**（随手打开、随改随读）：profile 字段、`runtime` 子字段、`stage(api)` 键集合与调用顺序、6 步 checklist、`supported:false → true` 判据都在那一页。本节只做「在这个仓里要看的行」的导览。
 
-### (a) 已经备好的（不要重写，也不要就地改公共逻辑）
+### (a) 已经备好的（不要重写；`scripts/platforms/` 契约面不要动）
 
 | 东西 | 位置 | 说明 |
 |---|---|---|
@@ -143,15 +146,16 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 
 1. **读契约正本** `cherry-studio-v1.9/scripts/platforms/README.md`（字段 / `stage(api)` / 6 步 / `supported` 判据；随改随读）。
 2. **填 `scripts/platforms/darwin.js`**（你的独占写面）：
-   - `runtime`（`:26-39`）六项按目标机实测改写（`python.sitePackages` `:30`、`python.nativeSuffix` `:31` 明确标了「待目标机实测」；`llama.backends` `:36` 目前是 `['cpu','cuda','vulkan']` 草案——**darwin 没有 cuda/vulkan 的概念**，按实际产物改并同步 `required`）；
+   - `runtime`（`:26-39`）六项按目标机实测改写（`python.sitePackages` `:30`、`python.nativeSuffix` `:31` 明确标了「待目标机实测」——`nativeSuffix` 同时决定模块14 镜像最小文件：不构建 native 扩展就置 `""`；`llama.backends` `:36` 目前是 `['cpu','cuda','vulkan']` 草案——**darwin 没有 cuda/vulkan 的概念**，按实际产物改并同步 `required`）；
    - `required`（`:41-47`）写 macOS 专属必检条目；**不要重复** `shared.js` 已有条目（重复会被去重且 selftest 会报「合并后数量不符」）；
    - `missing`（`:14-24`，9 项，含签名/公证链与安装器链）逐项填平或说明为何不需要后清空；
    - `supported`（`:13`）置 `true`；`stage`（`:48`）写成函数。
 3. **实现 `stage(api)`**：按 README §四 的顺序——**先 staged 全部素材 → `writeRuntimeManifest()` → `assertRuntimeBundle()`**（`before-pack.js:1588-1627`）。可 `require('../before-pack')` 复用 `runtimeModuleFilter` / `runtimeAssetFilter` / `RUNTIME_MODULES` / `MIRROR_MODULE_NAMES`（导出见 `before-pack.js:1674-1680`）。
-   - 仍按 Windows 写的几处（你的 `stage(api)` 里不要照抄，或按 README 回报主线程）：
-     - `before-pack.js:285-306` `MIRROR_MIN_FILES` 带 Windows 后缀（`:301` 模块14 `.pyd`、`:303` 模块16 `.exe`）；镜像树断言（`shared.js:36` `collectMirrorMissing` ← `before-pack.js:1482` 注入 `minFiles`）会用它，**`platforms/*.js` 目前不覆盖这份清单**；
-     - `stageVendorPythonDeps`（`before-pack.js:504-522`）把依赖叠到 `pyDir/Lib/site-packages`（`:522`，Windows 布局），这是内置 Windows 流程用的函数；macOS 要按 `profile.runtime.python.sitePackages` 落；
-     - `stagePythonRuntime`（`:456-473`）、`stageRuntimeNode`（`:1015-1037`，zip 名写死 `:1018`）、`stageRuntimeGit`（`:1116-1174`）、`stageRuntimeVcRedist`（`:1176-1204`）都是 Windows 素材形状（`python.exe` / `.zip` / MinGit / vc_redist）。
+   - 仍按 Windows 写的几处（内置 Windows 流程专用；你的 `stage(api)` 里不要照抄）：
+     - 模块镜像树最小文件清单**已按 profile 推导**（`before-pack.js` 的 `mirrorMinFilesFor(profile)`：模块14 用 `runtime.python.nativeSuffix`、模块16 用 `runtime.tui.bin`；Windows 与原 `MIRROR_MIN_FILES` 逐条一致，`selftest.js` 钉死）——**你只要把 `darwin.js` 的这两个字段填对**；不构建模块14 native 扩展（纯 Python fallback）就把 `nativeSuffix` 置 `""`（该条目会被跳过）；
+     - `stageVendorPythonDeps`（`before-pack.js:519` 起）把依赖叠到 `pyDir/Lib/site-packages`（Windows 布局），这是内置 Windows 流程用的函数；macOS 要按 `profile.runtime.python.sitePackages` 落；
+     - `stagePythonRuntime`（`:470` 起）、`stageRuntimeNode`（`:1029` 起，zip 名写死 `:1032` `node-v24.11.1-win-x64.zip`）、`stageRuntimeGit`、`stageRuntimeVcRedist` 都是 Windows 素材形状（`python.exe` / `.zip` / MinGit / vc_redist）；
+     - `collectMirrorEntries`（`:701`）/ `inspectAddedMirrorForbidden`（`:768`）/ `analyzeModuleMirror`（`:858`）写死 `eureka-tui.exe` 判定——**不要复用**；`require('../before-pack')` 可复用 `runtimeModuleFilter` / `runtimeAssetFilter` / `RUNTIME_MODULES` / `MIRROR_MODULE_NAMES` 这些跨平台 helper，模块镜像树自己复制。
 4. `node --check cherry-studio-v1.9/scripts/platforms/darwin.js`
 5. `node cherry-studio-v1.9/scripts/platforms/selftest.js`（退出码 0 = 全绿）
 6. `EUREKA_PREFLIGHT_PLATFORM=darwin node cherry-studio-v1.9/scripts/packaging-preflight.js`：当前是「待适配」口径（`WARN` 1 + 各 missing 记 PASS；主线程报 `PASS=61 WARN=1 FAIL=0`）。置 `supported:true` 后应转走 `:1624-1633` 分支（要求 `stage` 是函数 + api 键齐全）。
@@ -213,7 +217,7 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 |---|---|---|---|
 | P0 | Python 运行时换 macOS 版 | `before-pack.js:456-473`（`stagePythonRuntime` 只认 `python.exe`：`:458` / `:462-467`）、`platforms/windows.js:43`（`python/python.exe` 必检） | 来源 python-build-standalone（darwin arm64/x64）；落 `resources/runtime/python/`，运行时期望 `python/bin/python3`（`runtimePaths.ts:151`）；`darwin.js:29` 的 `python.bin` 已是 `python/bin/python3` |
 | P0 | python 三方依赖换 macOS wheel | `before-pack.js:504-522`（`stageVendorPythonDeps`：缺目录 `:506-510`、缺条目 `:515-521`、落点写死 `Lib/site-packages` `:522`）、`platforms/windows.js:45-53` | 需含 yaml、`_yaml`、pydantic_core、typing_inspection、annotated_types、typing_extensions（macOS 扩展名 `.cpython-313-darwin.so`）；本机 `resources/vendor/python-deps` 只有 win_amd64（不入库 `.gitignore:47`）；落点按 `darwin.js:30` 的 `sitePackages`（待实测） |
-| P0 | Node 运行时换 macOS 版 | `before-pack.js:1015-1037`（`:1018` 写死 `node-v24.11.1-win-x64.zip`） | 来源 node v24.11.1 darwin-arm64（或 x64）tarball；落 `resources/runtime/node/`，运行时期望 `node/bin/node`（`runtimePaths.ts:153`） |
+| P0 | Node 运行时换 macOS 版 | `before-pack.js:1029` 起（`:1032` 写死 `node-v24.11.1-win-x64.zip`） | 来源 Node 24 LTS 任意小版本（满足 `>=24.11.1`；24.11.1 只是 Windows 侧钉死版本）darwin-arm64（或 x64）tarball；落 `resources/runtime/node/`，运行时期望 `node/bin/node`（`runtimePaths.ts:153`） |
 | P0 | bundled Git 策略 | `before-pack.js:1116-1174`（缺 MinGit 抛 `:1131-1138`）、`platforms/windows.js:60-64`（MinGit 必检）、`before-pack.js:1526-1537`（`git.required === false` 时跳过断言，`:1529`） | MinGit 是 Windows 专用；`darwin.js:35` 已设 `git.required: false`（候选走系统 git，Xcode CLT）。要定「只走系统 git」还是另配随包，并验证运行期取用（`runtimePaths.ts:155`） |
 | P0 | llama-server macOS 版（先 cpu，可选 metal） | `platforms/windows.js:36` / `:55-57`、`before-pack.js:1355-1362`（manifest 的 `backends` 取自 profile `llama.backends`） | 目标 `llama/<backend>/llama-server`（无 `.exe`，`runtimePaths.ts:163`）；**darwin 没有 cuda/vulkan**——`darwin.js:36` 的 `['cpu','cuda','vulkan']` 是草案，按实际产物改并同步 `required`（`:41-47`）；`vc_redist` 断言仅 profile 声明 `installer.vcRedist` 才跑（`before-pack.js:1540-1554`），`darwin.js:38` 已是 `{}`（不会触发） |
 | P0 | 模型文件 | `before-pack.js:1521-1525`（期望 432,041,824 bytes；`shared.js:26` 的 `model` 条目也会必检） | `qwen2.5-0.5b-instruct-q3_k_m.gguf` 放 `resources/runtime/models/` |
@@ -221,10 +225,10 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 | P0 | 签名 / 公证链 | `electron-builder.yml:204-215`（`:205` entitlements、`:206` `notarize: false`）、`scripts/notarize.js:5-10` / `:9-11` / `:18`、`electron-builder.yml:241`（afterSign）、`build/entitlements.mac.plist:5-12` | `notarize.js:18` 硬编码 `appBundleId: 'com.kangfenmao.CherryStudio'`，与应用 appId `com.eurekaagent.app`（`electron-builder.yml:1`）不一致；缺 `APPLE_*` 时 `:9-11` 静默 return；**需要 owner 配合**：Apple Developer 账号、Developer ID Application 证书、App Store Connect 专用密码只有项目所有者能提供，拿不到时只能出**未签名/未公证**包（本地验证可用，分发他人会被 Gatekeeper 拦） |
 | P0 | node-pty 无 darwin prebuild | `before-pack.js:141-153`、`electron-builder.yml:116`（`npmRebuild: false`） | 实测 `cherry-studio-v1.9/node_modules/@homebridge/node-pty-prebuilt-multiarch/prebuilds/` 本机只有 `linux-arm/arm64/ia32/x64`；darwin 需生成 `prebuilds/darwin-<arch>/node.abi*.node`（经 `pnpm install` / 包自带 `prebuild-install` 流程），或退到 `build/Release/pty.node`；否则打包被 `:144-152` 拦 |
 | P0 | `@parcel/watcher` darwin 平台包 | `before-pack.js:66-87`（ripgrep / rtk targets `:66-67`；平台包过滤 `:69-87`）、`electron-builder.yml:104`（asarUnpack） | 需装到 `@parcel/watcher-darwin-arm64`（或 `-x64`）；`asarUnpack` 已覆盖 `node_modules/@parcel/watcher*/**`；注意 `getTargetPackageFilters` 按 `platform/arch` 过滤，别把目标平台包剔掉 |
-| P0 | 模块 14 native 扩展 | `platforms/windows.js:54`（Windows 专属条目）、`before-pack.js:301`（`MIRROR_MIN_FILES` 仍写 `.pyd`） | 在 macOS 上用 maturin 重 build（`modules/模块14_崔判官系统/cui/native/README.md` 有流程）；无扩展时纯 Python fallback 可用（同 README），但两处断言都要按平台改（`MIRROR_MIN_FILES` 不在 profile 内） |
+| P0 | 模块 14 native 扩展 | `platforms/windows.js:54`（Windows 专属条目）；镜像最小文件已按 profile 推导（`before-pack.js:311` `mirrorMinFilesFor`） | 在 macOS 上用 maturin 重 build（`modules/模块14_崔判官系统/cui/native/README.md` 有流程）；无扩展时纯 Python fallback 可用（同 README）——此时把 `darwin.js` 的 `runtime.python.nativeSuffix` 置 `""`（镜像清单的模块14条目被跳过）；构建则按实测填扩展名（草案 `.cpython-313-darwin.so`） |
 | P0 | eureka-tui 二进制 | `before-pack.js:1798-1827`（缺则抛 `:1813-1818`）、manifest tui 组件 `:1435-1445` | `cargo build --release`（需 Xcode CLT；目标 `aarch64-apple-darwin` 或宿主默认）产出 `target/release/eureka-tui`；`:1802` 已按 platform 取 `.exe` / 无后缀 |
 | P0 | 模块 13 UI dist | `platforms/shared.js:23` | `modules/模块13_Homura-s-gun锚点契约/ui` 需 `pnpm build` 产出 `dist/index.js` |
-| P0 | 模块 8 / 9 / 12 产物 | `electron.vite.config.ts:61` / `:64` / `:150-151`（指向模块8 / 9 的 `dist/`）；`:157`（模块12 指向 `src/index.ts`，不是 dist） | `dist` 不入库（`.gitignore:63`），模块8 / 9 必须先 build；镜像树最小文件见 `before-pack.js:295-300`（注意 `:301` / `:303` 仍带 Windows 后缀） |
+| P0 | 模块 8 / 9 / 12 产物 | `electron.vite.config.ts:61` / `:64` / `:150-151`（指向模块8 / 9 的 `dist/`）；`:157`（模块12 指向 `src/index.ts`，不是 dist） | `dist` 不入库（`.gitignore:63`），模块8 / 9 必须先 build；镜像树最小文件见 `before-pack.js:285-306`（其中模块14/16 两条已按 profile 推导：`nativeSuffix` / `tui.bin`） |
 | P0 | TUI `open` 分支 | `modules/模块16_TUI终端面/src/ui/deep_link.rs:94`、`:108-113`、`:151-159` | macOS 用 `open <url>`，不能用 `xdg-open`（`:111` 当前非 Windows 一律 `xdg-open`） |
 | P1 | 出包脚本（已在，仍会 fail-loud） | `cherry-studio-v1.9/package.json:29-30`（`pack:mac:x64` / `pack:mac:arm64`） | 不要写成「能出包」：`darwin.js` `supported:false` ⇒ 现在跑在 `before-pack.js:1637-1643` fail-loud；真机跑通（§4(b) 步骤 8）后才算 |
 | P1 | 单架构先出 | `cherry-studio-v1.9/package.json:31`（`build:mac`：`--mac --arm64 --x64` 双架构）vs `:32`（`build:mac:arm64`）/ `:33`（`build:mac:x64`） | 先用单架构（`pack:mac:arm64` 或 `pack:mac:x64`）跑通；universal / 双架构后续再说 |
@@ -247,14 +251,14 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 |---|---|---|---|---|
 | Python 运行时 | 仓内 `assets/build-assets/python-embed/` 与 `python-3.13.5-embed-amd64.zip` 是 Windows embeddable（含 `.pyd`/`.dll`） | python-build-standalone（darwin arm64/x64） | `cherry-studio-v1.9/resources/runtime/python/`（期望 `bin/python3`） | `before-pack.js:456-473`、`platforms/windows.js:43`、`runtimePaths.ts:151` |
 | Python 三方依赖 | 不入库（`.gitignore:47`）；本机 `resources/vendor/python-deps/site-packages` 只有 win_amd64 轮子 | macOS 平台 wheel（CPython 3.13，`macosx_*_arm64` / `x86_64`） | `resources/vendor/python-deps/site-packages` → 叠入 `runtime/python/.../site-packages`（`before-pack.js:504-522`；macOS 落点按 `darwin.js:30`） | `before-pack.js:504-522`、`platforms/windows.js:45-53` |
-| Node 运行时 | `.nodejs/node-v24.11.1-win-x64.zip` 不入库（`.gitignore:29`） | node v24.11.1 darwin-arm64（或 x64）tarball | `resources/runtime/node/`（期望 `bin/node`） | `before-pack.js:1015-1037`、`platforms/windows.js:44`、`runtimePaths.ts:153` |
+| Node 运行时 | `.nodejs/node-v24.11.1-win-x64.zip` 不入库（`.gitignore:29`） | Node 24 LTS 任意小版本（满足 `>=24.11.1`）darwin-arm64（或 x64）tarball | `resources/runtime/node/`（期望 `bin/node`） | `before-pack.js:1029`、`platforms/windows.js:44`、`runtimePaths.ts:153` |
 | Git | MinGit 仅 Windows（`resources/vendor/MinGit-2.56.1.2-64-bit.zip` 不入库） | 系统 git（Xcode CLT），或自备随包 git | `runtime/git/` 或显式系统 git（`darwin.js:35` `required:false`；`EUREKA_ALLOW_SYSTEM_GIT=1`） | `before-pack.js:1526-1537`、`platforms/windows.js:60-64`、`runtimePaths.ts:155` |
 | llama.cpp | 本机只有 Windows `llama/{cpu,cuda,vulkan}/llama-server.exe`（不入库） | llama.cpp releases 的 macOS 构建（先 cpu；metal 可选） | `resources/runtime/llama/<backend>/llama-server` | `platforms/windows.js:36` / `:55-57`、`before-pack.js:1355-1362`、`runtimePaths.ts:163` |
 | 模型 | 本机有但 `.gitignore:46` 不入库 | HuggingFace `Qwen/Qwen2.5-0.5B-Instruct-GGUF` 的 `qwen2.5-0.5b-instruct-q3_k_m.gguf` | `resources/runtime/models/` | 字节数必须 = 432,041,824（`before-pack.js:1521-1525`；`shared.js:26`） |
 | `vc_redist.x64.exe` | 不入库（`.gitignore:47`） | Windows 专用，macOS 不需要 | 无 | 断言 `before-pack.js:1538-1554` 仅当 profile 声明 `installer.vcRedist` 才跑（`darwin.js:38` 是 `{}`，不触发）；manifest `before-pack.js:1426-1433` 同 |
 | eureka-tui | 不入库（`.gitignore:58`），需本机 build | `cd modules/模块16_TUI终端面 && cargo build --release` | `modules/模块16_TUI终端面/target/release/eureka-tui` → 脚本复制到 `resources/eureka-tui/eureka-tui` | `before-pack.js:1798-1827` |
 | 模块 8/9/12/13 dist | 不入库（`.gitignore:63`） | 各模块 `pnpm build` | 各模块 `dist/`（模块 13 在 `ui/dist/`） | `electron.vite.config.ts:61` / `:64` / `:150-151` / `:157`；`platforms/shared.js:23`；`before-pack.js:295-300` |
-| 模块 14 native | 本机文件是 `.cp313-win_amd64.pyd` | macOS 上用 maturin 重 build（`modules/模块14_崔判官系统/cui/native/README.md`） | `modules/模块14_崔判官系统/cui/native/`（扩展名 `.so`） | `platforms/windows.js:54`（Windows 专属）；`before-pack.js:301`（镜像最小文件，仍 `.pyd`） |
+| 模块 14 native | 本机文件是 `.cp313-win_amd64.pyd` | macOS 上用 maturin 重 build（`modules/模块14_崔判官系统/cui/native/README.md`） | `modules/模块14_崔判官系统/cui/native/`（扩展名 `.so`） | `platforms/windows.js:54`（Windows 专属）；镜像最小文件按 `darwin.js` 的 `python.nativeSuffix` 推导（`before-pack.js:311`）；不构建则 `nativeSuffix: ""` |
 | watcher host | 本机有 `dist/host`（不入库） | 模块 9 `pnpm build` | `../modules/模块9_IDE监视宿主/dist/host` → 包内 `resources/watcher-host/` | `electron-builder.yml:129-130` |
 | 治理工具 | `tools/governance-tool/`（filter 只带两文件） | 仓内源码 | 包内 `resources/opencode-tool/`（仅 `governance_submit.ts` / `governance_query.ts`） | `electron-builder.yml:135-138` |
 | `.eureka` 模板 | 由 `before-pack` 从 `.eureka/` staging（排除开发侧打包 skill） | 仓内 `.eureka/` | `resources/runtime/templates/eureka/` | `before-pack.js:1556-1576`（rules `:1556-1559` + Geass/Homura/GN-004 `prompt.md` + `lelouch-a.md` / `schneizel-b.md` `:1562-1576`） |
@@ -268,7 +272,7 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 - **`public/**` 受保护**：非 Geass 写被工具层拒绝（`path_not_allowed`），契约变更走 `governance_submit(contract)` → Geass；被拒后不要重试、不要换 bash 绕过、不要回退为直写。
 - **`.eureka/rules/**` 与根 `AGENTS.md`** 是受保护行为面：动手前先请示人类；`.eureka/**` 其他子路径有写白名单，别越界写（见根 `AGENTS.md` §4.1.1）。
 - **`.eureka/.anchors/` 正式区只归 Homura 写**：状态锚点/冻结锚点要经「草稿 → 提呈 → Homura 固定」，不要直接写。
-- **不要就地改平台契约公共逻辑**：`scripts/platforms/shared.js` / `windows.js` / `index.js` / `selftest.js` 与 `before-pack.js` 的公共流程不在适配者写面内（写面 = `scripts/platforms/darwin.js`）；被公共逻辑挡住按 README 的「契约问题」回报主线程。
+- **写面 = `scripts/platforms/darwin.js`**：`scripts/platforms/` 的契约面（`shared.js` / `windows.js` / `index.js` / `selftest.js` / `README.md`）不要动（写面 = `scripts/platforms/darwin.js`）；`before-pack.js` 的公共逻辑同样不要改。若仍被 `before-pack.js` 里残留的 Windows 硬编码挡住，按此清单定性处理并在 PR 说明（口径已收窄为「契约公共面不动」）：`stageRuntimeNode`（`~:1029`，node zip 名 `:1032`）、`stagePythonRuntime`（`~:470`，只认 `python.exe`）、`stageVendorPythonDeps`（`~:519`，落 `Lib/site-packages`）、`collectMirrorEntries`（`~:701`）/ `inspectAddedMirrorForbidden`（`~:768`）/ `analyzeModuleMirror`（`~:858`）（写死 `eureka-tui.exe` 判定，**`stage(api)` 不要复用它们**）。模块镜像最小文件清单已按 profile 推导（`mirrorMinFilesFor` `:311`），无需改 `before-pack.js`。
 - **不要把 Windows 假设复制到 macOS 分支**：盘符 `X:\` 与 UNC（`packagedPaths.ts:108-111`）、`\\?\` 前缀与反斜杠（`pathNorm.ts:79`）、小写化（`pathNorm.ts:28`）、`cmd` 默认 shell（`builtin_tools.py:221`）、`taskkill`（`kill_eureka_dev.py:458`、`start_dev.py:1065`）、`curl.exe`（`portSpectrum.ts:282`）、`xdg-open`（`deep_link.rs:111`）。
 - **不要伪造签名/公证，也不要把 Apple 凭据写进仓或日志**：`notarize.js:9-11` 缺变量会静默跳过（看起来像成功其实是未公证），别把「脚本没报错」当公证完成。
 - **跳校验 ≠ 通过**：`EUREKA_SKIP_RUNTIME_STAGE=1`（`before-pack.js:1630-1635`）只用于调试；不许拿它打出的包去验收。也不要把 `supported:true` 当「按理说能行」的开关（判据见 §4(b) 步骤 8）。
@@ -315,7 +319,7 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 - kill_eureka_dev.py、start_dev.py（Windows 假设清单）、modules/模块16_TUI终端面/src/ui/deep_link.rs
 
 硬约束：
-- 只改 macOS 分支内的文件；platforms 契约只改 scripts/platforms/darwin.js（公共逻辑不要动，被挡住回报主线程）；
+- 只改 macOS 分支内的文件；platforms 契约只改 scripts/platforms/darwin.js（契约面 shared/windows/index/selftest/README 不要动；before-pack.js 仅按 §7 清单处理残留 Windows 硬编码）；
   public/** 只读（变更走 governance_submit(contract)）；.eureka/rules/** 与根 AGENTS.md 改动先请示；.eureka/.anchors/ 正式区不直写。
 - 不许用 EUREKA_SKIP_RUNTIME_STAGE=1 打验收包；不许为了“先过”删掉 assertRuntimeBundle 的 fail-loud 语义；
   supported:true 须满足 platforms/README.md §六 三条判据（真机跑通之前保持 false）。
@@ -354,7 +358,7 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 何时停下来问 owner（不要自行裁决）：
 - 需要 Apple Developer 账号 / Developer ID 证书 / App Store Connect 专用密码（只有 owner 能提供）；
 - 需要修改 public/** 契约、.eureka/rules/**、根 AGENTS.md；
-- 需要改 scripts/platforms 的公共逻辑（shared.js / before-pack.js 公共流程）或给 host_protocol.schema.json 加 backend 枚举值；
+- 需要改 scripts/platforms 的契约面（shared.js / windows.js / index.js / selftest.js）或给 host_protocol.schema.json 加 backend 枚举值；
 - 需要决定“先只出 arm64 还是双架构”、“未签名未公证包能不能对外发”、“随包 git 还是只走系统 git”、“llama 先出 cpu 还是带 metal”、“索引缓存是否改 ~/Library/Caches”；
 - 发现本清单里的事实与仓库实际代码不一致（例如行号/行为漂移）；
 - 任何会改变默认端口、共享核/桥布局或用户数据位置的取舍。

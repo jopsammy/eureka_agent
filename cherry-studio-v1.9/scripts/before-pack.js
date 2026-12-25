@@ -304,6 +304,20 @@ const MIRROR_MIN_FILES = {
   '模块17_anyaforger-system': ['anyaforger_public.py', 'state_envelope.py'],
   '模块i_EurekaProkaryon': ['session/server.py']
 }
+// 模块镜像树「最小文件」清单的平台化：模块14 native 扩展与模块16 TUI 二进制的文件名随平台变化，
+// 由 profile.runtime 的 python.nativeSuffix / tui.bin 推导（其余条目跨平台通用）。
+// Windows 推导结果与上面的 MIRROR_MIN_FILES 逐条一致（selftest 钉死）；返回新对象，不改常量本身。
+// nativeSuffix === '' ⇒ 该平台不要求模块14 native 扩展（纯 Python fallback），删去该条目。
+function mirrorMinFilesFor(profile) {
+  const rt = (profile && profile.runtime) || {}
+  const out = { ...MIRROR_MIN_FILES }
+  const nativeSuffix = rt.python && typeof rt.python.nativeSuffix === 'string' ? rt.python.nativeSuffix : ''
+  if (nativeSuffix) out['模块14_崔判官系统'] = [`cui/native/_cui_native${nativeSuffix}`]
+  else delete out['模块14_崔判官系统']
+  const tuiBin = (rt.tui && typeof rt.tui.bin === 'string' && rt.tui.bin) || 'eureka-tui.exe'
+  out['模块16_TUI终端面'] = [`target/release/${tuiBin}`]
+  return out
+}
 const MIRROR_EXCLUDED_DIR_SEGMENTS = new Set([
   'node_modules',
   'tests',
@@ -883,7 +897,7 @@ function analyzeModuleMirror() {
   return { modules, totalFiles, totalBytes, violations }
 }
 
-function buildModulesMirrorManifest() {
+function buildModulesMirrorManifest(minFiles = MIRROR_MIN_FILES) {
   const modRoot = path.join(RUNTIME_ROOT, 'modules')
   let totalFiles = 0
   let totalBytes = 0
@@ -898,7 +912,7 @@ function buildModulesMirrorManifest() {
       files: stats.files,
       size: stats.bytes,
       paths: [`modules/${name}`],
-      keyFiles: MIRROR_MIN_FILES[name] || []
+      keyFiles: minFiles[name] || []
     }
   })
   return {
@@ -1459,7 +1473,7 @@ function writeRuntimeManifest(platformName = 'windows') {
     backends: existing.backends || buildLegacyBackends(llamaBackendNames),
     llamaCppRelease: llamaRelease,
     components,
-    modulesMirror: buildModulesMirrorManifest()
+    modulesMirror: buildModulesMirrorManifest(mirrorMinFilesFor(profile))
   }
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf-8')
   console.log(`runtime stage：已生成完整 manifest.json（components: ${Object.keys(components).join(', ')}）`)
@@ -1475,11 +1489,12 @@ function assertRuntimeBundle(platformName = 'windows') {
     .map(([label, rel]) => [label, toRuntimeAbs(rel)])
     .filter(([, abs]) => !fs.existsSync(abs))
   // P-31 B：模块镜像树必检（全部模块目录 + 关键最小文件；缺任一 fail-loud）
-  // 逐条判定与标签格式收在 shared.collectMirrorMissing（单点），此处只注入 runtimeSizeStats。
+  // 逐条判定与标签格式收在 shared.collectMirrorMissing（单点），此处只注入 runtimeSizeStats 与
+  // profile 推导出的 minFiles（模块14 nativeSuffix / 模块16 tui.bin；Windows 结果与 MIRROR_MIN_FILES 逐条一致）。
   const mirrorMissing = platformShared.collectMirrorMissing({
     runtimeRoot: RUNTIME_ROOT,
     moduleNames: MIRROR_MODULE_NAMES,
-    minFiles: MIRROR_MIN_FILES,
+    minFiles: mirrorMinFilesFor(profile),
     sizeStats: runtimeSizeStats
   })
   if (mirrorMissing.length > 0) missing.push(...mirrorMissing)
@@ -1679,6 +1694,7 @@ exports.RUNTIME_MODULES = RUNTIME_MODULES
 exports.RUNTIME_STATIC_DATA_WHITELIST = RUNTIME_STATIC_DATA_WHITELIST
 exports.MIRROR_MODULE_NAMES = MIRROR_MODULE_NAMES
 exports.MIRROR_MIN_FILES = MIRROR_MIN_FILES
+exports.mirrorMinFilesFor = mirrorMinFilesFor
 exports.MIRROR_DIST_MODULES = MIRROR_DIST_MODULES
 exports.analyzeModuleMirror = analyzeModuleMirror
 exports.inspectStagedRuntimeModules = inspectStagedRuntimeModules

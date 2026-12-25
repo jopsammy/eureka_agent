@@ -86,6 +86,20 @@ runtime: {
 （枚举取自 `llama.backends`）、`components.vc_redist`（仅当 `installer.vcRedist` 存在）、
 `components.tui`（仅当 `resources/eureka-tui/<tui.bin>` 存在）。
 
+### 模块镜像树最小文件清单（由 profile 推导，不用改 `before-pack.js`）
+
+`assertRuntimeBundle()` 的「模块镜像树最小文件」（`MIRROR_MIN_FILES`，各模块镜像目录下必备的关键文件）里，
+两条随平台变化的文件名由 profile 推导（`before-pack.js` 的 `mirrorMinFilesFor(profile)`）：
+
+| 模块 | 清单条目 | 推导来源 |
+|---|---|---|
+| 模块16 TUI | `target/release/<tui.bin>` | `runtime.tui.bin`（Windows `eureka-tui.exe`；Linux / macOS `eureka-tui`） |
+| 模块14 native | `cui/native/_cui_native<nativeSuffix>` | `runtime.python.nativeSuffix`（Windows `.cp313-win_amd64.pyd`；Linux / macOS 按实测 `.so`） |
+
+- **把 `runtime.python.nativeSuffix` 置 `""`** ⇒ 该平台不要求模块14 native 扩展（纯 Python fallback 默认路径），该条目被跳过。
+- 其余条目跨平台通用，沿用 `before-pack.js` 的 `MIRROR_MIN_FILES`；Windows 推导结果与原常量逐条一致（`selftest.js` 钉死）。
+- `manifest.json` 的 `modulesMirror[].keyFiles` 同样使用推导结果。
+
 ## 四、`stage(api)` 契约
 
 ```js
@@ -131,7 +145,7 @@ stage: (api) => {
 ## 五、适配一个新平台：6 步 checklist
 
 1. **填 `runtime`**：照 §三 把你平台的 `python / node / git / llama / tui / installer` 六项填全
-   （字段名不要改；值按目标机实测）。
+   （字段名不要改；值按目标机实测）。其中 `python.nativeSuffix` 与 `tui.bin` 同时决定镜像树最小文件清单（见 §三「模块镜像树最小文件清单」）；不构建模块14 native 扩展就把 `nativeSuffix` 置 `""`。
 2. **填 `required`**：列出你平台的**专属**必检条目（`[label, rel]`，`rel` 相对 `resources/runtime`）。
    **不要重复** `shared.js` 里已有的跨平台条目（重复会被去重，但 selftest 会报「合并后数量不符」）。
 3. **写 `stage(api)`**：按 §四 的签名与顺序，把该平台运行时暂存到 `api.RUNTIME_ROOT` 下；

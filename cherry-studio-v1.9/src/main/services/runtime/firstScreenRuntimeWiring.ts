@@ -175,6 +175,14 @@ export interface FirstScreenWatcherDeps {
     warn: (message: string, meta?: unknown) => void
   }
   onPrewarmSettled?: (handle: RuntimeHandle) => void
+  /**
+   * prewarm settled 后补一次 aux（HSG 星轨 / 崔判官 CUI）ensure。
+   * 打包态 `EUREKA_LAZY_RUNTIME=1` 时 index.ts 的「桥就绪 → ensureEurekaAux('packaged-bridge')」分支不走，
+   * aux 只会在 engage 探针通过后被拉起 ⇒ 未 engage（只聊天/不点 engage）时 HSG 永不 spawn，
+   * 星轨页显示「星轨页未启动：请运行 serve.py」。prewarm 把桥带起来后即补一次 best-effort ensure
+   * （服务内部 isMadokaEnabled 门控；chatbox 目标由 index.ts 门控跳过，不拉 CUI）。
+   */
+  ensureEurekaAux?: (trigger: string) => void
   pollMs?: number
   timeoutMs?: number
   now?: () => number
@@ -266,7 +274,30 @@ export function startFirstScreenWatcher(deps: FirstScreenWatcherDeps): { stop: (
           operationId: handle.operationId,
           error: handle.error?.code
         })
-        deps.onPrewarmSettled?.(handle)
+        // 各自包 try/catch：同步抛错不得让外层 .catch 记成「prewarm failed」（prewarm 实际成功）。
+        try {
+          deps.onPrewarmSettled?.(handle)
+        } catch (error) {
+          deps.logger.warn('[f43] prewarm onPrewarmSettled hook failed', { error })
+        }
+        // lazy 打包路径：prewarm settled 后补一次 aux ensure，否则未 engage 时 HSG（星轨）永不启动。
+        // 2026-12-29 评审收紧：不再只看 state 白名单 —— prewarm 的 `blocked` 可来自 kernel 单边
+        // 硬阻断 / 资源门 / 外部共享桥已活（Promise.allSettled 归并），此时 bridge 步骤可能已
+        // `ok`；`failed` 也可能留桥存活。改为看 `steps.bridge.status === 'ok'`；若 steps 缺失
+        // （测试 mock / 旧形状）则回退到 state 白名单。是否真的起 aux 由服务内 madoka 门控 +
+        // `/api/summary` 探活 fail-closed 决定。
+        const bridgeStep = (handle as { steps?: Record<string, { status?: string } | undefined> }).steps?.bridge
+        const bridgeOk =
+          bridgeStep !== undefined
+            ? bridgeStep.status === 'ok'
+            : handle.state === 'prewarmed' || handle.state === 'degraded' || handle.state === 'ready'
+        if (bridgeOk) {
+          try {
+            deps.ensureEurekaAux?.('prewarm-settled')
+          } catch (error) {
+            deps.logger.warn('[f43] prewarm ensureEurekaAux hook failed', { error })
+          }
+        }
       })
       .catch((error) => deps.logger.warn('[f43] prewarm failed', { error }))
   }

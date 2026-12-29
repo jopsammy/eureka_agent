@@ -10,21 +10,26 @@ import {
   startFirstScreenWatcher,
   type FirstScreenWatcherDeps
 } from '../firstScreenRuntimeWiring'
-import type { RuntimeFlags } from '../../EurekaRuntimeManager'
+import type { RuntimeFlags, RuntimeState } from '../../EurekaRuntimeManager'
 
 function flags(over: Partial<RuntimeFlags> = {}): RuntimeFlags {
   return { lazy: true, target: 'full', prewarm: true, bridgeOnDemand: true, kernelOnDemand: true, ...over }
 }
 
-function makeManager() {
-  const setProviders = vi.fn()
-  const ensureEurekaRuntime = vi.fn(async (_opts?: any) => ({
+/** 构造 prewarm handle（state 受 RuntimeState 约束；steps 可注入 bridge 步状态）。 */
+function mockHandle(state: RuntimeState, steps: Record<string, { status?: string } | undefined> = {}) {
+  return {
     operationId: 'op-1',
-    state: 'ready' as const,
-    steps: {} as any,
+    state,
+    steps: steps as any,
     handles: {},
     timings: {}
-  }))
+  }
+}
+
+function makeManager() {
+  const setProviders = vi.fn()
+  const ensureEurekaRuntime = vi.fn(async (_opts?: any) => mockHandle('ready'))
   const identity = vi.fn(() => ({ appInstanceId: 'app-1', configFingerprint: 'cfg-1' }))
   const recordChatboxReady = vi.fn()
   const recordWindowVisible = vi.fn()
@@ -117,6 +122,99 @@ describe('H4 startFirstScreenWatcher · ready 分支', () => {
       priority: 'background',
       allowColdStart: true
     })
+    h.handle.stop()
+  })
+
+  it.each(['prewarmed', 'degraded', 'ready'] as const)(
+    'prewarm settled（%s，无 steps）→ 补一次 ensureEurekaAux(prewarm-settled)',
+    async (state) => {
+      const ensureEurekaAux = vi.fn()
+      const h = makeWatcher({ flags: flags({ prewarm: true }), ensureEurekaAux })
+      h.manager.ensureEurekaRuntime.mockResolvedValueOnce(mockHandle(state))
+      h.tick()
+      await vi.waitFor(() => expect(ensureEurekaAux).toHaveBeenCalledTimes(1))
+      expect(ensureEurekaAux).toHaveBeenCalledWith('prewarm-settled')
+      expect(ensureEurekaAux).toHaveBeenCalledTimes(1)
+      h.handle.stop()
+    }
+  )
+
+  it.each(['blocked', 'failed', 'cancelled'] as const)(
+    'prewarm settled（%s，无 steps）→ 不补 ensureEurekaAux（桥大概率不在）',
+    async (state) => {
+      const ensureEurekaAux = vi.fn()
+      const h = makeWatcher({ flags: flags({ prewarm: true }), ensureEurekaAux })
+      h.manager.ensureEurekaRuntime.mockResolvedValueOnce(mockHandle(state))
+      h.tick()
+      await vi.waitFor(() => expect(h.manager.ensureEurekaRuntime).toHaveBeenCalled())
+      await Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve())
+      expect(ensureEurekaAux).not.toHaveBeenCalled()
+      h.handle.stop()
+    }
+  )
+
+  it('blocked 但 steps.bridge.status === ok → 仍补 ensureEurekaAux（kernel 单边阻断 / 共享桥已活等）', async () => {
+    const ensureEurekaAux = vi.fn()
+    const h = makeWatcher({ flags: flags({ prewarm: true }), ensureEurekaAux })
+    h.manager.ensureEurekaRuntime.mockResolvedValueOnce(mockHandle('blocked', { bridge: { status: 'ok' } }))
+    h.tick()
+    await vi.waitFor(() => expect(ensureEurekaAux).toHaveBeenCalledTimes(1))
+    expect(ensureEurekaAux).toHaveBeenCalledWith('prewarm-settled')
+    h.handle.stop()
+  })
+
+  it('prewarmed 但 steps.bridge.status 非 ok → 不补（以 bridge 步为准）', async () => {
+    const ensureEurekaAux = vi.fn()
+    const h = makeWatcher({ flags: flags({ prewarm: true }), ensureEurekaAux })
+    h.manager.ensureEurekaRuntime.mockResolvedValueOnce(mockHandle('prewarmed', { bridge: { status: 'failed' } }))
+    h.tick()
+    await vi.waitFor(() => expect(h.manager.ensureEurekaRuntime).toHaveBeenCalled())
+    await Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve())
+    expect(ensureEurekaAux).not.toHaveBeenCalled()
+    h.handle.stop()
+  })
+
+  it('hook 同步抛错 → 不记为 prewarm failed，且另一 hook 仍执行', async () => {
+    const ensureEurekaAux = vi.fn()
+    const h = makeWatcher({
+      flags: flags({ prewarm: true }),
+      ensureEurekaAux,
+      onPrewarmSettled: () => {
+        throw new Error('hook boom')
+      }
+    })
+    h.manager.ensureEurekaRuntime.mockResolvedValueOnce(mockHandle('prewarmed'))
+    h.tick()
+    await vi.waitFor(() => expect(ensureEurekaAux).toHaveBeenCalledTimes(1))
+    expect(
+      h.logger.warn.mock.calls.some((call) => String(call[0]).includes('onPrewarmSettled hook failed'))
+    ).toBe(true)
+    expect(h.logger.warn.mock.calls.some((call) => String(call[0]).includes('prewarm failed'))).toBe(false)
+    h.handle.stop()
+  })
+
+  it('ensureEurekaAux 同步抛错 → 记 warn（不冒成 prewarm failed）', async () => {
+    const ensureEurekaAux = vi.fn(() => {
+      throw new Error('aux boom')
+    })
+    const h = makeWatcher({ flags: flags({ prewarm: true }), ensureEurekaAux })
+    h.manager.ensureEurekaRuntime.mockResolvedValueOnce(mockHandle('prewarmed'))
+    h.tick()
+    await vi.waitFor(() =>
+      expect(h.logger.warn.mock.calls.some((call) => String(call[0]).includes('ensureEurekaAux hook failed'))).toBe(true)
+    )
+    expect(h.logger.warn.mock.calls.some((call) => String(call[0]).includes('prewarm failed'))).toBe(false)
+    h.handle.stop()
+  })
+
+  it('prewarm=false → 不调 ensureEurekaRuntime，也不调 ensureEurekaAux', async () => {
+    const ensureEurekaAux = vi.fn()
+    const h = makeWatcher({ flags: flags({ prewarm: false }), ensureEurekaAux })
+    h.tick()
+    await vi.waitFor(() => expect(h.wireProviders).toHaveBeenCalled())
+    await Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve())
+    expect(h.manager.ensureEurekaRuntime).not.toHaveBeenCalled()
+    expect(ensureEurekaAux).not.toHaveBeenCalled()
     h.handle.stop()
   })
 })

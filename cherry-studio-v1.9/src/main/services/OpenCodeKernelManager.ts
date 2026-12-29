@@ -22,6 +22,7 @@ import {
   getProjectRoot,
   isSelfIteration,
   type KernelResolveDeps,
+  opencodeArchDir,
   resolveDataRoot,
   resolveInstanceKernelPort
 } from '@main/apiServer/portSpectrum'
@@ -87,12 +88,8 @@ function resolveDefaultKernelBin(env: NodeJS.ProcessEnv = process.env): string {
   const runtimeRoot = (env.EUREKA_RUNTIME_ROOT ?? '').trim()
   if (runtimeRoot) return path.join(runtimeRoot, 'opencode', 'bin', binName)
   const projectRoot = (env.EUREKA_PROJECT_ROOT ?? '').trim() || getProjectRoot()
-  const archDir =
-    process.platform === 'win32'
-      ? 'opencode-windows-x64'
-      : process.platform === 'darwin'
-        ? 'opencode-darwin-arm64'
-        : 'opencode-linux-x64'
+  // 2026-12-29 review #43：与 portSpectrum 共用单点 helper（不再写死 x64 / darwin-arm64）
+  const archDir = opencodeArchDir(process.platform, process.arch)
   return path.join(projectRoot, 'opencode', 'packages', 'opencode', 'dist', archDir, 'bin', binName)
 }
 

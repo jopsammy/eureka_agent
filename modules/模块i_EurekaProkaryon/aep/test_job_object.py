@@ -371,3 +371,45 @@ def test_no_job_when_create_returns_none(monkeypatch):
         assert pool.job_assign_failures == 0
     finally:
         pool.shutdown()
+
+
+# ---------------------------------------------------------------------------
+# POSIX fallback（2026-12-29 review #43）：honest semantics
+# ---------------------------------------------------------------------------
+@pytest.mark.skipif(_ON_WINDOWS, reason="POSIX fallback only")
+def test_posix_is_supported_false_but_has_fallback():
+    assert job_object.is_supported() is False
+    assert job_object.has_posix_fallback() is True
+
+
+@pytest.mark.skipif(_ON_WINDOWS, reason="POSIX fallback only")
+def test_posix_assign_close_job_terminates_child():
+    import subprocess
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        job = job_object.create_kill_on_close_job()
+        assert job is not None
+        assert job_object.assign_process(job, proc.pid) is True
+        job_object.close_job(job)
+        try:
+            proc.wait(timeout=3)
+            gone = True
+        except Exception:
+            gone = False
+        assert gone, "POSIX close_job 应 TERM→KILL 登记的 pid"
+        assert not _pid_alive(proc.pid)
+    finally:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+
+
+@pytest.mark.skipif(_ON_WINDOWS, reason="POSIX fallback only")
+def test_posix_assign_invalid_pid_returns_false():
+    job = job_object.create_kill_on_close_job()
+    assert job is not None
+    assert job_object.assign_process(job, None) is False
+    assert job_object.assign_process(job, -3) is False
+    job_object.close_job(job)   # 幂等 / 空集
+    job_object.close_job(job)

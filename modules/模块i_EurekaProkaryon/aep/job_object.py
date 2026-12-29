@@ -8,8 +8,17 @@ shard 全部随死。这是**根因修复**，`pool.shutdown()` 仍保留为优�
 设计约束（与组级契约一致）：
 - 任一 ctypes 调用失败都**不向上抛**：返回 `None` / `False` 并由调用方记录。
   spawn 不得因 job 失败而中断（fail-open spawn + fail-closed 计数）。
-- 非 Windows：等价 no-op（`create -> None`、`assign -> False`、`close -> noop`）。
-  进程组 / atexit 兜底思路由 pool / server 层承担，本模块不伪装已支持。
+- Windows：Win32 Job Object（`KILL_ON_JOB_CLOSE`），原设计。
+- POSIX（Linux/macOS，2026-12-29 补；同日 review #43 修正口径）：**不是** OS 级等价物——
+  只是「显式 `close_job` 时对登记 PID 的 best-effort 兜底」：
+  - `create_kill_on_close_job()` 返回 `_PosixJobHandle`（内存 set，记录 assign 的 pid）；
+  - `assign_process(job, proc)` 只把 pid 记入集合（**不**设进程组——`pool.py` 的 Popen 没有
+    `preexec_fn`/`start_new_session`，原注释「setpgrp 已等同」不属实，已删）；
+  - `close_job(job)`：对登记集合中仍存活的 PID 逐发 `SIGTERM` → 短暂等待 → `SIGKILL`。
+  - **覆盖边界（如实）**：核被 SIGKILL/崩溃时 `close_job` 根本不执行（恰是 Job Object
+    要解决的根因）；只杀登记的直接 shard pid，不覆盖孙进程。
+  - `is_supported()` 在 POSIX 返回 **False**（保留 Windows-only 语义，避免调用方误以为有
+    OS 级兜底）；需要判断有无 POSIX 兜底请用 `has_posix_fallback()`（True）。
 - job 句柄默认**不可继承**（`CreateJobObjectW` 的 `lpJobAttributes=NULL`）：
   子进程不会持有 job 句柄，避免「父死但子持句柄 → job 不关 → 不杀」的循环。
 
@@ -33,6 +42,7 @@ if not _LOG.handlers:
     _LOG.addHandler(logging.NullHandler())
 
 _ENABLED = os.name == "nt"
+_POSIX = not _ENABLED
 
 # --- Win32 常量 -------------------------------------------------------------
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
@@ -158,13 +168,38 @@ class JobHandle:
         return self._handle is not None
 
 
+class _PosixJobHandle:
+    """POSIX 等价 job 句柄：记录已 assign 的 pid 集合；close 时逐 PID TERM→KILL。"""
+
+    __slots__ = ("_pids", "breakaway", "last_error")
+
+    def __init__(self) -> None:
+        self._pids: set[int] = set()
+        self.breakaway = False
+        self.last_error = 0
+
+    @property
+    def raw(self):
+        return self._pids
+
+    def __bool__(self) -> bool:
+        return True
+
+
 def is_supported() -> bool:
-    """当前平台是否支持本模块的 job 语义（Windows）。"""
+    """当前平台是否支持本模块的 job 语义（OS 级）：仅 Windows。POSIX 见 `has_posix_fallback()`。"""
     return _ENABLED
 
 
+def has_posix_fallback() -> bool:
+    """POSIX 上是否有 best-effort 的显式 close_job 兜底（非 OS 级；见模块 docstring 的覆盖边界）。"""
+    return _POSIX
+
+
 def create_kill_on_close_job():
-    """创建 `KILL_ON_JOB_CLOSE` job。成功返回 `JobHandle`，失败 / 非 Windows 返回 None。"""
+    """创建 `KILL_ON_JOB_CLOSE` job。Windows 返回 `JobHandle`；POSIX 返回 `_PosixJobHandle`（等价物）。"""
+    if _POSIX:
+        return _PosixJobHandle()
     if not _ENABLED:
         return None
     try:
@@ -198,6 +233,17 @@ def assign_process(job, target) -> bool:
     成功返回 True；失败 / 非 Windows / 无 job 返回 False（不抛）。失败时
     `job.last_error` 记录 Win32 错误码供调用方记录降级。
     """
+    if _POSIX:
+        if job is None:
+            return False
+        pid = _coerce_pid(target)
+        if pid is None or pid <= 0:
+            return False
+        try:
+            job.raw.add(int(pid))  # type: ignore[union-attr]
+            return True
+        except Exception:  # noqa: BLE001 - 降级不抛
+            return False
     if not _ENABLED or job is None:
         return False
     pid = _coerce_pid(target)
@@ -241,6 +287,43 @@ def close_job(job) -> None:
     幂等：重复调用 / None / 非 Windows 均安全。调用方应在**确实不再复用**
     pool 时（优雅 shutdown 末尾）调用，避免误杀仍在服务中的 shard。
     """
+    if _POSIX:
+        if job is None:
+            return
+        pids = getattr(job, "_pids", None)
+        if not pids:
+            return
+        import signal
+        import time as _time
+
+        targets = sorted(int(x) for x in pids)
+        for pid in targets:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+        deadline = _time.time() + 1.0
+        while _time.time() < deadline:
+            alive = []
+            for pid in targets:
+                try:
+                    os.kill(pid, 0)
+                    alive.append(pid)
+                except OSError:
+                    pass
+            if not alive:
+                break
+            _time.sleep(0.05)
+        for pid in targets:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+        try:
+            pids.clear()
+        except Exception:  # noqa: BLE001
+            pass
+        return
     if not _ENABLED or job is None:
         return
     handle = getattr(job, "raw", job)

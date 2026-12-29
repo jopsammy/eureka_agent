@@ -885,6 +885,84 @@ def log(msg, level='INFO'):
 # 且全部 CREATE_NO_WINDOW。改前快照：.trae/documents/archive/assets/20260926_start_dev_弹窗风暴修复前快照.py
 _NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
 
+
+def _collect_tree_pids(pid_int):
+    """集合 {pid} ∪ 其 psutil 递归子进程（psutil 缺席 / 进程已退 → 仅 {pid}）。"""
+    pids = {pid_int}
+    try:
+        import psutil
+        pids |= {int(c.pid) for c in psutil.Process(pid_int).children(recursive=True)}
+    except Exception:  # noqa: BLE001 —— psutil 缺席 / 进程已退：仅自身
+        pass
+    return pids
+
+
+def _kill_pids(pids, *, force=True, deadline_s=1.0):
+    """对一组 PID 发 SIGTERM（POSIX）→ 至多等到 deadline_s → SIGKILL 仍存活者。
+
+    返回 True 当且仅当至少一个目标收到信号成功（或全部已不存在）。
+    非 Windows 的批量调用共享同一 deadline（不是每 PID 等 1s）。
+    """
+    targets = {int(x) for x in pids if int(x) > 0}
+    if not targets:
+        return False
+    signaled = 0
+    for target in sorted(targets, reverse=True):
+        try:
+            os.kill(target, signal.SIGTERM)
+            signaled += 1
+        except (ProcessLookupError, PermissionError, OSError):
+            continue
+    if not force:
+        return signaled > 0
+    deadline = time.time() + max(0.0, float(deadline_s))
+    while time.time() < deadline:
+        alive = []
+        for target in targets:
+            try:
+                os.kill(target, 0)
+                alive.append(target)
+            except OSError:
+                pass
+        if not alive:
+            break
+        time.sleep(0.05)
+    for target in targets:
+        try:
+            os.kill(target, signal.SIGKILL)
+        except OSError:
+            pass
+    return signaled > 0
+
+
+def _kill_tree(pid, *, tree=True, force=True):
+    """按 PID（可选整棵子树）精确终止——Windows 用 taskkill，POSIX 用 kill(SIGTERM→SIGKILL)。
+
+    只按给定 PID / 其 psutil 子进程树，不按名 / 端口。
+    返回 True 当且仅当终止动作真正生效（Windows = taskkill rc==0；POSIX = 至少一目标
+    收到信号成功）。**pid<=0 一律返回 False**（POSIX 上 os.kill(0, SIGTERM) 会把信号发给
+    调用者整个进程组）。
+    """
+    try:
+        pid_int = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid_int <= 0:
+        return False
+    if os.name == 'nt':
+        args = ['taskkill', '/PID', str(pid_int)]
+        if tree:
+            args.append('/T')
+        if force:
+            args.append('/F')
+        try:
+            r = subprocess.run(args, capture_output=True, creationflags=_NO_WINDOW)
+            return r.returncode == 0
+        except OSError:
+            return False
+    pids = _collect_tree_pids(pid_int) if tree else {pid_int}
+    return _kill_pids(pids, force=force)
+
 # 任务2（2026-11-23）：spawn 前 baselines 自清理（fail-open；代码级自动机制）。
 RECLAIM_ON_START_ENV = 'EUREKA_RECLAIM_ON_START'
 RECLAIM_SUBPROCESS_TIMEOUT_S = 30
@@ -1025,8 +1103,27 @@ def port_listening(port, timeout_s=0.3):
         return False
 
 
+class PortOwnerUnknown(str):
+    """哨兵：端口 owner 不可判定（psutil 缺席 / 无权限）——与「无监听」(None) 区分。"""
+
+
 def port_owner(port):
-    """返回监听该端口的 PID，无则 None（单次 netstat，CREATE_NO_WINDOW——仅清场冷路径用）。"""
+    """返回监听该端口的 PID；无监听 → None；**不可判定 → PortOwnerUnknown('unknown')**。
+
+    Windows：单次 netstat（解析失败 / 命令缺席 → unknown）。
+    POSIX：psutil LISTEN 快照；psutil 缺席 / 权限不足 → unknown（2026-12-29 review #43：
+    旧实现返回 None 与「无监听」不可区分 → `--force` 在无 psutil 的机器上静默不清场）。
+    """
+    if os.name != 'nt':
+        try:
+            import psutil
+            for conn in psutil.net_connections(kind='inet'):
+                if conn.status == psutil.CONN_LISTEN and conn.laddr \
+                        and int(getattr(conn.laddr, 'port', 0)) == int(port):
+                    return int(conn.pid) if conn.pid else None
+        except Exception:  # noqa: BLE001 —— psutil 缺席/无权限 → 不可判定
+            return PortOwnerUnknown('unknown')
+        return None
     # 20261004_模块0_start_dev编码兼容修复：显式 encoding + errors —— agent / 自动化终端会注入
     # PYTHONUTF8=1，此时 text=True 按 utf-8 解码中文版 Windows 的 GBK netstat 输出会抛
     # UnicodeDecodeError（见 .trae/documents/20261004_模块0_start_dev编码兼容修复.md）。
@@ -1053,6 +1150,9 @@ def kill_port_tree(port, allowed_pids=None):
     返回 dict（killed/reason/owner），便于单测与诊断。
     """
     pid = port_owner(port)
+    if isinstance(pid, PortOwnerUnknown):
+        log(f'清场：端口 {port} owner 不可判定（{pid}）——拒绝盲杀，--force 未清场', 'WARN')
+        return {'killed': False, 'reason': 'owner_unknown', 'port': port, 'owner': None}
     if not pid:
         return {'killed': False, 'reason': 'no_owner', 'port': port, 'owner': None}
     if allowed_pids is None:
@@ -1062,8 +1162,7 @@ def kill_port_tree(port, allowed_pids=None):
             f'——拒绝 taskkill（外部/他实例进程）', 'WARN')
         return {'killed': False, 'reason': 'external_owner', 'port': port, 'owner': pid}
     log(f'清场：端口 {port} 被本实例已核验 PID {pid} 占用，整树终止')
-    subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'],
-                   capture_output=True, creationflags=_NO_WINDOW)
+    _kill_tree(pid, tree=True, force=True)
     return {'killed': True, 'reason': 'self_owned', 'port': port, 'owner': pid}
 
 
@@ -2349,8 +2448,7 @@ def write_prokaryon_sidecar(path, payload):
 
 def _kill_pid_tree(pid):
     """仅按**指定 PID 树**精确清理（禁按名/按端口模糊杀）。"""
-    subprocess.run(['taskkill', '/PID', str(int(pid)), '/T', '/F'],
-                   capture_output=True, creationflags=_NO_WINDOW)
+    _kill_tree(pid, tree=True, force=True)
 
 
 def _spawn_prokaryon_server(env, port, truth_db, log_path):
@@ -3642,14 +3740,15 @@ def _terminate_pid_tree(pid, label):
     """按指定 PID 树精确终止（禁按名/按端口模糊杀）。"""
     if pid is None or not _pid_alive(pid):
         return False
-    log(f'清理：终止{label} PID {pid} 树（taskkill /PID … /T /F）')
+    log(f'清理：终止{label} PID {pid} 树（taskkill /PID … /T /F | POSIX kill -TERM→KILL）')
     try:
-        subprocess.run(['taskkill', '/PID', str(int(pid)), '/T', '/F'],
-                       capture_output=True, creationflags=_NO_WINDOW)
+        ok = _kill_tree(pid, tree=True, force=True)
     except OSError as exc:
         log(f'清理：终止{label} PID {pid} 失败：{exc}', 'WARN')
         return False
-    return True
+    if not ok:
+        log(f'清理：终止{label} PID {pid} 未生效（无目标可发信号 / taskkill rc≠0）', 'WARN')
+    return bool(ok)
 
 
 def _orphan_mp_children(parent_pid):
@@ -3690,11 +3789,8 @@ def _reap_orphan_producer_children(parent_pid):
     killed = []
     for pid in _orphan_mp_children(parent_pid):
         try:
-            if os.name == 'nt':
-                subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'],
-                               capture_output=True, creationflags=_NO_WINDOW)
-            else:
-                os.kill(pid, signal.SIGTERM)
+            # 2026-12-29 review #43：统一走 _kill_tree（POSIX = SIGTERM→SIGKILL，不再只发 SIGTERM）
+            _kill_tree(pid, tree=True, force=True)
             killed.append(pid)
         except Exception:  # noqa: BLE001
             continue
@@ -5156,11 +5252,8 @@ def sweep_dead_parent_aep_shards():
         if reason is None:
             continue  # 活父：绝不动
         try:
-            if os.name == 'nt':
-                subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'],
-                               capture_output=True, creationflags=_NO_WINDOW)
-            else:
-                os.kill(pid, signal.SIGTERM)
+            # 2026-12-29 review #43：统一走 _kill_tree（POSIX = SIGTERM→SIGKILL）
+            _kill_tree(pid, tree=True, force=True)
         except Exception as exc:  # noqa: BLE001 —— 失败 WARN 继续
             log(f'sweep：清理死父孤儿 shard PID {pid} 失败（WARN，继续）：{exc}', 'WARN')
             continue
@@ -5270,12 +5363,19 @@ def _stop_instance(tag, state, exclude_pids=None):
         if exclude and tree and (set(int(t) for t in tree) & excluded_closure):
             # 子树含排除 PID：逐 PID（不带 /T）精确终止，跳过排除闭包，保住 excluded 及其自身。
             log(f'清理：终止{label} PID {pid_int} 子树（--exclude-pid 生效，逐 PID 精确）')
-            for target in (int(t) for t in tree if int(t) not in excluded_closure):
+            # 2026-12-29 review #43：批量共享一个 deadline（旧实现逐 PID 各等 1s → K 秒）。
+            batch = [int(t) for t in tree if int(t) not in excluded_closure]
+            if os.name == 'nt':
+                for target in batch:
+                    try:
+                        _kill_tree(target, tree=False, force=True)
+                    except OSError as exc:
+                        log(f'清理：终止 PID {target} 失败：{exc}', 'WARN')
+            else:
                 try:
-                    subprocess.run(['taskkill', '/PID', str(target), '/F'],
-                                   capture_output=True, creationflags=_NO_WINDOW)
+                    _kill_pids(batch, force=True)
                 except OSError as exc:
-                    log(f'清理：终止 PID {target} 失败：{exc}', 'WARN')
+                    log(f'清理：批量终止 PID 失败：{exc}', 'WARN')
         else:
             _terminate_pid_tree(pid, label)
     deadline = time.time() + 30.0

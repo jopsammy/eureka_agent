@@ -312,6 +312,20 @@ function isProkaryonKernel(): boolean {
   return (process.env.EUREKA_KERNEL_BACKEND ?? '').trim().toLowerCase() === 'prokaryon'
 }
 
+/**
+ * opencode 发布资产的平台/架构目录名（单点 helper；portSpectrum 与 OpenCodeKernelManager 共用）。
+ * 2026-12-29 review #43：原先两处各写死一份（linux-x64 / darwin-arm64 / windows-x64）——
+ * 抽成单点，arch 按传入值派生。
+ * 说明：仓库只验证过 linux-x64 / win32-x64 资产；arm64 资产未在仓库/未验证（按 darwin-arm64 /
+ * linux-arm64 目录名派生，仅名称推导，不承诺资产存在）。
+ */
+export function opencodeArchDir(platform: NodeJS.Platform, arch: NodeJS.Architecture | string): string {
+  const os = platform === 'win32' ? 'windows' : platform === 'darwin' ? 'darwin' : 'linux'
+  const a =
+    arch === 'arm64' ? 'arm64' : arch === 'x64' ? 'x64' : arch === 'ia32' ? 'ia32' : String(arch)
+  return `opencode-${os}-${a}`
+}
+
 /** 本工程核期望可执行路径（env 优先；否则由工程根派生，不写死盘符）。 */
 function expectedKernelBin(): string {
   const explicit = (process.env.EUREKA_KERNEL_BIN ?? '').trim()
@@ -320,12 +334,7 @@ function expectedKernelBin(): string {
   if (isProkaryonKernel()) return ''
   const projectRoot = (process.env.EUREKA_PROJECT_ROOT ?? '').trim() || getProjectRoot()
   const binName = process.platform === 'win32' ? 'opencode.exe' : 'opencode'
-  const archDir =
-    process.platform === 'win32'
-      ? 'opencode-windows-x64'
-      : process.platform === 'darwin'
-        ? 'opencode-darwin-arm64'
-        : 'opencode-linux-x64'
+  const archDir = opencodeArchDir(process.platform, process.arch)
   return path.join(projectRoot, 'opencode', 'packages', 'opencode', 'dist', archDir, 'bin', binName)
 }
 

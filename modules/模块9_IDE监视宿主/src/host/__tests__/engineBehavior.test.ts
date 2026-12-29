@@ -7,6 +7,7 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { normalizePath } from '../../shared/pathNorm'
 import type { FsEventFrame } from '../../shared/protocol'
 import type { EngineAdapter } from '../engine/engineAdapter'
 import { FsWatchAdapter } from '../engine/fsWatchAdapter'
@@ -99,7 +100,7 @@ for (const { name, expectedBackend, create } of ENGINES) {
       writeFileSync(join(dir, 'hello.txt'), 'v1')
       const frame = await waitForFrame(frames, (f) => f.path.endsWith('/hello.txt'))
       expect(frame.root).not.toContain('?') // 出引擎无前缀（V1②）
-      expect(frame.root).toBe(frame.root.toLowerCase())
+      expect(frame.root).toBe(normalizePath(dir))
       expect(['add', 'change']).toContain(frame.kind)
       expect(frame.path.startsWith(frame.root + '/')).toBe(true)
     }, 20000)

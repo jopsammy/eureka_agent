@@ -18,6 +18,8 @@ export type SpawnEnvelope =
 
 export interface TuiSpawnPayload {
   workspaceRoot?: string
+  /** 当前会话模型绑定（`provider:modelId`）；TUI 新建会话沿用（否则落到 TUI 写死默认）。 */
+  model?: string
 }
 
 export interface TuiApiLike {
@@ -35,10 +37,24 @@ export function shorten(s: string, max = 20): string {
 }
 
 /** 初始工程仓载荷纯 helper：trim 后非空才产出 `{ workspaceRoot }`；空/空白/缺省 → undefined（不传参）。 */
-export function resolveTuiSpawnPayload(workspaceRoot?: string | null): TuiSpawnPayload | undefined {
-  if (typeof workspaceRoot !== 'string') return undefined
-  const root = workspaceRoot.trim()
-  return root ? { workspaceRoot: root } : undefined
+export function resolveTuiSpawnPayload(
+  workspaceRoot?: string | null,
+  model?: string | null
+): TuiSpawnPayload | undefined {
+  const payload: TuiSpawnPayload = {}
+  if (typeof workspaceRoot === 'string') {
+    const root = workspaceRoot.trim()
+    if (root) payload.workspaceRoot = root
+  }
+  // 模型绑定：仅非空 `provider:modelId` 才注入（单段/空白 → 不传，TUI 用其默认）。
+  if (typeof model === 'string') {
+    const raw = model.trim()
+    const idx = raw.indexOf(':')
+    if (idx > 0 && idx < raw.length - 1 && raw.slice(0, idx).trim() && raw.slice(idx + 1).trim()) {
+      payload.model = raw
+    }
+  }
+  return Object.keys(payload).length > 0 ? payload : undefined
 }
 
 /**
@@ -50,7 +66,7 @@ export function resolveTuiSpawnPayload(workspaceRoot?: string | null): TuiSpawnP
 export async function launchTui(
   api: TuiApiLike | undefined | null,
   toast: ToastLike | undefined,
-  opts?: { workspaceRoot?: string }
+  opts?: { workspaceRoot?: string; model?: string }
 ): Promise<{ ok: boolean; pid?: number; error?: string }> {
   if (!api) {
     toast?.error?.({ key: TUI_TOAST_KEY, title: '拉起失败', description: 'IPC 不可用' })
@@ -58,7 +74,7 @@ export async function launchTui(
   }
   toast?.info?.({ key: TUI_TOAST_KEY, title: '拉起中…', timeout: 0 })
   try {
-    const payload = resolveTuiSpawnPayload(opts?.workspaceRoot)
+    const payload = resolveTuiSpawnPayload(opts?.workspaceRoot, opts?.model)
     const res = payload ? await api.spawn(payload) : await api.spawn()
     if (res?.success && res.data) {
       toast?.success?.({ key: TUI_TOAST_KEY, title: '已新建 TUI', description: `pid ${res.data.pid}` })

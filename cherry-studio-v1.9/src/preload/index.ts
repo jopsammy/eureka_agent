@@ -1482,7 +1482,7 @@ export const api = {
     }),
     previewSpawn: (): Promise<EurekaIpcEnvelope<EurekaTuiSpawnPreview>> =>
       ipcRenderer.invoke('eureka-tui:preview'),
-    spawn: (payload?: { workspaceRoot?: string }): Promise<EurekaIpcEnvelope<EurekaTuiSpawnResult>> =>
+    spawn: (payload?: { workspaceRoot?: string; model?: string }): Promise<EurekaIpcEnvelope<EurekaTuiSpawnResult>> =>
       ipcRenderer.invoke('eureka-tui:spawn', payload),
     kill: (pid?: number): Promise<EurekaIpcEnvelope<{ killed: number[] }>> =>
       ipcRenderer.invoke('eureka-tui:kill', { pid }),

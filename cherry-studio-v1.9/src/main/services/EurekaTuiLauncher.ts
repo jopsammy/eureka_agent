@@ -124,7 +124,10 @@ export const TUI_SANITIZE_ENV_KEYS = [
   'EUREKA_SURFACE_ID',
   'EUREKA_SURFACE_LISTEN_FILE',
   // 初始工程仓（防父 env 串染/残留；仅由 spawn 的 workspaceRoot 显式注入）
-  'EUREKA_TUI_WORKSPACE_ROOT'
+  'EUREKA_TUI_WORKSPACE_ROOT',
+  // 2026-12-29：模型绑定（防父 env 串染；仅由 spawn 的 model 显式注入）
+  'EUREKA_TUI_MODEL',
+  'EUREKA_TUI_PROVIDER'
 ] as const
 
 /** PTY 初始尺寸（renderer FitAddon 载入后会经 resize 覆盖）。 */
@@ -229,13 +232,16 @@ export function buildTuiArgs(bridgeUrl: string): string[] {
 /** spawn 可选请求（当前仅初始工程仓根；无则保持既有行为）。 */
 export interface EurekaTuiSpawnRequest {
   workspaceRoot?: string
+  /** 当前会话模型绑定（`provider:modelId`）；缺省 → TUI 用其默认。 */
+  model?: string
 }
 
 /** env 消毒（去掉全族实例态 + surface 键，其余继承）。 */
 export function buildTuiSpawnEnv(
   baseEnv: Record<string, string | undefined>,
   control?: EurekaTuiControlEnv | null,
-  workspaceRoot?: string | null
+  workspaceRoot?: string | null,
+  model?: string | null
 ): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = { ...baseEnv }
   for (const key of TUI_SANITIZE_ENV_KEYS) delete env[key]
@@ -252,6 +258,21 @@ export function buildTuiSpawnEnv(
   if (typeof workspaceRoot === 'string') {
     const root = workspaceRoot.trim()
     if (root) env.EUREKA_TUI_WORKSPACE_ROOT = root
+  }
+  // 2026-12-29：当前会话模型绑定（`provider:modelId`）→ TUI 新建会话用同一 provider/model，
+  // 不再落到 TUI 写死的 deepseek/deepseek-flash（本机未配 deepseek key 时每回合
+  // model_credential_missing）。拆分失败/空值 → 不注入（保持 TUI 默认）。
+  if (typeof model === 'string') {
+    const raw = model.trim()
+    const idx = raw.indexOf(':')
+    if (idx > 0 && idx < raw.length - 1) {
+      const provider = raw.slice(0, idx).trim()
+      const modelId = raw.slice(idx + 1).trim()
+      if (provider && modelId) {
+        env.EUREKA_TUI_PROVIDER = provider
+        env.EUREKA_TUI_MODEL = modelId
+      }
+    }
   }
   return env
 }
@@ -435,7 +456,7 @@ export class EurekaTuiLauncher {
     // f48 E3：注入本实例控制端点（URL/token/tag）；未启动则 null（不注入）。
     const control = this.resolveControlEnv()
     // 消毒语义保持不变；打包态额外前置 bundled 工具 PATH（H3，不改全局 process.env.PATH）。
-    const sanitized = buildTuiSpawnEnv(process.env, control, opts?.workspaceRoot)
+    const sanitized = buildTuiSpawnEnv(process.env, control, opts?.workspaceRoot, opts?.model)
     const env = buildHostSubprocessEnv({
       env: sanitized,
       isPackaged: this.isPackaged(),
@@ -712,7 +733,11 @@ export class EurekaTuiLauncher {
       try {
         const workspaceRoot =
           req && typeof req === 'object' && typeof req.workspaceRoot === 'string' ? req.workspaceRoot : undefined
-        return { success: true, data: this.spawn(workspaceRoot !== undefined ? { workspaceRoot } : undefined) }
+        const model = req && typeof req === 'object' && typeof req.model === 'string' ? req.model : undefined
+        const request: EurekaTuiSpawnRequest = {}
+        if (workspaceRoot !== undefined) request.workspaceRoot = workspaceRoot
+        if (model !== undefined) request.model = model
+        return { success: true, data: this.spawn(Object.keys(request).length > 0 ? request : undefined) }
       } catch (e) {
         return this.errorEnvelope(e)
       }

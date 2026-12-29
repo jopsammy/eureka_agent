@@ -23,9 +23,26 @@ struct Shared {
 /// Cap the queue so a fast producer with a slow/absent consumer cannot grow
 /// without bound (oldest frames are dropped first).
 const MAX_QUEUE: usize = 8192;
-/// Per-read timeout of the SSE reader. Small enough that the background thread
-/// stays responsive to stop/generation changes without busy-spinning.
-const SSE_READ_TIMEOUT_MS: u64 = 150;
+/// Per-read timeout of the SSE reader.
+///
+/// This same value is also the socket read timeout used while reading the
+/// response HEAD. The bridge `/api/event` applies a readiness barrier (waits
+/// for the kernel subscription before sending 200); the documented response
+/// header delay is on the order of ~2s, measured ~0.44s TTFB on a local
+/// machine. With 150ms the head read timed out first, the worker retried every
+/// 200ms and the UI stayed on "连接桥服务 | 加载中...".
+/// 3000ms leaves margin for the barrier while still bounding stop
+/// responsiveness. See `SSE_STALE_AFTER_MS` for the mid-stream half: the bridge
+/// writes a `:hb` comment about every 15s while idle, and a reader that sees
+/// no line for two such periods drops the connection and reconnects.
+const SSE_READ_TIMEOUT_MS: u64 = 3000;
+
+/// How long the SSE reader tolerates silence (no line at all) before declaring
+/// the stream half-open and reconnecting. The bridge writes `:hb` roughly every
+/// `SSE_CLIENT_CHECK_INTERVAL_MS` (15s) while idle, so two silent periods mean
+/// the connection is dead even if TCP has not sent FIN (mid-stream read
+/// timeouts are otherwise swallowed by `is_timeout`).
+const SSE_STALE_AFTER_MS: u64 = 32_000;
 
 /// One compaction operation as reported by the bridge
 /// (`GET /api/session/:id/compaction`, and the body of a 202 summarize).
@@ -662,6 +679,7 @@ fn sse_worker(shared: Arc<Shared>) {
     let mut reader: Option<BufReader<Box<dyn Read + Send + Sync>>> = None;
     let mut pending_event = String::new();
     let mut pending_data = String::new();
+    let mut last_line_at = std::time::Instant::now();
 
     loop {
         if shared.stop.load(Ordering::SeqCst) {
@@ -686,6 +704,7 @@ fn sse_worker(shared: Arc<Shared>) {
                     let status = resp.status();
                     if (200..300).contains(&status) {
                         reader = Some(BufReader::new(resp.into_reader()));
+                        last_line_at = std::time::Instant::now();
                         shared.connected.store(true, Ordering::SeqCst);
                     } else {
                         shared.connected.store(false, Ordering::SeqCst);
@@ -717,6 +736,7 @@ fn sse_worker(shared: Arc<Shared>) {
                 }
                 Ok(_) => {
                     progressed = true;
+                    last_line_at = std::time::Instant::now();
                     let mut out: Vec<RawEvent> = Vec::new();
                     parse_line(&line, &mut pending_event, &mut pending_data, &mut out);
                     if !out.is_empty() {
@@ -736,6 +756,18 @@ fn sse_worker(shared: Arc<Shared>) {
                     if let Ok(mut le) = shared.last_error.lock() {
                         *le = Some(e.to_string());
                     }
+                }
+            }
+            // Liveness by data: the bridge writes `:hb` while idle; no line at
+            // all for two heartbeat periods means the stream is half-open even
+            // though mid-stream read timeouts are swallowed above.
+            if reader.is_some()
+                && last_line_at.elapsed() >= Duration::from_millis(SSE_STALE_AFTER_MS)
+            {
+                reader = None;
+                shared.connected.store(false, Ordering::SeqCst);
+                if let Ok(mut le) = shared.last_error.lock() {
+                    *le = Some(format!("SSE silent for {}ms", SSE_STALE_AFTER_MS));
                 }
             }
         }
@@ -2399,6 +2431,50 @@ impl BridgeClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sse_reads_frames_after_delayed_response_header() {
+        // 2026-12-29: the bridge /api/event has a readiness barrier before the
+        // 200 header (~0.44s locally, documented up to ~2s). The header read
+        // shares SSE_READ_TIMEOUT_MS; a delayed header must NOT make the reader
+        // give up as long as the delay stays under SSE_READ_TIMEOUT_MS.
+        use std::io::Write;
+        use std::net::TcpListener;
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let header_delay_ms = 600u64;
+        assert!(
+            header_delay_ms < SSE_READ_TIMEOUT_MS,
+            "test bound must stay under the read timeout"
+        );
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 2048];
+            let _ = stream.read(&mut buf).unwrap_or(0);
+            std::thread::sleep(Duration::from_millis(header_delay_ms));
+            let _ = stream.write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n",
+            );
+            let _ = stream.write_all(b"data: {\"type\":\"ping\"}\n\n");
+            let _ = stream.flush();
+            std::thread::sleep(Duration::from_millis(300));
+        });
+        let mut client = BridgeClient::new(&format!("http://{}", addr));
+        let mut got: Vec<RawEvent> = Vec::new();
+        let deadline = std::time::Instant::now() + Duration::from_millis(2500);
+        while std::time::Instant::now() < deadline && got.is_empty() {
+            got = client.poll_events();
+            if got.is_empty() {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
+        server.join().unwrap();
+        assert!(
+            got.iter().any(|e| e.data.contains("ping")),
+            "delayed-header SSE frame must arrive, got={got:?} err={:?}",
+            client.last_error()
+        );
+    }
 
     #[test]
     fn new_sets_base_url_and_disconnected() {

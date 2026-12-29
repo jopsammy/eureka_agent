@@ -328,6 +328,24 @@ pub fn apply_event(ev: RawEvent, view: &mut ViewState) {
     // surfacing (below) and the current-session close both depend on it.
     let turn_terminal = is_turn_terminal(&tl, data);
 
+    // 2026-12-29 评审：`frame_key` 放宽到 `k:{type}:{id}` 后，同一 event id 的
+    // 不同型 terminal 帧不再互相去重：桥对一次 terminal 会发 `session.terminal`
+    // + compat `session.idle`，native 泵还会对同一 event_id 发 canonical
+    // `session.status` + legacy `session.idle`，都会进 display_turn_terminal →
+    // 一次失败回合打 2–3 条重复错误行。这里按 id 做一次语义去重：同一 id 已见
+    // canonical（terminal / status / 非 idle）终态帧，则后续的 legacy/compat
+    // `session.idle` 视为冗余边丢掉。
+    if turn_terminal {
+        if let Some(tid) = terminal_frame_id(&v, data) {
+            let is_idle = tl.contains("idle") && !tl.contains("terminal") && !tl.contains("status");
+            if !is_idle {
+                view.seen_terminal_ids.insert(tid);
+            } else if view.seen_terminal_ids.contains(&tid) {
+                return;
+            }
+        }
+    }
+
     // A DESCENDANT session's completion (direct child OR grandchild) is surfaced
     // in the parent as one summary line. Content frames stay session-filtered
     // (never flood the parent transcript), but the human still sees
@@ -452,6 +470,17 @@ pub fn apply_event(ev: RawEvent, view: &mut ViewState) {
         || tl.contains("step-start")
         || tl.contains("step-finish")
     {
+        return;
+    }
+
+    // `session.next.step.ended` is step bookkeeping — it carries `tokens`/`finish`
+    // but no renderable text; without this it falls through to the fallback and
+    // prints a literal `[session.next.step.ended]` noise line into the transcript.
+    // Deliberately narrow: `.started` is already dropped by the `started` branch
+    // above, and `.failed` (mapped to an error by sse_mapper) must stay visible.
+    // Placement after token capture is intentional: `.ended` still updates the
+    // context numerator above before being dropped here.
+    if tl.contains("next.step.ended") {
         return;
     }
 
@@ -785,6 +814,15 @@ fn display_turn_terminal(view: &mut ViewState, v: &Value, data: &Value) {
     // completed / no reason / ordinary idle: `close_turn` already ran; no noise.
 }
 
+/// Event id used to dedupe terminal-bearing frames of the same turn
+/// (`session.terminal` / `session.status{terminal}` vs compat/legacy `session.idle`).
+fn terminal_frame_id(v: &Value, data: &Value) -> Option<String> {
+    first_str(v, &["event_id", "eventId", "id"])
+        .or_else(|| first_str(data, &["event_id", "eventId", "id"]))
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
 /// True when a frame authoritatively ends the current turn. Part-level
 /// `session.next.*` frames are explicitly excluded (they are individual text/
 /// reasoning parts, not the turn).
@@ -941,11 +979,21 @@ fn frame_type(v: &Value, hint: &str) -> String {
 /// A stable per-frame identity for idempotency, tolerant of shapes. Only
 /// frame-level keys are used (never message/part ids, which recur across the
 /// many frames of one stream). Returns None when no stable id is present.
+///
+/// The bridge stamps one source-event id onto every frame derived from it.
+/// derived from that event. A single durable `part.text` becomes
+/// `session.next.text.started` + `.delta` + `.ended`, all carrying the same
+/// `id`. Keying on `id` alone made this dedupe drop the delta and the ended
+/// frame, so the assistant reply never rendered. Include the frame type.
 fn frame_key(v: &Value) -> Option<String> {
     let data = v.get("data").unwrap_or(v);
     let id = first_str(v, &["id", "seq", "event_id", "eventId"])
         .or_else(|| first_str(data, &["seq", "event_id", "eventId"]));
-    id.map(|s| format!("k:{s}"))
+    // `type` resolution shares `frame_type`'s shape (top-level → data.type →
+    // event/kind), so a frame without a top-level `type` no longer collapses to
+    // `k::{id}`.
+    let ty = frame_type(v, "");
+    id.map(|s| format!("k:{ty}:{s}"))
 }
 
 fn ids(data: &Value) -> (Option<String>, Option<String>) {
@@ -4010,6 +4058,91 @@ mod tests {
             .filter(|p| p.kind == crate::ui::transcript::PartKind::Error)
             .map(|p| p.text.clone())
             .collect()
+    }
+
+    #[test]
+    fn terminal_same_id_dedupes_legacy_idle_after_canonical() {
+        // 2026-12-29: with `k:{type}:{id}` the bridge emits session.terminal +
+        // compat session.idle (and session.status + legacy session.idle) for the
+        // same event_id. A failed turn must print ONE error line, not 2-3.
+        let mut view = ViewState::default();
+        view.current_session = Some("ses_x".into());
+        apply(
+            &mut view,
+            r#"{"type":"session.status","data":{"sessionID":"ses_x","status":"busy"}}"#,
+        );
+        // canonical session.terminal for event ev-1 (failed)
+        apply(
+            &mut view,
+            r#"{"type":"session.terminal","event_id":"ev-1","id":"ev-1","data":{"sessionID":"ses_x","event_id":"ev-1","reason":"failed","error_code":"model_http_400"}}"#,
+        );
+        // compat session.idle carrying the same event id -> redundant, must drop
+        apply(
+            &mut view,
+            r#"{"type":"session.idle","event_id":"ev-1","id":"ev-1","source_type":"session.terminal","data":{"sessionID":"ses_x","event_id":"ev-1","reason":"failed","error_code":"model_http_400"}}"#,
+        );
+        let errors = error_part_texts(&view);
+        assert_eq!(
+            errors.len(),
+            1,
+            "same-id legacy idle must not add a second error line: {errors:?}"
+        );
+        assert!(errors[0].contains("回合失败"), "got={:?}", errors[0]);
+    }
+
+    #[test]
+    fn terminal_different_id_still_prints() {
+        // A genuinely different terminal event (different id) must still render.
+        let mut view = ViewState::default();
+        view.current_session = Some("ses_x".into());
+        apply(
+            &mut view,
+            r#"{"type":"session.status","data":{"sessionID":"ses_x","status":"busy"}}"#,
+        );
+        apply(
+            &mut view,
+            r#"{"type":"session.terminal","event_id":"ev-1","id":"ev-1","data":{"sessionID":"ses_x","event_id":"ev-1","reason":"failed","error_code":"model_http_400"}}"#,
+        );
+        // A new user turn re-opens the turn; then busy + terminal with another id.
+        apply(
+            &mut view,
+            r#"{"type":"message.user","data":{"sessionID":"ses_x","text":"next"}}"#,
+        );
+        apply(
+            &mut view,
+            r#"{"type":"session.status","data":{"sessionID":"ses_x","status":"busy"}}"#,
+        );
+        apply(
+            &mut view,
+            r#"{"type":"session.terminal","event_id":"ev-2","id":"ev-2","data":{"sessionID":"ses_x","event_id":"ev-2","reason":"failed","error_code":"model_http_400"}}"#,
+        );
+        let errors = error_part_texts(&view);
+        assert_eq!(errors.len(), 2, "distinct event ids both render: {errors:?}");
+    }
+
+    #[test]
+    fn step_ended_is_silent_but_step_failed_is_visible() {
+        let mut view = ViewState::default();
+        view.current_session = Some("ses_t".into());
+        apply(
+            &mut view,
+            r#"{"type":"session.next.step.ended","data":{"sessionID":"ses_t","tokens":{"input":10},"finish":"stop"}}"#,
+        );
+        assert!(
+            !all_visible_text(&view).contains("session.next.step.ended"),
+            "step.ended must stay silent: {:?}",
+            all_visible_text(&view)
+        );
+        // step.failed maps to an error in sse_mapper; it must leave a trace.
+        apply(
+            &mut view,
+            r#"{"type":"session.next.step.failed","data":{"sessionID":"ses_t","message":"provider timeout"}}"#,
+        );
+        let combined = all_visible_text(&view) + &error_part_texts(&view).join(" ");
+        assert!(
+            combined.contains("provider timeout") || combined.contains("session.next.step.failed"),
+            "step.failed must remain visible: {combined:?}"
+        );
     }
 
     fn all_visible_text(view: &ViewState) -> String {

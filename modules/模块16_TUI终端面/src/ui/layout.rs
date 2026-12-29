@@ -55,6 +55,9 @@ pub struct ViewState {
     /// idempotent so an incremental delta is not appended twice.
     pub recent_frame_ids: std::collections::HashSet<String>,
     pub recent_frame_order: std::collections::VecDeque<String>,
+    /// Event ids of canonical terminal frames already displayed (used to drop
+    /// the legacy/compat `session.idle` that shares the same event id).
+    pub seen_terminal_ids: std::collections::HashSet<String>,
     /// After an interrupt, content frames of the (now cancelled) stream are
     /// suppressed until a new user turn / prompt starts.
     pub stream_suppressed: bool,
@@ -216,6 +219,7 @@ impl Default for ViewState {
             toast: None,
             recent_frame_ids: std::collections::HashSet::new(),
             recent_frame_order: std::collections::VecDeque::new(),
+            seen_terminal_ids: std::collections::HashSet::new(),
             stream_suppressed: false,
             current_session: None,
             sessions_list: Vec::new(),

@@ -18,10 +18,9 @@ import { formatQuotedText } from '@renderer/utils/formats'
 import { isSendMessageKeyPressed } from '@renderer/utils/input'
 import { IpcChannel } from '@shared/IpcChannel'
 import { Tooltip } from 'antd'
-import TextArea from 'antd/es/input/TextArea'
 import type { TextAreaRef } from 'antd/lib/input/TextArea'
 import { CirclePause, Languages } from 'lucide-react'
-import type { CSSProperties, FC } from 'react'
+import type { FC } from 'react'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
@@ -38,6 +37,8 @@ import { usePasteHandler } from '../hooks/usePasteHandler'
 import { getInputbarConfig } from '../registry'
 import SendMessageButton from '../SendMessageButton'
 import type { InputbarScope } from '../types'
+import type { CapsuleEditorHandle } from './CapsuleEditor'
+import CapsuleEditor from './CapsuleEditor'
 import { InputbarRightSection } from './InputbarRightSection'
 
 const logger = loggerService.withContext('InputbarCore')
@@ -83,11 +84,6 @@ export interface InputbarCoreProps {
 
   // Override the user preference for quick panel triggers
   forceEnableQuickPanelTriggers?: boolean
-}
-
-const TextareaStyle: CSSProperties = {
-  paddingLeft: 0,
-  padding: '6px 15px 0px'
 }
 
 /**
@@ -146,8 +142,8 @@ export const InputbarCore: FC<InputbarCoreProps> = ({
     targetLanguage,
     sendMessageShortcut,
     fontSize,
-    pasteLongTextAsFile,
-    pasteLongTextThreshold,
+    pasteCapsuleMaxChars,
+    pasteCapsuleMaxLines,
     autoTranslateWithSpace,
     enableQuickPanelTriggers,
     enableSpellCheck
@@ -162,6 +158,7 @@ export const InputbarCore: FC<InputbarCoreProps> = ({
   const [spaceClickCount, setSpaceClickCount] = useState(0)
   const spaceClickTimer = useRef<NodeJS.Timeout | null>(null)
   const { searching } = useRuntime()
+  const capsuleEditorRef = useRef<CapsuleEditorHandle | null>(null)
   const startDragY = useRef<number>(0)
   const startHeight = useRef<number>(0)
   const { setTimeoutTimer } = useTimer()
@@ -183,12 +180,9 @@ export const InputbarCore: FC<InputbarCoreProps> = ({
     [onTextChange]
   )
 
-  const { handlePaste } = usePasteHandler(text, setText, {
+  const { handlePaste } = usePasteHandler({
     supportedExts,
     setFiles,
-    pasteLongTextAsFile,
-    pasteLongTextThreshold,
-    onResize: resizeTextArea,
     t
   })
 
@@ -366,15 +360,12 @@ export const InputbarCore: FC<InputbarCoreProps> = ({
     ]
   )
 
-  const handleTextareaChange = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      const newText = e.target.value
+  const handleTextChange = useCallback(
+    (newText: string, cursorPosition: number) => {
       setText(newText)
 
       const isDeletion = newText.length < textRef.current.length
 
-      const textArea = textareaRef.current?.resizableTextArea?.textArea
-      const cursorPosition = textArea?.selectionStart ?? newText.length
       const lastSymbol = newText[cursorPosition - 1]
       const previousChar = newText[cursorPosition - 2]
       const isCursorAtTextStart = cursorPosition <= 1
@@ -462,7 +453,14 @@ export const InputbarCore: FC<InputbarCoreProps> = ({
         }
       }
     },
-    [setText, textareaRef, quickPanelTriggersEnabled, config.enableQuickPanel, quickPanel, triggers]
+    [setText, quickPanelTriggersEnabled, config.enableQuickPanel, quickPanel, triggers]
+  )
+
+  const handleCapsuleChange = useCallback(
+    (newText: string, cursorPosition: number) => {
+      handleTextChange(newText, cursorPosition)
+    },
+    [handleTextChange]
   )
 
   const onTranslated = useCallback(
@@ -558,6 +556,12 @@ export const InputbarCore: FC<InputbarCoreProps> = ({
 
   const onQuote = useCallback(
     (quoted: string) => {
+      // 引用以「引用胶囊」插入编辑器（.fold-text 存被引用原文，发送时序列化包回 <blockquote>）
+      if (capsuleEditorRef.current) {
+        capsuleEditorRef.current.insertQuote(quoted)
+        capsuleEditorRef.current.focus()
+        return
+      }
       const formatted = formatQuotedText(quoted)
       setText((prevText) => {
         const next = prevText ? `${prevText}\n${formatted}\n` : `${formatted}\n`
@@ -669,30 +673,37 @@ export const InputbarCore: FC<InputbarCoreProps> = ({
           )}
           {topContent}
 
-          <Textarea
-            ref={textareaRef}
-            value={text}
-            onChange={handleTextareaChange}
+          <CapsuleEditor
+            ref={capsuleEditorRef}
+            text={text}
+            onChange={handleCapsuleChange}
             onKeyDown={handleKeyDown}
-            onPaste={(e) => handlePaste(e.nativeEvent)}
+            onPasteEvent={(e) => handlePaste(e)}
             onFocus={handleFocus}
             onBlur={() => setInputFocus(false)}
             placeholder={isTranslating ? t('chat.input.translating') : placeholder}
-            autoFocus
-            variant="borderless"
-            spellCheck={enableSpellCheck}
-            rows={2}
-            autoSize={height ? false : { minRows: 2, maxRows: 20 }}
-            styles={{ textarea: TextareaStyle }}
+            fontSize={fontSize}
             style={{
-              fontSize,
               height: height,
-              minHeight: '30px'
+              minHeight: '46px'
             }}
             disabled={isTranslating || searching}
+            textareaRef={textareaRef}
+            maxChars={pasteCapsuleMaxChars}
+            maxLines={pasteCapsuleMaxLines}
+            // 2026-12-29 review #44：恢复原 <Textarea> 三个契约（挂载聚焦 / 拼写检查设置 / 点击关面板清 searching）
+            autoFocus
+            spellCheck={enableSpellCheck}
             onClick={() => {
-              searching && dispatch(setSearching(false))
+              if (searching) dispatch(setSearching(false))
               quickPanel.close()
+            }}
+            labels={{
+              collapse: t('settings.messages.input.capsule_collapse'),
+              unwrap: t('settings.messages.input.capsule_unwrap'),
+              remove: t('settings.messages.input.capsule_remove'),
+              expandTitle: t('settings.messages.input.capsule_expand_title'),
+              quotePrefix: t('settings.messages.input.capsule_quote_prefix')
             }}
           />
 
@@ -770,23 +781,6 @@ const InputBarContainer = styled.div`
       z-index: 5;
       pointer-events: none;
     }
-  }
-`
-
-const Textarea = styled(TextArea)`
-  padding: 0;
-  border-radius: 0;
-  display: flex;
-  resize: none !important;
-  overflow: auto;
-  width: 100%;
-  box-sizing: border-box;
-  transition: none !important;
-  &.ant-input {
-    line-height: 1.4;
-  }
-  &::-webkit-scrollbar {
-    width: 3px;
   }
 `
 

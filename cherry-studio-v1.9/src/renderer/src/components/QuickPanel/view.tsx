@@ -11,6 +11,7 @@ import { Check } from 'lucide-react'
 import React, { use, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 
+import { resolveInputbarEditor } from '../../pages/home/Inputbar/inputbarEditorCompat'
 import { defaultFilterFn, defaultSortFn } from './defaultStrategies'
 import { QuickPanelContext } from './provider'
 import type {
@@ -170,7 +171,7 @@ export const QuickPanelView: React.FC<Props> = ({ setInputText }) => {
 
   const clearSearchText = useCallback(
     (includeSymbol = false) => {
-      const textArea = document.querySelector('.inputbar textarea') as HTMLTextAreaElement
+      const textArea = resolveInputbarEditor() as unknown as HTMLTextAreaElement
       if (!textArea) return
 
       const cursorPosition = textArea.selectionStart ?? 0
@@ -244,7 +245,7 @@ export const QuickPanelView: React.FC<Props> = ({ setInputText }) => {
         setTimeoutTimer(
           'quickpanel_focus',
           () => {
-            const textareaEl = document.querySelector('.inputbar textarea') as HTMLTextAreaElement | null
+            const textareaEl = resolveInputbarEditor() as unknown as HTMLTextAreaElement | null
             if (!textareaEl) return
             textareaEl.focus()
             textareaEl.setSelectionRange(clampedDeleteStart, clampedDeleteStart)
@@ -269,7 +270,7 @@ export const QuickPanelView: React.FC<Props> = ({ setInputText }) => {
       scrollTriggerRef.current = 'initial'
 
       if (action === 'delete-symbol') {
-        const textArea = document.querySelector('.inputbar textarea') as HTMLTextAreaElement
+        const textArea = resolveInputbarEditor() as unknown as HTMLTextAreaElement
         if (textArea) {
           setInputText(textArea.value)
         }
@@ -435,15 +436,18 @@ export const QuickPanelView: React.FC<Props> = ({ setInputText }) => {
   useEffect(() => {
     if (!ctx.isVisible) return
 
-    const textArea = document.querySelector('.inputbar textarea') as HTMLTextAreaElement
+    const textArea = resolveInputbarEditor() as unknown as HTMLTextAreaElement
     if (!textArea) return
 
     const handleInput = (e: Event) => {
       if (isComposing.current) return
 
-      const target = e.target as HTMLTextAreaElement
-      const cursorPosition = target.selectionStart
-      const textBeforeCursor = target.value.slice(0, cursorPosition)
+      // 兼容胶囊编辑器：e.target 可能是 contenteditable div（无 value/selectionStart）；
+      // 每次现取「起作用的输入框」（textarea 或胶囊兼容壳），不依赖闭包里的旧引用。
+      const live = resolveInputbarEditor() as unknown as HTMLTextAreaElement | null
+      const target = live || (e.target as HTMLTextAreaElement)
+      const cursorPosition = target.selectionStart ?? 0
+      const textBeforeCursor = (target.value ?? '').slice(0, cursorPosition)
       const lastSlashIndex = textBeforeCursor.lastIndexOf('/')
       const lastAtIndex = textBeforeCursor.lastIndexOf('@')
       const lastSymbolIndex = Math.max(lastSlashIndex, lastAtIndex)

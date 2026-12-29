@@ -19,6 +19,8 @@ import { createSlice } from '@reduxjs/toolkit'
 import { DEFAULT_STREAM_OPTIONS_INCLUDE_USAGE, isMac, LATEST_PRIVACY_POLICY_VERSION } from '@renderer/config/constant'
 import { TRANSLATE_PROMPT } from '@renderer/config/prompts'
 import { DEFAULT_SIDEBAR_ICONS } from '@renderer/config/sidebar'
+import { createDefaultSoundscapeSettings, normalizeSoundscapeSettings } from '@renderer/services/soundscape/settings'
+import type { SoundscapeSettings } from '@renderer/services/soundscape/types'
 import type {
   ApiServerConfig,
   AssistantsSortType,
@@ -40,9 +42,6 @@ import type {
 } from '@renderer/types/aiCoreTypes'
 import { API_SERVER_DEFAULTS, UpgradeChannel } from '@shared/config/constant'
 import { v4 as uuid } from 'uuid'
-
-import { createDefaultSoundscapeSettings, normalizeSoundscapeSettings } from '@renderer/services/soundscape/settings'
-import type { SoundscapeSettings } from '@renderer/services/soundscape/types'
 
 import type { RemoteSyncState } from './backup'
 
@@ -89,8 +88,10 @@ export interface SettingsState {
   showTopicTime: boolean
   pinTopicsToTop: boolean
   assistantIconType: AssistantIconType
-  pasteLongTextAsFile: boolean
-  pasteLongTextThreshold: number
+  /** 长文本粘贴胶囊阈值：字符数（> 该值折成胶囊；默认 300，对应设计稿） */
+  pasteCapsuleMaxChars: number
+  /** 长文本粘贴胶囊阈值：行数（> 该值折成胶囊；默认 6） */
+  pasteCapsuleMaxLines: number
   clickAssistantToShowTopic: boolean
   autoCheckUpdate: boolean
   testPlan: boolean
@@ -298,8 +299,8 @@ export const initialState: SettingsState = {
   showTopicTime: false,
   pinTopicsToTop: false,
   assistantIconType: 'emoji',
-  pasteLongTextAsFile: false,
-  pasteLongTextThreshold: 1500,
+  pasteCapsuleMaxChars: 300,
+  pasteCapsuleMaxLines: 6,
   clickAssistantToShowTopic: true,
   autoCheckUpdate: true,
   testPlan: false,
@@ -562,8 +563,14 @@ export const settingsSlice = createSlice({
     setAssistantIconType: (state, action: PayloadAction<AssistantIconType>) => {
       state.assistantIconType = action.payload
     },
-    setPasteLongTextAsFile: (state, action: PayloadAction<boolean>) => {
-      state.pasteLongTextAsFile = action.payload
+    setPasteCapsuleMaxChars: (state, action: PayloadAction<number>) => {
+      // 2026-12-29 review #44：0 应落到 min=1（不是被 `|| 300` 变成 300）
+      const n = Number(action.payload)
+      state.pasteCapsuleMaxChars = Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 300
+    },
+    setPasteCapsuleMaxLines: (state, action: PayloadAction<number>) => {
+      const n = Number(action.payload)
+      state.pasteCapsuleMaxLines = Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 6
     },
     setAutoCheckUpdate: (state, action: PayloadAction<boolean>) => {
       state.autoCheckUpdate = action.payload
@@ -704,9 +711,6 @@ export const settingsSlice = createSlice({
     },
     setEnableTopicNaming: (state, action: PayloadAction<boolean>) => {
       state.enableTopicNaming = action.payload
-    },
-    setPasteLongTextThreshold: (state, action: PayloadAction<number>) => {
-      state.pasteLongTextThreshold = action.payload
     },
     setTopicNamingPrompt: (state, action: PayloadAction<string>) => {
       state.topicNamingPrompt = action.payload
@@ -967,7 +971,8 @@ export const {
   setShowTopicTime,
   setPinTopicsToTop,
   setAssistantIconType,
-  setPasteLongTextAsFile,
+  setPasteCapsuleMaxChars,
+  setPasteCapsuleMaxLines,
   setAutoCheckUpdate,
   setTestPlan,
   setTestChannel,
@@ -1001,7 +1006,6 @@ export const {
   setAutoTranslateWithSpace,
   setShowTranslateConfirm,
   setEnableTopicNaming,
-  setPasteLongTextThreshold,
   setCustomCss,
   setTopicNamingPrompt,
   setSidebarIcons,

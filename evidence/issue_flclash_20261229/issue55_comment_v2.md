@@ -1,7 +1,7 @@
 :::zh
 ## 追踪和分析后续：一个经典的黑圣杯事件
 
-> 「黑圣杯」这个词只出现在一篇长程实践论文的标题里（Zeng 2026b；论文正文没有给它下定义）。这里借它来形容一种处境——**愿望会被兑现，但兑现的方式本身就是扭曲的**。
+> 「黑圣杯」是形容一种处境——**愿望会被兑现，但兑现的方式本身就是扭曲的**。
 
 一句话：**界面替内核下了一个它没资格下的判决。**
 
@@ -10,7 +10,7 @@
 :::en
 ## Follow-up: Tracking and Analysis — A Classic Black Grail Incident
 
-> "Black Grail" appears only in the title of a paper on long-horizon practice (Zeng 2026b; the paper's body does not define it). We borrow it here for a situation in which **a wish is granted, but the way it is granted is itself twisted**.
+> "Black Grail" describes a situation in which **a wish is granted, but the way it is granted is itself twisted**.
 
 In one line: **the UI passed a verdict on the kernel that it had no right to pass.**
 
@@ -55,7 +55,7 @@ Also: what that check actually got answered is not stored in the field bundle, s
 
 **本该由谁说了算。** 「这一轮到底结束没有、是不是被打断了」——这是关于整件事的结论，本该由说话算数的那一层来定：内核自己的结论、上面盯着它有没有卡住的那套看门狗，或者治理层的正式裁决。这次下判决的却是界面：一个本地计时器、一次本地询问、一行写死的文案。
 
-**从头到尾，没有一处写下「谁有资格宣布这一轮结束」。** 这不是某一句写错了，而是整条链上从来没人写过这一句：最初写这条兜底时没有，后来打两次补丁时没有，留下来能查到的讨论和测试说明里也没有。于是每个读到它的人，都可以顺理成章地把它放回自己熟悉的那个框里——读的人可以把它当作界面自己的防卡死兜底（这本身完全没问题，界面上有个兜底不奇怪）；也很自然会把它当成「那套防呆体系里的某个机制」（它看起来就是在防呆）。写它的人也一直先入为主地以为，这是挂在某个更权威的层级上的东西。更麻烦的是一处时间差：**那套独立出来的防呆体系（作为一个整体被命名、被单独看待），是在这层兜底写好之后才成形的**——先有这条兜底，后才有「防呆体系」这个整体名分。所以后来把防呆体系从头扫一遍也扫不到它：它从没被登记为防呆体系的一员，也从不以「判决」的样子出现。
+**从头到尾，没有一处写下「谁有资格宣布这一轮结束」。** 这不是某一句写错了，而是整条链上从来没人写过这一句：最初写这条兜底时没有，后来打两次补丁时没有，留下来能查到的讨论和测试说明里也没有。于是每个读到它的人，都可以顺理成章地把它放回自己熟悉的那个框里——读的人可以把它当作界面自己的防卡死兜底（这本身完全没问题，界面上有个兜底不奇怪）；也很自然会把它当成「那套防呆体系里的某个机制」（它看起来就是在防呆）。写它的人也一直先入为主地以为，这是挂在某个更权威的层级上的东西。更麻烦的是一处时间差：**那套独立出来的防呆体系（作为一个整体被命名、被单独看待），是在这层兜底写好之后才成形的**——先有这条兜底，后才有「防呆体系」这个整体名分。这是本次漂移逃逸的重要诱因；所以后来把防呆体系从头扫一遍也扫不到它：它从没被登记为防呆体系的一员，也从不以「判决」的样子出现。
 
 **文案写的是「内核已收口」。** 读起来像是内核自己宣布的；实际是界面替它写的。
 
@@ -76,7 +76,7 @@ Also: what that check actually got answered is not stored in the field bundle, s
 
 **Who should have had the last word.** Whether a turn has ended, was interrupted or is stuck is a conclusion about the whole matter; it should have been settled by the layer that speaks with authority: the kernel's own conclusion, the watchdog above it that watches for hangs, or a formal ruling from the governance layer. This time the verdict was issued by the UI: a local timer, a local query, one hard-coded sentence.
 
-**Nowhere along the way did anyone write down "who has the right to declare a turn over."** This is not one sentence that was written wrong; it is a sentence nobody ever wrote anywhere along the chain: not when the fallback was first written, not in either of the two patches later, not in any surviving discussion or test note. So every reader could naturally file it under the frame they already know — a reader could take it for the UI's own anti-hang fallback (which in itself is perfectly fine: a fallback in the UI is no surprise), and just as naturally take it for "some mechanism inside the fool-proofing apparatus" (it looks exactly like fool-proofing). Whoever wrote it also assumed all along that it hung on some more authoritative layer. And there is a timing gap that makes this worse: **the fool-proofing apparatus as a named whole took shape only after this fallback had been written** — first came the fallback, and only later came "the fool-proofing apparatus" as a whole with a name. So even a later end-to-end scan of that apparatus cannot find it: it was never registered as a member, and it never appears in the shape of a "verdict".
+**Nowhere along the way did anyone write down "who has the right to declare a turn over."** This is not one sentence that was written wrong; it is a sentence nobody ever wrote anywhere along the chain: not when the fallback was first written, not in either of the two patches later, not in any surviving discussion or test note. So every reader could naturally file it under the frame they already know — a reader could take it for the UI's own anti-hang fallback (which in itself is perfectly fine: a fallback in the UI is no surprise), and just as naturally take it for "some mechanism inside the fool-proofing apparatus" (it looks exactly like fool-proofing). Whoever wrote it also assumed all along that it hung on some more authoritative layer. And there is a timing gap that makes this worse: **the fool-proofing apparatus as a named whole took shape only after this fallback had been written** — first came the fallback, and only later came "the fool-proofing apparatus" as a whole with a name. This is an important cause of this drift-escape; so even a later end-to-end scan of that apparatus cannot find it: it was never registered as a member, and it never appears in the shape of a "verdict".
 
 **The message says "the kernel has closed the turn."** It reads as if the kernel announced it; in fact the UI wrote it on the kernel's behalf.
 
@@ -125,7 +125,7 @@ This fallback was not written in a day; it grew ring by ring, and every ring loo
 :::zh
 ## 长程实践里这是什么
 
-这个案例正好落在长程实践研究（Zeng 2026a；https://doi.org/10.5281/zenodo.20470866）讲的**失效 III** 上：**在需要价值裁决的节点，用局部便利替代全局判断**——原本说的是：需要有人做价值取舍的地方，被当成了用眼前局部方便就能打发的判断。论文里说，每一步在局部看都合理，但累积几步之后，系统已经偏离了原来的目标；一个本来要在局部之外才能定下来的分叉，被当成了执行层面用技术指标就能解决的优化问题。这里做决策的不是某个模型，而是一整条工程设计链——但长出来的形状一模一样。
+这个案例正好落在长程实践研究（Zeng 2026a：[Long-Horizon Practice](https://doi.org/10.5281/zenodo.20470866)）讲的**失效 III** 上：**在需要价值裁决的节点，用局部便利替代全局判断**——原本说的是：需要有人做价值取舍的地方，被当成了用眼前局部方便就能打发的判断。论文里说，每一步在局部看都合理，但累积几步之后，系统已经偏离了原来的目标；一个本来要在局部之外才能定下来的分叉，被当成了执行层面用技术指标就能解决的优化问题。这里做决策的不是某个模型，而是一整条工程设计链——但长出来的形状一模一样。
 
 共同的根子是**预闭合**：在信息还没到齐的那个节点上，用手上已有的材料把下一步强行定掉。「这一轮结束没有」本该等到工具返回、内核空闲，或者权威层裁定之后才定；这次被界面在 15 秒沉默处提前定掉了。
 
@@ -138,12 +138,12 @@ This fallback was not written in a day; it grew ring by ring, and every ring loo
 - **决策分叉**：这不是一次点选，而是一条足够长的认知推进链上的一连串小分叉——要不要设超时？按什么依据判？去问什么？问不到算什么？补丁该修哪一侧？每到一个分叉，就近选一个局部最优（更保守、更安全、更不出错的那个）；设计之初不可能事无巨细，把后面所有分叉都预判到。
 - **外部漂移**：目标机的网络环境是后来才出现的真值；开发机有 VPN，这份真值从来没进过开发期的视野。
 
-还有一处**治理盲区**：这类判决从来不经过防呆与自愈体系，也不在它的任何登记里——它只以一个本地定时器、一次本地询问和一行文案的样子，活在界面这个进程里。所以把那套体系从头扫到尾也扫不到它，只能从它的后果（用户看到的那条报错）里看见它。
+还有一处**治理盲区**：这类判决从来不经过防呆与自愈体系，也不在它的任何登记里——它只以一个本地定时器、一次本地询问和一行文案的样子，活在界面这个进程里。所以把整套防呆体系与自愈体系从头扫到尾也扫不到它，因为核心的设计漂移早就发生了非常隐晦的逃逸，只能从它的后果（用户看到的那条报错）里看见它。
 
 :::en
 ## What this is in long-horizon practice
 
-This case sits squarely on **Failure III** in the long-horizon-practice study (Zeng 2026a; https://doi.org/10.5281/zenodo.20470866): **substituting local convenience for global judgement at a node that requires value adjudication** — a place where someone has to weigh values gets treated as if local convenience were a global judgement. The paper says that every step looks reasonable locally, yet after several steps the system has drifted from its original goal — a fork that could only be settled outside the local scope gets treated as an optimization problem an execution-level metric can solve. Here the decider was not a model but a whole engineering design chain — and the shape it grew into is exactly the same.
+This case sits squarely on **Failure III** in the long-horizon-practice study (Zeng 2026a: [Long-Horizon Practice](https://doi.org/10.5281/zenodo.20470866)): **substituting local convenience for global judgement at a node that requires value adjudication** — a place where someone has to weigh values gets treated as if local convenience were a global judgement. The paper says that every step looks reasonable locally, yet after several steps the system has drifted from its original goal — a fork that could only be settled outside the local scope gets treated as an optimization problem an execution-level metric can solve. Here the decider was not a model but a whole engineering design chain — and the shape it grew into is exactly the same.
 
 The shared root is **pre-closure**: at the node where the information has not arrived, whatever is at hand forces the next step closed. "Has this turn ended" should have been settled after the tool returns, after the kernel goes idle, or after the authoritative layer rules; this time the UI settled it at 15 seconds of silence.
 
@@ -156,7 +156,7 @@ All four sources of "information not obtainable right now" are present at once:
 - **Decision fork**: this is not one choice but a long chain of cognition carrying a string of small forks — should there be a timeout at all? On what basis? What to ask? What if no answer? Which side should the patch fix? At each fork the nearest local optimum was chosen (the more conservative, safer, less error-prone one); at design time it is impossible to foresee every fork down the chain in detail.
 - **External drift**: the target machine's network environment is a truth that only appeared later; the dev machine has a VPN, so this truth never entered the dev-time picture.
 
-And there is a **governance blind spot**: this kind of verdict never passes through the fool-proofing and self-healing apparatus and appears in none of its registries — it lives only as a local timer, a local query and one line of text inside the UI process. So an end-to-end scan of that apparatus never finds it; it can only be seen through its consequence — the error the user sees.
+And there is a **governance blind spot**: this kind of verdict never passes through the fool-proofing and self-healing apparatus and appears in none of its registries — it lives only as a local timer, a local query and one line of text inside the UI process. So an end-to-end scan of the whole fool-proofing and self-healing apparatus never finds it, because the core design drift had long since escaped in a very subtle way; it can only be seen through its consequence — the error the user sees.
 
 :::zh
 ## 修法原则（尚未实施）

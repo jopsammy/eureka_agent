@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Eureka issue #55 — 投影层越权判死</title>
+<style>
+  :root{
+    --navy:#14304C;
+    --navy2:#1F3A5F;
+    --teal:#0E8F9C;
+    --teal2:#16A6B6;
+    --orange:#D9821B;
+    --red:#C0392B;
+    --gray:#5B6773;
+    --bg:#EEF2F6;
+    --line:#C9D4DF;
+    --white:#FFFFFF;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ width:2560px; height:1600px; overflow:hidden; }
+  body{
+    background:var(--white);
+    color:var(--navy);
+    font-family:"Microsoft YaHei","Microsoft YaHei UI","Source Han Sans SC","Segoe UI",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .canvas{
+    position:relative;
+    width:2560px; height:1600px;
+    padding:56px 56px 40px 56px;
+    display:flex; flex-direction:column;
+    background:var(--white);
+  }
+  /* ---------------- header ---------------- */
+  .kicker{
+    font-size:17px; letter-spacing:0.14em; color:var(--teal);
+    font-weight:700; text-transform:uppercase;
+    display:flex; align-items:center; gap:14px;
+  }
+  .kicker .dot{ width:10px; height:10px; background:var(--teal); border-radius:50%; display:inline-block; }
+  .kicker .en{ font-weight:600; color:var(--gray); letter-spacing:0.10em; font-size:14px; }
+  h1{
+    margin-top:16px;
+    font-size:56px; line-height:1.30; font-weight:800; letter-spacing:0.01em;
+    color:var(--navy);
+  }
+  .subtitle-en{
+    margin-top:8px;
+    font-size:20px; line-height:1.40; font-weight:600; color:var(--navy2); opacity:.88;
+    letter-spacing:0.005em;
+  }
+  .headrule{
+    margin-top:18px; height:3px; width:100%;
+    background:linear-gradient(90deg,var(--navy) 0%,var(--navy) 34%,var(--teal) 34%,var(--teal) 67%,var(--red) 67%,var(--red) 100%);
+  }
+  /* ---------------- main columns ---------------- */
+  .cols{
+    margin-top:22px;
+    display:grid;
+    grid-template-columns: 700px 760px 1fr;
+    gap:30px;
+    flex:1 1 auto;
+    min-height:0;
+  }
+  .col{
+    display:flex; flex-direction:column;
+    border-radius:10px;
+    padding:20px 22px 18px 22px;
+    background:var(--white);
+    border:2px solid var(--line);
+    min-height:0;
+  }
+  .col-left{ border-color:#B9CBDC; background:#FBFCFE; }
+  .col-mid{ border-color:#BFDDE1; background:#FBFDFD; }
+  .col-right{ border-color:#E3CBB0; background:#FFFCF8; }
+  .col-title{
+    font-size:32px; font-weight:800; line-height:1.30; color:var(--navy);
+    display:flex; align-items:baseline; gap:12px;
+  }
+  .col-title .en{ font-size:17px; font-weight:600; color:var(--gray); letter-spacing:0.06em; }
+  .col-rule{ height:3px; margin:10px 0 14px 0; border-radius:2px; }
+  .col-left .col-rule{ background:var(--navy2); }
+  .col-mid .col-rule{ background:var(--teal); }
+  .col-right .col-rule{ background:var(--orange); }
+  .col-body{ flex:1 1 auto; display:flex; flex-direction:column; min-height:0; }
+
+  /* ---------------- LEFT: design intent ---------------- */
+  .layer{
+    border-radius:8px; padding:14px 16px;
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .layer-auth{
+    background:var(--navy); color:#fff;
+  }
+  .layer .lname{ font-size:24px; font-weight:800; line-height:1.3; }
+  .layer .len{ font-size:15px; font-weight:600; opacity:.85; letter-spacing:0.04em; }
+  .layer .ldesc{ font-size:19px; line-height:1.4; margin-top:4px; color:#EAF1F7; }
+  .flow{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:10px 0;
+  }
+  .flow .arrow{ width:0; height:0; border-left:14px solid transparent; border-right:14px solid transparent; border-top:18px solid var(--navy2); }
+  .flow .flabel{ font-size:19px; font-weight:700; color:var(--navy2); margin-bottom:4px; text-align:center; line-height:1.3;}
+  .flow .flabel .en{ display:block; font-size:13px; font-weight:600; color:var(--gray); letter-spacing:0.05em; }
+
+  .mirror-wrap{
+    display:flex; align-items:center; gap:14px;
+    border:2px solid var(--teal); border-radius:8px;
+    padding:12px 14px; background:#F2FBFC;
+  }
+  .mirror-svg{ flex:0 0 auto; }
+  .mirror-text{ display:flex; flex-direction:column; gap:2px; }
+  .mirror-text .mt1{ font-size:23px; font-weight:800; color:var(--teal); line-height:1.3; }
+  .mirror-text .mt2{ font-size:14px; font-weight:600; color:var(--gray); letter-spacing:0.04em; }
+  .mirror-text .mt3{ font-size:18px; color:var(--navy2); line-height:1.35; margin-top:2px; }
+
+  .quote-block{
+    margin-top:auto; padding:14px 16px;
+    border-left:6px solid var(--teal);
+    background:#F2FBFC; border-radius:0 8px 8px 0;
+  }
+  .quote-block .q-cn{ font-size:24px; font-weight:800; color:var(--navy); line-height:1.35; }
+  .quote-block .q-en{ font-size:16px; font-weight:600; color:var(--gray); line-height:1.4; margin-top:6px; }
+
+  /* ---------------- MID: what happened ---------------- */
+  .metric-row{
+    display:flex; gap:12px; margin-bottom:10px;
+  }
+  .metric{
+    flex:1; border:1px solid var(--line); border-radius:8px; background:var(--white);
+    padding:6px 8px; text-align:center;
+  }
+  .metric .mnum{ font-size:23px; font-weight:800; color:var(--navy); line-height:1.25; }
+  .metric .mlabel{ font-size:13px; font-weight:600; color:var(--gray); margin-top:1px; letter-spacing:0.03em; }
+  .metric.m-red{ border-color:#EAB7AE; background:#FDF5F3; } .metric.m-red .mnum{ color:var(--red); }
+  .metric.m-orange{ border-color:#F0D3AC; background:#FFFAF2; } .metric.m-orange .mnum{ color:var(--orange); }
+  .metric.m-teal{ border-color:#BFDDE1; background:#F2FBFC; } .metric.m-teal .mnum{ color:var(--teal); }
+
+  .timeline{ position:relative; padding-left:36px; display:flex; flex-direction:column; gap:6px; }
+  .timeline:before{
+    content:""; position:absolute; left:12px; top:10px; bottom:10px; width:3px; background:var(--line);
+  }
+  .tl-node{ position:relative; padding:4px 0 4px 0; }
+  .tl-node .badge{
+    position:absolute; left:-36px; top:4px;
+    width:27px; height:27px; border-radius:50%;
+    background:var(--white); border:3px solid var(--navy2);
+    color:var(--navy2); font-size:15px; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .tl-node.n1 .badge{ border-color:var(--gray); color:var(--gray); }
+  .tl-node.n2 .badge{ border-color:var(--orange); color:var(--orange); }
+  .tl-node.n3 .badge{ border-color:var(--red); color:var(--red); }
+  .tl-node.n4 .badge{ border-color:var(--red); color:var(--red); }
+  .tl-node.n5 .badge{ border-color:var(--teal); color:var(--teal); }
+  .tl-head{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .tl-time{ font-size:17px; font-weight:800; color:var(--navy2); font-family:"Segoe UI",Arial,sans-serif; letter-spacing:0.01em; line-height:1.3;}
+  .tl-time .en{ font-size:13px; font-weight:600; color:var(--gray); letter-spacing:0.04em; }
+  .tl-name{ font-size:22px; font-weight:800; color:var(--navy); line-height:1.32; }
+  .tl-name .en{ font-size:14px; font-weight:600; color:var(--gray); letter-spacing:0.04em; display:block; }
+  .tl-desc{ font-size:18px; line-height:1.4; color:var(--navy2); margin-top:3px; }
+  .tl-desc .num{ font-weight:800; color:var(--red); }
+  .tl-desc .num-teal{ font-weight:800; color:var(--teal); }
+  .tl-desc .num-orange{ font-weight:800; color:var(--orange); }
+  .tl-desc code{
+    font-family:"Cascadia Mono",Consolas,"Courier New",monospace;
+    font-size:16px; background:#EAF2F7; color:var(--navy); padding:1px 6px; border-radius:4px;
+  }
+  .tl-node.n4 .tl-desc{
+    border-left:4px solid var(--red); padding-left:10px; margin-left:2px;
+    background:#FDF3F1; border-radius:0 6px 6px 0;
+  }
+  .tl-node.n5 .tl-desc{
+    border-left:4px solid var(--teal); padding-left:10px; margin-left:2px;
+    background:#F2FBFC; border-radius:0 6px 6px 0;
+  }
+
+  .receipts-title{
+    margin-top:auto; padding-top:10px;
+    font-size:19px; font-weight:800; color:var(--navy); line-height:1.3;
+  }
+  .receipts-title .en{ font-size:13px; font-weight:600; color:var(--gray); letter-spacing:0.04em; }
+  .receipts{
+    margin-top:6px;
+    display:grid; grid-template-columns:1fr 1fr; gap:12px;
+  }
+  .receipt{
+    border-radius:8px; padding:10px 12px;
+    border:2px solid var(--red); background:#FDF5F3;
+  }
+  .receipt.r-auth{ border-color:var(--navy); background:#F3F7FB; }
+  .receipt .rhead{ font-size:14px; font-weight:800; letter-spacing:0.05em; color:var(--gray); text-transform:uppercase; line-height:1.3;}
+  .receipt .rname{ font-size:21px; font-weight:800; color:var(--red); line-height:1.3; margin-top:2px; }
+  .receipt.r-auth .rname{ color:var(--navy); }
+  .receipt .ren{ font-size:13.5px; font-weight:600; color:var(--gray); line-height:1.3; margin-top:2px; }
+  .receipt .rline{ font-size:15px; color:var(--navy2); margin-top:4px; line-height:1.3; }
+
+  /* ---------------- RIGHT: why ---------------- */
+  .cards{ display:flex; flex-direction:column; gap:8px; }
+  .local-card{
+    border:1.5px solid #F0D3AC; background:#FFF9EF; border-radius:8px;
+    padding:9px 13px;
+  }
+  .local-card .lc-head{ display:flex; align-items:center; gap:8px; }
+  .local-card .lc-tag{
+    font-size:12px; font-weight:800; letter-spacing:0.05em; color:#fff; background:var(--orange);
+    padding:2px 8px; border-radius:4px; white-space:nowrap; line-height:1.4;
+  }
+  .local-card .lc-title{ font-size:21px; font-weight:800; color:var(--navy); line-height:1.3; }
+  .local-card .lc-title .en{ font-size:13px; color:var(--gray); font-weight:600; letter-spacing:0.04em; }
+  .local-card .lc-desc{ font-size:18px; color:var(--navy2); line-height:1.36; margin-top:2px; }
+  .local-card .lc-desc .nb{ font-weight:800; color:var(--orange); }
+
+  .superpose{
+    display:flex; align-items:center; gap:12px; margin:8px 0 8px 0;
+  }
+  .superpose .bar{ flex:1; height:3px; background:var(--orange); }
+  .superpose .sl{ font-size:18px; font-weight:800; color:var(--orange); letter-spacing:0.04em; white-space:nowrap; line-height:1.3;}
+  .superpose .sl .en{ font-size:13px; font-weight:600; color:var(--gray); letter-spacing:0.04em; }
+
+  .drift{
+    border:2px solid var(--red); border-radius:8px; background:#FDF5F3;
+    padding:10px 14px;
+  }
+  .drift .dr-title{ font-size:21px; font-weight:800; color:var(--red); display:flex; align-items:baseline; gap:10px; line-height:1.3;}
+  .drift .dr-title .en{ font-size:13.5px; font-weight:600; color:var(--gray); letter-spacing:0.04em; }
+  .drift ul{ list-style:none; margin-top:5px; display:flex; flex-direction:column; gap:4px; }
+  .drift li{ font-size:17.5px; line-height:1.36; color:var(--navy); padding-left:16px; position:relative; }
+  .drift li:before{ content:""; position:absolute; left:0; top:8px; width:7px; height:7px; border-radius:50%; background:var(--red); }
+  .drift li .en{ display:block; font-size:13px; color:var(--gray); font-weight:600; letter-spacing:0.03em; }
+
+  .patches{
+    margin-top:8px; padding:8px 12px;
+    border-left:5px solid var(--orange); background:#FFFAF2; border-radius:0 6px 6px 0;
+  }
+  .patches .pcn{ font-size:16.5px; font-weight:800; color:var(--navy); line-height:1.35; }
+  .patches .pen{ font-size:13.5px; font-weight:600; color:var(--gray); line-height:1.35; margin-top:2px; }
+
+  .rootcause{
+    margin-top:8px; border:2px solid var(--navy2); border-radius:8px; background:#F3F7FB;
+    padding:10px 14px;
+  }
+  .rootcause .rc-t{ font-size:20px; font-weight:800; color:var(--navy); line-height:1.3; display:flex; align-items:baseline; gap:10px;}
+  .rootcause .rc-t .en{ font-size:13.5px; font-weight:600; color:var(--gray); letter-spacing:0.04em; }
+  .rootcause .rc-cn{ font-size:18px; font-weight:700; color:var(--navy); line-height:1.38; margin-top:4px; }
+  .rootcause .rc-en{ font-size:13.5px; font-weight:600; color:var(--gray); line-height:1.38; margin-top:3px; }
+
+  .fail3{
+    margin-top:8px;
+    border:2.5px solid var(--red); border-radius:8px; background:var(--white);
+    padding:10px 16px 12px 16px; position:relative;
+  }
+  .fail3 .fq{ font-size:28px; line-height:1; color:var(--red); font-weight:800; font-family:Georgia,"Times New Roman",serif; height:16px;}
+  .fail3 .ft{ font-size:22px; font-weight:800; color:var(--navy); line-height:1.35; }
+  .fail3 .fen{ font-size:14px; font-weight:600; color:var(--gray); margin-top:4px; line-height:1.35; }
+  .fail3 .fsrc{ font-size:14px; color:var(--gray); margin-top:5px; border-top:1px dashed var(--line); padding-top:4px; line-height:1.35;}
+  .fail3 .fsrc .en{ font-size:12.5px; }
+
+  /* ---------------- bottom band ---------------- */
+  .band{ margin-top:14px; }
+  .band-title{ font-size:16px; font-weight:800; color:var(--gray); letter-spacing:0.08em; margin-bottom:7px; text-transform:uppercase; line-height:1.3;}
+  .band-title .en{ font-size:13px; font-weight:600; letter-spacing:0.05em; color:#8A97A5; }
+  .chips-row{ display:flex; gap:14px; align-items:stretch; }
+  .chip{
+    flex:1 1 0; min-width:0;
+    border:1.5px solid var(--line); border-radius:8px; background:var(--bg);
+    padding:9px 11px; display:flex; gap:10px; align-items:flex-start;
+  }
+  .chip .cicon{ flex:0 0 auto; margin-top:2px; }
+  .chip .cbody{ flex:1 1 auto; min-width:0; }
+  .chip .cname{ font-size:19px; font-weight:800; color:var(--navy); line-height:1.25; }
+  .chip .cname .en{ display:block; font-size:13px; font-weight:600; color:var(--gray); letter-spacing:0.035em; }
+  .chip .cdesc{ font-size:15px; line-height:1.35; color:var(--navy2); margin-top:3px; }
+  .blindspot{
+    flex:0 0 372px;
+    border:1.5px dashed var(--red); border-radius:8px; background:#FDF5F3;
+    padding:9px 12px;
+  }
+  .blindspot .bsT{ font-size:17px; font-weight:800; color:var(--red); line-height:1.25; }
+  .blindspot .bsT .en{ display:block; font-size:13px; font-weight:600; color:var(--gray); letter-spacing:0.03em; margin-top:1px;}
+  .blindspot .bsD{ font-size:14.5px; line-height:1.32; color:var(--navy2); margin-top:4px; }
+  .blindspot .bsEn{ font-size:13.5px; font-weight:600; color:var(--gray); line-height:1.32; margin-top:3px; }
+
+  .banner{
+    margin-top:12px; border-radius:10px; overflow:hidden;
+    display:grid; grid-template-columns:1.05fr 1fr;
+    background:var(--navy);
+  }
+  .banner .bhalf{ padding:13px 22px; display:flex; flex-direction:column; justify-content:center; }
+  .banner .b1{ background:var(--navy); }
+  .banner .b2{ background:var(--teal); }
+  .banner .bmain{ font-size:27px; font-weight:800; color:#fff; line-height:1.32; letter-spacing:0.01em; }
+  .banner .ben{ font-size:15px; font-weight:600; color:#D7E6F1; line-height:1.35; margin-top:4px; }
+  .banner .b2 .ben{ color:#D6F1F4; }
+
+  .footer{
+    margin-top:10px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:17px; color:var(--gray); line-height:1.3;
+  }
+  .footer .fleft{ font-weight:600; }
+  .footer .fright{ font-weight:600; letter-spacing:0.03em; }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <!-- ================= HEADER ================= -->
+  <div class="kicker">
+    <span class="dot"></span>
+    <span>EUREKA · issue #55 · 1.0.0-o 目标机「回合中断误报」</span>
+    <span class="en">FIELD CASE · 2026-12-29</span>
+  </div>
+  <h1>投影层越权判死：长程实践的结构性失效经典案例</h1>
+  <div class="subtitle-en">The Projection Layer Usurps the Verdict: A Canonical Structural-Failure Case of Long-Horizon Practice</div>
+  <div class="headrule"></div>
+
+  <!-- ================= THREE COLUMNS ================= -->
+  <div class="cols">
+
+    <!-- ---------- LEFT ---------- -->
+    <div class="col col-left">
+      <div class="col-title">设计意图 <span class="en">Design Intent</span></div>
+      <div class="col-rule"></div>
+      <div class="col-body">
+        <div class="layer layer-auth">
+          <span class="lname">权威层</span>
+          <span class="len">AUTHORITY LAYER · kernel · anya · main-process watchdog</span>
+          <span class="ldesc">裁定真相 —— 回合是否真的结束，只有这里说了算。</span>
+        </div>
+        <div class="flow">
+          <span class="flabel">真相 → 投影 <span class="en">TRUTH → PROJECTION</span></span>
+          <span class="arrow"></span>
+        </div>
+        <div class="mirror-wrap">
+          <svg class="mirror-svg" width="156" height="112" viewBox="0 0 156 112" aria-hidden="true">
+            <!-- mirror / projection screen -->
+            <rect x="8" y="6" width="76" height="84" rx="6" fill="#E6F6F8" stroke="#0E8F9C" stroke-width="3"/>
+            <rect x="20" y="20" width="52" height="8" rx="4" fill="#16A6B6" opacity="0.55"/>
+            <rect x="20" y="36" width="36" height="8" rx="4" fill="#16A6B6" opacity="0.35"/>
+            <rect x="20" y="52" width="44" height="8" rx="4" fill="#16A6B6" opacity="0.25"/>
+            <line x1="46" y1="90" x2="46" y2="104" stroke="#0E8F9C" stroke-width="4"/>
+            <line x1="30" y1="106" x2="62" y2="106" stroke="#0E8F9C" stroke-width="4" stroke-linecap="round"/>
+            <!-- gavel (denied) -->
+            <g transform="translate(116,56) rotate(-35)">
+              <rect x="-24" y="-9" width="34" height="18" rx="4" fill="#C0392B"/>
+              <rect x="10" y="-4" width="30" height="8" rx="4" fill="#8E2A20"/>
+            </g>
+            <line x1="88" y1="24" x2="146" y2="88" stroke="#C0392B" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+          <div class="mirror-text">
+            <span class="mt1">表现层 = 投影</span>
+            <span class="mt2">PRESENTATION LAYER · PROJECTION ONLY · NO GAVEL</span>
+            <span class="mt3">只显示 · 不裁定 —— 镜子没有法槌。</span>
+          </div>
+        </div>
+        <div class="quote-block">
+          <div class="q-cn">裁判权在权威层，表现层没有判死权。</div>
+          <div class="q-en">The verdict belongs to the authority layer; the presentation layer has no power to declare death.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- MID ---------- -->
+    <div class="col col-mid">
+      <div class="col-title">事故链 <span class="en">What Happened</span></div>
+      <div class="col-rule"></div>
+      <div class="col-body">
+        <div class="metric-row">
+          <div class="metric m-orange"><div class="mnum">15 s</div><div class="mlabel">D_div 超时阈值</div></div>
+          <div class="metric m-teal"><div class="mnum">5 s</div><div class="mlabel">哨兵一拍</div></div>
+          <div class="metric m-red"><div class="mnum">23.759 s</div><div class="mlabel">事件流静默</div></div>
+        </div>
+        <div class="timeline">
+          <div class="tl-node n1">
+            <span class="badge">1</span>
+            <div class="tl-head">
+              <span class="tl-time">16:33:46.144 <span class="en">CN</span></span>
+            </div>
+            <div class="tl-name">无 VPN → GitHub 不可达（认知缺口：真值未生成）<span class="en">No VPN → GitHub unreachable — the ground truth is never produced</span></div>
+            <div class="tl-desc">下载失败与耗时，此刻还没有被任何一方算出来。</div>
+          </div>
+          <div class="tl-node n2">
+            <span class="badge">2</span>
+            <div class="tl-head">
+              <span class="tl-time">16:34:14.636 → 16:34:38.395 <span class="en">CN</span></span>
+            </div>
+            <div class="tl-name">bash 23.8s 零输出 → 事件流静默 <span class="num-orange">23.759s</span><span class="en">A 23.8s bash call with no output → 23.759s of event-stream silence</span></div>
+            <div class="tl-desc">最后事件 = stream 生成 ×4 / step.ended finish=tool-calls / status busy；下一事件 = tool ✗ bash · 23.8s（×2）与 status busy ×3。</div>
+          </div>
+          <div class="tl-node n3">
+            <span class="badge">3</span>
+            <div class="tl-head"><span class="tl-time">T + 15s <span class="en">ONE SENTINEL TICK · 5 s CADENCE</span></span></div>
+            <div class="tl-name">渲染层 15s 超时哨兵 · 否定式探针「非 busy」→ 触发 D_div<span class="en">Renderer 15s timeout sentinel · a negative probe ("not busy") fires D_div</span></div>
+            <div class="tl-desc">5 条件合取：有执行证据 ∧ 探针可达 ∧ 会话 id 可解析 ∧ 探针判「非 busy」∧ 静默 ≥ 15s。探针是否定式的——不在 busy 集 / 404 也算「非 busy」。</div>
+          </div>
+          <div class="tl-node n4">
+            <span class="badge">4</span>
+            <div class="tl-head"><span class="tl-time">界面 <span class="en">UI LAYER</span></span></div>
+            <div class="tl-name">回合中断 TurnConvergenceError<span class="en">Turn interrupted — TurnConvergenceError</span></div>
+            <div class="tl-desc">「回合中断：内核已收口但渲染侧未收到终态（持续 15s 以上），已按中断结算。可重试。」结算只发生在界面 —— 不发 abort、不改核 / anya。</div>
+          </div>
+          <div class="tl-node n5">
+            <span class="badge">5</span>
+            <div class="tl-head"><span class="tl-time">16:34:46.258 <span class="en">EXPORT</span></span></div>
+            <div class="tl-name">权威真相：核仍 busy；anya 正常<span class="en">Authority truth: kernel still busy; anya normal</span></div>
+            <div class="tl-desc">导出时仍 busy（60.1s 无 busy→idle / terminal）；anya 状态机 / 看门狗：<code>stale_busy_healed_total=0</code>、<code>lease renew_failures_total=0</code>，lease 无异常。</div>
+          </div>
+        </div>
+        <div class="receipts-title">两张互相打架的收据 <span class="en">· Two conflicting receipts</span></div>
+        <div class="receipts">
+          <div class="receipt">
+            <div class="rhead">界面收据 · RECEIPT A</div>
+            <div class="rname">「回合中断」</div>
+            <div class="ren">"Turn interrupted" — settled in the UI</div>
+            <div class="rline">未发 abort，未改核 / anya</div>
+          </div>
+          <div class="receipt r-auth">
+            <div class="rhead">权威收据 · RECEIPT B</div>
+            <div class="rname">「仍在运行 · 未判死」</div>
+            <div class="ren">"Still running — no verdict rendered"</div>
+            <div class="rline">核 busy · anya heal = 0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- RIGHT ---------- -->
+    <div class="col col-right">
+      <div class="col-title">为什么会这样 <span class="en">Why：失效 III</span></div>
+      <div class="col-rule"></div>
+      <div class="col-body">
+        <div class="cards">
+          <div class="local-card">
+            <div class="lc-head"><span class="lc-tag">局部都正确</span><span class="lc-title">兜底初衷 <span class="en">LOCAL #1 · FALLBACK INTENT</span></span></div>
+            <div class="lc-desc">F17 R3/R4「断了必收敛」，防 <span class="nb">256.9s</span> 永久转圈（自然形态 176.2s）。</div>
+          </div>
+          <div class="local-card">
+            <div class="lc-head"><span class="lc-tag">局部都正确</span><span class="lc-title">opencode 参照 <span class="en">LOCAL #2 · OPENCODE REFERENCE</span></span></div>
+            <div class="lc-desc">opencode 桌面版 A-8/A-9「持续校正回路」。</div>
+          </div>
+          <div class="local-card">
+            <div class="lc-head"><span class="lc-tag">局部都正确</span><span class="lc-title">判据自洽 <span class="en">LOCAL #3 · SELF-CONSISTENT CRITERIA</span></span></div>
+            <div class="lc-desc">5 条件合取；15s = 10× p90 <span class="nb">1.086s</span>（n=77）；X1/X2 检出 <span class="nb">3/3</span>；正常轮 <span class="nb">0/101</span> 误报。</div>
+          </div>
+        </div>
+
+        <div class="superpose">
+          <div class="bar"></div>
+          <div class="sl">叠加 <span class="en">SUPERPOSE</span></div>
+          <div class="bar"></div>
+        </div>
+
+        <div class="drift">
+          <div class="dr-title">语义漂移 <span class="en">SEMANTIC DRIFT</span></div>
+          <ul>
+            <li>从「核对真相」→「替代真相裁决」<span class="en">From checking the truth to replacing the truth</span></li>
+            <li>正面 idle 证据 → 否定式探针（否定式证据取代正面证据）<span class="en">Positive idle evidence → negative probe</span></li>
+            <li>404 也被当成「已收口」= 非 busy<span class="en">HTTP 404 is also counted as "not busy"</span></li>
+            <li>判死主体从 anya / 权威层逃逸到表现层<span class="en">The adjudicating subject escapes from anya / authority to presentation</span></li>
+          </ul>
+        </div>
+
+        <div class="patches">
+          <div class="pcn">治标补丁链：R12 案2（2026-10-10）→ R14A（2026-10-11）—— 每次只修误报表面，未质疑机制本身。</div>
+          <div class="pen">Symptom patches R12 case-2 → R14A: each fixes the surface, not the mechanism.</div>
+        </div>
+
+        <div class="rootcause">
+          <div class="rc-t">共享根因 <span class="en">SHARED ROOT CAUSE</span></div>
+          <div class="rc-cn">单次闭合系统在信息尚未封闭的检查点上，用已有材料强行闭合下一步（预闭合 pre-closure）。</div>
+          <div class="rc-en">A single-shot closure system forces closure on an unclosed checkpoint with whatever materials are at hand — pre-closure.</div>
+        </div>
+
+        <div class="fail3">
+          <div class="fq">“</div>
+          <div class="ft">在需要价值裁决的节点，用局部便利替代全局判断 —— 失效 III</div>
+          <div class="fen">At a node that requires a value judgement, local convenience is substituted for global judgement — Failure III.</div>
+          <div class="fsrc">出处 · 论文《长程实践：超越单次能力的结构下限》<span class="en"> · Source: "Long-Horizon Practice: Beyond the Structural Floor of Single-Shot Capability"</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= BOTTOM BAND ================= -->
+  <div class="band">
+    <div class="band-title">信息当前不可得的四种来源 <span class="en">FOUR SOURCES OF INFORMATION NOT YET OBTAINABLE</span></div>
+    <div class="chips-row">
+      <div class="chip">
+        <svg class="cicon" width="32" height="32" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="#5B6773" stroke-width="2.5"/><path d="M10 17c0-4 3-7 7-7s7 3 7 7" fill="none" stroke="#5B6773" stroke-width="2.5" stroke-linecap="round"/><line x1="17" y1="17" x2="17" y2="24" stroke="#5B6773" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <div class="cbody">
+          <div class="cname">认知缺口 <span class="en">COGNITIVE GAP</span></div>
+          <div class="cdesc">没开 VPN：下载结果与时长真值未生成。</div>
+        </div>
+      </div>
+      <div class="chip">
+        <svg class="cicon" width="32" height="32" viewBox="0 0 34 34"><rect x="4" y="8" width="26" height="18" rx="3" fill="none" stroke="#5B6773" stroke-width="2.5"/><line x1="10" y1="17" x2="24" y2="17" stroke="#5B6773" stroke-width="2.5"/><path d="M20 13l4 4-4 4" fill="none" stroke="#5B6773" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="cbody">
+          <div class="cname">媒介强制 <span class="en">MEDIUM CONSTRAINT</span></div>
+          <div class="cdesc">事件流单向不重放；终态帧丢 / 导出缺探针历史。</div>
+        </div>
+      </div>
+      <div class="chip">
+        <svg class="cicon" width="32" height="32" viewBox="0 0 34 34"><path d="M17 4v10" stroke="#5B6773" stroke-width="2.5" stroke-linecap="round"/><path d="M17 14l-8 12" stroke="#5B6773" stroke-width="2.5" stroke-linecap="round"/><path d="M17 14l8 12" stroke="#5B6773" stroke-width="2.5" stroke-linecap="round"/><circle cx="17" cy="14" r="3" fill="#5B6773"/></svg>
+        <div class="cbody">
+          <div class="cname">决策分叉 <span class="en">DECISION FORK</span></div>
+          <div class="cdesc">该不该判死、由谁裁 —— 不是执行层能定。</div>
+        </div>
+      </div>
+      <div class="chip">
+        <svg class="cicon" width="32" height="32" viewBox="0 0 34 34"><path d="M4 22c2-6 6-9 13-9s11 3 13 9" fill="none" stroke="#5B6773" stroke-width="2.5"/><circle cx="17" cy="8" r="3.5" fill="none" stroke="#5B6773" stroke-width="2.5"/><line x1="6" y1="28" x2="28" y2="28" stroke="#5B6773" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <div class="cbody">
+          <div class="cname">外部漂移 <span class="en">EXTERNAL DRIFT</span></div>
+          <div class="cdesc">目标机网络环境漂移；开发机有 VPN，长期未暴露。</div>
+        </div>
+      </div>
+      <div class="blindspot">
+        <div class="bsT">治理盲区 <span class="en">GOVERNANCE BLIND SPOT</span></div>
+        <div class="bsD">anya 防呆抽象不覆盖表现层判死 —— 判死从抽象边界逃逸。</div>
+        <div class="bsEn">Adjudication escapes the anya governance abstraction.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BOTTOM BANNER ================= -->
+  <div class="banner">
+    <div class="bhalf b1">
+      <div class="bmain">局部全部正确 ≠ 全局语义正确</div>
+      <div class="ben">Local correctness everywhere, semantic error globally.</div>
+    </div>
+    <div class="bhalf b2">
+      <div class="bmain">修法 A：表现层只做投影，判死权归还权威层</div>
+      <div class="ben">Fix A: projection only — return the verdict to the authority layer.</div>
+    </div>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <div class="footer">
+    <div class="fleft">Eureka · issue #55 · 1.0.0-o · 2026-12-29 · 图/文：Eureka Agent 工程留痕</div>
+    <div class="fright">数字口径：issue #55 现场导出（blackbox 2026-12-29 16:34:46）</div>
+  </div>
+
+</div>
+</body>
+</html>

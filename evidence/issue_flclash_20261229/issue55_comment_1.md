@@ -1,237 +1,159 @@
 :::zh
-## 一图看懂全貌
+## 整件事，用一句话说清
 
-（点开可放大）
+一句话：**界面替内核下了一个它没资格下的判决。**
 
-![issue55 全貌：投影层越权判死](https://raw.githubusercontent.com/jopsammy/eureka_agent/main/docs/figures/issue55_projection_verdict_case.png)
+那台机器连不上 GitHub，一个下载命令跑得很久；界面自己数了 15 秒没等到消息，又问了一句「内核你还在忙吗」，得到「没在忙」，就当场合上了这一轮，还在界面上写下「内核已收口」。可内核一直在跑，几秒后把结果交了出来。
 
-一句话：**内核还在跑（合法、未判死）**，但**表现层用自己 15 秒的计时器 + 一次「非 busy」探针，替权威层下了「回合中断」的判决**，并把「内核已收口」写进了界面。
+这里有两个角色：**界面**（你看到的那个窗口，只负责把状态照实显示出来）和**内核**（真正在调用模型、执行工具的那一层，它说结束才算结束）。这次出事不是因为哪条判断写错了——每一处单独看都说得过去——而是「谁有资格宣布结束」被放错了地方。
 
-这不是一处判据写错，而是**每一处局部都对、全局语义却错了**：在长程实践理论里，它是**失效 III**（在需要价值裁决的节点，用局部便利替代全局判断）的经典案例，共享根因是「**预闭合**」——在信息尚未封闭的检查点上，用已有材料强行闭合下一步。
+![issue55 全貌：界面替内核下了判断](https://raw.githubusercontent.com/jopsammy/eureka_agent/main/docs/figures/issue55_projection_verdict_case.png?v=2)
+
+图注：图里画的就是这条链——界面的本地计时器 + 一次「不在忙」的回答，最后被写成了一句「这一轮结束了」。图里出现的词，后面各节都会解释。
 
 :::en
-## The whole picture in one figure
+## The whole thing in one line
 
-(click to zoom)
+In one line: **the UI window passed a verdict on the kernel that it had no right to pass.**
 
-![issue55 overview: the projection layer usurps the verdict](https://raw.githubusercontent.com/jopsammy/eureka_agent/main/docs/figures/issue55_projection_verdict_case.png)
+The machine could not reach GitHub, so a download command ran long. The UI counted 15 seconds with no incoming message, asked the kernel "still busy?", got "not busy", and closed the turn on the spot — writing "the kernel has closed the turn" into the window. The kernel was still running and handed the result back seconds later.
 
-In one sentence: **the kernel was still running (legitimately, not judged dead)**, yet **the presentation layer used its own 15-second timer plus one "not busy" probe to render the verdict of "turn interrupted" on behalf of the authority layer** — and wrote "the kernel has closed the turn" into the UI.
+Two roles: the **UI** (the window you see; it only shows state) and the **kernel** (the layer that calls the model and runs tools; a turn ends only when it says so). No predicate was wrong — every piece holds up alone — but "who may declare a turn finished" sat in the wrong place.
 
-This is not one wrong predicate. **Every local piece was right, while the global semantics went wrong.** In long-horizon practice theory it is a canonical case of **Failure III** (at a node that requires a value judgement, local convenience is substituted for global judgement), and the shared root cause is **pre-closure** — a single-shot closure system forces closure on an unclosed checkpoint with whatever materials are at hand.
+_(the figure above draws that chain: a local timer plus one "not busy" answer, written out as "this turn is over". Terms in the figure are explained as you read on.)_
 
 :::zh
-## 当时到底发生了什么（时间线，北京时间）
+## 发生了什么（三步）
 
-| 时刻 | 事件 | 来源 |
-|---|---|---|
-| 16:33:46.144 | 回合开始：`message.user` / `session.status busy` | `timeline.jsonl`、`state-timeline.json` |
-| 16:33:50–16:34:12 | 工具调用：`bash · 19.9s`（✗）、`webfetch · 19.8s`（✓）等 | `timeline.jsonl` |
-| **16:34:14.636** | 最后一个事件（`stream 生成 ×4` / `step.ended finish=tool-calls` / `status busy`） | `timeline.jsonl` |
-| **16:34:14.636 → 16:34:38.395** | **事件流静默 23.759 秒**（期间一件 `bash · 23.8s` 正在跑） | 同上 |
-| 16:34:38.395 | 下一事件：`tool ✗ bash · 23.8s`（×2）+ `status busy ×3` | 同上 |
-| 16:34:46.258 | blackbox 导出；此时该会话**仍 busy**（自 16:33:46 起无 busy→idle/terminal 迁移） | `state-timeline.json` |
+1. 机器连不上 GitHub，下载命令就一直卡着；卡着的时候，负责往外发消息的那一层没有新消息可发。
+2. 界面那套「防一直转圈」的等待等满了 15 秒，就去问内核「还在忙吗」，得到一个类似「不在忙」的答复——**连「查不到这段对话」也算成「不在忙」**。
+3. 界面据此宣布这一轮被打断，并写下「内核已收口」。内核其实一直在跑，几秒后还交了结果。
 
-- 内测目标机**没有开 VPN**，GitHub 不可达 → 下载类命令走到 ~20 秒超时；而 `bash` 执行期间不流式产出事件 → 23.759 秒静默（> 15 秒阈值）。
-- 这是触发条件，**不是根因**：同一时刻权威侧一切正常——核 busy、anya（模块 17 状态机 / 看门狗）无一次 heal（`stale_busy_healed_total=0`）、租约无失败（`lease renew_failures_total=0`、`lease_lost_total=0`）、单分片健康。
+补一句：那一拍核对到底问到了什么，事后打包出来的现场记录里没有存，还不能确定。
 
 :::en
-## What actually happened (timeline, UTC+8)
+## What happened (three steps)
 
-| Time | Event | Source |
-|---|---|---|
-| 16:33:46.144 | turn starts: `message.user` / `session.status busy` | `timeline.jsonl`, `state-timeline.json` |
-| 16:33:50–16:34:12 | tool calls: `bash · 19.9s` (✗), `webfetch · 19.8s` (✓), etc. | `timeline.jsonl` |
-| **16:34:14.636** | last event (`stream` / `step.ended finish=tool-calls` / `status busy`) | `timeline.jsonl` |
-| **16:34:14.636 → 16:34:38.395** | **23.759 s of event-stream silence** (a `bash · 23.8s` call was running) | same |
-| 16:34:38.395 | next event: `tool ✗ bash · 23.8s` (x2) + `status busy ×3` | same |
-| 16:34:46.258 | blackbox export; the session is **still busy** (no busy→idle/terminal transition since 16:33:46) | `state-timeline.json` |
+1. The machine could not reach GitHub, so the download command just sat there; while it sat, the layer that sends messages outward had nothing new to send.
+2. The UI's anti-spinner wait ran out at 15 seconds; it asked the kernel "still busy?" and got a "not busy"-like answer — **a conversation it could not even find counted as "not busy"**.
+3. On that basis the UI declared the turn interrupted and wrote "the kernel has closed the turn" — while the kernel was still running and returned a result seconds later.
 
-- The test machine had **no VPN**, so GitHub was unreachable → the download command ran into a ~20 s timeout; and a running `bash` emits no stream events → 23.759 s of silence (> the 15 s threshold).
-- That is the trigger, **not the root cause**: on the authority side everything was healthy — kernel busy, anya (module-17 state machine / watchdog) never healed (`stale_busy_healed_total=0`), no lease failure (`lease renew_failures_total=0`, `lease_lost_total=0`), the single shard healthy.
+Also: what that check actually got answered is not stored in the field bundle, so it cannot be determined yet.
 
 :::zh
-## 界面为什么报这条错（判据链，已核实）
+## 真正的问题：裁判权放错了地方（局部都对 → 全局错）
 
-报错文案逐字对应渲染层的 **`D_div`** 分支（不是 `D_ack` / `D_self` / `D_end`）；三帧栈 = `buildTurnConvergedError`（159127）← SSE 路径 `fallback$1`（161899）← `tryResumeOnSentinel(...).then(...)` 的 fallback 分支（161908）。
+**谁在当裁判。** 决定「这一轮是不是结束了、是不是被打断了」的，本该是说话算数的那一层：内核自己的结论、上面盯着它有没有卡住的那套看门狗、或者治理层的正式裁决。这次下判决的却是界面——一个本地计时器、一次本地询问、一行写死的文案。
 
-`D_div` 触发 = **五个条件合取**（`turnConvergenceSentinel.ts:426-433`）：
+**判决主体在叙述里被隐去。** 报错文案写的是「内核已收口」，读起来像内核自己在宣布，实际是界面替它宣布的。正因如此，这条判决怎么读都「像对的」：每一句都有依据，只是依据不在它手上。
 
-1. 收到过执行证据（非 `raw init` 的任意 chunk）；
-2. 探针 `GET {bridge}/api/session/{sid}/state` **可达**；
-3. `kernelSessionId` 可解析；
-4. 探针判**非 busy**；
-5. 距最后一个事件 **≥ 15 秒**（5 秒一拍；阈值 15s = 正常收口延迟 p90 1.086s × ~14 上取）。
+**三个局部都对。** 兜底的本意对——界面死等一个永远不会来的答复，用户会对着转圈干等好几分钟；参照也对——别家桌面端用的也是「本地计时 + 定期核对」这套形状；判据自洽、也验证过——条件是机器能判的，阈值是量出来的，故意造故障能检出，正常回合几乎不误报。
 
-关键：第 4 条是**否定式证据**——只要探针答出下列任一，就算「非 busy」：
-- `state = idle / terminal`（且 `active !== true`）；
-- **HTTP 404**（直接被当成「会话不在运行态 = 核已收口」`turnConvergenceSentinel.ts:189-190`）；
-- 「不在核 busy 集」（全表回退路径）。
+**叠加之后，语义漂了。** 三处「看起来差不多」的替换：
 
-而 `unavailable` / 非 2xx / 形状漂移 / 超时一律 `reachable=false`（失败关闭，**不**触发 `D_div`）。
+- **核对真相 → 代替真相下结论**：原本是「去问一下现在什么状态」，变成了「问不到就当它没问题」。
+- **「没看到它在忙」→「已经结束了」**：查不到一段对话、读到一份过期的记录，都只说明「不知道」，不说明「已经结束」；可这条判据里，「不知道」和「已经结束」走同一个出口。
+- **裁判权从说话算数的那一层滑到界面**：界面不再只是显示状态，它自己写了结局（把消息标成失败、插一条错误、存进本地数据库），一步跨过了不该跨的那条线。
 
-**诚实边界**：导出包**没有渲染侧探针历史**（每拍探针检查的 HTTP 状态码 / 响应体 / `lastEventAt` 序列都没导出），所以「那一拍探针到底答了什么」**不能定案**。两条候选并列：(A) 核确实收了口但终态帧/事件流没送到渲染层（此时「未收到终态」字面成立，但把「已完成」结算成「中断」仍然错了）；(B) 探针在核 busy 时误答「非 busy」（404 / 读面陈旧帧 / 旧 sid 等）。无论 A 还是 B，「表现层替权威层下判决」这个结构事实都成立。
+**这就是「局部全对 ≠ 全局对」。** 三个局部结论都站得住，合起来却改了系统的意思：「这一轮到底结束没有」从「只有内核那边能定的事」变成「界面的一个技术指标」。
+
+**第二层根因：为什么一触发就一定是报错。** 触发之后，代码本来会先试着把这一轮接着跑完（续跑），而续跑要看「这一轮已完成」的证据。默认内核的记录里根本没有这份证据——不写完成时间，也不写「这一步做完了」的标记——于是续跑永远失败，只能落到这条报错上。也就是说，默认内核下这个判决只要触发一次，就一定是一条用户看得见的错误，没有静默恢复这回事。
 
 :::en
-## Why the UI showed this error (predicate chain, verified)
+## The real problem: the right to judge was misplaced (every local piece right → globally wrong)
 
-The message text matches the renderer's **`D_div`** branch verbatim (not `D_ack` / `D_self` / `D_end`). The three stack frames: `buildTurnConvergedError` (159127) ← SSE-path `fallback$1` (161899) ← the fallback branch of `tryResumeOnSentinel(...).then(...)` (161908).
+**Who is judging.** Whether a turn ended, was interrupted or is stuck should belong to the layer that speaks with authority: the kernel's own conclusion, the watchdog above it, or a formal governance ruling. Here the judge was the UI — a local timer, a local query, one hard-coded sentence.
 
-`D_div` fires on a **five-way conjunction** (`turnConvergenceSentinel.ts:426-433`):
+**The judge is hidden in the telling.** The message says "the kernel has closed the turn", as if the kernel said it; the UI said it on its behalf. So it reads as right however you take it: every sentence has a basis — just not one of its own.
 
-1. execution evidence has been seen (any non-`raw init` chunk);
-2. the probe `GET {bridge}/api/session/{sid}/state` is **reachable**;
-3. `kernelSessionId` resolves;
-4. the probe says **not busy**;
-5. time since the last event is **≥ 15 s** (5 s cadence; 15 s = normal settling lag p90 1.086 s x ~14, rounded up).
+**Three local pieces, each right.** The motive — a UI waiting forever for an answer that never comes leaves the user at a spinner for minutes. The reference — other desktop clients use the same "local timer + periodic check" shape. The criteria — machine-checkable, measured threshold, injected faults caught, normal turns almost never tripped.
 
-Crucially, condition 4 is **negative evidence**: any of the following counts as "not busy":
-- `state = idle / terminal` (with `active !== true`);
-- **HTTP 404** (taken as "session not in the running table = the kernel has closed the turn", `turnConvergenceSentinel.ts:189-190`);
-- "not in the kernel busy set" (full-table fallback path).
+**Stacked together, the meaning drifts** — three "looks about the same" swaps:
 
-By contrast, `unavailable` / non-2xx / shape drift / timeout all fail closed into `reachable=false` and do **not** fire `D_div`.
+- **checking the truth → speaking for the truth**: "let me ask what state it is in" became "no answer means no problem".
+- **"we do not see it busy" → "it has finished"**: not found, stale record, only mean "unknown", not "finished" — yet here both exit through one door.
+- **the right to judge slid from the authority layer to the UI**: the UI no longer just displays state; it writes the ending itself (marks the message failed, inserts an error, stores it locally).
 
-**Honest boundary**: the export bundle has **no renderer-side probe history** (per-tick HTTP status, response body, `lastEventAt` sequence were all left out), so **which answer that tick actually got cannot be settled**. Two candidates stand side by side: (A) the kernel had really closed the turn but the terminal frame / event stream never reached the renderer (then "no terminal received" is literally true, yet settling a completed turn as an *interruption* is still wrong); (B) the probe answered "not busy" while the kernel was busy (404, a stale read-model frame, a stale sid, etc.). Either way the structural fact stands: **the presentation layer rendered a verdict on behalf of the authority layer**.
+**Every piece right, the whole wrong.** Each conclusion stands, yet together they change what the system means: "has this turn really ended" stops being the kernel side's call and becomes a UI metric.
+
+**Second-layer root cause: why any trigger becomes an error.** After firing, the code first tries to carry the turn on (resume), and resuming needs evidence that the turn completed. The default kernel's record holds none — no completion time, no "this step finished" marker — so resuming always fails and lands here. Under the default kernel, one firing necessarily surfaces as a visible error; there is no silent recovery.
 
 :::zh
-## 这条判据是怎么长出来的（设计沿革：动机正当 → 口径滑移 → 补丁掩盖）
+## 设计沿革（为什么一直没被发现）
 
-- **2026-10-05 F17 R3 设计、10-06 F17 R4 实施**：起因是实测的「通道断连型悬挂」——杀掉桥 31 秒，核已受理并跑完，但终态帧丢在死窗、重连不重放，渲染侧 `processing` 永久悬挂 **256.7 / 256.9 秒**（自然形态另有一例 **176.2 秒**）。设计哲学原文：「**不保证不断，保证断了必收敛——渲染层永不无条件相信中间态，核侧真相 + 本地超时双保险**」，并语义移植了 opencode 桌面版「持续校正回路」的参照（A-8 / A-9）。这套兜底**动机正确**（防永久转圈），判据也自洽（阈值有标定、红先证两跑、注入场景检出 3/3、正常轮 0/101 误报）。
-- **口径第一次滑移（R3 → R4）**：R3 原定义是**正面证据**——「桥时间线存在该会话的 session idle 证据（`session.status idle` 事件）且其后无任何 message/step 事件」；而且原设计还特意注明「终态事件丢失型中 idle 证据本身也丢失 ⇒ `D_div` 对该型正确不触发」。R4 实施时的判据表变成了**否定式**——「该会话**不在核 busy 集**」。「不在忙集」对现役会话*看起来像* idle，但对「探针没答上来 / 查不到 / 状态陈旧」同样为真——**缺席 ≠ 收口**。
-- **口径第二次滑移（定向探针）**：为了省轮询成本，探针改成单会话定向 `/state`，并把 **HTTP 404 直接判成「非 busy／已收口」**（源码注释写着「等价全表『不在状态表』= 非 busy」）。同一文件头注释却还停留在旧口径——**注释与实现已经不一致**，是漂移留下的化石。
-- **补丁链（2026-10-10 ~ 10-11）**：R12 案2（订阅补产帧没有终态 → 15s 后误报）与 R14A（`D_self` 不看核 busy → 瞬断一拍就误报，修成「加 `!busy` 前置 + 连续 ≥2 拍才认定重连 + `busy` outcome 不落错误块」）。**每一次修的都是「误报的表面」，没有一次质疑机制本体**；R14A 的替代方案否决里还写着「删除 / 放宽阈值 ⇒ 否决：真『断了必收敛』语义（256s 前科）不能丢」——**兜底初衷的正当性被当成不可质疑的前提**，把「谁有权判死」这个问题一起挡在了门外。
+兜底的初衷是正当的：网络抖一下、通道掉一次，界面就会永远转圈，实测能转到四分多钟。后来判据从「正面证据」（确认对方已经空闲）悄悄换成了「没看到它在忙」，再后来又添了一条「查不到这段对话，也算已经收口」。之后两次补丁修的都是误报那一面——一次补上丢失消息的补送，一次给判据加「先确认不在忙」「连续两拍才算」的前置——没有人回头问一句「谁有资格判它结束」。而开发机挂着 VPN、GitHub 秒回，根本造不出 20 秒以上的合法沉默，所以这条链长期全绿。
 
 :::en
-## How this predicate came to be (design history: sound motive → drifting definition → masking patches)
+## Design history (why it stayed hidden)
 
-- **2026-10-05 F17 R3 design, 10-06 F17 R4 implementation**: the trigger was a measured "channel-disconnect hang" — kill the bridge for 31 s: the kernel had accepted and finished the turn, but the terminal frame died in the dead window and is not replayed on reconnect, so the renderer sat in `processing` for **256.7 / 256.9 s** (another natural form: **176.2 s**). The design creed, verbatim: *"we do not promise no disconnects; we promise every disconnect converges — the renderer never trusts intermediate state unconditionally: kernel truth + local timeout, double insurance"*, porting the "continuous correction loop" reference from the opencode desktop app (A-8 / A-9). The fallback motive was **right** (prevent an endless spinner), the criteria were self-consistent (calibrated thresholds, red-before-green two-run evidence, 3/3 detection on injected hangs, 0/101 false positives on normal turns).
-- **First drift (R3 → R4)**: the original R3 definition was **positive evidence** — "the bridge timeline holds a `session idle` event for this session and no message/step event follows"; the design even noted explicitly that "for the terminal-frame-lost form the idle evidence is lost too, so `D_div` correctly does not fire". The R4 predicate table turned it into **negative evidence** — "the session is **not in the kernel busy set**". "Not in the busy set" *looks like* idle for a live session, yet it is equally true for "the probe got no answer / cannot find it / the state is stale" — **absence is not closure**.
-- **Second drift (directed probe)**: to cut polling cost the probe switched to a per-session `/state` call, and **HTTP 404 was mapped straight to "not busy / closed"** (the code comment says it is equivalent to "not in the status table = not busy"). The file header still carries the old definition — **comment and implementation disagree**, a fossil of the drift.
-- **Patch chain (2026-10-10 ~ 10-11)**: R12 case 2 (a restored presentation stream with no terminal → false report after 15 s) and R14A (`D_self` did not check kernel busy → a single blip caused a false report; fixed with a `!busy` precondition, two-consecutive-miss confirmation, and a `busy` outcome that no longer drops an error block). **Every patch fixed the surface of a false alarm; none questioned the mechanism itself**; the R14A "alternatives rejected" note even says "removing / relaxing the thresholds ⇒ rejected: the real 'disconnect must converge' semantics (the 256 s precedent) cannot be lost" — **the legitimacy of the fallback was treated as an unquestionable premise**, which kept the question "who has the right to declare death" out of the room as well.
+The motive was legitimate: a dropped channel leaves the UI spinning forever — measured at over four minutes. The criterion then quietly moved from positive evidence ("the other side is confirmed idle") to "we do not see it busy", and later a clause was added: "a conversation we cannot find also counts as closed". Both patches after that fixed only the false-alarm side — one restored the delivery of lost messages, one added "confirm not busy first" and "two ticks in a row" preconditions — and nobody asked "who may declare it dead". And with a VPN and instant GitHub replies on the dev machine, a legitimate 20+ second silence cannot be produced, so the chain stayed green for months.
 
 :::zh
-## 根因：局部全部正确，全局语义错误
+## 长程实践里这是什么
 
-1. **三个「局部正确」叠加**：① 兜底初衷正确（256.9 s 永久悬挂是真问题）；② 判据自洽且可机判（五合取 + 标定 + 0/101 误报 + 红先证）；③ 有 opencode 参照与「fail-closed 不谎报成功」的正当性外衣。单点复盘时，**每一句判据都挑不出错**。
-2. **语义漂移三处（都「表面看起来等价」）**：正面 idle 证据 → 否定式「不在 busy 集」；404 从「无判据」→「已收口」；完成证据 `done` 的口径按 legacy 核（`time.completed` / `step-finish`）写，而默认 Prokaryon 核两者都不产。
-3. **裁判主体落到表现层**：架构意图是**表现层只做投影**（裁定回合是否结束、是否中断、是否「呆住」，属权威层——核真相 / 治理 / 价值层）。而 `D_div` 的「结算」写的是**终态**（消息转 `ERROR` + 落错误块 + 落库），不是「显示一条提示」；它由渲染层本地定时器（5 s 拍）+ 本地探针（5 s 超时）单方完成，还把「内核已收口」这句**权威层断言**写进了文案。
-4. **判死权逃逸（adjudication escape，本讨论的自拟工作用语）**：这次判死从一开始就**不在 anya 防呆抽象的覆盖域里**——它不是治理面的一条裁决、不进任何登记，只以「本地定时器 + 探针 + 文案」的形态活在渲染进程里。所以**即使把整个防呆抽象从头扫到尾也永远扫不到它**；只能从它的后果（用户可见的报错）里看见它。
-5. **第二层根因（为什么一触发就必然报错）**：触发后代码会先尝试「断面续跑」`tryResumeOnSentinel`，但只有 `attribution === 'done'` 才能 `resumed`；`done` 需要 `/message` 投影带 `time.completed` 或 `step-finish`——默认 Prokaryon 核的投影**只写 `time.created`、不产 `step-finish`** ⇒ `done` 恒假 ⇒ 恒返回 `fallback` ⇒ **默认核下只要 `D_div` 被触发一次，就必然是一条可见报错，不存在静默恢复路径**。
+在长程实践里这是**失效 III**：原文说「每一步在局部看都合理，但累积数步之后，系统已经偏离了原始目标」——一件要越出局部才能定的事，被当成局部指标就能定的优化问题。
+
+共享根因是**预闭合**：在信息还没到齐的那个检查点上，用手上已有的材料把下一步强行定掉。「这一轮结束没有」本该由工具返回、内核空闲或权威裁决确定，这次被界面在 15 秒沉默处提前定掉了。
+
+四种「信息此刻拿不到」的来源，这次同时在场：
+
+- **认知缺口**：没开 VPN，下载成不成、要多久，只有跑完才知道；界面在 15 秒处替它定了。
+- **媒介强制**：消息流只向前、不重放，终态那一条可能就丢在那段死窗里；而事后打包的现场记录里连那几拍核对的记录都没留。
+- **决策分叉**：「该不该判它结束、由谁来判」本来是件没定的事（判，就写下结局；不判，就继续等、报「还不知道」，或交给治理层），界面用本地计时器把它压成了一个技术指标。
+- **外部漂移**：目标机的网络状态是后来才出现的真值；开发机有 VPN，这份真值从来没进过开发期的视野。
+
+还有一处**治理盲区**：这类判决从来不经过那套防呆与自愈机制，也不在任何登记里——它只以一个本地定时器、一次本地询问和一行文案的形态，活在界面这个进程里。所以把那套机制从头扫到尾也扫不到它，只能从它的后果（用户看到的这条报错）里看见它。
 
 :::en
-## Root cause: locally all correct, globally wrong semantics
+## What this is in long-horizon practice
 
-1. **Three "locally correct" pieces stroke together**: (i) the fallback motive is right (256.9 s of an endless spinner is a real problem); (ii) the criteria are self-consistent and machine-checkable (five-way conjunction + calibration + 0/101 false positives + red-before-green evidence); (iii) it carries an opencode reference and the "fail-closed, never fake success" legitimacy. In a single-point review, **not one sentence is refutable**.
-2. **Three semantic drifts (all "seemingly equivalent")**: positive idle evidence → negative "not in the busy set"; HTTP 404 from "no evidence" → "closed"; the completion evidence for `done` was written against the legacy kernel (`time.completed` / `step-finish`), while the default Prokaryon kernel produces neither.
-3. **The adjudicating subject landed on the presentation layer**: the architecture intends the **presentation layer to be a projection only** — whether a turn ended, was interrupted, or "hung" belongs to the authority layer (kernel truth / governance / value layer). Yet `D_div`'s "settle" writes a **terminal state** (message → `ERROR` + error block + persisted), not a mere notice; it is done single-handedly by a renderer-local timer (5 s tick) plus a local probe (5 s timeout), and it even writes the **authority-layer assertion** "the kernel has closed the turn" into the message.
-4. **Adjudication escape (working term coined in this thread)**: this verdict never sat inside the anya fool-proofing abstraction to begin with — it is not a governance ruling, enters no ledger, and lives only as "local timer + probe + text" inside the render process. So **scanning the whole fool-proofing abstraction end to end can never find it**; it can only be seen through its consequence (the user-visible error).
-5. **The second-layer root cause (why any trigger necessarily becomes a visible error)**: once fired, the code first tries the "sectional resume" `tryResumeOnSentinel`, but only `attribution === 'done'` can return `resumed`; `done` needs the `/message` projection to carry `time.completed` or a `step-finish` part — and the default Prokaryon projection **writes only `time.created` and emits no `step-finish`** ⇒ `done` is always false ⇒ `fallback` always ⇒ **under the default kernel, one single `D_div` firing must surface as a visible error; there is no silent-recovery path**.
+This is **Failure III**: "every step looks reasonable locally, yet after several steps the system has drifted from its original goal" — a fork that can only be settled outside the local scope is treated as an optimization a local metric can settle.
+
+The shared root cause is **pre-closure**: at a checkpoint where the information has not arrived, whatever is at hand forces the next step closed. "Has this turn ended" belongs to the moment after the tool returns, the kernel goes idle, or the authority rules; here the UI settled it at 15 seconds of silence.
+
+All four sources of "information not yet obtainable" are present:
+
+- **Cognitive gap**: no VPN — whether the download works and how long it takes is known only once it runs; the UI settled it at 15 seconds.
+- **Medium constraint**: the message stream only moves forward and never replays, so the terminal message may have died in that dead window; and the field bundle kept none of those check ticks.
+- **Decision fork**: "should it be declared dead, and by whom" was never settled (declare → the ending is written; decline → wait longer, report "unknown", or hand to governance); the UI collapsed it into a local metric with a timer.
+- **External drift**: the target machine's network is a truth that only appeared later; the dev machine's VPN kept it out of the dev-time picture.
+
+And a **governance blind spot**: this kind of verdict never passes through the anti-hang and self-healing machinery and appears in no registry — it lives only as a local timer, a local query and one sentence inside the UI process. Scanning that machinery end to end never finds it; only its consequence — the error the user sees — shows it.
 
 :::zh
-## 为什么拖到现在才暴露
+## 修法原则（尚未实施）
 
-- **开发机有 VPN、GitHub 秒回**：造不出「20 秒以上零事件」的合法静默窗，15 秒阈值永远喂不满；当时的「正常轮 0/101 误报」样本里没有任何一次 20 秒级网络超时工具调用。
-- **补丁把每次都修成了「误报」**：R12 案2、R14A 都在「表面」闭环，还带着「红先证 + 回归全绿」，反而加固了「这条机制是对的」的错觉。
-- **判决主体一直被当作「兜底」**：表现层在人的心智里只是投影，局部执行意识也不会主动去问「谁在判死」；直到目标机这个外部漂移（无 VPN / 网络不可达 / 长时间超时）把它顶出来。
-- 同一天另一份目标机报告里已有同族现象：内核跑了 16 分钟、前端一个事件都没收到（事件交付缺口是既有病）。
+- 界面只做投影（把状态照实显示出来）：不写结局，不替内核宣布结论。
+- 裁判权还给说话算数的那一层：内核真实结论、盯着卡住的看门狗、治理裁决。
+- 长时间没有结论，只报「还不知道」——三值里「当前不可判定」的那一档；不写失败结局、不落库、不写「可重试」。
+- 判据只能用看见的证据，不能拿「没看见」当看见：查不到、记录过期、问不到答复，都不等于「已经收口」。
+- 补齐「这一轮已完成」的证据，否则任何续跑通道都是白搭。
+- 事后打包的现场记录里补上那几拍核对的记录，否则无法回放。
+
+> 以上是原则，尚未实施；实施另立任务。
 
 :::en
-## Why it took this long to surface
+## Fix principles (not yet implemented)
 
-- **The dev machine has a VPN and GitHub answers instantly**: no legitimate "20 s+ zero-event" silence can be produced, so the 15 s threshold is never fed; the "0/101 false positives on normal turns" sample contained not a single 20 s-class network-timeout tool call.
-- **Patches always framed it as a false alarm**: R12 case 2 and R14A both closed on the surface, with red-before-green and all-green regressions, which reinforced the illusion that "this mechanism is right".
-- **The adjudicating subject kept posing as a "fallback"**: in people's mental model the presentation layer is just a projection, and local execution attention never asks "who is passing the verdict"; only the target machine's external drift (no VPN / unreachable network / long timeouts) pushed it out.
-- Another report from the same machine on the same day shows the same family: the kernel ran for 16 minutes while the front end received zero events (an event-delivery gap was already a known illness).
+- The UI is a projection only (it shows state as it is): it writes no ending and announces no conclusion for the kernel.
+- Return the right to judge to the layer that speaks with authority: the kernel's real conclusion, the watchdog that watches for hangs, a governance ruling.
+- Long silence with no conclusion reports "unknown" only — the "currently undecidable" slot of the tri-state; no failed ending, nothing stored, no "retryable".
+- Criteria may use only evidence that was seen; "not seen" is not evidence: not found, stale record, no answer — none of them means "closed".
+- Provide the "this turn completed" evidence, or no resume channel can work.
+- Add those check-tick records to the field bundle, or nothing can be replayed.
+
+> The above are principles, not yet implemented; implementation gets its own task.
 
 :::zh
-## 长程实践理论映射（论文《长程实践：超越单次能力的结构下限》）
+## 材料
 
-**信息当前不可得的四种来源，本案同时在场**（`K_{i+1} ∉ Fold(I_i)`）：
-
-| 来源 | 本案体现 |
-|---|---|
-| **认知缺口** | 没开 VPN：下载是否成功、要多久，真值只有执行后才产生；哨兵在 15 秒处就替它闭合了 |
-| **媒介强制** | 事件流单向不重放：终态帧可能丢在死窗；导出包连渲染侧探针历史都没有，事后无法回放「哪一拍答了什么」 |
-| **决策分叉** | 「该不该判死、由谁判」本是一个尚未提交的分支（判 → 写终态 + 错误块 + 可重试；不判 → 继续 / 上报 unknown / 交治理层）；渲染层用本地定时器把它坍缩成一个执行层技术指标 |
-| **外部漂移** | 目标机网络 / 环境状态是世界在后续时刻的真值；开发机有 VPN ⇒ 该真值从未进入开发期信息集，长期不可见 |
-
-**失效 III 的映射**（原文）：「在遇到阻碍时……在局部范围内寻找最快通过当前障碍的方案……**每一步在局部看都『合理』，但累积数步之后，系统已经偏离原始目标**」；「把一个**需要外部价值判断才能闭合的分叉，当作一个可以在执行层内部通过技术指标闭合的优化问题**」。本案的执行主体不是 LLM 策略，而是**工程设计链**；「局部便利」不是删校验，而是用「15 秒没事件就结算」替代「是不是真的结束了」这一价值/权限分叉。
-
-**共享根因（原文）**：「单次闭合系统试图在信息尚未封闭的检查点上，用自己已有的材料强行闭合下一步……**把本属于 $c_{i+1}$ 才应被确定的信息身份，提前在 $c_i$ 处『预闭合』**」。本案即：把「回合是否已结束」这一应在工具返回 / 核 idle / 权威层裁定后才确定的信息身份，在 15 秒静默处用本地材料预闭合。
-
-**结构下限对照**：违反 **条件 6 未闭合标记**（把「不可判定」写成「已闭合」，且无三值）；违反 **补偿 3 独立评测**（判决者 = 探针发起者 = 终态写入者，同一渲染层，非独立双源）；违反 **条件 5 状态传递**（事后断面缺探针历史 / `lastEventAt` / sid，无法恢复当时判据依据）；违反 **条件 2 价值闭合 / 补偿 7**（不可逆的终局裁定被降级为本地技术指标，无任何外部裁决节点）。
+- 案例全文：`.eureka/documents/20261230_模块0_表现层越权判死案例.md`
+- 总览图：`docs/figures/issue55_projection_verdict_case.png`
+- 证据目录：`evidence/issue_flclash_20261229/`
 
 :::en
-## Mapping to long-horizon practice theory (paper: *Long-Horizon Practice: Beyond the Structural Floor of Single-Shot Capability*)
+## Materials
 
-**All four sources of "information not yet obtainable" are present at once** (`K_{i+1} ∉ Fold(I_i)`):
-
-| Source | How it shows up here |
-|---|---|
-| **Cognitive gap** | no VPN: whether the download succeeds and how long it takes is a truth that only exists after execution; the sentinel closed it at 15 s on its behalf |
-| **Medium constraint** | the event stream is one-way and not replayed: the terminal frame can die in the dead window; the export bundle does not even hold the renderer's probe history, so "what that tick answered" cannot be replayed afterwards |
-| **Decision fork** | "whether to declare it dead, and who may do so" is an uncommitted branch (yes → terminal + error block + retry; no → keep going / report unknown / hand to governance); the renderer collapsed it into an execution-layer metric with a local timer |
-| **External drift** | the target machine's network / environment is the world's state at a later time; the dev machine has a VPN ⇒ that truth never entered the dev-time information set and stayed invisible |
-
-**Failure III mapping** (verbatim): *"when hitting an obstacle … the most common strategy is to look for the quickest way past the obstacle inside the local scope … **every step looks 'reasonable' locally, yet after several steps the system has drifted from the original goal**"*; *"turning a fork that **requires an external value judgement to close** into an optimization problem that can be closed by an execution-layer technical metric"*. Here the executor is not an LLM policy but the **engineering design chain**; the "local convenience" is not deleting a check but replacing "is it really over?" (a value / authority fork) with "no event for 15 s ⇒ settle".
-
-**Shared root cause** (verbatim): *"a single-shot closure system tries to force closure on an unclosed checkpoint with whatever materials it holds … **pre-closing at c_i an information identity that belongs to c_{i+1}**"*. Here: "has the turn ended" belongs to the moment after the tool returns / the kernel goes idle / the authority layer rules, yet it was pre-closed at 15 s of silence with local materials.
-
-**Against the structural floor**: violates **Condition 6 (unclosed marking)** — "undecidable" was written as "closed", with no tri-state; violates **Compensation 3 (independent evaluation)** — the verdict giver is the probe initiator is the terminal writer, all the same renderer, not two independent sources; violates **Condition 5 (state transfer)** — the post-hoc section lacks probe history / `lastEventAt` / sid, so the basis of the verdict cannot be recovered; violates **Condition 2 (value closure) / Compensation 7** — an irreversible terminal ruling was downgraded to a local technical metric with no external adjudication node.
-
-:::zh
-## 修复方向（A 路线）：表现层只做投影
-
-- **投影不做裁定**：渲染层不写终态、不构造权威断言；「回合是否中断 / 呆住 / 失败」由权威层（核真实终态 / anya 治理面 / 主进程看门狗 / 裁决）给出，表现层只负责显示。
-- **长时无终态只报「观测缺口 / unknown」**：若渲染层在 15 秒静默处要表达什么，只能落在三值里的「当前不可判定」，不落 `ERROR` 终态、不写「可重试的中断结算」、不落库为回合结果。
-- **判据语义（若还保留检测器，且必须在治理抽象内）**：否定式证据不得当「已收口」；404 不得判「非 busy」（按 `reachable=false` 无判据处理或上交）；「不知道」不得折叠成「非 busy」；收敛判定须 ≥2 个**独立**证据源一致。
-- **补齐完成证据**：让 `/message` 投影带完成态（`time.completed` 或 `step-finish`，或等效权威标记）；否则任何续接 / 恢复通道在默认核下永不可达。
-- **补齐观测缺口**：blackbox 导出增加每拍哨兵诊断（`reason` / `reachable` / `busy` / HTTP 状态码 / `lastEventAt` / `kernelSessionId` / `hadExecutionEvidence`）与 `agentSessionId` 回填时序。
-- **文案不得在未确认时说「内核已收口」**：用户可见词义须与触发分支的实际证据等级一致。
-
-> 状态：以上是**修复原则**，尚未实施；实施另立任务。
-
-:::en
-## Fix direction (Route A): the presentation layer is a projection only
-
-- **A projection does not adjudicate**: the renderer writes no terminal state and makes no authority assertion; "did the turn end / hang / fail" is decided by the authority layer (real kernel terminal / anya governance / main-process watchdog / rulings), and the presentation layer only displays it.
-- **Prolonged silence without a terminal reports an observation gap / unknown**: if the renderer must express anything at 15 s of silence, it may only use the tri-state "currently undecidable" — no `ERROR` terminal, no "retryable interruption settlement", nothing persisted as a turn result.
-- **Predicate semantics (if any detector survives, it must live inside the governance abstraction)**: negative evidence must not count as "closed"; HTTP 404 must not mean "not busy" (treat as `reachable=false`, no evidence, or escalate); "don't know" must not collapse into "not busy"; a convergence verdict needs ≥ 2 **independent** sources that agree.
-- **Provide completion evidence**: let the `/message` projection carry completion state (`time.completed` or `step-finish`, or an equivalent authoritative marker); otherwise no resume/recovery channel can ever be reached under the default kernel.
-- **Close the observation gap**: add per-tick sentinel diagnostics to the blackbox export (`reason` / `reachable` / `busy` / HTTP status / `lastEventAt` / `kernelSessionId` / `hadExecutionEvidence`) and the `agentSessionId` write-back timeline.
-- **Never say "the kernel has closed the turn" before it is confirmed**: user-visible wording must match the evidence grade of the branch that fired.
-
-> Status: the above are **fix principles**, not yet implemented; implementation gets its own task.
-
-:::zh
-## 产物与引用
-
-- **案例全文（含证据核对、设计沿革、理论映射、修复原则、三段交接）**：`.eureka/documents/20261230_模块0_表现层越权判死案例.md`
-- **双语总览图（2560×1600）**：`docs/figures/issue55_projection_verdict_case.png`（图注：`docs/figures/issue55_projection_verdict_case.CAPTION.md`）
-- **证据与复算**：`evidence/issue_flclash_20261229/`（`laneA_sentinel_path.md` / `laneB_core_busy_truth.md` / `laneC_evidence_timeline.md`、复算脚本 `laneC_stats*.py`、图源与渲染脚本 `figure/`）
-- **提交**：`ad93ca06c`（main）——上述文档 + 图 + 证据已入公开仓。
-
-:::en
-## Artefacts and references
-
-- **Full case write-up (evidence check, design history, theory mapping, fix principles, three-part handover)**: `.eureka/documents/20261230_模块0_表现层越权判死案例.md`
-- **Bilingual overview figure (2560×1600)**: `docs/figures/issue55_projection_verdict_case.png` (caption: `docs/figures/issue55_projection_verdict_case.CAPTION.md`)
-- **Evidence and recomputation**: `evidence/issue_flclash_20261229/` (`laneA_sentinel_path.md` / `laneB_core_busy_truth.md` / `laneC_evidence_timeline.md`, recomputation scripts `laneC_stats*.py`, figure source and renderer `figure/`)
-- **Commit**: `ad93ca06c` (main) — the documents, the figure and the evidence are in the public repository.
-
-:::zh
-## 仍未定案（诚实边界）
-
-1. `D_div` 命中那一拍探针实际收到的 HTTP 状态码 / 响应体：导出包没有渲染侧探针历史，无法区分 (A) 终态帧未送达 还是 (B) 探针误答（404 / 读面陈旧帧 / 旧 sid 等）。
-2. 目标机打包 asar 与本仓源码未做逐字节比对（仅核对同名 bundle 的三帧行号与控制流语义一致）。
-3. 「#5 回合 = 从 GitHub 下载 flclash」这一对应来自工具形态（`websearch` + `webfetch` + 多次 `bash` 失败）与用户反馈，导出包不含提示词文本，属推断而非直接字段。
-4. 附带发现的 `e35` 探针风暴（`expectStatus` 与实际 400/404 不符、面板展开期 500ms 无退避）是**独立缺陷**，建议另案跟踪，不并入本案。
-
-:::en
-## Still not settled (honest boundary)
-
-1. The HTTP status / body the probe actually received on the firing tick: the export has no renderer probe history, so (A) terminal frame not delivered vs. (B) a wrong probe answer (404 / stale read-model frame / stale sid) cannot be told apart.
-2. The packaged asar on the target machine was not byte-compared against this repository's source (only the same-named bundle's three frame lines and control-flow semantics were matched).
-3. The correspondence "turn #5 = downloading flclash from GitHub" rests on tool shapes (`websearch` + `webfetch` + repeated failing `bash`) and user feedback; the export contains no prompt text, so this is an inference rather than a direct field.
-4. The `e35` probe storm found alongside (`expectStatus` mismatching the real 400/404; 500 ms cadence with no backoff while the panel is open) is an **independent defect** and best tracked separately, not merged into this one.
+- Full case write-up: `.eureka/documents/20261230_模块0_表现层越权判死案例.md`
+- Overview figure: `docs/figures/issue55_projection_verdict_case.png`
+- Evidence directory: `evidence/issue_flclash_20261229/`

@@ -61,7 +61,7 @@ const LaunchTuiButton = ({ dev = import.meta.env.DEV }: { dev?: boolean }) => {
       await launchTui(
         window.api?.eurekaTui as unknown as TuiApiLike,
         window.toast as unknown as ToastLike,
-        { workspaceRoot }
+        { workspaceRoot, model: session?.model }
       )
     } finally {
       spawnLatch.end()

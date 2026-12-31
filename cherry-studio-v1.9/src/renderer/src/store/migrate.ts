@@ -821,7 +821,7 @@ const migrateConfig = {
   },
   '49': (state: RootState) => {
     try {
-      state.settings.pasteLongTextThreshold = 1500
+      ;(state.settings as unknown as Record<string, unknown>).pasteLongTextThreshold = 1500
       if (state.shortcuts) {
         state.shortcuts.shortcuts = [
           ...state.shortcuts.shortcuts,
@@ -3522,6 +3522,24 @@ const migrateConfig = {
       return state
     } catch (error) {
       logger.error('migrate 214 error', error as Error)
+      return state
+    }
+  },
+  // 2026-12-28(#29)：长文本粘贴胶囊化——删 pasteLongTextAsFile / pasteLongTextThreshold / pasteCapsuleEnabled，
+  // 新增可调阈值 pasteCapsuleMaxChars(300) / pasteCapsuleMaxLines(6)
+  '215': (state: RootState) => {
+    try {
+      const s = state.settings as unknown as Record<string, unknown> | undefined
+      if (s) {
+        if (s.pasteCapsuleMaxChars === undefined || s.pasteCapsuleMaxChars === null) s.pasteCapsuleMaxChars = 300
+        if (s.pasteCapsuleMaxLines === undefined || s.pasteCapsuleMaxLines === null) s.pasteCapsuleMaxLines = 6
+        delete s.pasteLongTextAsFile
+        delete s.pasteLongTextThreshold
+      }
+      logger.info('migrate 215 success')
+      return state
+    } catch (error) {
+      logger.error('migrate 215 error', error as Error)
       return state
     }
   }

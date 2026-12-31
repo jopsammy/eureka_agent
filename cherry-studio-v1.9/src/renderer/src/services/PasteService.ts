@@ -28,33 +28,12 @@ export const handlePaste = async (
   event: ClipboardEvent,
   supportExts: string[],
   setFiles: (updater: (prevFiles: FileMetadata[]) => FileMetadata[]) => void,
-  setText?: (text: string) => void,
-  pasteLongTextAsFile?: boolean,
-  pasteLongTextThreshold?: number,
-  text?: string,
-  resizeTextArea?: () => void,
   t?: (key: string) => string
 ): Promise<boolean> => {
   try {
-    // 优先处理文本粘贴
+    // 文本粘贴一律走默认行为（长文本折叠为胶囊由输入框的 CapsuleEditor 负责）
     const clipboardText = event.clipboardData?.getData('text')
     if (clipboardText) {
-      // 1. 文本粘贴
-      if (pasteLongTextAsFile && pasteLongTextThreshold && clipboardText.length > pasteLongTextThreshold) {
-        // 长文本直接转文件，阻止默认粘贴
-        event.preventDefault()
-
-        const tempFilePath = await window.api.file.createTempFile('pasted_text.txt')
-        await window.api.file.write(tempFilePath, clipboardText)
-        const selectedFile = await window.api.file.get(tempFilePath)
-        if (selectedFile) {
-          setFiles((prevFiles) => [...prevFiles, selectedFile])
-          if (setText && text) setText(text) // 保持输入框内容不变
-          if (resizeTextArea) setTimeout(() => resizeTextArea(), 50)
-        }
-        return true
-      }
-      // 短文本走默认粘贴行为，直接返回
       return false
     }
     // 2. 文件/图片粘贴（仅在无文本时处理）

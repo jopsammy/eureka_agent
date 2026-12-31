@@ -4,6 +4,8 @@ import SlashCommandsButton from '@renderer/pages/home/Inputbar/tools/components/
 import { defineTool, registerTool, TopicType } from '@renderer/pages/home/Inputbar/types'
 import { Terminal } from 'lucide-react'
 
+import { resolveInputbarEditor } from '../inputbarEditorCompat'
+
 const logger = loggerService.withContext('SlashCommandsTool')
 
 /**
@@ -17,7 +19,11 @@ const insertSlashCommand = (
   replaceSlash: boolean = false
 ) => {
   onTextChange((prev: string) => {
-    const textArea = document.querySelector('.inputbar textarea') as HTMLTextAreaElement | null
+    const textArea = resolveInputbarEditor() as {
+      selectionStart: number
+      setSelectionRange: (s: number, e: number) => void
+      focus: () => void
+    } | null
 
     if (!textArea) {
       logger.warn('TextArea not found')

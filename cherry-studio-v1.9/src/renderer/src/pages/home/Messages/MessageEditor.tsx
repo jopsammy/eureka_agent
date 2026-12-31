@@ -49,7 +49,7 @@ const MessageBlockEditor: FC<Props> = ({ message, topicId, onSave, onResend, onC
   const [isFileDragging, setIsFileDragging] = useState(false)
   const { assistant } = useAssistant(message.assistantId)
   const model = assistant.model || assistant.defaultModel
-  const { pasteLongTextAsFile, pasteLongTextThreshold, fontSize, sendMessageShortcut, enableSpellCheck } = useSettings()
+  const { fontSize, sendMessageShortcut, enableSpellCheck } = useSettings()
   const { t } = useTranslation()
   const textareaRef = useRef<TextAreaRef>(null)
   const isUserMessage = message.role === 'user'
@@ -131,19 +131,9 @@ const MessageBlockEditor: FC<Props> = ({ message, topicId, onSave, onResend, onC
 
   const onPaste = useCallback(
     async (event: ClipboardEvent) => {
-      return await PasteService.handlePaste(
-        event,
-        extensions,
-        setFiles,
-        undefined, // 不需要setText
-        pasteLongTextAsFile,
-        pasteLongTextThreshold,
-        undefined, // 不需要text
-        undefined, // 不需要 resizeTextArea
-        t
-      )
+      return await PasteService.handlePaste(event, extensions, setFiles, t)
     },
-    [extensions, pasteLongTextThreshold, t, pasteLongTextAsFile]
+    [extensions, t]
   )
 
   // 添加全局粘贴事件处理

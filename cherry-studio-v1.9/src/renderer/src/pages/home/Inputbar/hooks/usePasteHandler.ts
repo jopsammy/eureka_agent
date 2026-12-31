@@ -5,57 +5,22 @@ import { useCallback } from 'react'
 
 export interface UsePasteHandlerOptions {
   supportedExts: string[]
-  pasteLongTextAsFile?: boolean
-  pasteLongTextThreshold?: number
   setFiles: (updater: (prevFiles: FileMetadata[]) => FileMetadata[]) => void
-  onResize?: () => void
   t: TFunction
 }
 
 /**
- * Inputbar 专用粘贴处理 Hook
+ * Inputbar 专用粘贴处理 Hook（文件 / 图片 / 短文本）。
  *
- * 处理文件、长文本、图片等粘贴场景，集成 PasteService
- *
- * @param text - 当前文本内容
- * @param setText - 设置文本的函数
- * @param options - 粘贴处理配置
- * @returns 粘贴事件处理函数
- *
- * @example
- * ```tsx
- * const { handlePaste } = usePasteHandler(text, setText, {
- *   supportedExts: ['.png', '.jpg', '.pdf'],
- *   pasteLongTextAsFile: true,
- *   pasteLongTextThreshold: 5000,
- *   setFiles: (updater) => setFiles(updater),
- *   onResize: () => resize(),
- *   t: useTranslation().t
- * })
- *
- * <textarea onPaste={handlePaste} />
- * ```
+ * 长文本折叠为胶囊由输入框的 CapsuleEditor 自己处理（都在文字流里）；这里只负责
+ * 文件 / 图片粘贴（PasteService）与短文本的浏览器默认行为。
  */
-export function usePasteHandler(
-  text: string,
-  setText: (text: string | ((prev: string) => string)) => void,
-  options: UsePasteHandlerOptions
-) {
+export function usePasteHandler(options: UsePasteHandlerOptions) {
   const handlePaste = useCallback(
     async (event: ClipboardEvent) => {
-      return await PasteService.handlePaste(
-        event,
-        options.supportedExts,
-        options.setFiles,
-        setText,
-        options.pasteLongTextAsFile ?? false,
-        options.pasteLongTextThreshold ?? 5000,
-        text,
-        options.onResize ?? (() => {}),
-        options.t
-      )
+      return await PasteService.handlePaste(event, options.supportedExts, options.setFiles, options.t)
     },
-    [text, setText, options]
+    [options]
   )
 
   return { handlePaste }

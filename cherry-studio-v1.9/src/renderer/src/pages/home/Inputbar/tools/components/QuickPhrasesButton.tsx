@@ -17,6 +17,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 
+import { resolveInputbarEditor } from '../../inputbarEditorCompat'
+
 interface Props {
   quickPanel: ToolQuickPanelApi
   setInputValue: React.Dispatch<React.SetStateAction<string>>
@@ -60,7 +62,11 @@ const QuickPhrasesButton = ({ quickPanel, setInputValue, resizeTextArea, assista
         () => {
           setInputValue((prev) => {
             const triggerInfo = triggerInfoRef.current
-            const textArea = document.querySelector('.inputbar textarea') as HTMLTextAreaElement | null
+            const textArea = resolveInputbarEditor() as {
+              selectionStart: number
+              setSelectionRange: (s: number, e: number) => void
+              focus: () => void
+            } | null
 
             const focusAndSelect = (start: number) => {
               setTimeoutTimer(

@@ -19,6 +19,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
+import { resolveInputbarEditor } from '../../inputbarEditorCompat'
+
 interface Props {
   assistantId: string
   quickPanel: ToolQuickPanelApi
@@ -266,7 +268,7 @@ const MCPToolsButton: FC<Props> = ({ quickPanel, setInputValue, resizeTextArea, 
   const insertPromptIntoTextArea = useCallback(
     (promptText: string) => {
       setInputValue((prev) => {
-        const textArea = document.querySelector('.inputbar textarea') as HTMLTextAreaElement
+        const textArea = resolveInputbarEditor() as unknown as HTMLTextAreaElement
         if (!textArea) return prev + promptText
 
         const cursorPosition = textArea.selectionStart

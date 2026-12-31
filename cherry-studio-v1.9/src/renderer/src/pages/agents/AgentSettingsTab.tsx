@@ -30,8 +30,8 @@ import {
   setMessageFont,
   setMessageNavigation,
   setMessageStyle,
-  setPasteLongTextAsFile,
-  setPasteLongTextThreshold,
+  setPasteCapsuleMaxChars,
+  setPasteCapsuleMaxLines,
   setRenderInputMessageAsMarkdown,
   setShowTranslateConfirm,
   setThoughtAutoCollapse
@@ -62,7 +62,8 @@ const AgentSettingsTab = () => {
     setSendMessageShortcut,
     targetLanguage,
     setTargetLanguage,
-    pasteLongTextAsFile,
+    pasteCapsuleMaxChars,
+    pasteCapsuleMaxLines,
     renderInputMessageAsMarkdown,
     codeShowLineNumbers,
     codeCollapsible,
@@ -75,7 +76,6 @@ const AgentSettingsTab = () => {
     mathEngine,
     mathEnableSingleDollar,
     autoTranslateWithSpace,
-    pasteLongTextThreshold,
     thoughtAutoCollapse,
     messageNavigation,
     enableQuickPanelTriggers,
@@ -359,30 +359,33 @@ const AgentSettingsTab = () => {
       <CollapsibleSettingGroup title={t('settings.messages.input.title')} defaultExpanded={false}>
         <SettingGroup>
           <SettingRow>
-            <SettingRowTitleSmall>{t('settings.messages.input.paste_long_text_as_file')}</SettingRowTitleSmall>
-            <Switch
+            <SettingRowTitleSmall>
+              {t('settings.messages.input.paste_capsule_max_chars')}
+              <HelpTooltip title={t('settings.messages.input.paste_capsule_hint')} />
+            </SettingRowTitleSmall>
+            <EditableNumber
               size="small"
-              checked={pasteLongTextAsFile}
-              onChange={(checked) => dispatch(setPasteLongTextAsFile(checked))}
+              min={1}
+              max={100000}
+              step={50}
+              value={pasteCapsuleMaxChars}
+              onChange={(value) => dispatch(setPasteCapsuleMaxChars(value ?? 300))}
+              style={{ width: 80 }}
             />
           </SettingRow>
-          {pasteLongTextAsFile && (
-            <>
-              <SettingDivider />
-              <SettingRow>
-                <SettingRowTitleSmall>{t('settings.messages.input.paste_long_text_threshold')}</SettingRowTitleSmall>
-                <EditableNumber
-                  size="small"
-                  min={500}
-                  max={10000}
-                  step={100}
-                  value={pasteLongTextThreshold}
-                  onChange={(value) => dispatch(setPasteLongTextThreshold(value ?? 500))}
-                  style={{ width: 80 }}
-                />
-              </SettingRow>
-            </>
-          )}
+          <SettingDivider />
+          <SettingRow>
+            <SettingRowTitleSmall>{t('settings.messages.input.paste_capsule_max_lines')}</SettingRowTitleSmall>
+            <EditableNumber
+              size="small"
+              min={1}
+              max={1000}
+              step={1}
+              value={pasteCapsuleMaxLines}
+              onChange={(value) => dispatch(setPasteCapsuleMaxLines(value ?? 6))}
+              style={{ width: 80 }}
+            />
+          </SettingRow>
           <SettingDivider />
           <SettingRow>
             <SettingRowTitleSmall>{t('settings.messages.markdown_rendering_input_message')}</SettingRowTitleSmall>

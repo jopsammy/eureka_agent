@@ -9,6 +9,8 @@ import type React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { resolveInputbarEditor } from '../../inputbarEditorCompat'
+
 const logger = loggerService.withContext('useResourcePanel')
 const MAX_FILE_RESULTS = 500
 const MAX_SEARCH_RESULTS = 20
@@ -379,7 +381,7 @@ export const useResourcePanel = (params: Params, role: 'button' | 'manager' = 'b
             const activeTrigger = triggerInfoRef.current
             if (activeTrigger?.type === 'input' && activeTrigger?.position !== undefined) {
               setText((currentText) => {
-                const textArea = document.querySelector('.inputbar textarea') as HTMLTextAreaElement | null
+                const textArea = resolveInputbarEditor() as { selectionStart: number } | null
                 const caret = textArea ? (textArea.selectionStart ?? currentText.length) : currentText.length
                 const symbolForRemoval = activeTrigger.symbol ?? QuickPanelReservedSymbol.MentionModels
                 return removeTriggerSymbolAndText(

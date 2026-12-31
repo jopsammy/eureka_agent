@@ -71,6 +71,7 @@ import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { v4 as uuid } from 'uuid'
 
+import { resolveInputbarEditor } from '../../home/Inputbar/inputbarEditorCompat'
 import ContextUsageCup from './ContextUsageCup'
 import { CustomAgentBadge, CustomAgentControl, useCustomAgentPicker } from './CustomAgentPicker'
 
@@ -356,7 +357,11 @@ const AgentSessionInputbarInner: FC<InnerProps> = ({ assistant, agentId, session
           action: () => {
             // Insert command into textarea
             setText((prev: string) => {
-              const textArea = document.querySelector('.inputbar textarea') as HTMLTextAreaElement | null
+              const textArea = resolveInputbarEditor() as {
+                selectionStart: number
+                setSelectionRange: (s: number, e: number) => void
+                focus: () => void
+              } | null
               if (!textArea) {
                 return prev + ' ' + cmd.command
               }

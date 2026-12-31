@@ -94,7 +94,8 @@ const persistedReducer = persistReducer(
     // f35 V4（2026-11-09）：211→212——'212' 补 question_asked / root_pacing 事件键（不覆盖用户值）
     // 2026-12-04：212→213——'213' 未配置的 CherryIN 默认关闭（apiKey 为空才关）
     // 2026-12-15：213→214——'214' 新增内置 provider opencode / opencode-go（默认 disabled）
-    version: 214,
+    // 2026-12-28(#29)：214→215——'215' 长文本粘贴胶囊化（删 pasteLongTextAsFile/Threshold + pasteCapsuleEnabled；补 pasteCapsuleMaxChars/Lines）
+    version: 215,
     // u6Signal 瞬态（会话级信号不持久化）；u6Adjudication 不入 blacklist——
     // 裁决中心条目状态机持久化（S4.5 T7 F-H 原则⑤：重启后 pending 恢复待裁决）。
     blacklist: ['runtime', 'messages', 'messageBlocks', 'tabs', 'toolPermissions', 'u6Signal'],

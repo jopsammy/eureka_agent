@@ -615,5 +615,99 @@ def test_standalone_forwards_backend_args():
     assert out[out.index("--host") + 1] == "127.0.0.1"
 
 
+# ---------------------------------------------------------------------------
+# 12. 2026-12-29 review #42: POSIX pid=0 placeholder must fail-closed
+# ---------------------------------------------------------------------------
+
+
+def test_evaluate_pid_zero_is_undecidable_not_non_kernel(tmp_path):
+    # pid<=0 means "owner pid unavailable" (POSIX non-root psutil returns None):
+    # it must be UNDECIDABLE (fail-closed), never NON_KERNEL.
+    pred = prokaryon_predicate(
+        tmp_path, pid=0, exe=sys.executable, cmdline=prokaryon_cmdline())
+    result = pred.evaluate(0)
+    assert result.verdict == kg.OWNER_UNDECIDABLE
+    assert result.reason == "pid_unavailable"
+    assert pred.evaluate(-5).verdict == kg.OWNER_UNDECIDABLE
+
+
+def test_identify_pid_zero_preflight_undecidable(tmp_path):
+    guard, _, _, _ = make_prokaryon_guard(tmp_path)
+    assert guard._identify(0).verdict == kg.OWNER_UNDECIDABLE
+
+
+def test_lease_is_valid_ignores_pid_zero_owner_placeholder(tmp_path):
+    # A LISTEN scan entry with pid=0 ("could not see the owner") must not be
+    # treated as a mismatch against the live lease pid.
+    truth_db = str(tmp_path / "truth.db")
+    contract = tmp_path / "provider_contract.json"
+    contract.write_text('{"provider": "deepseek"}', encoding="utf-8")
+    guard, paths, _, _ = make_prokaryon_guard(
+        tmp_path,
+        health_body={"ok": True, "ready": True,
+                     "counters": {"event_append_lag_ms": 10}},
+        own_scan=[{"port": kg.PROKARYON_CANONICAL_PORT, "pid": 0,
+                   "state": "LISTENING"}],
+        alive=[4242],
+        truth_db=truth_db,
+        provider_contract=str(contract),
+    )
+    lease = {
+        "kind": kg.LEASING_KIND, "state": "ready",
+        "pid": 4242, "actualPort": kg.PROKARYON_CANONICAL_PORT,
+    }
+    assert guard.lease_is_valid(lease) is True
+    # A real (non-zero) different owner still fails the check.
+    guard2, _, _, _ = make_prokaryon_guard(
+        tmp_path,
+        health_body={"ok": True, "ready": True},
+        own_scan=[{"port": kg.PROKARYON_CANONICAL_PORT, "pid": 9999,
+                   "state": "LISTENING"}],
+        alive=[4242],
+        truth_db=truth_db,
+        provider_contract=str(contract),
+    )
+    assert guard2.lease_is_valid(lease) is False
+
+
+def test_default_port_scan_posix_keeps_pid_zero_placeholder(monkeypatch):
+    if os.name == "nt":
+        pytest.skip("POSIX branch only")
+    import types as _types
+
+    class _FakeConn:
+        def __init__(self, port, pid):
+            self.status = "LISTEN"
+            self.laddr = _types.SimpleNamespace(port=port)
+            self.pid = pid
+
+    fake = _types.SimpleNamespace(
+        net_connections=lambda kind="tcp": [
+            _FakeConn(23336, None),
+            _FakeConn(23336, None),
+            _FakeConn(4096, 1111),
+            _FakeConn(50000, 3333),
+        ]
+    )
+    monkeypatch.setitem(sys.modules, "psutil", fake)
+    entries = kg.default_port_scan(ports=[23336])
+    assert entries == [{"port": 23336, "pid": 0, "state": "LISTENING"}]
+    default_entries = kg.default_port_scan(ports=None)
+    assert [(e["port"], e["pid"]) for e in default_entries] == [(4096, 1111)]
+
+
+def test_default_port_scan_posix_timeout_returns_none(monkeypatch):
+    if os.name == "nt":
+        pytest.skip("POSIX branch only")
+    import time as _time
+    import types as _types
+
+    fake = _types.SimpleNamespace(
+        net_connections=lambda kind="tcp": (_time.sleep(1.0) or [])
+    )
+    monkeypatch.setitem(sys.modules, "psutil", fake)
+    assert kg.default_port_scan(timeout_s=0.05, ports=[23336]) is None
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

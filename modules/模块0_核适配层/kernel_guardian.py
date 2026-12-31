@@ -750,6 +750,12 @@ class OwnershipPredicate:
         except (TypeError, ValueError):
             return OwnershipResult(OWNER_NON_KERNEL, reason="invalid_pid")
 
+        # 2026-12-29 评审（P0）：pid<=0 是「占用者不可判定」占位（POSIX 非 root 拿不到
+        # 属主 pid 时为 0），不是「已死的非本工程进程」。必须返回 UNDECIDABLE（fail-closed），
+        # 否则会走 OWNER_NON_KERNEL → 被当成外部占口 → fallback spawn 第二核 / fail_loud。
+        if pid <= 0:
+            return OwnershipResult(OWNER_UNDECIDABLE, reason="pid_unavailable")
+
         if not self.pid_alive_fn(pid):
             return OwnershipResult(OWNER_NON_KERNEL, reason="pid_not_alive")
 
@@ -986,7 +992,74 @@ def default_port_scan(timeout_s: float = max(3.0, NETSTAT_DEADLINE_S),
     由 `parse_netstat_listeners` 的远端端口=0 判据吸收。
     """
     if os.name != "nt":
-        return None
+        # Linux 移植（2026-12-25）：POSIX 分支用 psutil.net_connections 取
+        # LISTEN 快照，语义与 Windows `netstat -ano` 版对齐：
+        #   ports=None ⇒ 旧区间 4096–4115；显式 ports ⇒ 只保留该集合；
+        #   IPv4/IPv6 同 (port,pid) 去重；失败 → None（不静默空表）。
+        # 非 root 时非本用户进程的 pid 取不到（psutil 给 None）⇒ **保留 pid=0 占位**
+        # （与 Windows netstat 版「丢弃 pid<=0」不同，是有意取舍）：
+        #   `_identify(pid<=0)` / `OwnershipPredicate.evaluate(pid<=0)` 返回
+        #   OWNER_UNDECIDABLE（fail-closed），startup_decision 落 `undecidable` 不放行；
+        #   `lease_is_valid` 的 owner 比对忽略 pid<=0（不因「看不到 owner」误报 mismatch）；
+        #   `_scan_cross_backend` 跳过 pid<=0（跨后端只报不杀）。
+        # 2026-12-29 评审（P0）：旧版把 pid=0 直接送进 evaluate → pid_not_alive →
+        # OWNER_NON_KERNEL，undecidable 永远到不了。现已在 evaluate/_identify 前置判定。
+        # timeout_s（评审）：Linux 上 psutil.net_connections 会遍历 /proc/*/fd，无超时墙；
+        # 用线程 + join(timeout) 包一层时限，超时按不可判定（None）返回。
+        try:
+            import psutil  # type: ignore
+        except Exception:
+            return None
+        def _collect():
+            try:
+                return psutil.net_connections(kind="tcp")
+            except Exception:
+                return None
+        conns = None
+        if timeout_s and timeout_s > 0:
+            import threading
+            box = {}
+            def _run():
+                box["v"] = _collect()
+            th = threading.Thread(target=_run, name="kg-port-scan", daemon=True)
+            th.start()
+            th.join(float(timeout_s))
+            if th.is_alive():
+                return None  # 超时：不可判定
+            conns = box.get("v")
+        else:
+            conns = _collect()
+        if conns is None:
+            return None
+        if conns is None:
+            return None
+        if ports is None:
+            low, high = CANONICAL_PORT, PORT_RANGE_END
+            port_filter: Optional[set] = None
+        else:
+            port_filter = {int(p) for p in ports}
+            low, high = CANONICAL_PORT, PORT_RANGE_END
+        seen = set()
+        entries: List[dict] = []
+        for c in conns:
+            if c.status != "LISTEN":
+                continue
+            try:
+                local_port = int(c.laddr.port)
+                pid = int(c.pid) if c.pid is not None else 0
+            except (AttributeError, TypeError, ValueError):
+                continue
+            if port_filter is not None:
+                if local_port not in port_filter:
+                    continue
+            elif not (low <= local_port <= high):
+                continue
+            key = (local_port, pid)
+            if key in seen:
+                continue
+            seen.add(key)
+            entries.append({"port": local_port, "pid": pid, "state": "LISTENING"})
+        return entries
     try:
         # 不用 -p tcp：需同时覆盖 TCP / TCPv6（IPv4/IPv6 双栈 owner 去重）
         result = subprocess.run(
@@ -2247,8 +2320,10 @@ class KernelGuardian:
         # （healthz + pid 已成立；netstat 瞬态缺席不应造成无谓回收）
         scan = self._port_scan()
         if scan is not None:
+            # 2026-12-29 评审（P0）：pid<=0 是「看不到 owner」的占位，不能拿它做
+            # mismatch 判定（否则 POSIX 非 root 下有效 lease 会被误判 lease_owner_mismatch）。
             owners = {int(e.get("pid", -1)) for e in scan
-                      if int(e.get("port", -1)) == port}
+                      if int(e.get("port", -1)) == port and int(e.get("pid", -1)) > 0}
             if owners and pid not in owners:
                 self._emit("lease_owner_mismatch", level="WARN", port=port,
                            leasePid=pid, owners=sorted(owners))
@@ -2454,6 +2529,11 @@ class KernelGuardian:
         return {"action": "fail_loud", "reason": "no_free_port_in_range"}
 
     def _identify(self, pid: int) -> OwnershipResult:
+        try:
+            if int(pid) <= 0:
+                return OwnershipResult(OWNER_UNDECIDABLE, reason="pid_unavailable")
+        except (TypeError, ValueError):
+            return OwnershipResult(OWNER_UNDECIDABLE, reason="invalid_pid")
         try:
             result = self.ownership.evaluate(pid)
         except Exception as exc:  # 谓词异常 = 不可判定（fail-closed）

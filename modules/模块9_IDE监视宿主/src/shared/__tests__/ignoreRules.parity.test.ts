@@ -95,11 +95,16 @@ describe('glob 语义等价对拍（N-7：cpp-glob 参考 vs no-glob 早退）',
     }
   })
 
-  it('大小写口径登记：未归一大写路径在 cpp-glob 参考侧不命中（大小写敏感），归一后命中', () => {
-    // 这是两形态的真实边角差异（C++ std::regex 大小写敏感 vs 早退小写归一）——
-    // 由管线输入契约（先 normalizePath）吸收；NTFS 大小写不敏感使归一即磁盘真值。
-    expect(cppGlobReference('BUILD/Output/App.JS')).toBe(false)
-    expect(cppGlobReference(normalizePath('BUILD/Output/App.JS'))).toBe(true)
-    expect(jsEarlyExit(normalizePath('BUILD/Output/App.JS'))).toBe(true)
+  it('大小写口径（2026-12-29 起）：POSIX 保留大小写 → 两侧同为大小写敏感、一致不命中；Windows 形态小写归一同命中', () => {
+    // POSIX 路径：normalizePath 保留大小写（形态因子），cpp-glob 参考与早退 matcher 同为大写敏感 →
+    // 一致不命中（N-7 parity 保持；`Node_Modules` 这类大小写变体在 POSIX 下不忽略，与 glob 语义一致）。
+    expect(normalizePath('BUILD/Output/App.JS')).toBe('BUILD/Output/App.JS')
+    expect(cppGlobReference(normalizePath('BUILD/Output/App.JS'))).toBe(false)
+    expect(jsEarlyExit(normalizePath('BUILD/Output/App.JS'))).toBe(false)
+    // Windows 形态（盘符）路径：normalizePath 小写归一（NTFS 大小写不敏感）→ 两侧一致命中。
+    const winNorm = normalizePath('D:\\BUILD\\Output\\App.JS')
+    expect(winNorm).toBe('d:/build/output/app.js')
+    expect(cppGlobReference(winNorm)).toBe(true)
+    expect(jsEarlyExit(winNorm)).toBe(true)
   })
 })

@@ -11,11 +11,9 @@
  * 本文件是「平台路径假设」的唯一接缝：Linux/macOS 适配者只需审视本文件与
  * backendPin.ts，不用逐处翻 Windows 假设（防打地鼠）。
  *
- * ⚠️ 已知未闭合偏差登记（posix 大小写敏感）：posix 分支沿用 shared/pathNorm.ts 的
- * normalizePath——它含 toLowerCase()（Windows NTFS 大小写不敏感口径）。POSIX 文件系统
- * 大小写敏感，小写化会改变真实路径（如 '/Users/Foo' → '/users/foo'）。本接缝**不**
- * 改 normalizePath 的既有语义（会破坏大量既有断言与契约口径）；posix 下的
- * 大小写敏感偏差是**已知未闭合项**，留待 Linux/macOS 适配支线在 pathNorm 层统一裁决。
+ * 大小写：posix 分支沿用 shared/pathNorm.ts 的 normalizePath —— 2026-12-29 起
+ * normalizePath 用显式形态因子：POSIX 路径（绝对或相对）**保留大小写**，仅
+ * Windows 形态（盘符 / UNC）小写归一。原先的「posix 小写化 = 已知未闭合偏差」已闭合。
  */
 import {
   normalizePath,
@@ -31,7 +29,7 @@ function isWin32(platform: string): boolean {
 /**
  * 入引擎 root 路径。
  * - win32：`toExtendedPathPrefixed`（`\\?\` 前缀 + 反斜杠；与改前逐字一致，不做大小写改写）。
- * - 非 win32：只做 `normalizePath`（正斜杠、无前缀、小写——小写化见文件头已知偏差登记）。
+ * - 非 win32：只做 `normalizePath`（正斜杠、无前缀、保留大小写）。
  */
 export function toEngineRootPath(p: string, platform: string = process.platform): string {
   if (isWin32(platform)) return toExtendedPathPrefixed(p)

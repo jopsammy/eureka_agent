@@ -36,6 +36,38 @@ describe('pathNorm（probe.js L52 同款 lower/正斜杠口径）', () => {
     expect(isUnderRoot('D:\\Repo', 'd:/repo2/a.ts')).toBe(false)
   })
 
+  it('Linux 大小写敏感（2026-12-29）：POSIX 绝对路径保留大小写；Windows 盘符路径仍小写', () => {
+    expect(normalizePath('/home/u/Repo/SRC/Main.ts')).toBe('/home/u/Repo/SRC/Main.ts')
+    expect(normalizePath('/home/u/Repo/SRC/Main.ts/')).toBe('/home/u/Repo/SRC/Main.ts')
+    // 大小写不同的两个 POSIX 路径视为不同（isUnderRoot 应区分）
+    expect(isUnderRoot('/home/u/Repo', '/home/u/repo/a.ts')).toBe(false)
+    expect(isUnderRoot('/home/u/Repo', '/home/u/Repo/a.ts')).toBe(true)
+    expect(relativeToRoot('/home/u/Repo', '/home/u/Repo/Src/A.ts')).toBe('Src/A.ts')
+    // Windows 盘符路径沿用原口径（小写归一）
+    expect(normalizePath('D:\\Eureka_Agent\\SRC\\Main.TS')).toBe('d:/eureka_agent/src/main.ts')
+  })
+
+  it('根 '/' 边界（review #43）：isUnderRoot/relativeToRoot 对 root='/' 正确', () => {
+    expect(normalizePath('/')).toBe('/')
+    expect(isUnderRoot('/', '/home/u/a.ts')).toBe(true)
+    expect(isUnderRoot('/', '/')).toBe(true)
+    expect(isUnderRoot('/', '/home/u/Repo/A.ts')).toBe(true)
+    expect(relativeToRoot('/', '/home/u/a.ts')).toBe('home/u/a.ts')
+    expect(relativeToRoot('/', '/')).toBe('')
+  })
+
+  it('UNC（正斜杠 //server/share 与反斜杠 \\\\server\\share）按 Windows 形态小写归一', () => {
+    expect(normalizePath('//Server/Share/Dir/File.TXT')).toBe('/server/share/dir/file.txt')
+    expect(normalizePath('\\\\Server\\Share\\Dir\\File.TXT')).toBe('/server/share/dir/file.txt')
+    expect(normalizePath('\\\\server\\share')).toBe('/server/share')
+  })
+
+  it('POSIX 相对路径保留大小写（形态因子不看是否以 / 开头）', () => {
+    expect(normalizePath('Src/Components/App.tsx')).toBe('Src/Components/App.tsx')
+    expect(normalizePath('src/./x/../y')).toBe('src/./x/../y')
+    expect(normalizePath('Node_Modules/pkg')).toBe('Node_Modules/pkg')
+  })
+
   it('relativeToRoot 截取相对段；不在 root 下返回 null；等于 root 返回空串', () => {
     expect(relativeToRoot('D:/Repo', 'd:\\repo\\src\\a.ts')).toBe('src/a.ts')
     expect(relativeToRoot('D:/Repo', 'd:/elsewhere/a.ts')).toBeNull()

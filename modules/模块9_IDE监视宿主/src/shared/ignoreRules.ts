@@ -45,8 +45,12 @@ export const IGNORE_FILE_SUFFIXES: readonly string[] = ['.asar'] as const
 
 /**
  * no-glob 早退 matcher：归一化路径按 '/' 切段，目录名段集 O(1) 命中
- * 或文件后缀命中即忽略。输入须先经 pathNorm.normalizePath（小写归一后
- * 段名比较即大小写不敏感，与 cpp-glob 在 Windows 上的语义对齐）。
+ * 或文件后缀命中即忽略。
+ *
+ * 大小写（2026-12-29 review #43）：早退比较**大小写敏感**（段集 / 后缀均全小写常量）。
+ * - Windows 形态路径经 pathNorm.normalizePath 已小写归一 → 等价大小写不敏感；
+ * - POSIX 路径（normalizePath 保留大小写）→ 与 cpp-glob 参考（picomatch，大小写敏感）
+ *   同口径：`Node_Modules` / `App.ASAR` 这类大小写变体**不**命中早退（N-7 parity 保持）。
  */
 export function shouldIgnoreEarlyExit(normalizedPath: string): boolean {
   const segments = normalizedPath.split('/')

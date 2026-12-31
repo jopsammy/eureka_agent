@@ -105,9 +105,10 @@ EXCLUDE_TOKENS = ["pytest", "eureka_test_"]
 
 def _run(cmd, timeout=20):
     try:
+        kw = {"creationflags": NO_WINDOW} if os.name == "nt" else {}
         return subprocess.run(
             cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-            creationflags=NO_WINDOW, timeout=timeout,
+            timeout=timeout, **kw,
         )
     except Exception:
         return None
@@ -238,7 +239,12 @@ def _list_procs_psutil():
 
 
 def list_procs():
-    """优先 toolhelp 快照（≈15ms，全树)+定向 exe/cmdline；失败回退 CIM 单查询；再回退 psutil 全量。"""
+    """优先 toolhelp 快照（≈15ms，全树)+定向 exe/cmdline；失败回退 CIM 单查询；再回退 psutil 全量。
+
+    POSIX：toolhelp/cim 均为 Windows-only（返回 None）→ 直接 psutil 全量。
+    """
+    if os.name != "nt":
+        return _list_procs_psutil() or {}
     procs = _list_procs_toolhelp()
     if procs:
         return procs
@@ -251,6 +257,22 @@ def list_procs():
 
 def port_owners(ports):
     owners = {}
+    if os.name != "nt":
+        try:
+            import psutil  # type: ignore
+            for conn in psutil.net_connections(kind="inet"):
+                if conn.status != psutil.CONN_LISTEN or not conn.laddr:
+                    continue
+                try:
+                    port = int(getattr(conn.laddr, "port", 0))
+                    pid = int(conn.pid) if conn.pid else 0
+                except (TypeError, ValueError):
+                    continue
+                if pid and port in ports:
+                    owners.setdefault(pid, set()).add(port)
+        except Exception:  # psutil 缺席/无权限 → 端口仅辅助，无 owner 不伪造
+            return {}
+        return owners
     cp = _run(["netstat", "-ano", "-p", "tcp"], timeout=20)
     for line in (cp.stdout or "").splitlines() if cp else []:
         parts = line.split()
@@ -448,13 +470,55 @@ def _pid_alive(pid):
         import psutil  # type: ignore
         return psutil.pid_exists(pid) and psutil.Process(pid).is_running()
     except Exception:
+        # psutil 缺席：POSIX 用 os.kill(pid, 0) 可判定（Windows 维持 False 保守）
+        if os.name != "nt":
+            try:
+                os.kill(int(pid), 0)
+                return True
+            except ProcessLookupError:
+                return False
+            except PermissionError:
+                return True
+            except Exception:
+                return False
         return False
 
 
 def kill_pid(pid):
     """逐 PID 精确杀（不带 /T）。捕获 rc/stdout/stderr；rc!=0 回退 psutil kill/terminate。
-    返回 {pid, taskkill_rc, taskkill_stderr, fallback, success}——绝不静默吞掉失败。"""
+    返回 {pid, taskkill_rc, taskkill_stderr, fallback, success}——绝不静默吞掉失败。
+
+    POSIX：无 taskkill → 直接 psutil terminate → kill（同形返回，taskkill_rc 记 None）。
+    """
     res = {"pid": pid, "taskkill_rc": None, "taskkill_stderr": "", "fallback": None}
+    if os.name != "nt":
+        try:
+            import psutil  # type: ignore
+            pr = psutil.Process(int(pid))
+            try:
+                pr.terminate()
+                res["fallback"] = "psutil.terminate"
+                try:
+                    pr.wait(timeout=2)
+                except Exception:
+                    pr.kill()
+                    res["fallback"] = "psutil.kill"
+                    try:
+                        pr.wait(timeout=2)
+                    except Exception:
+                        pass
+            except Exception as exc:
+                res["fallback"] = "psutil_failed:" + type(exc).__name__
+        except Exception as exc:
+            res["fallback"] = "psutil_failed:" + type(exc).__name__
+            # 2026-12-29 review #43：杀路径失败绝不算 success（旧实现 success = not _pid_alive → 假成功）
+            res["success"] = False
+            return res
+        if str(res.get("fallback", "")).startswith("psutil_failed:"):
+            res["success"] = False
+            return res
+        res["success"] = not _pid_alive(pid)
+        return res
     cp = _run(["taskkill", "/PID", str(pid), "/F"], timeout=15)
     if cp is not None:
         res["taskkill_rc"] = cp.returncode
@@ -503,9 +567,10 @@ def graceful_stop():
         return
     try:
         py = sys.executable or "python"
+        kw = {"creationflags": NO_WINDOW} if os.name == "nt" else {}
         subprocess.run([py, sd, "--stop", "--json"], cwd=ROOT, capture_output=True,
                        text=True, encoding="utf-8", errors="replace",
-                       creationflags=NO_WINDOW, timeout=25)
+                       timeout=25, **kw)
     except Exception:
         pass
 
@@ -537,11 +602,15 @@ def main():
 
     sandbox_token = args.sandbox_token if args.sandbox_only else None
 
+    # 2026-12-29 review #43：POSIX 入口先确认 psutil 可用——缺 psutil 时 list_procs() 返回 {}
+    # → compute_candidates 0 候选 → 会走「已干净」return 0（假干净）。改为 fail-loud 退出 2。
     if os.name != "nt":
-        msg = "本脚本面向 Windows dev 环境。"
-        print(json.dumps({"ok": False, "reason": msg}) if args.json else msg)
-        return 2
-
+        try:
+            import psutil  # type: ignore  # noqa: F401
+        except Exception:
+            msg = "psutil_required"
+            print(json.dumps({"ok": False, "reason": msg}, ensure_ascii=False) if args.json else "[ERROR] " + msg)
+            return 2
     self_pids = self_ancestor_pids()
     started = time.time()
     rounds_log = []

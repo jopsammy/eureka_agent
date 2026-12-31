@@ -1,5 +1,5 @@
 // watcherPlatform 平台单测（单点接缝：win32 vs posix 路径形态）。
-// 口径：win32 期望与改前逐字一致；darwin/linux 为正斜杠无前缀（小写化 = 已知偏差，见下）。
+// 口径：win32 期望与改前逐字一致；darwin/linux 为正斜杠无前缀、保留大小写（POSIX 大小写敏感）。
 import { describe, expect, it } from 'vitest'
 
 import { joinEnginePath, stripEngineRootPath, toEngineRootPath } from '../engine/watcherPlatform'
@@ -17,14 +17,14 @@ describe('toEngineRootPath（入引擎 root）', () => {
     expect(toEngineRootPath('/home/me/ws', 'linux').startsWith('\\\\?\\')).toBe(false)
   })
 
-  it('darwin：同 posix 口径（正斜杠、无前缀）', () => {
-    expect(toEngineRootPath('/Users/me/ws', 'darwin')).toBe('/users/me/ws')
+  it('darwin：同 posix 口径（正斜杠、无前缀、保留大小写）', () => {
+    expect(toEngineRootPath('/Users/me/ws', 'darwin')).toBe('/Users/me/ws')
     expect(toEngineRootPath('/Users/me/ws', 'darwin').startsWith('\\\\?\\')).toBe(false)
   })
 
-  it('已知偏差登记：posix 分支小写化（normalizePath 含 toLowerCase，POSIX 大小写敏感）', () => {
-    // 这是**已知未闭合偏差**（见 watcherPlatform.ts 文件头登记），此处钉住现状以便适配支线可复算
-    expect(toEngineRootPath('/Home/Me/WS', 'linux')).toBe('/home/me/ws')
+  it('posix 保留大小写（2026-12-29 已闭合原「小写化」已知偏差）', () => {
+    expect(toEngineRootPath('/Home/Me/WS', 'linux')).toBe('/Home/Me/WS')
+    expect(toEngineRootPath('/Home/Me/WS', 'darwin')).toBe('/Home/Me/WS')
   })
 })
 
@@ -35,9 +35,9 @@ describe('stripEngineRootPath（出引擎路径）', () => {
     expect(stripEngineRootPath('D:\\ws\\a', 'win32')).toBe('d:/ws/a')
   })
 
-  it('linux / darwin：无前缀可剥，直接 normalizePath', () => {
+  it('linux / darwin：无前缀可剥，直接 normalizePath（保留大小写）', () => {
     expect(stripEngineRootPath('/home/me/ws/a.txt', 'linux')).toBe('/home/me/ws/a.txt')
-    expect(stripEngineRootPath('/Users/Me/ws/A.txt', 'darwin')).toBe('/users/me/ws/a.txt')
+    expect(stripEngineRootPath('/Users/Me/ws/A.txt', 'darwin')).toBe('/Users/Me/ws/A.txt')
     expect(stripEngineRootPath('/home/me/ws/a.txt', 'linux').startsWith('\\\\?\\')).toBe(false)
   })
 

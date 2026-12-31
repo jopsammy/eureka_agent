@@ -96,9 +96,9 @@ describe('parcelEngineAdapter 配置断言（V1 三项裁决 + N-10）', () => {
         for (const entry of ignore) {
           expect(entry.startsWith(s.dir + '/')).toBe(true)
         }
-        // 出引擎：posix 无前缀，直接归一（小写化 = watcherPlatform 文件头登记的已知偏差）
+        // 出引擎：posix 无前缀，直接归一（保留大小写）
         fireEvents(s, ['/home/me/ws/a/sub/File.TXT'])
-        expect(frames.map((f) => f.path)).toEqual(['/home/me/ws/a/sub/file.txt'])
+        expect(frames.map((f) => f.path)).toEqual(['/home/me/ws/a/sub/File.TXT'])
       } finally {
         if (desc) Object.defineProperty(process, 'platform', desc)
       }

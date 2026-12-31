@@ -103,7 +103,7 @@ describe('HostRuntime × HostPipeline 接线（G-5）', () => {
     await runtime.start()
     expect(runtime.observedPipeline).not.toBeNull()
     port.emitMessage(msg('watch-roots', { roots: [dir] }))
-    expect(runtime.observedPipeline!.getRoots()).toEqual([dir.replace(/\\/g, '/').toLowerCase()])
+    expect(runtime.observedPipeline!.getRoots()).toEqual([normalizePath(dir)])
     expect(engine.getWatchedRoots()).toEqual([dir])
   })
 
@@ -132,7 +132,7 @@ describe('HostRuntime × HostPipeline 接线（G-5）', () => {
     writeFileSync(file, 'v1')
     port.emitMessage(msg('seed-fingerprint', { path: file }, 'c-seed-1'))
     await sleep(40)
-    expect(runtime.observedPipeline!.getInterest()).toEqual([file.replace(/\\/g, '/').toLowerCase()])
+    expect(runtime.observedPipeline!.getInterest()).toEqual([normalizePath(file)])
     // ack 已回（协议层受理）
     expect(port.byType('ack').some((a) => (a.payload as unknown as { ackTo: string }).ackTo === 'c-seed-1')).toBe(true)
   })
@@ -143,7 +143,7 @@ describe('HostRuntime × HostPipeline 接线（G-5）', () => {
     const file = join(dir, 'changed.txt')
     writeFileSync(file, 'changed-v2-content')
     // 陈旧镜像（大小不符）→ recover 应补 1 帧
-    const mirror = [{ path: file.replace(/\\/g, '/').toLowerCase(), mtimeMs: 1, size: 1 }]
+    const mirror = [{ path: normalizePath(file), mtimeMs: 1, size: 1 }]
     port.emitMessage(msg('recover-request', { sinceSeq: 5, mirror }, 'c-rec-1'))
     await waitFor(() => port.byType('recover-report').length > 0)
     const report = port.byType('recover-report')[0].payload as unknown as {

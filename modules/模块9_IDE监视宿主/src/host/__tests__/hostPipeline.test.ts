@@ -116,7 +116,7 @@ describe('HostPipeline 全链（G-5）', () => {
     writeFileSync(file, 'v1')
     await pipeline.ops.seedFingerprint(file)
     await pipeline.ops.seedFingerprint(file) // 幂等
-    expect(pipeline.getInterest()).toEqual([file.replace(/\\/g, '/').toLowerCase()])
+    expect(pipeline.getInterest()).toEqual([normalizePath(file)])
     // 兴趣集内路径已被 seed（unlink 后 forget 清计数，此处确认基线存在 → 外部改动可检出）
     writeFileSync(file, 'v2-longer')
     const diffs = await pipeline.revalidateNow()
@@ -201,7 +201,7 @@ describe('HostPipeline 全链（G-5）', () => {
     const mirrors = port.byType('fingerprint-mirror')
     expect(mirrors).toHaveLength(1)
     const payload = mirrors[0].payload as unknown as { roots: string[]; entries: FingerprintEntry[] }
-    expect(payload.roots).toEqual([dir.replace(/\\/g, '/').toLowerCase()])
+    expect(payload.roots).toEqual([normalizePath(dir)])
     expect(payload.entries.length).toBeGreaterThanOrEqual(1)
     expect(payload.entries[0].hash).toBeUndefined() // stat-only（镜像不带 hash）
     pipeline.dispose()

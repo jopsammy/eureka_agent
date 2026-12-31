@@ -67,15 +67,36 @@ pub fn workspace_matches(current: &str, candidate: Option<&str>) -> bool {
     }
 }
 
+/// True when `s` looks like a Windows-shaped path: drive letter (`X:` or
+/// `X:/`) or UNC (`\\server`), or any path on a Windows host.
+fn is_windows_shaped(s: &str) -> bool {
+    let b = s.as_bytes();
+    let drive = b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':';
+    let unc = s.starts_with("\\\\");
+    drive || unc || cfg!(windows)
+}
+
 /// Status-bar label: basename of the workspace root; if the path has no
 /// basename (e.g. a drive root) fall back to the trimmed original string.
+///
+/// Windows-shaped paths (drive `X:` / UNC `\\` — or any path on a Windows
+/// host) get `\` -> `/` before `Path::file_name()` so they render correctly on
+/// Linux where `\` is not a separator. On POSIX a backslash is a legal file
+/// name character (`/tmp/a\b`), so it is left alone there. The fallback below
+/// returns the un-normalised `stripped` (a path with no file name at all, e.g.
+/// a drive root).
 pub fn workspace_basename(root: &str) -> String {
     let trimmed = root.trim();
     let stripped = trimmed.trim_end_matches(['/', '\\']);
     if stripped.is_empty() {
         return trimmed.to_string();
     }
-    Path::new(stripped)
+    let normalized = if is_windows_shaped(stripped) {
+        stripped.replace('\\', "/")
+    } else {
+        stripped.to_string()
+    };
+    Path::new(&normalized)
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .filter(|s| !s.is_empty())
@@ -169,5 +190,17 @@ mod tests {
         assert_eq!(workspace_basename("D:\\eureka_agent"), "eureka_agent");
         assert_eq!(workspace_basename("d:/eureka_agent/"), "eureka_agent");
         assert_eq!(workspace_basename("  D:\\work\\proj  "), "proj");
+        // UNC (backslash) is Windows-shaped.
+        assert_eq!(workspace_basename("\\\\server\\share\\proj\\"), "proj");
+    }
+
+    #[test]
+    fn basename_posix_keeps_backslash_in_filename() {
+        // On POSIX a backslash is a legal filename char: normalization must
+        // not turn `/tmp/a\b` into `/tmp/a/b`.
+        if !cfg!(windows) {
+            assert_eq!(workspace_basename("/tmp/a\\b"), "a\\b");
+        }
+        assert_eq!(workspace_basename("/home/user/项目"), "项目");
     }
 }

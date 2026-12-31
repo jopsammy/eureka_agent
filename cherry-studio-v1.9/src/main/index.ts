@@ -283,6 +283,11 @@ function resolveEngageKernelBase(): string {
 // 依赖注入真实 Electron app 信息（isPackaged/userData），服务本体不直连 Electron（便于单测）。
 let eurekaAuxService: ReturnType<typeof createEurekaAuxServices> | null = null
 function ensureEurekaAux(trigger: string): void {
+  // 2026-12-29 评审：chatbox 目标显式不拉 aux（2026-12-04 回归：chatbox 不得拉 CUI producer）。
+  // 门控下沉到本体（原先只在 startFirstScreenWatcher 的注入点包了一层，index.ts:684 传给
+  // installEurekaRuntimeProviders 的是未门控的 → engage 路径可绕过；且裸比较未 trim，与
+  // resolveRuntimeFlags() 的 trim + 缺省 'full' 不一致）。所有调用点共用这一处判定。
+  if (resolveRuntimeFlags().target === 'chatbox') return
   try {
     if (!eurekaAuxService) {
       eurekaAuxService = createEurekaAuxServices({
@@ -703,6 +708,12 @@ if (!app.requestSingleInstanceLock()) {
         runDeferredRuntimeServices: (reason) => {
           void runDeferredRuntimeServices(reason)
         },
+        // 2026-12-28：lazy 打包路径下「桥就绪 → ensureEurekaAux」被跳过（只在 !lazy 分支调），
+        // 未 engage 时 HSG（星轨）永不启动 → 星轨页报「未启动：请运行 serve.py」。
+        // prewarm settled（桥已起）补一次 aux ensure（best-effort；madoka 门控在服务内）。
+        // chatbox 目标显式不拉 aux（2026-12-04 回归：chatbox 不得拉 CUI producer；且此处
+        // onPrewarmSettled 的 madoka=false 是异步发生，不能只靠服务内读 madoka 态）。
+        ensureEurekaAux,
         logger: {
           info: (message, meta) => logger.info(message, meta as any),
           warn: (message, meta) => logger.warn(message, meta as any)

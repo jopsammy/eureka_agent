@@ -174,20 +174,20 @@ export const ReceiptDrawer = ({
       onPointerEnter={pause}
       onPointerLeave={resume}
       onFocusCapture={pause}
-      onBlurCapture={resume} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:107:5:Panel" >
-      <Head data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:120:7:Head">
-        <StatusBadge $state="unknown" data-record-absent-unknown="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:121:9:StatusBadge" >
+      onBlurCapture={resume} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:107:5:Panel" >
+      <Head data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:120:7:Head">
+        <StatusBadge $state="unknown" data-record-absent-unknown="true" data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:121:9:StatusBadge" >
           unknown
         </StatusBadge>
-        <Title data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:124:9:Title">终止回执</Title>
-        <Sub data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:125:9:Sub">未确证</Sub>
-        <CloseX type="button" data-receipt-close-x="true" aria-label="关闭回执" title="关闭（Esc）" onClick={onClose} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:126:9:CloseX" >
+        <Title data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:124:9:Title">终止回执</Title>
+        <Sub data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:125:9:Sub">未确证</Sub>
+        <CloseX type="button" data-receipt-close-x="true" aria-label="关闭回执" title="关闭（Esc）" onClick={onClose} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:126:9:CloseX" >
           ×
         </CloseX>
       </Head>
-      <Lead data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:130:7:Lead">未收到终止记录——不伪造已终止，不发送父消息。</Lead>
-      <Hint data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:131:7:Hint">可稍后重试，或从节点详情查看当前真实状态。</Hint>
-      <CloseButton type="button" data-receipt-close="true" onClick={onClose} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:132:7:CloseButton" >
+      <Lead data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:130:7:Lead">未收到终止记录——不伪造已终止，不发送父消息。</Lead>
+      <Hint data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:131:7:Hint">可稍后重试，或从节点详情查看当前真实状态。</Hint>
+      <CloseButton type="button" data-receipt-close="true" onClick={onClose} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:132:7:CloseButton" >
         关闭
       </CloseButton>
     </Panel>
@@ -206,62 +206,62 @@ export const ReceiptDrawer = ({
       onPointerEnter={pause}
       onPointerLeave={resume}
       onFocusCapture={pause}
-      onBlurCapture={resume} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:137:5:Panel" >
-      <Head data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:152:7:Head">
-        <StatusBadge $state={record.state} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:153:9:StatusBadge" >{record.state === 'failed' ? '失败' : '已终止'}</StatusBadge>
-        <Title data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:154:9:Title">{record.actor === 'human' ? '人类终止' : '终止确认'}</Title>
-        <Sub data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:155:9:Sub">{timeOf(record.confirmedAt)}</Sub>
-        <CloseX type="button" data-receipt-close-x="true" aria-label="关闭回执" title="关闭（Esc）" onClick={onClose} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:156:9:CloseX" >
+      onBlurCapture={resume} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:137:5:Panel" >
+      <Head data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:152:7:Head">
+        <StatusBadge $state={record.state} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:153:9:StatusBadge" >{record.state === 'failed' ? '失败' : '已终止'}</StatusBadge>
+        <Title data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:154:9:Title">{record.actor === 'human' ? '人类终止' : '终止确认'}</Title>
+        <Sub data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:155:9:Sub">{timeOf(record.confirmedAt)}</Sub>
+        <CloseX type="button" data-receipt-close-x="true" aria-label="关闭回执" title="关闭（Esc）" onClick={onClose} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:156:9:CloseX" >
           ×
         </CloseX>
       </Head>
-      <ReasonLine data-receipt-reason={record.reasonCode ?? 'none'} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:160:7:ReasonLine" >
-        <b data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:161:9:b">{record.reasonCode ? REASON_LABELS[record.reasonCode] : '未提供理由'}</b>
-        {record.note ? <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:162:24:span">{record.note}</span> : null}
+      <ReasonLine data-receipt-reason={record.reasonCode ?? 'none'} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:160:7:ReasonLine" >
+        <b data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:161:9:b">{record.reasonCode ? REASON_LABELS[record.reasonCode] : '未提供理由'}</b>
+        {record.note ? <span data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:162:24:span">{record.note}</span> : null}
       </ReasonLine>
       <MetaLine
         data-receipt-affected-count={affectedViewOf(record).sessionCount}
         data-receipt-affected-run-count={affectedViewOf(record).runCount}
         data-receipt-affected-includes-target={affectedViewOf(record).targetIncluded ? 'true' : 'false'}
-        data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:164:7:MetaLine">
+        data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:164:7:MetaLine">
         {record.actor} · {record.scope} · {affectedViewOf(record).meta}
       </MetaLine>
-      <Progress $paused={paused} $durationMs={Math.max(1000, autoDismissMs)} aria-hidden="true"  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:167:7:Progress" />
-      <Details data-receipt-details="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:168:7:Details" >
-        <summary data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:169:9:summary">技术详情</summary>
-        <FieldList data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:170:9:FieldList">
+      <Progress $paused={paused} $durationMs={Math.max(1000, autoDismissMs)} aria-hidden="true"  data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:167:7:Progress" />
+      <Details data-receipt-details="true" data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:168:7:Details" >
+        <summary data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:169:9:summary">技术详情</summary>
+        <FieldList data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:170:9:FieldList">
           {fieldsOf(record).map(([key, value]) => (
-            <FieldRow key={key} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:172:13:FieldRow" >
-              <FieldName data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:173:15:FieldName">{key}</FieldName>
-              <FieldValue data-receipt-field={key} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:174:15:FieldValue" >{formatValue(value)}</FieldValue>
+            <FieldRow key={key} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:172:13:FieldRow" >
+              <FieldName data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:173:15:FieldName">{key}</FieldName>
+              <FieldValue data-receipt-field={key} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:174:15:FieldValue" >{formatValue(value)}</FieldValue>
             </FieldRow>
           ))}
         </FieldList>
-        <Sect data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:178:9:Sect">证据（{evidenceOf(record).length}）</Sect>
-        <EvidenceList data-receipt-evidence="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:179:9:EvidenceList" >
+        <Sect data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:178:9:Sect">证据（{evidenceOf(record).length}）</Sect>
+        <EvidenceList data-receipt-evidence="true" data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:179:9:EvidenceList" >
           {evidenceOf(record).map((item, index) => (
             <EvidenceItem
               key={`${item.kind}:${item.id}:${index}`}
               data-evidence-kind={item.kind}
               data-evidence-source={item.source}
-              data-evidence-id={item.id} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:181:13:EvidenceItem" >
+              data-evidence-id={item.id} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:181:13:EvidenceItem" >
               {item.kind} · {item.source} · {item.id}
             </EvidenceItem>
           ))}
         </EvidenceList>
-        <Badges data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:190:9:Badges">
-          <Badge data-receipt-badge="user-messages" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:191:11:Badge" >user_messages_added: 0</Badge>
-          <Badge data-receipt-badge="delivery" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:192:11:Badge" >delivery=tool_result</Badge>
+        <Badges data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:190:9:Badges">
+          <Badge data-receipt-badge="user-messages" data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:191:11:Badge" >user_messages_added: 0</Badge>
+          <Badge data-receipt-badge="delivery" data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:192:11:Badge" >delivery=tool_result</Badge>
         </Badges>
       </Details>
-      <CloseButton type="button" data-receipt-close="true" onClick={onClose} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:195:7:CloseButton" >
+      <CloseButton type="button" data-receipt-close="true" onClick={onClose} data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:195:7:CloseButton" >
         关闭
       </CloseButton>
     </Panel>
   )
 
   return createPortal(
-    <PortalRoot data-receipt-portal="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:202:5:PortalRoot" >{body}</PortalRoot>,
+    <PortalRoot data-receipt-portal="true" data-insp-path="modules/模块12_集群树可视化/src/view/ReceiptDrawer.tsx:202:5:PortalRoot" >{body}</PortalRoot>,
     document.body
   )
 }

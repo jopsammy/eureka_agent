@@ -188,7 +188,7 @@ const ClusterTreeViewport = ({
       data-cluster-window-count={windowRange.count}
       data-cluster-window-total={total}
       data-cluster-window-start={windowRange.start}
-      data-cluster-window-end={windowRange.end} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:184:5:div" >
+      data-cluster-window-end={windowRange.end} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:184:5:div" >
       <div
         data-cluster-omitted={omitted}
         data-cluster-omitted-before={windowRange.omittedBefore}
@@ -200,22 +200,22 @@ const ClusterTreeViewport = ({
           lineHeight: '16px',
           opacity: 0.7,
           userSelect: 'none'
-        }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:192:7:div" >
+        }} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:192:7:div" >
         {omittedLabel}
       </div>
       <div
         ref={scrollerRef}
         data-cluster-viewport-scroller=""
         onScroll={onScroll}
-        style={{ height, overflowY: 'auto', overflowX: 'hidden', position: 'relative' }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:206:7:div" >
+        style={{ height, overflowY: 'auto', overflowX: 'hidden', position: 'relative' }} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:206:7:div" >
         {total === 0 ? (
-          <div data-cluster-empty="true" style={{ padding: '8px', fontSize: 12, opacity: 0.6 }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:212:11:div" >
+          <div data-cluster-empty="true" style={{ padding: '8px', fontSize: 12, opacity: 0.6 }} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:212:11:div" >
             集群树：无节点
           </div>
         ) : (
           <div
             data-cluster-canvas=""
-            style={{ position: 'relative', height: layout.height, width: '100%', minWidth: layout.width }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:216:11:div" >
+            style={{ position: 'relative', height: layout.height, width: '100%', minWidth: layout.width }} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:216:11:div" >
             {visibleNodes.map((layoutNode: any) => {
               const node = vm.nodes[layoutNode.id]
               return (
@@ -232,12 +232,12 @@ const ClusterTreeViewport = ({
                     right: 0,
                     height: layout.rowHeight,
                     overflow: 'hidden'
-                  }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:222:17:div" >
-                  <div style={{ paddingLeft: layoutNode.x }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:236:19:div" >
+                  }} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:222:17:div" >
+                  <div style={{ paddingLeft: layoutNode.x }} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:236:19:div" >
                     {node ? (
                       renderItem(node, layoutNode)
                     ) : (
-                      <span data-cluster-missing-node={layoutNode.id} style={{ fontSize: 12, opacity: 0.7 }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:240:23:span" >
+                      <span data-cluster-missing-node={layoutNode.id} style={{ fontSize: 12, opacity: 0.7 }} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeViewport.tsx:240:23:span" >
                         节点缺失：{layoutNode.id}
                       </span>
                     )}

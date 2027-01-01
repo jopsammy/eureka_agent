@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 
 _THIS = os.path.abspath(__file__)
 _LIB_DIR = os.path.dirname(_THIS)
@@ -252,6 +253,18 @@ def kernel_base() -> str:
     return f"http://127.0.0.1:{port('kernel')}"
 
 
+def _default_user_data_base() -> str:
+    """Electron 默认 userData 根（产品名 EurekaAgent；跨平台）。"""
+    home = os.path.expanduser("~")
+    if os.name == "nt":
+        appdata = (os.environ.get("APPDATA") or "").strip() or os.path.join(home, "AppData", "Roaming")
+        return os.path.join(appdata, "EurekaAgent")
+    if sys.platform == "darwin":
+        return os.path.join(home, "Library", "Application Support", "EurekaAgent")
+    xdg_config = (os.environ.get("XDG_CONFIG_HOME") or "").strip() or os.path.join(home, ".config")
+    return os.path.join(xdg_config, "EurekaAgent")
+
+
 def data_root(key: str) -> str:
     """数据落点：专用 env > default（支持 ~ / <home> / <userData> / <projectRoot> / 相对项目根）。"""
     spec = spectrum()["data_roots"][key]
@@ -262,9 +275,7 @@ def data_root(key: str) -> str:
     if tpl.startswith("<home>/") or tpl.startswith("~/"):
         return os.path.join(os.path.expanduser("~"), tpl.split("/", 1)[1])
     if tpl.startswith("<userData>"):
-        base_dir = os.environ.get("EUREKA_DEV_USER_DATA") or os.path.join(
-            os.path.expanduser("~"), "AppData", "Roaming", "CherryStudioDev"
-        )
+        base_dir = os.environ.get("EUREKA_DEV_USER_DATA") or _default_user_data_base()
         return base_dir + tpl[len("<userData>"):]
     if tpl.startswith("<projectRoot>/"):
         return os.path.join(project_root(), tpl[len("<projectRoot>/"):])

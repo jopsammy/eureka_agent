@@ -98,12 +98,12 @@ const NodeLabelImpl = ({ node, arbitrationStatus, arbitrationText }: NodeLabelPr
       data-cluster-label={node.id}
       data-cluster-label-chrome="true"
       data-cluster-node-terminal={terminal ? (terminal.terminalState ?? 'cancelled') : undefined}
-      data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:66:5:NodeChrome" >
+      data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:66:5:NodeChrome" >
       {arbitrationStatus ? (
         <ArbitrationBadge
           $tone={arbitrationStatus}
           data-cluster-arbitration-badge={arbitrationStatus}
-          title={`${ARBITRATION_STATUS_LABELS[arbitrationStatus]}（叠加态，不替代会话状态）`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:68:9:ArbitrationBadge" >
+          title={`${ARBITRATION_STATUS_LABELS[arbitrationStatus]}（叠加态，不替代会话状态）`} data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:68:9:ArbitrationBadge" >
           {arbitrationText}
         </ArbitrationBadge>
       ) : null}
@@ -998,8 +998,8 @@ export const ClusterLabelLayer = ({
 
   r12MarkLatest('label_end')
   return (
-    <Overlay ref={overlayRef} data-label-layer="true" data-label-reduced={reduced ? '1' : '0'} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:584:5:Overlay" >
-      <LeaderSvg aria-hidden="true" data-label-leaders="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:585:7:LeaderSvg" >
+    <Overlay ref={overlayRef} data-label-layer="true" data-label-reduced={reduced ? '1' : '0'} data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:584:5:Overlay" >
+      <LeaderSvg aria-hidden="true" data-label-leaders="true" data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:585:7:LeaderSvg" >
         {nplus
           ? rendered.map((label) =>
               label.leader ? (
@@ -1008,7 +1008,7 @@ export const ClusterLabelLayer = ({
             )
           : rendered.map((label) =>
               label.leader ? (
-                <g key={`leader-${label.id}`} data-label-leader={label.id} data-leader-len={label.leader.len} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:588:13:g" >
+                <g key={`leader-${label.id}`} data-label-leader={label.id} data-leader-len={label.leader.len} data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:588:13:g" >
                   <line
                     x1={round1(label.leader.x1)}
                     y1={round1(label.leader.y1)}
@@ -1016,8 +1016,8 @@ export const ClusterLabelLayer = ({
                     y2={round1(label.leader.y2)}
                     data-leader-pinned={label.pinned ? '1' : undefined}
                     strokeDasharray={label.pinned ? '2 4' : undefined}
-                   data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:589:15:line" />
-                  <circle cx={round1(label.leader.x2)} cy={round1(label.leader.y2)} r={1.5}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:597:15:circle" />
+                   data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:589:15:line" />
+                  <circle cx={round1(label.leader.x2)} cy={round1(label.leader.y2)} r={1.5}  data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:597:15:circle" />
                 </g>
               ) : null
             )}
@@ -1086,7 +1086,7 @@ export const ClusterLabelLayer = ({
                 onClick={(event) => {
                   event.stopPropagation()
                   if (node) onActivate?.(node, label.point)
-                }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:603:9:Label" >
+                }} data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:603:9:Label" >
                 {label.text}
               </Label>
             )
@@ -1096,26 +1096,26 @@ export const ClusterLabelLayer = ({
           data-hover-card-anchor={cardNode.id}
           style={{
             transform: `translate3d(${Math.round(cardAnchor.x)}px, ${Math.round(cardAnchor.y)}px, 0)`
-          }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:639:9:HoverAnchor" >
+          }} data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:639:9:HoverAnchor" >
           <HoverCard
             data-hover-card={cardNode.id}
             data-hover-card-state={cardLeaving ? 'leaving' : 'visible'}
             role="tooltip"
             $reduced={reduced}
-            $leaving={cardLeaving} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:644:11:HoverCard" >
-            <HoverTitle data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:650:13:HoverTitle">{cardNode.displayName || cardNode.id}</HoverTitle>
-            <HoverState data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:651:13:HoverState">{stateLabelOf(cardNode.state)}</HoverState>
+            $leaving={cardLeaving} data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:644:11:HoverCard" >
+            <HoverTitle data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:650:13:HoverTitle">{cardNode.displayName || cardNode.id}</HoverTitle>
+            <HoverState data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:651:13:HoverState">{stateLabelOf(cardNode.state)}</HoverState>
             {/* 只显示真实字段（P1-7 A）：名称/状态 + 上级；depth>1 才有分支；无源字段整行不出现。 */}
             {cardParentName ? (
-              <HoverField data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:654:15:HoverField">
-                <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:655:17:span">上级</span>
-                <b data-hover-field="parent" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:656:17:b" >{cardParentName}</b>
+              <HoverField data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:654:15:HoverField">
+                <span data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:655:17:span">上级</span>
+                <b data-hover-field="parent" data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:656:17:b" >{cardParentName}</b>
               </HoverField>
             ) : null}
             {cardBranchName ? (
-              <HoverField data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:660:15:HoverField">
-                <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:661:17:span">分支</span>
-                <b data-hover-field="branch" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/LabelLayer.tsx:662:17:b" >{cardBranchName}</b>
+              <HoverField data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:660:15:HoverField">
+                <span data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:661:17:span">分支</span>
+                <b data-hover-field="branch" data-insp-path="modules/模块12_集群树可视化/src/view/LabelLayer.tsx:662:17:b" >{cardBranchName}</b>
               </HoverField>
             ) : null}
           </HoverCard>

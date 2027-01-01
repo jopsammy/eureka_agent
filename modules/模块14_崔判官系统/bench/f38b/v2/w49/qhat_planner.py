@@ -926,21 +926,22 @@ def _finalize(report: dict, out_dir: str) -> None:
     with open(os.path.join(out_dir, "SUMMARY.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(L) + "\n")
 
+    _self_path = os.path.join(HERE, "qhat_planner.py").replace("\\", "/")
     # RED.log / GREEN.log
     with open(os.path.join(out_dir, "RED.log"), "w", encoding="utf-8") as fh:
         fh.write("=== RED: captured_frac >= 1.0 at %s (MUST raise) ===\n" % RED_CELL)
         fh.write((rg.get("RED_captured_ge_100pct") or {}).get("trace", "") + "\n")
         fh.write("recompute: python "
-                 "\"D:/eureka_agent/modules/模块14_崔判官系统/bench/f38b/v2/w49/qhat_planner.py\" "
-                 "--out <dir>\n")
+                 "\"%s\" "
+                 "--out <dir>\n" % _self_path)
     with open(os.path.join(out_dir, "GREEN.log"), "w", encoding="utf-8") as fh:
         fh.write("=== GREEN(1): all cells P_B >= P_C - 1e-9 (MUST pass) ===\n")
         fh.write((rg.get("GREEN_qhat_ge_uniform") or {}).get("trace", "") + "\n")
         fh.write("=== GREEN(2): all cells P_A >= P_B - 1e-9 (oracle upper bound; MUST pass) ===\n")
         fh.write((rg.get("GREEN_oracle_upper_bound") or {}).get("trace", "") + "\n")
         fh.write("\nrecompute: python "
-                 "\"D:/eureka_agent/modules/模块14_崔判官系统/bench/f38b/v2/w49/qhat_planner.py\" "
-                 "--out <dir>\n")
+                 "\"%s\" "
+                 "--out <dir>\n" % _self_path)
 
 
 def _fmt(x) -> str:

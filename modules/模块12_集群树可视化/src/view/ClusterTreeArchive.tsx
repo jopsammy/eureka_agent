@@ -36,10 +36,10 @@ export interface ClusterTreeFallbackViewProps {
 
 export const ClusterTreeFallbackView = ({ vm, layout, actions, onActivate }: ClusterTreeFallbackViewProps) => (
   <>
-    <LargeBanner data-cluster-iso-omitted={vm.order.length - CLUSTER_ISO_MAX_NODES} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:38:5:LargeBanner" >
+    <LargeBanner data-cluster-iso-omitted={vm.order.length - CLUSTER_ISO_MAX_NODES} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:38:5:LargeBanner" >
       节点 {vm.order.length} 超过空间视图上限 {CLUSTER_ISO_MAX_NODES}；已回退行窗口，显式省略 {vm.order.length - CLUSTER_ISO_MAX_NODES} 个（不静默丢节点）
     </LargeBanner>
-    <ViewportWrap data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:41:5:ViewportWrap">
+    <ViewportWrap data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:41:5:ViewportWrap">
       <ClusterTreeViewport
         vm={vm}
         layout={layout}
@@ -53,14 +53,14 @@ export const ClusterTreeFallbackView = ({ vm, layout, actions, onActivate }: Clu
             onActivate={(n) => onActivate(n)}
             actions={actions}
             dataNodeAttribute="data-cluster-render-node"
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:48:11:ClusterTreeNode" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:48:11:ClusterTreeNode" />
         )}
-       data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:42:7:ClusterTreeViewport" />
+       data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:42:7:ClusterTreeViewport" />
     </ViewportWrap>
   </>
 )
 
-export const ClusterEmptyState = () => <EmptyState data-cluster-empty="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:62:40:EmptyState" >无会话节点</EmptyState>
+export const ClusterEmptyState = () => <EmptyState data-cluster-empty="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:62:40:EmptyState" >无会话节点</EmptyState>
 
 const EmptyState = styled.div`
   padding: 18px 10px;
@@ -357,7 +357,7 @@ const ArchiveThumb = ({
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label={`${kind} 缩略拓扑`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:345:5:ThumbSvg" >
+      aria-label={`${kind} 缩略拓扑`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:345:5:ThumbSvg" >
       <line
         data-thumb-baseline={kind}
         x1={6}
@@ -366,7 +366,7 @@ const ArchiveThumb = ({
         y2={height - 4}
         stroke={G4_TOKENS.line}
         strokeWidth={1}
-       data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:355:7:line" />
+       data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:355:7:line" />
       {layout.edges.map((edge) => (
         <line
           key={`edge-${edge.child.id}`}
@@ -378,7 +378,7 @@ const ArchiveThumb = ({
           stroke={G4_TOKENS.lineStrong}
           strokeOpacity={0.5}
           strokeWidth={spec.radius >= 2.4 ? 1 : 0.9}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:365:9:line" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:365:9:line" />
       ))}
       {layout.branchLabels.map((branch) => (
         <text
@@ -387,7 +387,7 @@ const ArchiveThumb = ({
           x={branch.x + 3}
           y={branch.y - 2}
           fontSize={labelFontSize}
-          fill={G4_TOKENS.muted} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:378:9:text" >
+          fill={G4_TOKENS.muted} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:378:9:text" >
           {branch.label}
         </text>
       ))}
@@ -420,7 +420,7 @@ const ArchiveThumb = ({
                     activate?.()
                   }
                 : undefined
-            } data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:393:11:g" >
+            } data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:393:11:g" >
             {point.anomaly ? (
               <circle
                 data-thumb-ring={point.id}
@@ -431,7 +431,7 @@ const ArchiveThumb = ({
                 stroke={G4_TOKENS.rust}
                 strokeWidth={0.8}
                 strokeOpacity={0.75}
-               data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:419:15:circle" />
+               data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:419:15:circle" />
             ) : null}
             <circle
               data-thumb-dot={point.id}
@@ -443,7 +443,7 @@ const ArchiveThumb = ({
               fillOpacity={point.anomaly ? 0.78 : point.isRoot ? 0.9 : 0.55}
               stroke={G4_TOKENS.stageSolid}
               strokeWidth={0.35}
-             data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:430:13:circle" />
+             data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:430:13:circle" />
           </g>
         )
       })}
@@ -524,38 +524,38 @@ export const ClusterTreeArchiveView = ({
       data-archive-current-origin={archive.currentOrigin ?? ''}
       data-archive-history-count={archive.history.length}
       data-archive-unassigned-count={archive.unassignedNodeIds.length}
-     data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:506:5:ArchiveRoot" >
-      <ArchiveHead data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:514:7:ArchiveHead">
-        <span data-archive-title="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:515:9:span" >回合归档</span>
+     data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:506:5:ArchiveRoot" >
+      <ArchiveHead data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:514:7:ArchiveHead">
+        <span data-archive-title="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:515:9:span" >回合归档</span>
         {/* 作用域诚实标注：历史仅本次面板观测期间驻留内存（不持久化）。 */}
-        <MemoryScopeChip data-archive-memory-scope="true" title="历史回合仅保留在本会话内存中（不写盘）" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:517:9:MemoryScopeChip" >
+        <MemoryScopeChip data-archive-memory-scope="true" title="历史回合仅保留在本会话内存中（不写盘）" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:517:9:MemoryScopeChip" >
           本会话内
         </MemoryScopeChip>
       </ArchiveHead>
 
-      <M0Card $compact={compact} data-archive-m0="true" data-origin-id={archive.currentOrigin ?? ''} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:522:7:M0Card" >
+      <M0Card $compact={compact} data-archive-m0="true" data-origin-id={archive.currentOrigin ?? ''} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:522:7:M0Card" >
         {compact ? (
-          <M0Row data-archive-m0-row="compact" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:524:11:M0Row" >
-            <M0Kicker data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:525:13:M0Kicker">当前回合</M0Kicker>
-            <M0Title $compact data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:526:13:M0Title" >{rootInputSummary ?? (archive.currentTurn ? '当前回合拓扑' : '当前回合原点未知')}</M0Title>
-            <M0Meta data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:527:13:M0Meta">
-              <span data-archive-m0-count={currentIds.length} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:528:15:span" >{currentIds.length} 节点</span>
+          <M0Row data-archive-m0-row="compact" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:524:11:M0Row" >
+            <M0Kicker data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:525:13:M0Kicker">当前回合</M0Kicker>
+            <M0Title $compact data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:526:13:M0Title" >{rootInputSummary ?? (archive.currentTurn ? '当前回合拓扑' : '当前回合原点未知')}</M0Title>
+            <M0Meta data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:527:13:M0Meta">
+              <span data-archive-m0-count={currentIds.length} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:528:15:span" >{currentIds.length} 节点</span>
             </M0Meta>
-            <M0ThumbWrap $w={m0Spec.width} $h={m0Spec.height} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:530:13:M0ThumbWrap" >
-              <ArchiveThumb kind="M0" vm={vm} nodeIds={m0NodeIds} detailMode={detailMode} onSelectNode={selectM0}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:531:15:ArchiveThumb" />
+            <M0ThumbWrap $w={m0Spec.width} $h={m0Spec.height} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:530:13:M0ThumbWrap" >
+              <ArchiveThumb kind="M0" vm={vm} nodeIds={m0NodeIds} detailMode={detailMode} onSelectNode={selectM0}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:531:15:ArchiveThumb" />
             </M0ThumbWrap>
           </M0Row>
         ) : (
           <>
-            <M0Main data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:536:13:M0Main">
-              <M0Kicker data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:537:15:M0Kicker">当前回合</M0Kicker>
-              <M0Title data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:538:15:M0Title">{rootInputSummary ?? (archive.currentTurn ? '当前回合拓扑' : '当前回合原点未知')}</M0Title>
-              <M0Meta data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:539:15:M0Meta">
-                <span data-archive-m0-count={currentIds.length} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:540:17:span" >{currentIds.length} 节点</span>
+            <M0Main data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:536:13:M0Main">
+              <M0Kicker data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:537:15:M0Kicker">当前回合</M0Kicker>
+              <M0Title data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:538:15:M0Title">{rootInputSummary ?? (archive.currentTurn ? '当前回合拓扑' : '当前回合原点未知')}</M0Title>
+              <M0Meta data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:539:15:M0Meta">
+                <span data-archive-m0-count={currentIds.length} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:540:17:span" >{currentIds.length} 节点</span>
               </M0Meta>
             </M0Main>
-            <M0ThumbWrap $w={m0Spec.width} $h={m0Spec.height} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:543:13:M0ThumbWrap" >
-              <ArchiveThumb kind="M0" vm={vm} nodeIds={m0NodeIds} detailMode={detailMode} onSelectNode={selectM0}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:544:15:ArchiveThumb" />
+            <M0ThumbWrap $w={m0Spec.width} $h={m0Spec.height} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:543:13:M0ThumbWrap" >
+              <ArchiveThumb kind="M0" vm={vm} nodeIds={m0NodeIds} detailMode={detailMode} onSelectNode={selectM0}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:544:15:ArchiveThumb" />
             </M0ThumbWrap>
           </>
         )}
@@ -563,14 +563,14 @@ export const ClusterTreeArchiveView = ({
 
       {/* 未归属：只在 count>0 时出现，只报数量（不把内部会话 id 铺给用户）。 */}
       {archive.unassignedNodeIds.length > 0 ? (
-        <UnassignedBox data-archive-unassigned="true" data-count={archive.unassignedNodeIds.length} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:552:9:UnassignedBox" >
+        <UnassignedBox data-archive-unassigned="true" data-count={archive.unassignedNodeIds.length} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:552:9:UnassignedBox" >
           未归属 {archive.unassignedNodeIds.length} 个节点
         </UnassignedBox>
       ) : null}
 
-      <HistoryList data-archive-history="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:557:7:HistoryList" >
+      <HistoryList data-archive-history="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:557:7:HistoryList" >
         {archive.history.length === 0 ? (
-          <HistoryEmpty data-archive-history-empty="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:559:11:HistoryEmpty" >本会话内暂无历史回合（新回合开始后自动归档）</HistoryEmpty>
+          <HistoryEmpty data-archive-history-empty="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:559:11:HistoryEmpty" >本会话内暂无历史回合（新回合开始后自动归档）</HistoryEmpty>
         ) : (
           archive.history.map((record: any) => {
             const origin = record.originInputId
@@ -582,17 +582,17 @@ export const ClusterTreeArchiveView = ({
                 data-archive-m1="true"
                 data-origin-id={origin ?? ''}
                 data-expanded={expanded ? 'true' : 'false'}
-               data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:565:15:TurnRow" >
+               data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:565:15:TurnRow" >
                 <RowHead
                   type="button"
                   data-archive-row-toggle="true"
                   aria-expanded={expanded}
                   onClick={() => setExpandedOrigin(expanded ? null : origin)}
-                 data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:572:17:RowHead" >
-                  {record.createdAt ? <RowTime data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:578:39:RowTime">{formatStamp(record.createdAt)}</RowTime> : null}
-                  <RowTitle data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:579:19:RowTitle">{record.rootInputSummary || '（无摘要）'}</RowTitle>
-                  <RowMeta data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:580:19:RowMeta">{record.nodeIds.length} 节点</RowMeta>
-                  <RowChev data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:581:19:RowChev">{expanded ? '▾' : '▸'}</RowChev>
+                 data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:572:17:RowHead" >
+                  {record.createdAt ? <RowTime data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:578:39:RowTime">{formatStamp(record.createdAt)}</RowTime> : null}
+                  <RowTitle data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:579:19:RowTitle">{record.rootInputSummary || '（无摘要）'}</RowTitle>
+                  <RowMeta data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:580:19:RowMeta">{record.nodeIds.length} 节点</RowMeta>
+                  <RowChev data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:581:19:RowChev">{expanded ? '▾' : '▸'}</RowChev>
                 </RowHead>
                 {/* 永久可见回放入口（不是 hover / 不是展开后才出现）。 */}
                 <ReplayRowButton
@@ -600,25 +600,25 @@ export const ClusterTreeArchiveView = ({
                   data-cluster-replay-enter={origin ?? ''}
                   data-archive-replay-enter="true"
                   title="在集群树舞台中只读回放该回合"
-                  onClick={() => onReplayTurn?.(record)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:584:17:ReplayRowButton" >
+                  onClick={() => onReplayTurn?.(record)} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:584:17:ReplayRowButton" >
                   查看该回合
                 </ReplayRowButton>
-                <RowThumbWrap $w={m1Spec.width} $h={m1Spec.height} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:592:17:RowThumbWrap" >
+                <RowThumbWrap $w={m1Spec.width} $h={m1Spec.height} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:592:17:RowThumbWrap" >
                   <ArchiveThumb
                     kind="M1"
                     vm={record.snapshot}
                     nodeIds={record.nodeIds}
                     detailMode={detailMode}
                     onSelectNode={onSelectNode ? (id: string) => onSelectNode(id, record.snapshot) : undefined}
-                   data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:593:19:ArchiveThumb" />
+                   data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:593:19:ArchiveThumb" />
                 </RowThumbWrap>
                 {expanded ? (
-                  <RowBody data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:602:19:RowBody">
+                  <RowBody data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:602:19:RowBody">
                     <RowSelect
                       type="button"
                       data-archive-m2-select="true"
                       onClick={() => setSelectedOrigin(record.originInputId)}
-                     data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:603:21:RowSelect" >
+                     data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:603:21:RowSelect" >
                       回合拓扑图
                     </RowSelect>
                   </RowBody>
@@ -636,19 +636,19 @@ export const ClusterTreeArchiveView = ({
           data-archive-m2="true"
           data-detail-mode={detailMode}
           data-readonly="true"
-          data-origin-id={selectedRecord?.originInputId ?? archive.currentOrigin ?? ''} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:621:9:M2Panel" >
-          <M2Head data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:626:11:M2Head">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:627:13:span">回合拓扑图</span>
-            <span data-archive-m2-readonly="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:628:13:span" >只读</span>
+          data-origin-id={selectedRecord?.originInputId ?? archive.currentOrigin ?? ''} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:621:9:M2Panel" >
+          <M2Head data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:626:11:M2Head">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:627:13:span">回合拓扑图</span>
+            <span data-archive-m2-readonly="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:628:13:span" >只读</span>
           </M2Head>
-          <M2Canvas $compact={compact} $interactive={!!onSelectNode} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:630:11:M2Canvas" >
+          <M2Canvas $compact={compact} $interactive={!!onSelectNode} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:630:11:M2Canvas" >
             <ArchiveThumb
               kind="M2"
               vm={m2Vm as ClusterTreeVM}
               nodeIds={m2Ids}
               detailMode={detailMode}
               onSelectNode={selectM2}
-             data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:631:13:ArchiveThumb" />
+             data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeArchive.tsx:631:13:ArchiveThumb" />
           </M2Canvas>
         </M2Panel>
       ) : null}

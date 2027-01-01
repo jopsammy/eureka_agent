@@ -445,7 +445,7 @@ const IsoNodeImpl = ({
         onClick={handleActivate}
         onKeyDown={handleKeyDown}
         onMouseEnter={() => onHover(node.id)}
-        onMouseLeave={() => onHover(null)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:201:7:NodeWrap" >
+        onMouseLeave={() => onHover(null)} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:201:7:NodeWrap" >
         <AnchorLayer $left={hitBox.anchorLeft} $top={hitBox.anchorTop}>
         <CubeComp
           state={node.state}
@@ -455,14 +455,14 @@ const IsoNodeImpl = ({
           nodeId={node.id}
           g3={point.depth <= 1}
           rootPhase={isRoot ? rootPhase : undefined}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:242:9:Cube" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:242:9:Cube" />
         {/* R9 usage：复用徽标 ×count（绝对定位，不参与 NodeWrap 布局流 / 不改兄弟位置）。 */}
         {usage ? (
           <UsageBadge
             data-r9-usage-badge={String(usage.usageCount)}
             aria-hidden="true"
             style={{ position: 'absolute', right: -6, top: -6, pointerEvents: 'none' }}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:247:11:UsageBadge" >
+           data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:247:11:UsageBadge" >
             ×{usage.usageCount}
           </UsageBadge>
         ) : null}
@@ -470,7 +470,7 @@ const IsoNodeImpl = ({
           <RootArbitrationBadge
             $tone={arbitrationStatus}
             data-cluster-arbitration-badge={arbitrationStatus}
-            title={`${ARBITRATION_STATUS_LABELS[arbitrationStatus]}（叠加态，不替代会话状态）`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:251:11:RootArbitrationBadge" >
+            title={`${ARBITRATION_STATUS_LABELS[arbitrationStatus]}（叠加态，不替代会话状态）`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:251:11:RootArbitrationBadge" >
             {arbitrationText}
           </RootArbitrationBadge>
         ) : null}
@@ -479,7 +479,7 @@ const IsoNodeImpl = ({
             node={node}
             arbitrationStatus={arbitrationStatus}
             arbitrationText={arbitrationText}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:259:11:NodeLabel" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:259:11:NodeLabel" />
         ) : null}
         <NodeActionPanel
           node={node}
@@ -491,7 +491,7 @@ const IsoNodeImpl = ({
           arbitrationStatus={arbitrationStatus}
           open={confirming}
           onClose={onCloseConfirm}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:265:9:NodeActionPanel" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:265:9:NodeActionPanel" />
         </AnchorLayer>
       </NodeWrap>
     )
@@ -1847,17 +1847,17 @@ export const ClusterTreeCanvas = memo(function ClusterTreeCanvasComponent({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
-      onClick={handleStageClick} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:989:5:Stage" >
+      onClick={handleStageClick} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:989:5:Stage" >
       {factsStoreActive ? <NodeFactsMarker /> : null}
-      <Canvas data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1008:7:Canvas">
-        {bgLive ? <BackgroundFx alive={alive}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1009:19:BackgroundFx" /> : null}
+      <Canvas data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1008:7:Canvas">
+        {bgLive ? <BackgroundFx alive={alive}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1009:19:BackgroundFx" /> : null}
         <World
           data-camera-focus={camera?.id}
           data-focus-ms={String(focusMs)}
           data-camera-k={camera ? camera.k.toFixed(2) : undefined}
           data-camera-tx={camera ? String(Math.round(camera.tx)) : undefined}
           data-camera-ty={camera ? String(Math.round(camera.ty)) : undefined}
-          style={worldStyle} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1010:9:World" >
+          style={worldStyle} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1010:9:World" >
           <Rails
             aria-hidden="true"
             data-cluster-iso-rails={rails.length}
@@ -1867,11 +1867,11 @@ export const ClusterTreeCanvas = memo(function ClusterTreeCanvasComponent({
               top: iso.bounds.minY,
               width: Math.max(1, iso.bounds.maxX - iso.bounds.minX),
               height: Math.max(1, iso.bounds.maxY - iso.bounds.minY)
-            }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1017:11:Rails" >
-            <defs data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1027:13:defs">
-              <radialGradient id={CLUSTER_POOL_GRAD_ID} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1028:15:radialGradient" >
-                <stop offset="0" stopColor="#B4762F" stopOpacity={0.1}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1029:17:stop" />
-                <stop offset="1" stopColor="#B4762F" stopOpacity={0}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1030:17:stop" />
+            }} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1017:11:Rails" >
+            <defs data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1027:13:defs">
+              <radialGradient id={CLUSTER_POOL_GRAD_ID} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1028:15:radialGradient" >
+                <stop offset="0" stopColor="#B4762F" stopOpacity={0.1}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1029:17:stop" />
+                <stop offset="1" stopColor="#B4762F" stopOpacity={0}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1030:17:stop" />
               </radialGradient>
             </defs>
             {/* 地面：pool 椭圆（根下方）+ 每层台地菱形（仅视觉，不改 depth 常量）。 */}
@@ -1882,14 +1882,14 @@ export const ClusterTreeCanvas = memo(function ClusterTreeCanvasComponent({
               rx={5 * ground.baseL}
               ry={2.4 * ground.baseL}
               fill={`url(#${CLUSTER_POOL_GRAD_ID})`}
-             data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1034:13:ellipse" />
+             data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1034:13:ellipse" />
             {ground.depths.map((depth: number) => (
               <path
                 key={`terrace-${depth}`}
                 className="terrace"
                 data-cluster-terrace={depth}
                 d={`M ${-ground.span} ${-depth * ground.gap} L 0 ${-depth * ground.gap - ground.ry} L ${ground.span} ${-depth * ground.gap} L 0 ${-depth * ground.gap + ground.ry} Z`}
-               data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1043:15:path" />
+               data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1043:15:path" />
             ))}
             {rails.map((rail: any) => (
               <RailView key={rail.id} rail={rail} factsStoreActive={factsStoreActive} />
@@ -1902,8 +1902,8 @@ export const ClusterTreeCanvas = memo(function ClusterTreeCanvasComponent({
                 data-flow-pps="18"
                 r={1.7}
                 className="flow-dot"
-                style={{ animationDuration: `${rail.duration.toFixed(2)}s` }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1065:15:circle" >
-                <animateMotion dur={`${rail.duration.toFixed(2)}s`} repeatCount="indefinite" path={rail.d}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1072:17:animateMotion" />
+                style={{ animationDuration: `${rail.duration.toFixed(2)}s` }} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1065:15:circle" >
+                <animateMotion dur={`${rail.duration.toFixed(2)}s`} repeatCount="indefinite" path={rail.d}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1072:17:animateMotion" />
               </circle>
             ))}
           </Rails>
@@ -1942,7 +1942,7 @@ export const ClusterTreeCanvas = memo(function ClusterTreeCanvasComponent({
                 rootPhase={rootPhase}
                 swap={swapsByNodeId?.[point.id]}
                 subtreeActivity={resolveSubtreeActivity?.(point.id)}
-               data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1081:15:IsoNode" />
+               data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1081:15:IsoNode" />
             )
           })}
           {/* R9 intent ghost overlay：与真实节点同处 World（随相机缩放），不可点击。 */}
@@ -1950,7 +1950,7 @@ export const ClusterTreeCanvas = memo(function ClusterTreeCanvasComponent({
             data-r9-pending-intents={String(
               intentGhosts ? intentGhosts.length : Math.max(0, pendingIntents ?? 0)
             )}
-            data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:GhostLayer" >
+            data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:GhostLayer" >
             {(intentGhosts ?? []).map((placement) => (
               <ClusterIntentGhost
                 key={placement.ghost.intentKey}
@@ -1965,7 +1965,7 @@ export const ClusterTreeCanvas = memo(function ClusterTreeCanvasComponent({
         {/* 标签层不在 World 内（不被 scale）：同一相机状态在同一 render tick 投影。
             R5-03：以「安全区容器」把可用宽扣到右侧详情列之外——标签求解/避免浮层都用扣后宽度
             （不修改 LabelLayer 文件；接口冻结 = 容器宽度即 `safeRight` 语义，后继可由 D 组改为 prop）。 */}
-        <LabelSafeRegion $safeRight={effectiveSafeRight} data-label-safe-region={effectiveSafeRight} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1105:9:LabelSafeRegion" >
+        <LabelSafeRegion $safeRight={effectiveSafeRight} data-label-safe-region={effectiveSafeRight} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1105:9:LabelSafeRegion" >
           <ClusterLabelLayer
             vm={vm}
             points={points}
@@ -1976,7 +1976,7 @@ export const ClusterTreeCanvas = memo(function ClusterTreeCanvasComponent({
             reduced={reduced}
             onActivate={handleSelect}
             terminalFacts={legacyTerminalFacts}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1106:11:ClusterLabelLayer" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1106:11:ClusterLabelLayer" />
         </LabelSafeRegion>
       </Canvas>
     </Stage>
@@ -2074,7 +2074,7 @@ const BackgroundFx = ({ alive }: { alive: number }) => {
   })
 
   return (
-    <BgFx aria-hidden="true" data-bg-layer="true" data-bg-alive={String(alive)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1212:5:BgFx" >
+    <BgFx aria-hidden="true" data-bg-layer="true" data-bg-alive={String(alive)} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1212:5:BgFx" >
       {[0, 1, 2].map((i) => {
         const y = height * (0.3 + i * 0.2)
         const amp = height * (0.06 + i * 0.02)
@@ -2083,15 +2083,15 @@ const BackgroundFx = ({ alive }: { alive: number }) => {
             key={`bg-line-${i}`}
             data-bg-line={i}
             d={`M ${-40} ${Math.round(y)} C ${Math.round(width * 0.28)} ${Math.round(y - amp)} ${Math.round(width * 0.68)} ${Math.round(y + amp)} ${width + 40} ${Math.round(y)}`}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1217:11:BgLine" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1217:11:BgLine" />
         )
       })}
       {cubes.map((cube) => (
-        <g key={`bg-cube-${cube.i}`} transform={`translate(${cube.x} ${cube.y})`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1225:9:g" >
-          <BgCube data-bg-particle="1" data-bg-size={BG_SIZES[cube.i % BG_SIZES.length]} style={cube.style} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1226:11:BgCube" >
-            <polygon className="bg-face-left" points={cube.left}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1227:13:polygon" />
-            <polygon className="bg-face-right" points={cube.right}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1228:13:polygon" />
-            <polygon className="bg-face-top" points={cube.top}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1229:13:polygon" />
+        <g key={`bg-cube-${cube.i}`} transform={`translate(${cube.x} ${cube.y})`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1225:9:g" >
+          <BgCube data-bg-particle="1" data-bg-size={BG_SIZES[cube.i % BG_SIZES.length]} style={cube.style} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1226:11:BgCube" >
+            <polygon className="bg-face-left" points={cube.left}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1227:13:polygon" />
+            <polygon className="bg-face-right" points={cube.right}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1228:13:polygon" />
+            <polygon className="bg-face-top" points={cube.top}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeCanvas.tsx:1229:13:polygon" />
           </BgCube>
         </g>
       ))}

@@ -317,7 +317,7 @@ export const NodeDetailCardImpl = ({
     outputDisplay ? (
       renderMarkdown(outputDisplay)
     ) : (
-      <p data-output-placeholder="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:305:7:p" >{outputPlaceholder ?? '无汇报'}</p>
+      <p data-output-placeholder="true" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:305:7:p" >{outputPlaceholder ?? '无汇报'}</p>
     )
 
   const taskSourceTitle = inputSource === 'block' ? '任务数据来源：委派块（子会话消息未就绪时的兜底）' : undefined
@@ -344,47 +344,47 @@ export const NodeDetailCardImpl = ({
   /** R5 详情一致性：compact 抽屉补齐卡片元信息（缺源整行省略，不编造）。 */
   const drawerMeta = mode === 'compact' ? (
     <>
-      <CardRows $mode="compact" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:332:7:CardRows" >
-        <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:333:9:CardRow">
-          <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:334:11:span">上级</span>
-          <b data-review-field="parent" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:335:11:b" >{parentName}</b>
+      <CardRows $mode="compact" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:332:7:CardRows" >
+        <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:333:9:CardRow">
+          <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:334:11:span">上级</span>
+          <b data-review-field="parent" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:335:11:b" >{parentName}</b>
         </CardRow>
         {branch ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:338:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:339:13:span">分支</span>
-            <b data-review-field="branch" title={branch.title} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:340:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:338:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:339:13:span">分支</span>
+            <b data-review-field="branch" title={branch.title} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:340:13:b" >
               {branch.label}
             </b>
           </CardRow>
         ) : null}
         {createdLabel ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:346:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:347:13:span">创建</span>
-            <b data-review-field="created" title={detail?.createdAt ?? undefined} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:348:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:346:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:347:13:span">创建</span>
+            <b data-review-field="created" title={detail?.createdAt ?? undefined} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:348:13:b" >
               {createdLabel}
             </b>
           </CardRow>
         ) : null}
         {elapsedLabel ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:354:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:355:13:span">耗时</span>
-            <b data-review-field="elapsed" title={`子会话运行时长 ${elapsedLabel}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:356:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:354:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:355:13:span">耗时</span>
+            <b data-review-field="elapsed" title={`子会话运行时长 ${elapsedLabel}`} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:356:13:b" >
               {elapsedLabel}
             </b>
           </CardRow>
         ) : null}
         {toolsCount !== null && toolsCount !== undefined ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:362:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:363:13:span">工具</span>
-            <b data-review-field="tools" title={`工具调用 ${toolsCount} 次`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:364:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:362:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:363:13:span">工具</span>
+            <b data-review-field="tools" title={`工具调用 ${toolsCount} 次`} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:364:13:b" >
               {String(toolsCount)}
             </b>
           </CardRow>
         ) : null}
         {terminationInfo ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:370:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:371:13:span">终止</span>
-            <b data-review-field="termination" title={terminationText} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:372:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:370:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:371:13:span">终止</span>
+            <b data-review-field="termination" title={terminationText} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:372:13:b" >
               {terminationText}
             </b>
           </CardRow>
@@ -394,9 +394,9 @@ export const NodeDetailCardImpl = ({
         <LastToolRow
           data-review-field="lastTool"
           data-last-tool-live={lastToolLive ? 'true' : undefined}
-          title={`最后工具：${lastTool}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:379:9:LastToolRow" >
-          <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:383:11:span">最后工具</span>
-          <b data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:384:11:b">{lastTool}</b>
+          title={`最后工具：${lastTool}`} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:379:9:LastToolRow" >
+          <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:383:11:span">最后工具</span>
+          <b data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:384:11:b">{lastTool}</b>
         </LastToolRow>
       ) : null}
     </>
@@ -404,8 +404,8 @@ export const NodeDetailCardImpl = ({
 
   /** R5 详情一致性：compact 抽屉 footer 复用卡片按钮组件与 handler（不重复业务逻辑）。 */
   const drawerFooter = mode === 'compact' ? (
-    <CardActions data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:392:5:CardActions">
-      <CardJump type="button" data-jump-session="true" disabled={jumpDisabled} title={jumpTitle} onClick={handleJump} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:393:7:CardJump" >
+    <CardActions data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:392:5:CardActions">
+      <CardJump type="button" data-jump-session="true" disabled={jumpDisabled} title={jumpTitle} onClick={handleJump} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:393:7:CardJump" >
         跳转会话
       </CardJump>
       {canTerminate ? (
@@ -416,7 +416,7 @@ export const NodeDetailCardImpl = ({
           data-cluster-action-blocked={terminateBlocked ? arbitrationStatus : undefined}
           disabled={terminateDisabled}
           title={terminateTitle}
-          onClick={handleTerminate} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:397:9:CardTerminate" >
+          onClick={handleTerminate} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:397:9:CardTerminate" >
           {terminateLabel}
         </CardTerminate>
       ) : null}
@@ -432,69 +432,69 @@ export const NodeDetailCardImpl = ({
       data-readonly={readonly ? 'true' : undefined}
       role="dialog"
       aria-label={`节点详情 ${name}`}
-      $mode={mode} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:412:5:CardRoot" >
-      <CardTop data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:421:7:CardTop">
-        <CardTitle title={name} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:422:9:CardTitle" >{name}</CardTitle>
-        <CardState data-card-state={node.state} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:423:9:CardState" >{CARD_STATE_LABELS[node.state] ?? node.state}</CardState>
-        {readonly ? <CardReadonly data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:424:21:CardReadonly">只读</CardReadonly> : null}
+      $mode={mode} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:412:5:CardRoot" >
+      <CardTop data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:421:7:CardTop">
+        <CardTitle title={name} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:422:9:CardTitle" >{name}</CardTitle>
+        <CardState data-card-state={node.state} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:423:9:CardState" >{CARD_STATE_LABELS[node.state] ?? node.state}</CardState>
+        {readonly ? <CardReadonly data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:424:21:CardReadonly">只读</CardReadonly> : null}
         <CardClose
           type="button"
           data-card-close="true"
           aria-label="关闭节点卡"
           title="关闭（Esc）"
-          onClick={onClose} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:425:9:CardClose" >
+          onClick={onClose} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:425:9:CardClose" >
           ×
         </CardClose>
       </CardTop>
-      <CardRows $mode={mode} data-card-rows="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:434:7:CardRows" >
-        <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:435:9:CardRow">
-          <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:436:11:span">上级</span>
-          <b data-card-field="parent" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:437:11:b" >{parentName}</b>
+      <CardRows $mode={mode} data-card-rows="true" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:434:7:CardRows" >
+        <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:435:9:CardRow">
+          <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:436:11:span">上级</span>
+          <b data-card-field="parent" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:437:11:b" >{parentName}</b>
         </CardRow>
         {branch ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:440:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:441:13:span">分支</span>
-            <b data-card-field="branch" data-field-state="wired" title={branch.title} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:442:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:440:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:441:13:span">分支</span>
+            <b data-card-field="branch" data-field-state="wired" title={branch.title} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:442:13:b" >
               {branch.label}
             </b>
           </CardRow>
         ) : null}
         {createdLabel ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:448:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:449:13:span">创建</span>
-            <b data-card-field="created" data-field-state="wired" title={detail?.createdAt ?? undefined} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:450:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:448:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:449:13:span">创建</span>
+            <b data-card-field="created" data-field-state="wired" title={detail?.createdAt ?? undefined} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:450:13:b" >
               {createdLabel}
             </b>
           </CardRow>
         ) : null}
         {elapsedLabel ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:456:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:457:13:span">耗时</span>
-            <b data-card-field="elapsed" data-field-state="wired" title={`子会话运行时长 ${elapsedLabel}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:458:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:456:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:457:13:span">耗时</span>
+            <b data-card-field="elapsed" data-field-state="wired" title={`子会话运行时长 ${elapsedLabel}`} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:458:13:b" >
               {elapsedLabel}
             </b>
           </CardRow>
         ) : null}
         {toolsCount !== null && toolsCount !== undefined ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:464:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:465:13:span">工具</span>
-            <b data-card-field="tools" data-field-state="wired" title={`工具调用 ${toolsCount} 次`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:466:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:464:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:465:13:span">工具</span>
+            <b data-card-field="tools" data-field-state="wired" title={`工具调用 ${toolsCount} 次`} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:466:13:b" >
               {String(toolsCount)}
             </b>
           </CardRow>
         ) : null}
         {anchorPath ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:472:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:473:13:span">证据</span>
-            <b data-card-anchor="true" title={anchorPath} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:474:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:472:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:473:13:span">证据</span>
+            <b data-card-anchor="true" title={anchorPath} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:474:13:b" >
               {anchorPath}
             </b>
           </CardRow>
         ) : null}
         {terminationInfo ? (
-          <CardRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:480:11:CardRow">
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:481:13:span">终止</span>
-            <b data-card-field="termination" title={terminationText} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:482:13:b" >
+          <CardRow data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:480:11:CardRow">
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:481:13:span">终止</span>
+            <b data-card-field="termination" title={terminationText} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:482:13:b" >
               {terminationText}
             </b>
           </CardRow>
@@ -504,52 +504,52 @@ export const NodeDetailCardImpl = ({
         <LastToolRow
           data-card-field="lastTool"
           data-last-tool-live={lastToolLive ? 'true' : undefined}
-          title={`最后工具：${lastTool}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:489:9:LastToolRow" >
-          <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:493:11:span">最后工具</span>
-          <b data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:494:11:b">{lastTool}</b>
+          title={`最后工具：${lastTool}`} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:489:9:LastToolRow" >
+          <span data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:493:11:span">最后工具</span>
+          <b data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:494:11:b">{lastTool}</b>
         </LastToolRow>
       ) : null}
       {childDetail?.status === 'loading' ? (
-        <DetailNote data-child-detail-status="loading" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:498:9:DetailNote" >正在读取子会话…</DetailNote>
+        <DetailNote data-child-detail-status="loading" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:498:9:DetailNote" >正在读取子会话…</DetailNote>
       ) : null}
       {childDetail?.status === 'error' ? (
-        <DetailNote data-child-detail-error="true" title={childDetail.error ?? undefined} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:501:9:DetailNote" >
+        <DetailNote data-child-detail-error="true" title={childDetail.error ?? undefined} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:501:9:DetailNote" >
           {childDetail.error ?? '子会话读取失败'}
         </DetailNote>
       ) : null}
       {/* R5-08：全屏 = 右侧详情列，任务/汇报全文内联（信息完整）。 */}
       {mode === 'full' ? (
-        <CardInlineDetail data-card-detail="inline" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:507:9:CardInlineDetail" >
-          <InlineGroupTitle data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:508:11:InlineGroupTitle">详情</InlineGroupTitle>
+        <CardInlineDetail data-card-detail="inline" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:507:9:CardInlineDetail" >
+          <InlineGroupTitle data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:508:11:InlineGroupTitle">详情</InlineGroupTitle>
           <InlineSection
             data-card-section="task"
             data-detail-source={taskSource}
-            title={taskSourceTitle} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:509:11:InlineSection" >
-            <InlineHead data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:513:13:InlineHead">
-              <b data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:514:15:b">任务</b>
-              {inputSource === 'block' ? <em data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:515:42:em">委派块</em> : null}
+            title={taskSourceTitle} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:509:11:InlineSection" >
+            <InlineHead data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:513:13:InlineHead">
+              <b data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:514:15:b">任务</b>
+              {inputSource === 'block' ? <em data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:515:42:em">委派块</em> : null}
             </InlineHead>
-            <InlineBody data-card-md="task" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:517:13:InlineBody" >
-              {inputMd ? renderMarkdown(inputMd) : <p data-card-empty="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:518:52:p" >{taskPlaceholder}</p>}
+            <InlineBody data-card-md="task" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:517:13:InlineBody" >
+              {inputMd ? renderMarkdown(inputMd) : <p data-card-empty="true" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:518:52:p" >{taskPlaceholder}</p>}
             </InlineBody>
           </InlineSection>
           <InlineSection
             data-card-section="report"
             data-output-kind={outputKind}
             data-detail-source={reportSource}
-            title={reportSourceTitle} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:521:11:InlineSection" >
-            <InlineHead data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:526:13:InlineHead">
-              <b data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:527:15:b">汇报</b>
-              {reportSource === 'block' ? <em data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:528:43:em">委派块</em> : null}
-              {reportSource === 'termination' ? <em data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:529:49:em">终止摘要</em> : null}
+            title={reportSourceTitle} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:521:11:InlineSection" >
+            <InlineHead data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:526:13:InlineHead">
+              <b data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:527:15:b">汇报</b>
+              {reportSource === 'block' ? <em data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:528:43:em">委派块</em> : null}
+              {reportSource === 'termination' ? <em data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:529:49:em">终止摘要</em> : null}
             </InlineHead>
-            <InlineBody data-card-md="report" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:531:13:InlineBody" >{renderOutputBody()}</InlineBody>
+            <InlineBody data-card-md="report" data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:531:13:InlineBody" >{renderOutputBody()}</InlineBody>
           </InlineSection>
         </CardInlineDetail>
       ) : null}
       {/* R5-09：单一「详情」入口；任务+汇报全文在抽屉内分区（不再两条摘要条）。 */}
       {mode === 'compact' ? (
-        <CardActions data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:537:9:CardActions">
+        <CardActions data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:537:9:CardActions">
           <DetailButton
             type="button"
             data-card-detail="open"
@@ -560,7 +560,7 @@ export const NodeDetailCardImpl = ({
               event.preventDefault()
               event.stopPropagation()
               setReviewSection('task')
-            }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:538:11:DetailButton" >
+            }} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:538:11:DetailButton" >
             详情
           </DetailButton>
           <CardJump
@@ -568,7 +568,7 @@ export const NodeDetailCardImpl = ({
             data-jump-session="true"
             disabled={jumpDisabled}
             title={jumpTitle}
-            onClick={handleJump} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:551:11:CardJump" >
+            onClick={handleJump} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:551:11:CardJump" >
             跳转会话
           </CardJump>
           {canTerminate ? (
@@ -579,19 +579,19 @@ export const NodeDetailCardImpl = ({
               data-cluster-action-blocked={terminateBlocked ? arbitrationStatus : undefined}
               disabled={terminateDisabled}
               title={terminateTitle}
-              onClick={handleTerminate} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:560:13:CardTerminate" >
+              onClick={handleTerminate} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:560:13:CardTerminate" >
               {terminateLabel}
             </CardTerminate>
           ) : null}
         </CardActions>
       ) : (
-        <CardActions data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:573:9:CardActions">
+        <CardActions data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:573:9:CardActions">
           <CardJump
             type="button"
             data-jump-session="true"
             disabled={jumpDisabled}
             title={jumpTitle}
-            onClick={handleJump} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:574:11:CardJump" >
+            onClick={handleJump} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:574:11:CardJump" >
             跳转会话
           </CardJump>
           {canTerminate ? (
@@ -602,7 +602,7 @@ export const NodeDetailCardImpl = ({
               data-cluster-action-blocked={terminateBlocked ? arbitrationStatus : undefined}
               disabled={terminateDisabled}
               title={terminateTitle}
-              onClick={handleTerminate} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:583:13:CardTerminate" >
+              onClick={handleTerminate} data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:583:13:CardTerminate" >
               {terminateLabel}
             </CardTerminate>
           ) : null}
@@ -622,7 +622,7 @@ export const NodeDetailCardImpl = ({
         meta={drawerMeta}
         footer={drawerFooter}
         onClose={() => setReviewSection(null)}
-       data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:596:7:ClusterTreeReviewDrawer" />
+       data-insp-path="modules/模块12_集群树可视化/src/view/NodeDetailCard.tsx:596:7:ClusterTreeReviewDrawer" />
     </CardRoot>
   )
 }

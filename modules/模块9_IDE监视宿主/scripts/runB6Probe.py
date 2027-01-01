@@ -14,6 +14,7 @@
 """
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,14 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULE9 = os.path.dirname(HERE)
 REPO_ROOT = os.path.dirname(os.path.dirname(MODULE9))
-ELECTRON = os.path.join(REPO_ROOT, 'cherry-studio-v1.9', 'node_modules', 'electron', 'dist', 'electron.exe')
+def _electron_bin():
+    dist = os.path.join(REPO_ROOT, 'cherry-studio-v1.9', 'node_modules', 'electron', 'dist')
+    if sys.platform == 'darwin':
+        return os.path.join(dist, 'Electron.app', 'Contents', 'MacOS', 'Electron')
+    return os.path.join(dist, 'electron.exe' if os.name == 'nt' else 'electron')
+
+
+ELECTRON = _electron_bin()
 PROBE_MAIN = os.path.join(HERE, 'electron', 'b6ProbeMain.cjs')
 SANDBOX = os.path.join(REPO_ROOT, 'sandbox', 'f7_baseline_probe')
 SYNTH_ROOT = os.path.join(SANDBOX, 'synth_tree')
@@ -75,7 +83,8 @@ def run_tree(tree, extra):
     print(f'[B6-ORCH] RUN tree={tree} out={out_jsonl}', flush=True)
     t0 = time.time()
     proc = subprocess.Popen(args, cwd=MODULE9, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, encoding='utf-8', errors='replace', bufsize=1, creationflags=(0x08000000 if os.name == "nt" else 0))
+                            text=True, encoding='utf-8', errors='replace', bufsize=1, creationflags=(0x08000000 if os.name == "nt" else 0),
+                            start_new_session=(os.name != "nt"))
     with open(log_path, 'w', encoding='utf-8') as tee:
         tee.write(f'# tree={tree} args={args}\n# start={time.strftime("%Y-%m-%d %H:%M:%S")}\n')
         while True:
@@ -88,8 +97,26 @@ def run_tree(tree, extra):
             if proc.poll() is not None and not line:
                 break
             if time.time() - t0 > timeout:
-                print(f'[B6-ORCH][ERROR] tree={tree} 超 {timeout}s，taskkill /T /F', flush=True)
-                subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'], capture_output=True, creationflags=(0x08000000 if os.name == "nt" else 0))
+                print(f'[B6-ORCH][ERROR] tree={tree} 超 {timeout}s，终止进程树', flush=True)
+                if os.name == 'nt':
+                    subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'], capture_output=True, creationflags=0x08000000)
+                else:
+                    # POSIX：start_new_session 建独立进程组 → 整组 SIGTERM → SIGKILL
+                    try:
+                        os.killpg(proc.pid, signal.SIGTERM)
+                    except OSError:
+                        proc.terminate()
+                    try:
+                        proc.wait(timeout=3)
+                    except Exception:
+                        try:
+                            os.killpg(proc.pid, signal.SIGKILL)
+                        except OSError:
+                            proc.kill()
+                        try:
+                            proc.wait(timeout=3)
+                        except Exception:
+                            pass
                 break
     code = proc.wait()
     if probe_out != out_jsonl and os.path.exists(probe_out):  # 树外产物回拷证据目录

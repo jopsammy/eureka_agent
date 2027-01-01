@@ -265,14 +265,14 @@ export const NodeActionPanel = ({
         error={error}
         onConfirm={confirm}
         onCancel={cancel}
-       data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:174:7:TerminationModal" />
+       data-insp-path="modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:174:7:TerminationModal" />
       {lifecycleHint ? (
         <Feedback
           data-node-lifecycle={lifecycle}
           data-node-stopped-reason={lifecycleView.stoppedReason ?? undefined}
           data-node-lifecycle-hint={lifecycleHint}
           role="status"
-          data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:lifecycle-status">
+          data-insp-path="modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:lifecycle-status">
           {lifecycleHint}
         </Feedback>
       ) : null}
@@ -281,13 +281,13 @@ export const NodeActionPanel = ({
           type="button"
           data-receipt-open="true"
           title="查看终止回执（技术详情）"
-          onClick={openReceipt} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:191:9:ReceiptEntry" >
+          onClick={openReceipt} data-insp-path="modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:191:9:ReceiptEntry" >
           回执
         </ReceiptEntry>
       ) : null}
-      <ReceiptDrawer open={drawerOpen} record={record} onClose={closeReceipt}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:199:7:ReceiptDrawer" />
+      <ReceiptDrawer open={drawerOpen} record={record} onClose={closeReceipt}  data-insp-path="modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:199:7:ReceiptDrawer" />
       {notice ? (
-        <Feedback data-cluster-action-notice="true" role="status" $tone="notice" onClick={(event) => event.stopPropagation()} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:201:9:Feedback" >
+        <Feedback data-cluster-action-notice="true" role="status" $tone="notice" onClick={(event) => event.stopPropagation()} data-insp-path="modules/模块12_集群树可视化/src/view/NodeActionPanel.tsx:201:9:Feedback" >
           {notice}
         </Feedback>
       ) : null}

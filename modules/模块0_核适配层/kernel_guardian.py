@@ -82,9 +82,18 @@ DEFAULT_GUARD_STDOUT_PATH = _KERNEL_PATHS["guard_stdout"]
 DEFAULT_GUARD_STDERR_PATH = _KERNEL_PATHS["guard_stderr"]
 DEFAULT_BIRTH_DIR = _KERNEL_PATHS["birth_dir"]
 
-DEFAULT_KERNEL_BIN = os.path.join(
-    _ROOT, "opencode", "packages", "opencode", "dist",
-    "opencode-windows-x64", "bin", "opencode.exe")
+def _default_kernel_bin():
+    dist = os.path.join(
+        _ROOT, "opencode", "packages", "opencode", "dist")
+    if os.name == "nt":
+        return os.path.join(dist, "opencode-windows-x64", "bin", "opencode.exe")
+    machine = os.uname().machine if hasattr(os, "uname") else ""
+    arch = "arm64" if machine in ("arm64", "aarch64") else "x64"
+    plat = "darwin" if sys.platform == "darwin" else "linux"
+    return os.path.join(dist, "opencode-%s-%s" % (plat, arch), "bin", "opencode")
+
+
+DEFAULT_KERNEL_BIN = _default_kernel_bin()
 DEFAULT_CONFIG_PATH = os.path.join(
     os.path.expanduser("~"), ".config", "opencode", "opencode.json")
 

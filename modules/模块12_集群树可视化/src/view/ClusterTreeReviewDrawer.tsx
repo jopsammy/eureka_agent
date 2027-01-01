@@ -53,9 +53,9 @@ const inlineNodes = (text: string, keyPrefix: string): ReactNode[] => {
     if (match.index > last) nodes.push(text.slice(last, match.index))
     const token = match[0]
     if (token.startsWith('`')) {
-      nodes.push(<code key={`${keyPrefix}-c${index}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:56:18:code" >{token.slice(1, -1)}</code>)
+      nodes.push(<code key={`${keyPrefix}-c${index}`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:56:18:code" >{token.slice(1, -1)}</code>)
     } else {
-      nodes.push(<b key={`${keyPrefix}-b${index}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:58:18:b" >{token.slice(2, -2)}</b>)
+      nodes.push(<b key={`${keyPrefix}-b${index}`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:58:18:b" >{token.slice(2, -2)}</b>)
     }
     last = match.index + token.length
     index += 1
@@ -74,7 +74,7 @@ export const renderMarkdown = (src: string | null | undefined): ReactNode => {
   let items: ReactNode[] = []
   const flushList = () => {
     if (items.length > 0) {
-      blocks.push(<ul key={`ul-${blocks.length}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:77:19:ul" >{items}</ul>)
+      blocks.push(<ul key={`ul-${blocks.length}`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:77:19:ul" >{items}</ul>)
       items = []
     }
   }
@@ -87,22 +87,22 @@ export const renderMarkdown = (src: string | null | undefined): ReactNode => {
     const heading = /^#{1,4}\s+(.*)$/.exec(line)
     if (heading) {
       flushList()
-      blocks.push(<h4 key={`h-${lineIndex}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:90:19:h4" >{inlineNodes(heading[1], `h${lineIndex}`)}</h4>)
+      blocks.push(<h4 key={`h-${lineIndex}`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:90:19:h4" >{inlineNodes(heading[1], `h${lineIndex}`)}</h4>)
       return
     }
     const listItem = /^[-*]\s+(.*)$/.exec(line)
     if (listItem) {
-      items.push(<li key={`li-${lineIndex}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:95:18:li" >{inlineNodes(listItem[1], `li${lineIndex}`)}</li>)
+      items.push(<li key={`li-${lineIndex}`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:95:18:li" >{inlineNodes(listItem[1], `li${lineIndex}`)}</li>)
       return
     }
     flushList()
     if (line.startsWith('>')) {
       blocks.push(
-        <p key={`p-${lineIndex}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:101:9:p" >{inlineNodes(line.replace(/^>\s?/, ''), `p${lineIndex}`)}</p>
+        <p key={`p-${lineIndex}`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:101:9:p" >{inlineNodes(line.replace(/^>\s?/, ''), `p${lineIndex}`)}</p>
       )
       return
     }
-    blocks.push(<p key={`p-${lineIndex}`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:105:17:p" >{inlineNodes(line, `p${lineIndex}`)}</p>)
+    blocks.push(<p key={`p-${lineIndex}`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:105:17:p" >{inlineNodes(line, `p${lineIndex}`)}</p>)
   })
   flushList()
   return blocks
@@ -144,25 +144,25 @@ const DrawerSection = ({
   const long = charCount > LONG_TEXT_THRESHOLD
   const collapsed = long && !expanded
   return (
-    <Section data-review-section={kind} data-detail-source={source} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:147:5:Section" >
-      <SectionHead data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:148:7:SectionHead">
-        <SectionTitle data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:149:9:SectionTitle">{label}</SectionTitle>
-        {sourceLabel ? <SourceNote data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:150:24:SourceNote">{sourceLabel}</SourceNote> : null}
-        {charCount > 0 ? <SourceNote data-review-chars={charCount} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:151:26:SourceNote" >{charCount} 字</SourceNote> : null}
+    <Section data-review-section={kind} data-detail-source={source} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:147:5:Section" >
+      <SectionHead data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:148:7:SectionHead">
+        <SectionTitle data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:149:9:SectionTitle">{label}</SectionTitle>
+        {sourceLabel ? <SourceNote data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:150:24:SourceNote">{sourceLabel}</SourceNote> : null}
+        {charCount > 0 ? <SourceNote data-review-chars={charCount} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:151:26:SourceNote" >{charCount} 字</SourceNote> : null}
       </SectionHead>
       <SectionBody
         data-review-md="true"
         data-review-overflow={collapsed ? 'collapsed' : long ? 'expanded' : 'none'}
-        $collapsed={collapsed} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:153:7:SectionBody" >
-        {text && text.trim() !== '' ? renderMarkdown(text) : <p data-review-empty="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:157:62:p" >{emptyText}</p>}
-        {collapsed ? <FadeMask aria-hidden="true"  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:158:22:FadeMask" /> : null}
+        $collapsed={collapsed} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:153:7:SectionBody" >
+        {text && text.trim() !== '' ? renderMarkdown(text) : <p data-review-empty="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:157:62:p" >{emptyText}</p>}
+        {collapsed ? <FadeMask aria-hidden="true"  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:158:22:FadeMask" /> : null}
       </SectionBody>
       {long ? (
         <ExpandButton
           type="button"
           data-review-expand="true"
           data-review-expanded={expanded ? 'true' : 'false'}
-          onClick={() => setExpanded((value) => !value)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:161:9:ExpandButton" >
+          onClick={() => setExpanded((value) => !value)} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:161:9:ExpandButton" >
           {expanded ? '收起' : `展开全文（${charCount} 字）`}
         </ExpandButton>
       ) : null}
@@ -214,17 +214,17 @@ export const ClusterTreeReviewDrawer = ({
       data-review-density="dense"
       role="dialog"
       aria-label={`${title} 详情`}
-      data-review-source={source ?? 'none'} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:212:5:DrawerRoot" >
-      <DrawerHead data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:218:7:DrawerHead">
-        <span className="title" title={title} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:219:9:span" >
+      data-review-source={source ?? 'none'} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:212:5:DrawerRoot" >
+      <DrawerHead data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:218:7:DrawerHead">
+        <span className="title" title={title} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:219:9:span" >
           {title}
         </span>
-        <CloseButton type="button" data-review-close="true" aria-label="关闭详情" title="关闭详情（Esc）" onClick={onClose} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:222:9:CloseButton" >
+        <CloseButton type="button" data-review-close="true" aria-label="关闭详情" title="关闭详情（Esc）" onClick={onClose} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:222:9:CloseButton" >
           ×
         </CloseButton>
       </DrawerHead>
-      <ScrollArea data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:226:7:ScrollArea">
-        {meta ? <DrawerMeta data-review-meta="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:227:17:DrawerMeta" >{meta}</DrawerMeta> : null}
+      <ScrollArea data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:226:7:ScrollArea">
+        {meta ? <DrawerMeta data-review-meta="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:227:17:DrawerMeta" >{meta}</DrawerMeta> : null}
         {ordered.map((entry) => (
           <DrawerSection
             key={entry.kind}
@@ -233,10 +233,10 @@ export const ClusterTreeReviewDrawer = ({
             text={entry.text}
             emptyText={entry.emptyText}
             source={entry.source}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:229:11:DrawerSection" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:229:11:DrawerSection" />
         ))}
       </ScrollArea>
-      {footer ? <DrawerFooter data-review-footer="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:239:17:DrawerFooter" >{footer}</DrawerFooter> : null}
+      {footer ? <DrawerFooter data-review-footer="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeReviewDrawer.tsx:239:17:DrawerFooter" >{footer}</DrawerFooter> : null}
     </DrawerRoot>,
     host
   )

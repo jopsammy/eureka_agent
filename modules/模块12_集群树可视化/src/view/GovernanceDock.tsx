@@ -118,12 +118,12 @@ const GovMemberRow = ({
     data-gov-rel-depth={member.relDepth}
     data-gov-abs-depth={member.absDepth}
     title={`${member.displayName} · rel ${member.relDepth} / abs ${member.absDepth}`}
-   data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:113:3:GovMember" >
-    <span className="nm" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:121:5:span" >{member.displayName}</span>
-    <span className="dp" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:122:5:span" >r{member.relDepth}/a{member.absDepth}</span>
-    <span className="en" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:123:5:span" >{member.entry}</span>
-    <span className="st" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:123:5:span" >{memberStateLabel(member)}</span>
-    <GovActions data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:124:5:GovActions">
+   data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:113:3:GovMember" >
+    <span className="nm" data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:121:5:span" >{member.displayName}</span>
+    <span className="dp" data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:122:5:span" >r{member.relDepth}/a{member.absDepth}</span>
+    <span className="en" data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:123:5:span" >{member.entry}</span>
+    <span className="st" data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:123:5:span" >{memberStateLabel(member)}</span>
+    <GovActions data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:124:5:GovActions">
       {onSelect ? (
         <GovAction
           type="button"
@@ -132,7 +132,7 @@ const GovMemberRow = ({
           onClick={(event) => {
             event.stopPropagation()
             onSelect(member.id)
-          }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:126:9:GovAction" >
+          }} data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:126:9:GovAction" >
           详情
         </GovAction>
       ) : null}
@@ -144,7 +144,7 @@ const GovMemberRow = ({
           onClick={(event) => {
             event.stopPropagation()
             onNavigate(member.id)
-          }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:138:9:GovAction" >
+          }} data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:138:9:GovAction" >
           跳转
         </GovAction>
       ) : null}
@@ -157,7 +157,7 @@ const GovMemberRow = ({
           onClick={(event) => {
             event.stopPropagation()
             onTerminate(member.id)
-          }} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:150:9:GovAction" >
+          }} data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:150:9:GovAction" >
           终止
         </GovAction>
       ) : null}
@@ -199,33 +199,33 @@ export const GovernanceDockView = ({
       data-gov-main-total={groupResult.main.order.length}
       data-gov-governance-count={groupResult.governanceIds.length}
       data-gov-unknown-count={groupResult.unknownFamilyIds.length}
-     data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:194:5:GovDock" >
-      <GovHead data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:201:7:GovHead">
-        <span className="gt" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:202:9:span" >治理</span>
-        <span className="gf" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:203:9:span" >{members.length} 成员</span>
+     data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:194:5:GovDock" >
+      <GovHead data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:201:7:GovHead">
+        <span className="gt" data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:202:9:span" >治理</span>
+        <span className="gf" data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:203:9:span" >{members.length} 成员</span>
       </GovHead>
 
-      <GovFields data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:206:7:GovFields">
+      <GovFields data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:206:7:GovFields">
         {fields.map((field) => (
-          <GovField key={field.key} data-gov-field={field.key} data-gov-value={String(field.value)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:208:11:GovField" >
-            <b data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:209:13:b">{field.value}</b>
-            <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:210:13:span">{field.label}</span>
+          <GovField key={field.key} data-gov-field={field.key} data-gov-value={String(field.value)} data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:208:11:GovField" >
+            <b data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:209:13:b">{field.value}</b>
+            <span data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:210:13:span">{field.label}</span>
           </GovField>
         ))}
       </GovFields>
 
-      <GovBody data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:215:7:GovBody">
+      <GovBody data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:215:7:GovBody">
         {GOVERNANCE_FAMILIES.map((family: GovernanceFamily) => {
           const group = groupResult.groups.find((item: any) => item.family === family)
           const familyMembers = group?.members ?? []
           return (
-            <GovFamily key={family} data-gov-family={family} data-gov-family-count={familyMembers.length} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:220:13:GovFamily" >
-              <GovFamilyHead title={`${FAMILY_LABELS[family]} 族成员`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:221:15:GovFamilyHead" >
-                <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:222:17:span">{FAMILY_LABELS[family]}</span>
-                <span className="cnt" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:223:17:span" >{familyMembers.length}</span>
+            <GovFamily key={family} data-gov-family={family} data-gov-family-count={familyMembers.length} data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:220:13:GovFamily" >
+              <GovFamilyHead title={`${FAMILY_LABELS[family]} 族成员`} data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:221:15:GovFamilyHead" >
+                <span data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:222:17:span">{FAMILY_LABELS[family]}</span>
+                <span className="cnt" data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:223:17:span" >{familyMembers.length}</span>
               </GovFamilyHead>
               {familyMembers.length === 0 ? (
-                <GovFamilyEmpty data-gov-empty={family} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:226:17:GovFamilyEmpty" >无成员</GovFamilyEmpty>
+                <GovFamilyEmpty data-gov-empty={family} data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:226:17:GovFamilyEmpty" >无成员</GovFamilyEmpty>
               ) : (
                 familyMembers.map((member: any) => (
                   <GovMemberRow
@@ -234,7 +234,7 @@ export const GovernanceDockView = ({
                     onSelect={onSelect}
                     onNavigate={onNavigate}
                     onTerminate={onTerminate}
-                   data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:229:19:GovMemberRow" />
+                   data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:229:19:GovMemberRow" />
                 ))
               )}
             </GovFamily>
@@ -242,7 +242,7 @@ export const GovernanceDockView = ({
         })}
       </GovBody>
 
-      <GovFoot data-gov-main-zero="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:243:7:GovFoot" >
+      <GovFoot data-gov-main-zero="true" data-insp-path="modules/模块12_集群树可视化/src/view/GovernanceDock.tsx:243:7:GovFoot" >
         主树 {groupResult.main.order.length} 节点 · 治理已分列
       </GovFoot>
     </GovDock>

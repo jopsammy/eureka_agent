@@ -92,6 +92,8 @@ lease（state=ready ∧ pid 活 ∧ GET /api/health 200）→ lease.actualPort
 
 ### 一键启动（推荐，2026-09-20 起；2026-11-20 起默认 detached）
 
+> **前置工具链要求**：Python **3.x**（推荐 3.13+；随包运行时固定 3.13）、Node.js **>= 24.11.1**（`cherry-studio-v1.9/package.json` engines）、pnpm **>= 10.27.0**（`packageManager` 锁定 `pnpm@10.27.0`）。macOS 一键脚本 `启动Eureka座签活测.sh` 会检查这些版本；默认只提示缺失项，加 `--auto-install` 才自动安装（`--check/--status/--stop` 恒为只读）。
+
 ```powershell
 # 默认：detached 启动——父进程在就绪后打印摘要并返回（agent 命令不会长期占用）
 # 日志：test_reports/start_dev_<tag>.log + test_reports/instances/<tag>/detached_child.{out,err}.log
@@ -159,10 +161,10 @@ python d:\eureka_agent\start_dev.py --stop --json       # 精确停 dev-59（勿
 **provider 默认 fail-closed（2026-11-20，覆盖旧「缺失降级」语义）**：默认 prokaryon 下，
 `Cherry-deepseek.options.apiKey` 缺失/为空 → **立即 `FAILED(provider_absent)`（非零退出）**，
 **不 spawn kernel/bridge/dev**；detached 父进程在 spawn child 之前预检，`--foreground` 同样。
-仅 UI 诊断可显式 `--allow-no-provider`（默认关；状态 `provider.status=absent_by_opt_in` 可见；
-不注入空 key、不继承外层 key、不伪造模型可用）。`--require-provider` 保留（与默认等价；
-与 `--allow-no-provider` 同时给出 → 参数冲突，退出码 2）。配置 malformed / 条目缺失 /
-`baseURL` 非法 / provider 契约文件缺失仍 fail-loud。
+仅 UI 诊断可显式 `--allow-no-provider`（默认关；**完全跳过 provider 配置读取与校验**；
+状态 `provider.status=absent_by_opt_in` 可见；不注入空 key、不继承外层 key、不伪造模型可用）。
+`--require-provider` 保留（与默认等价；与 `--allow-no-provider` 同时给出 → 参数冲突，退出码 2）。
+未给 `--allow-no-provider` 时，配置 malformed / 条目缺失 / `baseURL` 非法 / provider 契约文件缺失仍 fail-loud。
 诊断用 env（不影响生产路径）：`EUREKA_PROVIDER_CONFIG_PATH` 仅覆盖 provider 配置**读取路径**
 （仍不打印/不落盘 key）；`EUREKA_START_DEV_TEST_STOP_AFTER_PREFLIGHT=1` 在 provider 预检通过后、
 任何 kernel/bridge/dev spawn 之前停止（状态 `status=stopped` + `stop_reason=test_stop_after_preflight`），
@@ -195,7 +197,7 @@ python d:\eureka_agent\start_dev.py --legacy-kernel
   `EUREKA_PROVIDER_CONFIG_PATH` 覆盖路径）读取，注入子进程 env `DEEPSEEK_API_KEY`
   （**禁止打印/落盘**；日志只出现 `provider_status` / `credential_present=true/false`）。
   **缺失/为空 = 默认 fail-closed**（见上「provider 默认 fail-closed」）：`FAILED(provider_absent)`，
-  不 spawn kernel/bridge/dev；仅显式 `--allow-no-provider`（UI 诊断）放行 →
+  不 spawn kernel/bridge/dev；仅显式 `--allow-no-provider`（UI 诊断）**跳过配置检查** →
   `provider.status=absent_by_opt_in`，不注入空 key、不注入外来 key、不伪造模型可用。
   模型运行器 env：`EUREKA_MODEL_RUNNER=active` / `F701_MODEL_STREAM=1` /
   `EUREKA_MODEL_REF`（默认 `Cherry-deepseek/deepseek-v4-flash`，env 可覆盖）/

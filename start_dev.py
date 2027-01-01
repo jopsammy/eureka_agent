@@ -96,8 +96,11 @@ except ImportError:  # pragma: no cover —— 仅 root 在 sys.path（脚本直
         sys.path.insert(0, _ADAPTER_DIR)
     import guardian_config  # noqa: E402,F811
 
-NODE = r'C:\Users\jopsa\AppData\Local\Programs\nodejs\node.exe'
-NPMCLI = r'C:\Users\jopsa\AppData\Local\Programs\nodejs\node_modules\npm\bin\npm-cli.js'
+# 系统 node（跨平台）：优先 EUREKA_NODE 显式覆盖，其次 PATH 上的 node（shutil.which），
+# 不再硬编码 Windows 用户目录路径（macOS/Linux 直接调用系统 node）。
+NODE = ((os.environ.get('EUREKA_NODE') or '').strip()
+        or shutil.which('node')
+        or ('node.exe' if os.name == 'nt' else 'node'))
 
 # F701（2026-11-17，变更档 20261117_模块0_start_dev默认新核与旧核参数.md）：
 # 默认核后端 = prokaryon（新核，`modules/模块i_EurekaProkaryon/session/server.py`，
@@ -1026,7 +1029,28 @@ def port_listening(port, timeout_s=0.3):
 
 
 def port_owner(port):
-    """返回监听该端口的 PID，无则 None（单次 netstat，CREATE_NO_WINDOW——仅清场冷路径用）。"""
+    """返回监听该端口的 PID，无则 None（Windows: netstat -ano；POSIX: psutil / lsof）。"""
+    if os.name != 'nt':
+        try:
+            import psutil
+            for conn in psutil.net_connections(kind='inet'):
+                if (conn.status == psutil.CONN_LISTEN and conn.laddr
+                        and conn.laddr.port == int(port) and conn.pid):
+                    return int(conn.pid)
+        except Exception:  # noqa: BLE001 —— psutil 缺席/权限不足 → 走 lsof
+            pass
+        try:
+            out = subprocess.run(
+                ['lsof', '-nP', f'-iTCP:{int(port)}', '-sTCP:LISTEN', '-t'],
+                capture_output=True, text=True,
+                encoding='utf-8', errors='replace').stdout
+            for line in out.splitlines():
+                line = line.strip()
+                if line.isdigit():
+                    return int(line)
+        except Exception:  # noqa: BLE001
+            pass
+        return None
     # 20261004_模块0_start_dev编码兼容修复：显式 encoding + errors —— agent / 自动化终端会注入
     # PYTHONUTF8=1，此时 text=True 按 utf-8 解码中文版 Windows 的 GBK netstat 输出会抛
     # UnicodeDecodeError（见 .trae/documents/20261004_模块0_start_dev编码兼容修复.md）。
@@ -1062,8 +1086,7 @@ def kill_port_tree(port, allowed_pids=None):
             f'——拒绝 taskkill（外部/他实例进程）', 'WARN')
         return {'killed': False, 'reason': 'external_owner', 'port': port, 'owner': pid}
     log(f'清场：端口 {port} 被本实例已核验 PID {pid} 占用，整树终止')
-    subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'],
-                   capture_output=True, creationflags=_NO_WINDOW)
+    _kill_pid(pid, tree=True)
     return {'killed': True, 'reason': 'self_owned', 'port': port, 'owner': pid}
 
 
@@ -1558,6 +1581,107 @@ def _pid_alive(pid):
         return True
     except OSError:
         return False
+
+
+def _descendant_pids_fallback(root_pid):
+    """POSIX 无 psutil 时的子进程收集：`ps -axww -o pid=,ppid=` 建树后 BFS。"""
+    try:
+        cp = subprocess.run(['ps', '-axww', '-o', 'pid=,ppid='],
+                            capture_output=True, text=True, timeout=5)
+    except Exception:  # noqa: BLE001 —— ps 不可用 → 仅根 PID 自身
+        return []
+    children = {}
+    for line in (cp.stdout or '').splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        try:
+            p = int(parts[0])
+            pp = int(parts[1])
+        except ValueError:
+            continue
+        children.setdefault(pp, []).append(p)
+    out = []
+    seen = {int(root_pid)}
+    stack = [int(root_pid)]
+    while stack:
+        cur = stack.pop()
+        for child in children.get(cur, []):
+            if child not in seen:
+                seen.add(child)
+                out.append(child)
+                stack.append(child)
+    return out
+
+
+def _kill_pid(pid, *, tree=False, grace_s=3.0):
+    """跨平台精确终止指定 PID（禁按名/按端口模糊杀）。
+
+    Windows：`taskkill /PID <pid> /F`（tree=True 追加 `/T`）。
+    POSIX：`psutil`（缺席回退 `ps` 建树）收集递归子进程 → `SIGTERM` → 有界等待
+    grace_s → 仍存活者 `SIGKILL`。
+    返回 True 表示已发出终止动作（调用方自行用 `_pid_alive` 核验是否已消失）。
+    """
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0 or pid == os.getpid():
+        return False
+    if os.name == 'nt':
+        cmd = ['taskkill', '/PID', str(pid), '/F'] + (['/T'] if tree else [])
+        try:
+            subprocess.run(cmd, capture_output=True, creationflags=_NO_WINDOW)
+        except OSError as exc:
+            log(f'清理：终止 PID {pid} 失败：{exc}', 'WARN')
+            return False
+        return True
+    pids = [pid]
+    if tree:
+        children = None
+        try:
+            import psutil
+            try:
+                children = [int(c.pid) for c in psutil.Process(pid).children(recursive=True)]
+            except Exception:  # noqa: BLE001 —— 已退出/权限不足 → 再试 ps 回退
+                children = None
+        except Exception:  # noqa: BLE001 —— psutil 缺席
+            children = None
+        if children is None:
+            children = _descendant_pids_fallback(pid)
+        seen = {pid}
+        for cpid in children:
+            if cpid not in seen:
+                seen.add(cpid)
+                pids.append(cpid)
+
+    def _gone(target):
+        if not _pid_alive(target):
+            return True
+        try:
+            import psutil
+            return psutil.Process(target).status() == psutil.STATUS_ZOMBIE
+        except Exception:  # noqa: BLE001 —— 不可判定 → 以 _pid_alive 为准
+            return not _pid_alive(target)
+
+    # 子树先于父发 SIGTERM（子进程先退，避免父先死使其被 init 收编成孤儿；仍在 pids 中覆盖）
+    for target in reversed(pids):
+        try:
+            os.kill(target, signal.SIGTERM)
+        except OSError:
+            pass
+    deadline = time.time() + max(0.0, float(grace_s))
+    while time.time() < deadline:
+        if not any(not _gone(p) for p in pids):
+            return True
+        time.sleep(0.1)
+    for target in pids:
+        if not _gone(target):
+            try:
+                os.kill(target, signal.SIGKILL)
+            except OSError:
+                pass
+    return True
 
 
 def _read_kernel_lease():
@@ -2222,20 +2346,24 @@ def check_provider_preflight(args):
 
     返回 dict：{status, provider, error, reason}
       - `present`：凭据可用；
-      - `absent_by_opt_in`：凭据缺失但显式 `--allow-no-provider`（仅 UI 诊断）；
+      - `absent_by_opt_in`：显式 `--allow-no-provider`（仅 UI 诊断；**跳过配置读取与校验**）；
       - `failed` + `reason=provider_absent`：默认 / `--require-provider`（不 spawn）；
       - `failed` + `reason=provider_config_invalid`：malformed / 条目缺失 / baseURL 非法（fail-loud）。
 
     纪律：错误消息只含字段名与原因，**绝不含 key 明文**。
     """
-    allow_no_provider = bool(getattr(args, 'allow_no_provider', False))
+    if bool(getattr(args, 'allow_no_provider', False)):
+        # 显式 --allow-no-provider：完全跳过 provider 配置检查（不读文件、不校验 schema/key）。
+        return {
+            'status': 'absent_by_opt_in',
+            'provider': None,
+            'error': 'provider 预检已跳过（--allow-no-provider；未读取配置）',
+            'reason': None,
+        }
     try:
         provider = read_provider_config()
         return {'status': 'present', 'provider': provider, 'error': None, 'reason': None}
     except ProviderCredentialAbsent as exc:
-        if allow_no_provider:
-            return {'status': 'absent_by_opt_in', 'provider': None,
-                    'error': str(exc), 'reason': None}
         return {'status': 'failed', 'provider': None,
                 'error': str(exc), 'reason': 'provider_absent'}
     except ProviderConfigError as exc:
@@ -2349,8 +2477,7 @@ def write_prokaryon_sidecar(path, payload):
 
 def _kill_pid_tree(pid):
     """仅按**指定 PID 树**精确清理（禁按名/按端口模糊杀）。"""
-    subprocess.run(['taskkill', '/PID', str(int(pid)), '/T', '/F'],
-                   capture_output=True, creationflags=_NO_WINDOW)
+    _kill_pid(pid, tree=True)
 
 
 def _spawn_prokaryon_server(env, port, truth_db, log_path):
@@ -2556,15 +2683,33 @@ def _arg_after(cmdline, flag):
 
 
 def _process_cmdline(pid):
-    """owner pid 的命令行（psutil；不可判定 → None，绝不伪造）。"""
+    """owner pid 的命令行（psutil；POSIX 无 psutil → `ps` 回退；不可判定 → None，绝不伪造）。"""
     try:
         import psutil
         parts = psutil.Process(int(pid)).cmdline()
-    except Exception:  # noqa: BLE001 —— psutil 缺席 / 进程已退 / 权限不足
+        if parts:
+            return [str(p) for p in parts]
         return None
-    if not parts:
-        return None
-    return [str(p) for p in parts]
+    except Exception:  # noqa: BLE001 —— psutil 缺席 / 进程已退 / 权限不足 → POSIX 走 ps
+        pass
+    if os.name != 'nt':
+        try:
+            out = subprocess.run(
+                ['ps', '-p', str(int(pid)), '-ww', '-o', 'command='],
+                capture_output=True, text=True,
+                encoding='utf-8', errors='replace', timeout=5).stdout
+        except Exception:  # noqa: BLE001 —— ps 不可用 → 不可判定
+            return None
+        line = out.strip()
+        if not line:
+            return None
+        try:
+            import shlex
+            parts = shlex.split(line)
+        except Exception:  # noqa: BLE001 —— 引号不闭合等 → 退化为按空白切分
+            parts = line.split()
+        return [str(p) for p in parts] if parts else None
+    return None
 
 
 # f43 R1/R3（2026-12-02）：PID 复用保护——state.pid 仅当可核验为本实例进程链才视为存活。
@@ -3273,7 +3418,7 @@ APP_LOG_MODULE_TOP_TAG = '[bb-probe] module-top'
 
 
 def app_log_dirs(env=None):
-    """本实例可能落 app 日志的目录（去重；override > dev-userData > 两个默认 appData）。"""
+    """本实例可能落 app 日志的目录（去重；override > dev-userData > 平台默认 userData/logs）。"""
     env = os.environ if env is None else env
     dirs = []
     override = (env.get('EUREKA_APP_LOG_DIR') or '').strip()
@@ -3282,10 +3427,18 @@ def app_log_dirs(env=None):
     dev_user_data = (env.get('EUREKA_DEV_USER_DATA') or '').strip()
     if dev_user_data:
         dirs.append(os.path.join(dev_user_data, 'logs'))
-    appdata = (env.get('APPDATA') or '').strip()
-    if appdata:
-        dirs.append(os.path.join(appdata, 'EurekaAgent', 'logs'))
-        dirs.append(os.path.join(appdata, 'EurekaAgentDev', 'logs'))
+    # Electron 默认 userData 根：Windows %APPDATA% / macOS ~/Library/Application Support / Linux ~/.config
+    if os.name == 'nt':
+        base = (env.get('APPDATA') or '').strip()
+    else:
+        home = (env.get('HOME') or '').strip() or os.path.expanduser('~')
+        if sys.platform == 'darwin':
+            base = os.path.join(home, 'Library', 'Application Support')
+        else:
+            base = os.path.join(home, '.config')
+    if base:
+        dirs.append(os.path.join(base, 'EurekaAgent', 'logs'))
+        dirs.append(os.path.join(base, 'EurekaAgentDev', 'logs'))
     out = []
     for path in dirs:
         norm = os.path.normcase(os.path.normpath(path))
@@ -3642,11 +3795,12 @@ def _terminate_pid_tree(pid, label):
     """按指定 PID 树精确终止（禁按名/按端口模糊杀）。"""
     if pid is None or not _pid_alive(pid):
         return False
-    log(f'清理：终止{label} PID {pid} 树（taskkill /PID … /T /F）')
+    log(f'清理：终止{label} PID {pid} 树（Windows: taskkill /PID … /T /F；POSIX: SIGTERM→SIGKILL）')
     try:
-        subprocess.run(['taskkill', '/PID', str(int(pid)), '/T', '/F'],
-                       capture_output=True, creationflags=_NO_WINDOW)
-    except OSError as exc:
+        if not _kill_pid(pid, tree=True):
+            log(f'清理：终止{label} PID {pid} 失败', 'WARN')
+            return False
+    except Exception as exc:  # noqa: BLE001
         log(f'清理：终止{label} PID {pid} 失败：{exc}', 'WARN')
         return False
     return True
@@ -4313,15 +4467,31 @@ def _child_tree_pids(child_pid):
 
 
 def _listen_owner_pid(port):
-    """监听端口的 owner PID（psutil；不 spawn netstat——热路径零子进程纪律）。"""
+    """监听端口的 owner PID（psutil；POSIX 无 psutil → `lsof` 回退；不可判定 → None）。
+
+    不 spawn netstat——热路径零子进程纪律；`lsof` 仅在 POSIX 且 psutil 不可用时启用。
+    """
     try:
         import psutil
         for conn in psutil.net_connections(kind='inet'):
             if conn.status == psutil.CONN_LISTEN and conn.laddr \
                     and int(getattr(conn.laddr, 'port', 0)) == int(port):
                 return int(conn.pid) if conn.pid else None
-    except Exception:  # noqa: BLE001
         return None
+    except Exception:  # noqa: BLE001 —— psutil 缺席/权限不足 → POSIX 走 lsof
+        pass
+    if os.name != 'nt':
+        try:
+            out = subprocess.run(
+                ['lsof', '-nP', f'-iTCP:{int(port)}', '-sTCP:LISTEN', '-t'],
+                capture_output=True, text=True,
+                encoding='utf-8', errors='replace', timeout=10).stdout
+            for line in out.splitlines():
+                line = line.strip()
+                if line.isdigit():
+                    return int(line)
+        except Exception:  # noqa: BLE001
+            pass
     return None
 
 
@@ -5272,9 +5442,9 @@ def _stop_instance(tag, state, exclude_pids=None):
             log(f'清理：终止{label} PID {pid_int} 子树（--exclude-pid 生效，逐 PID 精确）')
             for target in (int(t) for t in tree if int(t) not in excluded_closure):
                 try:
-                    subprocess.run(['taskkill', '/PID', str(target), '/F'],
-                                   capture_output=True, creationflags=_NO_WINDOW)
-                except OSError as exc:
+                    if not _kill_pid(target, tree=False):
+                        log(f'清理：终止 PID {target} 失败', 'WARN')
+                except Exception as exc:  # noqa: BLE001
                     log(f'清理：终止 PID {target} 失败：{exc}', 'WARN')
         else:
             _terminate_pid_tree(pid, label)
@@ -5515,7 +5685,7 @@ def build_arg_parser():
                         help='provider 凭据缺失/为空时 fail-loud（默认已 fail-closed；'
                              '本参数保留兼容，与默认等价；与 --allow-no-provider 冲突）')
     parser.add_argument('--allow-no-provider', action='store_true',
-                        help='显式允许 provider 凭据缺失/为空（默认关；仅 UI 诊断；'
+                        help='显式跳过 provider 配置检查（默认关；仅 UI 诊断；不读配置/不校验；'
                              '状态 provider.status=absent_by_opt_in 且可见；'
                              '未注入/未继承 key；与 --require-provider 冲突）')
     parser.add_argument('--kernel-backend', choices=list(KERNEL_BACKENDS), default=None,

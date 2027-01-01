@@ -451,7 +451,7 @@ export const ClusterTreeIso = ({
   /** 归档场景：同区域换内容（Canvas 不渲染）。 */
   const archiveBlock =
     scene === 'archive' ? (
-      <ArchiveRegion data-cluster-archive-view="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:199:7:ArchiveRegion" >
+      <ArchiveRegion data-cluster-archive-view="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:199:7:ArchiveRegion" >
         <ClusterTreeArchiveView
           vm={scopedVm}
           history={archiveHistory ?? []}
@@ -461,7 +461,7 @@ export const ClusterTreeIso = ({
           onSelectNode={onSelectArchiveNode}
           detailMode={detailMode}
           usageByNodeId={usageByNodeId}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:200:9:ClusterTreeArchiveView" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:200:9:ClusterTreeArchiveView" />
       </ArchiveRegion>
     ) : null
 
@@ -473,7 +473,7 @@ export const ClusterTreeIso = ({
       onSceneChange={onSceneChange}
       excludeIds={excludeIds}
       turn={turn}
-     data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:213:5:ClusterTreeTopBar" />
+     data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:213:5:ClusterTreeTopBar" />
   )
   const bottomBar = (
     <ClusterTreeBottomBar
@@ -485,7 +485,7 @@ export const ClusterTreeIso = ({
       govCount={excludeIds?.length ?? 0}
       govOpen={govOpen}
       onToggleGov={onToggleGov}
-     data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:223:5:ClusterTreeBottomBar" />
+     data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:223:5:ClusterTreeBottomBar" />
   )
 
   // 回放：同一 stage、同一面板；归档 tab 保持高亮，Canvas 只读（无动作/无卡片/无导航）。
@@ -501,7 +501,7 @@ export const ClusterTreeIso = ({
         data-stage-inset-top={CLUSTER_INSET_TOP}
         data-stage-inset-bottom={CLUSTER_INSET_BOTTOM}
         data-stage-safe-right={safeRight}
-        data-cluster-detail-mode={detailMode} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:238:7:PanelRoot" >
+        data-cluster-detail-mode={detailMode} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:238:7:PanelRoot" >
         <ClusterTreeTopBar
           vm={replayScopedVm}
           mode={replayMode}
@@ -509,16 +509,16 @@ export const ClusterTreeIso = ({
           onSceneChange={onSceneChange}
           excludeIds={excludeIds}
           turn={{ start: formatClock(replay.createdAt), duration: null, tools: null }}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:249:9:ClusterTreeTopBar" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:249:9:ClusterTreeTopBar" />
         {replayMode === 'empty' ? (
-          <ClusterEmptyState  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:258:11:ClusterEmptyState"/>
+          <ClusterEmptyState  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:258:11:ClusterEmptyState"/>
         ) : replayMode === 'large' ? (
           <ClusterTreeFallbackView
             vm={replayScopedVm}
             layout={replayLayout}
             actions={undefined}
             onActivate={() => undefined}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:260:11:ClusterTreeFallbackView" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:260:11:ClusterTreeFallbackView" />
         ) : (
           <ClusterTreeCanvas
             vm={replayScopedVm}
@@ -531,20 +531,20 @@ export const ClusterTreeIso = ({
             onRequestConfirm={() => undefined}
             onCloseConfirm={() => undefined}
             reserveDetailColumn={false}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:267:11:ClusterTreeCanvas" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:267:11:ClusterTreeCanvas" />
         )}
         <ReplayBottomBar
           data-cluster-bottombar="true"
           data-cluster-bottom-mode="replay"
-          data-cluster-inset-bottom={CLUSTER_INSET_BOTTOM} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:280:9:ReplayBottomBar" >
-          <ReplayBottomRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:284:11:ReplayBottomRow">
-            <span data-cluster-replay-readonly="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:285:13:span" >回放 · 只读</span>
-            <ReplaySpacer  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:286:13:ReplaySpacer"/>
+          data-cluster-inset-bottom={CLUSTER_INSET_BOTTOM} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:280:9:ReplayBottomBar" >
+          <ReplayBottomRow data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:284:11:ReplayBottomRow">
+            <span data-cluster-replay-readonly="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:285:13:span" >回放 · 只读</span>
+            <ReplaySpacer  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:286:13:ReplaySpacer"/>
             <ReplayBackButton
               type="button"
               data-cluster-replay-back="true"
               title="回到回合归档列表"
-              onClick={() => onExitReplay?.()} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:287:13:ReplayBackButton" >
+              onClick={() => onExitReplay?.()} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:287:13:ReplayBackButton" >
               返回归档
             </ReplayBackButton>
           </ReplayBottomRow>
@@ -562,7 +562,7 @@ export const ClusterTreeIso = ({
         data-stage-inset-top={CLUSTER_INSET_TOP}
         data-stage-inset-bottom={CLUSTER_INSET_BOTTOM}
         data-stage-safe-right={safeRight}
-        data-cluster-detail-mode={detailMode} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:302:7:PanelRoot" >
+        data-cluster-detail-mode={detailMode} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:302:7:PanelRoot" >
         {topBar}
         {archiveBlock}
         {bottomBar}
@@ -579,9 +579,9 @@ export const ClusterTreeIso = ({
         data-stage-inset-top={CLUSTER_INSET_TOP}
         data-stage-inset-bottom={CLUSTER_INSET_BOTTOM}
         data-stage-safe-right={safeRight}
-        data-cluster-detail-mode={detailMode} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:319:7:PanelRoot" >
+        data-cluster-detail-mode={detailMode} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:319:7:PanelRoot" >
         {topBar}
-        <ClusterEmptyState  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:328:9:ClusterEmptyState"/>
+        <ClusterEmptyState  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:328:9:ClusterEmptyState"/>
         {bottomBar}
       </PanelRoot>
     )
@@ -599,9 +599,9 @@ export const ClusterTreeIso = ({
         data-stage-inset-top={CLUSTER_INSET_TOP}
         data-stage-inset-bottom={CLUSTER_INSET_BOTTOM}
         data-stage-safe-right={safeRight}
-        data-cluster-detail-mode={detailMode} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:336:7:PanelRoot" >
+        data-cluster-detail-mode={detailMode} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:336:7:PanelRoot" >
         {topBar}
-        <ClusterTreeFallbackView vm={scopedVm} layout={layout} actions={actions} onActivate={handleActivate}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:345:9:ClusterTreeFallbackView" />
+        <ClusterTreeFallbackView vm={scopedVm} layout={layout} actions={actions} onActivate={handleActivate}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:345:9:ClusterTreeFallbackView" />
         {bottomBar}
       </PanelRoot>
     )
@@ -621,7 +621,7 @@ export const ClusterTreeIso = ({
       data-stage-inset-top={CLUSTER_INSET_TOP}
       data-stage-inset-bottom={CLUSTER_INSET_BOTTOM}
       data-stage-safe-right={safeRight}
-      data-cluster-detail-mode={detailMode} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:352:5:PanelRoot" >
+      data-cluster-detail-mode={detailMode} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:352:5:PanelRoot" >
       {topBar}
       <ClusterTreeCanvas
         vm={scopedVm}
@@ -644,7 +644,7 @@ export const ClusterTreeIso = ({
         subtreeActivityOf={subtreeActivityOf}
         descendantCounts={descendantCounts}
         structuralKey={topologyKey}
-       data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:365:7:ClusterTreeCanvas" />
+       data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeIso.tsx:365:7:ClusterTreeCanvas" />
       {bottomBar}
     </PanelRoot>
   )

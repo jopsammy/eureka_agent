@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
 """kill_eureka_dev.py
 
-dev 环境一键杀干净 eureka 相关进程（鲁棒 / 幂等 / 精确识别，不按进程名全局误杀）。
+dev 环境一键杀干净 eureka 相关进程（鲁棒 / 幂等 / 精确识别，不按进程名全局误杀；跨平台）。
 
 识别口径（精确，解释器/启动器 + 本仓路径/模块令牌；端口仅辅助）:
   仅解释器/启动器族（python*/node*/electron*/bun*/deno*/esbuild*/cherry*）
-  且 cmd/exe 命中本仓 eureka 路径（<ROOT>\\modules、<ROOT>\\start_dev.py）
+  且 cmd/exe 命中本仓 eureka 路径（<ROOT>/modules、<ROOT>/start_dev.py）
   或 ASCII 模块令牌（u0_http_bridge / kernel_guardian / b7_worker / electron-vite ...）。
   cherry 桌面基座按 exe/cmd 含 cherry-studio-v1.9 识别。
   端口: 5173 9333 23333 23334 8770 8779 23336 仅作辅助（owner 仍须为解释器/eureka）。
 
 抑制误杀:
-  shell/包装器（cmd / powershell / pwsh / conhost / WindowsTerminal / wsl / bash / git ...）
+  shell/包装器（cmd / powershell / pwsh / conhost / WindowsTerminal / wsl / bash / zsh / sh / git ...）
   永不作为 seed、也不进入杀集；子树扩展跳过 shell 与受保护进程、不穿越。
-  杀法为逐 PID `taskkill /PID <pid> /F`（不再 /T，避免越过 shell 过滤连带拖杀）。
+  杀法为逐 PID 精确终止（Windows: `taskkill /PID <pid> /F`；POSIX: SIGTERM → SIGKILL，
+  不再 /T，避免越过 shell 过滤连带拖杀）。
   测试哨兵排除：cmd 含 pytest / eureka_test_ 者永不作为候选。
 
-性能:
-  单次 WMI/CIM 查询（Get-CimInstance Win32_Process）一次取回 pid/ppid/name/exe/cmdline
-  （≈0.8-1.0s），一次得到完整父子树；psutil 全量枚举仅作 powershell 不可用时的回退。
-  每轮仅一次 CIM + 一次 netstat，复用结果；去固定 sleep(0.8)，小 settle + 提前退出。
+实现提示:
+  Windows：toolhelp 快照 / CIM 查询 / psutil 回退。
+  POSIX（macOS/Linux）：psutil 全量枚举；psutil 缺席回退 `ps -axww -o pid=,ppid=,args=`；
+  监听端口 owner 走 psutil.net_connections → lsof 回退。
 
 鲁棒性:
   多轮扫描-杀(guardian 优先)-复核，有界(默认 6 轮 / 总 60s)，应对 guardian 自动重生；
@@ -90,6 +91,9 @@ PROTECT_NAMES = {
     "system", "idle", "registry", "memory compression", "csrss.exe", "wininit.exe",
     "services.exe", "lsass.exe", "winlogon.exe", "explorer.exe", "smss.exe",
     "fontdrvhost.exe", "dwm.exe", "svchost.exe",
+    # POSIX（macOS/Linux）系统进程保护
+    "launchd", "kernel_task", "windowserver", "loginwindow", "init", "systemd",
+    "systemd-user", "sshd", "logind", "opencode",
 }
 
 # shell / 包装器：永不作为 seed、也不进入杀集
@@ -97,6 +101,9 @@ SHELL_WRAPPERS = {
     "cmd.exe", "powershell.exe", "pwsh.exe", "conhost.exe", "windowsterminal.exe",
     "wt.exe", "openconsole.exe", "wsl.exe", "wslhost.exe", "bash.exe", "git.exe",
     "ssh.exe", "winpty.exe",
+    # POSIX shells / launchers（macOS/Linux）
+    "sh", "bash", "zsh", "dash", "fish", "ksh", "csh", "tcsh", "sudo", "login",
+    "tmux", "screen", "env", "xargs",
 }
 
 # 测试哨兵：cmd 含之者永不作为候选（保护正在运行的测试）
@@ -237,8 +244,44 @@ def _list_procs_psutil():
         return None
 
 
+def _list_procs_ps():
+    """POSIX 回退（psutil 缺席时）：`ps -axww -o pid=,ppid=,args=` 全量枚举。
+
+    name 取 args 首个 token 的 basename；cmd 为完整 args（含模块令牌/本仓路径）。
+    """
+    if os.name == "nt":
+        return None
+    cp = _run(["ps", "-axww", "-o", "pid=,ppid=,args="], timeout=20)
+    if not cp or not (cp.stdout or "").strip():
+        return None
+    procs = {}
+    for line in cp.stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split(None, 2)
+        if len(parts) < 3:
+            continue
+        try:
+            pid = int(parts[0])
+            ppid = int(parts[1])
+        except Exception:
+            continue
+        cmd = parts[2]
+        first = cmd.split(None, 1)[0]
+        name = os.path.basename(first) if first else ""
+        exe = first if first.startswith("/") else ""
+        procs[pid] = {"pid": pid, "ppid": ppid, "name": name, "exe": exe, "cmd": cmd}
+    return procs or None
+
+
 def list_procs():
-    """优先 toolhelp 快照（≈15ms，全树)+定向 exe/cmdline；失败回退 CIM 单查询；再回退 psutil 全量。"""
+    """Windows：toolhelp 快照 → CIM → psutil；POSIX：psutil → ps 回退。"""
+    if os.name != "nt":
+        procs = _list_procs_psutil()
+        if procs:
+            return procs
+        return _list_procs_ps() or {}
     procs = _list_procs_toolhelp()
     if procs:
         return procs
@@ -251,6 +294,41 @@ def list_procs():
 
 def port_owners(ports):
     owners = {}
+    if os.name != "nt":
+        # POSIX：psutil（枚举失败/权限受限 → lsof -F pcn 回退；端口仅作辅助）。
+        try:
+            import psutil  # type: ignore
+            for conn in psutil.net_connections(kind="inet"):
+                if conn.status != psutil.CONN_LISTEN or not conn.laddr or not conn.pid:
+                    continue
+                try:
+                    port = int(conn.laddr.port)
+                except Exception:
+                    continue
+                if port in ports:
+                    owners.setdefault(int(conn.pid), set()).add(port)
+            covered = {p for ps in owners.values() for p in ps}
+            if ports and covered >= set(ports):
+                return owners
+        except Exception:
+            pass
+        # psutil 缺席/权限受限/只枚举到部分端口 → 并入 lsof 结果补齐
+        cp = _run(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pcn"], timeout=20)
+        cur_pid = None
+        for line in (cp.stdout or "").splitlines() if cp else []:
+            if line.startswith("p"):
+                try:
+                    cur_pid = int(line[1:])
+                except Exception:
+                    cur_pid = None
+            elif line.startswith("n") and cur_pid is not None:
+                try:
+                    port = int(line.rsplit(":", 1)[1])
+                except Exception:
+                    continue
+                if port in ports:
+                    owners.setdefault(cur_pid, set()).add(port)
+        return owners
     cp = _run(["netstat", "-ano", "-p", "tcp"], timeout=20)
     for line in (cp.stdout or "").splitlines() if cp else []:
         parts = line.split()
@@ -445,15 +523,90 @@ def compute_candidates(ports, self_pids, sandbox_token=None):
 
 def _pid_alive(pid):
     try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    try:
         import psutil  # type: ignore
-        return psutil.pid_exists(pid) and psutil.Process(pid).is_running()
+    except ImportError:
+        psutil = None
+    if psutil is not None:
+        try:
+            pr = psutil.Process(pid)
+            return bool(pr.is_running() and pr.status() != psutil.STATUS_ZOMBIE)
+        except Exception as exc:  # noqa: BLE001 —— NoSuchProcess/ZombieProcess → 死
+            if type(exc).__name__ in ("NoSuchProcess", "ZombieProcess"):
+                return False
+            # AccessDenied 等不可查 → 回退 os.kill(0)
+    if os.name == "nt":
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
     except Exception:
         return False
 
 
+def _kill_pid_posix(pid):
+    """POSIX 逐 PID：SIGTERM → 有界等待 → 仍存活者 SIGKILL。"""
+    import signal as _signal
+    res = {"pid": pid, "taskkill_rc": None, "taskkill_stderr": "", "fallback": None}
+    if pid <= 0 or pid == os.getpid():
+        res["fallback"] = "skip_self"
+        res["success"] = False
+        return res
+    # 幂等：候选来自快照；父进程被终止后 Electron helper 等子进程可能已随之退出，
+    # 此时“目标已不存在”属成功（已干净），不是杀失败。
+    if not _pid_alive(pid):
+        res["fallback"] = "already_gone"
+        res["success"] = True
+        return res
+    sent = []
+    try:
+        os.kill(pid, _signal.SIGTERM)
+        sent.append("SIGTERM")
+        res["fallback"] = "SIGTERM"
+    except ProcessLookupError:
+        res["fallback"] = "already_gone"
+        res["success"] = True
+        return res
+    except OSError as exc:
+        res["taskkill_stderr"] = f"SIGTERM failed: {type(exc).__name__}: {exc}"[:300]
+    deadline = time.time() + 2.0
+    while time.time() < deadline:
+        if not _pid_alive(pid):
+            res["success"] = True
+            return res
+        time.sleep(0.05)
+    if _pid_alive(pid):
+        try:
+            os.kill(pid, _signal.SIGKILL)
+            sent.append("SIGKILL")
+        except ProcessLookupError:
+            pass
+        except OSError as exc:
+            res["taskkill_stderr"] = (res["taskkill_stderr"] + f" SIGKILL failed: {type(exc).__name__}").strip()[:300]
+        res["fallback"] = "+".join(sent) if sent else None
+        deadline = time.time() + 1.0
+        while time.time() < deadline:
+            if not _pid_alive(pid):
+                break
+            time.sleep(0.05)
+    res["success"] = not _pid_alive(pid)
+    return res
+
+
 def kill_pid(pid):
-    """逐 PID 精确杀（不带 /T）。捕获 rc/stdout/stderr；rc!=0 回退 psutil kill/terminate。
+    """逐 PID 精确杀（不带 /T）。Windows：taskkill → psutil 回退；POSIX：SIGTERM → SIGKILL。
     返回 {pid, taskkill_rc, taskkill_stderr, fallback, success}——绝不静默吞掉失败。"""
+    if os.name != "nt":
+        return _kill_pid_posix(pid)
     res = {"pid": pid, "taskkill_rc": None, "taskkill_stderr": "", "fallback": None}
     cp = _run(["taskkill", "/PID", str(pid), "/F"], timeout=15)
     if cp is not None:
@@ -536,11 +689,6 @@ def main():
         return 2
 
     sandbox_token = args.sandbox_token if args.sandbox_only else None
-
-    if os.name != "nt":
-        msg = "本脚本面向 Windows dev 环境。"
-        print(json.dumps({"ok": False, "reason": msg}) if args.json else msg)
-        return 2
 
     self_pids = self_ancestor_pids()
     started = time.time()

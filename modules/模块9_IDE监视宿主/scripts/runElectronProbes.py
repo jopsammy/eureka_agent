@@ -16,6 +16,7 @@
 """
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -23,7 +24,14 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULE9 = os.path.dirname(HERE)
 REPO_ROOT = os.path.dirname(os.path.dirname(MODULE9))
-ELECTRON = os.path.join(REPO_ROOT, 'cherry-studio-v1.9', 'node_modules', 'electron', 'dist', 'electron.exe')
+def _electron_bin():
+    dist = os.path.join(REPO_ROOT, 'cherry-studio-v1.9', 'node_modules', 'electron', 'dist')
+    if sys.platform == 'darwin':
+        return os.path.join(dist, 'Electron.app', 'Contents', 'MacOS', 'Electron')
+    return os.path.join(dist, 'electron.exe' if os.name == 'nt' else 'electron')
+
+
+ELECTRON = _electron_bin()
 PROBE_MAIN = os.path.join(HERE, 'electron', 'probeMain.cjs')
 EVIDENCE_DIR = os.path.join(REPO_ROOT, 'evidence', 'tasks', 'f7_stress_20260912', 'asar')
 TREES_DIR = os.path.join(EVIDENCE_DIR, 'trees')
@@ -86,8 +94,9 @@ def run_mode(mode, tree, log_name, on_marker=None):
     proc = subprocess.Popen(
         cmd, cwd=MODULE9, env=env,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, encoding='utf-8', errors='replace', bufsize=1
-    , creationflags=(0x08000000 if os.name == "nt" else 0))
+        text=True, encoding='utf-8', errors='replace', bufsize=1,
+        creationflags=(0x08000000 if os.name == "nt" else 0),
+        start_new_session=(os.name != "nt"))
     marker_fired = False
     with open(log_path, 'w', encoding='utf-8') as tee:
         tee.write(f'# mode={mode} cmd={cmd}\n# start={time.strftime("%Y-%m-%d %H:%M:%S")}\n')
@@ -104,8 +113,26 @@ def run_mode(mode, tree, log_name, on_marker=None):
             if proc.poll() is not None and not line:
                 break
             if time.time() - t0 > MODE_TIMEOUT_S:
-                print(f'[ORCH][ERROR] mode={mode} 超 {MODE_TIMEOUT_S}s 未退出，taskkill /T /F', flush=True)
-                subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'], capture_output=True, creationflags=(0x08000000 if os.name == "nt" else 0))
+                print(f'[ORCH][ERROR] mode={mode} 超 {MODE_TIMEOUT_S}s 未退出，终止进程树', flush=True)
+                if os.name == 'nt':
+                    subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'], capture_output=True, creationflags=0x08000000)
+                else:
+                    # POSIX：start_new_session 建独立进程组 → 整组 SIGTERM → SIGKILL
+                    try:
+                        os.killpg(proc.pid, signal.SIGTERM)
+                    except OSError:
+                        proc.terminate()
+                    try:
+                        proc.wait(timeout=3)
+                    except Exception:
+                        try:
+                            os.killpg(proc.pid, signal.SIGKILL)
+                        except OSError:
+                            proc.kill()
+                        try:
+                            proc.wait(timeout=3)
+                        except Exception:
+                            pass
                 break
     code = proc.wait()
     elapsed = round(time.time() - t0, 1)

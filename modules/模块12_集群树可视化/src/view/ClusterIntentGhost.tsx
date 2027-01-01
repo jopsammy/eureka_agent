@@ -106,7 +106,7 @@ export const ClusterIntentGhost = ({
       data-r9-intent-child-kernel={childKernel}
       data-r9-ghost-removal={ghost.removal ?? undefined}
       aria-hidden="true"
-      data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterIntentGhost.tsx:GhostWrap"
+      data-insp-path="modules/模块12_集群树可视化/src/view/ClusterIntentGhost.tsx:GhostWrap"
     >
       <GhostHitArea
         $edge={edge}
@@ -114,7 +114,7 @@ export const ClusterIntentGhost = ({
         aria-hidden="true"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterIntentGhost.tsx:GhostHitArea"
+        data-insp-path="modules/模块12_集群树可视化/src/view/ClusterIntentGhost.tsx:GhostHitArea"
       />
       <Cube state="requested" edge={edge} />
       {hovered ? (
@@ -125,7 +125,7 @@ export const ClusterIntentGhost = ({
           data-r9-ghost-copy-index={String(copyIndex)}
           data-r9-ghost-copy={copy}
           data-r9-ghost-copy-static={reduced ? '1' : undefined}
-          data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterIntentGhost.tsx:GhostCopy"
+          data-insp-path="modules/模块12_集群树可视化/src/view/ClusterIntentGhost.tsx:GhostCopy"
         >
           {copy}
         </GhostCopy>

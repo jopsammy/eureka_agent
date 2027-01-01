@@ -16,6 +16,7 @@
 用法：python run_tests.py [vitest 额外参数...]（如 run / run -- <file>）
 """
 import os
+import shutil
 import subprocess
 import sys
 
@@ -25,9 +26,9 @@ REAL = os.path.realpath(HERE)
 if HERE != REAL:
     print(f"[run_tests] WARN: cwd 大小写未归一，已自动切换\n  in : {HERE}\n  out: {REAL}", file=sys.stderr)
 
-NODE = "node.exe"
+NODE = shutil.which("node") or ("node.exe" if os.name == "nt" else "node")
 VITEST = os.path.join(REAL, "node_modules", "vitest", "vitest.mjs")
 ARGS = [NODE, VITEST] + (sys.argv[1:] if len(sys.argv) > 1 else ["run"])
 
-r = subprocess.run(ARGS, cwd=REAL, shell=True, creationflags=(0x08000000 if os.name == "nt" else 0))
+r = subprocess.run(ARGS, cwd=REAL, creationflags=(0x08000000 if os.name == "nt" else 0))
 sys.exit(r.returncode)

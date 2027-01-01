@@ -125,7 +125,7 @@ export const TerminationModal = ({
   const effectiveRunningDescendants = subtreeActive ? runningDescendantCount : 0
 
   return createPortal(
-    <PortalRoot data-termination-portal="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:119:5:PortalRoot" >
+    <PortalRoot data-termination-portal="true" data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:119:5:PortalRoot" >
       <Modal
         data-cluster-confirm={nodeId}
         data-terminate-modal="true"
@@ -141,16 +141,16 @@ export const TerminationModal = ({
         onPointerMove={(event) => event.stopPropagation()}
         onPointerUp={(event) => event.stopPropagation()}
         onPointerCancel={(event) => event.stopPropagation()}
-        onClick={(event) => event.stopPropagation()} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:120:7:Modal" >
-        <Head data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:134:9:Head">
-          <Title data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:135:11:Title">终止 {title}</Title>
-          <Sub data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:136:11:Sub">
+        onClick={(event) => event.stopPropagation()} data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:120:7:Modal" >
+        <Head data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:134:9:Head">
+          <Title data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:135:11:Title">终止 {title}</Title>
+          <Sub data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:136:11:Sub">
             终止该节点及其下级中仍在运行的 run；空闲/已完成后代保持原终态，不改写历史。不会写入父会话的对话消息，也不会打断父线程。
           </Sub>
         </Head>
 
-        <Sect data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:163:9:Sect">理由</Sect>
-        <Row data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:164:9:Row">
+        <Sect data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:163:9:Sect">理由</Sect>
+        <Row data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:164:9:Row">
           {TERMINATION_PRESETS.map((option) => (
             <PresetButton
               key={option.id}
@@ -158,7 +158,7 @@ export const TerminationModal = ({
               data-terminate-preset={option.id}
               aria-pressed={preset === option.id}
               disabled={busy}
-              onClick={() => onPresetChange(option.id)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:166:13:PresetButton" >
+              onClick={() => onPresetChange(option.id)} data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:166:13:PresetButton" >
               {option.label}
             </PresetButton>
           ))}
@@ -174,30 +174,30 @@ export const TerminationModal = ({
             disabled={busy}
             onClick={(event) => event.stopPropagation()}
             onChange={(event) => onNoteChange(event.target.value)}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:179:11:NoteInput" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:179:11:NoteInput" />
         ) : null}
 
-        <Sect data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:191:9:Sect">后果预览</Sect>
-        <Preview data-terminate-preview="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:192:9:Preview" >{terminationPreview(effectiveRunningDescendants)}</Preview>
+        <Sect data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:191:9:Sect">后果预览</Sect>
+        <Preview data-terminate-preview="true" data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:192:9:Preview" >{terminationPreview(effectiveRunningDescendants)}</Preview>
         {!subtreeActive ? (
-          <Hint data-terminate-hint="all-silent" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:193:11:Hint">
+          <Hint data-terminate-hint="all-silent" data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:193:11:Hint">
             {descendantCount > 0
               ? '该节点及其下级均已静默（无运行中的 run），无需终止。'
               : '该节点已静默（无运行中的 run），无需终止。'}
           </Hint>
         ) : subtreeActivityUnknown ? (
-          <Hint data-terminate-hint="activity-unknown" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:193:11:Hint">
+          <Hint data-terminate-hint="activity-unknown" data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:193:11:Hint">
             子树活动不可判定（查询失败/超时）；按保守口径可终止，结果以核确认为准。
           </Hint>
         ) : null}
 
         {error ? (
-          <ErrorBox data-terminate-error="true" data-cluster-action-error="true" role="alert" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:195:11:ErrorBox" >
+          <ErrorBox data-terminate-error="true" data-cluster-action-error="true" role="alert" data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:195:11:ErrorBox" >
             {error}
           </ErrorBox>
         ) : null}
 
-        <Row data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:200:9:Row">
+        <Row data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:200:9:Row">
           <ConfirmButton
             type="button"
             data-terminate-entry="true"
@@ -205,7 +205,7 @@ export const TerminationModal = ({
             data-terminate-disabled={terminateDisabled ? 'true' : undefined}
             data-cluster-action-confirm="true"
             disabled={confirmDisabled}
-            onClick={onConfirm} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:201:11:ConfirmButton" >
+            onClick={onConfirm} data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:201:11:ConfirmButton" >
             {busy ? '终止中…' : '确认终止'}
           </ConfirmButton>
           <CancelButton
@@ -213,7 +213,7 @@ export const TerminationModal = ({
             data-terminate-cancel="true"
             data-cluster-action-cancel="true"
             disabled={busy}
-            onClick={onCancel} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/TerminationModal.tsx:209:11:CancelButton" >
+            onClick={onCancel} data-insp-path="modules/模块12_集群树可视化/src/view/TerminationModal.tsx:209:11:CancelButton" >
             取消
           </CancelButton>
         </Row>

@@ -58,13 +58,13 @@ export const ClusterTreeTopBar = ({ vm, mode, scene, onSceneChange, turn }: Clus
       data-cluster-mode={mode}
       /* f27 R5 2B：浮窗拖拽热区 = 顶栏空白区（按钮/tab 由外壳排除，非按钮区域可拖）。
          纯机判锚，无视觉变化。 */
-      data-cluster-drag-handle="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:55:5:TopBar" >
-      <TopRow data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:62:7:TopRow">
-        <Brand data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:63:9:Brand">
-          <BrandMark size={18}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:64:11:BrandMark" />
-          <BrandName data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:65:11:BrandName">Eukaryon Control</BrandName>
+      data-cluster-drag-handle="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:55:5:TopBar" >
+      <TopRow data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:62:7:TopRow">
+        <Brand data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:63:9:Brand">
+          <BrandMark size={18}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:64:11:BrandMark" />
+          <BrandName data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:65:11:BrandName">Eukaryon Control</BrandName>
         </Brand>
-        <Scenes aria-label="场景" role="tablist" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:67:9:Scenes" >
+        <Scenes aria-label="场景" role="tablist" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:67:9:Scenes" >
           <SceneButton
             type="button"
             role="tab"
@@ -72,7 +72,7 @@ export const ClusterTreeTopBar = ({ vm, mode, scene, onSceneChange, turn }: Clus
             aria-selected={scene === 'current' ? 'true' : 'false'}
             className={scene === 'current' ? 'active' : undefined}
             title="当前回合的集群树"
-            onClick={() => onSceneChange('current')} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:68:11:SceneButton" >
+            onClick={() => onSceneChange('current')} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:68:11:SceneButton" >
             当前
           </SceneButton>
           <SceneButton
@@ -82,7 +82,7 @@ export const ClusterTreeTopBar = ({ vm, mode, scene, onSceneChange, turn }: Clus
             aria-selected={scene === 'archive' ? 'true' : 'false'}
             className={scene === 'archive' ? 'active' : undefined}
             title="回合归档（同区域切换，只读）"
-            onClick={() => onSceneChange('archive')} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:78:11:SceneButton" >
+            onClick={() => onSceneChange('archive')} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:78:11:SceneButton" >
             归档
           </SceneButton>
         </Scenes>
@@ -93,37 +93,37 @@ export const ClusterTreeTopBar = ({ vm, mode, scene, onSceneChange, turn }: Clus
           data-cluster-header-meta="true"
           data-cluster-delegates={String(meta.delegates)}
           data-cluster-max-depth={String(meta.maxDepth)}
-          data-cluster-leaf-width={String(meta.leaves)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:90:9:HeaderMetaSpan" >
+          data-cluster-leaf-width={String(meta.leaves)} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:90:9:HeaderMetaSpan" >
           {`${meta.delegates} 委派 · 深 ${meta.maxDepth} · 宽 ${meta.leaves}`}
         </HeaderMetaSpan>
-        <TopActions data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:99:9:TopActions">
+        <TopActions data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:99:9:TopActions">
           {/* R5-01：无源/无法落回合的子会话计数（隐藏机判锚；可见 chrome 不增项）。 */}
           {typeof turn?.unassigned === 'number' ? (
             <TurnMeta
               hidden
               aria-hidden="true"
-              data-cluster-unassigned-count={String(turn.unassigned)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:102:13:TurnMeta" >
+              data-cluster-unassigned-count={String(turn.unassigned)} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:102:13:TurnMeta" >
               {`未归属 ${turn.unassigned}`}
             </TurnMeta>
           ) : null}
           {/* 开始 / 耗时 / 工时 / 工具：宿主预格式化；缺省整项省略（不写 —）。 */}
           {hasText(turnStart) ? (
-            <TurnMeta data-cluster-turn-start="true" title="最后一条用户消息时间" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:111:13:TurnMeta" >
+            <TurnMeta data-cluster-turn-start="true" title="最后一条用户消息时间" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:111:13:TurnMeta" >
               {`开始 ${turnStart}`}
             </TurnMeta>
           ) : null}
           {hasText(turnDuration) ? (
-            <TurnMeta data-cluster-turn-duration="true" title="当前回合耗时（运行中走时）" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:116:13:TurnMeta" >
+            <TurnMeta data-cluster-turn-duration="true" title="当前回合耗时（运行中走时）" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:116:13:TurnMeta" >
               {`耗时 ${turnDuration}`}
             </TurnMeta>
           ) : null}
           {hasText(turnWork) ? (
-            <TurnMeta data-cluster-turn-work="true" title="工时：根回合耗时 + 当前回合全部子代理耗时" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:121:13:TurnMeta" >
+            <TurnMeta data-cluster-turn-work="true" title="工时：根回合耗时 + 当前回合全部子代理耗时" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:121:13:TurnMeta" >
               {`工时 ${turnWork}`}
             </TurnMeta>
           ) : null}
           {typeof turnTools === 'number' ? (
-            <TurnMeta data-cluster-turn-tools="true" title="本回合工具调用数" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:126:13:TurnMeta" >
+            <TurnMeta data-cluster-turn-tools="true" title="本回合工具调用数" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:126:13:TurnMeta" >
               {`工具 ${turnTools}`}
             </TurnMeta>
           ) : null}
@@ -133,10 +133,10 @@ export const ClusterTreeTopBar = ({ vm, mode, scene, onSceneChange, turn }: Clus
             data-cluster-fs-label={fs ? '紧凑' : '全屏'}
             aria-pressed={fs}
             title={fs ? '回到紧凑浮窗' : '进入全屏'}
-            onClick={() => toggleClusterFs()} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:130:11:FsButton" >
+            onClick={() => toggleClusterFs()} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:130:11:FsButton" >
             {fs ? '紧凑' : '全屏'}
           </FsButton>
-          <FsState hidden data-cluster-fs-state={fs ? 'true' : 'false'} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:139:11:FsState" >
+          <FsState hidden data-cluster-fs-state={fs ? 'true' : 'false'} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:139:11:FsState" >
             {fs ? 'true' : 'false'}
           </FsState>
         </TopActions>
@@ -155,7 +155,7 @@ export const ClusterTreeHeader = ({ mode }: { mode: 'iso' | 'large' | 'empty' })
       document.body.removeAttribute('data-state-grammar')
     }
   }, [])
-  return <LegacyMarker data-cluster-header-legacy={mode} hidden  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:158:10:LegacyMarker" />
+  return <LegacyMarker data-cluster-header-legacy={mode} hidden  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudTopBar.tsx:158:10:LegacyMarker" />
 }
 
 // ============ 样式 ============

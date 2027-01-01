@@ -90,7 +90,6 @@ cd cherry-studio-v1.9 && pnpm install && cd ..   # 若 pnpm 未装：npm i -g pn
 cd cherry-studio-v1.9 && pnpm build
 
 # 4) dev 冒烟（可选；默认起 Prokaryon 核，端口 23336，健康 GET /healthz 200）
-#    注意：start_dev.py 目前仍是 Windows 语义（见 §4(d)），Linux 上未必起得来
 cd .. && python3 start_dev.py
 curl -s -m 3 http://127.0.0.1:23336/healthz
 

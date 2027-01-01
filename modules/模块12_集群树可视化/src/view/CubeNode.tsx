@@ -285,7 +285,7 @@ const CubeImpl = ({
       data-fresh={fresh ? '1' : undefined}
       data-cut={geometry.cut ?? undefined}
       data-cut-face={geometry.cutFace ?? undefined}
-      data-r9-root-breathing={rootPreparing ? '1' : undefined} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:254:5:CubeSvg" >
+      data-r9-root-breathing={rootPreparing ? '1' : undefined} data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:254:5:CubeSvg" >
       {/* G3 地面（根 / depth1）：slot + 深槽 + 土壤 + 两条根须，先于接地影绘制。 */}
       {g3Active ? (
         <>
@@ -293,12 +293,12 @@ const CubeImpl = ({
             className="g3-slot"
             data-role="slot"
             d={`M ${round(cx - g3SlotHalf)} ${round(cy)} L ${round(cx)} ${round(cy - 0.5 * g3SlotHalf)} L ${round(cx + g3SlotHalf)} ${round(cy)} L ${round(cx)} ${round(cy + 0.5 * g3SlotHalf)} Z`}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:270:11:path" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:270:11:path" />
           <path
             className="g3-slot-deep"
             data-role="slot-deep"
             d={`M ${round(cx - g3SlotDeepHalf)} ${round(cy)} L ${round(cx)} ${round(cy - 0.5 * g3SlotDeepHalf)} L ${round(cx + g3SlotDeepHalf)} ${round(cy)} L ${round(cx)} ${round(cy + 0.5 * g3SlotDeepHalf)} Z`}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:275:11:path" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:275:11:path" />
           <ellipse
             className="g3-soil"
             data-role="soil"
@@ -306,7 +306,7 @@ const CubeImpl = ({
             cy={round(cy + 0.1 * L)}
             rx={round(0.7 * L)}
             ry={round(0.24 * L)}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:280:11:ellipse" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:280:11:ellipse" />
           <ellipse
             className="g3-soil-front"
             data-role="soil-front"
@@ -314,17 +314,17 @@ const CubeImpl = ({
             cy={round(cy + 0.34 * L)}
             rx={round(0.58 * L)}
             ry={round(0.09 * L)}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:288:11:ellipse" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:288:11:ellipse" />
           <path
             className="g3-root"
             data-role="roothair"
             d={`M ${round(cx - 0.2 * L)} ${round(cy)} C ${round(cx - 0.42 * L)} ${round(cy + 0.18 * L)} ${round(cx - 0.56 * L)} ${round(cy + 0.32 * L)} ${round(cx - 0.68 * L)} ${round(cy + 0.44 * L)}`}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:296:11:path" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:296:11:path" />
           <path
             className="g3-root"
             data-role="roothair"
             d={`M ${round(cx + 0.1 * L)} ${round(cy + 1)} C ${round(cx + 0.3 * L)} ${round(cy + 0.22 * L)} ${round(cx + 0.44 * L)} ${round(cy + 0.34 * L)} ${round(cx + 0.56 * L)} ${round(cy + 0.46 * L)}`}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:301:11:path" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:301:11:path" />
         </>
       ) : null}
 
@@ -342,7 +342,7 @@ const CubeImpl = ({
           strokeOpacity={0.32}
           strokeWidth={0.9}
           strokeDasharray="3 3"
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:311:9:ellipse" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:311:9:ellipse" />
       ) : state === 'unknown' ? (
         <path
           data-role="contact"
@@ -353,7 +353,7 @@ const CubeImpl = ({
           strokeWidth={1.1}
           strokeDasharray="4 4"
           opacity={0.55}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:325:9:path" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:325:9:path" />
       ) : state === 'blocked' ? (
         <>
           <ellipse
@@ -363,7 +363,7 @@ const CubeImpl = ({
             cy={round(cy + 0.22 * L)}
             rx={round(1.12 * L)}
             ry={round(0.56 * L)}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:337:11:ellipse" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:337:11:ellipse" />
           <ellipse
             data-role="contact"
             className="contact-frost"
@@ -371,7 +371,7 @@ const CubeImpl = ({
             cy={round(cy + 0.06 * L)}
             rx={round(0.58 * L)}
             ry={round(0.29 * L)}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:345:11:ellipse" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:345:11:ellipse" />
         </>
       ) : state === 'failed' ? (
         <>
@@ -382,16 +382,16 @@ const CubeImpl = ({
             cy={round(cy + 0.11 * L)}
             rx={contactScale.rx}
             ry={contactScale.ry}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:356:11:ellipse" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:356:11:ellipse" />
           <path
             data-role="contact"
             className="contact-broken"
             d={`M ${round(cx - 0.62 * L)} ${round(cy + 4)} A ${round(0.6 * L)} ${round(0.3 * L)} 0 0 1 ${round(cx - 0.08 * L)} ${round(cy + 0.26 * L)} M ${round(cx + 0.1 * L)} ${round(cy + 0.26 * L)} A ${round(0.6 * L)} ${round(0.3 * L)} 0 0 1 ${round(cx + 0.66 * L)} ${round(cy + 0.2 * L)}`}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:364:11:path" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:364:11:path" />
         </>
       ) : (
         <>
-          <ellipse className="contact-amb" cx={round(cx + 0.18 * L)} cy={round(cy + 0.1 * L)} rx={round(L)} ry={round(0.5 * L)}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:372:11:ellipse" />
+          <ellipse className="contact-amb" cx={round(cx + 0.18 * L)} cy={round(cy + 0.1 * L)} rx={round(L)} ry={round(0.5 * L)}  data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:372:11:ellipse" />
           <ellipse
             data-role="contact"
             className="contact"
@@ -399,16 +399,16 @@ const CubeImpl = ({
             cy={cy}
             rx={contactScale.rx}
             ry={contactScale.ry}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:373:11:ellipse" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:373:11:ellipse" />
         </>
       )}
 
-      <g className="iso-body" data-material={geometry.material} data-animation={geometry.animation ?? undefined} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:384:7:g" >
-        <polygon data-iso-face="left" className="iso-left" points={leftPoints} fillOpacity={fillOpacity} {...sideStroke}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:385:9:polygon" />
+      <g className="iso-body" data-material={geometry.material} data-animation={geometry.animation ?? undefined} data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:384:7:g" >
+        <polygon data-iso-face="left" className="iso-left" points={leftPoints} fillOpacity={fillOpacity} {...sideStroke}  data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:385:9:polygon" />
         {state === 'unknown' ? null : (
-          <polygon data-iso-face="right" className="iso-right" points={rightPoints} fillOpacity={fillOpacity} {...sideStroke}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:387:11:polygon" />
+          <polygon data-iso-face="right" className="iso-right" points={rightPoints} fillOpacity={fillOpacity} {...sideStroke}  data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:387:11:polygon" />
         )}
-        <polygon data-iso-face="top" className="iso-top" points={topPoints} fillOpacity={fillOpacity} {...topStroke}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:389:9:polygon" />
+        <polygon data-iso-face="top" className="iso-top" points={topPoints} fillOpacity={fillOpacity} {...topStroke}  data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:389:9:polygon" />
       </g>
 
       {/* 外侧单弧：pathLength=360 + 90° 段，6.2s 闭环（running / settling）。 */}
@@ -429,15 +429,15 @@ const CubeImpl = ({
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
           style={{ animationDelay: orbitDelayOf(phaseSeed) }}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:394:9:ellipse" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:394:9:ellipse" />
       ) : null}
 
       {/* 材质覆盖（仅纹理；无图标、无符号）。 */}
       {state === 'blocked' ? (
         <>
-          <polygon className="mat-frost" points={leftPoints}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:416:11:polygon" />
-          <polygon className="mat-frost" points={rightPoints}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:417:11:polygon" />
-          <polygon className="mat-frost" points={topPoints}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:418:11:polygon" />
+          <polygon className="mat-frost" points={leftPoints}  data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:416:11:polygon" />
+          <polygon className="mat-frost" points={rightPoints}  data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:417:11:polygon" />
+          <polygon className="mat-frost" points={topPoints}  data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:418:11:polygon" />
         </>
       ) : null}
 
@@ -450,7 +450,7 @@ const CubeImpl = ({
           stroke={G4_TOKENS.ink}
           strokeOpacity={0.24}
           strokeDasharray="2 4"
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:424:9:path" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:424:9:path" />
       ) : null}
 
       {/* 高光：running 3.2s 循环 / settling 620ms 收束一次。 */}
@@ -460,7 +460,7 @@ const CubeImpl = ({
           data-highlight-sweep=""
           points={rightPoints}
           fill={G4_TOKENS.right}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/CubeNode.tsx:436:9:polygon" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/CubeNode.tsx:436:9:polygon" />
       ) : null}
     </CubeSvg>
   )

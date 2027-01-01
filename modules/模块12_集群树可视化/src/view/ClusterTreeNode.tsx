@@ -201,14 +201,14 @@ export const ClusterTreeNode = memo(
           $height={height}
           $terminated={node.terminated}
           onClick={handleActivate}
-          onKeyDown={handleKeyDown} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:121:9:Row" >
-          <RoleIcon data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:143:11:RoleIcon">
-            <Icon size={13} strokeWidth={1.8} color={accent} aria-hidden="true"  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:144:13:Icon" />
+          onKeyDown={handleKeyDown} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:121:9:Row" >
+          <RoleIcon data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:143:11:RoleIcon">
+            <Icon size={13} strokeWidth={1.8} color={accent} aria-hidden="true"  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:144:13:Icon" />
           </RoleIcon>
-          <NodeName $terminated={node.terminated} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:146:11:NodeName" >{title}</NodeName>
-          {node.role !== 'unknown' ? <RoleTag data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:147:38:RoleTag">{node.role}</RoleTag> : null}
-          <StateDot $tone={BUCKET_TONE[bucket]} aria-hidden="true"  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:148:11:StateDot" />
-          <StateText data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:149:11:StateText">{stateLabel}</StateText>
+          <NodeName $terminated={node.terminated} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:146:11:NodeName" >{title}</NodeName>
+          {node.role !== 'unknown' ? <RoleTag data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:147:38:RoleTag">{node.role}</RoleTag> : null}
+          <StateDot $tone={BUCKET_TONE[bucket]} aria-hidden="true"  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:148:11:StateDot" />
+          <StateText data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:149:11:StateText">{stateLabel}</StateText>
           {showPreTerminating ? (
             <PreTermTag
               data-cluster-pre-terminating-badge="true"
@@ -220,12 +220,12 @@ export const ClusterTreeNode = memo(
             <ArbitrationTag
               $tone={arbitrationStatus}
               data-cluster-arbitration-badge={arbitrationStatus}
-              title={`${ARBITRATION_STATUS_LABELS[arbitrationStatus]}（叠加态，不替代会话状态）`} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:151:13:ArbitrationTag" >
+              title={`${ARBITRATION_STATUS_LABELS[arbitrationStatus]}（叠加态，不替代会话状态）`} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:151:13:ArbitrationTag" >
               {ARBITRATION_STATUS_LABELS[arbitrationStatus]}
             </ArbitrationTag>
           ) : null}
           {canAct ? (
-            <ActionGroup data-cluster-actions="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:159:13:ActionGroup" >
+            <ActionGroup data-cluster-actions="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:159:13:ActionGroup" >
               <ActionButton
                 type="button"
                 data-cluster-action="terminate"
@@ -246,7 +246,7 @@ export const ClusterTreeNode = memo(
                 data-cluster-action-blocked={
                   actionBlocked ? arbitrationStatus : !subtreeTerminable ? 'all_silent' : undefined
                 }
-                onClick={openConfirm} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:160:15:ActionButton" >
+                onClick={openConfirm} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:160:15:ActionButton" >
                 {actionLabel}
               </ActionButton>
             </ActionGroup>
@@ -261,7 +261,7 @@ export const ClusterTreeNode = memo(
           arbitrationStatus={arbitrationStatus}
           open={confirming}
           onClose={closeConfirm}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:192:9:NodeActionPanel" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeNode.tsx:192:9:NodeActionPanel" />
       </>
     )
   }

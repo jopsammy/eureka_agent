@@ -38,8 +38,8 @@ if __name__ == "__main__":
         sys.exit(2)
     tool, rest = sys.argv[1], sys.argv[2:]
     if tool == "node":
-        sys.exit(run(["node", "node.exe"], rest))
+        sys.exit(run(["node"], rest))
     if tool == "pnpm":
-        sys.exit(run(["pnpm.cmd", "pnpm"], rest))
+        sys.exit(run(["pnpm", "pnpm.cmd"], rest))
     print(f"unknown tool: {tool}")
     sys.exit(2)

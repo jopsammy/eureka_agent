@@ -333,7 +333,7 @@ const ClusterTreePanelImpl = ({
       data-r9-usage-total={usageInstanceCount ?? 0} data-r9-usage-unassigned={usageUnassignedCount ?? 0}
       data-cluster-node-count={vm.order.length}
       data-cluster-pending-ghosts={pendingIntents ?? 0}
-      data-cluster-ghost-overlay="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:247:5:PanelRoot" >
+      data-cluster-ghost-overlay="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:247:5:PanelRoot" >
       <ClusterTreeIso
         vm={treeVm}
         layout={layout}
@@ -362,10 +362,10 @@ const ClusterTreePanelImpl = ({
         kernelToCherryId={kernelToCherryId}
         usageByNodeId={usageByNodeId}
         usageInstanceCount={usageInstanceCount}
-       data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:256:7:ClusterTreeIso" />
+       data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:256:7:ClusterTreeIso" />
       {/* 治理 dock（仅 chip 驱动；无重复「治理」文字，无第二个可见 toggle）。 */}
       {govOpen ? (
-        <GovDockWrap data-gov-dock-wrap="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:281:9:GovDockWrap" >
+        <GovDockWrap data-gov-dock-wrap="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:281:9:GovDockWrap" >
           <GovernanceDockView
             vm={vm}
             result={governance}
@@ -373,7 +373,7 @@ const ClusterTreePanelImpl = ({
             onSelect={handleSelect}
             onNavigate={onNavigate}
             onTerminate={(id) => setConfirmId(id)}
-           data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:282:11:GovernanceDockView" />
+           data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:282:11:GovernanceDockView" />
         </GovDockWrap>
       ) : null}
       {/* 回放期间抑制实时卡片（不得把实时任务/汇报混入历史回合）。 */}
@@ -390,7 +390,7 @@ const ClusterTreePanelImpl = ({
           onNavigate={onNavigate}
           onRequestTerminate={requestTerminate}
           onClose={closeCard}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:294:9:NodeDetailCard" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:294:9:NodeDetailCard" />
       ) : null}
       {/* R5 详情一致性：归档节点详情（只读、无终止；允许跳转真实子会话）。 */}
       {archiveCardOpen && archiveSelection && archiveNode ? (
@@ -406,7 +406,7 @@ const ClusterTreePanelImpl = ({
           actions={undefined}
           onNavigate={onNavigate}
           onClose={closeArchiveCard}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:310:9:NodeDetailCard" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:310:9:NodeDetailCard" />
       ) : null}
       {/* R5-13：治理成员不在主树 Canvas 上，终止确认由 Panel 统一承载（不重复正常节点）。 */}
       {confirmId && vm.nodes[confirmId] && !treeVm.nodes[confirmId] ? (
@@ -419,7 +419,7 @@ const ClusterTreePanelImpl = ({
           arbitrationStatus={vm.nodes[confirmId].arbitration?.status}
           open
           onClose={() => setConfirmId(null)}
-         data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:326:9:NodeActionPanel" />
+         data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreePanel.tsx:326:9:NodeActionPanel" />
       ) : null}
     </PanelRoot>
     </SubtreeActivityProvider>

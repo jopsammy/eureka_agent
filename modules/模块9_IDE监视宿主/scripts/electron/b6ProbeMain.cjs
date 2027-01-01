@@ -58,7 +58,7 @@ if (!TREE || !OUT) {
   app.exit(2)
 }
 
-const REAL_ROOT = 'd:\\eureka_agent'
+const REAL_ROOT = REPO_ROOT
 const PROBE_SANDBOX = path.join(REPO_ROOT, 'sandbox', 'f7_baseline_probe')
 const SYNTH_ROOT = path.join(PROBE_SANDBOX, 'synth_tree')
 const ROOT = TREE === 'real' ? REAL_ROOT : SYNTH_ROOT

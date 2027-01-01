@@ -46,8 +46,26 @@ RULE = (233, 225, 214)
 MUTE = (154, 143, 132)
 QR_INK = (20, 18, 16)
 
-BOLD = r"C:\Windows\Fonts\msyhbd.ttc"
-REG = r"C:\Windows\Fonts\msyh.ttc"
+def _first_existing(paths, kind="font"):
+    for p in paths:
+        if os.path.exists(p):
+            return p
+    raise FileNotFoundError(
+        f"未找到可用的{kind}，已尝试的候选：\n  " + "\n  ".join(paths)
+    )
+
+
+BOLD = _first_existing([
+    r"C:\Windows\Fonts\msyhbd.ttc",
+    "/System/Library/Fonts/STHeiti Medium.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+], kind="中文粗体字体")
+REG = _first_existing([
+    r"C:\Windows\Fonts\msyh.ttc",
+    "/System/Library/Fonts/STHeiti Light.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+], kind="中文常规字体")
 INTER_BOLD = os.path.join(BRAND, "fonts", "Inter-Bold.ttf")
 INTER_LIGHT = os.path.join(BRAND, "fonts", "Inter-Light.ttf")
 

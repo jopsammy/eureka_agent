@@ -14,8 +14,8 @@ Constraints honoured:
 Usage::
 
     python -m modules.模块14_崔判官系统.bench.f38b.v2.run_all \\
-        --base D:\\eureka_agent\\evidence\\tasks\\f38 \\
-        --out  D:\\eureka_agent\\evidence\\tasks\\f38\\f38b_w47_v2
+        --base <repo>/evidence/tasks/f38 \\
+        --out  <repo>/evidence/tasks/f38/f38b_w47_v2
 """
 
 from __future__ import annotations
@@ -279,10 +279,17 @@ def _write_summary(path: str, report: dict) -> None:
         fh.write("\n".join(lines))
 
 
+def _repo_root():
+    # modules/模块14_崔判官系统/bench/f38b/v2/run_all.py -> 工程根
+    return os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__)))))))
+
+
 def main(argv=None) -> int:
+    repo_root = _repo_root()
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default=r"D:\eureka_agent\evidence\tasks\f38")
-    ap.add_argument("--out", default=r"D:\eureka_agent\evidence\tasks\f38\f38b_w47_v2")
+    ap.add_argument("--base", default=os.path.join(repo_root, "evidence", "tasks", "f38"))
+    ap.add_argument("--out", default=os.path.join(repo_root, "evidence", "tasks", "f38", "f38b_w47_v2"))
     ap.add_argument("--seeds", type=int, default=40)
     ap.add_argument("--deadline-s", type=float, default=240.0)
     args = ap.parse_args(argv)

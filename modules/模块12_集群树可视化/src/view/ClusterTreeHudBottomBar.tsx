@@ -99,9 +99,9 @@ export const ClusterTreeStatsRow = ({ vm }: { vm: ClusterTreeVM }) => {
       data-cluster-stat-unknown={vm.stats.unknown}
       data-status-count-sum={sum}
       data-status-total={total}
-      data-status-count-mismatch={mismatch ? 'true' : undefined} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:91:5:Stats" >
-      <StatusFilterGlobalStyle  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:103:7:StatusFilterGlobalStyle"/>
-      <FilterCap data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:104:7:FilterCap">筛选</FilterCap>
+      data-status-count-mismatch={mismatch ? 'true' : undefined} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:91:5:Stats" >
+      <StatusFilterGlobalStyle  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:103:7:StatusFilterGlobalStyle"/>
+      <FilterCap data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:104:7:FilterCap">筛选</FilterCap>
       {BUCKET_ORDER.map((bucket) => (
         <StatusCount
           key={bucket}
@@ -111,17 +111,17 @@ export const ClusterTreeStatsRow = ({ vm }: { vm: ClusterTreeVM }) => {
           data-zero={vm.stats[bucket] === 0 ? '1' : '0'}
           aria-pressed={filter === bucket ? 'true' : 'false'}
           title={BUCKET_TITLE[bucket]}
-          onClick={() => setFilter((prev) => (prev === bucket ? null : bucket))} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:106:9:StatusCount" >
-          <b data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:115:11:b">{vm.stats[bucket]}</b>
-          <span data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:116:11:span">{BUCKET_ZH[bucket]}</span>
+          onClick={() => setFilter((prev) => (prev === bucket ? null : bucket))} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:106:9:StatusCount" >
+          <b data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:115:11:b">{vm.stats[bucket]}</b>
+          <span data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:116:11:span">{BUCKET_ZH[bucket]}</span>
         </StatusCount>
       ))}
       {/* 唯一可见总数（一次且仅一次）：`总节点` / `求解器` / 重复 `总计` 全部删除。 */}
-      <TotalItem data-cluster-footer-total={total} data-cluster-stat="total" title="主树子会话总数（不含根）" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:120:7:TotalItem" >
+      <TotalItem data-cluster-footer-total={total} data-cluster-stat="total" title="主树子会话总数（不含根）" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:120:7:TotalItem" >
         {`${STAT_TOTAL_LABEL} ${total}`}
       </TotalItem>
       {mismatch ? (
-        <MismatchNote data-status-mismatch-note="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:124:9:MismatchNote" >
+        <MismatchNote data-status-mismatch-note="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:124:9:MismatchNote" >
           计数不守恒 · {sum} ≠ {total}
         </MismatchNote>
       ) : null}
@@ -166,15 +166,15 @@ export const ClusterTreeBottomBar = ({
       <BottomBar
         data-cluster-bottombar="true"
         data-cluster-inset-bottom={CLUSTER_INSET_BOTTOM}
-        data-cluster-bottom-mode="archive" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:166:7:BottomBar" >
-        <BottomRow data-cluster-bottom-row="archive" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:170:9:BottomRow" >
-          <MetaText data-cluster-archive-readonly="true" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:171:11:MetaText" >回合归档 · 只读</MetaText>
-          <Spacer  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:172:11:Spacer"/>
+        data-cluster-bottom-mode="archive" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:166:7:BottomBar" >
+        <BottomRow data-cluster-bottom-row="archive" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:170:9:BottomRow" >
+          <MetaText data-cluster-archive-readonly="true" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:171:11:MetaText" >回合归档 · 只读</MetaText>
+          <Spacer  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:172:11:Spacer"/>
           <ReturnButton
             type="button"
             data-cluster-return-current="true"
             title="回到当前回合的集群树"
-            onClick={() => onSceneChange('current')} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:173:11:ReturnButton" >
+            onClick={() => onSceneChange('current')} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:173:11:ReturnButton" >
             返回当前
           </ReturnButton>
         </BottomRow>
@@ -186,9 +186,9 @@ export const ClusterTreeBottomBar = ({
     <BottomBar
       data-cluster-bottombar="true"
       data-cluster-inset-bottom={CLUSTER_INSET_BOTTOM}
-      data-cluster-bottom-mode={mode} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:186:5:BottomBar" >
-      <BottomRow data-cluster-bottom-row="single" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:190:7:BottomRow" >
-        <ClusterTreeStatsRow vm={vm}  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:191:9:ClusterTreeStatsRow" />
+      data-cluster-bottom-mode={mode} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:186:5:BottomBar" >
+      <BottomRow data-cluster-bottom-row="single" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:190:7:BottomRow" >
+        <ClusterTreeStatsRow vm={vm}  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:191:9:ClusterTreeStatsRow" />
         {/* R5 第二批 #6：治理 chip 恒显示（0 也显示，muted）；不伪造成员。 */}
         <GovChip
           type="button"
@@ -197,32 +197,32 @@ export const ClusterTreeBottomBar = ({
           data-zero={govCount === 0 ? '1' : '0'}
           aria-expanded={govOpen}
           title={`治理成员 ${govCount}（Geass / Homura / GN-004 / 未知）；点击展开/收起 dock`}
-          onClick={onToggleGov} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:193:9:GovChip" >
+          onClick={onToggleGov} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:193:9:GovChip" >
           {`治理 ${govCount}`}
         </GovChip>
         {anomalyTotal > 0 ? (
           <AnomalyText
             data-cluster-anomaly-chip={String(anomalyTotal)}
-            title="blocked / failed / cancelled 节点数（筛选请用左侧对应桶）" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:204:11:AnomalyText" >
+            title="blocked / failed / cancelled 节点数（筛选请用左侧对应桶）" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:204:11:AnomalyText" >
             {`异常 ${anomalyTotal}`}
           </AnomalyText>
         ) : null}
-        <Spacer  data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:210:9:Spacer"/>
-        <MetaText data-cluster-zoom-percent={String(zoomPercent)} title="当前相机缩放（滚轮 / −/+ 实时更新）" data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:211:9:MetaText" >
+        <Spacer  data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:210:9:Spacer"/>
+        <MetaText data-cluster-zoom-percent={String(zoomPercent)} title="当前相机缩放（滚轮 / −/+ 实时更新）" data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:211:9:MetaText" >
           {`缩放 ${zoomPercent}% · ${focus}`}
         </MetaText>
-        <CamCtl data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:214:9:CamCtl">
-          <CamButton type="button" data-cluster-zoom-out="true" title="缩小" onClick={() => zoomClusterCamBy(0.86)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:215:11:CamButton" >
+        <CamCtl data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:214:9:CamCtl">
+          <CamButton type="button" data-cluster-zoom-out="true" title="缩小" onClick={() => zoomClusterCamBy(0.86)} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:215:11:CamButton" >
             −
           </CamButton>
-          <CamButton type="button" data-cluster-zoom-in="true" title="放大" onClick={() => zoomClusterCamBy(1.16)} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:218:11:CamButton" >
+          <CamButton type="button" data-cluster-zoom-in="true" title="放大" onClick={() => zoomClusterCamBy(1.16)} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:218:11:CamButton" >
             +
           </CamButton>
-          <CamButton type="button" className="wide" data-cluster-fit="true" title="适配全图" onClick={() => fitClusterCam()} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:221:11:CamButton" >
+          <CamButton type="button" className="wide" data-cluster-fit="true" title="适配全图" onClick={() => fitClusterCam()} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:221:11:CamButton" >
             适配
           </CamButton>
         </CamCtl>
-        <FsState hidden data-cluster-fs-state={fs ? 'true' : 'false'} data-insp-path="D:/eureka_agent/modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:225:9:FsState" >
+        <FsState hidden data-cluster-fs-state={fs ? 'true' : 'false'} data-insp-path="modules/模块12_集群树可视化/src/view/ClusterTreeHudBottomBar.tsx:225:9:FsState" >
           {fs ? 'true' : 'false'}
         </FsState>
       </BottomRow>

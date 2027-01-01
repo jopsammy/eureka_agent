@@ -27,7 +27,7 @@ cd cherry-studio-v1.9 && pnpm build
 
 - 预期结果：前 7 步能走通；`pnpm build` 之后若去出包（`pnpm pack:mac:arm64`，或 `pnpm build:mac:arm64`），会在 `before-pack` 的 `stageRuntimeBundle` 被 fail-loud 拦住——这是设计如此（`scripts/platforms/darwin.js` 仍是 `supported:false`，不产半包），照 §4(b) 处理。
 - **Node 口径**：`cherry-studio-v1.9/.node-version` = `24.11.1`（已知可行版本：cherry CI 用它、`package.json:10` engines 声明 `>=24.11.1`、Windows 打包机随包 node 也是 v24.11.1）；`>=24.11.1` 是声明下限，更高版本属未验证区（不是已知不可行）。⚠️ Node ≥25 已移除内置 corepack，别再依赖 `corepack enable`；用 `npm i -g pnpm@10.27.0`（`cherry-studio-v1.9/package.json:530` 锁定 `pnpm@10.27.0`）。electron 版本 `41.2.1`（`cherry-studio-v1.9/package.json:319`）。
-- **Python 口径**：三种 Python 别混——① 系统 `python3`（Xcode CLT 自带，通常 3.9.x）只用于跑本仓脚本（`start_dev.py` 等），本仓未钉 Python 版本，任意 3.x 可用；② 随包 Python 运行时（3.13，由你的 `stage(api)` 从 python-build-standalone 解到 `resources/runtime/python/`，运行期 `python/bin/python3`）——它必须是 3.13，因为随包 `yaml` / `pydantic_core` 轮子是 cp313；③ 本机 CPython 3.13（仅构建 模块14 native 扩展时需要，可选；纯 Python fallback 是默认路径）。
+- **Python 口径**：三种 Python 别混——① 系统 `python3`（Xcode CLT 自带，通常 3.9.x）只用于跑本仓脚本（`start_dev.py` 等），本仓未钉 Python 版本，任意 3.x 可用（一键脚本优先选 3.13+，找不到时回退到任意 `python3`；CI 语法门按 3.13 编译）；② 随包 Python 运行时（3.13，由你的 `stage(api)` 从 python-build-standalone 解到 `resources/runtime/python/`，运行期 `python/bin/python3`）——它必须是 3.13，因为随包 `yaml` / `pydantic_core` 轮子是 cp313；③ 本机 CPython 3.13（仅构建 模块14 native 扩展时需要，可选；纯 Python fallback 是默认路径）。
 
 ## 1. 当前状态（2026-12 断面）
 
@@ -68,7 +68,7 @@ cd cherry-studio-v1.9 && pnpm build
 | `tests/_harness/` | 测试唯一入口适配器 `test_entry_adapter.py`（时间墙 / 资源门 / 证据契约） | 入口层带 `IS_WINDOWS` / `CREATE_NO_WINDOW`（`test_entry_adapter.py:55-57`，无窗旗标已按 `os.name == "nt"` 门控 `:56`），README 写明「Python 3 / Windows」（`tests/_harness/README.md:3`） |
 | `mdlt/` | MDLT 机器活测（路由页 `mdlt/SKILL.md`、规则 `mdlt/rules-MDLT.md`、`references/`、`scripts/`） | 可选；出包后做端到端活测时用 |
 | `tools/governance-tool/` | 治理工具源（`governance_submit.ts` / `governance_query.ts`） | 随包到 `resources/opencode-tool`，`electron-builder.yml:135-138` |
-| 根 `start_dev.py` / `kill_eureka_dev.py` | dev 起停脚本（**不随包**；随包只带 `bridge_guardian.py`，`before-pack.js:479`） | 与打包态无关，但你在 macOS 上本地起 dev 会用到；两者**均未 POSIX 化**（见 §4(d)） |
+| 根 `start_dev.py` / `kill_eureka_dev.py` | dev 起停脚本（**不随包**；随包只带 `bridge_guardian.py`，`before-pack.js:479`） | 与打包态无关，但你在 macOS 上本地起 dev 会用到；两者均已 POSIX 化（见 §4(d)） |
 
 ## 3. 起手命令序列
 
@@ -93,7 +93,6 @@ cd cherry-studio-v1.9 && pnpm install && cd ..   # 若 pnpm 未装：npm i -g pn
 cd cherry-studio-v1.9 && pnpm build
 
 # 4) dev 冒烟（可选；默认起 Prokaryon 核，端口 23336，健康 GET /healthz 200）
-#    注意：start_dev.py 目前仍是 Windows 语义（见 §4(d)），macOS 上未必起得来
 cd .. && python3 start_dev.py
 curl -s -m 3 http://127.0.0.1:23336/healthz
 
@@ -192,11 +191,11 @@ cd cherry-studio-v1.9 && pnpm pack:mac:arm64
 - `modules/模块i_EurekaProkaryon/session/search_engine.py:38-67`：Trae/VS Code rg 候选路径改为仅 `os.name == "nt"` 生成（`:46` 非 nt 返回空元组）；`:199` `creationflags` 门控；`detect_rg`（`:79-97`）顺序 = `EUREKA_RG_PATH` > `shutil.which('rg')` > 候选。**macOS 上要保证 `rg` 在 PATH 或设 `EUREKA_RG_PATH`**。
 - `modules/模块14_崔判官系统/cui/api.py:59-75`：posix 分支补 `XDG_DATA_HOME`（`:71-74`；缺省 `~/.local/share`）。
 - `builtin_tools.py:217-221`：bash 工具描述按平台生成（`Windows` / `macOS` / `POSIX`，默认 shell `cmd` 或 `sh`）——描述是平台自适应的；真正要验证的是**执行器**在 macOS 下 `sh` 可用。
+- `start_dev.py`：POSIX 路径已补齐——端口 owner 走 psutil → `lsof` 回退（`port_owner` / `_listen_owner_pid`）；进程终止统一走 `_kill_pid`（Windows `taskkill` / POSIX psutil → `ps` 建树 + `SIGTERM → SIGKILL`），替换原 4 处 `taskkill`；命令行核验 `_process_cmdline` 有 `ps` 回退；`app_log_dirs` 尊重注入的 `HOME`。仍不按进程名全局杀。
+- `kill_eureka_dev.py`：POSIX 分支已补齐——进程枚举 psutil → `ps -axww`、端口 owner psutil → `lsof`（部分命中时并入 `lsof` 补齐）、逐 PID `SIGTERM → SIGKILL`、`_pid_alive` 增僵尸判定与 `os.kill(0)` 回退。
 
 **仍归你（尚未改，不要当成已做）**：
 
-- **`start_dev.py`（dev 起核 / 端口 / 进程，未 POSIX 化）**：监听端口 owner 走 `netstat -ano`（`start_dev.py:1029-1046`，`netstat` 在 `:1036`）；结束进程走 `taskkill /PID … /T /F`（`:1065`、`:2352-2353`、`:3647-3648`、`:3694-3695`、`:5160-5161`、`:5275-5276`）；`startupinfo` / `CREATE_NO_WINDOW`（`_NO_WINDOW` 常量 `:886`，`startupinfo` 调用如 `:2373`、`:2497`、`:6415`）——只有少数点位写了 `os.kill(pid, signal.SIGTERM)` 的 else 分支（`:3696-3697`、`:5162-5163`），其余没有 POSIX 路径。macOS 需按 PID 精确 `SIGTERM` → 等待 → `SIGKILL`（仍不要按进程名全局杀）。
-- **`kill_eureka_dev.py`（无 POSIX 分支）**：杀法写成逐 PID `taskkill /PID <pid> /F`（头注释 `kill_eureka_dev.py:16`，调用点 `:458`）。
 - **AEP 进程树**：`modules/模块i_EurekaProkaryon/aep/job_object.py:11`、`:35` `_ENABLED = os.name == "nt"`，非 Windows 全程 no-op（`:144` / `:167` / `:198` / `:241`）——核被强杀时 AEP shard 子进程**没有** Windows Job Object 那套「父死子灭」保护，macOS 需要等价物（进程组 / 父进程看护）。
 - **`LOCALAPPDATA` 其它读点与 macOS 数据目录**：`search_engine.py` 之外的 `LOCALAPPDATA` 读点**尚未全扫**——自己 grep 全仓 `LOCALAPPDATA` 再补。`search_manifest.py:357-371` 的 `_resolve_base()` 已带非 win 分支（`EUREKA_INDEX_DIR` > `EUREKA_USER_DATA_DIR` > nt: `LOCALAPPDATA` > `XDG_CACHE_HOME` > `~/.cache`）——**macOS 目前落 `~/.cache/eureka/...`（能写，但不是 Apple 习惯）；是否改 `~/Library/Caches` 未定**，属于你要裁的事。
 - **主进程缓存/工程根路径**：
